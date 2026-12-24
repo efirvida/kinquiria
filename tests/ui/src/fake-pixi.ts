@@ -15,6 +15,7 @@ const CATALOG = [
   { name: "meshio-gmsh", version: "0.4.1", summary: "Gmsh readers for meshio" },
   { name: "pygmsh", version: "7.1.17", summary: "Python frontend for Gmsh", also: "meshio" },
   { name: "numpy", version: "2.1.3", summary: "Array computing" },
+  { name: "jupyterlab", version: "4.3.4", summary: "JupyterLab computational environment" },
   { name: "nosuchpackage", version: "1.0", summary: "Listed by a stale index, gone from the solver" },
 ];
 
@@ -71,6 +72,14 @@ export function fakePixi(options: FakePixiOptions = {}) {
       mkdirSync(join(prefix, "conda-meta"), { recursive: true });
       writeFakePython(join(prefix, "bin", "python"));
       writeFileSync(join(prefix, "conda-meta", "python-3.12.4-h1234_0.json"), "{}");
+      // R's kernel says itself in the environment's own folder of kernels; JupyterLab is a program of it.
+      if (args.includes("r-irkernel")) {
+        const kernel = join(prefix, "share", "jupyter", "kernels", "ir");
+        mkdirSync(kernel, { recursive: true });
+        writeFileSync(join(kernel, "kernel.json"), JSON.stringify({ argv: ["R"], display_name: "R", language: "R" }));
+        writeFileSync(join(prefix, "conda-meta", "r-base-4.4.2-h1234_0.json"), "{}");
+      }
+      if (args.includes("jupyterlab")) writeFileSync(join(prefix, "bin", "jupyter-lab"), "");
       // The manifest gains one line per package, as pixi writes it: `name = "constraint"`.
       const existing = existsSync(join(root, "pixi.lock"));
       const text = readFileSync(manifest, "utf8");

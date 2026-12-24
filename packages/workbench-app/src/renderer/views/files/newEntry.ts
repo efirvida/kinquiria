@@ -1,6 +1,8 @@
 import { msg } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { checkedBy, checkTab } from "./check/check-tab.ts";
 
 /** The checks on a name typed for a new file or folder, or over an entry's own, before the server is asked. */
 
@@ -52,8 +54,15 @@ export function checkRename(typed: string, entry: { readonly path: string }): Re
 }
 
 /** The tab a path names, after `from` (a file, or a folder and all inside it) became `to`. */
-const follow = (path: string, from: string, to: string): string =>
-  path === from ? to : path.startsWith(`${from}/`) ? `${to}${path.slice(from.length)}` : path;
+const follow = (path: string, from: string, to: string): string => {
+  const checked = checkedBy(path);
+  if (checked !== undefined) return checkTab(follow(checked, from, to));
+  return path === from
+    ? to
+    : path.startsWith(`${from}/`)
+      ? `${to}${path.slice(from.length)}`
+      : path;
+};
 
 /** The open tabs and the active one after a rename: each keeps its place and takes the new path. */
 export function followRename(

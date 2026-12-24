@@ -1,8 +1,8 @@
 # ADR-0023 — Pre-submission readiness: checks that quote their evidence, and an AI-use statement from provenance
 
 **Date:** 2026-10-26
-**Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
-**Implementation:** none. `packages/writing` has `checkManuscript` (document schema) and `checkBib`; nothing covers journals, guidelines or numbers.
+**Status:** Accepted (intent, 2026-12-10, acceptance review; built 2026-12-24). History: Proposed (no spike run)
+**Implementation (2026-12-24):** `packages/writing` reads the text (rules, numbers, sentences); `workbench-server/src/submission.ts` puts the check together and keeps it; `renderer/views/files/check/` draws `submission-check.html`. See the amendment of that date for what is not built.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md); [research addendum](../research/2026-10-competitive-landscape.md)
 
@@ -121,3 +121,13 @@ Constraints:
 3. The retraction line of decision 4 gives the date of the last check (ADR-0020) and says "not checked" when there is none.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Amendment: as built (2026-12-24)
+
+1. **No rules and no checklist come with the application.** Decision 1 and 2 name guidelines "added as data": the person writes them or loads a file, and each has its source and the day it was taken. None was invented, and none of the published ones is copied before its licence is known.
+2. **An item is present only when a person says so.** A model suggests a passage; its words are looked for in the text, and words that are not there are no suggestion.
+3. **A sentence that looks like a claim** (decision 6) is found by a few words in English and Spanish. The page says so.
+4. **GRIM** is applied only where the text speaks of answers on a scale of points, because it holds only for whole numbers.
+5. **The reference style** is compared by its name in LaTeX, not with a CSL file (decision 1).
+6. **The statement** is made from the work of the whole project, not of one manuscript, because a conversation is tied to no manuscript.
+7. **Not built:** the measurement of decision 10. The page says that how often it is wrong has not been measured.

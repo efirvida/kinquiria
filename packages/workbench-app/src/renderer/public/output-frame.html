@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- The page an HTML output of a cell is drawn in (views/notebook/HtmlOutput.tsx). It is a file of its own because a page made in
+     place (srcdoc, blob:, data:) takes the policy of the application's page, where no code of an output may run. Its frame is
+     sandboxed, so it has no origin: nothing of the application, of its storage or of the project can be reached from here.
+     This policy is what keeps it from the network: only what the output carries inside itself is drawn. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; worker-src blob: data:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'"
+    />
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
+    <title>Output</title>
+  </head>
+  <body>
+    <script>
+      (() => {
+        /**
+         * The policy says nothing of connections between browsers (WebRTC), so what makes them is taken away before any code
+         * of the output runs: here, and in the pages it holds in place (`srcdoc`, as pyvista writes its scenes), which get this
+         * same function first. The observer answers before such a page is loaded.
+         */
+        function close() {
+          delete window.RTCPeerConnection;
+          delete window.webkitRTCPeerConnection;
+          const first = `<!doctype html><script>(${close})()<` + "/script>";
+          const mind = (frame) => {
+            const held = frame.getAttribute("srcdoc");
+            if (held !== null && !held.startsWith(first)) frame.setAttribute("srcdoc", first + held);
+            if (/^\s*j\s*a\s*v\s*a\s*s/i.test(frame.getAttribute("src") ?? "")) frame.removeAttribute("src");
+          };
+          const watch = (root) =>
+            new MutationObserver((records) => {
+              for (const { target, addedNodes } of records)
+                for (const node of [target, ...addedNodes]) {
+                  if (node.localName === "iframe" || node.localName === "frame") mind(node);
+                  for (const frame of node.querySelectorAll?.("iframe, frame") ?? []) mind(frame);
+                }
+            }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcdoc"] });
+          watch(document);
+          const attach = Element.prototype.attachShadow;
+          Element.prototype.attachShadow = function (options) {
+            const root = attach.call(this, options);
+            watch(root);
+            return root;
+          };
+        }
+        const say = (message) => parent.postMessage({ output: message }, "*");
+        const watch = () => {
+          addEventListener("securitypolicyviolation", (event) => {
+            if (/^(https?|wss?):|^(https?|wss?)$/.test(event.blockedURI)) say({ refused: true });
+          });
+          let last = -1;
+          const measure = () => {
+            const body = document.body;
+            if (body === null) return;
+            const height = Math.ceil(Math.max(body.getBoundingClientRect().bottom, body.scrollHeight));
+            if (height !== last) say({ height: (last = height) });
+          };
+          new ResizeObserver(measure).observe(document.body);
+          addEventListener("load", measure);
+          measure();
+        };
+        addEventListener("message", (event) => {
+          if (event.source !== parent || typeof event.data?.html !== "string") return;
+          document.open();
+          // What it says of the ground and the type is only what a page that says nothing gets.
+          document.write(
+            `<!doctype html><meta charset="utf-8"><style>:root{color-scheme:light;background:#fff}body{margin:8px;font:14px/1.5 system-ui,sans-serif;color:#1a1a1a}</style><script>(${close})()<` +
+              "/script><body>",
+          );
+          watch();
+          document.write(event.data.html);
+          document.close();
+        });
+        say({ ready: true });
+      })();
+    </script>
+  </body>
+</html>

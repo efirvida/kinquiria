@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Figure 5, data — Blade fatigue study — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="files-shell.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="files.css">
+<link rel="stylesheet" href="files-text.css">
+<link rel="stylesheet" href="files-media.css">
+<link rel="stylesheet" href="files-shell.css">
+<link rel="stylesheet" href="files-viewers.css">
+<link rel="stylesheet" href="chart-data.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<!-- The data behind a chart of a paper (ADR-0082). It opens from a figure of the reader, or from an image in Files.
+     Axes:   #axes (default: read from the numbers of the PDF) #axes-empty (a scan: nothing could be read) #axes-off (a value that does not fit)
+             #second-axis #straighten #panels #kind-bars
+     Series: #by-hand #drawn (the lines are in the PDF) #find #found #point-menu #suggested #permission #offline
+     Data:   #data #saved #leave #menu-more -->
+<body>
+<script>Files.chrome();</script>
+<div class="app">
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
+  </header>
+
+  <div class="workbench">
+    <nav class="activitybar" aria-label="Activities" data-current="files"></nav>
+    <script src="activitybar.js"></script>
+    <aside class="sidepanel" aria-label="Files side panel" data-open="data/charts/wang2022-figure-5.csv"></aside>
+
+    <main class="main" aria-label="File viewer">
+      <h1 class="sr-only" id="page-title">data/charts/wang2022-figure-5.chart.json</h1>
+      <div class="tabbar fx-head">
+        <div class="fx-tabs" role="tablist" aria-label="Open files" id="tabs"><button class="tab" role="tab" aria-selected="true" type="button" data-name="wang2022-figure-5.chart.json" id="tab-open" title="Data from Figure 5, Wang and Li 2022"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="trunc">wang2022-figure-5.chart.json</span><span class="tab-close" role="img" aria-label="Close wang2022-figure-5.chart.json"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button></div>
+        <div class="tabbar-end"><button class="btn btn-sm" type="button" id="source" title="Open the PDF at this figure"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Wang and Li 2022, p. 7</button><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-label="More for this chart" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+      </div>
+      <div class="cd-bar" role="toolbar" aria-label="Tools for the picture" id="tools"></div>
+      <div class="cd-stage" id="stage"></div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" data-tab="chart" id="tab-chart" aria-controls="panel-chart" type="button"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Chart data</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="Figure 5, data"><p class="fx-empty"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><br>Ask about this file, or ask for a change. Changes come back as suggestions.</p></div>
+      <div class="dock-body" role="tabpanel" id="panel-chart" aria-labelledby="tab-chart" data-panel="chart"><div class="cd-steps"><div class="seg" role="group" aria-label="Steps" id="steps"></div></div><div class="dock-scroll" id="step"></div><div class="cd-foot" id="foot"></div></div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div id="sb-left"></div>
+    <div><span class="sb-item" id="sb-pos"></span></div>
+  </footer>
+</div>
+<script src="chart-data.js"></script>
+</body>
+</html>

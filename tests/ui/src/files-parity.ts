@@ -251,6 +251,14 @@ async function openNotes(page: Page): Promise<void> {
   await openFiles(page, "data/batch-notes.txt", "data/coupons.csv", "data/batch-notes.txt");
   await writeInNotes(page);
 }
+async function beside(page: Page): Promise<void> {
+  await openNotes(page);
+  const docs = treeRow(page, "docs");
+  if ((await docs.getAttribute("aria-expanded")) === "false") await docs.click();
+  await treeRow(page, "protocol.md").focus();
+  await page.keyboard.press("Control+Enter");
+  await page.getByRole("region", { name: "Files on the right" }).getByRole("textbox", { name: "protocol.md as a page" }).waitFor();
+}
 async function writeInNotes(page: Page): Promise<void> {
   const editor = page.getByRole("textbox", { name: "batch-notes.txt", exact: true });
   await editor.waitFor({ state: "attached" });
@@ -376,6 +384,12 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await orderByCycles(page);
     },
   },
+  table("compare", async (page, app) => {
+    appendFileSync(join(app.fixture.projectDir, "data/coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
+    await changedOutside(page);
+    await button(page, "Compare").click();
+    await page.getByRole("region", { name: "Compared with the other version" }).getByText("2 differences").waitFor();
+  }),
   table("text", async (page) => page.getByRole("group", { name: "Show as" }).getByRole("button", { name: "Text" }).click()),
   chart("", async () => {}),
   chart("line", (page) => axis(page, "Kind", "Line")),
@@ -400,6 +414,24 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await openNotes(page);
     appendFileSync(join(app.fixture.projectDir, "data/batch-notes.txt"), "  - checked outside\n");
     await changedOutside(page);
+  }),
+  text("compare", async (page, app) => {
+    await openNotes(page);
+    appendFileSync(join(app.fixture.projectDir, "data/batch-notes.txt"), "  - checked outside\n");
+    await changedOutside(page);
+    await button(page, "Compare").click();
+    await page.getByRole("region", { name: "Compared with the other version" }).getByText("2 differences").waitFor();
+  }),
+  text("split", beside),
+  text("split-down", async (page) => {
+    await openNotes(page);
+    await openFiles(page, "docs/protocol.md");
+    await fileTab(page, "protocol.md").click({ button: "right" });
+    await choose(page, "Split", "Down");
+    await fileTab(page, "protocol.md").first().click();
+    await page.keyboard.press("Control+w");
+    await fileTab(page, "batch-notes.txt").click();
+    await page.getByRole("textbox", { name: "protocol.md as a page" }).click();
   }),
   text(
     "too-large",
@@ -517,6 +549,17 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     },
     { prepare: stubFullDisk },
   ),
+  shell("replace-files", async (page) => {
+    await page.keyboard.press("Control+Shift+f");
+    await page.getByRole("searchbox", { name: "Search in files" }).fill("interface");
+    await more(page, "Search options");
+    await choose(page, "Only some files…");
+    await page.getByRole("textbox", { name: "Only in these files" }).fill("*.tex, data/");
+    await more(page, "Search options");
+    await choose(page, "Replace in files…");
+    await page.getByRole("textbox", { name: "Replace with" }).fill("interphase");
+    await page.locator(".fx-hit ins").first().waitFor();
+  }),
   shell("search-files", async (page) => {
     await page.keyboard.press("Control+Shift+f");
     await page.getByRole("searchbox", { name: "Search in files" }).fill("interface");

@@ -117,8 +117,11 @@ function filesOf(workspace: string, place: PlaceKind): string[] {
     } catch {
       return;
     }
+    // Of a library, only its notes are read by people: its records and its ledger are thousands of files and name nothing.
+    const library = names.some(({ name }) => name === "library.json");
     for (const entry of names.sort((a, b) => a.name.localeCompare(b.name))) {
       if (found.length >= MAX_FILES || skipped(entry.name)) continue;
+      if (library && (entry.name === "library" || entry.name === "ledger")) continue;
       const path = relative === "" ? entry.name : `${relative}/${entry.name}`;
       if (entry.isDirectory()) walk(path);
       else if (entry.isFile() && place.extensions.includes(extname(entry.name).toLowerCase()))

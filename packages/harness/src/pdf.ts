@@ -153,6 +153,11 @@ export function chosenPath(workspace: string, path: string): string {
 export function importPath(workspace: string, path: string, personChosen = false): string {
   return personChosen ? chosenPath(workspace, path) : workspacePath(workspace, path);
 }
+/** A guard against a folder that is no library at all. A reference is about ten files, so this is some hundred thousand of them. */
+const MAX_TREE_ENTRIES = 1_000_000;
+/** One import is one transaction, of about ten kilobytes a reference: this is an import of twenty thousand. */
+const MAX_JOURNAL_BYTES = 256 * 1024 * 1024;
+
 /**
  * What a ledger tree looks like to the check below, without touching its files one by one: every
  * directory (its modification time moves when an entry is added, removed or replaced, so a file
@@ -174,7 +179,7 @@ function treeSignature(top: string): string | undefined {
       return undefined;
     }
     for (const entry of entries) {
-      if (++count > 10_000 || entry.isSymbolicLink()) return undefined;
+      if (++count > MAX_TREE_ENTRIES || entry.isSymbolicLink()) return undefined;
       const child = join(path, entry.name);
       if (entry.isDirectory()) pending.push(child);
       else if (entry.name.endsWith(".prepare.json")) {
@@ -238,7 +243,7 @@ function assertLedgerTreeFully(root: string): void {
     }
     for (const entry of entries) {
       if (entry.isSymbolicLink()) throw new Error("ledger symlink paths are unsupported");
-      if (++count > 10_000) throw new Error("ledger path count limit exceeded");
+      if (++count > MAX_TREE_ENTRIES) throw new Error("ledger path count limit exceeded");
       const child = join(path, entry.name);
       if (entry.isDirectory()) pending.push(child);
       else if (entry.isFile() && child.startsWith(journals) && child.endsWith(".prepare.json"))
@@ -252,7 +257,7 @@ function assertLedgerTreeFully(root: string): void {
  */
 function assertJournal(root: string, path: string): void {
   const stat = lstatSync(path);
-  if (stat.size > 2 * 1024 * 1024) throw new Error("ledger journal byte limit exceeded");
+  if (stat.size > MAX_JOURNAL_BYTES) throw new Error("ledger journal byte limit exceeded");
   const key = `${root}\0${path}`;
   const seen = `${stat.size}\0${stat.mtimeMs}\0${stat.ctimeMs}\0${stat.ino}`;
   if (validatedJournals.get(key) === seen) return;

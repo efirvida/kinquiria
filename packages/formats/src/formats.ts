@@ -4,6 +4,9 @@
  * same ids to choose a viewer.
  */
 
+import { isChartFile, validateChart } from "./chart-file.js";
+import { decodeText } from "./encoding.js";
+
 export const FORMAT_IDS = [
   "text",
   "markdown",
@@ -11,6 +14,7 @@ export const FORMAT_IDS = [
   "csv",
   "ipynb",
   "canvas",
+  "chart",
   "image",
   "pdf",
   "media",
@@ -26,6 +30,7 @@ const TEXT_LIKE: ReadonlySet<FormatId> = new Set([
   "csv",
   "ipynb",
   "canvas",
+  "chart",
 ]);
 export const isTextFormat = (format: FormatId): boolean => TEXT_LIKE.has(format);
 
@@ -94,20 +99,9 @@ const extensionOf = (path: string): string => {
 /** How much of a file is looked at to tell text from binary. */
 export const SNIFF_BYTES = 8192;
 
-/**
- * `binary` when the head has a NUL byte or is not UTF-8, `text` otherwise. A multi-byte character
- * cut by the end of the head is not a fault: the head is read as a stream.
- */
-export function sniff(head: Uint8Array): "text" | "binary" {
-  const bytes = head.subarray(0, SNIFF_BYTES);
-  if (bytes.includes(0)) return "binary";
-  try {
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
-    return "text";
-  } catch {
-    return "binary";
-  }
-}
+/** `binary` when the start of the file is not text in any encoding the app reads (`decodeText`), `text` otherwise. */
+export const sniff = (head: Uint8Array): "text" | "binary" =>
+  decodeText(head.subarray(0, SNIFF_BYTES), true) === undefined ? "binary" : "text";
 
 /**
  * The format of a file: the extension first, then the bytes. `head` is the start of the file; a
@@ -116,7 +110,7 @@ export function sniff(head: Uint8Array): "text" | "binary" {
  */
 export function formatOf(path: string, head?: Uint8Array): FormatId {
   const known = BY_EXTENSION.get(extensionOf(path));
-  const format: FormatId = known?.format ?? "text";
+  const format: FormatId = isChartFile(path) ? "chart" : (known?.format ?? "text");
   if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
   return format;
 }
@@ -149,8 +143,8 @@ export function validateContent(
 ): string[] {
   if (!isTextFormat(format)) return [`a ${format} file cannot be written as text`];
   if (text.includes("\0")) return ["text must not contain a NUL byte"];
-  if (format !== "ipynb" && format !== "canvas") return [];
-  const validator = validators[format];
+  if (format !== "ipynb" && format !== "canvas" && format !== "chart") return [];
+  const validator = format === "chart" ? validateChart : validators[format];
   if (validator === undefined) return [`no validator for ${format}`];
   let parsed: unknown;
   try {

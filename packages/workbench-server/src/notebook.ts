@@ -28,10 +28,12 @@ import {
 } from "./ipynb.js";
 import {
   createKernelSessions,
+  type KernelInfo,
   type KernelSessions,
   type KernelSessionsOptions,
   NO_KERNEL_REASON,
 } from "./kernel-sessions.js";
+import { type EnvironmentKernel, wantedKernel } from "./kernelspecs.js";
 import type { Events, Methods } from "./methods.js";
 import {
   type ArtifactRecord,
@@ -213,12 +215,20 @@ export interface KernelDescription {
   /** The first 8 characters of the environment's lock digest. */
   readonly lockfile?: string;
   readonly sandboxed: boolean;
+  /** What the kernel runs, in lower case; the host's own language when it is not said. */
+  readonly language?: string;
+  /** The version of a language that is not Python. */
+  readonly version?: string;
+  /** JupyterLab is installed where the kernel runs. */
+  readonly jupyterLab?: boolean;
 }
 
 export interface KernelGate {
   readonly reason?: string;
   /** The reason is that no environment exists: the view offers to create one (ADR-0050). */
   readonly needsEnvironment?: boolean;
+  /** The reason is that the environment has no kernel for this language. */
+  readonly missingLanguage?: string;
   readonly description?: KernelDescription;
 }
 
@@ -238,6 +248,10 @@ export interface NotebookServiceOptions extends KernelSessionsOptions {
   /** The clock, for what is written with a time; default the system's. */
   readonly now?: () => Date;
   readonly changed: (path: string, revision: string) => void;
+  /** The address of a notebook in the environment's JupyterLab, which it starts. */
+  readonly openLab?: (path: string) => Promise<string>;
+  /** The kernel a new notebook is written for; Python's when nothing says it. */
+  readonly newKernel?: () => EnvironmentKernel | undefined;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
@@ -375,13 +389,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
     params: Methods["notebook.read"]["params"],
   ): Promise<Methods["notebook.read"]["result"]> {
     return domainAsync(async () => {
-      const bytes = await readBytes(confine(params.path).target);
+      const { target, rel } = confine(params.path);
+      const bytes = await readBytes(target);
       const notebook = parseNotebook(decode(bytes));
-      return {
-        notebook,
-        revision: revisionOf(bytes),
-        kernel: sessions.info(confine(params.path).rel),
-      };
+      sessions.want(rel, wantedKernel(notebook.metadata));
+      return { notebook, revision: revisionOf(bytes), kernel: sessions.info(rel) };
     });
   }
 
@@ -426,7 +438,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return domainAsync(async () => {
       const { rel, cell, out } = await look(params.path, params.cellIndex, params.output);
       if (out === undefined) throw new MethodError("not_found", "no such output");
-      const info = sessions.info();
+      const info = sessions.info(rel);
       const source: CellProvenance = {
         notebook: rel,
         cellIndex: params.cellIndex,
@@ -559,13 +571,20 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return domainAsync(async () => {
       const folder = defaultFolder(options.projectDir, "notebooks");
       const first = data === undefined ? undefined : (await documents.codeReading(data)).trimEnd();
-      const empty = emptyNotebook(randomUUID().slice(0, 8));
+      // Written for the environment's own language; one that reads a table has code in Python.
+      const empty = emptyNotebook(
+        randomUUID().slice(0, 8),
+        data === undefined ? options.newKernel?.() : undefined,
+      );
       return documents.createFree(
         (number) =>
           confine(`${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`).rel,
-        first === undefined
-          ? {}
-          : { json: { ...empty, cells: empty.cells.map((cell) => ({ ...cell, source: first })) } },
+        {
+          json:
+            first === undefined
+              ? empty
+              : { ...empty, cells: empty.cells.map((cell) => ({ ...cell, source: first })) },
+        },
         "the notebook could not be created",
       );
     });
@@ -608,15 +627,19 @@ export function createNotebookService(options: NotebookServiceOptions) {
   async function run(
     params: Methods["notebook.run"]["params"],
   ): Promise<Methods["notebook.run"]["result"]> {
-    const info = sessions.info();
-    if (!info.available)
-      return {
-        status: "kernel_unavailable",
-        reason: info.reason ?? NO_KERNEL_REASON,
-      };
+    const refused = (info: KernelInfo) => ({
+      status: "kernel_unavailable" as const,
+      reason: info.reason ?? NO_KERNEL_REASON,
+    });
+    // No kernel at all is said before the file is looked at; the kernel of its language is known only once it is read.
+    const any = sessions.info();
+    if (!any.available && any.missingLanguage === undefined) return refused(any);
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
       const notebook = parseNotebook(decode(await readBytes(target)));
+      sessions.want(rel, wantedKernel(notebook.metadata));
+      const info = sessions.info(rel);
+      if (!info.available) return refused(info);
       const { cell, address } = resolveCell(notebook, params);
       if (cell.cell_type !== "code") throw new MethodError("rejected", "not a code cell");
       const runId = sessions.start(rel, sourceText(cell), {
@@ -667,6 +690,14 @@ export function createNotebookService(options: NotebookServiceOptions) {
       sessions.restart(confine(params.path).rel),
     shutdown: (params: Methods["notebook.shutdown"]["params"]) =>
       sessions.shutdown(confine(params.path).rel),
+    /** The same file in JupyterLab; one that is not there, or is outside the project, is refused before anything starts. */
+    openLab: (params: Methods["notebook.openLab"]["params"]) =>
+      domainAsync(async () => {
+        const { target, rel } = confine(params.path);
+        await readBytes(target);
+        if (options.openLab === undefined) throw new MethodError("rejected", NO_KERNEL_REASON);
+        return { url: await options.openLab(rel) };
+      }),
     complete: (params: Methods["notebook.complete"]["params"]) =>
       domainAsync(async () =>
         sessions.complete(confine(params.path).rel, params.source, params.cursor),

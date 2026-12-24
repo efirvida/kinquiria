@@ -1,0 +1,52 @@
+/* The data behind a chart (chart-data.html). Loaded after files-viewers.css. Tokens only. */
+.cd-bar { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.cd-bar .cd-where { margin-left: auto; font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.cd-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--s-5); overflow: auto; background: var(--sunken); }
+.cd-pic { width: min(100%, 900px); height: auto; max-height: 100%; border: 1px solid var(--border); background: var(--pdf-paper); color: var(--pdf-ink); font-family: var(--font-serif); }
+.cd-pic text { fill: currentColor; font-size: 13px; }
+.cd-ink { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.cd-s1 { --c: var(--series-1); } .cd-s2 { --c: var(--series-2); } .cd-s3 { --c: var(--series-3); }
+.cd-line { fill: none; stroke: var(--c); stroke-width: 2; }
+.cd-mark { fill: var(--c); opacity: .5; } .cd-hollow { fill: var(--pdf-paper); stroke: var(--c); stroke-width: 1.6; opacity: .7; }
+/* What the person places over the picture: a cross with a light edge, seen on any colour. */
+.cd-over path { fill: none; stroke: var(--pdf-ink); stroke-width: 1.4; } .cd-over .cd-edge { stroke: var(--pdf-paper); stroke-width: 4; }
+.cd-over .is-on path:not(.cd-edge) { stroke: var(--hl-pink-rule); stroke-width: 2.4; }
+.cd-axis path, .cd-axis circle { fill: none; stroke: var(--hl-pink-rule); stroke-width: 2; } .cd-axis circle { fill: var(--pdf-paper); }
+.cd-axis .cd-edge { stroke: var(--pdf-paper); stroke-width: 6; opacity: .85; }
+.cd-axis text { fill: var(--pdf-ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--pdf-paper); stroke-width: 4px; }
+.cd-area { fill: none; stroke: var(--pdf-muted); stroke-dasharray: 5 4; }
+.cd-loupe { position: absolute; width: 132px; height: 132px; border: 2px solid var(--border-strong); border-radius: var(--radius-full); overflow: hidden; background: var(--pdf-paper); box-shadow: var(--shadow-float); pointer-events: none; }
+.cd-loupe svg { width: 100%; height: 100%; display: block; }
+.cd-steps { padding: var(--s-3) var(--s-3) 0; } .cd-steps .seg { display: flex; } .cd-steps .seg button { flex: 1; justify-content: center; height: 24px; }
+.cd-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--s-2); padding: var(--s-3); border-top: 1px solid var(--border); }
+.cd-foot:empty { display: none; }
+.cd-group { display: flex; flex-direction: column; gap: var(--s-2); } .cd-group + .cd-group { padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.cd-group h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-md); font-weight: 600; } .cd-group h2 .btn { margin-left: auto; }
+.cd-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-2); }
+.cd-two .input, .cd-two .select, .cd-group > .select { width: 100%; }
+.cd-known { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2); }
+.cd-known .cd-tag { min-width: 22px; font-weight: 600; font-size: var(--text-sm); }
+.cd-line-note { display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--text-sm); color: var(--ink-muted); } .cd-line-note .i { margin-top: 1px; }
+.cd-line-note.is-warn .i { color: var(--inconclusive); } .cd-line-note.is-ok .i { color: var(--supported); }
+.cd-series { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.cd-row { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 34px; padding: 0 var(--s-2); border: 0; background: transparent; text-align: left; } .cd-row + .cd-row { border-top: 1px solid var(--border); }
+.cd-row:hover { background: var(--sunken); } .cd-row[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+.cd-swatch { width: 12px; height: 12px; flex: none; border-radius: 3px; background: var(--c); }
+.cd-row .meta { margin-left: auto; font-size: var(--text-sm); font-weight: 400; color: var(--ink-muted); white-space: nowrap; }
+.cd-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.cd-suggest { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--border); border-left: 3px solid var(--agent); border-radius: var(--radius-control); }
+.cd-suggest h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-md); font-weight: 600; color: var(--agent); }
+.cd-table { overflow: auto; max-height: 340px; border: 1px solid var(--border); border-radius: var(--radius-control); } .cd-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cd-table th, .cd-table td { height: 26px; padding: 0 var(--s-2); text-align: right; font-size: var(--text-sm); white-space: nowrap; } .cd-table th:first-child, .cd-table td:first-child { text-align: left; }
+.cd-table thead th { position: sticky; top: 0; background: var(--sunken); font-weight: 500; color: var(--ink-muted); } .cd-table tbody tr + tr td { border-top: 1px solid var(--border); }
+.cd-table .unc { color: var(--ink-muted); }
+.cd-shot { display: grid; place-items: center; margin-top: var(--s-3); } .cd-shot .cd-pic { width: 320px; }
+.cd-hair { fill: none; stroke: var(--hl-pink-rule); stroke-width: .5; }
+.cd-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+/* The colours the picture has, offered to be taken without a click on it. */
+.cd-table thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; padding-block: 5px; }
+.cd-colours { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.cd-colours:empty { display: none; }
+.cd-colour { width: 24px; height: 24px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-control); }
+.cd-colour[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+.cd-colour { background: var(--c); }

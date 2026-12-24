@@ -203,7 +203,7 @@ export class SdkDriver extends SessionDriver {
           id,
           name: id,
           reasoning: true,
-          input: ["text" as const],
+          input: ["text" as const, ...(options.pictures ? ["image" as const] : [])],
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
           contextWindow: endpoint.contextWindow ?? 32768,
           maxTokens: 4096,

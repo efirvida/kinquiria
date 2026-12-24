@@ -2,7 +2,7 @@
 """Bridge between the notebook's host and a real ipykernel (ADR-0044, amended by ADR-0064 decision 3).
 
 One process for the notebook's lifetime. It starts the environment's ipykernel with
-`jupyter_client` and speaks a line protocol with the node side on its own pipes:
+`jupyter_client`, or with `--kernel NAME` the kernel of that name in the environment (R's `ir`), and speaks a line protocol with the node side on its own pipes:
 
   requests (one JSON object per line on standard input)
     {"id", "code", "script"?}            run a cell; `script` ({"path", "whole", "args", "folder"}) says the code is a
@@ -92,8 +92,8 @@ def on_interrupt(_signum, _frame):
     INTERRUPT.set()
 
 
-def missing_package():
-    for name in ("ipykernel", "jupyter_client"):
+def missing_package(names):
+    for name in names:
         try:
             found = importlib.util.find_spec(name)
         except (ImportError, ValueError):
@@ -381,7 +381,10 @@ def error_of(ename, evalue, traceback=None):
 
 
 class Bridge:
-    def __init__(self):
+    def __init__(self, name=None):
+        # The kernel of another language, by name. What this file asks of the kernel in Python (the variables, the files a
+        # cell opens, a script's own code) it cannot be asked.
+        self.name = name
         self.km = None
         self.kc = None
         self.helper = False
@@ -416,7 +419,16 @@ class Bridge:
     def start(self):
         from jupyter_client.manager import KernelManager  # noqa: PLC0415
 
-        km = KernelManager(kernel_name="python3", transport="ipc" if os.name == "posix" else "tcp")
+        if self.name is None:
+            km = KernelManager(kernel_name="python3", transport="ipc" if os.name == "posix" else "tcp")
+        else:
+            from jupyter_client.kernelspec import KernelSpecManager  # noqa: PLC0415
+
+            # Only the environment's own kernels, never one of the same name in the person's home. The kernels of R and
+            # Julia write their addresses as host:port, which is not how an ipc socket is named, so theirs is local tcp.
+            specs = KernelSpecManager(ensure_native_kernel=False)
+            specs.kernel_dirs = [os.path.join(sys.prefix, "share", "jupyter", "kernels")]
+            km = KernelManager(kernel_name=self.name, kernel_spec_manager=specs, transport="tcp")
         km.start_kernel(cwd=os.getcwd())
         kc = km.blocking_client()
         kc.start_channels()
@@ -483,6 +495,8 @@ class Bridge:
         return None
 
     def install_helper(self):
+        if self.name is not None:
+            return False
         if self.helper:
             return True
         content = self.request(lambda: self.kc.execute(install_code(os.getcwd()), silent=True, store_history=False))
@@ -837,17 +851,21 @@ def handle(line, bridge):
 
 def main():
     requests, _faults = isolate()
-    absent = missing_package()
+    name = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--kernel" else None
+    absent = missing_package(("ipykernel", "jupyter_client") if name is None else ("jupyter_client",))
     if absent is not None:
         where = sys.executable
+        if name is not None:
+            reply({"fatal": f"{absent} is not installed in this environment ({where}). The kernel {name} is spoken to through it; add it to the environment's packages."})
+            return
         extra = "" if absent == "ipykernel" else " (it normally comes with ipykernel)"
         reply({"fatal": f"{absent} is not installed in this environment ({where}). Cells run in a real ipykernel, so the environment needs the package ipykernel{extra}; add it to the environment's packages."})
         return
-    bridge = Bridge()
+    bridge = Bridge(name)
     try:
         bridge.start()
     except Exception as exc:  # noqa: BLE001
-        reply({"fatal": f"the Python kernel did not start: {type(exc).__name__}: {exc}"})
+        reply({"fatal": f"the kernel did not start: {type(exc).__name__}: {exc}"})
         bridge.close()
         return
     threading.Thread(target=read_requests, args=(requests,), daemon=True).start()

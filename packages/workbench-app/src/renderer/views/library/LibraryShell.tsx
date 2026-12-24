@@ -1,8 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
+import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import {
   go,
+  goReference,
   HREF,
   type Route,
   resultsHref,
@@ -33,6 +34,7 @@ import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
 import { ReferenceBody } from "./ReferenceDock";
 import { RetractionReview } from "./RetractionReview";
+import { TitleMatch } from "./TitleMatch";
 import type { SourceDetail } from "./types";
 import { useBibImport } from "./useBibImport";
 import { useBibliometrics } from "./useBibliometrics";
@@ -62,6 +64,7 @@ function useViewTabs(route: Route): readonly TabSpec<Route>[] {
 export function LibraryShell() {
   const { t } = useLingui();
   const route = useRoute();
+  const bridge = useBridge();
   const pdfs = useOpenPdfs();
   // The width of the dock in the Library mockups.
   useDockDefault(380);
@@ -92,23 +95,27 @@ export function LibraryShell() {
   const [dock, setDock] = useState<LibraryDockTab>(() =>
     takePendingReview() ? "review" : "reference",
   );
-  // What waits for a decision about the reference selected: a retraction somebody reports.
+  // What waits for a decision about the reference selected: a retraction somebody reports, or a DOI found by its title.
   const chosen = useRequest(
     "library.source",
     route === "library" && selected !== undefined ? { qualifiedRef: selected } : null,
   );
   useEvent("library.changed", chosen.reload);
-  const reported =
-    chosen.data?.qualifiedRef === selected && chosen.data?.metadata.retraction?.mark === "reported"
-      ? chosen.data
-      : undefined;
-  const settled = chosen.data?.qualifiedRef === selected && reported === undefined;
+  const looked = chosen.data?.qualifiedRef === selected ? chosen.data : undefined;
+  const reported = looked?.metadata.retraction?.mark === "reported" ? looked : undefined;
+  const match = reported === undefined ? looked?.metadata.doiMatch : undefined;
+  const settled = looked !== undefined && reported === undefined && match === undefined;
   useEffect(() => {
     if (settled) setDock((tab) => (tab === "review" ? "reference" : tab));
   }, [settled]);
   const [about, setAbout] = useState<AgentContext>();
   const [dialog, setDialog] = useState<"add" | "complete">();
   const actions = useReferenceActions();
+  // A link may name a reference by a record that was joined with another one: the one it is part of is selected.
+  const partOf = selected === undefined ? undefined : actions.partOf(selected);
+  useEffect(() => {
+    if (partOf !== undefined) setSelected(partOf);
+  }, [partOf]);
   const queue = useReviewQueue(route === "review-queue");
   const inbox = useImportsInbox();
   const path = libraries.data?.path ?? [];
@@ -147,6 +154,19 @@ export function LibraryShell() {
     const ref = takePendingReference();
     if (ref !== undefined) open(ref);
   }, [route]);
+
+  /** Keeps the answer, and goes to the next reference whose DOI waits. */
+  const decideDoi = async (qualifiedRef: string, accepted: boolean) => {
+    const decision = accepted ? "accepted" : "rejected";
+    await bridge.request("library.dois.decide", { qualifiedRef, decision });
+    const [next] = (await bridge.request("library.dois.list", {})).pending;
+    if (next !== undefined) return goReference(next.qualifiedRef, true);
+    setDock("reference");
+    actions.tell(
+      qualifiedRef,
+      accepted ? t`The DOI is added.` : t`Not added. This work is not suggested again.`,
+    );
+  };
 
   const discover = route === "discover";
   const mainLabel =
@@ -371,7 +391,7 @@ export function LibraryShell() {
             about={about}
             icon={route === "manage" ? "library" : "file-text"}
             review={
-              route !== "library" || reported === undefined ? undefined : (
+              route !== "library" ? undefined : reported !== undefined ? (
                 <RetractionReview
                   key={reported.qualifiedRef}
                   detail={reported}
@@ -385,7 +405,16 @@ export function LibraryShell() {
                       );
                   }}
                 />
-              )
+              ) : looked !== undefined && match !== undefined ? (
+                <TitleMatch
+                  key={looked.qualifiedRef}
+                  work={{ ...match, sameTitle: true }}
+                  by={match.by}
+                  when={match.asOf.slice(0, 10)}
+                  readOnly={actions.readOnly(looked.qualifiedRef)}
+                  onAnswer={(doi) => decideDoi(looked.qualifiedRef, doi !== undefined)}
+                />
+              ) : undefined
             }
           >
             {route === "manage" ? (

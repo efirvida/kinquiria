@@ -1,0 +1,247 @@
+import { modelServer } from "../../../packages/workbench-server/src/test-model-server.ts";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { CHART_PATH, chartPicture, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { openFiles } from "./files-parity.ts";
+import { type LibraryApp, openApp, test } from "./library-app.ts";
+
+/** The data behind a chart (ADR-0082): what a person does from the figure of a paper to the table, and with the hands alone. */
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const picture = (page: Page) => page.locator(".cd-pic");
+const saved = (app: LibraryApp, path = CHART_PATH) => JSON.parse(readFileSync(join(app.fixture.projectDir, path), "utf8"));
+const TABLE = CHART_PATH.replace(".chart.json", ".csv");
+const table = (app: LibraryApp, path = TABLE) =>
+  readFileSync(join(app.fixture.projectDir, path), "utf8").trim().split("\n").map((row) => row.split(","));
+/** A place of the picture on the screen. */
+async function at(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
+  const box = (await picture(page).boundingBox())!;
+  return { x: box.x + (x * box.width) / 660, y: box.y + (y * box.height) / 440 };
+}
+const click = async (page: Page, x: number, y: number) => {
+  const place = await at(page, x, y);
+  await page.mouse.click(place.x, place.y);
+};
+
+/** One page with a chart drawn on it, its numbers printed as text: a logarithmic axis and a linear one. */
+const POINTS = [[2000, 450], [8000, 400], [30_000, 352], [120_000, 300], [600_000, 248], [3_000_000, 205]] as const;
+function chartPdf(): Buffer {
+  const X0 = (v: number) => 90 + ((Math.log10(v) - 3) / 4) * 400;
+  const Y0 = (v: number) => 420 + ((v - 100) / 400) * 260;
+  const out: string[] = ["0.8 w 0 0 0 RG 90 420 400 260 re S"];
+  const text = (x: number, y: number, words: string, size = 9, turn = "1 0 0 1") => out.push(`BT /F1 ${size} Tf ${turn} ${x} ${y} Tm (${words}) Tj ET`);
+  for (let p = 3; p < 8; p++) {
+    const x = X0(10 ** p);
+    out.push(`${x} 420 m ${x} 416 l S`);
+    text(x - 8, 404, "10");
+    text(x + 2.2, 408, String(p), 6);
+  }
+  for (const v of [100, 200, 300, 400, 500]) {
+    out.push(`90 ${Y0(v)} m 86 ${Y0(v)} l S`);
+    text(66, Y0(v) - 3, String(v));
+  }
+  text(240, 388, "Cycles to failure");
+  text(58, 500, "Stress amplitude \\(MPa\\)", 9, "0 1 -1 0");
+  const [r, k] = [3.2, 0.5523 * 3.2];
+  for (const [n, s] of POINTS) {
+    const [x, y] = [X0(n), Y0(s)];
+    out.push(`0.12 0.35 0.75 rg ${x + r} ${y} m ${x + r} ${y + k} ${x + k} ${y + r} ${x} ${y + r} c ${x - k} ${y + r} ${x - r} ${y + k} ${x - r} ${y} c ${x - r} ${y - k} ${x - k} ${y - r} ${x} ${y - r} c ${x + k} ${y - r} ${x + r} ${y - k} ${x + r} ${y} c f 0 g`);
+  }
+  text(72, 740, "Fatigue of toughened laminates", 16);
+  const content = out.join("\n");
+  const objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+    `<</Length ${content.length}>>stream\n${content}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const places = objects.map((object, i) => {
+    const place = pdf.length;
+    pdf += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return place;
+  });
+  const start = pdf.length;
+  pdf += `xref\n0 6\n0000000000 65535 f \n${places.map((place) => `${String(place).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`;
+  return Buffer.from(pdf, "latin1");
+}
+
+test("from a figure of a paper to its table: the axes are read from the page, and every value is within its uncertainty", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "papers/chart.pdf"), chartPdf());
+  await openApp(page, app, `#/reader?path=${encodeURIComponent("papers/chart.pdf")}`);
+  await page.locator(".rd-page canvas").first().waitFor();
+  await button(page, "Figure").first().click();
+  const sheet = (await page.locator(".rd-page").first().boundingBox())!;
+  const place = (x: number, y: number) => ({ x: sheet.x + (x * sheet.width) / 595, y: sheet.y + ((842 - y) * sheet.height) / 842 });
+  const [from, to] = [place(44, 692), place(504, 380)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await page.locator("#rd-figure button").last().click();
+  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await picture(page).waitFor();
+  await expect(page.getByText("Read from the numbers printed beside the axes.")).toBeVisible();
+  await expect(page.getByLabel("Value at x2")).toHaveValue("10^7");
+  await expect(page.getByLabel("Value at y1")).toHaveValue("100");
+  await expect(page.getByLabel("Name and unit").first()).toHaveValue("Cycles to failure");
+  await button(page, "Next: series").click();
+  await page.locator(".cd-colour").first().click();
+  await button(page, "Find").click();
+  await expect(page.getByText("6 marks found.")).toBeVisible();
+  await button(page, "Next: data").click();
+  await button(page, "Save as CSV").click();
+  await button(page, "Open the table").waitFor();
+  const name = (await page.locator(".cd-line-note b").textContent())!;
+  const [head, ...rows] = table(app, name);
+  expect(head).toEqual(["series", "x", "y", "x_uncertainty", "y_uncertainty", "estimated_from"]);
+  expect(rows).toHaveLength(POINTS.length);
+  rows.forEach(([, x, y, dx, dy], i) => {
+    const [cycles, stress] = POINTS[i]!;
+    expect(Math.abs(Number(x) - cycles), `x of point ${i}`).toBeLessThanOrEqual(Number(dx));
+    expect(Math.abs(Number(y) - stress), `y of point ${i}`).toBeLessThanOrEqual(Number(dy));
+  });
+  await button(page, "Use in a notebook").click();
+  await button(page, "Open in Analysis").click();
+  await expect(page.getByRole("tab", { name: /\.ipynb/ })).toBeVisible();
+});
+
+test("by hand: the axes are put and typed, a point is added, moved by a pixel, taken back and deleted", async ({ page, app }) => {
+  writeChart(app, { series: SERIES(0, 0), x: { ...X, known: [] }, y: { ...Y, known: [] } });
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await expect(button(page, "Next: series")).toBeDisabled();
+  await click(page, 90, 380);
+  await click(page, 618, 380);
+  await click(page, 90, 380);
+  await click(page, 90, 40);
+  for (const [name, value] of [["x1", "10³"], ["x2", "1e7"], ["y1", "100"], ["y2", "500"]] as const) await page.getByLabel(`Value at ${name}`).fill(value);
+  await button(page, "Next: series").click();
+  const [n, s] = TOUGHENED[4]!;
+  await click(page, px(n), py(s));
+  await expect(page.getByRole("button", { name: /Toughened T1 1 point/ })).toBeVisible();
+  const where = page.locator(".cd-where");
+  const before = await where.textContent();
+  await picture(page).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(where).not.toHaveText(before!);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await expect(page.getByRole("button", { name: /Toughened T1 none yet/ })).toBeVisible();
+  await page.keyboard.press("Control+Shift+z");
+  await expect(page.getByRole("button", { name: /Toughened T1 1 point/ })).toBeVisible();
+  await button(page, "Next: data").click();
+  await button(page, "Save as CSV").click();
+  await button(page, "Open the table").waitFor();
+  const [, x, y, dx, dy] = table(app)[1]!;
+  expect(Math.abs(Number(x) - n)).toBeLessThanOrEqual(Number(dx));
+  expect(Math.abs(Number(y) - s)).toBeLessThanOrEqual(Number(dy));
+  expect(saved(app).series[0].points[0].made).toBe("hand");
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
+  await button(page, "Delete").click();
+  await click(page, px(n), py(s));
+  await expect(page.getByRole("button", { name: /Toughened T1 none yet/ })).toBeVisible();
+});
+
+test("a point's menu moves it to another series and marks it as hard to read, and the table says so", async ({ page, app }) => {
+  writeChart(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
+  await button(page, "Move").click();
+  const place = await at(page, px(TOUGHENED[2]![0]), py(TOUGHENED[2]![1]));
+  await page.mouse.click(place.x, place.y, { button: "right" });
+  await page.getByRole("menuitemcheckbox", { name: "Hard to read" }).click();
+  await page.mouse.click(place.x, place.y, { button: "right" });
+  await page.getByRole("menuitem", { name: "Move to series" }).hover();
+  await page.getByRole("menuitem", { name: "Baseline" }).click();
+  await expect(page.getByRole("button", { name: /Baseline 13 points/ })).toBeVisible();
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => existsSync(join(app.fixture.projectDir, TABLE))).toBe(true);
+  expect(table(app).filter((row) => row[0] === "Baseline" && row[5] === "yes")).toHaveLength(1);
+});
+
+test("a table that somebody changed is left as it is until the person says so", async ({ page, app }) => {
+  writeChart(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await button(page, "Save as CSV").click();
+  await button(page, "Open the table").waitFor();
+  appendFileSync(join(app.fixture.projectDir, TABLE), "mine,1,2,,,by hand\n");
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
+  await page.getByLabel("Name of the series").fill("Toughened");
+  await button(page, "Next: data").click();
+  await button(page, "Save as CSV").click();
+  await expect(page.getByText(/was changed by somebody after it was written/)).toBeVisible();
+  expect(readFileSync(join(app.fixture.projectDir, TABLE), "utf8")).toContain("mine,1,2");
+  await button(page, "Write it over the changed table").click();
+  await button(page, "Open the table").waitFor();
+  expect(readFileSync(join(app.fixture.projectDir, TABLE), "utf8")).not.toContain("mine,1,2");
+});
+
+test("an image of the project becomes a chart from its menu", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "figures"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "figures/plot.png"), chartPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, "figures/plot.png");
+  await button(page, "More for this file").click();
+  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await expect(page.getByText("No numbers could be read in this picture.")).toBeVisible();
+  expect(saved(app, "data/charts/plot.chart.json").picture).toMatchObject({ width: 660, height: 440 });
+});
+
+test("the agent says what a chart shows after a person sees what is sent, and nothing is used until they say so", async ({ page, app }) => {
+  const said = {
+    kind: "points",
+    shows: "Points, with a fitted line",
+    x: { label: "Cycles to failure", scale: "log10", from: "10^3", to: "10^7" },
+    y: { label: "Stress amplitude (MPa)", scale: "linear", from: "100", to: "500" },
+    series: ["Toughened T1", "Baseline"],
+  };
+  const server = await modelServer(() => JSON.stringify(said));
+  try {
+    const none = { label: "", scale: "linear", known: [] };
+    writeChart(app, { x: none, y: none, series: [{ name: "Series 1", axis: "y", points: [] }] });
+    await openApp(page, app, "#/files");
+    await openFiles(page, CHART_PATH);
+    const ask = button(page, "Ask the agent what it shows");
+    await expect(ask, "without a model it says why").toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByText("The agent needs a model.")).toBeVisible();
+
+    await app.call("providers.connect", { id: "ollama", authMethod: "local", baseUrl: server.baseUrl });
+    await app.call("routing.set", { scope: "user", kind: "conversation", model: { provider: "ollama", id: "see", family: "see" } });
+    await page.reload();
+    await openFiles(page, CHART_PATH);
+    await ask.click();
+    const question = page.getByRole("dialog", { name: /^Send this picture to .+\?$/ });
+    await expect(question.getByRole("img", { name: "The picture that would be sent" })).toBeVisible();
+    await expect(question.getByRole("button", { name: "Don’t send" })).toBeFocused();
+    await question.getByRole("button", { name: "Don’t send" }).click();
+    expect(server.asked, "nothing is sent until the person says so").toHaveLength(0);
+
+    await ask.click();
+    await question.getByRole("button", { name: "Send the picture" }).click();
+    const card = page.getByRole("region", { name: "What the agent reads" });
+    await expect(card).toContainText("Cycles to failure, logarithmic, 10^3 to 10^7", { timeout: 20_000 });
+    expect(server.asked).toHaveLength(1);
+    expect(server.asked[0]!.text).toContain("data:image/png;base64,");
+    expect(server.asked[0]!.text, "the paper is not named").not.toContain("Wang");
+    await expect(page.getByLabel("Name and unit").first()).toHaveValue("");
+
+    await card.getByRole("button", { name: "Use it" }).click();
+    await expect(page.getByLabel("Name and unit").first()).toHaveValue("Cycles to failure");
+    await expect(page.getByLabel("Value at x2")).toHaveValue("10^7");
+    await expect(button(page, "Next: series"), "the values still have to be placed").toBeDisabled();
+    for (const [x, y] of [[px(1e3), 380], [px(1e7), 380], [90, py(100)], [90, py(500)]] as const) await click(page, x, y);
+    await button(page, "Next: series").click();
+    await expect(page.getByRole("button", { name: /Baseline none yet/ })).toBeVisible();
+    await page.keyboard.press("Control+s");
+    await expect.poll(() => saved(app).reading?.state).toBe("used");
+    expect(saved(app).reading.by).toBe("see");
+  } finally {
+    await server.close();
+  }
+});

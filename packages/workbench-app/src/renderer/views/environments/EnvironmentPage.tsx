@@ -6,6 +6,7 @@ import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
+import { runtime, runtimeOf } from "../notebook/language";
 import { day } from "../notebook/when";
 import { AddPackage } from "./AddPackage";
 import { size } from "./format";
@@ -58,8 +59,9 @@ export function EnvironmentPage({
   const fromPypi = installed.filter((row) => row.channel === "pypi").length;
   const fromForge = count - fromPypi;
   const found = search.found !== undefined && search.found.packages.length > 0 && needle !== "";
+  const runs = runtimeOf(env);
   const facts = [
-    env.pythonVersion === undefined ? "Python" : `Python ${env.pythonVersion}`,
+    runtime(runs.language, runs.version),
     ...(packages.data === undefined
       ? []
       : [plural(count, { one: "# package", other: "# packages" })]),

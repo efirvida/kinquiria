@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
+import { messageOf } from "../../bridge/refusal";
 import { BinaryFacts } from "../../ui/Facts";
 import { Icon } from "../../ui/Icon";
 import { baseName, formatBytes } from "../../ui/paths";
@@ -14,7 +15,31 @@ export default function ImageViewer({ document, host }: ViewerProps) {
   const { read, error } = useLegacyRead(host, document.path, document.revision);
   const [real, setReal] = useState(false);
   const [shape, setShape] = useState<string>();
+  const [pixels, setPixels] = useState<{ width: number; height: number }>();
+  const [refused, setRefused] = useState<string>();
   const size = formatBytes(document.read.bytes);
+  /** The data behind a chart (ADR-0082): nothing is known of its axes, so the person says two values of each. */
+  const extract = async (picture: { width: number; height: number }) => {
+    const name = baseName(document.path);
+    const none = { label: "", scale: "linear", known: [] };
+    try {
+      const { path } = await host.request("charts.create", {
+        name: name.replace(/\.[^.]+$/, ""),
+        chart: {
+          version: 1,
+          kind: "points",
+          source: { name, work: "", path: document.path },
+          picture: { path: document.path, ...picture },
+          x: none,
+          y: none,
+          series: [{ name: t`Series ${1}`, axis: "y", points: [] }],
+        },
+      });
+      host.openAt(path, 1);
+    } catch (failure) {
+      setRefused(messageOf(failure));
+    }
+  };
   useContribution(
     host,
     {
@@ -22,20 +47,28 @@ export default function ImageViewer({ document, host }: ViewerProps) {
       menu: lookMenu(host, [
         { label: t`Fit to the window`, keys: "Ctrl+0", run: () => setReal(false) },
         { label: t`Real size`, keys: "Ctrl+1", run: () => setReal(true) },
+        "-",
+        {
+          label: t`Extract data…`,
+          icon: "table",
+          ...(pixels === undefined
+            ? { reason: t`The picture is not on screen yet.` }
+            : { run: () => void extract(pixels) }),
+        },
       ]),
     },
     `${shape} ${size} ${t`Real size`}`,
   );
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (!event.ctrlKey || event.altKey || event.shiftKey || !host.isCurrent()) return;
       if (event.key !== "0" && event.key !== "1") return;
       event.preventDefault();
       setReal(event.key === "1");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [host]);
   if (read?.kind === "image")
     return (
       <div className="media-stage">
@@ -43,10 +76,21 @@ export default function ImageViewer({ document, host }: ViewerProps) {
           className={real ? "pic is-real" : "pic"}
           src={read.dataUrl}
           alt={baseName(document.path)}
-          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) =>
-            setShape(`${naturalWidth} × ${naturalHeight}`)
-          }
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            setShape(`${naturalWidth} × ${naturalHeight}`);
+            setPixels(
+              naturalWidth > 0 && naturalHeight > 0
+                ? { width: naturalWidth, height: naturalHeight }
+                : undefined,
+            );
+          }}
         />
+        {refused !== undefined && (
+          <p className="notice is-error" role="alert">
+            <Icon name="alert" />
+            {refused}
+          </p>
+        )}
       </div>
     );
   // An image above what is sent as a data URL is shown as the file it is.

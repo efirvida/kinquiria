@@ -209,3 +209,23 @@ test("editing or deleting a note changes what is cited at once", async (t) => {
   assert.deepEqual(m.keyword("thesis", "crack").cited, []);
   m.close();
 });
+
+test("of a library only its notes are looked at, not its records", () => {
+  const workspace = mkdtempSync(join(tmpdir(), "refs-library-"));
+  try {
+    const library = join(workspace, "libs", "thesis");
+    for (const folder of ["library/sources", "ledger/journal", "notes"])
+      mkdirSync(join(library, folder), { recursive: true });
+    writeFileSync(join(library, "library.json"), "{}");
+    for (const path of ["library/sources/a.md", "ledger/journal/b.md", "notes/N-1.c.md"])
+      writeFileSync(join(library, path), "[[term:thesis/C-1]]");
+    mkdirSync(join(workspace, "library"));
+    writeFileSync(join(workspace, "library", "mine.md"), "[[term:thesis/C-1]]");
+    assert.deepEqual(
+      findBrokenCitations(workspace, []).map(({ place }) => place.path),
+      ["library/mine.md", "libs/thesis/notes/N-1.c.md"],
+    );
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});

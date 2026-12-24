@@ -1,4 +1,5 @@
 import { chmodSync, writeFileSync } from "node:fs";
+import { FAKE_LAB } from "../../../packages/workbench-server/src/jupyterlab-fake.ts";
 
 /**
  * The interpreter of the environment a fake pixi makes (`fake-pixi.ts`): a real process that speaks the kernel worker's protocol, so a
@@ -13,6 +14,7 @@ import { chmodSync, writeFileSync } from "node:fs";
  *   `print(f"b =` and `value_counts()` print what analysis.html shows of them
  *   `PLOT`, or `plt.xlabel` in a script, also draws a figure with dark ink on nothing
  *   anything else prints `ok`; the lines of a script that only prepare something print nothing
+ * Asked for JupyterLab it is a server that answers with the name of the file (`FAKE_LAB`).
  * After the first cell it holds the names that notebook.html draws; `np.poly` is completed and `np.polyfit` explained.
  */
 const program = () => `
@@ -72,6 +74,6 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (t
 `;
 
 export function writeFakePython(path: string): void {
-  writeFileSync(path, `#!${process.execPath}\n${program()}`);
+  writeFileSync(path, `#!${process.execPath}\nif (process.argv.some((arg) => arg.includes("jupyterlab.labapp"))) {${FAKE_LAB}} else {${program()}}`);
   chmodSync(path, 0o755);
 }

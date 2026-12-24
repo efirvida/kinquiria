@@ -312,6 +312,21 @@ describe("python kernel: results, limits and lifecycle", {
     assert.equal(failure.ename, "TimeoutError");
   });
 
+  it("keeps its names for the next cell when who asked stops listening before the interrupted cell ends", async () => {
+    const kernel = make({ cwd: dir });
+    const controller = new AbortController();
+    const cell = kernel
+      .run("import time\nheld = 5\nprint('on', flush=True)\ntime.sleep(300)", controller.signal)
+      [Symbol.asyncIterator]();
+    assert.equal((await cell.next()).done, false);
+    // As a cancelled run does (kernel-sessions.ts): it leaves with an output still on its way.
+    const pending = cell.next();
+    controller.abort();
+    void cell.return?.(undefined);
+    await pending;
+    assert.equal(text(await collect(kernel, "print(held)"), "stdout"), "5\n");
+  });
+
   it("keeps the output of a cell that answers the interrupt late", async () => {
     const kernel = make({ cwd: dir, wallSeconds: 1 });
     const outputs = await collect(
@@ -625,6 +640,76 @@ describe("python kernel host", { skip: availability.ok ? false : availability.re
     } finally {
       again.dispose();
     }
+  });
+});
+
+/**
+ * The kernel of another language, by its name (ADR-0013 decision 10). There is no R here, so its place is taken by an ipykernel
+ * under another name: what is seen is that the environment's own kernel of that name is started and spoken to, and that nothing
+ * written in Python is asked of it.
+ */
+describe("a kernel of the environment by its name", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  const environment = (name: string) => {
+    const root = join(mkdtempSync(join(dir, "named-")), "env");
+    const run = (command: string, args: string[]) => {
+      const answer = spawnSync(command, args, { encoding: "utf8" });
+      assert.equal(answer.status, 0, answer.stderr);
+      return answer.stdout.trim();
+    };
+    const from = process.env.KINQUIRIA_PYTHON ?? "python3";
+    const paths = run(from, [
+      "-I",
+      "-c",
+      "import sys; print(chr(10).join(p for p in sys.path if p.endswith('-packages')))",
+    ]);
+    run(from, ["-m", "venv", "--without-pip", root]);
+    const own = join(root, "bin", "python");
+    writeFileSync(
+      join(run(own, ["-I", "-c", "import site; print(site.getsitepackages()[0])"]), "x.pth"),
+      `${paths}\n`,
+    );
+    const folder = join(root, "share", "jupyter", "kernels", name);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      join(folder, "kernel.json"),
+      // Started by its command's name, as R's is: the environment's programs come first.
+      JSON.stringify({
+        argv: ["python", "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+        display_name: name,
+        language: "r",
+        env: { NAMED: name },
+      }),
+    );
+    return own;
+  };
+
+  it("runs a cell, completes a name, is interrupted and restarted, and says it cannot list variables", async () => {
+    const own = environment("ir");
+    const kernel = make({ cwd: dir, python: own, kernelName: () => "ir" });
+    const outputs = await collect(
+      kernel,
+      "import os, sys\nvalue = 41\nprint(os.environ['NAMED'], sys.executable)",
+    );
+    assert.equal(text(outputs, "stdout"), `ir ${own}\n`);
+    assert.equal(kernel.lastRun?.()?.executionCount, 1);
+    assert.equal(kernel.lastRun?.()?.files, undefined, "the files a cell opened are not known");
+    assert.ok((await kernel.complete?.("valu", 4))?.completions.some((c) => c.name === "value"));
+    assert.deepEqual(await kernel.variables?.(), { running: true, variables: [] });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 1500);
+    await collect(kernel, "import time\ntime.sleep(60)", controller.signal);
+    assert.equal(text(await collect(kernel, "print(value)"), "stdout"), "41\n");
+    await kernel.restart();
+    assert.ok((await collect(kernel, "print(value)")).some((o) => o.output_type === "error"));
+  });
+
+  it("does not start another one when the environment has none of that name", async () => {
+    const kernel = make({ cwd: dir, python: environment("ir"), kernelName: () => "julia-1.11" });
+    const [failure] = await collect(kernel, "1");
+    assert.ok(failure?.output_type === "error");
+    assert.match(failure.evalue, /did not start: NoSuchKernel/);
   });
 });
 

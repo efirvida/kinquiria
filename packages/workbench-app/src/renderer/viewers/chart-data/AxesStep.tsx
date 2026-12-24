@@ -1,0 +1,230 @@
+import type { AxisProblem, ChartFile, ChartScale, ReadAxis } from "@kinquiria/formats";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useId } from "react";
+import { Icon } from "../../ui/Icon";
+import { Suggestion } from "./AgentReading";
+import {
+  type AxisName,
+  changeAxis,
+  changeKnown,
+  EMPTY_AXIS,
+  knownName,
+  knownRows,
+  removeKnown,
+  withoutSecondAxis,
+} from "./chart-edit";
+import { Line, Pick } from "./parts";
+import { kinds, scales } from "./words";
+
+/** A known value this far, in pixels, from where the others put it is said. */
+const OFF = 4;
+
+export interface AxesProps {
+  chart: ChartFile;
+  /** How far each known value is from where the others put it, by axis; or why the axis cannot be read. */
+  read: Readonly<Partial<Record<AxisName, ReadAxis | AxisProblem>>>;
+  placing: { readonly axis: AxisName; readonly index: number } | undefined;
+  /** A known value is where it was read from the page, and nobody has placed it again. */
+  proposed: boolean;
+  change(chart: ChartFile): void;
+  place(at: { axis: AxisName; index: number } | undefined): void;
+  straighten(): void;
+  /** Asks the agent what the chart shows; drawn when nothing is known of it. */
+  ask?: ReactNode;
+}
+
+/** The first step: what kind of chart it is, and what its axes say (chart-data.html #axes). */
+export function AxesStep(props: AxesProps) {
+  const { chart, change } = props;
+  const { t } = useLingui();
+  const nothing = (["x", "y"] as const).every((name) => chart[name].known.length === 0);
+  /** The agent said something that nobody has answered: that comes first. */
+  const waiting = chart.reading?.state === "waiting";
+  return (
+    <>
+      {waiting && <Suggestion chart={chart} change={change} />}
+      <section className="cd-group" aria-label={t`Kind of chart`}>
+        <Pick
+          label={t`Kind of chart`}
+          value={chart.kind}
+          options={kinds()}
+          onPick={(kind) => change({ ...chart, kind })}
+        />
+      </section>
+      {props.proposed && (
+        <Line icon="check" look="ok">
+          <Trans>
+            Read from the numbers printed beside the axes. Look at the marks, and correct what is
+            wrong.
+          </Trans>
+        </Line>
+      )}
+      {nothing && !waiting && (
+        <Line icon="target">
+          <Trans>
+            No numbers could be read in this picture. Click two places on each axis whose value you
+            know, and type the values.
+          </Trans>
+        </Line>
+      )}
+      <Axis {...props} name="x" title={t`Horizontal axis`} />
+      <Axis {...props} name="y" title={t`Vertical axis`} />
+      {chart.y2 && (
+        <>
+          <Axis {...props} name="y2" title={t`Second vertical axis`} />
+          <Line icon="info">
+            <Trans>Each series says which vertical axis it uses.</Trans>
+          </Line>
+        </>
+      )}
+      {!waiting && (
+        <>
+          <label className="fx-remember">
+            <input
+              type="checkbox"
+              checked={chart.errorBars === true}
+              onChange={({ target }) => change({ ...chart, errorBars: target.checked })}
+            />{" "}
+            {chart.kind === "bars" ? t`The bars have error bars` : t`The points have error bars`}
+          </label>
+          <div className="cd-actions">
+            <button
+              className="btn btn-sm btn-ghost"
+              type="button"
+              onClick={() =>
+                change(chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS))
+              }
+            >
+              {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
+            </button>
+            <button className="btn btn-sm btn-ghost" type="button" onClick={props.straighten}>
+              <Trans>Straighten the picture</Trans>
+            </button>
+          </div>
+          {nothing && props.ask}
+        </>
+      )}
+    </>
+  );
+}
+
+function Axis({
+  chart,
+  read,
+  placing,
+  change,
+  place,
+  name,
+  title,
+}: AxesProps & { name: AxisName; title: string }) {
+  const { t } = useLingui();
+  const id = useId();
+  const axis = chart[name] ?? EMPTY_AXIS;
+  const rows = knownRows(axis);
+  const state = read[name];
+  const worst = typeof state === "object" ? state.worst : 0;
+  const far = typeof state === "object" ? Math.round(state.off[worst] ?? 0) : 0;
+  const least = axis.scale === "category" ? 1 : 2;
+  const problem =
+    state === "value"
+      ? axis.scale === "date"
+        ? t`Write dates as 2019, 2019-03 or 2019-03-21.`
+        : axis.scale === "linear"
+          ? t`One of the values is not a number.`
+          : t`A logarithmic axis has numbers above zero.`
+      : state === "same"
+        ? t`Two known values are the same, or on the same place.`
+        : undefined;
+  const complete = rows.every((known) => known.at !== undefined && known.value.trim() !== "");
+  return (
+    <section className="cd-group" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <div className="cd-two">
+        <div>
+          <label className="field-label" htmlFor={`${id}-label`}>
+            <Trans>Name and unit</Trans>
+          </label>
+          <input
+            className="input"
+            id={`${id}-label`}
+            value={axis.label}
+            onChange={({ target }) => change(changeAxis(chart, name, { label: target.value }))}
+          />
+        </div>
+        <Pick<ChartScale>
+          label={t`Scale`}
+          value={axis.scale}
+          options={scales().filter(([scale]) => name === "x" || scale !== "category")}
+          onPick={(scale) => change(changeAxis(chart, name, { scale }))}
+        />
+      </div>
+      {rows.map((known, index) => {
+        const tag = knownName(name, axis.scale, index);
+        const here = placing?.axis === name && placing.index === index;
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a known value has no name but its order (x1, x2)
+          <div className="cd-known" key={index}>
+            <span className="cd-tag">{tag}</span>
+            <input
+              className="input num"
+              aria-label={t`Value at ${tag}`}
+              value={known.value}
+              aria-invalid={(far > OFF && index === worst) || undefined}
+              onChange={({ target }) =>
+                change(changeKnown(chart, name, index, { value: target.value }))
+              }
+            />
+            <button
+              className="btn btn-sm btn-ghost btn-icon"
+              type="button"
+              aria-pressed={here}
+              aria-label={known.at ? t`Place ${tag} again` : t`Place ${tag}`}
+              title={known.at ? t`Place it again on the picture` : t`Place it on the picture`}
+              onClick={() => place(here ? undefined : { axis: name, index })}
+            >
+              <Icon name="target" />
+            </button>
+            {index >= least && (
+              <button
+                className="btn btn-sm btn-ghost btn-icon"
+                type="button"
+                aria-label={t`Remove ${tag}`}
+                title={t`Remove`}
+                onClick={() => {
+                  place(undefined);
+                  change(removeKnown(chart, name, index));
+                }}
+              >
+                <Icon name="x" />
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {complete && problem !== undefined && (
+        <Line icon="alert" look="warn">
+          {problem}
+        </Line>
+      )}
+      {far > OFF && (
+        <Line icon="alert" look="warn">
+          <Trans>
+            {{ tag: knownName(name, axis.scale, worst) }} is {{ far }} pixels away from where the
+            others put {{ value: rows[worst]?.value ?? "" }}. Correct the value, place it again, or
+            change the scale.
+          </Trans>
+        </Line>
+      )}
+      <div className="cd-actions">
+        <button
+          className="btn btn-sm btn-ghost"
+          type="button"
+          onClick={() => place({ axis: name, index: rows.length })}
+        >
+          <Icon name="plus" />
+          <Trans>Add a known value</Trans>
+        </button>
+      </div>
+    </section>
+  );
+}

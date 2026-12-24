@@ -51,13 +51,13 @@ export async function manuscriptsByNote(
   return named;
 }
 
-/** The maps whose nodes name the reference (`ref:<library>:<source>`). */
+/** The maps whose nodes name the reference (`ref:<library>:<source>`), by any of the refs it is known by. */
 export async function mapsNaming(
   projectDir: string,
   scanner: ProjectScanner,
-  qualifiedRef: string,
+  refs: readonly string[],
 ): Promise<string[]> {
-  const names = new RegExp(`ref:${escaped(qualifiedRef)}(?![\\w-])`, "g");
+  const names = new RegExp(`ref:(?:${refs.map(escaped).join("|")})(?![\\w-])`, "g");
   return (await filesNaming(projectDir, scanner, "map", names)).map(({ path }) => path);
 }
 

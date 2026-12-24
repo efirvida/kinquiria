@@ -1,0 +1,53 @@
+# ADR-0082 — The data behind a chart are read from its drawing
+
+**Date:** 2026-12-24
+**Status:** Accepted as a starting point. The owner asked for the tool on 2026-12-24; the decisions below were drafted by the agent and are open to change once it is used.
+**Implementation:** not built. Mockup: `docs/design/mockups/chart-data.html`.
+**Extends:** [ADR-0004](0004-local-first-evidence-extraction.md) (native tables versus charts), [ADR-0056](0056-pdf-reader-and-annotations.md) (the figure and its bar)
+**Related:** [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0073](0073-analysis-notebooks-scripts-and-an-interactive-console.md)
+
+## Context
+
+The authors of a paper often publish a chart and not its data. To compare a result with theirs, a person needs the numbers. ADR-0004 fixed what such numbers are (estimates, with their calibration kept) and `experiments/m3` did it once with a script. Nothing said how a person does it.
+
+Two facts shape the design:
+
+- Many charts of papers are **drawings** inside the PDF, not pictures. Their lines and marks have coordinates, more exact than any pixel.
+- Published tests of vision models on scientific charts find them well below people, and worse on charts with many points ([ChartMuseum](https://arxiv.org/html/2505.13444v3), [long chart extraction](https://arxiv.org/pdf/2611.35166)). They are good at words: which axis is logarithmic, what the legend says.
+
+## Decision
+
+1. **The numbers come from the geometry of the chart, never from a model.** A point is a place on the picture turned into values by the axes. A model may say what kind of chart it is, what the axes read and what each series is called; it never gives a value of a point. What it says waits, marked as its suggestion, until a person accepts it.
+2. **It starts from a figure**: *Extract data…* in the bar of a figure in the reader, or in the menu of an image in Files. It opens as a tab, because it is work and not a question: the picture with its marks at the left, and three steps in the dock: **Axes, Series, Data**.
+3. **Axes.** Two known values on each axis are the least; more are taken, and then the error that is left is shown. An axis is **linear, logarithmic (base 10, 2 or e), of dates, or of categories**; a second y axis is another axis, chosen by each series. Four points instead of a rectangle straighten a turned or skewed scan. When the numbers beside the axes can be read as text, they are proposed.
+4. **Kinds of chart.** Lines, points, bars (upright, lying, grouped, stacked), histograms, error bars and bands, box plots, polar, ternary, and maps of colour with their scale. They are built in this order; the first unit has lines, points, bars and error bars. One picture with several panels is several charts.
+5. **Series, by hand or found.** By hand, each click is a point, with a magnifier beside the pointer and the arrow keys to move it by a pixel. *Find the points* follows a line or finds the marks of one colour, inside the plot area, and all of what it finds can be moved, added to or deleted. When the chart is a drawing in the PDF, its own lines are offered first ("drawn in the PDF: exact to its line").
+6. **What is not seen is not made up.** Where a line is hidden or two marks lie on each other there is a gap, and it is said. Nothing is filled in or extended beyond the axes.
+7. **Every value has its uncertainty**, from the pixel, how well the known values of the axes are placed and agree, and the thickness of the line; on a logarithmic axis it is relative, and the table says so. It is told apart from the error bars the authors drew, which are data.
+8. **A check anybody can read:** the points are drawn again over the picture. If they do not lie on it, the axes or the points are wrong.
+9. **What is saved.** One CSV for each chart, in `data/charts/`, one row for each point: `series, x, y, x_uncertainty, y_uncertainty`, the columns of its kind (`y_low, y_high` for error bars), and `estimated_from`, which names the figure and its source. It is a column and not a line of comment, so that any program reads the file without being told. Beside it, `<name>.chart.json` keeps the source and its hash, the page and the box, the picture, the axes, how each point was made (by hand, found, moved) and what a model proposed. Opening it goes on where it was left. The same picture and the same marks give the same CSV.
+10. **It is an estimate wherever it goes.** Each row of the CSV says what figure it is from. In a manuscript it is put in as a table or a value with "read from Figure 5 of [the source]", and the source is cited with it. A claim that uses it is marked as resting on estimated data, and can never say it is the authors' data.
+11. **The picture goes to a model only when a person asks**, once for each picture, and says which provider gets it (ADR-0004, step 5). Everything else is done on the computer.
+
+## Alternatives
+
+- **Ask a model for the table.** Quick and convincing, and wrong in a way that is hard to see. Refused by decision 1.
+- **Embed WebPlotDigitizer.** It does much of this and is the reference for the way of working. It is under the AGPL, and this application is MIT; no code is taken from it.
+- **A script in Python with OpenCV.** Needs an environment before the first point. The geometry is small, and runs in the application.
+- **A dialog over the reader**, as first drawn. There is no room for the picture and the table, and closing it by mistake loses the work.
+
+## Consequences
+
+- The dialog `#extract-chart` of `reader.html` gives way to the tab.
+- The first unit is measured against charts whose data are known, linear and logarithmic, and the results are written down as they come, as in M3.
+- Extracting a **table** or an **equation** is another task (ADR-0004): their contents are printed, not estimated.
+
+## Implementation note, 2026-12-24
+
+The first unit is built: points, lines and bars, on linear, logarithmic, date and category axes, from a figure of the reader or from an image of the project.
+
+- **A printed number says the value and not the place.** The middle of "10³" is not over its mark: on a sample chart, reading it so moved every value by 2.9 % while the table said 0.7 %. Each number is therefore put on the mark of the axis beside it, and a number whose mark is not seen carries a larger uncertainty. The placing of the known values counts in the uncertainty of every point.
+- **Of three known values that do not agree, any can be the wrong one.** The last that was added is the one that is said; from four on, it is the one that the others contradict.
+- The agent's reading is built: with a permission that shows the picture and who gets it, it says the kind, the axes and the names, and a person takes it or not. The ends of an axis that it reads still have to be placed on the picture.
+- A figure drawn with lines, or stored in strips, is framed by the reader as one figure, so that *Extract data…* is there.
+- Not built yet: the lines drawn in the PDF (decision 5), the table in the manuscript, and the kinds of chart beyond points, lines and bars. They are not drawn.

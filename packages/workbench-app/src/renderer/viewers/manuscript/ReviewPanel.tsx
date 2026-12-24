@@ -9,7 +9,7 @@ import { CommentCard, type CommentCardHandle } from "./CommentCard";
 import { type Commented, Compose } from "./Compose";
 import { type CardActs, Failure } from "./ReviewCard";
 import { Done, SuggestionCard } from "./SuggestionCard";
-import { isStale, type Place } from "./suggestion";
+import { isStale, languageName, type Place } from "./suggestion";
 import type { Comment } from "./types";
 import type { CommentItem, Review, SuggestionItem } from "./useReview";
 
@@ -315,10 +315,15 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
   );
 }
 
-/** A sentence the agent adds, drawn between two lines of the text and in no line of the file (files-manuscript.html `.ms-ghost`). */
+/**
+ * A sentence the agent adds, or a paragraph of the person in another language, drawn between two lines of the text and in no
+ * line of the file (files-manuscript.html `.ms-ghost`).
+ */
 export function Ghost({ item, review }: { item: SuggestionItem; review: Review }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { id } = item;
+  const { language, change } = item.proposal;
+  const into = language === undefined ? undefined : languageName(language, i18n.locale);
   const line = item.suggestion.at?.line ?? 0;
   const busy = review.busy === id;
   return (
@@ -326,7 +331,11 @@ export function Ghost({ item, review }: { item: SuggestionItem; review: Review }
     <div
       className="ms-ghost"
       role="group"
-      aria-label={t`The agent suggests a sentence after line ${line}`}
+      aria-label={
+        into === undefined
+          ? t`The agent suggests a sentence after line ${line}`
+          : t`The agent suggests this paragraph in ${into}`
+      }
       // biome-ignore lint/a11y/noNoninteractiveTabindex: its buttons are drawn when it has the focus, so the keyboard reaches it first.
       tabIndex={0}
       onFocus={() => review.select(id)}
@@ -334,7 +343,11 @@ export function Ghost({ item, review }: { item: SuggestionItem; review: Review }
       <p className="ms-ghost-head">
         <Icon name="sparkle" className="ico-agent" />
         <span>
-          <Trans>The agent suggests</Trans>
+          {into === undefined ? (
+            <Trans>The agent suggests</Trans>
+          ) : (
+            <Trans>The agent suggests, in {into}</Trans>
+          )}
         </span>
         <span className="card-actions">
           <button
@@ -355,7 +368,11 @@ export function Ghost({ item, review }: { item: SuggestionItem; review: Review }
           </button>
         </span>
       </p>
-      <p className="ms-ghost-text">{item.suggestion.added.trim()}</p>
+      <p className="ms-ghost-text" lang={language}>
+        {into !== undefined && change.type === "replace"
+          ? change.replacement.trim()
+          : item.suggestion.added.trim()}
+      </p>
     </div>
   );
 }

@@ -46,6 +46,7 @@
       - img /Close Okonkwo \d+/
   - heading /Okonkwo \d+/ [level=1]
   - toolbar "Reader tools":
+    - button "Contents"
     - text: Page number
     - textbox "Page number": "3"
     - text: /of \d+/
@@ -55,6 +56,7 @@
       - button "Select"
       - button "Highlight"
       - button "Note"
+      - button "Figure"
     - button "Find in this document"
     - button "More"
   - region "Pages":
@@ -82,7 +84,6 @@
         - text: Under spectrum B the
         - button /mean life to failure of adhesive T1 was \d+ \d+ cycles, \d+ % above the baseline \(Table 2\)/
         - text: . The difference was consistent across both coupon batches.
-      - button "Extract equation"
       - text: ρ = N
       - subscript: T1
       - text: "N"
@@ -90,12 +91,10 @@
       - text: (1)
       - paragraph: The ratio ρ in Eq. (1) uses arithmetic means, since the log-life scatter was small. Fig. 5 shows the stiffness traces that define failure.
       - figure "Figure 5":
-        - button "Extract data"
         - 'img "Line chart: secant stiffness against life for the baseline and T1"': Life, N / Nf 1.0 0.8 T1 baseline
         - text: Figure 5. Secant stiffness against normalised life.
       - paragraph: /Normalised by the baseline mean, the life ratio of T1 was \d+\.\d+ with a \d+ % confidence interval of \d+\.\d+ to \d+\.\d+\. Adhesive T2 reached \d+\.\d+\./
       - figure "Table 2":
-        - button "Extract table"
         - text: /Table 2\. Cycles to failure under spectrum B \(\d+ coupons each\)\./
         - table:
           - rowgroup:
@@ -136,9 +135,8 @@
     - tab "Notes" [selected]
   - tabpanel "Notes":
     - region "Notes on this source":
-      - group: Outline 3.2 Life under spectrum loading
-      - region "Notes on this source 9":
-        - heading "Notes on this source 9" [level=2]
+      - region /Notes on this source \d+/:
+        - heading /Notes on this source \d+/ [level=2]
         - button "Note on the whole source"
         - list "Notes on this source":
           - listitem:
@@ -172,6 +170,13 @@
             - paragraph: /The \d+ % gain holds only for spectrum B\. Check it against C-\d+ before citing it\./
             - paragraph: Also here, by the agent
             - paragraph: /The number is the ratio of two means of \d+ coupons\./
+          - listitem:
+            - img "Orange"
+            - text: Figure 5 · p. 3
+            - 'button "Actions for: Read the curve of T1"'
+            - paragraph: Read the curve of T1 and compare it with ours.
+            - img "Figure 5":
+              - 'img "Line chart: secant stiffness against life for the baseline and T1"': Life, N / Nf 1.0 0.8 T1 baseline
           - listitem:
             - img "Blue"
             - text: p. 3 by the agent

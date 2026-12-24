@@ -375,12 +375,18 @@ test("a pdf is metadata only: its size and sha256 hash", () =>
     assert.deepEqual(validateResult("files.read", result), []);
   }));
 
-test("anything else, including invalid UTF-8 under a text name, is binary", () =>
+test("anything else, including control characters under a text name, is binary; Latin 1 is text", () =>
   withProject(async ({ dir, files }) => {
     await writeFile(join(dir, "data.bin"), Buffer.from([0, 1, 2, 255, 254]));
     assert.deepEqual(await files.read({ path: "data.bin" }), { kind: "binary", bytes: 5 });
-    await writeFile(join(dir, "bad.txt"), Buffer.from([0x68, 0xff, 0xfe]));
+    await writeFile(join(dir, "bad.txt"), Buffer.from([0x68, 0xff, 0x01]));
     assert.deepEqual(await files.read({ path: "bad.txt" }), { kind: "binary", bytes: 3 });
+    await writeFile(join(dir, "old.txt"), Buffer.from("a\u00f1o", "latin1"));
+    assert.deepEqual(await files.read({ path: "old.txt" }), {
+      kind: "text",
+      text: "a\u00f1o",
+      truncated: false,
+    });
     await writeFile(join(dir, "a.zip"), Buffer.from([0x50, 0x4b, 0, 0]));
     assert.deepEqual(await files.read({ path: "a.zip" }), {
       kind: "binary",

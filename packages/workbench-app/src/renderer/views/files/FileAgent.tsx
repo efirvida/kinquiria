@@ -82,18 +82,21 @@ export function useFileAgent() {
 export function FileAgent({
   path,
   line,
+  whole: named,
   agent,
 }: {
   path: string | undefined;
   /** The line the person is on, in a file that is asked about by its text (a manuscript). */
   line: number | undefined;
+  /** What the message is about, when that is not the file itself. */
+  whole?: string | undefined;
   agent: ReturnType<typeof useFileAgent>;
 }) {
   const { t } = useLingui();
   const { choice, control } = useFirstChoice();
   const part = agent.part?.path === path ? agent.part?.text : undefined;
   const name = path === undefined ? undefined : baseName(path);
-  const whole = line === undefined ? name : t`${name}, line ${line}`;
+  const whole = named ?? (line === undefined ? name : t`${name}, line ${line}`);
   const about = whole !== undefined && (
     <p className="fx-about">
       <span className="chip">

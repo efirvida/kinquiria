@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { openApp, startLibraryApp, test } from "./library-app.ts";
-import { startWithSources } from "./library-parity.ts";
+import { lacksDoi, startWithSources } from "./library-parity.ts";
 
 /* Completing references (library.html `#complete`): one dialog asks again for the details and the full texts that are missing. */
 
@@ -92,6 +92,38 @@ test("a site's robot check waits for the person; skipping it leaves its referenc
     await expect(dialog(page)).toContainText("Open these yourself");
     // The browser cannot open or attach a file: the buttons say so.
     await expect(dialog(page).getByRole("button", { name: "Attach…" }).first()).toHaveAttribute("title", "It needs the desktop app");
+  } finally {
+    await app.close();
+  }
+});
+
+test("a DOI found by title waits for the person: one is accepted and kept, one is rejected and not suggested again", async ({ page }) => {
+  const app = await startWithSources("nothing");
+  try {
+    await lacksDoi(app);
+    await openApp(page, app);
+    await openComplete(page);
+    for (const other of [/^Missing details/, /^Full texts/, /^Retractions/]) await dialog(page).getByRole("checkbox", { name: other }).uncheck();
+    await dialog(page).getByRole("button", { name: "Start" }).click();
+    await expect(dialog(page)).toContainText("2 match only by title: confirm them", { timeout: 25_000 });
+    // Nothing was written by itself.
+    expect(((await app.call("library.dois.preview", { libraryId: "thesis" })) as { missing: number }).missing).toBeGreaterThanOrEqual(2);
+    await dialog(page).getByRole("link", { name: "confirm them" }).click();
+    await expect(dialog(page)).toBeHidden();
+    const card = dock(page).getByRole("article", { name: "Title match" });
+    await expect(card).toContainText("Same title, author and year. Found by Crossref.");
+    const first = (await card.getByRole("paragraph").first().textContent()) ?? "";
+    await card.getByRole("button", { name: "Accept" }).click();
+    // The next one that waits opens by itself.
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("paragraph").first()).not.toHaveText(first);
+    await card.getByRole("button", { name: "Reject" }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByText("Not added. This work is not suggested again.")).toBeVisible();
+    const { rows } = (await app.call("library.sources", {})) as { rows: { title: string; qualifiedRef: string }[] };
+    const kept = await app.call("library.source", { qualifiedRef: rows.find(({ title }) => title === first)?.qualifiedRef });
+    expect(JSON.stringify(kept)).toMatch(/"10\.5555\/(em|rep)\./);
+    expect(((await app.call("library.dois.list", {})) as { pending: unknown[] }).pending).toEqual([]);
   } finally {
     await app.close();
   }

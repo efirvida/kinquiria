@@ -28,7 +28,7 @@
  * source order), and every import key is claimed before any key is derived.
  */
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /** What the server knows about a source that bears on its key. */
@@ -230,6 +230,11 @@ export function resolveKey(map: KeyMap, typed: string): string | undefined {
 /** The mapping on disk: one small JSON file, written whole or not at all. */
 export function citationKeyStore(file: string) {
   return {
+    /** Changes when the file does. */
+    stamp(): string {
+      const stat = statSync(file, { bigint: true, throwIfNoEntry: false });
+      return stat === undefined ? "" : `${stat.ino}:${stat.size}:${stat.mtimeNs}`;
+    },
     load(): KeyMap {
       let text: string;
       try {

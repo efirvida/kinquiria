@@ -38,13 +38,22 @@ export function nestedAnswerText(response: NestedAnswer): string | undefined {
   return text.trim() === "" ? undefined : text;
 }
 
+/** A picture that goes with the words, in base64. */
+export interface NestedPicture {
+  readonly data: string;
+  readonly mimeType: string;
+}
+
 /** The request of a nested call: one instruction and one user message. */
 export interface NestedRequest {
   readonly systemPrompt: string;
   readonly messages: [
     {
       readonly role: "user";
-      readonly content: [{ readonly type: "text"; readonly text: string }];
+      readonly content: readonly [
+        { readonly type: "text"; readonly text: string },
+        ...({ readonly type: "image" } & NestedPicture)[],
+      ];
       readonly timestamp: number;
     },
   ];
@@ -55,11 +64,23 @@ export interface NestedRequest {
  * drop a caller's system prompt (the Claude bridge sends Claude Code's own), and then the model never learns the
  * answer it must give.
  */
-export function nestedRequest(system: string, user: string, now = Date.now()): NestedRequest {
+export function nestedRequest(
+  system: string,
+  user: string,
+  now = Date.now(),
+  picture?: NestedPicture,
+): NestedRequest {
   return {
     systemPrompt: system,
     messages: [
-      { role: "user", content: [{ type: "text", text: `${system}\n\n${user}` }], timestamp: now },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: `${system}\n\n${user}` },
+          ...(picture === undefined ? [] : [{ type: "image" as const, ...picture }]),
+        ],
+        timestamp: now,
+      },
     ],
   };
 }

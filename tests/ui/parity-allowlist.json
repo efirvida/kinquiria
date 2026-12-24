@@ -2205,46 +2205,11 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
-    "screen": "files table conflict",
-    "item": "button \"Compare\" in main \"File viewer\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: a comparison of the two versions of a file that changed outside."
-  },
-  {
-    "screen": "files text conflict",
-    "item": "button \"Compare\" in main \"File viewer\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: a comparison of the two versions of a file that changed outside."
-  },
-  {
     "screen": "files text menu-text",
     "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Text\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
     "reason": "Not built: comments on a text file."
-  },
-  {
-    "screen": "files text menu-status",
-    "item": "menuitem \"Encoding\" in menu \"This file\" {\"expanded\":false} icons=[\"i-chevron-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: the server reads and writes text as UTF-8 only."
-  },
-  {
-    "screen": "files tree-menu",
-    "item": "menuitem \"Open to the side Ctrl+Enter\" in menu \"data/batch-notes.txt\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#4-the-viewer-contract-and-the-document-host",
-    "reason": "Not built: two files side by side."
-  },
-  {
-    "screen": "files tab-menu",
-    "item": "menuitem \"Split\" in menu \"batch-notes.txt\" {\"expanded\":false} icons=[\"i-chevron-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#4-the-viewer-contract-and-the-document-host",
-    "reason": "Not built: two files side by side."
   },
   {
     "screen": "files media delete",
@@ -2429,34 +2394,6 @@
     "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
-    "screen": "folder import result",
-    "item": "list \"Works that could be this file\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: ADR-0010 finds a work by its identifier; no method gives candidates found by title, so the file is named by its DOI or its title."
-  },
-  {
-    "screen": "folder import result",
-    "item": "button \"Neither: keep it as a new work\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: ADR-0010 finds a work by its identifier; no method gives candidates found by title, so the file is named by its DOI or its title."
-  },
-  {
-    "screen": "folder import result",
-    "item": "textbox \"DOI or title\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The mockup at rest has a file with candidates selected; the parity project has none, and the file selected is one nothing was found for, as the mockup draws it."
-  },
-  {
-    "screen": "folder import result",
-    "item": "button \"Find\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The mockup at rest has a file with candidates selected; the parity project has none, and the file selected is one nothing was found for, as the mockup draws it."
-  },
-  {
     "screen": "imports inbox add ready",
     "item": "radio \"Review #\" in page {\"checked\":\"false\"} icons=[]",
     "kind": "missing",
@@ -2479,13 +2416,6 @@
   },
   {
     "screen": "library complete done",
-    "item": "link \"confirm them\" in page {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: the link leads to matches found by title, and no method looks a DOI up by title."
-  },
-  {
-    "screen": "library complete done",
     "item": "list \"\" in page {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
@@ -2497,20 +2427,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
     "reason": "What a pass can complete is what no source has answered for (library.enrichments.preview); the server does not count the references that lack one field, so the line says what it counts."
-  },
-  {
-    "screen": "library complete",
-    "item": "checkbox \"DOIs # references have none\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: ADR-0010 enriches by DOI; no method looks a DOI up by title."
-  },
-  {
-    "screen": "library complete",
-    "item": "checkbox \"Citation counts Read on #-#-#\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: citation counts come with the details of a reference; no method asks only for them again."
   },
   {
     "screen": "library complete",
@@ -2609,13 +2525,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
     "reason": "The gate runs the renderer in a browser, which has no folder dialog: the folder is typed there. The desktop app draws the button of the mockup (FolderField.tsx)."
-  },
-  {
-    "screen": "library ref menu",
-    "item": "menuitem \"Merge with another…\" in menu \"This reference\" {} icons=[\"i-merge\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0005-canonical-bibliographic-ingestion.md#identity-and-admission",
-    "reason": "Not built: no method merges two references of a library; ADR-0005 resolves identity before a work is admitted."
   },
   {
     "screen": "notebook",
@@ -2829,24 +2738,10 @@
   },
   {
     "screen": "notebook first-use",
-    "item": "button \"Python\" in main \"Create an environment\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "notebook first-use",
-    "item": "button \"R\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "notebook first-use",
     "item": "button \"Julia\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "notebook first-use",
@@ -2882,13 +2777,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
     "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
-  },
-  {
-    "screen": "notebook menu-more",
-    "item": "menuitem \"Open in JupyterLab\" in menu \"More\" {} icons=[\"i-external\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "Not built: no method opens JupyterLab with the environment of the notebook."
   },
   {
     "screen": "notebook menu-run",
@@ -2965,91 +2853,91 @@
     "item": "region \"Code cell #, run #, coloured text\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, long output\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, formatted text and a figure, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Keep\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pin\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
     "item": "button \"Make a note\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pencil\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
     "item": "button \"Keep this one too\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The figure that changed since it was kept is tried in notebook-workbench.spec.ts; the sample of this page has none."
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
@@ -3119,56 +3007,56 @@
     "item": "region \"Code cell #, run #\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {} icons=[\"i-play\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[\"i-play\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
@@ -3396,24 +3284,10 @@
   },
   {
     "screen": "environments failed",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments failed",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments failed",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments failed",
@@ -3459,24 +3333,10 @@
   },
   {
     "screen": "environments new",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments new",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments new",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments new",
@@ -3508,24 +3368,10 @@
   },
   {
     "screen": "environments offline",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments offline",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments offline",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments offline",
@@ -3557,24 +3403,10 @@
   },
   {
     "screen": "environments no-pixi",
-    "item": "button \"Python\" in main \"Environment fatigue-fe\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments no-pixi",
-    "item": "button \"R\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
-  },
-  {
-    "screen": "environments no-pixi",
     "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: an environment is made for Python; the kernels of R and Julia have no method."
+    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments no-pixi",
@@ -4156,13 +3988,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript conflict",
-    "item": "button \"Compare\" in main \"File viewer\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: a comparison of the two versions of a file that changed outside."
   },
   {
     "screen": "files manuscript conflict",
@@ -5395,13 +5220,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#11-mvp-viewers",
     "reason": "Not built: the visual editor of LaTeX."
-  },
-  {
-    "screen": "files manuscript menu-more",
-    "item": "menuitem \"Check before submitting…\" in menu \"More for this manuscript\" {} icons=[\"i-list-checks\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0023-pre-submission-readiness.md#decision-1",
-    "reason": "Not built: the checks before submitting."
   },
   {
     "screen": "files manuscript menu-more",
@@ -7588,13 +7406,6 @@
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
   },
   {
-    "screen": "Settings latex",
-    "item": "heading \"Help with the language\" in main \"Settings\" > region \"Help with the language\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
-    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
-  },
-  {
     "screen": "Settings appearance",
     "item": "heading \"PDF pages\" in main \"Settings\" > region \"PDF pages\" {\"level\":2} icons=[]",
     "kind": "missing",
@@ -7735,13 +7546,6 @@
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
   },
   {
-    "screen": "Settings latex",
-    "item": "region \"Help with the language\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
-    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
-  },
-  {
     "screen": "Settings appearance",
     "item": "region \"PDF pages\" in main \"Settings\" {} icons=[]",
     "kind": "missing",
@@ -7761,13 +7565,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: neither choice is a setting that something reads."
-  },
-  {
-    "screen": "Settings latex",
-    "item": "switch \"Let the agent suggest better wording and translate\" in main \"Settings\" > region \"Help with the language\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
-    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
   },
   {
     "screen": "Settings permissions",
@@ -9196,5 +8993,859 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "library two pdfs",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library two pdfs",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "check check",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "check check",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "check check",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "check check",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript translate",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript translated",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "menuitem \"Show in the PDF Ctrl+Alt+J\" in menu \"Text\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
+    "reason": "Not built: SyncTeX, the jump between a place of the text and its place in the PDF."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript menu-translated",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files table compare",
+    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
+    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files table compare",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files text split",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files text compare",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files table compare",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files text split",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files text compare",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files table compare",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files text split",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files text compare",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
+    "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
+    "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "files table compare",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files text split",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files text compare",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart axes",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart axes",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart axes",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart axes",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart axes-empty",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart axes-empty",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart axes-empty",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart axes-empty",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart permission",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart permission",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart permission",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart permission",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart offline",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart offline",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart offline",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart offline",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart suggested",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart suggested",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart suggested",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart suggested",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart axes-off",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart axes-off",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart axes-off",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart axes-off",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart second-axis",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart second-axis",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart second-axis",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart second-axis",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart straighten",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart straighten",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart straighten",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart straighten",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart kind-bars",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart kind-bars",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart kind-bars",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart kind-bars",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart by-hand",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart by-hand",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart by-hand",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart by-hand",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart found",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart found",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart found",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart found",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart found",
+    "item": "tab \"wang#-figure-#.chart.json Close wang#-figure-#.chart.json\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-scatter\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#decision",
+    "reason": "The points were looked for in the test, so the file has changes that are not saved; the page draws them at rest."
+  },
+  {
+    "screen": "files chart found",
+    "item": "tab \"wang#-figure-#.chart.json Unsaved changes Close wang#-figure-#.chart.json\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":true} icons=[\"i-scatter\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#decision",
+    "reason": "The points were looked for in the test, so the file has changes that are not saved; the page draws them at rest."
+  },
+  {
+    "screen": "files chart data",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart data",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart data",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart data",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart saved",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart saved",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart saved",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart saved",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart saved",
+    "item": "link \"Put in the manuscript…\" in complementary \"Dock\" > region \"# points, # series\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#decision",
+    "reason": "Not built: a table of the manuscript made from the values, with where they were read (second unit of B3)."
+  },
+  {
+    "screen": "files chart menu-more",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart menu-more",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart menu-more",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart menu-more",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
   }
 ]

@@ -6,10 +6,17 @@ import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
 import { importFolder, listImportFolder } from "@kinquiria/harness";
-import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@kinquiria/library";
+import {
+  inboxEffectiveFields,
+  inboxRecord,
+  loadCatalogState,
+  MAX_ASSET_BYTES,
+  sha256Bytes,
+} from "@kinquiria/library";
 import { domain, MethodError, safeMessage } from "./errors.js";
 import { pdfToReview } from "./folder-import.js";
 import type { Methods, FolderImportTask as Task } from "./methods.js";
+import { askWhichWork } from "./title-search.js";
 
 type Preview = Methods["import.folder.preview"]["result"];
 type Counts = NonNullable<Task["progress"]>["counts"];
@@ -64,6 +71,30 @@ export function createImportTasks(options: ImportTasksOptions) {
     entry.task = { ...entry.task, ...change };
     options.emit(entry.task);
   };
+
+  /**
+   * The works whose title is like the one the file says, or like the first heading of its first page, for the person to choose (ADR-0010). A source that does not
+   * answer leaves the document as it was read: reading the folder again asks again.
+   */
+  async function lookByTitle(id: string, heading: string | undefined): Promise<void> {
+    const record = inboxRecord(options.projectDir, id);
+    if (record === undefined || options.http === undefined) return;
+    const { title = heading, authors } = inboxEffectiveFields(record);
+    const answered =
+      record.promotion !== undefined ||
+      record.settled !== undefined ||
+      record.candidates.length > 0 ||
+      Object.keys(record.edits).length > 0;
+    if (answered || title === undefined || title.trim() === "") return;
+    await askWhichWork(
+      options.projectDir,
+      id,
+      title,
+      authors?.[0],
+      options.http,
+      options.now().toISOString(),
+    );
+  }
 
   async function execute(
     entry: Entry,
@@ -125,10 +156,13 @@ export function createImportTasks(options: ImportTasksOptions) {
             const { done = 0, nonPdf = 0, counts = zero() } = entry.task.progress ?? {};
             publish(entry, { progress: { done, total, nonPdf, counts, current: { index, path } } });
           },
-          intake: (file) => {
+          intake: async (file) => {
             review.intake(file);
             const kept = review.review.documents.at(-1);
-            if (kept !== undefined) documentOf.set(file.path, kept.id);
+            if (kept === undefined) return;
+            documentOf.set(file.path, kept.id);
+            if (lookupOnline && file.status !== "identified")
+              await lookByTitle(kept.id, file.heading);
           },
           onFile: ({ index, total, file, counts }) => {
             const documentId = documentOf.get(file.path);

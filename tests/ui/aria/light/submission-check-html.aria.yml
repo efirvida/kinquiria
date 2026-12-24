@@ -51,26 +51,30 @@
   - button "Check again"
   - button "More for this check"
   - heading "Check before submitting" [level=2]
-  - paragraph: "/Things to look at in main\\.tex, checked today at \\d+:\\d+\\. There is no score: what is ready to send is for you to decide\\./"
+  - paragraph: "/Things to look at in main\\.tex, checked today, \\d+:\\d+\\. There is no score: what is ready to send is for you to decide\\./"
   - button "Composite Structures"
   - text: /rules of 3 December \d+/
-  - group: Rules of the journal 2 to look at, 1 not checked
-  - group: Checklist 9 present, 3 partial, 2 missing, 1 does not apply
   - group:
-    - text: Numbers 2 to look at, 1 not checked
+    - text: Rules of the journal 2 to look at, 1 not checked
     - list:
       - listitem:
-        - button /The abstract says \d+ coupons, Table 2 says \d+ line \d+/
+        - button /The abstract has \d+ words; the journal takes \d+/
       - listitem:
-        - button /The parts of Table 3 add up to \d+\.\d+ % Table 3/
+        - 'button "Section “Methods”: there"'
       - listitem:
-        - button /\d+ values are the same as in their claims/
+        - button "No statement was found on “Data availability”"
       - listitem:
-        - 'button "Table 4 is an image: its numbers were not checked Table 4"'
-    - paragraph: A finding is a question, not an error. How often this check is wrong has not been measured yet.
+        - 'button /Figures: 7 of at most \d+/'
+      - listitem:
+        - 'button "Reference style: elsarticle-num"'
+      - listitem:
+        - 'button "Formats of 3 figures: not checked"'
+    - paragraph: "/Rules change\\. These were taken on 3 December \\d+ from: Guide for authors\\./"
+  - group: Checklist 1 present, 1 partial, 1 missing, 1 to confirm, 1 does not apply, 1 not checked
+  - group: Numbers 2 to look at, 1 not checked
   - group: References 3 to look at, 1 not checked
   - group: Claims 3 to look at
-  - group: Reviewer panel 5 findings from 4 reviewers, 1 disagreement
+  - group: Reviewer panel 2 to look at, 1 disagreement
   - group: Statement on the use of AI draft, not confirmed
 - complementary "Dock":
   - tablist "Dock panels":

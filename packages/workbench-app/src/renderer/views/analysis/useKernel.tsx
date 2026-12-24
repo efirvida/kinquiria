@@ -1,8 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { languageName, runtime, runtimeOf, shortVersion } from "../notebook/language";
 import type { KernelInfo } from "../notebook/types";
-import { shortVersion } from "../notebook/words";
+
 import { type KernelAsk, KernelDialog } from "./KernelDialog";
 import type { KernelSource } from "./kernelSource";
 import type { Place } from "./placeMenus";
@@ -114,12 +115,16 @@ export function useKernel({
     await go(ask, restart);
   };
 
+  const missing = languageName(kernel?.missingLanguage);
+  const chosen = kernel?.environment ?? "";
   const none =
     kernel?.available === true
       ? undefined
-      : kernel?.needsEnvironment === true || kernel === undefined
-        ? t`This project has no environment`
-        : (kernel.reason ?? t`There is no kernel`);
+      : kernel?.missingLanguage !== undefined
+        ? t`The environment ${chosen} has no kernel for ${missing}`
+        : kernel?.needsEnvironment === true || kernel === undefined
+          ? t`This project has no environment`
+          : (kernel.reason ?? t`There is no kernel`);
   return {
     none,
     blocked: none ?? (restarting ? t`The kernel is restarting` : undefined),
@@ -135,11 +140,14 @@ export function useKernel({
     },
     places: (environments.data?.environments ?? [])
       .filter((env) => env.ready)
-      .map((env) => ({
-        name: env.name,
-        version: env.pythonVersion === undefined ? undefined : shortVersion(env.pythonVersion),
-        current: env.name === kernel?.environment,
-      })),
+      .map((env) => {
+        const { language, version } = runtimeOf(env);
+        return {
+          name: env.name,
+          runtime: runtime(language, version === undefined ? undefined : shortVersion(version)),
+          current: env.name === kernel?.environment,
+        };
+      }),
     dialog:
       asked === undefined || source === undefined ? null : (
         <KernelDialog

@@ -38,6 +38,8 @@ export interface AnnotationsServiceOptions {
   readonly projectDir: string;
   readonly now: () => Date;
   readonly changed: () => void;
+  /** The ref a reference is shown under now; default: the one the note names. */
+  readonly current?: (ref: string) => string;
   /** Refuses to delete a note something uses (`notes.delete` says the same); absent, nothing is asked. */
   readonly assertUnused?: (path: string) => Promise<void>;
   /** The libraries of the project, which hold the notes it shared. */
@@ -98,6 +100,8 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     return found;
   }
 
+  /** The ref a reference is shown under: a note on one that was joined with another keeps the ref it was made with. */
+  const current = options.current ?? ((ref: string) => ref);
   const wire = (record: AnnotationRecord, path: string, openAsset: string | undefined): Wire => ({
     id: record.id,
     kind: record.kind,
@@ -113,7 +117,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     text: record.text,
     notePath: path,
     current: openAsset !== undefined && record.anchor.asset === openAsset,
-    ...(record.ref === undefined ? {} : { ref: record.ref }),
+    ...(record.ref === undefined ? {} : { ref: current(record.ref) }),
     ...(record.file === undefined ? {} : { file: record.file }),
     ...(record.color === undefined ? {} : { color: record.color }),
     ...(record.tags === undefined || record.tags.length === 0
@@ -145,7 +149,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     const mine = all.filter(
       ({ record }) =>
         record.anchor.asset === params.byteHash ||
-        ("ref" in where && record.ref === where.ref) ||
+        ("ref" in where && record.ref !== undefined && current(record.ref) === where.ref) ||
         ("file" in where && record.file === where.file),
     );
     mine.sort(
@@ -251,7 +255,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
         {
           note: id,
           path,
-          ref,
+          ref: current(ref),
           asset: anchor.asset,
           page: anchor.page,
           ...(quote ? { quote } : {}),

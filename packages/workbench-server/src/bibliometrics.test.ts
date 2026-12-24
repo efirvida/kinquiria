@@ -208,6 +208,16 @@ test("the items to draw say their group, their mean year and their citations, an
         item.id,
       );
     }
+    assert.equal(people.clustering.seed, 1);
+    assert.deepEqual(
+      (await call("project.network", { kind: "coauthorship", entity: "author" })).network,
+      people.network,
+    );
+    const terms = await call("project.network", { kind: "term-cooccurrence", minOccurrences: 2 });
+    const term = terms.visualization.items[0];
+    assert.ok(term !== undefined && term.weight >= 2);
+    const using = await call("project.bibliometrics.works", { dimension: "term", key: term.id });
+    assert.equal(using.total, term.weight);
     const cited = await call("project.network", { kind: "citation" });
     for (const item of cited.visualization.items)
       assert.equal(
@@ -520,7 +530,7 @@ test("malformed dashboard params return exact errors before attempting library r
       [
         "library.network",
         { libraryId: "thesis", kind: "clusters" },
-        "params.kind: expected one of coauthorship, keyword-cooccurrence, citation, cocitation, bibliographic-coupling",
+        "params.kind: expected one of coauthorship, keyword-cooccurrence, term-cooccurrence, citation, cocitation, bibliographic-coupling",
       ],
       [
         "library.network",

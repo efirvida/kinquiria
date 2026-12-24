@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Icon } from "../../ui/Icon";
 import { size } from "../environments/format";
+import { runtime } from "./language";
 import { duration, memory, type RunFile, type StoredRun } from "./runrecord";
 import { when } from "./when";
 
@@ -62,7 +63,14 @@ export function RunDetails({ id, cell, run }: { id: string; cell: number; run: S
               <Trans>Environment</Trans>
             </dt>
             <dd>
-              {[run.environment, run.python === undefined ? undefined : `Python ${run.python}`]
+              {[
+                run.environment,
+                run.version !== undefined
+                  ? runtime(run.language, run.version)
+                  : run.python === undefined
+                    ? undefined
+                    : runtime("python", run.python),
+              ]
                 .filter((part) => part !== undefined)
                 .join(", ")}
               {run.lockfile !== undefined && (

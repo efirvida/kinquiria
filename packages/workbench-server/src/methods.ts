@@ -4,7 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
-import { FORMAT_IDS, INVARIANT_KINDS } from "@kinquiria/formats";
+import { FORMAT_IDS, INVARIANT_KINDS, TEXT_ENCODINGS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -53,6 +53,7 @@ import {
   str,
   variants,
 } from "./schema.js";
+import { SUBMISSION_EVENTS, SUBMISSION_METHODS } from "./submission-methods.js";
 import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
 import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
@@ -73,6 +74,16 @@ const buildSteps = array(
     durationMs: int(),
     exit: nullable(int()),
   }),
+);
+const chartAxisReading = object({
+  label: str(),
+  scale: oneOf(["linear", "log10", "log2", "ln", "date", "category"]),
+  from: str(),
+  to: str(),
+});
+const chartReading = object(
+  { shows: str(), x: chartAxisReading, y: chartAxisReading, series: array(str()) },
+  { kind: oneOf(["points", "lines", "bars"]) },
 );
 const foundTool = object(
   {
@@ -196,6 +207,22 @@ const inboxDocument = object(
     }),
     /** The references a person said are other works than this waiting document. */
     apart: array(nonEmpty()),
+    /** Works found by the title of this waiting document, for the person to say which one it is (`imports.settle`). */
+    candidates: array(
+      object(
+        { title: nonEmpty(), doi: nonEmpty() },
+        {
+          authors: array(str()),
+          year: str(),
+          container: str(),
+          /** Whether the first author and the year are the ones read from the file; absent when one does not say. */
+          sameAuthor: bool(),
+          sameYear: bool(),
+        },
+      ),
+    ),
+    /** The person's answer about those works. */
+    settled: object({ answer: oneOf(["work", "none", "new"]), by: nonEmpty(), ts: nonEmpty() }),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -373,6 +400,20 @@ const sourceDetail = object({
           ),
         },
       ),
+      /** A work with the same title that may be this reference, which has no DOI: it waits for the person (ADR-0010). */
+      doiMatch: object(
+        { doi: nonEmpty(), by: nonEmpty(), title: nonEmpty(), asOf: nonEmpty() },
+        {
+          authors: array(str()),
+          year: str(),
+          venue: str(),
+          /** Whether the first author and the year are the same; absent when one of the two does not say. */
+          sameAuthor: bool(),
+          sameYear: bool(),
+        },
+      ),
+      /** It is made of several records a person joined, and can split again: how many, who joined the last and when. */
+      joined: object({ records: int(), by: nonEmpty(), at: nonEmpty() }),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -515,34 +556,52 @@ const enrichmentTask = object(
     offline: lit(true),
   },
 );
-/** Asking the databases whether the references of a library were retracted (ADR-0020). */
-const retractionTask = object(
-  {
-    id: nonEmpty(),
-    kind: lit("retraction_check"),
-    owner: lit("app"),
-    state: oneOf(TASK_STATES),
-    /** Empty when it is for every library of the project that can be written to. */
-    libraryId: str(),
-  },
-  {
-    progress: object({
-      done: int(),
-      total: int(),
-      /** `not_found`: no database knows the DOI. `no_doi`: never looked up. Both stay not checked. */
-      counts: object({
-        checked: int(),
-        reported: int(),
-        not_found: int(),
-        failed: int(),
-        no_doi: int(),
-      }),
-    }),
-    error: str(),
-    /** It failed because the network is off for this project. */
-    offline: lit(true),
-  },
-);
+/** What every pass over the references of a library states; `libraryId` is empty when it is for all that can be written to. */
+const passTask = <K extends string, C extends Record<string, Schema<number>>>(kind: K, counts: C) =>
+  object(
+    {
+      id: nonEmpty(),
+      kind: lit(kind),
+      owner: lit("app"),
+      state: oneOf(TASK_STATES),
+      libraryId: str(),
+    },
+    {
+      progress: object({ done: int(), total: int(), counts: object(counts) }),
+      error: str(),
+      /** It failed because the network is off for this project. */
+      offline: lit(true),
+    },
+  );
+/**
+ * Asking the databases whether the references of a library were retracted (ADR-0020). `not_found`: no database knows the
+ * DOI. `no_doi`: never looked up. Both stay not checked.
+ */
+const retractionTask = passTask("retraction_check", {
+  checked: int(),
+  reported: int(),
+  not_found: int(),
+  failed: int(),
+  no_doi: int(),
+});
+/**
+ * Looking for the DOI of the references with none (ADR-0010). `found`: another identifier led to it. `by_title`: a work
+ * with that title waits for the person. `taken`: the DOI belongs to another reference of the library.
+ */
+const doiLookupTask = passTask("doi_lookup", {
+  found: int(),
+  by_title: int(),
+  not_found: int(),
+  taken: int(),
+  failed: int(),
+});
+/** Reading again how often the references were cited (ADR-0010). */
+const citationCountsTask = passTask("citation_counts", {
+  read: int(),
+  not_found: int(),
+  failed: int(),
+  no_doi: int(),
+});
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
 export const EMBEDDING_PHASES = ["downloading_model", "embedding"] as const;
 const embeddingTask = object(
@@ -579,7 +638,20 @@ const artifactView = object(
   { cellId: nonEmpty(), executionCount: int(), environment: nonEmpty(), lockDigest: nonEmpty() },
 );
 const environmentSummary = object(
-  { name: nonEmpty(), ready: bool(), isDefault: bool(), requested: array(str()) },
+  {
+    name: nonEmpty(),
+    ready: bool(),
+    isDefault: bool(),
+    requested: array(str()),
+    // The kernels it brings, Python's first: a notebook runs in the one of its language.
+    kernels: array(
+      object(
+        { name: nonEmpty(), language: nonEmpty(), label: nonEmpty() },
+        { version: nonEmpty() },
+      ),
+    ),
+    jupyterLab: bool(),
+  },
   {
     python: nonEmpty(),
     pythonVersion: nonEmpty(),
@@ -645,6 +717,8 @@ const task = tagged("kind", {
   full_texts: fullTextsTask,
   enrichment: enrichmentTask,
   retraction_check: retractionTask,
+  doi_lookup: doiLookupTask,
+  citation_counts: citationCountsTask,
   embedding: embeddingTask,
   managed_tool: managedToolTask,
 });
@@ -703,6 +777,8 @@ const documentOptional = {
   /** Associations of `project.yaml` that could not apply (a broken glob, a text viewer on binary bytes). */
   problems: array(str()),
   content: documentContent,
+  /** How a text file is written; a save keeps it unless it is given another. */
+  encoding: oneOf(TEXT_ENCODINGS),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
@@ -739,6 +815,11 @@ const documentRead = variants("format", {
     documentOptional,
   ),
   image: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** The data read from a chart (ADR-0082): how much there is in it, or why it cannot be read. */
+  chart: object(
+    { ...documentBase, facts: object({ series: int(), points: int() }, { problem: str() }) },
+    documentOptional,
+  ),
   pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
   binary: object({ ...documentBase, facts: object({}) }, documentOptional),
@@ -810,6 +891,12 @@ const kernelInfo = object(
     lockfile: nonEmpty(),
     sandboxed: bool(),
     needsEnvironment: bool(),
+    // The version of the language, when it is not Python (`python` says that one).
+    version: nonEmpty(),
+    // The environment has kernels, and none for this language: the one the notebook is written in.
+    missingLanguage: nonEmpty(),
+    // JupyterLab is installed in the environment (`notebook.openLab`).
+    jupyterLab: bool(),
     // Its process: whether there is one, since when, and that the last one stopped by itself after this long
     // without use; `ended` says that one ran and there is none now (ADR-0053 decision 1). Absent when the kernel cannot say.
     running: bool(),
@@ -1253,6 +1340,10 @@ const proposalExtras = {
   asked: str(),
   /** The map a suggested note goes on too. */
   map: nonEmpty(),
+  /** The language the person's words were put into, as a code (ADR-0022): what is replaced is what they wrote. */
+  language: nonEmpty(),
+  /** The model that wrote it. */
+  model: nonEmpty(),
   /** The person's reason, when the decision carries one. */
   reason: str(),
   /** Files that changed since the proposal read them, when it went stale. */
@@ -1621,6 +1712,8 @@ export const SETTING_KEYS = [
   "manuscript.quietSeconds",
   // The language of the project's manuscripts for grammar and spelling (a LanguageTool code); saved in the project (M8b).
   "manuscript.language",
+  // Whether the agent may put the person's text in another language (ADR-0022 decision 6).
+  "manuscript.translate",
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.longTask",
@@ -1843,6 +1936,7 @@ export const METHODS = {
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
   ...REVIEW_METHODS,
+  ...SUBMISSION_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -2145,6 +2239,50 @@ export const METHODS = {
     }),
   },
   /** The person's edits of one reference, oldest first: one entry per field changed (who, when, from, to). */
+  /**
+   * Two references of one library that are one work (ADR-0005): what they state differently, by field, and the claims
+   * whose evidence names the other one, which have to look for their passages again. Nothing is written.
+   */
+  "library.merge.preview": {
+    params: object({ qualifiedRef: nonEmpty(), otherRef: nonEmpty() }),
+    result: object({
+      differ: array(object({ field: sourceEditField, mine: anything(), theirs: anything() })),
+      claims: array(nonEmpty()),
+    }),
+  },
+  /** The references made of several records, in the libraries of the path; `others`: the refs that were joined to each. */
+  "library.merge.list": {
+    params: object({}),
+    result: object({
+      joined: array(object({ qualifiedRef: nonEmpty(), others: array(nonEmpty()) })),
+    }),
+  },
+  /** Joins them: the first stays and shows, for the fields in `keep`, what the other says. */
+  "library.merge": {
+    params: object({
+      qualifiedRef: nonEmpty(),
+      otherRef: nonEmpty(),
+      keep: array(sourceEditField),
+    }),
+    result: object({ qualifiedRef: nonEmpty() }),
+  },
+  /** What undoing the last join of a reference gives back: the two records, and the notes made on it since. */
+  "library.split.preview": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      at: nonEmpty(),
+      records: array(
+        object(
+          { qualifiedRef: nonEmpty(), title: str(), files: int(), notes: int() },
+          { year: str(), venue: str(), kind: str() },
+        ),
+      ),
+    }),
+  },
+  "library.split": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({ qualifiedRef: nonEmpty(), otherRef: nonEmpty() }),
+  },
   "library.source.history": {
     params: object({ qualifiedRef: nonEmpty() }),
     result: object({
@@ -2167,6 +2305,8 @@ export const METHODS = {
           { reason: str() },
         ),
       ),
+      /** The times it was joined with another reference and is still, oldest first: how many records it is made of. */
+      records: array(object({ before: int(), after: int(), actor: nonEmpty(), at: nonEmpty() })),
     }),
   },
   "library.path.save": {
@@ -2325,6 +2465,42 @@ export const METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
+  /** The references with no DOI (ADR-0010). A run looks for them by their other identifiers, then by title. */
+  "library.dois.preview": {
+    params: object({}, { libraryId }),
+    result: object({ missing: int() }),
+  },
+  "library.dois.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.dois.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  /** The references whose DOI was found only by title and wait for the person. */
+  "library.dois.list": {
+    params: empty,
+    result: object({ pending: array(object({ qualifiedRef: nonEmpty(), asOf: nonEmpty() })) }),
+  },
+  /** Accepted, the DOI is the person's edit (`duplicate` when another reference holds it); rejected, it is not suggested again. */
+  "library.dois.decide": {
+    params: object({ qualifiedRef: nonEmpty(), decision: oneOf(["accepted", "rejected"]) }),
+    result: object({}),
+  },
+  /** How often the references with a DOI were cited. `last`: the day a count was last read; `skipped`: the ones with no DOI. */
+  "library.citationCounts.preview": {
+    params: object({}, { libraryId }),
+    result: object({ lookable: int(), skipped: int() }, { last: nonEmpty() }),
+  },
+  "library.citationCounts.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.citationCounts.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
   /** The reports that wait for the person, with how many claims rest on each reference. */
   "library.retractions.list": {
     params: object({}),
@@ -2416,6 +2592,22 @@ export const METHODS = {
    */
   "imports.keepApart": {
     params: object({ id: nonEmpty(), qualifiedRef: nonEmpty() }),
+    result: inboxDocument,
+  },
+  /**
+   * Look for the works a waiting document may be by the title a person typed. They come back as its `candidates`; none
+   * when no title is like it. Refused as `network_not_granted` when the build has no network.
+   */
+  "imports.findWorks": {
+    params: object({ id: nonEmpty(), title: nonEmpty() }),
+    result: inboxDocument,
+  },
+  /**
+   * A person's answer about the works found by the title of a waiting document. `work`, with its DOI: the document is that
+   * one, and takes its details. `none`: it is none of them. `new`: it is none of them, and it is kept as it is.
+   */
+  "imports.settle": {
+    params: object({ id: nonEmpty(), answer: oneOf(["work", "none", "new"]) }, { doi: nonEmpty() }),
     result: inboxDocument,
   },
   /**
@@ -2687,20 +2879,27 @@ export const METHODS = {
   "files.search": {
     params: object(
       { query: nonEmpty() },
-      { matchCase: bool(), wholeWord: bool(), regex: bool(), limit: int() },
+      // `only`: globs or folders, with commas between (`*.tex, data/`).
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), only: str(), limit: int() },
     ),
     result: object({
       files: array(
-        object({
-          path: nonEmpty(),
-          /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
-          hits: array(object({ line: int(), text: str(), ranges: array(span) })),
-        }),
+        object(
+          {
+            path: nonEmpty(),
+            /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+            hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+          },
+          /** The application writes this file, so a change of it by hand is lost. */
+          { generated: bool() },
+        ),
       ),
       matches: int(),
       truncated: bool(),
     }),
   },
+  /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
+  "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
   /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
   "files.copy": {
     params: object({ path: nonEmpty() }),
@@ -2709,9 +2908,39 @@ export const METHODS = {
   "files.write": {
     params: object(
       { path: nonEmpty(), baseRevision: nonEmpty() },
-      { text: str(), json: anything() },
+      // `encoding`: how to write the text from now on; without it the file keeps its own.
+      { text: str(), json: anything(), encoding: oneOf(TEXT_ENCODINGS) },
     ),
     result: object({ revision: nonEmpty() }),
+  },
+  /**
+   * A new `data/charts/<name>.chart.json` (ADR-0082) for a figure: `picture` is what is seen of it, as a PNG, which is kept
+   * beside it; a figure that is an image of the project already is named by `source.path` and has no copy.
+   */
+  "charts.create": {
+    params: object({ chart: anything(), name: nonEmpty() }, { picture: str() }),
+    result: object({ path: nonEmpty() }),
+  },
+  /** Who would see a picture that the agent is asked about. `reason`: why it cannot be asked now. */
+  "charts.looker": {
+    params: empty,
+    result: object({}, { provider: nonEmpty(), local: lit(true), reason: nonEmpty() }),
+  },
+  /**
+   * Sends one picture (a PNG as a data URL) to the person's model, which says the kind of chart, what its axes read and what its
+   * series are called; never a value of a point (ADR-0082). Asked only by a person who has seen the picture and who gets it.
+   */
+  "charts.look": {
+    params: object({ picture: nonEmpty() }),
+    result: object({ reading: chartReading, by: nonEmpty() }),
+  },
+  /**
+   * Writes the table of a chart from its saved file, `<name>.csv` beside it. `changed` and nothing written when the table there is
+   * not the one the chart wrote last (somebody changed it), unless `replace` says to.
+   */
+  "charts.table": {
+    params: object({ path: nonEmpty() }, { replace: lit(true) }),
+    result: object({ path: nonEmpty(), rows: int() }, { changed: lit(true) }),
   },
   "files.create": {
     params: object({ path: nonEmpty() }, { text: str(), json: anything() }),
@@ -3165,7 +3394,10 @@ export const METHODS = {
   "environments.pixi.remove": { params: empty, result: environmentsResult },
   // Creates an environment from the packages asked for, plus the kernel's; answers when it is done.
   "environments.create": {
-    params: object({ name: nonEmpty(), packages: array(nonEmpty()) }, { makeDefault: bool() }),
+    params: object(
+      { name: nonEmpty(), packages: array(nonEmpty()) },
+      { makeDefault: bool(), language: oneOf(["python", "r"]) },
+    ),
     result: environmentsResult,
   },
   "environments.setDefault": { params: object({ name: nonEmpty() }), result: environmentsResult },
@@ -3301,6 +3533,12 @@ export const METHODS = {
     result: object({ restarted: bool() }),
   },
   // Cancels the notebook's runs and stops its kernel, so its memory is free; false when it had none.
+  // The notebook's file in the JupyterLab of the environment: starts it on this computer when it is not running yet, and
+  // answers the address to open in the browser.
+  "notebook.openLab": {
+    params: object({ path: nonEmpty() }),
+    result: object({ url: nonEmpty() }),
+  },
   "notebook.shutdown": {
     params: object({ path: nonEmpty() }),
     result: object({ stopped: bool() }),
@@ -3431,7 +3669,8 @@ export const METHODS = {
     params: object(
       { view: nonEmpty() },
       {
-        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        // `cells`: what is selected in a table, as an RFC 7111 fragment.
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace, cells: str() }),
         ids: array(nonEmpty()),
       },
     ),
@@ -3595,6 +3834,7 @@ export const EVENTS = {
   "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
   ...REVIEW_EVENTS,
+  ...SUBMISSION_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs
@@ -3665,6 +3905,8 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EnrichmentTask = Extract<Task, { kind: "enrichment" }>;
+export type DoiLookupTask = Extract<Task, { kind: "doi_lookup" }>;
+export type CitationCountsTask = Extract<Task, { kind: "citation_counts" }>;
 export type RetractionTask = Extract<Task, { kind: "retraction_check" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
 export type ManagedToolTask = Extract<Task, { kind: "managed_tool" }>;

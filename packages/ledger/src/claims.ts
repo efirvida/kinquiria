@@ -8,7 +8,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   ALL_CHECK_DIMENSIONS,
   type CheckDimension,
@@ -16,12 +16,20 @@ import {
   type CheckRecord,
   type EntityRef,
 } from "@kinquiria/core";
+import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 import { type DamagedClaim, damagedClaims, recordedBytes } from "./claim-writes.js";
 import { type ClaimComment, commentsOf } from "./comments.js";
 import type { DraftEvidence } from "./drafts.js";
 import { type AdmittedHistory, FileLedger, type IndexedEntity, sha256Hex } from "./engine.js";
 
 export type ClaimStatus = "promoted" | "draft";
+
+import {
+  type IdentityEvent,
+  joinsInForce,
+  orderedIdentityEvents,
+  validateIdentityEvent,
+} from "./identity.js";
 
 /** What a claim stands for on one dimension, or `not_run` when nothing applicable was checked. */
 export type DimensionStates = Readonly<Record<CheckDimension, CheckOutcome>>;
@@ -153,6 +161,54 @@ function combine(outcomes: readonly CheckOutcome[]): CheckOutcome {
   return passes === 0 ? "not_run" : "inconclusive";
 }
 
+/**
+ * When each reference was joined with another one, by its id: a passage checked against a reference that is now
+ * read as part of another has to be checked again (ADR-0005). The joins are the library's identity decisions.
+ */
+function joinedAt(root: string): ReadonlyMap<string, string> {
+  const folder = join(root, "library", "identity");
+  if (!existsSync(folder)) return new Map();
+  const events = readdirSync(folder).flatMap((name) => {
+    if (!name.endsWith(".json")) return [];
+    try {
+      const event = JSON.parse(readFileSync(join(folder, name), "utf8")) as IdentityEvent;
+      return validateIdentityEvent(event).length === 0 ? [event] : [];
+    } catch {
+      return [];
+    }
+  });
+  return new Map(
+    joinsInForce(orderedIdentityEvents(events)).map(({ from, event }) => [from, event.ts]),
+  );
+}
+
+/** What the ledger keeps by its own hash, or makes from the rest, and the files of the references: none changes a claim. */
+const NOT_CLAIMS = new Set([
+  "library/blobs",
+  "ledger/revisions",
+  "ledger/staging",
+  "ledger/index",
+  "ledger/snapshots",
+]);
+
+/** The name, size and time of every file that a book is read from: one stat each, and nothing is read. */
+function ledgerSignature(root: string): string {
+  const parts: string[] = [];
+  const walk = (folder: string): void => {
+    for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+      const path = folder === "" ? entry.name : `${folder}/${entry.name}`;
+      if (NOT_CLAIMS.has(path)) continue;
+      if (entry.isDirectory()) walk(path);
+      else {
+        const stat = statSync(join(root, path), { bigint: true, throwIfNoEntry: false });
+        parts.push(`${path}:${stat?.size}:${stat?.mtimeNs}`);
+      }
+    }
+  };
+  walk("");
+  return parts.sort().join("|");
+}
+
 /** A read of one ledger: its claims and drafts, checks, evidence links and findings, built once. */
 export class ClaimBook {
   private readonly contents = new Map<
@@ -169,14 +225,38 @@ export class ClaimBook {
     private readonly stamps: ReadonlyMap<string, string>,
     private readonly history: AdmittedHistory,
     private readonly retractions: ReadonlyMap<string, { by: string; reason: string }>,
+    private readonly joined: ReadonlyMap<string, string>,
   ) {}
 
+  /** The books opened, each good until something moves in its folder: opening one reads the whole ledger. */
+  private static readonly opened = new Map<
+    string,
+    {
+      readonly mark: TreeMark | undefined;
+      readonly signature: string;
+      readonly book: Promise<ClaimBook>;
+    }
+  >();
+
   /** Opens the ledger at `root` to read only. A folder with no ledger has no claims. */
-  static async open(root: string): Promise<ClaimBook | undefined> {
+  static async open(path: string): Promise<ClaimBook | undefined> {
+    const root = resolve(path);
     if (!existsSync(join(root, "ledger", "journal"))) return undefined;
+    const known = ClaimBook.opened.get(root);
+    if (known !== undefined && unchanged(known.mark)) return known.book;
+    // Taken before reading: a write meanwhile makes the next call read again.
+    const mark = treeMark(root);
+    const signature = ledgerSignature(root);
+    const book = known?.signature === signature ? known.book : ClaimBook.read(root);
+    ClaimBook.opened.set(root, { mark, signature, book });
+    book.catch(() => ClaimBook.opened.delete(root));
+    return book;
+  }
+
+  private static async read(root: string): Promise<ClaimBook> {
     // Read-only: the ledger belongs to whoever commits to it, and a read must not write in it.
     const ledger = new FileLedger(root, { readOnly: true });
-    await ledger.reindex();
+    await ledger.reindex({ diagnose: false });
     const stamps = new Map<string, string>();
     for (const event of ledger.indexedEvents())
       for (const ref of event.generated) stamps.set(`${ref.kind}:${ref.id}`, event.ts);
@@ -191,6 +271,7 @@ export class ClaimBook {
       stamps,
       ledger.admittedHistory(),
       retractions,
+      joinedAt(root),
     );
   }
 
@@ -266,6 +347,15 @@ export class ClaimBook {
     return this.ledger.entityByRef(kind, id)?.byteHash;
   }
 
+  /** The check examined what is there now, and the reference it looked into was not joined with another since. */
+  private applies(check: CheckRecord): boolean {
+    if (!this.ledger.isApplicable(check)) return false;
+    if (this.joined.size === 0 || check.subject.kind !== "evidence-link") return true;
+    const target = this.content("evidence-link", check.subject.id)?.record.target;
+    const since = isRecord(target) ? this.joined.get(String(target.id)) : undefined;
+    return since === undefined || (this.stamp(check) ?? "") >= since;
+  }
+
   /** The newest applicable check of a dimension on one subject. */
   private latest(subject: EntityRef, dimension: CheckDimension): CheckRecord | undefined {
     const onSubject = this.checks.filter(
@@ -274,7 +364,7 @@ export class ClaimBook {
         check.subject.kind === subject.kind &&
         check.subject.id === subject.id,
     );
-    const applicable = onSubject.filter((check) => this.ledger.isApplicable(check));
+    const applicable = onSubject.filter((check) => this.applies(check));
     return applicable.at(-1);
   }
 
@@ -553,7 +643,7 @@ export class ClaimBook {
     const revisions = this.ledger.revisionsOf(claim.path, this.history);
     const lines = this.checks
       .filter((check) => subjectKeys.has(`${check.subject.kind}:${check.subject.id}`))
-      .map((check) => this.checkLine(check, this.ledger.isApplicable(check), revisions))
+      .map((check) => this.checkLine(check, this.applies(check), revisions))
       .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
     return {
       ...row,

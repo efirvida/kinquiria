@@ -12,7 +12,8 @@ export interface HttpOptions {
   projectDir?: string;
 }
 
-const MAX_BODY = 1024 * 1024;
+/** The most a request holds: the picture of a chart is the largest (`charts.create`). */
+const MAX_BODY = 8 * 1024 * 1024;
 const types: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

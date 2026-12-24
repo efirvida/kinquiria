@@ -1,0 +1,91 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { crc32, deflateSync } from "node:zlib";
+import type { LibraryApp } from "./library-app.ts";
+
+/** The chart of chart-data.js: a logarithmic x from 10³ to 10⁷ and a linear y from 100 to 500, on 660 by 440 pixels. */
+export const WIDTH = 660;
+export const HEIGHT = 440;
+export const px = (cycles: number) => 90 + (Math.log10(cycles) - 3) * 132;
+export const py = (stress: number) => 380 - (stress - 100) * 0.85;
+const series = (k: number, b: number, seed: number, n: number) =>
+  Array.from({ length: n }, (_, i): [number, number] => {
+    const l = 3.35 + i * (3.35 / (n - 1));
+    return [10 ** l, k * 10 ** (-b * l) + 9 * Math.sin(i * seed)];
+  });
+export const TOUGHENED = series(790, 0.098, 2.3, 14);
+export const BASELINE = series(760, 0.112, 1.7, 12);
+export const BLUE = [0, 114, 178] as const;
+export const ORANGE = [213, 94, 0] as const;
+
+type Ink = readonly [number, number, number];
+function png(paint: (dot: (x: number, y: number, ink: Ink) => void) => void): Buffer {
+  const row = WIDTH * 3 + 1;
+  const raw = Buffer.alloc(row * HEIGHT, 255);
+  for (let y = 0; y < HEIGHT; y++) raw[y * row] = 0;
+  paint((x, y, ink) => {
+    if (x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT) raw.set(ink, y * row + 1 + x * 3);
+  });
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(WIDTH, 0);
+  head.writeUInt32BE(HEIGHT, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+const BLACK: Ink = [26, 26, 26];
+/** The picture of the chart: its frame, its marks along the axes and a disc for each point. */
+export const chartPicture = (): Buffer =>
+  png((dot) => {
+    const box = (x0: number, y0: number, x1: number, y1: number, ink: Ink) => {
+      for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) dot(x, y, ink);
+    };
+    box(89, 39, 619, 41, BLACK);
+    box(89, 379, 619, 381, BLACK);
+    box(89, 39, 91, 381, BLACK);
+    box(617, 39, 619, 381, BLACK);
+    for (let e = 4; e < 7; e++) box(px(10 ** e) - 1, 373, px(10 ** e) + 1, 380, BLACK);
+    for (const v of [200, 300, 400]) box(90, py(v) - 1, 97, py(v) + 1, BLACK);
+    for (const [points, ink] of [[TOUGHENED, BLUE], [BASELINE, ORANGE]] as const)
+      for (const [n, s] of points)
+        for (let y = -6; y <= 6; y++)
+          for (let x = -6; x <= 6; x++)
+            if (Math.hypot(Math.round(px(n)) + x + 0.5 - px(n), Math.round(py(s)) + y + 0.5 - py(s)) <= 5) dot(Math.round(px(n)) + x, Math.round(py(s)) + y, ink);
+  });
+
+type Known = { at?: [number, number]; value: string };
+export const X = { label: "Cycles to failure", scale: "log10", known: [{ at: [90, 380], value: "1000" }, { at: [618, 380], value: "10000000" }] as Known[] };
+export const Y = { label: "Stress amplitude (MPa)", scale: "linear", known: [{ at: [90, 380], value: "100" }, { at: [90, 40], value: "500" }] as Known[] };
+const points = (list: [number, number][]) => list.map(([n, s]) => ({ at: [px(n), py(s)], made: "found" }));
+export const SERIES = (first = TOUGHENED.length, second = BASELINE.length) => [
+  { name: "Toughened T1", axis: "y", colour: BLUE, points: points(TOUGHENED.slice(0, first)) },
+  { name: "Baseline", axis: "y", colour: ORANGE, points: points(BASELINE.slice(0, second)) },
+];
+export const CHART_PATH = "data/charts/wang2022-figure-5.chart.json";
+
+/** A chart as the project keeps it, with its picture beside it. */
+export function writeChart(app: LibraryApp, change: Record<string, unknown> = {}): void {
+  const dir = join(app.fixture.projectDir, "data/charts");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "wang2022-figure-5.png"), chartPicture());
+  writeFileSync(
+    join(app.fixture.projectDir, CHART_PATH),
+    `${JSON.stringify({
+      version: 1,
+      kind: "points",
+      source: { name: "Figure 5", work: "Wang and Li 2022", path: "docs/iso-9664.pdf", page: 7 },
+      picture: { path: "data/charts/wang2022-figure-5.png", width: WIDTH, height: HEIGHT },
+      x: X,
+      y: Y,
+      series: SERIES(),
+      ...change,
+    }, null, 2)}\n`,
+  );
+}

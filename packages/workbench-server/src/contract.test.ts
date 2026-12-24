@@ -16,7 +16,12 @@ import {
   recordRun,
   suggestNoteTags,
 } from "@kinquiria/harness";
-import { importPdfFolder, ingestProviderJson, recordRetractionCheck } from "@kinquiria/library";
+import {
+  importPdfFolder,
+  ingestProviderJson,
+  recordDoiMatch,
+  recordRetractionCheck,
+} from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { fakeEngram } from "./fake-engram.js";
@@ -98,6 +103,7 @@ const needsKernel = (name: string) =>
     "environments.manifest",
     "notebook.kernel",
     "notebook.shutdown",
+    "notebook.openLab",
     "notebook.help",
   ].includes(name);
 // What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
@@ -592,6 +598,7 @@ test("every method's real response and every emitted event pass the protocol val
         assert.equal(csvDoc.format, "csv");
         await exercise("files.rows", { path: "table.csv", from: 0, count: 10 });
         await exercise("files.copy", { path: "table.csv" });
+        await exercise("files.snapshot", { path: "table.csv" });
         await exercise("files.read2", { path: "plot.png" });
         await exercise("files.read2", { path: "blob.bin" });
         await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });
@@ -609,6 +616,25 @@ test("every method's real response and every emitted event pass the protocol val
         };
         await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
         await exercise("files.delete", { path: "scratch" });
+        // The data behind a chart: its file, and the table that is written from it.
+        const known = (at: number) => [
+          { at: [at, at], value: "1" },
+          { at: [at + 9, at + 9], value: "2" },
+        ];
+        const chart = (await exercise("charts.create", {
+          name: "Figure 5",
+          chart: {
+            version: 1,
+            kind: "points",
+            source: { name: "Figure 5", work: "" },
+            picture: { path: "figure.png", width: 20, height: 20 },
+            x: { label: "", scale: "linear", known: known(1) },
+            y: { label: "", scale: "linear", known: known(1) },
+            series: [{ name: "a", axis: "y", points: [{ at: [5, 5], made: "hand" }] }],
+          },
+        })) as { path: string };
+        await exercise("charts.table", { path: chart.path });
+        await exercise("charts.looker", {});
         await exercise("files.mkdir", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch" });
@@ -952,6 +978,13 @@ test("every method's real response and every emitted event pass the protocol val
         // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
         // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,
         // OpenAlex fallback) is covered through the same RPC in library-import.test.ts, with a fake client.
+        for (const [method, params] of [
+          ["imports.findWorks", { id: "IN-0001", title: "A title of a work" }],
+          ["imports.settle", { id: "IN-0001", answer: "none" }],
+        ] as const) {
+          assert.equal(typeof errorOf(await raw(method, params)).code, "string", method);
+          seen.add(method);
+        }
         const lookup = await raw("imports.lookupDoi", { doi: "10.5555/contract.1" });
         seen.add("imports.lookupDoi");
         assert.equal(errorOf(lookup).code, "network_not_granted");
@@ -1041,6 +1074,37 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
         })) as { taskId: string };
         await exercise("library.enrichments.cancel", { taskId: enrichment.taskId });
+        // The network is off: the DOI and the count passes end offline, and a title is not looked up. What a
+        // source answers is covered in doi-matching.test.ts, through the same validators.
+        for (const pass of ["library.dois", "library.citationCounts"] as const) {
+          await exercise(`${pass}.preview`, { libraryId: "thesis" });
+          const { taskId } = (await exercise(`${pass}.start`, { libraryId: "thesis" })) as {
+            taskId: string;
+          };
+          await exercise(`${pass}.cancel`, { taskId });
+        }
+        const two = { qualifiedRef: "thesis:S-0005", otherRef: "thesis:S-0006" };
+        await exercise("library.merge.preview", two);
+        await exercise("library.merge.list", {});
+        await exercise("library.merge", { ...two, keep: ["title"] });
+        await exercise("library.source", { qualifiedRef: "thesis:S-0006" });
+        await exercise("library.source.history", { qualifiedRef: "thesis:S-0005" });
+        await exercise("library.split.preview", { qualifiedRef: "thesis:S-0005" });
+        await exercise("library.split", { qualifiedRef: "thesis:S-0005" });
+        await exercise("library.dois.list", {});
+        await recordDoiMatch(fixture.thesisRoot, {
+          sourceId: "S-0010",
+          doi: "10.5555/found.1",
+          provider: "crossref",
+          state: "proposed",
+          work: { title: "A work with this title" },
+          actor: { id: "app:test" },
+          ts: "2026-12-20T00:00:00.000Z",
+        });
+        await exercise("library.dois.decide", {
+          qualifiedRef: "thesis:S-0010",
+          decision: "rejected",
+        });
         await exercise("library.retractions.preview", { libraryId: "thesis" });
         const check = (await exercise("library.retractions.start", { libraryId: "thesis" })) as {
           taskId: string;
@@ -1158,10 +1222,14 @@ test("every method's real response and every emitted event pass the protocol val
               (name) =>
                 (!isAgent(name) || name === "references.create") &&
                 !needsKernel(name) &&
-                !name.startsWith("reviews."),
+                !name.startsWith("reviews.") &&
+                // charts.test.ts asks a model that stands in for the person's.
+                name !== "charts.look" &&
+                // submission.test.ts calls each of them through the same validators.
+                !name.startsWith("submission."),
             )
             .sort(),
-          "every method but the agent's, the kernel's and the reviews' is exercised",
+          "every method but the agent's, the kernel's, the reviews' and the check's is exercised",
         );
         const names = new Set(events.map((e) => e.event));
         for (const name of [
@@ -1184,7 +1252,8 @@ test("every method's real response and every emitted event pass the protocol val
                 !isAgent(name) &&
                 !needsKernel(name) &&
                 !needsProvider(name) &&
-                name !== "review.changed",
+                name !== "review.changed" &&
+                name !== "submission.changed",
             )
             .sort(),
           [...names].sort(),
@@ -1458,7 +1527,8 @@ test("every notebook method's real response and every notebook event pass the pr
       assert.deepEqual(
         [...seen].sort(),
         Object.keys(METHODS)
-          .filter((name) => name.startsWith("notebook."))
+          // JupyterLab needs an environment that has it: environments.test.ts checks its answer.
+          .filter((name) => name.startsWith("notebook.") && name !== "notebook.openLab")
           .sort(),
         "every notebook method is exercised",
       );

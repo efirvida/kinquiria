@@ -17,9 +17,20 @@ import {
   canonicalJson,
   FileLedger,
   type IdentityEvent,
+  type JoinInForce,
+  joinsInForce,
+  mergesInForce,
+  orderedIdentityEvents,
   validateIdentityEvent,
 } from "@kinquiria/ledger";
 import type { LibraryState } from "./admission.js";
+import {
+  CITATION_COUNT_DIRECTORY,
+  type CitationCountRecord,
+  countDescriptors,
+  validateCitationCountRecord,
+} from "./citation-counts.js";
+import { DOI_MATCH_DIRECTORY, type DoiMatchRecord, validateDoiMatchRecord } from "./doi-matches.js";
 import {
   ENRICHMENT_DIRECTORY,
   type EnrichmentRecord,
@@ -33,6 +44,8 @@ import {
   orderedExclusions,
   validateExclusionRecord,
 } from "./exclusions.js";
+import { grouped } from "./grouped.js";
+import { foldMerges } from "./merges.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
   type AcquisitionRecord,
@@ -168,6 +181,8 @@ interface Loaded {
     /** What the sources answered when asked about retractions, and what the person decided (ADR-0020). */
     readonly retractionChecks: readonly RetractionCheckRecord[];
     readonly retractionDecisions: readonly RetractionDecisionRecord[];
+    /** The DOIs found by a title, and what the person answered (ADR-0010). */
+    readonly doiMatches: readonly DoiMatchRecord[];
   };
   readonly problems: readonly string[];
 }
@@ -199,12 +214,44 @@ const DIRECTORIES = {
   exclusions: EXCLUSION_DIRECTORY,
   retractionChecks: RETRACTION_CHECK_DIRECTORY,
   retractionDecisions: RETRACTION_DECISION_DIRECTORY,
+  citationCounts: CITATION_COUNT_DIRECTORY,
+  doiMatches: DOI_MATCH_DIRECTORY,
 } as const;
 
+/** What one record file held: its record, or what is wrong with it. */
+type ReadFile = { readonly record: unknown } | { readonly problem: string };
+/** The files of a library that were read, by their path in it, each with the stamp it had just before. */
+type ReadFiles = Map<string, { readonly stamp: string; readonly read: ReadFile }>;
+
+function readRecord(
+  root: string,
+  path: string,
+  validate: (value: unknown) => readonly { path: string; message: string }[],
+): ReadFile {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(join(root, path), "utf8")) as unknown;
+  } catch {
+    return { problem: `${path}: not readable as JSON` };
+  }
+  const found = validate(parsed);
+  return found.length > 0
+    ? {
+        problem: `${path}: ${found.map((problem) => `${problem.path} ${problem.message}`).join("; ")}`,
+      }
+    : { record: parsed };
+}
+
+/** The records of one folder. With `disk`, a file that is as it was when it was last read is not read again. */
 function readRecords(
   root: string,
   directory: string,
   validate: (value: unknown) => readonly { path: string; message: string }[],
+  disk?: {
+    readonly stamps: ReadonlyMap<string, string>;
+    readonly before: ReadFiles;
+    readonly now: ReadFiles;
+  },
 ): { records: unknown[]; problems: string[] } {
   const full = join(root, directory);
   if (!existsSync(full)) return { records: [], problems: [] };
@@ -213,21 +260,13 @@ function readRecords(
   for (const file of readdirSync(full).sort()) {
     if (!file.endsWith(".json")) continue;
     const path = `${directory}/${file}`;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(readFileSync(join(full, file), "utf8")) as unknown;
-    } catch {
-      problems.push(`${path}: not readable as JSON`);
-      continue;
-    }
-    const found = validate(parsed);
-    if (found.length > 0) {
-      problems.push(
-        `${path}: ${found.map((problem) => `${problem.path} ${problem.message}`).join("; ")}`,
-      );
-      continue;
-    }
-    records.push(parsed);
+    const stamp = disk?.stamps.get(path);
+    const kept = disk?.before.get(path);
+    const read =
+      kept !== undefined && kept.stamp === stamp ? kept.read : readRecord(root, path, validate);
+    if (stamp !== undefined) disk?.now.set(path, { stamp, read });
+    if ("problem" in read) problems.push(read.problem);
+    else records.push(read.record);
   }
   return { records, problems };
 }
@@ -271,8 +310,9 @@ function effectiveConcepts(
  * person or another tool all change it. It costs one stat per file, not a read and parse of
  * every record.
  */
-function diskSignature(root: string): string {
+function diskSignature(root: string): { signature: string; stamps: ReadonlyMap<string, string> } {
   const parts: string[] = [];
+  const stamps = new Map<string, string>();
   for (const directory of Object.values(DIRECTORIES)) {
     const path = join(root, directory);
     let names: string[];
@@ -286,19 +326,26 @@ function diskSignature(root: string): string {
     for (const name of names.sort()) {
       try {
         const stat = statSync(join(path, name), { bigint: true });
-        parts.push(`${name}:${stat.size}:${stat.mtimeNs}`);
+        const stamp = `${stat.size}:${stat.mtimeNs}`;
+        stamps.set(`${directory}/${name}`, stamp);
+        parts.push(`${name}:${stamp}`);
       } catch {
         // Removed between the listing and the stat: the next call sees the removal.
       }
     }
   }
-  return parts.join("|");
+  return { signature: parts.join("|"), stamps };
 }
 
 /** One read per library until it changes on disk (ADR-0027): every read-only path shares it. */
 const loadedCache = new Map<
   string,
-  { readonly signature: string; readonly mark: TreeMark | undefined; readonly loaded: Loaded }
+  {
+    readonly signature: string;
+    readonly mark: TreeMark | undefined;
+    readonly loaded: Loaded;
+    readonly files: ReadFiles;
+  }
 >();
 
 /**
@@ -315,23 +362,34 @@ export function loadCatalogState(root: string): Loaded {
   // The mark and the signature are taken before reading: a write during the read changes them, so
   // the next call reads again rather than keeping a half-old state.
   const mark = treeMark(key);
-  const signature = diskSignature(key);
+  const { signature, stamps } = diskSignature(key);
   if (cached !== undefined && cached.signature === signature) {
     loadedCache.set(key, { ...cached, mark });
     return cached.loaded;
   }
-  const loaded = readCatalogState(key);
-  loadedCache.set(key, { signature, mark, loaded });
+  // One change is one file to read, and not the whole library again.
+  const files: ReadFiles = new Map();
+  const loaded = readCatalogState(key, undefined, {
+    stamps,
+    before: cached?.files ?? new Map(),
+    now: files,
+  });
+  loadedCache.set(key, { signature, mark, loaded, files });
   return loaded;
 }
 
-function readCatalogState(root: string): Loaded {
+/** Reads the library; `without`, as it would be had that identity decision not been made. */
+function readCatalogState(
+  root: string,
+  without?: string,
+  disk?: Parameters<typeof readRecords>[3],
+): Loaded {
   const problems: string[] = [];
   const take = <T>(
     directory: string,
     validate: (value: unknown) => readonly { path: string; message: string }[],
   ) => {
-    const result = readRecords(root, directory, validate);
+    const result = readRecords(root, directory, validate, disk);
     problems.push(...result.problems);
     return result.records as T[];
   };
@@ -341,14 +399,25 @@ function readCatalogState(root: string): Loaded {
   );
   const state: Omit<
     Loaded["state"],
-    "sourceEdits" | "enrichments" | "exclusions" | "retractionChecks" | "retractionDecisions"
+    | "sourceEdits"
+    | "enrichments"
+    | "exclusions"
+    | "retractionChecks"
+    | "retractionDecisions"
+    | "doiMatches"
   > = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
     ),
-    descriptors: sortById(
-      take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord),
-    ),
+    // A count asked for again is one more thing a database said about the reference.
+    descriptors: [
+      ...sortById(take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord)),
+      ...countDescriptors(
+        byNumericId(
+          take<CitationCountRecord>(DIRECTORIES.citationCounts, validateCitationCountRecord),
+        ),
+      ),
+    ],
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
     assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
     concepts: effectiveConcepts(
@@ -371,15 +440,10 @@ function readCatalogState(root: string): Loaded {
       take<CitationMentionRecord>(DIRECTORIES.mentions, validateCitationMentionRecord),
     ),
     imports: sortById(take<ImportRecord>(DIRECTORIES.imports, validateImportRecord)),
-    // IDs are allocated monotonically at admission, unlike caller timestamps.
-    // Compare numeric suffixes so ID-10000 follows ID-9999, not ID-1000.
-    identityEvents: take<IdentityEvent>(DIRECTORIES.identityEvents, validateIdentityEvent).sort(
-      (left, right) => {
-        const a = BigInt(/-(\d+)$/.exec(left.id)?.[1] ?? "0");
-        const b = BigInt(/-(\d+)$/.exec(right.id)?.[1] ?? "0");
-        return a < b ? -1 : a > b ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
-      },
-    ),
+    // Ids are allocated monotonically at admission, unlike caller timestamps.
+    identityEvents: orderedIdentityEvents(
+      take<IdentityEvent>(DIRECTORIES.identityEvents, validateIdentityEvent),
+    ).filter(({ id }) => id !== without),
     conceptDecisions,
     equivalenceProposals: byNumericId(
       take<EquivalenceProposalRecord>(
@@ -421,44 +485,42 @@ function readCatalogState(root: string): Loaded {
   const exclusions = orderedExclusions(
     take<ExclusionRecord>(DIRECTORIES.exclusions, validateExclusionRecord),
   );
+  const read = {
+    ...foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits),
+    sourceEdits,
+    enrichments,
+    exclusions,
+    retractionChecks: byNumericId(
+      take<RetractionCheckRecord>(DIRECTORIES.retractionChecks, validateRetractionCheckRecord),
+    ),
+    retractionDecisions: byNumericId(
+      take<RetractionDecisionRecord>(
+        DIRECTORIES.retractionDecisions,
+        validateRetractionDecisionRecord,
+      ),
+    ),
+    doiMatches: byNumericId(take<DoiMatchRecord>(DIRECTORIES.doiMatches, validateDoiMatchRecord)),
+  };
   return {
-    state: {
-      ...foldExclusions(
-        foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits),
-        exclusions,
-      ),
-      sourceEdits,
-      enrichments,
-      exclusions,
-      retractionChecks: byNumericId(
-        take<RetractionCheckRecord>(DIRECTORIES.retractionChecks, validateRetractionCheckRecord),
-      ),
-      retractionDecisions: byNumericId(
-        take<RetractionDecisionRecord>(
-          DIRECTORIES.retractionDecisions,
-          validateRetractionDecisionRecord,
-        ),
-      ),
-    },
+    // Merges first: what leaves the library with a reference is all that is read as its own.
+    state: foldExclusions(foldMerges(read, joinsInForce(state.identityEvents)), exclusions),
     problems,
   };
 }
 
 /** Author display names per source, in authorship order. Used by resolution and queries. */
 function authorNamesBySource(state: CatalogState): Map<string, readonly string[]> {
-  const names = new Map<string, readonly string[]>();
-  for (const source of state.sources) {
-    const versions = state.versions.filter((version) => version.sourceId === source.id);
-    const versionIds = new Set(versions.map((version) => version.id));
-    const authorships = state.authorships
-      .filter((authorship) => versionIds.has(authorship.sourceVersionId))
-      .sort((left, right) => left.position - right.position);
-    const displayNames: string[] = [];
-    for (const authorship of authorships) {
-      const author = state.authors.find((candidate) => candidate.id === authorship.authorId);
-      if (author !== undefined) displayNames.push(author.displayName);
-    }
-    if (displayNames.length > 0) names.set(source.id, displayNames);
+  const names = new Map<string, string[]>();
+  const sourceOf = new Map(state.versions.map((version) => [version.id, version.sourceId]));
+  const sources = new Set(state.sources.map((source) => source.id));
+  const nameOf = new Map([...state.authors].reverse().map((one) => [one.id, one.displayName]));
+  for (const authorship of [...state.authorships].sort((a, b) => a.position - b.position)) {
+    const sourceId = sourceOf.get(authorship.sourceVersionId);
+    const name = nameOf.get(authorship.authorId);
+    if (sourceId === undefined || name === undefined || !sources.has(sourceId)) continue;
+    const own = names.get(sourceId);
+    if (own === undefined) names.set(sourceId, [name]);
+    else own.push(name);
   }
   return names;
 }
@@ -469,10 +531,11 @@ export function loadLibraryState(
 ): LibraryState & { readonly problems: readonly string[] } {
   const { state, problems } = loadCatalogState(root);
   const authorNames = authorNamesBySource(state);
+  const versions = grouped(state.versions, (version) => version.sourceId);
   return {
     sources: state.sources.map((source) => ({
       source,
-      versions: state.versions.filter((version) => version.sourceId === source.id),
+      versions: versions.get(source.id) ?? [],
       ...(authorNames.get(source.id) === undefined
         ? {}
         : { authorNames: authorNames.get(source.id) as readonly string[] }),
@@ -554,9 +617,72 @@ export class LibraryCatalog {
   readonly state: Loaded["state"];
   readonly problems: readonly string[];
 
+  private readonly joins: readonly JoinInForce[];
+  /** What belongs to what, made when it is first asked for: a table asks once per row, of a state that never changes. */
+  private looked:
+    | {
+        readonly sources: ReadonlyMap<string, SourceRecord>;
+        readonly versions: ReadonlyMap<string, readonly SourceVersionRecord[]>;
+        readonly assets: ReadonlyMap<string, readonly AssetRecord[]>;
+        readonly authorships: ReadonlyMap<string, readonly AuthorshipRecord[]>;
+        readonly names: ReadonlyMap<string, string>;
+        readonly cited: ReadonlyMap<string, readonly CitationEdgeRecord[]>;
+        readonly citing: ReadonlyMap<string, readonly CitationEdgeRecord[]>;
+        readonly resolved: ReadonlyMap<string, readonly ImportRecord[]>;
+      }
+    | undefined;
+
+  private get lookup() {
+    const { state } = this;
+    this.looked ??= {
+      // Of two records with one id, the first is the one that counts.
+      sources: new Map([...state.sources].reverse().map((source) => [source.id, source])),
+      versions: grouped(state.versions, (version) => version.sourceId),
+      assets: grouped(state.assets, (asset) => asset.sourceVersionId),
+      authorships: grouped(state.authorships, (one) => one.sourceVersionId),
+      names: new Map([...state.authors].reverse().map((one) => [one.id, one.displayName])),
+      cited: grouped(state.edges, (edge) => edge.citedSourceId ?? ""),
+      citing: grouped(state.edges, (edge) => edge.citingVersionId),
+      resolved: new Map(
+        [
+          ...grouped(
+            state.imports.flatMap((record) =>
+              [...new Set((record.resolutions ?? []).map((entry) => entry.sourceId ?? ""))].map(
+                (sourceId) => ({ sourceId, record }),
+              ),
+            ),
+            (one) => one.sourceId,
+          ),
+        ].map(([sourceId, all]) => [sourceId, all.map(({ record }) => record)]),
+      ),
+    };
+    return this.looked;
+  }
+
+  /** What the versions of a source have, in the order the library has it. */
+  private ofVersions<T>(
+    sourceId: string,
+    byVersion: ReadonlyMap<string, readonly T[]>,
+    all: readonly T[],
+  ): readonly T[] {
+    const own = this.versionsOf(sourceId).flatMap(({ id }) => {
+      const items = byVersion.get(id);
+      return items === undefined ? [] : [items];
+    });
+    if (own.length < 2) return own[0] ?? [];
+    const wanted = new Set(own.flat());
+    return all.filter((item) => wanted.has(item));
+  }
+
+  /** The files recorded for a source, oldest first. */
+  assetsOf(sourceId: string): readonly AssetRecord[] {
+    return this.ofVersions(sourceId, this.lookup.assets, this.state.assets);
+  }
+
   private constructor(root: string, state: Loaded["state"], problems: readonly string[]) {
     this.root = root;
     this.state = state;
+    this.joins = joinsInForce(state.identityEvents);
     this.problems = problems;
   }
 
@@ -571,12 +697,38 @@ export class LibraryCatalog {
     return catalog;
   }
 
+  /** The library as it would be read had one identity decision not been made: what a split gives back. */
+  static without(root: string, eventId: string): LibraryCatalog {
+    const { state, problems } = readCatalogState(resolve(root), eventId);
+    return new LibraryCatalog(root, state, problems);
+  }
+
+  /** The id a reference is shown under: its own, or the one of the reference it was joined with. */
+  resolve(id: string): string {
+    let shown = id;
+    for (const { from, to } of this.joins) if (from === shown) shown = to;
+    return shown;
+  }
+
+  /** The ids that are read as this reference: its own first, then the ones joined with it. */
+  idsOf(id: string): readonly string[] {
+    const shown = this.resolve(id);
+    const joined = new Set(this.joins.map(({ from }) => from));
+    return [shown, ...[...joined].filter((one) => this.resolve(one) === shown)];
+  }
+
+  /** The joins a split would undo, oldest first: the merges in force made of this reference. */
+  joinsOf(id: string): readonly JoinInForce[] {
+    const ids = this.idsOf(id);
+    return this.joins.filter(({ to }) => ids.includes(to));
+  }
+
   source(id: string): SourceRecord | undefined {
-    return this.state.sources.find((source) => source.id === id);
+    return this.lookup.sources.get(this.resolve(id));
   }
 
   versionsOf(sourceId: string): readonly SourceVersionRecord[] {
-    return this.state.versions.filter((version) => version.sourceId === sourceId);
+    return this.lookup.versions.get(this.resolve(sourceId)) ?? [];
   }
 
   /** Edges whose citing version is `citingVersionId`. */
@@ -664,28 +816,13 @@ export class LibraryCatalog {
    * Historical entity and citation queries deliberately do not use this view.
    */
   currentSourceId(sourceId: string): string {
-    // Keep the merge edges, not only flattened representatives. Reversing B→A
-    // must leave the earlier C→B edge intact, so C follows B back out of A.
-    const active: { from: string; to: string }[] = [];
-    for (const event of this.state.identityEvents) {
-      if (event.kind === "merge") {
-        for (const mapping of event.mapping) {
-          const to = mapping.to[0];
-          if (mapping.to.length === 1 && to !== undefined) active.push({ from: mapping.from, to });
-        }
-      } else {
-        for (const result of event.sources) {
-          for (let index = active.length - 1; index >= 0; index -= 1) {
-            const edge = active[index];
-            if (edge?.from === result.id && edge.to === event.subject.id) {
-              active.splice(index, 1);
-              break;
-            }
-          }
-        }
-      }
-    }
-    const current = new Map(this.state.sources.map((source) => [source.id, source.id]));
+    const active = mergesInForce(this.state.identityEvents);
+    const current = new Map(
+      [...this.state.sources.map(({ id }) => id), ...active.map(({ from }) => from)].map((id) => [
+        id,
+        id,
+      ]),
+    );
     for (const edge of active) {
       const from = current.get(edge.from) ?? edge.from;
       const to = current.get(edge.to) ?? edge.to;
@@ -741,20 +878,26 @@ export class LibraryCatalog {
    */
   async affectedCurrentUses(sourceId: string) {
     const ledger = new FileLedger(this.root);
-    const impact = await ledger.impact(sourceId);
+    // What rests on a reference joined with this one rests on this one.
+    const ids = this.idsOf(sourceId);
+    const impacts = await Promise.all(ids.map((id) => ledger.impact(id)));
+    const all = (of: (impact: (typeof impacts)[number]) => readonly string[]) =>
+      [...new Set(impacts.flatMap(of))].sort();
     const evidenceLinkIds: string[] = [];
     for (const entity of ledger.indexedEntities()) {
       if (entity.kind !== "evidence-link") continue;
       const link = JSON.parse(readFileSync(join(this.root, entity.path), "utf8")) as {
         target?: { kind?: string; id?: string };
       };
-      if (link.target?.kind === "source" && link.target.id === sourceId) {
+      if (link.target?.kind === "source" && ids.includes(link.target.id ?? "")) {
         evidenceLinkIds.push(entity.id);
       }
     }
     return {
       ...this.affectedBySupersededId(sourceId),
-      ...impact,
+      affectedClaims: all((impact) => impact.affectedClaims),
+      affectedArtifacts: all((impact) => impact.affectedArtifacts),
+      affectedQuestions: all((impact) => impact.affectedQuestions),
       evidenceLinkIds: evidenceLinkIds.sort(),
     };
   }
@@ -797,23 +940,19 @@ export class LibraryCatalog {
     if (source === undefined) return undefined;
     const versions = this.versionsOf(sourceId);
     const versionIds = new Set(versions.map((version) => version.id));
-    const authorships = this.state.authorships
-      .filter((authorship) => versionIds.has(authorship.sourceVersionId))
+    const recorded = this.ofVersions(sourceId, this.lookup.authorships, this.state.authorships);
+    const authorships = [...recorded]
       .sort((left, right) => left.position - right.position)
       .map((authorship) => ({
         versionId: authorship.sourceVersionId,
         authorId: authorship.authorId,
-        displayName:
-          this.state.authors.find((author) => author.id === authorship.authorId)?.displayName ??
-          authorship.authorId,
+        displayName: this.lookup.names.get(authorship.authorId) ?? authorship.authorId,
         position: authorship.position,
       }));
     const importIds = new Set<string>([source.provenance.importId]);
     for (const version of versions) importIds.add(version.provenance.importId);
-    for (const authorship of this.state.authorships) {
-      if (versionIds.has(authorship.sourceVersionId)) importIds.add(authorship.provenance.importId);
-    }
-    const incomingAssertions = this.state.imports.flatMap((record) => {
+    for (const authorship of recorded) importIds.add(authorship.provenance.importId);
+    const incomingAssertions = (this.lookup.resolved.get(sourceId) ?? []).flatMap((record) => {
       const resolutions = (record.resolutions ?? []).filter((entry) => entry.sourceId === sourceId);
       if (resolutions.length > 0) importIds.add(record.id);
       // These assertions preserve origin; they do not become resolution authority.
@@ -825,10 +964,14 @@ export class LibraryCatalog {
         .filter((entry) => reusedPositions.has(entry.position))
         .flatMap((entry) => entry.assertions ?? []);
     });
-    const edgeIds = this.state.edges
-      .filter((edge) => edge.citedSourceId === sourceId || versionIds.has(edge.citingVersionId))
-      .map((edge) => edge.id)
-      .sort();
+    const edgeIds = [
+      ...new Set(
+        [
+          ...(this.lookup.cited.get(sourceId) ?? []),
+          ...[...versionIds].flatMap((id) => this.lookup.citing.get(id) ?? []),
+        ].map((edge) => edge.id),
+      ),
+    ].sort();
     return {
       sourceId,
       assertions: [...source.externalIds, ...incomingAssertions].map((assertion) => ({

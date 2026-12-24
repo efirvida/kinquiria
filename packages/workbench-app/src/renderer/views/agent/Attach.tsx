@@ -1,10 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { useMemo, useRef, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
+import { useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
-import { baseName, dirName } from "../../ui/paths";
-import { ChooseDialog } from "../notes/ChooseDialog";
+import { baseName } from "../../ui/paths";
+import { PickFile } from "../files/PickFile";
 import type { AttachedFile } from "./types";
 
 /** What is read of a file of the computer; the server gives the agent no more of it (`ATTACHED_LIMITS`). */
@@ -42,36 +41,6 @@ export function useAttached() {
   };
 }
 export type Attached = ReturnType<typeof useAttached>;
-
-function PickFile({ onPick, onClose }: { onPick(file: AttachedFile): void; onClose(): void }) {
-  const { t } = useLingui();
-  const [query, setQuery] = useState("");
-  const { data, loading, error } = useRequest("files.find", { query, limit: 50 });
-  const rows = useMemo(
-    () =>
-      (data?.files ?? []).map(({ path }) => ({
-        key: path,
-        name: baseName(path),
-        meta: dirName(path),
-      })),
-    [data],
-  );
-  return (
-    <ChooseDialog
-      title={t`Attach a file`}
-      search={t`Search the files of the project`}
-      action={t`Attach`}
-      rows={rows}
-      query={query}
-      onQuery={setQuery}
-      loading={loading}
-      failure={error}
-      empty={t`This project has no files yet.`}
-      onPick={({ key, name }) => onPick({ name, path: key })}
-      onClose={onClose}
-    />
-  );
-}
 
 /** "Attach a file" of a message box: one of the project, or one of the computer, read once. */
 export function AttachButton({
@@ -122,8 +91,10 @@ export function AttachButton({
       />
       {picking && (
         <PickFile
-          onPick={(file) => {
-            attached.add([file]);
+          title={label}
+          action={t`Attach`}
+          onPick={(path) => {
+            attached.add([{ name: baseName(path), path }]);
             setPicking(false);
           }}
           onClose={() => setPicking(false)}

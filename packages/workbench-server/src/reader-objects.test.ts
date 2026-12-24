@@ -164,6 +164,81 @@ test("a logo, the picture of a whole scanned page and a part of a figure are not
   );
 });
 
+test("a chart that is drawn and not a picture is a figure, with the numbers and the names of its axes", () => {
+  const long =
+    "The specimens were tested at a constant amplitude and at room temperature until they failed.";
+  const page = (blocks: ReturnType<typeof words>[], ...drawings: ReturnType<typeof region>[]) =>
+    objectsOfLayout(
+      layout({ pages: [{ page: 1, width: 595, height: 842, blocks }], images: [], drawings }),
+    );
+  const caption = words("Figure 5. Stress against cycles", region(1, 90, 470, 300, 10));
+  const labels = [
+    words("500", region(1, 66, 158, 15, 9), "paragraph"),
+    words("Cycles to failure", region(1, 240, 447, 64, 9), "paragraph"),
+  ];
+  const text = words(long, region(1, 60, 130, 450, 10), "paragraph");
+  const drawn = region(1, 86, 160, 404, 266);
+  assert.deepEqual(page([text, ...labels, caption], drawn), [
+    {
+      page: 1,
+      kind: "figure",
+      x: 66,
+      y: 158,
+      width: 424,
+      height: 298,
+      caption: "Figure 5. Stress against cycles",
+    },
+  ]);
+  // A drawing with a paragraph between it and the caption is of something else, and so is one that is far.
+  const between = words(long, region(1, 60, 440, 450, 10), "paragraph");
+  assert.deepEqual(page([between, caption], drawn), []);
+  assert.deepEqual(page([caption], region(1, 86, 60, 404, 266)), []);
+  // Two panels, one over the other, are one figure.
+  assert.equal(page([caption], drawn, region(1, 86, 40, 404, 80))[0]?.y, 40);
+});
+
+test("a sentence that begins with a figure is not its caption", () => {
+  const about = words(
+    "Figure 22 shows the radial distributions",
+    region(1, 100, 225, 300, 10),
+    "paragraph",
+  );
+  const blocks = [
+    block("figure", [region(1, 100, 100, 300, 120)], "Figure 22 shows the radial distributions"),
+    about,
+  ];
+  const [found] = objectsOfLayout(layout({ pages: [{ page: 1, blocks }], images: [] }));
+  assert.equal(found?.kind, "figure");
+  assert.equal(found?.caption, undefined);
+});
+
+test("a picture that is stored in strips is one, named by the words under the last", () => {
+  const strip = (y: number) => region(1, 100, y, 300, 40);
+  const objects = objectsOfLayout(
+    layout({
+      pages: [
+        {
+          page: 1,
+          blocks: [block("figure", [strip(180)], "Figure 17. Velocity")],
+        },
+      ],
+      images: [100, 140, 300].map((y) => ({
+        page: 1,
+        region: strip(y),
+        source: "pdfjs",
+        confidence: "low",
+      })),
+    }),
+  );
+  assert.deepEqual(
+    objects.map(({ kind, y, height, caption }) => [kind, y, height, caption]),
+    [
+      ["figure", 100, 120, "Figure 17. Velocity"],
+      ["image", 300, 40, undefined],
+    ],
+  );
+});
+
 test("the headings of a layout come in reading order with their place", () => {
   const found = headingsOfLayout(
     onePage([

@@ -7,6 +7,56 @@ export {
   DEFAULT_VIEWERS,
   viewerFormat,
 } from "./associations.js";
+export { type PrintedWord, proposeAxes } from "./chart-axes.js";
+export {
+  type AxisProblem,
+  type Chart,
+  type ChartAxis,
+  type ChartKind,
+  type ChartPoint,
+  type ChartScale,
+  type ChartSeries,
+  type ChartValue,
+  chartCsv,
+  chartDate,
+  chartNumber,
+  type KnownValue,
+  type Place,
+  pointValue,
+  type ReadAxis,
+  type ReadChart,
+  readAxis,
+  readChart,
+  straightener,
+  valuesOf,
+  written,
+} from "./chart-data.js";
+export {
+  CHART_SUFFIX,
+  type ChartFile,
+  type ChartFileSeries,
+  type ChartSource,
+  chartOrigin,
+  chartTable,
+  chartTablePath,
+  isChartFile,
+  parseChart,
+  serializeChart,
+  validateChart,
+} from "./chart-file.js";
+export {
+  type Area,
+  type Colour,
+  type Found,
+  type FoundPoint,
+  findBars,
+  findErrorBar,
+  findLine,
+  findMarks,
+  mainColours,
+  type Pixels,
+} from "./chart-find.js";
+export { type ChartReading, parseReading, type ReadingAxis } from "./chart-reading.js";
 export {
   type ColumnKind,
   type ColumnProfile,
@@ -40,6 +90,13 @@ export {
   trimWhitespace,
 } from "./csv-document.js";
 export {
+  decodeText,
+  encodeText,
+  missingIn,
+  TEXT_ENCODINGS,
+  type TextEncoding,
+} from "./encoding.js";
+export {
   candidatesOf,
   delimiterOf,
   FORMAT_IDS,
@@ -54,6 +111,22 @@ export {
   validateContent,
 } from "./formats.js";
 export {
+  abstractOf,
+  argumentsOf,
+  bodyOf,
+  bracedAt,
+  countWords,
+  type DocumentPlace,
+  type EnvironmentSpan,
+  environmentsOf,
+  joinDocument,
+  type LatexDocument,
+  proseOf,
+  type SectionSpan,
+  type Span,
+  sectionsOf,
+} from "./latex-document.js";
+export {
   GRAMMAR_COMMANDS,
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,
@@ -63,8 +136,10 @@ export {
   type InvariantChange,
   type InvariantKind,
   invariantChanges,
+  type Translated,
 } from "./latex-invariants.js";
 export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
+export { declaredLanguage, languageCode } from "./latex-language.js";
 export {
   type CiteUse,
   DEFINITIONS_INPUT,
@@ -87,7 +162,18 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
+export {
+  onlyIn,
+  replaceInText,
+  replacementFor,
+  type SearchHit,
+  searchLines,
+  searchPattern,
+  type TextSearch,
+  withOpenTexts,
+} from "./search.js";
 export {
   anchorOf,
   findPlace,
@@ -96,6 +182,8 @@ export {
   type TextPlace,
 } from "./text-anchor.js";
 export {
+  type ChangedRun,
+  changedRuns,
   changesBetween,
   offsetWith,
   offsetWithout,

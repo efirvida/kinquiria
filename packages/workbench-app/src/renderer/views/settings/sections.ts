@@ -81,6 +81,7 @@ export const SECTIONS: readonly SettingsSection[] = [
       [msg`Engine`, "pdf"],
       [msg`Grammar and spelling`, "grammar"],
       [msg`Dictionary`, "grammar"],
+      [msg`Help with the language`, "language-help"],
     ],
   },
   {

@@ -26,16 +26,21 @@ import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from "
 import {
   candidatesOf,
   chooseViewer,
+  decodeText,
   delimiterOf,
+  encodeText,
   type FormatId,
   formatOf,
   isTextFormat,
   type JsonValidators,
   mediaTypeOf,
+  missingIn,
   outlineOf,
+  parseChart,
   parseCsv,
   SNIFF_BYTES,
   sniffDelimiter,
+  type TextEncoding,
   titleOf,
   validateContent,
 } from "@kinquiria/formats";
@@ -270,6 +275,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     format: FormatId,
     params: { readonly text?: string; readonly json?: unknown },
     fallback?: () => string,
+    encoding: TextEncoding = "utf-8",
   ): Buffer {
     const { text, json } = params;
     if (text !== undefined && json !== undefined)
@@ -286,7 +292,23 @@ export function createDocumentService(options: DocumentServiceOptions) {
     else throw new InvalidParams("give text or json");
     const [problem] = validateContent(format, content, VALIDATORS);
     if (problem !== undefined) throw new InvalidParams(`content: ${problem}`);
-    return Buffer.from(content, "utf8");
+    return bytesIn(content, encoding);
+  }
+
+  /** The text as this encoding writes it; what the encoding lacks is said and nothing is written. */
+  function bytesIn(text: string, encoding: TextEncoding): Buffer {
+    const missing = missingIn(text, encoding);
+    if (missing !== undefined)
+      throw new MethodError(
+        "rejected",
+        `Latin 1 does not have the character “${missing}”: choose UTF-8 for this file`,
+      );
+    return Buffer.from(encodeText(text, encoding));
+  }
+
+  /** The encoding a file is written in now, which a save keeps; a file that is not text, or is gone, says nothing. */
+  async function encodingOf(target: string, limit: number): Promise<TextEncoding> {
+    return decodeText(await readBytes(target, limit))?.encoding ?? "utf-8";
   }
 
   async function hashFile(target: string): Promise<string> {
@@ -310,14 +332,6 @@ export function createDocumentService(options: DocumentServiceOptions) {
       await handle.close();
     }
   }
-
-  const decode = (bytes: Buffer): string | undefined => {
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-      return undefined;
-    }
-  };
 
   /** `files.read2`: the format, what can open it, its facts and, when it fits, its content. */
   async function read(params: Methods["files.read2"]["params"]): Promise<ReadResult> {
@@ -380,8 +394,14 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const needsAll = format === "csv" && bytes <= MAX_CSV_BYTES;
       const hold = bytes <= limit || needsAll;
       const raw = hold ? await readFile(target) : undefined;
-      const text = raw === undefined ? undefined : decode(raw);
-      if (raw !== undefined && text === undefined) format = "binary";
+      const decoded = decodeText(raw ?? (await readHead(target, SNIFF_BYTES)), raw === undefined);
+      // JSON is UTF-8 by its own rule: a notebook or a map in another encoding is not one.
+      const readable =
+        decoded !== undefined &&
+        (decoded.encoding === "utf-8" ||
+          (format !== "ipynb" && format !== "canvas" && format !== "chart"));
+      const text = raw === undefined || !readable ? undefined : decoded.text;
+      if (!readable) format = "binary";
       const revision = raw === undefined ? await hashFile(target) : revisionOf(raw);
       if (format === "binary")
         return {
@@ -404,7 +424,13 @@ export function createDocumentService(options: DocumentServiceOptions) {
             }
           : {};
       const offered = bytes <= limit && text !== undefined;
-      const base = { ...where, candidates: candidatesOf(format), revision, ...tooLarge };
+      const base = {
+        ...where,
+        candidates: candidatesOf(format),
+        revision,
+        ...(decoded === undefined ? {} : { encoding: decoded.encoding }),
+        ...tooLarge,
+      };
       const asText = offered ? { content: { text } } : {};
 
       if (format === "csv") {
@@ -422,6 +448,17 @@ export function createDocumentService(options: DocumentServiceOptions) {
             ...(title === undefined ? {} : { title }),
           },
         };
+      }
+      if (format === "chart") {
+        const chart = text === undefined ? undefined : parseChart(text);
+        const facts =
+          chart === undefined || "problem" in chart
+            ? { series: 0, points: 0, problem: chart?.problem ?? "the file is too large to read" }
+            : {
+                series: chart.series.length,
+                points: chart.series.reduce((sum, series) => sum + series.points.length, 0),
+              };
+        return { format, ...base, ...asText, facts };
       }
       if (format === "ipynb" || format === "canvas")
         return jsonRead(format, base, offered ? text : undefined, text);
@@ -587,13 +624,19 @@ export function createDocumentService(options: DocumentServiceOptions) {
       });
       if (!head.isFile()) throw new MethodError("rejected", "not a file");
       const format = formatOf(rel);
-      const bytes = bytesOf(format, params);
+      const limit = WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT;
+      const bytes = bytesOf(
+        format,
+        params,
+        undefined,
+        params.encoding ?? (params.json === undefined ? await encodingOf(target, limit) : "utf-8"),
+      );
       return commit({
         rel,
         target,
         bytes,
         baseRevision: params.baseRevision,
-        limit: WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT,
+        limit,
         tooLarge: "content too large",
       });
     });
@@ -616,6 +659,19 @@ export function createDocumentService(options: DocumentServiceOptions) {
         );
         if (bytes.length > (WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT))
           throw new MethodError("rejected", "content too large");
+        await writeNew(target, bytes);
+        const revision = revisionOf(bytes);
+        announce({ [rel]: revision });
+        return { revision };
+      }),
+    );
+  }
+
+  /** A new file of bytes the application itself made (the picture of a chart); an existing path is refused. */
+  function createBytes(path: string, bytes: Buffer): Promise<{ revision: string }> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writableNew(path);
         await writeNew(target, bytes);
         const revision = revisionOf(bytes);
         announce({ [rel]: revision });
@@ -779,11 +835,15 @@ export function createDocumentService(options: DocumentServiceOptions) {
     write,
     create,
     createFree,
+    createBytes,
     codeReading,
     mkdir: makeFolder,
     rename: renamePath,
     delete: remove,
     commit,
+    /** `text` as the file at `target` is written now, for a save that ends in `commit`. */
+    bytesFor: async (target: string, text: string, limit: number): Promise<Buffer> =>
+      bytesIn(text, await encodingOf(target, limit)),
     writeNew,
     announce: (path: string, revision: string) => announce({ [path]: revision }),
     noticed,

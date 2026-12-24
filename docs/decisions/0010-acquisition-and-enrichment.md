@@ -129,3 +129,14 @@ Not done: the live check of Unpaywall and Europe PMC.
 ## Note 2026-12-24: retracted works are marked
 
 Built with ADR-0020 (all-records G4): one mark, `ui/RetractionMark.tsx`, in the Library, the reader, the manuscript (preview, window to insert a citation, details, completion) and the search of the application. A source's report reads "Retraction reported"; only what the person accepted reads "Retracted".
+
+## Note 2026-12-24 (2): DOIs, and citation counts, for a whole library
+
+Built (all-records G2, J6): the steps *DOIs* and *Citation counts* of "Complete this library".
+
+- **A reference with a PubMed or OpenAlex identifier** gets the DOI that source states for it.
+- **A DOI found by title is only a proposal.** It waits in the reference, beside what both say, until the person confirms it, which writes it as an edit of theirs, or says it is another work, which is recorded and not proposed again. A proposal whose authors and year both differ is not made.
+- **A folder import** lists the works a file could be, found by the title the PDF is headed with, and the person picks one or "Neither: keep it as a new work". The text of the file is never sent, only that title.
+- **Citation counts** are read from OpenAlex by DOI, with the date they were read.
+
+Not done: ORCID, affiliations and references; running by itself on every new entry; the live check of Unpaywall and Europe PMC.

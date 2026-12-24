@@ -5,7 +5,7 @@
      #contents-closed   #contents-looking   #contents-read   #contents-none   #figure  a figure chosen, with its bar   #figure-menu   #figure-tool   #figure-note  the form of a note on it
      #annotations  Notes   #details   #claim   #agent   #review     the dock
      #no-text      a scan  #pdf-replaced  the file changed: moved, needs review, lost
-     #extract  #extract-chart  #extract-permission  #extract-equation  */
+     #extract  #extract-equation  */
 (() => {
   const { ic, esc, tags, form, dialog, claim, agent, swatches, pickColour } = NoteParts;
   const $ = id => document.getElementById(id);
@@ -257,7 +257,7 @@
   const figNote = el => NOTES.find(n => n.figure === nameOf(el));
   function newNote(el) { const note = figNote(el) || { id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }; figbar.hidden = true; edit(note); }
   function mark(el) { if (!figNote(el)) NOTES.push({ id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }); const note = figNote(el); unchoose(); frame(note); drawNotes(); }
-  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', { label: EXTRACT[el.dataset.region], icon: 'table', run: () => el.classList.contains('rd-drag') ? extract.permission() : extract[el.dataset.region]() }];
+  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', { label: EXTRACT[el.dataset.region], icon: 'table', run: () => el.classList.contains('rd-drag') ? extract.area() : extract[el.dataset.region]() }];
   const regionRows = el => [{ label: 'Note…', icon: 'sticky-note', run: () => newNote(el) }, { label: 'Mark', icon: 'image', run: () => mark(el) }, { label: 'Use as evidence…', icon: 'target', run: () => evidence(el) }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(nameOf(el)) }, '-', ...figureRows(el)];
   function choose(el) {
     closePop(); unchoose(); sel.hidden = true;
@@ -450,9 +450,9 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   const extract = {
     table: () => dialog({ title: 'Table 2', wide: true, body: '<div class="rd-x">' + picture('table') + '<section aria-label="What was read"><h3>What was read</h3>' + grid(['Adhesive', 'Mean life <span class="muted">cycles</span>', 'Ratio'], [['Baseline', '167 700', '1.00'], ['Toughened T1', '231 400', '1.38'], ['Toughened T2', '198 900', '1.19']]) + line('info', 'Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept. A cell that is empty on the page stays empty.') + '</section></div>',
       actions: [{ label: 'Cancel' }, save], onOpen: r => r.addEventListener('change', event => { const cell = event.target.closest('td'); if (cell) { cell.classList.add('is-doubt'); event.target.title = 'Printed: ' + event.target.defaultValue; const n = r.querySelector('.rd-x-note'); n.innerHTML = ic('pencil') + '<span>You changed ' + r.querySelectorAll('.is-doubt').length + ' value' + (r.querySelectorAll('.is-doubt').length === 1 ? '' : 's') + '. The printed values are kept beside yours.</span>'; } }) }),
-    chart: () => dialog({ title: 'Figure 5', wide: true, body: '<div class="rd-x">' + picture('chart') + '<section aria-label="What was read"><h3>Axes and names</h3><div class="rd-axes">'
-      + [['x starts at', '0'], ['x ends at', '1'], ['y starts at', '0.8'], ['y ends at', '1.0'], ['Solid line', 'T1'], ['Dashed line', 'Baseline']].map((a, i) => '<div><label class="field-label" for="ax' + i + '">' + a[0] + '</label><input class="input" id="ax' + i + '" value="' + a[1] + '"></div>').join('') + '</div><h3>Points <span class="muted">· 2 lines, 24 points</span></h3>' + grid(['Life', 'T1', 'Baseline'], [['0.10', '0.96', '0.95'], ['0.40', '0.93', '0.91'], ['0.70', '0.90', '0.86'], ['0.85', '0.87', '0.81', 1]]) + line('circle-half', 'Estimated from a picture, about ±0.01: not the authors’ numbers. One marked value is hard to read.', true) + '</section></div>', actions: [{ label: 'Cancel' }, save] }),
-    permission: () => dialog({ title: 'Send this picture to read it?', body: '<p>This area has no text to read, so a model has to look at it. Only this picture is sent, once, to Anthropic. About $0.01.</p>', actions: [{ label: 'Deny' }, { label: 'Allow', kind: 'primary', run: () => setTimeout(extract.chart) }] }),
+    /* The data of a chart are work, not a question: they open in a tab (ADR-0082). An area without text starts with nothing read. */
+    chart: () => { location.href = 'chart-data.html'; },
+    area: () => { location.href = 'chart-data.html#axes-empty'; },
     equation: () => dialog({ title: 'Equation 1', wide: true, body: '<div class="rd-x">' + picture('equation') + '<section aria-label="What was read"><h3>What was read</h3><div class="rd-math"><i>ρ</i> = <i>N</i><sub>T1</sub> / <i>N</i><sub>0</sub></div><div class="dialog-field"><label class="field-label" for="eq-tex">LaTeX</label><textarea class="textarea mono" id="eq-tex" rows="2">\\rho = \\frac{N_{\\mathrm{T1}}}{N_0}</textarea></div>' + line('circle-half', 'Check one sign: the subscript 0 could be the letter O.', true) + '</section></div>', actions: [{ label: 'Cancel' }, { label: 'Copy LaTeX', kind: 'primary' }] })
   };
 
@@ -476,7 +476,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     const go = { '#note': () => openNote(byId('gain')), '#view-note': () => openNote(byId('gain')), '#edit-note': () => edit(byId('gain')), '#delete-note': () => NoteParts.remove(byId('conditions')), '#note-in-use': () => NoteParts.remove(byId('gain')), '#selection': selectText,
       '#evidence': () => { activate(byId('gain')); evidence(markOf('gain')); }, '#find': () => { $('find-text').value = 'stiffness'; find(true); }, '#colour-menu': () => { setTool('highlight'); $('hl-colour').click(); }, '#figure': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); choose(regionOf('Table 2')); }, '#figure-menu': () => { choose(regionOf('Table 2')); figbar.querySelector('[data-more]').click(); }, '#figure-tool': () => setTool('figure'), '#figure-note': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); newNote(regionOf('Table 2')); }, '#contents-closed': () => contents(false),
       '#contents-looking': () => readContents('This PDF has no bookmarks. Looking for its headings…'), '#contents-read': () => readContents('This PDF has no bookmarks: these headings were read from its text.'), '#contents-none': () => readContents('This PDF has no bookmarks, and no headings were found in its text.'), '#claim': openClaim,
-      '#extract': extract.table, '#extract-chart': extract.chart, '#extract-permission': extract.permission, '#extract-equation': extract.equation }[h];
+      '#extract': extract.table, '#extract-equation': extract.equation }[h];
     if (go) go();
   }
   setTool('hand');

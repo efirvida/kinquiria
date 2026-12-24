@@ -10,7 +10,7 @@ import { readerHref } from "../reader/target";
 import { libraryNameIn } from "./AddToLibrary";
 import { FolderField } from "./FolderField";
 import { type FileGroup, type FileRow, groupCounts, identification } from "./folder-import";
-import { InboxDialogs, type InboxState, SameIdentifier } from "./ImportsInbox";
+import { InboxDialogs, type InboxState, SameIdentifier, WorksFound } from "./ImportsInbox";
 import { DockScroll } from "./LibraryDock";
 import { fileName } from "./library-import";
 import { inboxReaderTarget } from "./library-remove";
@@ -406,6 +406,7 @@ function FileState({
   inbox: InboxState;
   nameIn(id: string): string;
 }) {
+  const { t } = useLingui();
   const { document, file } = row;
   if (row.group === "failed")
     return (
@@ -455,6 +456,21 @@ function FileState({
         onAdd={() => inbox.open("add", [document.id])}
       />
     );
+  if (document.candidates !== undefined) return <WorksFound row={document} />;
+  if (document.settled !== undefined && document.settled.answer !== "none")
+    return (
+      <div className="lb-state" role="status">
+        <p>
+          <Icon name="check-circle" />
+          <span>
+            <b>
+              <Trans>Settled by you.</Trans>
+            </b>{" "}
+            {document.settled.answer === "new" ? t`Kept as a new work.` : document.fields.title}
+          </span>
+        </p>
+      </div>
+    );
   if (row.group === "incomplete")
     return (
       <>
@@ -465,7 +481,14 @@ function FileState({
   return <p className="lb-gap">{row.meta}</p>;
 }
 
-/** Says which work a file is, by its DOI or its title. A DOI is looked up; a title is kept as typed. */
+/** An answer of the sources, or nothing when the network is off for the project. */
+const online = <T,>(asked: Promise<T>): Promise<T | undefined> =>
+  asked.catch((failure) => {
+    if (refusalOf(failure).code !== "network_not_granted") throw failure;
+    return undefined;
+  });
+
+/** Says which work a file is, by its DOI or its title. Both are looked up, and kept as typed when no source knows them. */
 function Identify({ documentId, onFound }: { documentId: string; onFound(): void }) {
   const { t } = useLingui();
   const bridge = useBridge();
@@ -482,14 +505,20 @@ function Identify({ documentId, onFound }: { documentId: string; onFound(): void
     try {
       if ("title" in what) {
         await keep(what);
-        setSaid({ text: t`The title is kept as you typed it.`, wrong: false });
-      } else {
-        const answer = await bridge
-          .request("imports.lookupDoi", { doi: what.doi })
-          .catch((failure) => {
-            if (refusalOf(failure).code !== "network_not_granted") throw failure;
-            return undefined;
+        const found = await online(
+          bridge.request("imports.findWorks", { id: documentId, title: what.title }),
+        );
+        // The works found are asked about in place of this field.
+        if (found?.candidates === undefined)
+          setSaid({
+            text:
+              found === undefined
+                ? t`The title is kept as you typed it.`
+                : t`No source knows this title. It is kept as you typed it.`,
+            wrong: false,
           });
+      } else {
+        const answer = await online(bridge.request("imports.lookupDoi", { doi: what.doi }));
         await keep(answer?.status === "found" ? answer.fields : what);
         if (answer === undefined)
           setSaid({

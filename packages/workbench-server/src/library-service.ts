@@ -30,6 +30,7 @@ import {
   searchAcrossLibraries,
   writeProjectLibraryPath,
 } from "@kinquiria/harness";
+import { joinsInForce } from "@kinquiria/ledger";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -77,6 +78,7 @@ import {
   recordInboxEdit,
   recordInboxPromotion,
   recordInboxQuestions,
+  recordInboxSettlement,
   recordSourceEdit,
   registerLibrary,
   resolveEntry,
@@ -96,9 +98,16 @@ import {
 } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { createBibliometricsService } from "./bibliometrics.js";
-import { assignKeys, type CiteCandidate, citationKeyStore, type KeyMap } from "./citation-keys.js";
+import {
+  assignKeys,
+  type CiteCandidate,
+  citationKeyStore,
+  type KeyEntry,
+  type KeyMap,
+} from "./citation-keys.js";
 import { refusingHttp } from "./discover.js";
 import { lookupDoiFields, NO_GRANT_MESSAGE, storedFields } from "./doi-lookup.js";
+import { doiMatchOf } from "./doi-matching.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { pdfToReview } from "./folder-import.js";
@@ -124,6 +133,7 @@ import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
 import { findReference, readSought, sameTitle } from "./reference-find.js";
+import { agreement, askWhichWork } from "./title-search.js";
 
 export const DEFAULT_LIBRARY_ID = "default";
 /** An import file larger than this is refused before it is read. */
@@ -149,17 +159,11 @@ const FILE_KIND: Readonly<Record<string, "PDF" | "XML" | "HTML">> = {
 
 /** The files a person attached or the library acquired for a source, newest first, once each. */
 function filesOf(catalog: LibraryCatalog, sourceId: string) {
-  const versionIds = new Set(catalog.versionsOf(sourceId).map((v) => v.id));
   const seen = new Set<string>();
   const files: { kind: "PDF" | "XML" | "HTML"; byteHash: string; bytes: number }[] = [];
-  for (const asset of [...catalog.state.assets].reverse()) {
+  for (const asset of [...catalog.assetsOf(sourceId)].reverse()) {
     const kind = FILE_KIND[asset.mediaType];
-    if (
-      !versionIds.has(asset.sourceVersionId) ||
-      asset.derivedFrom !== undefined ||
-      kind === undefined
-    )
-      continue;
+    if (asset.derivedFrom !== undefined || kind === undefined) continue;
     if (seen.has(asset.byteHash)) continue;
     seen.add(asset.byteHash);
     files.push({ kind, byteHash: asset.byteHash, bytes: asset.bytes ?? 0 });
@@ -259,7 +263,7 @@ function likenessOf(evidence: readonly string[]): InboxLikeness {
 }
 
 function inboxRow(record: InboxRecord): InboxRow {
-  const { document } = record;
+  const { document, settled, candidates } = record;
   const now = inboxEffectiveFields(record) as Record<string, unknown>;
   const fields = storedFields(now) as InboxRow["fields"];
   return {
@@ -270,8 +274,34 @@ function inboxRow(record: InboxRecord): InboxRow {
     ...(document.entryKey === undefined ? {} : { entryKey: document.entryKey }),
     libraryId: document.libraryId,
     importedAt: document.importedAt,
-    outcome: document.outcome,
-    ...(document.identifiedBy === undefined ? {} : { identifiedBy: document.identifiedBy }),
+    ...(settled?.work === undefined
+      ? {
+          outcome: document.outcome,
+          ...(document.identifiedBy === undefined ? {} : { identifiedBy: document.identifiedBy }),
+        }
+      : {
+          outcome: "identified" as const,
+          identifiedBy: { scheme: "doi", value: settled.work.doi },
+        }),
+    ...(settled === undefined
+      ? {}
+      : { settled: { answer: settled.answer, by: settled.by, ts: settled.ts } }),
+    ...(candidates.length === 0 || record.promotion !== undefined
+      ? {}
+      : {
+          candidates: candidates.map((work) => {
+            const { author: sameAuthor, year: sameYear } = agreement(document.read, work);
+            return {
+              title: work.title,
+              doi: work.doi,
+              ...(work.authors === undefined ? {} : { authors: [...work.authors] }),
+              ...(work.year === undefined ? {} : { year: work.year }),
+              ...(work.container === undefined ? {} : { container: work.container }),
+              ...(sameAuthor === undefined ? {} : { sameAuthor }),
+              ...(sameYear === undefined ? {} : { sameYear }),
+            };
+          }),
+        }),
     fields: fields as InboxRow["fields"],
     typed: inboxTypedFields(record),
     ...(record.apart.length === 0 ? {} : { apart: [...record.apart] }),
@@ -486,12 +516,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
     try {
       confinedLibraryRoot(workspace, location.root, true);
       return location;
-    } catch {
+    } catch (error) {
       return {
         id: location.id,
         ...(location.name === undefined ? {} : { name: location.name }),
         status: "missing",
-        problems: ["the library root is not inside the project"],
+        problems: [error instanceof Error ? error.message : String(error)],
       };
     }
   }
@@ -722,7 +752,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const { opened, source } = editable(qualifiedRef);
     const { location, catalog } = opened;
     refuseReadOnly(location, "leave it");
-    const dependants = await dependantsOf(workspace, location.root, source.id, qualifiedRef);
+    const dependants = await dependantsOf(workspace, location.root, source.id, location.id);
     const keywords = sourceView(catalog, location.id, source).keywords;
     const fields = {
       ...sourceFieldsInForce(catalog.state, source.id),
@@ -770,7 +800,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
     sourceId: string,
     inboxId: string,
   ) {
-    const hashes = recordedAssetHashes(location.root, sourceId);
+    // The files of the references joined with it go with it.
+    const hashes = LibraryCatalog.open(location.root)
+      .idsOf(sourceId)
+      .flatMap((id) => recordedAssetHashes(location.root, id));
     const written = await recordExclusion(location.root, {
       sourceId,
       op: "delete",
@@ -927,7 +960,27 @@ export function createLibraryService(options: LibraryServiceOptions) {
     return source === undefined ? undefined : { ...holder, title: source.title };
   }
 
+  /** The keys as they were last told, good while the libraries and the file that keeps the keys are the same. */
+  let told:
+    | { catalogs: readonly LibraryCatalog[]; ids: string; file: string; keys: KeyMap }
+    | undefined;
+
   function citationKeys(opened: readonly Opened[]): KeyMap {
+    const ids = opened.map(({ location }) => location.id).join("\n");
+    if (
+      told !== undefined &&
+      told.ids === ids &&
+      told.file === keyStore.stamp() &&
+      told.catalogs.every((catalog, at) => catalog === opened[at]?.catalog)
+    )
+      return told.keys;
+    const keys = readCitationKeys(opened);
+    // Stamped after the keys were written: another program that writes them later is seen.
+    told = { catalogs: opened.map(({ catalog }) => catalog), ids, file: keyStore.stamp(), keys };
+    return keys;
+  }
+
+  function readCitationKeys(opened: readonly Opened[]): KeyMap {
     let stored: KeyMap = {};
     let keep = true;
     try {
@@ -943,7 +996,22 @@ export function createLibraryService(options: LibraryServiceOptions) {
         // Read-only project: the keys of this call are right, but nothing keeps them.
       }
     }
-    return map;
+    return withJoined(map, opened);
+  }
+
+  /** The keys of a reference joined with another one name that one too; what is stored stays, for the day they are split. */
+  function withJoined(stored: KeyMap, opened: readonly Opened[]): KeyMap {
+    const keys: Record<string, KeyEntry> = { ...stored };
+    for (const { location, catalog } of opened)
+      for (const { from } of joinsInForce(catalog.state.identityEvents)) {
+        const old = qualifyRef(location.id, from);
+        const shown = qualifyRef(location.id, catalog.resolve(from));
+        const [gone, held] = [keys[old], keys[shown]];
+        if (gone === undefined || held === undefined) continue;
+        delete keys[old];
+        keys[shown] = { key: held.key, aliases: [...held.aliases, gone.key, ...gone.aliases] };
+      }
+    return keys;
   }
 
   const openPath = (): Opened[] =>
@@ -1349,9 +1417,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const added = entered?.admittedAt;
       const retraction = retractionOf(opened.catalog, source.id, person);
       const citedBy = citedByOf(opened.catalog, source.id);
+      const joined = opened.catalog.joinsOf(source.id).at(-1);
+      const doiMatch = doiMatchOf(opened.catalog, source.id, d);
       const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
-        qualifiedRef: params.qualifiedRef,
+        // A reference joined with another one is that one, by its own ref.
+        qualifiedRef: qualifyRef(opened.location.id, source.id),
         libraryId: opened.location.id,
         libraryName: name(d),
         sourceId: source.id,
@@ -1378,6 +1449,16 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...(added === undefined ? {} : { added }),
           ...(entered === undefined ? {} : { importedFrom: entered.inputName }),
           ...(retraction === undefined ? {} : { retraction }),
+          ...(doiMatch === undefined ? {} : { doiMatch }),
+          ...(joined === undefined
+            ? {}
+            : {
+                joined: {
+                  records: opened.catalog.joinsOf(source.id).length + 1,
+                  by: joined.event.actor.id,
+                  at: joined.event.ts,
+                },
+              }),
           ...(volume === undefined ? {} : { volume }),
           ...(pages === undefined ? {} : { pages }),
           ...(publisher === undefined ? {} : { publisher }),
@@ -1526,6 +1607,41 @@ export function createLibraryService(options: LibraryServiceOptions) {
       });
     },
 
+    /** The ref a reference is shown under: its own, or the one of the reference it was joined with. */
+    currentRef(qualifiedRef: string): string {
+      try {
+        const { libraryId, sourceId } = parseQualifiedRef(qualifiedRef);
+        const opened = open(find(libraryId));
+        return opened === undefined
+          ? qualifiedRef
+          : qualifyRef(libraryId, opened.catalog.resolve(sourceId));
+      } catch {
+        return qualifiedRef;
+      }
+    },
+    /** The references made of several records, and the refs joined to each. */
+    joined: (): Methods["library.merge.list"]["result"]["joined"] =>
+      openPath().flatMap(({ location, catalog }) =>
+        [
+          ...new Set(
+            joinsInForce(catalog.state.identityEvents).map(({ to }) => catalog.resolve(to)),
+          ),
+        ]
+          .filter((id) => catalog.source(id) !== undefined)
+          .map((id) => ({
+            qualifiedRef: qualifyRef(location.id, id),
+            others: catalog
+              .idsOf(id)
+              .filter((one) => one !== id)
+              .map((one) => qualifyRef(location.id, one)),
+          })),
+      ),
+    /** Every ref a reference is known by: its own first, then the ones of the references joined with it. */
+    refsOf(qualifiedRef: string): string[] {
+      const { opened, source } = editable(qualifiedRef);
+      return opened.catalog.idsOf(source.id).map((id) => qualifyRef(opened.location.id, id));
+    },
+
     /** The person's edits of one reference, oldest first: what each field said before and says after. */
     sourceHistory: (
       params: Methods["library.source.history"]["params"],
@@ -1547,6 +1663,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
             at: ts,
             ...(reason === undefined ? {} : { reason }),
           })),
+        records: opened.catalog.joinsOf(source.id).map(({ event }, index) => ({
+          before: index + 1,
+          after: index + 2,
+          actor: event.actor.id,
+          at: event.ts,
+        })),
       };
     },
 
@@ -1906,6 +2028,53 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return inboxRow(updated);
     },
 
+    /** The works a waiting document may be, by the title the person typed (ADR-0010: they are only proposed). */
+    importsFindWorks: (
+      params: Methods["imports.findWorks"]["params"],
+    ): Promise<Methods["imports.findWorks"]["result"]> =>
+      domainAsync(async () => {
+        const record = inboxRecord(workspace, params.id);
+        if (record === undefined)
+          throw new MethodError("not_found", `unknown document: ${params.id}`);
+        if (record.promotion !== undefined)
+          throw new MethodError("rejected", `${params.id} is already in a library`);
+        const asked = await askWhichWork(
+          workspace,
+          params.id,
+          params.title,
+          inboxEffectiveFields(record).authors?.[0],
+          options.http ?? refusingHttp(),
+          options.now().toISOString(),
+        );
+        if (asked === "no_grant") throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+        if (asked === "unreachable")
+          throw new MethodError("offline", "offline: Crossref did not answer; try again later");
+        options.changed(record.document.libraryId);
+        return inboxRow(inboxRecord(workspace, params.id) ?? record);
+      }),
+
+    /** A person says which of the works found by its title a waiting document is, or that it is none of them. */
+    importsSettle(
+      params: Methods["imports.settle"]["params"],
+    ): Methods["imports.settle"]["result"] {
+      const record = inboxRecord(workspace, params.id);
+      if (record === undefined)
+        throw new MethodError("not_found", `unknown document: ${params.id}`);
+      if (record.promotion !== undefined || record.candidates.length === 0)
+        throw new MethodError("rejected", `nothing waits for an answer on ${params.id}`);
+      const work = record.candidates.find(({ doi }) => doi === params.doi);
+      if ((params.answer === "work") !== (work !== undefined))
+        throw new MethodError("rejected", "name one of the works found");
+      recordInboxSettlement(workspace, params.id, {
+        answer: params.answer,
+        ...(work === undefined ? {} : { work }),
+        by: IMPORT_ACTOR,
+        ts: options.now().toISOString(),
+      });
+      options.changed(record.document.libraryId);
+      return inboxRow(inboxRecord(workspace, params.id) ?? record);
+    },
+
     /** A person says that a waiting document and a reference are two works. Nothing is written to a library. */
     importsKeepApart(
       params: Methods["imports.keepApart"]["params"],
@@ -2244,7 +2413,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           workspace,
           opened.location.root,
           source.id,
-          params.qualifiedRef,
+          opened.location.id,
         );
         if (hasLedgerDependants(dependants)) throw cannotDelete(params.qualifiedRef, dependants);
         const done = await excludeSource(params.qualifiedRef, undefined);
@@ -2294,7 +2463,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
               workspace,
               location.root,
               from.sourceId,
-              qualified,
+              location.id,
             );
             if (hasLedgerDependants(dependants)) throw cannotDelete(qualified, dependants);
             keptNotes = [...dependants.notes];

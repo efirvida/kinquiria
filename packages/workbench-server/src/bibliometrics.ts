@@ -7,7 +7,14 @@ import type {
   qualifyRef,
   selectDashboard,
 } from "@kinquiria/library";
-import { exportVOSviewerJSON, groupByLinks, mergeProjectCatalogs } from "@kinquiria/library";
+import {
+  exportVOSviewerJSON,
+  GROUP_METHOD,
+  GROUP_SEED,
+  groupByLinks,
+  mergeProjectCatalogs,
+  termsBySource,
+} from "@kinquiria/library";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { type Infer, type Schema, validate } from "./schema.js";
@@ -175,9 +182,28 @@ export function createBibliometricsService(
         "rejected",
         "network selection exceeds 1000 works; narrow the selection",
       );
+    const result = compute.dashboardNetwork(ctx.merged.state, { ...ctx.opts, kind: raw.kind });
+    const groups = groupByLinks(
+      result.network.items.map((item) => item.id),
+      result.network.links,
+    );
+    const inGroup = <T extends { readonly id: string }>(item: T) => ({
+      ...item,
+      cluster: groups.get(item.id) ?? 0,
+    });
     return {
       ctx,
-      result: compute.dashboardNetwork(ctx.merged.state, { ...ctx.opts, kind: raw.kind }),
+      result: {
+        network: {
+          ...result.network,
+          items: result.network.items.map(inGroup),
+          description: `${result.network.description} Clusters: ${GROUP_METHOD}, seed ${GROUP_SEED}.`,
+        },
+        visualization: {
+          ...result.visualization,
+          items: result.visualization.items.map(inGroup),
+        },
+      },
     };
   };
   /** The mean year and the mean citations of the works behind an item, over the works that state one. */
@@ -187,16 +213,22 @@ export function createBibliometricsService(
       (offset) =>
         compute.dashboardWorks(ctx.merged.state, { ...ctx.opts, offset, limit: 500 }).rows,
     );
+    const terms =
+      raw.kind === "term-cooccurrence"
+        ? termsBySource(compute.selectDashboard(ctx.merged.state, ctx.opts))
+        : undefined;
     const holds = (row: (typeof rows)[number], id: string) =>
       raw.kind === "keyword-cooccurrence"
         ? row.keywords.includes(id)
-        : raw.kind !== "coauthorship"
-          ? row.sourceId === id
-          : raw.entity === "organisation"
-            ? row.institutions.includes(id)
-            : raw.entity === "country"
-              ? row.countries.includes(id)
-              : row.authorIds.includes(id);
+        : terms !== undefined
+          ? terms.get(row.sourceId)?.has(id) === true
+          : raw.kind !== "coauthorship"
+            ? row.sourceId === id
+            : raw.entity === "organisation"
+              ? row.institutions.includes(id)
+              : raw.entity === "country"
+                ? row.countries.includes(id)
+                : row.authorIds.includes(id);
     const mean = (values: readonly (number | undefined)[]) => {
       const known = values.filter((value) => value !== undefined);
       return known.length === 0
@@ -258,10 +290,6 @@ export function createBibliometricsService(
     },
     projectNetwork(raw: ProjectNetworkParams) {
       const { ctx, result } = networkOf(raw);
-      const groups = groupByLinks(
-        result.visualization.items.map((item) => item.id),
-        result.visualization.links,
-      );
       const means = meansOf(raw, ctx);
       const sourceAttribution = (item: (typeof result.network.items)[number]) =>
         item.id.includes("::S-") ? mapProjectSource(item.id, ctx) : {};
@@ -271,7 +299,6 @@ export function createBibliometricsService(
       }));
       const displayNodes = result.visualization.items.map((item) => ({
         ...item,
-        cluster: groups.get(item.id) ?? 0,
         ...means(item.id),
         ...sourceAttribution(item),
       }));
@@ -279,6 +306,7 @@ export function createBibliometricsService(
       return boundedResponse({
         ...result,
         invalidRecords,
+        clustering: { method: GROUP_METHOD, seed: GROUP_SEED },
         selectionStatus: ctx.omitted.length ? "incomplete" : "complete",
         libraries: ctx.entries.map((x) => ({ libraryId: x.libraryId })),
         omittedLibraries: ctx.omitted,

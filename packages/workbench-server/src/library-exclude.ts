@@ -12,6 +12,7 @@ import {
   type CatalogState,
   LibraryCatalog,
   parseAnnotation,
+  qualifyRef,
   readAsset,
   removeAsset,
 } from "@kinquiria/library";
@@ -53,11 +54,12 @@ const MAX_NOTE_DEPTH = 4;
 /** The annotation files of the project that name this library reference. Read only. */
 export function notesOfReference(
   projectDir: string,
-  qualifiedRef: string,
+  /** The refs the reference is known by: its own, and the ones of the references joined with it. */
+  refs: readonly string[],
   /** The library of the reference, which holds the notes on it that the project shared. */
   libraryRoot: string,
-): { id: string; notePath: string }[] {
-  const found: { id: string; notePath: string }[] = [];
+): { id: string; notePath: string; created: string }[] {
+  const found: { id: string; notePath: string; created: string }[] = [];
   let seen = 0;
   const walk = (dir: string, relative: string, depth: number): void => {
     let entries: import("node:fs").Dirent[];
@@ -81,7 +83,8 @@ export function notesOfReference(
           continue;
         }
         const record = parseAnnotation(text);
-        if (record?.ref === qualifiedRef) found.push({ id: record.id, notePath: rel });
+        if (record?.ref !== undefined && refs.includes(record.ref))
+          found.push({ id: record.id, notePath: rel, created: record.created });
       }
     }
   };
@@ -89,11 +92,19 @@ export function notesOfReference(
   if (existsSync(notes)) walk(notes, layoutRelative("notes"), 0);
   for (const { reference, name } of publicNotesOf(
     projectDir,
-    [{ id: qualifiedRef.split(":")[0] ?? "", root: libraryRoot }],
+    [{ id: refs[0]?.split(":")[0] ?? "", root: libraryRoot }],
     "this project",
   ))
-    if (reference.type === "source-passage" && reference.anchor.target.source === qualifiedRef)
-      found.push({ id: reference.id, notePath: layoutRelative("notes", name) });
+    if (
+      reference.type === "source-passage" &&
+      reference.anchor.target.source !== undefined &&
+      refs.includes(reference.anchor.target.source)
+    )
+      found.push({
+        id: reference.id,
+        notePath: layoutRelative("notes", name),
+        created: reference.created,
+      });
   return found;
 }
 
@@ -102,15 +113,20 @@ export async function dependantsOf(
   projectDir: string,
   libraryRoot: string,
   sourceId: string,
-  qualifiedRef: string,
+  libraryId: string,
 ): Promise<Dependants> {
-  const used = await LibraryCatalog.open(libraryRoot).affectedCurrentUses(sourceId);
+  const catalog = LibraryCatalog.open(libraryRoot);
+  const used = await catalog.affectedCurrentUses(sourceId);
+  const refs = catalog.idsOf(sourceId).map((id) => qualifyRef(libraryId, id));
   return {
     claims: used.affectedClaims,
     artifacts: used.affectedArtifacts,
     questions: used.affectedQuestions,
     evidenceLinks: used.evidenceLinkIds,
-    notes: notesOfReference(projectDir, qualifiedRef, libraryRoot),
+    notes: notesOfReference(projectDir, refs, libraryRoot).map(({ id, notePath }) => ({
+      id,
+      notePath,
+    })),
   };
 }
 

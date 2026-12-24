@@ -25,6 +25,8 @@ const fail = (id: string, code: string, message: string, data?: ErrorData): Work
 export function createDispatcher(options: {
   readonly table: object;
   readonly closed: () => boolean;
+  /** Lets the server say what the params mean before the method sees them; default: as they came. */
+  readonly read?: (params: Record<string, unknown>) => Record<string, unknown>;
   /** What to say of a method that is not in the table; default: that it is unknown. */
   readonly missing?: (method: string) => { code: string; message: string } | undefined;
 }): WorkbenchServer["handle"] {
@@ -46,7 +48,13 @@ export function createDispatcher(options: {
     try {
       const problems = validateParams(method, params);
       if (problems.length > 0) throw new InvalidParams(problems.join("; "));
-      return { id, ok: true, result: await handler(params as never) };
+      return {
+        id,
+        ok: true,
+        result: await handler(
+          (options.read?.(params as Record<string, unknown>) ?? params) as never,
+        ),
+      };
     } catch (error) {
       if (error instanceof InvalidParams) return fail(id, "invalid_params", error.message);
       if (error instanceof MethodError) return fail(id, error.code, error.message, error.data);

@@ -55,6 +55,7 @@ export {
 } from "./claim-writes.js";
 export type {
   CheckLine,
+  ClaimBasis,
   ClaimCounts,
   ClaimDetail,
   ClaimRow,
@@ -83,13 +84,17 @@ export { buildHandoff, HANDOFF_LIMITS, renderHandoffMarkdown } from "./handoff.j
 export type {
   IdentityEvent,
   IdentityMapping,
+  JoinInForce,
   MergeSplitKind,
   PinnedRef,
   ReAdmissionReceipt,
 } from "./identity.js";
 export {
   IDENTITY_EVENT_VERSION,
+  joinsInForce,
   MERGE_SPLIT_KIND,
+  mergesInForce,
+  orderedIdentityEvents,
   validateIdentityEvent,
   validateInternalId,
 } from "./identity.js";

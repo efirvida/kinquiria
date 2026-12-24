@@ -1,4 +1,4 @@
-import { sniffDelimiter } from "@kinquiria/formats";
+import { sniffDelimiter, type TextEncoding } from "@kinquiria/formats";
 import { msg, plural } from "@lingui/core/runtime-macro";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../i18n/language.ts";
@@ -21,6 +21,19 @@ export const delimiterName = (delimiter: string): string =>
     : delimiter === ";"
       ? i18n._(msg`semicolon`)
       : i18n._(msg`comma`);
+
+/** "UTF-8", "Latin 1": the encoding by the name a person knows. */
+export const encodingName = (encoding: TextEncoding): string =>
+  encoding === "latin1"
+    ? "Latin 1"
+    : encoding === "utf-8-bom"
+      ? i18n._(msg`UTF-8 with its mark`)
+      : "UTF-8";
+const writtenIn = ({ encoding, read }: DocumentHandle): string =>
+  encodingName(encoding ?? read.encoding ?? "utf-8");
+/** "UTF-8, LF" */
+const writing = (document: DocumentHandle): string =>
+  [writtenIn(document), ...(document.text === undefined ? [] : [eolOf(document.text)])].join(", ");
 
 /** The line ending a text uses, by its first one; LF when it has no line break. */
 export const eolOf = (text: string): "LF" | "CRLF" => (/\r\n/.test(text) ? "CRLF" : "LF");
@@ -56,13 +69,13 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // The text viewer also opens what has a better viewer, for a person who chooses it: any of them is text on disk.
     id: "text",
     label: () => i18n._(msg`Text`),
-    formats: ["text", "latex", "csv", "ipynb", "canvas", "image"],
+    formats: ["text", "latex", "csv", "ipynb", "canvas", "chart", "image"],
     priority: 1,
     scrolls: true,
     describe: (document) => ({
       kind: kindOfText(document, nameOf(languageOf(document.path))),
       size: textSize(document),
-      text: document.text === undefined ? "UTF-8" : `UTF-8, ${eolOf(document.text)}`,
+      text: writing(document),
     }),
     load: () => import("./text/TextViewer"),
   },
@@ -75,7 +88,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     describe: (document) => ({
       kind: kindOfText(document, "Markdown"),
       size: textSize(document),
-      text: document.text === undefined ? "UTF-8" : `UTF-8, ${eolOf(document.text)}`,
+      text: writing(document),
     }),
     load: () => import("./markdown/MarkdownViewer"),
   },
@@ -88,7 +101,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     describe: (document) => ({
       kind: kindOfText(document, "LaTeX"),
       size: textSize(document),
-      text: document.text === undefined ? "UTF-8" : `UTF-8, ${eolOf(document.text)}`,
+      text: writing(document),
     }),
     load: () => import("./manuscript/ManuscriptViewer"),
   },
@@ -98,7 +111,8 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     formats: ["csv"],
     priority: 10,
     scrolls: true,
-    describe: ({ read, text, path }) => {
+    describe: (document) => {
+      const { read, text, path } = document;
       const kind = extension(path).toUpperCase();
       if (read.format !== "csv") return { kind, size: formatBytes(read.bytes) };
       const { columns, totalRows } = read.facts;
@@ -106,7 +120,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
         kind: `${totalRows} × ${columns.length} · ${kind}`,
         size: tableAndSize(totalRows, columns.length, read.bytes),
         text: [
-          "UTF-8",
+          writtenIn(document),
           delimiterName(delimiterOf(text, path)),
           ...(text ? [eolOf(text)] : []),
         ].join(", "),
@@ -147,6 +161,24 @@ export const VIEWERS: readonly ViewerDefinition[] = [
           : formatBytes(read.bytes),
     }),
     load: () => import("./map-preview/MapPreview"),
+  },
+  {
+    // The data behind a chart (ADR-0082).
+    id: "chart-data",
+    label: () => i18n._(msg`Chart data`),
+    formats: ["chart"],
+    priority: 10,
+    scrolls: false,
+    describe: ({ read }) => ({
+      kind: i18n._(msg`Chart data`),
+      size:
+        read.format === "chart"
+          ? i18n._(
+              msg`${plural({ points: read.facts.points }, { one: "# point", other: "# points" })}`,
+            )
+          : formatBytes(read.bytes),
+    }),
+    load: () => import("./chart-data/ChartDataViewer"),
   },
   {
     id: "image",

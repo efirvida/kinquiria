@@ -142,7 +142,7 @@ export async function seedNotebookParity(app: LibraryApp): Promise<void> {
  */
 export async function startNotebookParity(app: LibraryApp, { keep = true }: { keep?: boolean } = {}): Promise<void> {
   const path = FIT_PATH;
-  await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+  await app.call("environments.create", { name: "fatigue-fe", packages: ["python", "jupyterlab"], makeDefault: true });
   if (keep) await app.call("notebook.keepOutput", { path, cellIndex: 2, output: 1 });
   await app.call("notebook.run", { path, cellId: "fit" });
   await expect.poll(async () => ((await app.call("notebook.variables", { path })) as { variables: unknown[] }).variables.length, { timeout: 20_000 }).toBeGreaterThan(0);
@@ -172,6 +172,8 @@ export async function seedNotebookKeysParity(app: LibraryApp): Promise<void> {
   ]);
 }
 
+/** The interactive figure of notebook-output.html, as a library writes it: a page with its drawing. */
+const FIGURE_PAGE = `<svg viewBox='0 0 520 220' width='100%' style='max-width:520px;display:block' font-family='system-ui' font-size='11' fill='#444'><path d='M40 20v170h460' fill='none' stroke='#888'/><path d='M50 56 460 176' stroke='#1f77b4' stroke-width='2'/><circle cx='60' cy='60' r='4' fill='#d9622b'/><circle cx='110' cy='78' r='4' fill='#d9622b'/><circle cx='175' cy='92' r='4' fill='#d9622b'/><circle cx='230' cy='112' r='4' fill='#d9622b'/><circle cx='300' cy='128' r='4' fill='#d9622b'/><circle cx='370' cy='150' r='4' fill='#d9622b'/><circle cx='440' cy='168' r='4' fill='#d9622b'/><text x='270' y='210'>cycles to failure</text><text x='46' y='16'>stress amplitude, MPa</text></svg>`;
 /** The notebook of notebook-output.html: a cell that asks, coloured text, a long output, formatted text, a module that is missing and a cell that did not run. */
 export async function seedNotebookOutputParity(app: LibraryApp): Promise<void> {
   const text = (name: "stdout" | "stderr", value: string) => ({ output_type: "stream", name, text: lines(value) });
@@ -184,6 +186,7 @@ export async function seedNotebookOutputParity(app: LibraryApp): Promise<void> {
     code("long", 5, 'for step in range(40000):\n    print("step", step, "residual", relax())', [text("stdout", Array.from({ length: 40_000 }, (_, step) => `step ${String(step + 1).padStart(4)}   residual ${(0.4 * 0.93 ** (step + 1)).toFixed(4)}\n`).join(""))], record(11, 51, 31, 30, 120)),
     code("rich", 6, 'from IPython.display import Markdown\ndisplay(Markdown("**Basquin:** $S = A\\\\,N^b$ with *b* = -0.088"))\nfig.show()', [
       { output_type: "display_data", metadata: {}, data: { "text/markdown": ["**Basquin:** $S = A\\,N^b$ with *b* = -0.088"], "text/plain": ["<IPython.core.display.Markdown object>"] } },
+      { output_type: "display_data", metadata: {}, data: { "text/html": [FIGURE_PAGE] } },
     ], record(11, 52, 0.3, 0.2, 131)),
     code("missing", 7, 'import meshio\nmesh = meshio.read("data/scarf.msh")', [
       { output_type: "error", ename: "ModuleNotFoundError", evalue: "No module named 'meshio'", traceback: ["ModuleNotFoundError                       Traceback (most recent call last)", "Cell In[7], line 1", "ModuleNotFoundError: No module named 'meshio'"] },

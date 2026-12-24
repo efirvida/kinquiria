@@ -96,6 +96,7 @@ const link = object({ source: str(), target: str(), weight: num() });
 const networkKind = oneOf([
   "coauthorship",
   "keyword-cooccurrence",
+  "term-cooccurrence",
   "citation",
   "cocitation",
   "bibliographic-coupling",
@@ -130,7 +131,7 @@ const worksParams = object(
   { libraryId },
   {
     ...selection,
-    dimension: oneOf(["venue", "author", "institution", "country", "keyword", "kind"]),
+    dimension: oneOf(["venue", "author", "institution", "country", "keyword", "term", "kind"]),
     key: identifier(
       // biome-ignore lint/suspicious/noControlCharactersInRegex: excluding control characters is the purpose
       /^[^\x00-\x1f\x7f]{1,2000}$/,
@@ -194,7 +195,7 @@ const projectWorkParams = object(
     yearTo: bounded(0, 9999),
     workKind,
     provider,
-    dimension: oneOf(["venue", "author", "institution", "country", "keyword", "kind"]),
+    dimension: oneOf(["venue", "author", "institution", "country", "keyword", "term", "kind"]),
     key: str(),
     offset: bounded(0, 1_000_000),
     limit: bounded(1, 500),
@@ -310,7 +311,7 @@ const projectWorksResult = object({
 const projectNetworkItem = object(
   { id: str(), label: str(), weight: num() },
   {
-    /** The group its links put it in, from 1; only on the items to draw. */
+    /** The group its links put it in, from 1, among all the items the limits leave. */
     cluster: int(),
     x: num(),
     y: num(),
@@ -348,6 +349,8 @@ const projectNetworkBody = object(
 );
 const projectNetworkResult = object({
   invalidRecords: int(),
+  /** How the groups were found: the same network, method and seed give the same groups. */
+  clustering: object({ method: str(), seed: int() }),
   network: projectNetworkBody,
   visualization: object({
     items: array(projectNetworkItem),
@@ -365,7 +368,7 @@ const networkEntity = (p: { readonly kind: string; readonly entity?: string }) =
   const allowed =
     p.kind === "coauthorship"
       ? ["author", "organisation", "country"]
-      : p.kind === "keyword-cooccurrence"
+      : p.kind === "keyword-cooccurrence" || p.kind === "term-cooccurrence"
         ? []
         : ["document", "source", "author"];
   return p.entity === undefined || allowed.includes(p.entity)

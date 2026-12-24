@@ -2,6 +2,7 @@ import type { IconName } from "../../ui/Icon";
 import type { Entry } from "./types";
 
 const KINDS: readonly (readonly [RegExp, IconName])[] = [
+  [/\.chart\.json$/i, "scatter"],
   [/\.(csv|tsv)$/i, "table"],
   [/\.(png|jpe?g|gif|webp|svg)$/i, "image"],
   [/\.pdf$/i, "book-open"],

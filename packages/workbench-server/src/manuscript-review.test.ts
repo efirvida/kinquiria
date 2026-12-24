@@ -177,13 +177,24 @@ test("what a person suggests is kept beside the text, written over, taken back a
     assert.equal(read(h), before.replace("50 coupons", "61 coupons"));
   }));
 
-const port = (h: Harness, said: readonly string[]) =>
+const port = (
+  h: Harness,
+  said: readonly string[],
+  model?: string,
+  translates = () => true,
+  languages: readonly string[] = [],
+) =>
   createManuscriptService({
     projectDir: h.fixture.projectDir,
     proposalsRoot: h.fixture.proposalsRoot,
     now: () => new Date("2026-12-24T10:00:00Z"),
     changed: () => undefined,
-  }).portFor(() => said);
+    translates,
+    languages: () => languages,
+  }).portFor(
+    () => said,
+    () => model,
+  );
 
 test("the agent's suggestion is checked; it is blocked unless the person's own words asked for it", () =>
   withHarness(async (h) => {
@@ -228,6 +239,150 @@ test("the agent's suggestion is checked; it is blocked unless the person's own w
     assert.equal(errorOf(refused).code, "rejected");
     assert.match(read(h), /50 coupons/);
     await assert.rejects(agent.read("../outside.tex"));
+  }));
+
+test("a paragraph put in another language keeps what the person wrote, its language and the model, and is checked the same", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    const own = "Las juntas fallan por daño acumulado \\cite{adaptive}.";
+    await save(h, replaced(h, "Joints fail by cumulative damage \\cite{adaptive}.", own));
+    const agent = port(h, [], "p/writer");
+    const change = { path, quote: own, prefix: "", suffix: "", why: "In English.", language: "en" };
+    const lost = await agent.suggest({ ...change, replacement: "Joints fail by damage." });
+    assert.equal(lost.blocked, true, "a citation is lost");
+    const { proposalId } = await agent.suggest({
+      ...change,
+      replacement: "Joints fail by cumulative damage \\cite{adaptive}.",
+    });
+    const row = async (id: string) =>
+      (await h.call("manuscript.proposals", { path })).proposals.find((one) => one.id === id);
+    assert.deepEqual(
+      [(await row(proposalId))?.language, (await row(proposalId))?.model],
+      ["en", "p/writer"],
+    );
+    await h.call("manuscript.decide", { proposalId, decision: "accept", confirmed: true });
+    const accepted = await row(proposalId);
+    assert.equal(accepted?.change.type === "replace" && accepted.change.quote, own);
+    // What was put in another language is said in the statement on the use of AI.
+    const { statement } = await h.call("submission.get", { path });
+    assert.equal(
+      statement.text,
+      "The authors used Kinquiria with the model writer (p) to suggest wording in the section “Introduction” and to put text of the authors into English. The authors decided on each suggestion, and the accepted ones are recorded.",
+    );
+    const back = await h.call("manuscript.undoDecision", { proposalId, confirmed: true });
+    assert.equal((await row(back.proposalId))?.language, "en");
+    await assert.rejects(agent.suggest({ ...change, replacement: own, language: "English!" }));
+  }));
+
+test("the numbers of a translation follow its two languages; the language and the instructions are in the record", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    const own =
+      "Las juntas de los especímenes fallaron después de 1.500 ciclos con una carga de 1,5 MPa.";
+    await save(h, replaced(h, "Joints fail by cumulative damage \\cite{adaptive}.", own));
+    const agent = port(h, [], "p/writer");
+    const change = { path, quote: own, prefix: "", suffix: "", why: "In English.", language: "en" };
+    const english = "The joints of the specimens failed after 1,500 cycles at a load of 1.5 MPa.";
+    const { proposalId, blocked } = await agent.suggest({ ...change, replacement: english });
+    assert.equal(blocked, false);
+    const left = await agent.suggest({
+      ...change,
+      replacement: english.replace("1,500", "1.500"),
+    });
+    assert.deepEqual([left.blocked, left.changes.length], [true, 2]);
+    const folder = join(h.fixture.projectDir, h.fixture.proposalsRoot);
+    const record = JSON.parse(
+      readFileSync(join(folder, "proposals", `${proposalId}.json`), "utf8"),
+    );
+    assert.equal(record.sourceLanguage, "es");
+    assert.match(record.promptVersion, /^[0-9a-f]{8}$/);
+    // The same language is checked as any rewording.
+    const strict = await agent.suggest({
+      ...change,
+      replacement: own.replace("1,5 MPa", "1.5 MPa"),
+      language: "es",
+    });
+    assert.equal(strict.blocked, true);
+    await h.call("manuscript.decide", { proposalId, decision: "accept", confirmed: true });
+    assert.match(read(h), /1,500 cycles/);
+    const back = await h.call("manuscript.undoDecision", { proposalId, confirmed: true });
+    const again = JSON.parse(
+      readFileSync(join(folder, "proposals", `${back.proposalId}.json`), "utf8"),
+    );
+    assert.deepEqual(
+      [again.sourceLanguage, again.promptVersion],
+      [record.sourceLanguage, record.promptVersion],
+    );
+  }));
+
+test("a paragraph too short to tell its language is in that of its manuscript, else in the other one of the project", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    const text = read(h);
+    const own = "Subió 1,5 MPa.";
+    const put = async (from: string, to: string, preamble = "") => {
+      const body = text.replace("Joints fail by cumulative damage \\cite{adaptive}.", () => from);
+      await save(
+        h,
+        body.replace("\\begin{document}", () => `${preamble}\n\\begin{document}`),
+      );
+      return {
+        path,
+        quote: from,
+        prefix: "",
+        suffix: "",
+        why: ".",
+        replacement: to,
+        language: "en",
+      };
+    };
+    const blocked = async (change: Awaited<ReturnType<typeof put>>, ...languages: string[]) =>
+      (await port(h, [], "p/w", () => true, languages).suggest(change)).blocked;
+    const right = "It rose 1.5 MPa.";
+    assert.equal(await blocked(await put(own, right)), true, "nothing says it");
+    assert.equal(await blocked(await put(own, right), "en", "Spanish"), false);
+    assert.equal(await blocked(await put(own, right), "es", "fr", "en"), true, "one of two");
+    const babel = "\\usepackage[english,spanish]{babel}";
+    assert.equal(await blocked(await put(own, right, babel)), false);
+    // The manuscript goes before the project, and a number that is another one is still blocked.
+    assert.equal(await blocked(await put("Son 1,500 g.", "It is 1,500 g.", babel), "de"), true);
+    // A manuscript in English does not say what this paragraph is in.
+    const english = "\\usepackage[english]{babel}";
+    assert.equal(await blocked(await put("Son 1,500 g.", "It is 1,500 g.", english), "es"), true);
+    // In Mexico the point is the decimal sign, also when the words are enough to tell Spanish.
+    const long = "La resistencia de las juntas de los especímenes subió hasta 1,500 ciclos.";
+    const said = "The strength of the joints of the specimens rose up to 1,500 cycles.";
+    assert.equal(await blocked(await put(long, said, "\\usepackage[mexican]{babel}")), false);
+    assert.equal(await blocked(await put(long, said, babel)), true);
+  }));
+
+test("translation turned off in the project is refused, also when the agent does not say it is one", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    const own =
+      "Las juntas de los especímenes fallaron por el daño acumulado que producen los bloques de carga, como se había observado en los ensayos anteriores.";
+    const english =
+      "The joints of the specimens failed because of the cumulative damage that the load blocks produce, as had been observed in the earlier tests.";
+    await save(h, replaced(h, "Joints fail by cumulative damage \\cite{adaptive}.", own));
+    let on = false;
+    const agent = port(h, [], "p/writer", () => on);
+    const change = {
+      path,
+      quote: own,
+      prefix: "",
+      suffix: "",
+      why: "Better.",
+      replacement: english,
+    };
+    await assert.rejects(agent.suggest({ ...change, language: "en" }), /turned translation off/);
+    await assert.rejects(agent.suggest(change), /turned translation off/);
+    const { proposalId } = await agent.suggest({
+      ...change,
+      replacement: own.replace("anteriores", "previos"),
+    });
+    assert.ok(proposalId, "a better wording still comes");
+    on = true;
+    await agent.suggest({ ...change, language: "en" });
   }));
 
 test("a file that is not a comment is not shown and is left alone", () =>

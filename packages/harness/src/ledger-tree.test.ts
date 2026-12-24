@@ -97,3 +97,31 @@ test("a symlink planted later is found once the watcher has seen it", async () =
     t.done();
   }
 });
+
+test("a library of a thousand references is accepted: more than ten thousand files", () => {
+  const t = tree();
+  try {
+    for (let i = 0; i < 10_050; i++)
+      writeFileSync(join(t.root, "library/records", `f${i}.json`), "");
+    assert.doesNotThrow(() => assertLedgerTree(t.workspace, t.root));
+  } finally {
+    t.done();
+  }
+});
+
+test("an import of hundreds of references is accepted: a journal of more than two megabytes", () => {
+  const t = tree();
+  try {
+    const path = "library/records/a.json";
+    writeFileSync(
+      join(t.root, "ledger/journal/1.prepare.json"),
+      JSON.stringify({
+        transaction: { changes: [{ path }] },
+        staged: { [path]: "x".repeat(3 * 1024 * 1024) },
+      }),
+    );
+    assert.doesNotThrow(() => assertLedgerTree(t.workspace, t.root));
+  } finally {
+    t.done();
+  }
+});

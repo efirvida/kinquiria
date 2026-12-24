@@ -75,7 +75,7 @@
   /* What the person has to settle before the document is added: a work found only by its title (ADR-0010: a title match only
      proposes), a DOI another library holds, or details that are missing. Nothing is chosen for them. */
   const TITLE_MATCH = {
-    ferreira2009: { title: 'Bonded joint testing: a report', line: 'Ferreira, L. · 2009 · Laboratory report', doi: '10.5555/rep.2009.041', same: 'Same author and year. The title differs in its word order.' },
+    ferreira2009: { title: 'Bonded joint testing: a report', line: 'Ferreira, L. · 2009 · Laboratory report', doi: '10.5555/rep.2009.041', same: 'Same author and year. The title is alike, not the same.' },
     draft2019: { title: 'A fatigue model for scarf repairs', line: 'Adler, K. · 2020 · Compos. Part B', doi: '10.5555/cpb.2020.077', same: 'Only 3 words of the title are the same.' }
   };
   const alike = () => location.hash === '#conflict-title' ? 'title' : 'DOI';

@@ -15,8 +15,15 @@ import {
   type SourceEditField,
   type SourceEditValue,
 } from "@kinquiria/library";
+import {
+  createPasses,
+  type Libraries,
+  type Library,
+  librariesOf,
+  writableLibrary,
+} from "./background-pass.js";
 import { doiOf, lookupDoiFields, NO_GRANT_MESSAGE, providerName } from "./doi-lookup.js";
-import { domain, domainAsync, MethodError, safeMessage } from "./errors.js";
+import { domain, domainAsync, MethodError } from "./errors.js";
 import type { EnrichmentTask, Methods } from "./methods.js";
 
 type Result = Methods["library.enrich"]["result"];
@@ -26,21 +33,11 @@ type Counts = { -readonly [K in keyof NonNullable<EnrichmentTask["progress"]>["c
 export function createEnrichmentService(options: {
   http: HttpClient;
   now: () => Date;
-  target(libraryId: string): { root: string; readOnly: boolean };
-  /** Every library on the project's path that can be written to, in path order. */
-  writable(): { id: string; root: string }[];
+  target: Libraries["target"];
+  writable: Libraries["writable"];
   changed(libraryId: string): void;
   emit(task: EnrichmentTask): void;
 }) {
-  type Library = { id: string; root: string };
-  const librariesOf = (libraryId: string | undefined): Library[] => {
-    if (libraryId === undefined) return options.writable();
-    const target = options.target(libraryId);
-    if (target.readOnly)
-      throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
-    return [{ id: libraryId, root: target.root }];
-  };
-
   /** The references no enrichment has filled, and which of them can be looked up by their DOI. */
   const pendingOf = (library: Library) => {
     const catalog = LibraryCatalog.open(library.root);
@@ -111,64 +108,38 @@ export function createEnrichmentService(options: {
     };
   }
 
-  const tasks = new Map<
-    string,
-    { task: EnrichmentTask; controller: AbortController; done: Promise<void> }
-  >();
-  let counter = 0;
-  const publish = (id: string, change: Partial<EnrichmentTask>) => {
-    const entry = tasks.get(id);
-    if (entry === undefined) return;
-    entry.task = { ...entry.task, ...change } as EnrichmentTask;
-    options.emit(entry.task);
-  };
-
-  async function runTask(id: string, libraries: Library[]) {
-    const entry = tasks.get(id);
-    if (entry === undefined) return;
-    publish(id, { state: "running" });
-    const counts: Counts = { enriched: 0, nothing_to_add: 0, not_found: 0, failed: 0 };
-    const work = libraries.map((library) => ({ library, sources: pendingOf(library).lookable }));
-    const total = work.reduce((sum, item) => sum + item.sources.length, 0);
-    let done = 0;
-    publish(id, { progress: { done, total, counts: { ...counts }, current: [] } });
-    try {
-      for (const { library, sources } of work) {
-        for (const source of sources) {
-          if (entry.controller.signal.aborted) break;
-          publish(id, {
-            progress: {
-              done,
-              total,
-              counts: { ...counts },
-              current: [qualifyRef(library.id, source.id)],
-            },
-          });
-          const result = await enrichOne(library, source.id, options.http);
-          counts[result.status]++;
-          done++;
-          publish(id, { progress: { done, total, counts: { ...counts }, current: [] } });
-        }
+  const passes = createPasses<EnrichmentTask>({
+    kind: "enrichment",
+    prefix: "N",
+    failed: "enriching the references failed",
+    libraries: options,
+    emit: options.emit,
+    async run(libraries, { signal, progress }) {
+      const counts: Counts = { enriched: 0, nothing_to_add: 0, not_found: 0, failed: 0 };
+      const work = libraries.flatMap((library) =>
+        pendingOf(library).lookable.map((source) => ({ library, sourceId: source.id })),
+      );
+      let done = 0;
+      const say = (current: string[]) =>
+        progress({ done, total: work.length, counts: { ...counts }, current });
+      say([]);
+      for (const { library, sourceId } of work) {
+        if (signal.aborted) break;
+        say([qualifyRef(library.id, sourceId)]);
+        counts[(await enrichOne(library, sourceId, options.http)).status]++;
+        done++;
+        say([]);
       }
-      publish(id, { state: entry.controller.signal.aborted ? "cancelled" : "done" });
-    } catch (error) {
-      const offline = error instanceof MethodError && error.code === "network_not_granted";
-      publish(id, {
-        state: "failed",
-        error: offline
-          ? "This build cannot reach the network, so nothing was looked up."
-          : safeMessage(error, "enriching the references failed"),
-        ...(offline ? { offline } : {}),
-      });
-    }
-  }
+      return undefined;
+    },
+  });
 
   return {
     preview(params: Methods["library.enrichments.preview"]["params"]) {
       return domain(() => {
         let notEnriched = 0;
         let lookable = 0;
-        for (const library of librariesOf(params.libraryId)) {
+        for (const library of librariesOf(options, params.libraryId)) {
           const found = pendingOf(library);
           notEnriched += found.notEnriched.length;
           lookable += found.lookable.length;
@@ -177,49 +148,12 @@ export function createEnrichmentService(options: {
       });
     },
 
-    start(params: Methods["library.enrichments.start"]["params"]): { taskId: string } {
-      const libraries = librariesOf(params.libraryId);
-      const id = `N-${String(++counter).padStart(4, "0")}`;
-      const task: EnrichmentTask = {
-        id,
-        kind: "enrichment",
-        owner: "app",
-        state: "queued",
-        libraryId: params.libraryId ?? "",
-      };
-      tasks.set(id, { task, controller: new AbortController(), done: Promise.resolve() });
-      options.emit(task);
-      // Answer first, work after: the window waits for this answer to show the dialog.
-      const entry = tasks.get(id);
-      if (entry !== undefined)
-        entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
-          runTask(id, libraries),
-        );
-      return { taskId: id };
-    },
-
-    cancel(params: { taskId: string }): { taskId: string; state: EnrichmentTask["state"] } {
-      const entry = tasks.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
-      if (entry.task.state === "queued" || entry.task.state === "running") entry.controller.abort();
-      return { taskId: params.taskId, state: entry.task.state };
-    },
-
-    list: (): EnrichmentTask[] => [...tasks.values()].map((entry) => entry.task),
-
-    async close(): Promise<void> {
-      for (const entry of tasks.values()) entry.controller.abort();
-      await Promise.all([...tasks.values()].map((entry) => entry.done));
-    },
+    ...passes,
 
     /** One reference, by the person's request. Offline is refused, not recorded: nothing was asked. */
     async get(params: Methods["library.enrich"]["params"]): Promise<Result> {
-      const target = options.target(params.libraryId);
-      if (target.readOnly)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
-      return domainAsync(() =>
-        enrichOne({ id: params.libraryId, root: target.root }, params.sourceId, options.http),
-      );
+      const library = writableLibrary(options, params.libraryId);
+      return domainAsync(() => enrichOne(library, params.sourceId, options.http));
     },
   };
 }

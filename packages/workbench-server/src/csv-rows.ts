@@ -3,7 +3,7 @@
  * `STEP`-th record begins; a range then reads only the bytes it needs. One file is remembered: the one being looked at.
  */
 import { open } from "node:fs/promises";
-import { parseCsv } from "@kinquiria/formats";
+import { decodeText, parseCsv, SNIFF_BYTES, type TextEncoding } from "@kinquiria/formats";
 
 const STEP = 500;
 const QUOTE = 0x22;
@@ -16,7 +16,13 @@ export interface RowIndex {
   readonly totalRows: number;
   /** Where data row `STEP * n` starts, in bytes; the last entry is the end of the file. */
   readonly starts: readonly number[];
+  /** How the file is written, by its head: a stretch of rows alone does not tell. */
+  readonly encoding: TextEncoding;
 }
+
+/** A stretch of the file; bytes that are not in the encoding of its head are shown as UTF-8 shows them. */
+const textOf = (bytes: Buffer, encoding: TextEncoding): string =>
+  encoding === "latin1" ? new TextDecoder("windows-1252").decode(bytes) : bytes.toString("utf8");
 
 /** Where every record starts, blank lines left out as `parseCsv` leaves them out; quotes count, so a line inside one does not. */
 export async function indexRows(path: string, delimiter: string): Promise<RowIndex> {
@@ -75,10 +81,12 @@ export async function indexRows(path: string, delimiter: string): Promise<RowInd
     }
     close(size);
     starts.push(size);
-    const head = Buffer.alloc(headerEnd);
-    await handle.read(head, 0, headerEnd, 0);
+    const head = Buffer.alloc(Math.max(headerEnd, Math.min(size, SNIFF_BYTES)));
+    await handle.read(head, 0, head.length, 0);
+    const encoding = decodeText(head, true)?.encoding ?? "utf-8";
     return {
-      columns: parseCsv(head.toString("utf8"), delimiter)[0] ?? [],
+      encoding,
+      columns: parseCsv(textOf(head.subarray(0, headerEnd), encoding), delimiter)[0] ?? [],
       totalRows: Math.max(records - 1, 0),
       starts,
     };
@@ -104,7 +112,7 @@ export async function readRows(
   try {
     const bytes = Buffer.alloc(end - begin);
     await handle.read(bytes, 0, bytes.length, begin);
-    return parseCsv(bytes.toString("utf8"), delimiter)
+    return parseCsv(textOf(bytes, index.encoding), delimiter)
       .slice(from - block * STEP, last - block * STEP)
       .map((row) => index.columns.map((_, column) => row[column] ?? ""));
   } finally {

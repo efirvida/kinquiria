@@ -32,6 +32,41 @@ export function changesBetween(before: string, after: string): TextEdit[] {
   if (before === after) return [];
   const a = pieces(before);
   const b = pieces(after);
+  const at = (list: readonly string[], count: number) => {
+    const sums = [0];
+    for (let i = 0; i < count; i++) sums.push((sums[i] as number) + (list[i] as string).length);
+    return sums;
+  };
+  const inA = at(a, a.length);
+  const inB = at(b, b.length);
+  const runs: { a0: number; a1: number; b0: number; b1: number }[] = [];
+  for (const run of changedRuns(a, b)) {
+    const last = runs.at(-1);
+    const between = last === undefined ? undefined : a.slice(last.a1, run.a0);
+    const near =
+      between !== undefined &&
+      !between.includes("\n") &&
+      between.filter((piece) => /[\p{L}\p{N}]/u.test(piece)).length <= JOINED_WORDS;
+    if (last !== undefined && near) Object.assign(last, { a1: run.a1, b1: run.b1 });
+    else runs.push({ ...run });
+  }
+  return runs.map(({ a0, a1, b0, b1 }) => ({
+    from: inA[a0] as number,
+    to: inA[a1] as number,
+    text: after.slice(inB[b0], inB[b1]),
+  }));
+}
+
+/** `a0`..`a1` of the first list became `b0`..`b1` of the second. */
+export interface ChangedRun {
+  readonly a0: number;
+  readonly a1: number;
+  readonly b0: number;
+  readonly b1: number;
+}
+
+/** What differs between two lists of words or of lines, in order; two that differ too much are one change. */
+export function changedRuns(a: readonly string[], b: readonly string[]): ChangedRun[] {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let end = 0;
@@ -41,38 +76,19 @@ export function changesBetween(before: string, after: string): TextEdit[] {
     a[a.length - 1 - end] === b[b.length - 1 - end]
   )
     end++;
-  const kept = matches(a.slice(start, a.length - end), b.slice(start, b.length - end)).map(
-    ([x, y]) => [x + start, y + start] as const,
-  );
-  const at = (list: readonly string[], count: number) => {
-    const sums = [0];
-    for (let i = 0; i < count; i++) sums.push((sums[i] as number) + (list[i] as string).length);
-    return sums;
-  };
-  const inA = at(a, a.length);
-  const inB = at(b, b.length);
-  const runs: { a0: number; a1: number; b0: number; b1: number }[] = [];
+  const kept = matches(a.slice(start, a.length - end), b.slice(start, b.length - end));
+  const runs: ChangedRun[] = [];
   let x = start;
   let y = start;
-  for (const [i, j] of [...kept, [a.length - end, b.length - end] as const]) {
-    if (i > x || j > y) {
-      const last = runs.at(-1);
-      const between = last === undefined ? undefined : a.slice(last.a1, x);
-      const near =
-        between !== undefined &&
-        !between.includes("\n") &&
-        between.filter((piece) => /[\p{L}\p{N}]/u.test(piece)).length <= JOINED_WORDS;
-      if (last !== undefined && near) Object.assign(last, { a1: i, b1: j });
-      else runs.push({ a0: x, a1: i, b0: y, b1: j });
-    }
+  for (const [i, j] of [
+    ...kept.map(([i, j]) => [i + start, j + start] as const),
+    [a.length - end, b.length - end] as const,
+  ]) {
+    if (i > x || j > y) runs.push({ a0: x, a1: i, b0: y, b1: j });
     x = i + 1;
     y = j + 1;
   }
-  return runs.map(({ a0, a1, b0, b1 }) => ({
-    from: inA[a0] as number,
-    to: inA[a1] as number,
-    text: after.slice(inB[b0], inB[b1]),
-  }));
+  return runs;
 }
 
 /** The longest common subsequence of two lists as pairs of positions (Myers), or nothing when they differ too much. */

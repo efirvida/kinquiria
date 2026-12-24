@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { ReaderObjects } from "./reader-objects.js";
 
 /** Changes when what is found in the same bytes changes. */
-const FORM = "1";
+const FORM = "2";
 const MOST = 400;
 const NAME = /^[0-9a-f]{64}\.\d+\.json$/;
 

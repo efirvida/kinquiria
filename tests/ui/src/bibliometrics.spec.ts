@@ -207,6 +207,35 @@ test("a network: its kind and its limits change it, a dot opens in the dock, the
   expect(JSON.parse(file.text).network.items).toHaveLength(expected.network.items.length);
 });
 
+test("the terms of titles and abstracts make a network; its colours and its density change the drawing, and its seed can be read", async ({ page, app }) => {
+  await openApp(page, app, "#/library/bibliometrics");
+  await toolbar(page).getByRole("button", { name: "Networks" }).click();
+  await page.getByRole("combobox", { name: "Network" }).selectOption("Terms in titles and abstracts");
+  const terms = (await app.call("project.network", { kind: "term-cooccurrence", minOccurrences: 1, minLinkStrength: 0, displayLimit: 20 })) as Methods["project.network"]["result"];
+  await expect(page.locator("#network-count")).toHaveText(`${terms.network.items.length} and ${terms.network.links.length}`);
+  const drawing = page.getByRole("group", { name: /^Network\. Plus and minus zoom/ });
+  const dot = drawing.getByRole("button").first();
+  const label = ((await dot.getAttribute("aria-label")) ?? "").split(",")[0] ?? "";
+  await dot.focus();
+  await page.keyboard.press("Enter");
+  const used = (await app.call("project.bibliometrics.works", { dimension: "term", key: label })) as Methods["project.bibliometrics.works"]["result"];
+  await expect(dock(page).getByRole("heading", { level: 2, name: label })).toBeVisible();
+  await expect(dock(page).getByText(`${used.total} ${used.total === 1 ? "work" : "works"} of this selection`)).toBeVisible();
+  const legend = page.locator("#network-legend");
+  await expect(legend.getByText("Group 1", { exact: true })).toBeVisible();
+  await page.getByText("How it was made", { exact: true }).click();
+  await expect(page.locator("#network-technical")).toContainText(/\d+, found with seed 1\. The same data and seed give the same groups\./);
+  await page.getByRole("button", { name: "Options", exact: true }).click();
+  const options = page.getByRole("dialog", { name: "Network options" });
+  await options.getByRole("combobox", { name: "Colour" }).selectOption("By mean year");
+  await expect(legend).toContainText(/\d{4}/);
+  await options.getByRole("combobox", { name: "Colour" }).selectOption("By citations");
+  await expect(legend).toContainText("Not known");
+  await options.getByRole("combobox", { name: "Show" }).selectOption("Density");
+  await expect(drawing.locator(".lb-heat").first()).toBeVisible();
+  await expect(drawing.locator(".network-edge")).toHaveCount(0);
+});
+
 test("What is missing says what is known of the works, and its button opens Complete in References", async ({ page, app }) => {
   const { coverage } = await summary(app);
   await openApp(page, app, "#/library/bibliometrics");

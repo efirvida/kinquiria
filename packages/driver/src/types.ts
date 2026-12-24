@@ -156,6 +156,8 @@ export interface SdkDriverOptions {
   /** An explicitly configured OpenAI-compatible model; no catalog lookup or network discovery. */
   endpoint?: { baseUrl: string; contextWindow?: number };
   /** Models of other OpenAI-compatible endpoints that work handed to a helper may use. */
+  /** The models of the person's own servers may be sent pictures: what they take is not known, and only a person asks. */
+  pictures?: true;
   otherEndpoints?: readonly { provider: string; models: readonly string[]; baseUrl: string }[];
   /** Local installed package directories or extension files; never installed by the driver. */
   extensions?: string[];

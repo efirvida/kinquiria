@@ -12,7 +12,19 @@ import {
 test("every format id of the MVP exists", () => {
   assert.deepEqual(
     [...FORMAT_IDS],
-    ["text", "markdown", "latex", "csv", "ipynb", "canvas", "image", "pdf", "media", "binary"],
+    [
+      "text",
+      "markdown",
+      "latex",
+      "csv",
+      "ipynb",
+      "canvas",
+      "chart",
+      "image",
+      "pdf",
+      "media",
+      "binary",
+    ],
   );
 });
 
@@ -37,7 +49,7 @@ test("the extension decides the format, case-insensitively", () => {
   for (const [path, format] of cases) assert.equal(formatOf(path), format, path);
 });
 
-test("an unknown extension is told apart by the bytes: a NUL byte in the first 8 KB, or bad UTF-8, is binary", () => {
+test("an unknown extension is told apart by the bytes: a NUL byte or another control character in the first 8 KB is binary", () => {
   assert.equal(formatOf("x.weird", Buffer.from("plain words")), "text");
   assert.equal(formatOf("x.weird", Buffer.from([0x61, 0, 0x62])), "binary");
   assert.equal(formatOf("x.weird", Buffer.from([0xff, 0xfe, 0xfd])), "binary");
@@ -54,7 +66,8 @@ test("a cut inside a character at the end of the sniffed head is not binary", ()
 
 test("a text format whose bytes are binary is binary", () => {
   assert.equal(formatOf("data.csv", Buffer.from([0, 1, 2])), "binary");
-  assert.equal(formatOf("notes.md", Buffer.from([0xff, 0xff])), "binary");
+  assert.equal(formatOf("notes.md", Buffer.from([0xff, 0x01])), "binary");
+  assert.equal(formatOf("notes.md", Buffer.from("a\u00f1o", "latin1")), "markdown");
 });
 
 test("candidates are the other formats that can open the file", () => {

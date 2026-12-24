@@ -1,0 +1,252 @@
+import type { ChartFile, ChartFileSeries, Colour } from "@kinquiria/formats";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useId } from "react";
+import { Icon } from "../../ui/Icon";
+import { addSeries, changeSeries, removeSeries } from "./chart-edit";
+import { Line, Pick } from "./parts";
+
+export const css = ([r, g, b]: Colour): string => `rgb(${r} ${g} ${b})`;
+
+/** What was found last, for the series it was found for. */
+export interface Outcome {
+  readonly series: number;
+  readonly count: number;
+  /** Marks were looked for, and not a line or bars. */
+  readonly marks: boolean;
+  readonly unsure: number;
+}
+
+/** The second step: the series and their points, by hand or found by their colour (chart-data.html #by-hand, #found). */
+export function SeriesStep({
+  chart,
+  selected,
+  look,
+  colours,
+  picking,
+  outcome,
+  change,
+  onSelect,
+  onLook,
+  onPick,
+  onColour,
+  onFind,
+  ask,
+}: {
+  chart: ChartFile;
+  selected: number;
+  look: "marks" | "line";
+  /** The colours the series may be drawn in. */
+  colours: readonly Colour[];
+  picking: boolean;
+  outcome: Outcome | undefined;
+  change(chart: ChartFile): void;
+  onSelect(series: number): void;
+  onLook(look: "marks" | "line"): void;
+  onPick(): void;
+  onColour(colour: Colour): void;
+  onFind(): void;
+  /** Asks the agent what the series are called. */
+  ask?: ReactNode;
+}) {
+  const { t } = useLingui();
+  const id = useId();
+  const series: ChartFileSeries | undefined = chart.series[selected];
+  const count = ({ points }: ChartFileSeries) =>
+    points.length === 0
+      ? t`none yet`
+      : plural(points.length, { one: "# point", other: "# points" });
+  const colour = series?.colour;
+  return (
+    <>
+      <section className="cd-group" aria-labelledby={id}>
+        <h2 id={id}>
+          <Trans>Series</Trans>
+          <button
+            className="btn btn-sm btn-ghost"
+            type="button"
+            onClick={() => {
+              const number = chart.series.length + 1;
+              change(addSeries(chart, t`Series ${number}`));
+              onSelect(chart.series.length);
+            }}
+          >
+            <Icon name="plus" />
+            <Trans>Add</Trans>
+          </button>
+        </h2>
+        <div className="cd-series">
+          {chart.series.map((one, i) => (
+            <button
+              // biome-ignore lint/suspicious/noArrayIndexKey: two series can have one name while it is typed
+              key={i}
+              className="cd-row"
+              type="button"
+              aria-pressed={i === selected}
+              onClick={() => onSelect(i)}
+            >
+              <span
+                className="cd-swatch"
+                style={one.colour ? { background: css(one.colour) } : undefined}
+              />
+              <span className="trunc">{one.name}</span>
+              <span className="meta">{count(one)}</span>
+            </button>
+          ))}
+        </div>
+        {series && (
+          <div className="cd-name">
+            <input
+              className="input"
+              aria-label={t`Name of the series`}
+              value={series.name}
+              onChange={({ target }) =>
+                change(changeSeries(chart, selected, { name: target.value }))
+              }
+            />
+            <button
+              className="btn btn-sm btn-ghost btn-icon"
+              type="button"
+              aria-label={t`Remove the series`}
+              title={t`Remove the series`}
+              onClick={() => {
+                change(removeSeries(chart, selected));
+                onSelect(Math.max(0, selected - 1));
+              }}
+            >
+              <Icon name="trash" />
+            </button>
+          </div>
+        )}
+        {series && chart.y2 && (
+          <Pick
+            label={t`Vertical axis`}
+            value={series.axis}
+            options={[
+              ["y", chart.y.label || t`The first`],
+              ["y2", chart.y2.label || t`The second`],
+            ]}
+            onPick={(axis) => change(changeSeries(chart, selected, { axis }))}
+          />
+        )}
+      </section>
+      {series && (
+        <>
+          {outcome?.series !== selected && (
+            <Line icon="info">
+              {chart.kind === "bars" ? (
+                <Trans>
+                  Click the top of each bar of {{ name: series.name }}. The arrow keys move the last
+                  one by a pixel.
+                </Trans>
+              ) : (
+                <Trans>
+                  Click each point of {{ name: series.name }}. The arrow keys move the last one by a
+                  pixel.
+                </Trans>
+              )}
+            </Line>
+          )}
+          <section className="cd-group" aria-labelledby={`${id}-find`}>
+            <h2 id={`${id}-find`}>
+              <Trans>Find the points</Trans>
+            </h2>
+            <div className="cd-two">
+              {chart.kind === "bars" ? (
+                <div>
+                  <span className="field-label">
+                    <Trans>Look for</Trans>
+                  </span>
+                  <Trans>Bars of one colour</Trans>
+                </div>
+              ) : (
+                <Pick
+                  label={t`Look for`}
+                  value={look}
+                  options={[
+                    ["marks", t`Marks of one colour`],
+                    ["line", t`A line of one colour`],
+                  ]}
+                  onPick={onLook}
+                />
+              )}
+              <div>
+                <span className="field-label" id={`${id}-colour`}>
+                  <Trans>Colour</Trans>
+                </span>
+                <button
+                  className="btn"
+                  type="button"
+                  aria-describedby={`${id}-colour`}
+                  aria-pressed={picking}
+                  title={t`Click its colour on the picture, or drag over the part to look in`}
+                  onClick={onPick}
+                >
+                  <span
+                    className="cd-swatch"
+                    style={colour ? { background: css(colour) } : undefined}
+                  />
+                  <Trans>Pick on the picture</Trans>
+                </button>
+              </div>
+            </div>
+            {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons of one kind, as the other groups of the page */}
+            <div className="cd-colours" role="group" aria-label={t`Colours of the picture`}>
+              {colours.map((one) => (
+                <button
+                  key={one.join()}
+                  type="button"
+                  className="cd-colour"
+                  aria-pressed={colour?.join() === one.join()}
+                  aria-label={css(one)}
+                  title={t`This colour`}
+                  style={{ background: css(one) }}
+                  onClick={() => onColour(one)}
+                />
+              ))}
+            </div>
+            <div className="cd-actions">
+              <button
+                className="btn btn-sm"
+                type="button"
+                disabled={colour === undefined}
+                title={colour === undefined ? t`Pick a colour first` : undefined}
+                onClick={onFind}
+              >
+                <Icon name="search" />
+                <Trans>Find</Trans>
+              </button>
+            </div>
+            {outcome?.series === selected && (
+              <div role="status">
+                {outcome.count === 0 ? (
+                  <Line icon="alert" look="warn">
+                    <Trans>
+                      Nothing of this colour was found. Pick it again, or put the points by hand.
+                    </Trans>
+                  </Line>
+                ) : (
+                  <Line icon="check" look="ok">
+                    {outcome.marks
+                      ? plural(outcome.count, { one: "# mark found.", other: "# marks found." })
+                      : plural(outcome.count, { one: "# point found.", other: "# points found." })}
+                  </Line>
+                )}
+                {outcome.unsure > 0 && (
+                  <Line icon="alert" look="warn">
+                    {plural(outcome.unsure, {
+                      one: "One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.",
+                      other:
+                        "# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.",
+                    })}
+                  </Line>
+                )}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+      {ask}
+    </>
+  );
+}

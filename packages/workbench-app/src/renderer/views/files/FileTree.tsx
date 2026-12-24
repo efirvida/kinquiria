@@ -68,6 +68,7 @@ export function FileTree({
   selected,
   onToggle,
   onOpen,
+  onOpenAside,
   onMenu,
   onRename,
   onDelete,
@@ -79,6 +80,8 @@ export function FileTree({
   selected: string | undefined;
   onToggle(entry: Entry): void;
   onOpen(entry: Entry): void;
+  /** Ctrl+Enter on a file. */
+  onOpenAside(entry: Entry): void;
   onMenu(request: MenuRequest): void;
   /** F2, Del and Ctrl+Alt+C on the focused row: the keys the menu shows beside Rename…, Delete… and Copy path. */
   onRename(entry: Entry): void;
@@ -128,8 +131,9 @@ export function FileTree({
         const parent = entry.path.slice(0, Math.max(0, entry.path.lastIndexOf("/")));
         focusRow(rows.find((candidate) => candidate.entry.path === parent));
       }
-    } else if ((event.key === "Enter" && !event.ctrlKey) || event.key === " ") {
+    } else if (event.key === "Enter" || event.key === " ") {
       if (isDir) onToggle(entry);
+      else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) onOpenAside(entry);
       else onOpen(entry);
     } else if (event.key === "F2") onRename(entry);
     else if (event.key === "Delete") onDelete(entry);

@@ -9,8 +9,7 @@
  * WHAT IT NEVER DOES: mark a work by itself. A report waits for the person; the mark is their decision. A reference
  * nobody was asked about is "not checked", which is not "not retracted".
  */
-import { Counters, idsOnDisk } from "./admission.js";
-import { commitRecordFile } from "./record-commit.js";
+import { actProblems, appendRecord, type RecordProblem, type Written } from "./record-commit.js";
 import type { DescriptorRecord } from "./records.js";
 
 export const RETRACTION_CHECK_DIRECTORY = "library/retraction-checks";
@@ -51,25 +50,8 @@ export interface RetractionDecisionRecord {
   readonly ts: string;
 }
 
-type Problem = { path: string; message: string };
-
-function recordProblems(value: unknown): Problem[] {
-  const record = value as Record<string, unknown> | null;
-  if (typeof record !== "object" || record === null)
-    return [{ path: "", message: "must be an object" }];
-  const problems: Problem[] = [];
-  if (record.recordVersion !== 1) problems.push({ path: "recordVersion", message: "must be 1" });
-  for (const key of ["id", "ts"])
-    if (typeof record[key] !== "string" || record[key] === "")
-      problems.push({ path: key, message: "must be a non-empty string" });
-  const actor = record.actor as { id?: unknown } | undefined;
-  if (typeof actor?.id !== "string" || actor.id === "")
-    problems.push({ path: "actor.id", message: "must be a non-empty string" });
-  return problems;
-}
-
-export function validateRetractionCheckRecord(value: unknown): readonly Problem[] {
-  const problems = recordProblems(value);
+export function validateRetractionCheckRecord(value: unknown): readonly RecordProblem[] {
+  const problems = actProblems(value);
   const { answers, unknown = [] } = (value ?? {}) as Partial<RetractionCheckRecord>;
   if (!Array.isArray(unknown) || unknown.some((id) => typeof id !== "string"))
     problems.push({ path: "unknown", message: "must be a list of sources" });
@@ -85,8 +67,8 @@ export function validateRetractionCheckRecord(value: unknown): readonly Problem[
   return problems;
 }
 
-export function validateRetractionDecisionRecord(value: unknown): readonly Problem[] {
-  const problems = recordProblems(value);
+export function validateRetractionDecisionRecord(value: unknown): readonly RecordProblem[] {
+  const problems = actProblems(value);
   const record = value as Partial<RetractionDecisionRecord> | null;
   if (typeof record?.sourceId !== "string" || record.sourceId === "")
     problems.push({ path: "sourceId", message: "must be a non-empty string" });
@@ -187,24 +169,8 @@ export const retractedSourceIds = (state: RetractionState): ReadonlySet<string> 
       .map(([sourceId]) => sourceId),
   );
 
-interface Written {
-  readonly accepted: boolean;
-  readonly problems: readonly string[];
-}
-
-const invalidOf = (problems: readonly Problem[]): Written => ({
-  accepted: false,
-  problems: problems.map((problem) => `${problem.path} ${problem.message}`),
-});
-
-const nextId = (root: string, directory: string, prefix: string): string => {
-  const counters = new Counters();
-  counters.seed(prefix, idsOnDisk(root, directory));
-  return counters.next(prefix);
-};
-
 /** Keep what the sources answered about the references asked together. */
-export async function recordRetractionCheck(
+export function recordRetractionCheck(
   root: string,
   draft: {
     readonly answers: readonly RetractionAnswer[];
@@ -213,57 +179,52 @@ export async function recordRetractionCheck(
     readonly ts: string;
   },
 ): Promise<Written> {
-  const id = nextId(root, RETRACTION_CHECK_DIRECTORY, "RC");
-  const record: RetractionCheckRecord = {
-    recordVersion: 1,
-    id,
-    actor: { id: draft.actor.id },
-    ts: draft.ts,
-    answers: draft.answers,
-    ...((draft.unknown ?? []).length === 0 ? {} : { unknown: draft.unknown }),
-  };
-  const invalid = validateRetractionCheckRecord(record);
-  if (invalid.length > 0) return invalidOf(invalid);
-  const sourceIds = [
-    ...new Set([...record.answers.map((answer) => answer.sourceId), ...(record.unknown ?? [])]),
+  const about = [
+    ...new Set([...draft.answers.map(({ sourceId }) => sourceId), ...(draft.unknown ?? [])]),
   ];
-  return commitRecordFile(root, {
-    path: `${RETRACTION_CHECK_DIRECTORY}/${id}.json`,
-    record,
-    sourceIds,
-    actor: record.actor,
+  return appendRecord<RetractionCheckRecord>(root, {
+    directory: RETRACTION_CHECK_DIRECTORY,
+    prefix: "RC",
+    record: (id) => ({
+      recordVersion: 1,
+      id,
+      actor: { id: draft.actor.id },
+      ts: draft.ts,
+      answers: draft.answers,
+      ...((draft.unknown ?? []).length === 0 ? {} : { unknown: draft.unknown }),
+    }),
+    validate: validateRetractionCheckRecord,
+    sourceIds: () => about,
     instrument: "library.retraction-check.v1",
     capabilityVersion: "library.adr0020",
-    note: `${sourceIds.length} references checked for a retraction (${id})`,
+    note: ({ id }) => `${about.length} references checked for a retraction (${id})`,
   });
 }
 
 /** Keep a person's decision about a report. */
-export async function recordRetractionDecision(
+export function recordRetractionDecision(
   root: string,
   draft: Omit<RetractionDecisionRecord, "recordVersion" | "id">,
 ): Promise<Written> {
-  const id = nextId(root, RETRACTION_DECISION_DIRECTORY, "RD");
   const reason = draft.reason?.trim();
-  const record: RetractionDecisionRecord = {
-    recordVersion: 1,
-    id,
-    sourceId: draft.sourceId,
-    decision: draft.decision,
-    ...(reason === undefined || reason === "" ? {} : { reason }),
-    reportedBy: [...draft.reportedBy],
-    actor: { id: draft.actor.id },
-    ts: draft.ts,
-  };
-  const invalid = validateRetractionDecisionRecord(record);
-  if (invalid.length > 0) return invalidOf(invalid);
-  return commitRecordFile(root, {
-    path: `${RETRACTION_DECISION_DIRECTORY}/${id}.json`,
-    record,
-    sourceIds: [record.sourceId],
-    actor: record.actor,
+  return appendRecord<RetractionDecisionRecord>(root, {
+    directory: RETRACTION_DECISION_DIRECTORY,
+    prefix: "RD",
+    record: (id) => ({
+      recordVersion: 1,
+      id,
+      sourceId: draft.sourceId,
+      decision: draft.decision,
+      ...(reason === undefined || reason === "" ? {} : { reason }),
+      reportedBy: [...draft.reportedBy],
+      actor: { id: draft.actor.id },
+      ts: draft.ts,
+    }),
+    validate: validateRetractionDecisionRecord,
+    sourceIds: ({ sourceId }) => [sourceId],
     instrument: "library.retraction-decision.v1",
     capabilityVersion: "library.adr0020",
-    note: `retraction of ${record.sourceId} ${record.decision} by a person (${id})`,
+    note: ({ id, sourceId, decision }) =>
+      `retraction of ${sourceId} ${decision} by a person (${id})`,
   });
 }

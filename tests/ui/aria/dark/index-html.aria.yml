@@ -60,7 +60,7 @@
         - 'link "Manuscript LaTeX source beside the PDF, suggestions and comments, the build and its problems. Every state opens by its #name. files-manuscript.html"':
           - /url: files-manuscript.html
       - listitem:
-        - link "Check before submitting Rules of the journal, checklist, numbers, references, claims, blind review and the statement on AI. No score. submission-check.html":
+        - link "Check before submitting Rules of the journal, checklist, numbers, references, claims, the reviewers and the statement on AI. Each finding with its passages; no score. submission-check.html":
           - /url: submission-check.html
   - region "Read and cite":
     - heading "Read and cite" [level=2]

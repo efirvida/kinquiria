@@ -3,9 +3,10 @@ import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { HREF } from "../../route";
 import type { MenuRow } from "../../ui/Menu";
+import { runtime, shortVersion } from "../notebook/language";
 import type { KernelInfo } from "../notebook/types";
 import { clock } from "../notebook/when";
-import { idleTime, shortVersion } from "../notebook/words";
+import { idleTime } from "../notebook/words";
 
 /** The menus that a script and a notebook share (analysis.html, notebook.html): New, and where the code runs. */
 export const newMenu = (make: { script(): void; notebook(): void }): MenuRow[] => [
@@ -18,7 +19,8 @@ export const newMenu = (make: { script(): void; notebook(): void }): MenuRow[] =
 /** An environment the code can run in. */
 export interface Place {
   readonly name: string;
-  readonly version: string | undefined;
+  /** What it runs: `Python 3.12`. */
+  readonly runtime: string;
   readonly current: boolean;
 }
 
@@ -30,8 +32,11 @@ export function whereNote(
 ): ReactNode {
   if (none !== undefined) return `${none}.`.replace(/\.\.$/, ".");
   const name = kernel?.environment;
-  const language =
-    kernel?.python === undefined ? "Python" : `Python ${shortVersion(kernel.python)}`;
+  const version = kernel?.version ?? kernel?.python;
+  const language = runtime(
+    kernel?.language,
+    version === undefined ? undefined : shortVersion(version),
+  );
   const since =
     kernel?.running === true && kernel.startedAt !== undefined
       ? clock(new Date(kernel.startedAt))
@@ -115,7 +120,7 @@ export function whereMenu({
               label: place.name,
               radio: true,
               checked: place.current,
-              ...(place.version === undefined ? {} : { hint: `Python ${place.version}` }),
+              hint: place.runtime,
               run: () => onUse(place.name),
             })),
           },

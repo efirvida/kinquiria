@@ -16,11 +16,13 @@ import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-
 import { mainScript as groundedParityScript } from "./agent-grounded.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
 import { MANUSCRIPT_SCREENS, seedManuscript } from "./manuscript-parity.ts";
+import { SUBMISSION_SCREENS } from "./submission-parity.ts";
 import { fakeLatexmk, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
 import { openVocabularyPage, seedVocabulary, VOCABULARY_SCREENS, vocabularyState } from "./vocabulary-parity.ts";
 import { openReaderState, READER_SCREENS, READER_STATES } from "./reader-parity.ts";
 import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
+import { CHART_SCREENS } from "./chart-parity.ts";
 import { DISCOVER_STATES, openDiscoverParity, seedDiscoverParity, seedDiscoverVocabulary, startDiscoverApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 
@@ -54,10 +56,14 @@ const screens = [
   ...VOCABULARY_SCREENS,
   // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
   ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
+  // The data behind a chart (chart-data.html, ADR-0082), which is a file of Files: chart-parity.ts has the states.
+  ...CHART_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   // Discover (discover-search.html, ADR-0074): the results, the new search and the builder, in every state the mockup reaches.
   ...Object.entries(DISCOVER_STATES).map(([screen, { route, hash }]) => ({ screen, mockup: "discover-search.html", route, mockupHash: hash })),
   // The manuscript inside Files (files-manuscript.html): manuscript-parity.ts has the states and how a person reaches them.
   ...MANUSCRIPT_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
+  // The check before submitting (submission-check.html): submission-parity.ts has the states and how a person reaches them.
+  ...SUBMISSION_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   // Notes and the map (ADR-0075): the pages at rest and every state a person reaches (notes-parity.ts).
   ...NOTES_SCREENS,
   // Analysis (ADR-0061, 0062, 0064, 0073): the notebook at rest and in the states of notebook.html, the outputs, the keys and the first use.
@@ -132,7 +138,7 @@ for (const pair of screens) {
   const placed = PLACE_SCREENS.find(({ screen }) => screen === pair.screen);
   const script = placed?.script !== undefined ? placed.script : pair.screen === "notebook grounded" ? groundedParityScript
     : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : pair.screen === "script ask-moved" ? notebookAgent(ASK_MOVED_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
-  const group = (register: () => void) => (placed?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
+  const group = (register: () => void) => ((placed ?? CHART_SCREENS.find(({ screen }) => screen === pair.screen))?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     // Discover needs sources that answer and an agent: its own app.
     const discoverState = DISCOVER_STATES[pair.screen];
@@ -158,10 +164,10 @@ for (const pair of screens) {
     if (vocabulary !== undefined) await seedVocabulary(app, vocabulary);
     if (/^(notebook|script|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
     await placed?.seed(app);
-    const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
-    if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
+    const filesScreen: (typeof FILES_SCREENS)[number] | (typeof CHART_SCREENS)[number] | undefined = [...FILES_SCREENS, ...CHART_SCREENS].find(({ screen }) => screen === pair.screen);
+    if (filesScreen !== undefined) await seedFilesProject(app, "large" in filesScreen ? filesScreen.large : false);
     // The dock of Files draws the model that answers.
-    if (/^files (text|manuscript) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
+    if (/^(files (text|manuscript)|check) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // Every Library mockup, and the reader's, draws the side panel's Documents to review chip with 14 waiting.
     if (ofLibrary !== undefined || reader !== undefined) await seedInboxParity(app);
     if (pair.screen.startsWith("Settings")) await seedSettingsParity(app, pair.screen);
@@ -170,6 +176,8 @@ for (const pair of screens) {
       await seedManuscript(app, manuscriptScreen.seed);
       if (!manuscriptScreen.noTool) await fakeLatexmk(app, "built");
     }
+    const submissionScreen = SUBMISSION_SCREENS.find(({ screen }) => screen === pair.screen);
+    if (submissionScreen !== undefined) await seedManuscript(app, { grammar: "missing", proposals: false });
     if (library?.page === "library manager" || library?.page === "folder import") {
       await seedLiteratureParity(app, { includeImport: library.page === "folder import" });
     }
@@ -197,7 +205,7 @@ for (const pair of screens) {
         await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
         await startGroundedFromTheDock(page);
       }
-      if (filesScreen !== undefined || manuscriptScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (filesScreen !== undefined || manuscriptScreen !== undefined || submissionScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await filesScreen?.prepare?.(page, app);
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
       if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
@@ -216,6 +224,8 @@ for (const pair of screens) {
         await filesScreen.open(page, app);
       } else if (manuscriptScreen !== undefined) {
         await manuscriptScreen.open(page, app);
+      } else if (submissionScreen !== undefined) {
+        await submissionScreen.open(page);
       } else if (pair.screen === "notebook grounded") {
         await askGroundedInTheDock(page);
       } else if (pair.screen.startsWith("script")) {
@@ -258,9 +268,9 @@ for (const pair of screens) {
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
       // The states of Settings take the allowances of their page at rest, and their own beside them.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (ofLibrary?.page ?? placed?.page ?? (reader !== undefined ? "reader" : notes ? pair.screen.split(" ")[0]! : pair.screen));
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : pair.screen.startsWith("check ") ? "check check" : (ofLibrary?.page ?? placed?.page ?? (reader !== undefined ? "reader" : notes ? pair.screen.split(" ")[0]! : pair.screen));
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = ofLibrary?.state !== undefined || placed !== undefined || reader !== undefined || notes || /^(discover|notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = ofLibrary?.state !== undefined || placed !== undefined || reader !== undefined || notes || /^(discover|notebook|script|environments|check|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;

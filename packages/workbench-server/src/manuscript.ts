@@ -12,9 +12,18 @@ import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
-import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
+import {
+  declaredLanguage,
+  decodeText,
+  hasDocument,
+  languageCode,
+  outlineOf,
+  sameLanguage,
+  titleOf,
+} from "@kinquiria/formats";
 import {
   isBlocked,
+  MANUSCRIPT_PROMPT_VERSION,
   type ManuscriptPort,
   moveProposals,
   type NoteLibrary,
@@ -23,6 +32,7 @@ import {
   withdrawSuggestion,
   workspacePath,
 } from "@kinquiria/harness";
+import { detectLanguage, UNDETERMINED } from "@kinquiria/library";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
@@ -74,6 +84,14 @@ const TITLE_SCAN_BYTES = 64 * 1024;
 
 type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" }>;
 
+/** What a path of the project is called after `files.rename` moved a file or a folder. */
+export function pathAfter({ from, to }: Methods["files.rename"]["params"]) {
+  const clean = (path: string) => posix(normalize(path)).replace(/\/$/, "");
+  const [old, next] = [clean(from), clean(to)];
+  return (path: string): string =>
+    path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
+}
+
 export interface ManuscriptServiceOptions {
   readonly projectDir: string;
   /** Workspace-relative proposals directory. Default `proposals`, the harness's. */
@@ -86,6 +104,10 @@ export interface ManuscriptServiceOptions {
   readonly suggestions?: SuggestionsService;
   /** Who is at the keyboard. Default: the user of this computer. */
   readonly person?: () => string;
+  /** Whether the agent may put the person's text in another language (ADR-0022 decision 6). Default: it may. */
+  readonly translates?: () => boolean;
+  /** The languages of the project, as its descriptor says them. */
+  readonly languages?: () => readonly string[];
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
   /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
@@ -133,6 +155,21 @@ const BUILD_LOG_BYTES = 256 * 1024;
 const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
+
+/** The language of a passage, read from its words without its commands and formulas; undefined when it cannot be told. */
+function languageOf(tex: string): string | undefined {
+  const words = tex.replace(/\$[^$]*\$|\\[a-zA-Z]+\*?(?:\[[^\]]*\]|\{[^{}]*\})*|[~{}%\\]/g, " ");
+  const language = detectLanguage(words);
+  // Only the languages research is usually written in: a rare one is more often a wrong reading of a short text.
+  return language === UNDETERMINED || language.length !== 2 ? undefined : language;
+}
+
+/** The language a change puts a passage in, when nobody said it; only long passages are sure enough to refuse one. */
+function otherLanguage(quote: string, replacement: string): string | undefined {
+  if (Math.min(quote.length, replacement.length) < 120) return undefined;
+  const [from, to] = [languageOf(quote), languageOf(replacement)];
+  return from === undefined || from === to ? undefined : to;
+}
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
@@ -194,11 +231,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   }
 
   const decode = (bytes: Buffer, cut = false): string => {
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: cut });
-    } catch {
-      throw new MethodError("rejected", "not UTF-8 text");
-    }
+    const read = decodeText(bytes, cut);
+    if (read === undefined) throw new MethodError("rejected", "not a text file");
+    return read.text;
   };
 
   const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
@@ -260,7 +295,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
-        const bytes = Buffer.from(params.text, "utf8");
+        const bytes = await documents.bytesFor(target, params.text, MAX_TEX_BYTES);
         return documents.commit({
           rel,
           target,
@@ -327,14 +362,44 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       return {};
     });
 
-  /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it. */
-  const portFor = (said: () => readonly string[]): ManuscriptPort => ({
+  /** The language a manuscript says it is in: that of its preamble, which may be in another of its files. */
+  async function manuscriptLanguage(path: string): Promise<string | undefined> {
+    const { root, files } = await structure({ path });
+    for (const file of new Set([root, ...files])) {
+      const text = await readTex(confine(file).target).then(decode, () => "");
+      const language = declaredLanguage(text);
+      if (language !== undefined) return language;
+    }
+    return undefined;
+  }
+
+  /**
+   * The language a paragraph put in `to` was in: read from its words, else the one the manuscript says, else the only other one
+   * of the project. Undefined when none of them says it, and when they say `to`, which it cannot be.
+   */
+  async function languageBefore(rel: string, quote: string, to: string) {
+    const said = await manuscriptLanguage(rel).catch(() => undefined);
+    const read = languageOf(quote);
+    // The words say Spanish and the manuscript says Mexican Spanish: the region tells how numbers are written.
+    if (read !== undefined) return said !== undefined && sameLanguage(read, said) ? said : read;
+    if (said !== undefined) return sameLanguage(said, to) ? undefined : said;
+    const others = (options.languages?.() ?? [])
+      .flatMap((one) => languageCode(one) ?? [])
+      .filter((one) => !sameLanguage(one, to));
+    return others.length === 1 ? others[0] : undefined;
+  }
+
+  /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it; `model`: who answers. */
+  const portFor = (
+    said: () => readonly string[],
+    model: () => string | undefined = () => undefined,
+  ): ManuscriptPort => ({
     list: async () => (await list()).files.map((file) => file.path),
     read: async (path) => {
       const { rel, target } = confine(path);
       return { path: rel, text: decode(await readTex(target)) };
     },
-    suggest: ({ path, quote, prefix, suffix, replacement, why, asked }) =>
+    suggest: ({ path, quote, prefix, suffix, replacement, why, asked, language }) =>
       serial(async () => {
         const flat = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
         // A letter or a word is in any message and asks for nothing: it is their whole message, or a phrase of it.
@@ -345,6 +410,11 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             "asked must be the phrase the person wrote in this conversation, exactly as they wrote it",
           );
         const { rel } = confine(path);
+        if (options.translates?.() === false && (language ?? otherLanguage(quote, replacement)))
+          throw new Error(
+            "the person turned translation off for this project, in Settings > Writing: suggest nothing in another language, and tell them so",
+          );
+        const own = language === undefined ? undefined : await languageBefore(rel, quote, language);
         const view = await proposeChange(
           {
             ...where,
@@ -352,6 +422,10 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             change: { type: "replace", quote, prefix, suffix, replacement },
             rationale: why,
             ...(asked === undefined ? {} : { asked }),
+            ...(language === undefined ? {} : { language }),
+            ...(own === undefined ? {} : { sourceLanguage: own }),
+            promptVersion: MANUSCRIPT_PROMPT_VERSION,
+            ...((by) => (by === undefined ? {} : { model: by }))(model()),
           },
           { now: options.now },
         );
@@ -371,10 +445,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   /** `files.rename` moved a file or a folder: what is on a manuscript goes with it. */
   const moved = ({ from, to }: Methods["files.rename"]["params"]): Promise<void> =>
     serial(async () => {
-      const clean = (path: string) => posix(normalize(path)).replace(/\/$/, "");
-      const [old, next] = [clean(from), clean(to)];
-      const newPath = (path: string) =>
-        path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
+      const newPath = pathAfter({ from, to });
       comments.moved(newPath);
       moveProposals(where, newPath);
     });

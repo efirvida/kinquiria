@@ -71,6 +71,7 @@
 .sc { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
 .sc-in { max-width: 760px; margin: 0 auto; padding: var(--s-5); }
 .sc h2 { font-size: var(--text-xl); } .sc-lead { margin: 4px 0 var(--s-4); color: var(--ink-muted); }
+.sc .notice { margin-bottom: var(--s-3); }
 .sc-set { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
 .sc details { border-top: 1px solid var(--border); } .sc details:last-of-type { border-bottom: 1px solid var(--border); }
 .sc summary { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; list-style: none; }
@@ -83,5 +84,8 @@
 button.sc-row:hover { background: var(--sunken); } button.sc-row[aria-current="true"] { background: var(--primary-soft); }
 .sc-limit { margin-top: var(--s-3); font-size: var(--text-sm); color: var(--ink-muted); } .sc textarea { width: 100%; }
 .sc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.sc-form { max-height: min(60vh, 560px); margin-top: var(--s-3); padding-right: var(--s-2); overflow: auto; } .sc-form .meta { margin-top: 2px; }
+.sc-most { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); } .sc-most .dialog-field .input[type="number"] { width: 100%; }
+.sc-misses { margin: var(--s-3) 0 0; } .sc-misses dt { margin-top: var(--s-3); font-weight: 600; } .sc-misses dd { margin: 2px 0 0; }
 .sum { padding: var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font: 400 12px / 20px var(--font-mono); white-space: pre-wrap; }
 .md-split:not(.is-one) .ed .code-line .lc { white-space: pre-wrap; }

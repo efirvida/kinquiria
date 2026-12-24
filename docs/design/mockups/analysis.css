@@ -132,7 +132,8 @@
 .fn-help { position: absolute; z-index: 5; left: 40px; top: calc(100% + 4px); width: min(480px, 92%); padding: var(--s-3); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float); font-size: var(--text-sm); line-height: 1.5; }
 .fn-help code { font-size: 12.5px; }
 .fn-help p + p { margin-top: var(--s-2); }
-.out-frame { padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.out-frame iframe { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--pdf-paper); }
+.out-frame .meta { margin-top: 4px; }
 .an-main .src code { display: block; white-space: normal; }
 .an-main .src .line { min-height: 21px; padding-right: 0; }
 .an-main .src.show-lines .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 3ch; margin-right: var(--s-3); text-align: right; color: var(--ink-muted); }

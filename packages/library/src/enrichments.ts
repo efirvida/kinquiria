@@ -15,7 +15,7 @@
  */
 import { Counters, idsOnDisk } from "./admission.js";
 import { type CatalogState, loadCatalogState } from "./catalog.js";
-import { commitRecordFile } from "./record-commit.js";
+import { commitRecordFile, inTurn } from "./record-commit.js";
 import {
   editsInForce,
   type FieldAssertion,
@@ -170,15 +170,17 @@ export interface EnrichmentOutcome {
 }
 
 /** Plan the answer against what the entry says now, and record the attempt unless it would repeat one. */
-export async function applyEnrichment(
-  root: string,
-  draft: {
-    readonly sourceId: string;
-    readonly actor: { readonly id: string };
-    readonly ts: string;
-    readonly answer: EnrichmentAnswer;
-  },
-): Promise<EnrichmentOutcome> {
+export const applyEnrichment = (root: string, draft: EnrichmentDraft): Promise<EnrichmentOutcome> =>
+  inTurn(root, () => enrich(root, draft));
+
+export interface EnrichmentDraft {
+  readonly sourceId: string;
+  readonly actor: { readonly id: string };
+  readonly ts: string;
+  readonly answer: EnrichmentAnswer;
+}
+
+async function enrich(root: string, draft: EnrichmentDraft): Promise<EnrichmentOutcome> {
   const { state } = loadCatalogState(root);
   if (!state.sources.some((source) => source.id === draft.sourceId))
     return { status: "failed", filled: [], problems: [`source ${draft.sourceId} does not exist`] };

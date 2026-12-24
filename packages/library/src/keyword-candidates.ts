@@ -37,6 +37,8 @@ export interface KeywordCandidate {
 }
 
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** Whether a token in its normal form is an English function word. */
+export const isStopword = (token: string) => STOPWORDS.has(token);
 const rejectedEdge = (token: string) => STOPWORDS.has(token) || /^\p{N}+$/u.test(token);
 
 /**

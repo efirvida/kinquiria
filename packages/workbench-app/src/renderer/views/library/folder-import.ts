@@ -29,6 +29,11 @@ export interface FileRow {
   readonly meta: string;
 }
 
+const worksCould = (count: number): string =>
+  count === 1
+    ? i18n._(msg`1 work could be this file`)
+    : i18n._(msg`${{ count }} works could be this file`);
+
 /** One file of a result as it stands now: what happened to it, and what its document still needs. */
 export function fileRow(
   file: ImportedFile,
@@ -70,6 +75,16 @@ export function fileRow(
       meta: i18n._(msg`Its document was discarded`),
     };
   const { label, icon, tone, why } = stateOf(found, library.name);
+  if (found.heldBy === undefined && found.candidates !== undefined)
+    return {
+      file,
+      document: found,
+      group: "confirm",
+      label: i18n._(msg`To confirm`),
+      icon,
+      tone,
+      meta: worksCould(found.candidates.length),
+    };
   return {
     file,
     document: found,
