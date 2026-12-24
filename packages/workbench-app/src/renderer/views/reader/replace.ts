@@ -1,6 +1,7 @@
 import { buildAnchor, type PdfAnchor, quoteOf } from "@kinquiria/library/annotations";
-import { buildPageText, findPassage, pageRects } from "./anchor";
+import { findPassage, pageRects } from "./anchor";
 import { rectsOfTextRange } from "./dom";
+import { readPage } from "./page-work";
 import { loadPdfjs, type OpenedPdf } from "./pdf";
 import type { Annotation } from "./types";
 
@@ -17,10 +18,7 @@ export async function placeAgain(
   if (quote === undefined) return undefined;
   const pdfjs = await loadPdfjs();
   const source = await pdf.doc.getPage(page);
-  const content = await source.getTextContent();
-  const text = buildPageText(
-    content.items.filter((part): part is typeof part & { str: string } => "str" in part),
-  );
+  const { content, text } = await readPage(pdf.doc, page);
   const found = findPassage(text.text, quote.exact);
   if (found === undefined) return undefined;
   const viewport = source.getViewport({ scale: 1 });

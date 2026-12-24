@@ -24,6 +24,7 @@ export const READER_METHODS = {
    * The figures, tables and formulas of an open PDF as boxes in PDF points at scale 1 (origin top-left,
    * page 1-based), for selecting them with a click. `engine` names what produced them; `degraded` says
    * in words what could not be served. A box that no engine located is not invented: nothing found is `[]`.
+   * `headings` are the headings in the text, for the contents of a PDF that brings no bookmarks.
    */
   "reader.objects": {
     params: object({ handle: nonEmpty() }),
@@ -41,6 +42,7 @@ export const READER_METHODS = {
           { caption: str() },
         ),
       ),
+      headings: array(object({ page: int(), y: num(), text: nonEmpty() })),
       engine: str(),
       degraded: array(str()),
     }),

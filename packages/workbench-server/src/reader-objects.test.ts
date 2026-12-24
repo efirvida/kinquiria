@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { PdfLayout } from "@kinquiria/harness";
@@ -7,6 +9,7 @@ import { ASSET_MEDIA_TYPE, type PdfStructureProvider } from "@kinquiria/library"
 import {
   createReaderObjects,
   FORMULAS_NOT_DETECTED,
+  headingsOfLayout,
   objectsOfBlocks,
   objectsOfLayout,
   parseLayout,
@@ -65,6 +68,133 @@ test("a layout maps to boxes: a table's regions each, a figure, an uncaptioned i
     { page: 2, kind: "table", x: 40, y: 400, width: 300, height: 60, caption: "Table 1 Results" },
     { page: 3, kind: "image", x: 10, y: 10, width: 90, height: 40 },
   ]);
+});
+
+const words = (text: string, at: ReturnType<typeof region>, kind = "caption") => ({
+  ...block(kind, [at]),
+  text,
+});
+const onePage = (blocks: unknown[], images: PdfLayout["images"] = []) =>
+  layout({ pages: [{ page: 1, width: 600, height: 800, blocks }] as never, images });
+
+test("a table without a caption near it is not a table: an equation or a paragraph gives no box", () => {
+  assert.deepEqual(
+    objectsOfLayout(
+      onePage([
+        block("table", [region(1, 38, 473, 251, 29)], ""),
+        words("Table 1 Far", region(1, 38, 100, 90, 17)),
+      ]),
+    ),
+    [],
+  );
+});
+
+test("a table whose caption is over its head takes it in", () => {
+  const found = objectsOfLayout(
+    onePage([
+      words("Table 4 Results for spherical shell.", region(1, 346, 56, 83, 17)),
+      block("table", [region(1, 352, 93, 160, 28)], ""),
+      // Of the other column.
+      words("Table 5 Another", region(1, 40, 60, 83, 17)),
+    ]),
+  );
+  assert.deepEqual(found, [
+    {
+      page: 1,
+      kind: "table",
+      x: 346,
+      y: 56,
+      width: 166,
+      height: 65,
+      caption: "Table 4 Results for spherical shell.",
+    },
+  ]);
+});
+
+test("a figure is named by the words under it, and the pictures under one caption are one figure", () => {
+  const found = objectsOfLayout(
+    onePage([
+      block(
+        "figure",
+        [region(1, 60, 50, 200, 180), region(1, 64, 258, 198, 170)],
+        "Fig. 8. The roof.",
+      ),
+      words("Fig. 9. The shell.", region(1, 120, 440, 86, 7)),
+      block(
+        "figure",
+        [region(1, 320, 50, 100, 80), region(1, 430, 50, 100, 90)],
+        "Fig. 10. Two panels.",
+      ),
+    ]),
+  );
+  assert.deepEqual(
+    found.map(({ caption, x, y, width, height }) => [caption, x, y, width, height]),
+    [
+      ["Fig. 8. The roof.", 60, 50, 200, 180],
+      ["Fig. 10. Two panels.", 320, 50, 210, 90],
+      ["Fig. 9. The shell.", 64, 258, 198, 170],
+    ],
+  );
+});
+
+test("a logo, the picture of a whole scanned page and a part of a figure are not pictures to mark", () => {
+  const image = (at: ReturnType<typeof region>) => ({
+    page: 1,
+    region: at,
+    source: "pdfjs",
+    confidence: "low" as const,
+  });
+  const found = objectsOfLayout(
+    onePage(
+      [block("figure", [region(1, 50, 300, 200, 100)], "Fig. 1 Setup.")],
+      [
+        image(region(1, 10, 10, 30, 30)),
+        image(region(1, 0, 0, 600, 800)),
+        image(region(1, 60, 310, 80, 60)),
+        image(region(1, 300, 500, 120, 90)),
+      ],
+    ),
+  );
+  assert.deepEqual(
+    found.map(({ kind, x }) => [kind, x]),
+    [
+      ["figure", 50],
+      ["image", 300],
+    ],
+  );
+});
+
+test("the headings of a layout come in reading order with their place", () => {
+  const found = headingsOfLayout(
+    onePage([
+      words("1.  Introduction", region(1, 38, 166, 90, 12), "heading"),
+      words("Some text", region(1, 38, 186, 90, 12), "paragraph"),
+      words("1.1. Scope", region(1, 38, 300, 90, 12), "heading"),
+      { ...words("Nowhere", region(1, 0, 0, 1, 1), "heading"), regions: [] },
+    ]),
+  );
+  assert.deepEqual(found, [
+    { page: 1, y: 166, text: "1. Introduction" },
+    { page: 1, y: 300, text: "1.1. Scope" },
+  ]);
+});
+
+test("what was found is kept in the folder and read by the next session; two calls at once read the PDF once", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "reader-objects-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const { provider, calls } = fake(okLayout);
+  const hash = `sha256:${"a".repeat(64)}`;
+  const load = async () => Buffer.from("%PDF-");
+  const one = createReaderObjects({ provider, folder });
+  const [first, second] = await Promise.all([one.objects(hash, load), one.objects(hash, load)]);
+  assert.equal(calls.n, 1);
+  assert.equal(second, first);
+  assert.deepEqual(await createReaderObjects({ provider, folder }).objects(hash, load), first);
+  assert.equal(calls.n, 1);
+  // A copy that is damaged is one that is not there.
+  for (const name of readdirSync(folder)) writeFileSync(join(folder, name), "{");
+  assert.deepEqual(await createReaderObjects({ provider, folder }).objects(hash, load), first);
+  assert.equal(calls.n, 2);
 });
 
 test("degenerate or non-finite regions are not boxes", () => {

@@ -665,18 +665,21 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
 
-  const reader = createReaderService({
-    projectDir: options.projectDir,
-    target: (libraryId) => library.importTarget(libraryId),
-    title: (qualifiedRef) => {
-      try {
-        const title = library.source({ qualifiedRef }).metadata.title;
-        return title === "" ? undefined : title;
-      } catch {
-        return undefined;
-      }
+  const reader = createReaderService(
+    {
+      projectDir: options.projectDir,
+      target: (libraryId) => library.importTarget(libraryId),
+      title: (qualifiedRef) => {
+        try {
+          const title = library.source({ qualifiedRef }).metadata.title;
+          return title === "" ? undefined : title;
+        } catch {
+          return undefined;
+        }
+      },
     },
-  });
+    { folder: join(dataDir, "cache", "pdf") },
+  );
   /** What a person calls a reference ("Okonkwo 2019"). */
   const sourceName = (qualifiedRef: string): string | undefined => {
     try {

@@ -81,6 +81,7 @@ export function NoteCard({
   uses,
   under,
   place,
+  picture,
   suggestions,
   error,
   rows,
@@ -96,6 +97,8 @@ export function NoteCard({
   uses: number;
   under: Under;
   place: string;
+  /** The figure it is on; nothing for a note on words. */
+  picture: ReactNode;
   suggestions: TagSuggestions;
   error: string | undefined;
   rows(): readonly MenuRow[];
@@ -109,17 +112,19 @@ export function NoteCard({
   const noted = item.text.trim() !== "";
   const tags = item.tags ?? [];
   const byAgent = item.author === "agent";
-  const title = noted ? t`Note` : t`Highlight`;
+  const onFigure = Boolean(picture);
+  const title = noted ? t`Note` : onFigure ? t`Mark` : t`Highlight`;
   return (
     <Card
       under={under}
       label={title}
-      icon={noted ? "sticky-note" : "highlighter"}
+      icon={noted ? "sticky-note" : onFigure ? "image" : "highlighter"}
       title={title}
       place={place}
       error={error}
       onClose={onClose}
     >
+      {picture}
       {noted && <MarkdownText text={item.text} wikilinks />}
       {tags.length > 0 && (
         // biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it
@@ -181,6 +186,7 @@ export function NoteEditor({
   isNew,
   under,
   place,
+  picture,
   suggestions,
   busy,
   error,
@@ -191,6 +197,7 @@ export function NoteEditor({
   isNew: boolean;
   under: Under;
   place: string;
+  picture: ReactNode;
   suggestions: TagSuggestions;
   busy: boolean;
   error: string | undefined;
@@ -209,6 +216,7 @@ export function NoteEditor({
       error={error}
       onClose={onClose}
     >
+      {picture}
       <form
         onSubmit={(event) => {
           event.preventDefault();

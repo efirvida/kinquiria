@@ -70,9 +70,8 @@ async function readRange(
 
 const dataUrl = (folder: string) => new URL(`pdfjs/${folder}/`, document.baseURI).href;
 
-export async function openPdf(bridge: WorkbenchBridge, target: ReaderTarget): Promise<OpenedPdf> {
-  const pdfjs = await loadPdfjs();
-  const opened = await bridge.request(
+const found = (bridge: WorkbenchBridge, target: ReaderTarget): Promise<Opened> =>
+  bridge.request(
     "reader.open",
     "ref" in target
       ? {
@@ -81,6 +80,10 @@ export async function openPdf(bridge: WorkbenchBridge, target: ReaderTarget): Pr
         }
       : { path: target.path },
   );
+
+export async function openPdf(bridge: WorkbenchBridge, target: ReaderTarget): Promise<OpenedPdf> {
+  // pdf.js loads while the server finds the file.
+  const [pdfjs, opened] = await Promise.all([loadPdfjs(), found(bridge, target)]);
   const common = {
     standardFontDataUrl: dataUrl("standard_fonts"),
     cMapUrl: dataUrl("cmaps"),
