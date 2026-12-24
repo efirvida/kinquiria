@@ -330,6 +330,11 @@ msgstr "{0, plural, one {# variante} other {# variantes}}"
 msgid "{0, plural, one {# word} other {# words}}"
 msgstr "{0, plural, one {# palabra} other {# palabras}}"
 
+#. placeholder {0}: outside.works
+#: src/renderer/views/library/ThemePage.tsx
+msgid "{0, plural, one {# work is cited here but is not in the library} other {# works are cited here but are not in the library}}"
+msgstr "{0, plural, one {Aquí se cita # trabajo que no está en la biblioteca} other {Aquí se citan # trabajos que no están en la biblioteca}}"
+
 #. placeholder {0}: data.selectedWorks
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "{0, plural, one {# work} other {# works}}"
@@ -359,6 +364,11 @@ msgstr "{0, plural, one {conexión} other {conexiones}}"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
 msgstr "{0, plural, one {Un juez leyó los informes, tu respuesta y las pruebas} =2 {Dos jueces leyeron los informes, tu respuesta y las pruebas} =3 {Tres jueces leyeron los informes, tu respuesta y las pruebas} other {# jueces leyeron los informes, tu respuesta y las pruebas}}"
+
+#. placeholder {0}: thin.sources.size
+#: src/renderer/views/library/ThemePage.tsx
+msgid "{0, plural, one {Only # reference about {about}} other {Only # references about {about}}}"
+msgstr "{0, plural, one {Solo # referencia sobre {about}} other {Solo # referencias sobre {about}}}"
 
 #. placeholder {0}: search.providers.length
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -5626,6 +5636,10 @@ msgstr "Cada canal, días, tareas largas, prueba"
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
 msgstr "Cada una será una referencia en la biblioteca que elijas. No se añade nada más."
 
+#: src/renderer/views/library/ThemePage.tsx
+msgid "Each one is cited by three or more of these references."
+msgstr "Cada uno lo citan tres o más de estas referencias."
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
 msgstr "Cada término va a la biblioteca cuyas referencias lo usan. Todavía no ha cambiado nada."
@@ -7721,6 +7735,10 @@ msgstr "No está en la biblioteca."
 #: src/renderer/views/settings/Notifications.tsx
 msgid "It is not stopped."
 msgstr "No se detiene."
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "It is one of the keywords of this theme."
+msgstr "Es una de las palabras clave de este tema."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "It is the default already"
@@ -9854,6 +9872,10 @@ msgstr "No se encontraron problemas."
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "No project is open, so these are the settings of all your projects."
 msgstr "No hay ningún proyecto abierto: estos son los ajustes de todos tus proyectos."
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "No reference about {about}"
+msgstr "Ninguna referencia sobre {about}"
 
 #. placeholder {0}: String(last)
 #: src/renderer/views/library/ThemePage.tsx
@@ -13055,6 +13077,10 @@ msgstr "Ver los documentos hasta ahora"
 #: src/renderer/views/settings/Writing.tsx
 msgid "See the words…"
 msgstr "Ver las palabras…"
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "See them"
+msgstr "Verlos"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Seen at least"

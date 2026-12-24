@@ -330,6 +330,11 @@ msgstr ""
 msgid "{0, plural, one {# word} other {# words}}"
 msgstr ""
 
+#. placeholder {0}: outside.works
+#: src/renderer/views/library/ThemePage.tsx
+msgid "{0, plural, one {# work is cited here but is not in the library} other {# works are cited here but are not in the library}}"
+msgstr ""
+
 #. placeholder {0}: data.selectedWorks
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "{0, plural, one {# work} other {# works}}"
@@ -358,6 +363,11 @@ msgstr ""
 #. placeholder {0}: concern.judgments.length
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
+msgstr ""
+
+#. placeholder {0}: thin.sources.size
+#: src/renderer/views/library/ThemePage.tsx
+msgid "{0, plural, one {Only # reference about {about}} other {Only # references about {about}}}"
 msgstr ""
 
 #. placeholder {0}: search.providers.length
@@ -5626,6 +5636,10 @@ msgstr ""
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
 msgstr ""
 
+#: src/renderer/views/library/ThemePage.tsx
+msgid "Each one is cited by three or more of these references."
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
 msgstr ""
@@ -7720,6 +7734,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "It is not stopped."
+msgstr ""
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "It is one of the keywords of this theme."
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -9853,6 +9871,10 @@ msgstr ""
 
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "No project is open, so these are the settings of all your projects."
+msgstr ""
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "No reference about {about}"
 msgstr ""
 
 #. placeholder {0}: String(last)
@@ -13054,6 +13076,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "See the words…"
+msgstr ""
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "See them"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx

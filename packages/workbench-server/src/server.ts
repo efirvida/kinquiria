@@ -961,6 +961,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.import": (params) => discover.import(params),
     "discover.expand": (params) => discover.expand(params),
     "discover.expansions": () => discover.expansions(),
+    "discover.citedOutside": (params) => discover.citedOutside(params),
     "discover.expansion": (params) => discover.expansion(params),
     "discover.accept": (params) => discover.accept(params),
     "discover.citations": (params) => citations.read(params),

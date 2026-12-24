@@ -122,6 +122,8 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
   const libraryId = request.libraryId ?? readLibraryManifest(root)?.id;
   const candidates = new Map<string, Candidate>();
   const seedIds = new Set<string>();
+  /** The DOI of each reference of the library the walk starts from, by its OpenAlex id. */
+  const seedDois = new Map<string, string>();
   const visited = new Set<string>();
   let used = 0;
   const http = budgeted(
@@ -223,7 +225,8 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
 
   try {
     let frontier: OpenAlexWork[] = [];
-    await batches(seeds, "doi", (node) => {
+    await batches(seeds, "doi", (node, work) => {
+      if (work.doi !== undefined) seedDois.set(idOf(node.id), work.doi.toLowerCase());
       if (!seedIds.has(idOf(node.id))) frontier.push(node);
       seedIds.add(idOf(node.id));
     });
@@ -331,6 +334,10 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     } else canonical.set(work.key, { ...candidate, work });
   }
   const ranked = [...canonical.values()].sort(rank);
+  const doisOf = (ids: ReadonlySet<string>) => {
+    const dois = [...ids].flatMap((id) => seedDois.get(id) ?? []).sort();
+    return dois.length === 0 ? {} : { citedByDois: dois };
+  };
   const record = recordExpansion(request.workspace, {
     ts: (request.now ?? (() => new Date()))().toISOString(),
     ...(libraryId === undefined ? {} : { libraryId }),
@@ -350,6 +357,7 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     candidates: ranked.map((candidate) => ({
       key: candidate.work.key,
       citedBy: candidate.citedBy.size,
+      ...doisOf(candidate.citedBy),
       cites: candidate.cites.size,
       depth: candidate.depth,
     })),

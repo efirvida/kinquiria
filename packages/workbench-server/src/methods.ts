@@ -2234,6 +2234,14 @@ export const METHODS = {
       ),
     }),
   },
+  /**
+   * The works at least `atLeast` of these references cite and their library does not have, from the last time the
+   * references of that library were followed. No network. Without an `expansionId` they never were.
+   */
+  "discover.citedOutside": {
+    params: object({ libraryId, refs: array(nonEmpty()), atLeast: int() }),
+    result: object({ works: int() }, { expansionId: nonEmpty() }),
+  },
   "discover.expansion": { params: object({ expansionId: nonEmpty() }), result: expansionResult },
   "discover.accept": {
     params: object({ expansionId: nonEmpty(), key: nonEmpty(), libraryId }),

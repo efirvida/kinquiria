@@ -1035,6 +1035,47 @@ test("saved reruns count distinct new keys against only their previous run", () 
   );
 });
 
+test("the works a set of references cites and its library lacks are counted from the last walk", () =>
+  withDiscover(async (context) => {
+    const [a, b, c] = loadCatalogState(context.fixture.thesisRoot).state.sources.flatMap(
+      ({ id, externalIds }) => {
+        const doi = externalIds.find(({ scheme }) => scheme === "doi")?.value;
+        return doi === undefined ? [] : [{ doi, qualifiedRef: `thesis:${id}` }];
+      },
+    );
+    assert.ok(a && b && c);
+    const ask = (refs: readonly string[], atLeast: number) =>
+      discoverCall(context, "discover.citedOutside", { libraryId: "thesis", refs, atLeast });
+    assert.deepEqual(await ask([a.qualifiedRef], 1), { works: 0 });
+    const candidate = (key: string, ...dois: string[]) => ({
+      key,
+      citedBy: dois.length,
+      citedByDois: dois.map((doi) => doi.toLowerCase()),
+      cites: 0,
+      depth: 1,
+    });
+    const { id: expansionId } = recordExpansion(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      libraryId: "thesis",
+      direction: "references",
+      depth: 1,
+      budget: 5,
+      used: 2,
+      seeds: 3,
+      stoppedBy: "done",
+      candidates: [
+        candidate("doi:10.1/both", a.doi, b.doi),
+        candidate("doi:10.1/one", a.doi),
+        // Added to the library since the walk.
+        candidate(`doi:${c.doi.toLowerCase()}`, a.doi, b.doi),
+      ],
+    });
+    const both = [a.qualifiedRef, b.qualifiedRef];
+    assert.deepEqual(await ask(both, 1), { works: 2, expansionId });
+    assert.deepEqual(await ask(both, 2), { works: 1, expansionId });
+    assert.deepEqual(await ask([b.qualifiedRef], 2), { works: 0, expansionId });
+  }));
+
 test("Discover histories return the newest 50 runs and 20 expansions without dropping detail", () =>
   withDiscover(async (context) => {
     const runs = [];

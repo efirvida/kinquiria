@@ -1,11 +1,14 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { goBuild, HREF } from "../../route";
+import { useRequest } from "../../bridge/bridge";
+import { goBuild, HREF, resultsHref } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
+import { buildTermOf } from "./KeywordDetails";
+import { rowOfEntry } from "./keyword-group-list";
 import { type Taxonomy, ThemeDialogs } from "./Taxonomy";
 import type { TaxonomyView, ThemeView } from "./taxonomy";
 import type { AssignmentRow } from "./taxonomy-editor";
@@ -15,6 +18,10 @@ import { EmptyList } from "./vocabulary-ui";
 
 type Part = "references" | "coverage";
 const YEARS_SHOWN = 12;
+/** A work that this many references of a theme cite is one the library may miss. */
+const OFTEN = 3;
+/** A keyword of a theme with this many references, or less, is said to have few. */
+const FEW = 3;
 
 /** taxonomy-theme.html: one theme, with its references and what the library has about it. */
 export function ThemePage({
@@ -242,6 +249,23 @@ function Coverage({
   const search = () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]);
   const missingText = withText === undefined ? 0 : rows.length - withText;
   const gap = newest !== undefined && newest < last ? newest + 1 : undefined;
+  const outside = useRequest(
+    "discover.citedOutside",
+    rows.length === 0 || view.libraryId === undefined
+      ? null
+      : {
+          libraryId: view.libraryId,
+          refs: rows.map((row) => row.sourceRef),
+          atLeast: OFTEN,
+        },
+  ).data;
+  // The one of its own keywords with the fewest references, when they are few.
+  const [thin] = theme.includeForms
+    .flatMap(({ entry }) => rowOfEntry(vocabulary.rows, entry) ?? [])
+    .filter((row) => row.sources.size <= FEW)
+    .sort((a, b) => a.sources.size - b.sources.size);
+  const about = thin?.label ?? "";
+  const nothing = gap === undefined && missingText === 0 && !outside?.works && thin === undefined;
   if (rows.length === 0)
     return (
       <p className="ref-line">
@@ -273,7 +297,7 @@ function Coverage({
       <h2 className="cov-h">
         <Trans>What is missing</Trans>
       </h2>
-      {gap === undefined && missingText === 0 ? (
+      {nothing ? (
         <p className="ref-line">
           <Trans>Nothing that this library can tell.</Trans>
         </p>
@@ -316,6 +340,49 @@ function Coverage({
               </div>
               <button className="btn btn-sm" type="button" id="cov-text" onClick={onFullTexts}>
                 <Trans>Get full texts</Trans>
+              </button>
+            </li>
+          )}
+          {outside?.expansionId !== undefined && outside.works > 0 && (
+            <li>
+              <Icon name="link" />
+              <div className="txt">
+                <b>
+                  {t`${plural(outside.works, { one: "# work is cited here but is not in the library", other: "# works are cited here but are not in the library" })}`}
+                </b>
+                <span className="meta">
+                  <Trans>Each one is cited by three or more of these references.</Trans>
+                </span>
+              </div>
+              <a
+                className="btn btn-sm"
+                href={resultsHref({ kind: "expansion", id: outside.expansionId })}
+              >
+                <Trans>See them</Trans>
+              </a>
+            </li>
+          )}
+          {thin !== undefined && (
+            <li>
+              <Icon name="tag" />
+              <div className="txt">
+                <b>
+                  {thin.sources.size === 0 ? (
+                    <Trans>No reference about {about}</Trans>
+                  ) : (
+                    t`${plural(thin.sources.size, { one: `Only # reference about ${about}`, other: `Only # references about ${about}` })}`
+                  )}
+                </b>
+                <span className="meta">
+                  <Trans>It is one of the keywords of this theme.</Trans>
+                </span>
+              </div>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => goBuild([buildTermOf(thin)])}
+              >
+                <Trans>Search literature…</Trans>
               </button>
             </li>
           )}

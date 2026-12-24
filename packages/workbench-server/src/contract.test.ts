@@ -738,6 +738,7 @@ test("every method's real response and every emitted event pass the protocol val
           stoppedBy: "done",
           candidates: [{ key, citedBy: 1, cites: 0, depth: 1 }],
         });
+        await exercise("discover.citedOutside", { libraryId: "thesis", refs: [], atLeast: 3 });
         await exercise("discover.expansions", {});
         await exercise("discover.expansion", { expansionId: expansion.id });
         await exercise("discover.accept", { expansionId: expansion.id, key, libraryId: "thesis" });
