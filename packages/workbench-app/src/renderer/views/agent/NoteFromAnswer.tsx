@@ -34,7 +34,11 @@ export function NoteFromAnswer({
   const { t } = useLingui();
   const bridge = useBridge();
   const name = useRef<HTMLInputElement>(null);
-  useEffect(() => name.current?.focus(), []);
+  useEffect(() => {
+    name.current?.focus();
+    // The whole box, not only the field that has the focus.
+    name.current?.closest(".ag-note")?.scrollIntoView({ block: "nearest" });
+  }, []);
   const id = useId();
   const passage = anchorPassage(draft);
   const [title, setTitle] = useState(draft.title);
