@@ -15,8 +15,8 @@ export function EvidenceCard({
   onNew,
   onClose,
 }: {
-  /** The note or the highlight that marks the passage. */
-  note: string;
+  /** The note or the highlight that marks the passage: made now, when nothing marks it yet. */
+  note(): Promise<string>;
   quote: string | undefined;
   under: Under;
   place: string;
@@ -40,7 +40,10 @@ export function EvidenceCard({
     setBusy(true);
     setFailure(undefined);
     try {
-      await bridge.request("ledger.claim.evidence", { id: claim, evidence: { note, relation } });
+      await bridge.request("ledger.claim.evidence", {
+        id: claim,
+        evidence: { note: await note(), relation },
+      });
       onAdded(claim);
     } catch (error) {
       setFailure(messageOf(error));

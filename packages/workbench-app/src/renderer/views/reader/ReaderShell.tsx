@@ -52,7 +52,8 @@ import { useZoom } from "./useZoom";
 /** What is open beside a passage: a note to read, to change or to put behind a claim, or a passage that will be one. */
 type Card =
   | { readonly kind: "read" | "edit" | "evidence"; readonly id: string }
-  | { readonly kind: "new"; readonly made: Pending };
+  | { readonly kind: "new"; readonly made: Pending }
+  | { readonly kind: "passage"; readonly made: Pending; note(): Promise<string> };
 
 /** Where on its page a note without a place shows its form. */
 const TOP_OF_PAGE: Pending["rects"] = [[40, 24, 0, 16]];
@@ -337,29 +338,27 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     target !== undefined && "ref" in target
       ? undefined
       : t`Add this PDF to a library first: evidence is a passage of a reference.`;
-  /** A passage becomes evidence through its highlight, so it is found again. */
-  const makeEvidence = async (made: Pending) => {
+  /**
+   * A passage becomes evidence through its highlight, so it is found again. It is marked when the evidence is added, and a
+   * person who cancels leaves nothing behind; asked again after a refusal, it is already marked.
+   */
+  const marking = (made: Pending) => {
+    let id: string | undefined;
+    return async () => {
+      id ??= await create(made, { text: "", color });
+      await reload();
+      return id ?? "";
+    };
+  };
+  const makeEvidence = (made: Pending) => {
     unselect();
     closeCard();
-    let id: string | undefined;
-    await attempt(async () => {
-      id = await create(made, { text: "", color });
-    });
-    if (id !== undefined) setCard({ kind: "evidence", id });
+    setCard({ kind: "passage", made, note: marking(made) });
   };
   const claimFrom = (made: Pending) => {
     unselect();
     closeCard();
-    let id: string | undefined;
-    setClaiming({
-      words: made.words,
-      // Pressed again after a refusal, the passage is already marked.
-      async note() {
-        id ??= await create(made, { text: "", color });
-        await reload();
-        return id ?? "";
-      },
-    });
+    setClaiming({ words: made.words, note: marking(made) });
   };
   const showClaim = (id: string) => {
     closeCard();
@@ -368,7 +367,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     togglePanel("dock", false);
   };
   const save = async (fields: NoteFields) => {
-    if (card === undefined || card.kind === "read" || card.kind === "evidence") return;
+    if (card === undefined || (card.kind !== "new" && card.kind !== "edit")) return;
     const chosen = fields.color ?? color;
     const tags = labelsOf(fields);
     if (card.kind === "new") {
@@ -544,7 +543,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         label: t`Use as evidence…`,
         icon: "target",
         ...(notEvidence === undefined
-          ? { run: () => void makeEvidence(made) }
+          ? { run: () => makeEvidence(made) }
           : { reason: notEvidence }),
       },
       { label: t`Ask the agent`, icon: "sparkle", agent: true, run: () => askAgent(made) },
@@ -696,13 +695,11 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
 
   // ---- what stands beside a passage ----
   const cardItem =
-    card === undefined || card.kind === "new"
-      ? undefined
-      : items.find((item) => item.id === card.id);
+    card === undefined || "made" in card ? undefined : items.find((item) => item.id === card.id);
   const cardPage =
     card === undefined
       ? undefined
-      : card.kind === "new"
+      : "made" in card
         ? card.made.page
         : cardItem !== undefined && hasPlace(cardItem)
           ? cardItem.anchor.page
@@ -732,6 +729,21 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             onClose={closeCard}
           />
         );
+      if (card.kind === "passage") {
+        const { made, note } = card;
+        return (
+          <EvidenceCard
+            key="evidence"
+            note={note}
+            quote={made.words === "" ? undefined : made.words}
+            under={underOf(number, made.rects)}
+            place={t`p. ${number}`}
+            onAdded={showClaim}
+            onNew={() => claimFrom(made)}
+            onClose={closeCard}
+          />
+        );
+      }
       if (cardItem === undefined) return null;
       const rects = hasPlace(cardItem)
         ? (cardItem.anchor.rects as unknown as Pending["rects"])
@@ -742,7 +754,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         return (
           <EvidenceCard
             key={`evidence ${cardItem.id}`}
-            note={cardItem.id}
+            note={async () => cardItem.id}
             quote={quote}
             under={shared.under}
             place={shared.place}
@@ -797,7 +809,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           rows={() => selectionMore(selected)}
           onHighlight={() => void highlight(selected)}
           onNote={() => noteOn(selected)}
-          onEvidence={() => void makeEvidence(selected)}
+          onEvidence={() => makeEvidence(selected)}
           notEvidence={notEvidence}
           onAsk={() => askAgent(selected)}
         />
@@ -917,7 +929,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
               objectsOf={objectsOf}
               matchesOf={matchesOf}
               activeId={openPassage?.item.id}
-              pending={card?.kind === "new" ? card.made : undefined}
+              pending={card !== undefined && "made" in card ? card.made : undefined}
               actions={pageActions}
               box={box}
               withText={withText > 0 || opening.pdf.pages > SCAN_ALL_UP_TO}

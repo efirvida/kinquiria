@@ -112,15 +112,25 @@ test("in the reader a passage makes a claim, and another goes against it", async
   const shown = dock(page).getByRole("region", { name: "Claim", exact: true });
   await expect(shown).toContainText(CLAIM);
 
+  // Cancelled, it leaves no highlight.
+  const marks = async () => ((await app.call("notes.list", {})) as { notes: unknown[] }).notes.length;
+  const before = await marks();
   await select(page, "The adhesive damps the waves");
   await bar.getByRole("button", { name: "Evidence…" }).click();
   const card = dialog(page, "Use as evidence");
+  await card.getByRole("button", { name: "Cancel" }).click();
+  await expect(card).toBeHidden();
+  expect(await marks()).toBe(before);
+
+  await select(page, "The adhesive damps the waves");
+  await bar.getByRole("button", { name: "Evidence…" }).click();
   await expect(card.getByRole("combobox", { name: "Claim" })).toContainText(CLAIM);
   await card.getByRole("radio", { name: "Is against it" }).check({ force: true });
   expect(await serious(page)).toEqual([]);
   await card.getByRole("button", { name: "Add evidence" }).click();
   await expect(card).toBeHidden();
   await expect(shown).toContainText("The adhesive damps the waves");
+  expect(await marks()).toBe(before + 1);
 
   await openApp(page, app, "#/ledger");
   await rows(page).first().click();

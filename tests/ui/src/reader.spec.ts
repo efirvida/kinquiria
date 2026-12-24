@@ -752,6 +752,7 @@ test("reader: with Highlight or Note on, a detected object shows a cross and a c
   await panel.getByRole("button", { name: "Save note" }).click();
   await noteCount(page, 2);
   expect(notesOnDisk(app)).toHaveLength(2);
+  await expect(panel).toBeHidden();
 
   // Text still selects by dragging, with the Note tool on.
   await select(page, "conditioned for 28 days", "before testing");
