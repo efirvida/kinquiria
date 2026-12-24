@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -60,6 +60,12 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     await collect(kernel, "x = 41");
     const outputs = await collect(kernel, "print(x + 1)");
     assert.equal(text(outputs, "stdout"), "42\n");
+  });
+
+  it("puts nothing of its own in the folder where it works", async () => {
+    const cwd = mkdtempSync(join(dir, "clean-"));
+    assert.equal(text(await collect(make({ cwd }), "print(1)"), "stdout"), "1\n");
+    assert.deepEqual(readdirSync(cwd), []);
   });
 
   it("caps a stream and reports the bytes it really dropped", async () => {
