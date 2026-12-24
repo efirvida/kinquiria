@@ -229,6 +229,7 @@ interactive guards, not a new storage constraint or background network-computati
     - **Our own notebook view, with JupyterLab one click away.** Decided by the owner on 2026-10-26.
       - **Our view is the everyday interface.** The Notebook view follows `notebook.html`, runs cells through `jupyter_server`, and carries the agent features: explain or fix a cell, agent edits arriving as proposals (decision 4), and outputs kept as Artifacts.
       - **JupyterLab covers what our view does not.** *Open in JupyterLab* opens the same `.ipynb` in JupyterLab, served by the managed environment's `jupyter_server`. That covers rich outputs we do not render, ipywidgets and extensions.
+      - *(Built 2026-12-24: `notebook.openLab`, `jupyterlab.ts`; what is left is in the unit J12 of `odd/tasks/all-records.md`.)*
       - **One agent only.** JupyterLab gets no agent of its own (decision 17), and no Jupyter AI extension is installed.
       - **The file on disk is the only truth.** An edit made in JupyterLab is seen as an outside change through the revision check, the same way as for any other editor.
       - **Distribution.** JupyterLab is BSD-3-Clause. It is installed into a managed environment (decision 12) and never shipped in the installer.
