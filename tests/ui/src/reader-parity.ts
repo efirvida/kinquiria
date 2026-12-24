@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { formatNote, type Reference } from "../../../packages/core/dist/reference.js";
+import { publicNoteFile, publicNotesDir } from "../../../packages/harness/dist/index.js";
+import { buildAnchor } from "../../../packages/library/dist/annotations.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, openApp } from "./library-app.ts";
 import { ABSTRACT, SEEDED } from "./library-parity.ts";
@@ -148,6 +152,25 @@ export const READER_STATES: Record<string, ReaderState> = {
   },
 };
 
+/** The notes other projects of the library shared on the source, as reader.html draws them. */
+export function seedShared(app: LibraryApp, ref: string, asset: string): void {
+  const shared = [
+    { page: 3, body: "Compare this ratio with the ISO 9664 correction.", by: "Marta Selvaggi", project: "Rotor hub review" },
+    { page: 9, body: "The discussion leaves humidity out.", by: "Jonas Reuter", project: "Coupon database" },
+  ];
+  mkdirSync(publicNotesDir(app.fixture.thesisRoot), { recursive: true });
+  for (const [at, { page, body, by, project }] of shared.entries()) {
+    const id = `R-5a4ed00${at}`;
+    const anchor = buildAnchor({ asset, page, rects: [[72, 74, 100, 12]], quote: { pageText: body, start: 0, end: 12 } });
+    const reference = {
+      id, type: "source-passage", created: "2026-10-12T10:00:00.000Z",
+      origin: { by: "person", actor: { id: `human:${by}` }, project, from: "reader" },
+      anchor: { target: { source: ref }, locator: { assetId: anchor.asset, selectors: anchor.selectors }, rects: anchor.rects },
+    } as unknown as Reference;
+    writeFileSync(publicNoteFile(app.fixture.thesisRoot, id, `shared-${at}.md`), formatNote({ reference, body }));
+  }
+}
+
 export const READER_SCREENS = Object.entries(READER_STATES).map(([screen, { hash }]) => ({
   screen,
   mockup: "reader.html",
@@ -192,6 +215,7 @@ export async function openReaderState(page: Page, app: LibraryApp, state: Reader
     await openApp(page, app, `#/reader?path=${encodeURIComponent(`inbox:${id}`)}`);
   } else {
     if (state === READER_STATES["reader claim"] || state === READER_STATES["reader evidence"] || state === READER_STATES["reader details"]) await seedLedger(app.fixture.thesisRoot);
+    seedShared(app, REF, hashOf(bytes));
     await openApp(page, app, `#/reader?ref=${encodeURIComponent(REF)}&file=${encodeURIComponent(hashOf(bytes))}`);
     await expect(pageText(page, 1)).toContainText("Fatigue tests", { timeout: 20_000 });
     for (const note of NOTES) {

@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { messageOf, type NoteUse, useBridge } from "../../bridge/bridge";
+import { messageOf, type NoteUse, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { labelsOf, type NoteFields, NoteForm } from "./NoteForm";
@@ -169,6 +169,73 @@ export function OfferTagDialog({ tag, onClose }: { tag: string; onClose(): void 
           this tag follows it.
         </Trans>
       </p>
+    </AskDialog>
+  );
+}
+
+/** Who can read a note: this project, or every project that uses the library its source is of (ADR-0063). */
+export function ShareNoteDialog({ path, onClose }: { path: string; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { data } = useRequest("notes.list", {});
+  const [chosen, setChosen] = useState<boolean>();
+  const sharing = data?.notes.find((note) => note.path === path)?.sharing;
+  const shared = chosen ?? sharing?.state === "public";
+  const library = sharing?.library ?? "";
+  const closed = sharing?.state === "read_only";
+  return (
+    <AskDialog
+      title={t`Share this note`}
+      action={t`Save`}
+      ready={sharing !== undefined}
+      act={() => bridge.request("notes.share", { path, public: shared })}
+      onClose={onClose}
+    >
+      <div className="np-choices" role="radiogroup" aria-label={t`Who can read it`}>
+        <label className="np-choice">
+          <input
+            type="radio"
+            data-autofocus
+            name="np-share"
+            checked={!shared}
+            onChange={() => setChosen(false)}
+          />
+          <span>
+            <b>
+              <Trans>Only this project</Trans>
+            </b>
+            <span className="meta">
+              <Trans>The default for every note.</Trans>
+            </span>
+          </span>
+        </label>
+        <label className="np-choice">
+          <input
+            type="radio"
+            name="np-share"
+            checked={shared}
+            disabled={closed || sharing === undefined}
+            onChange={() => setChosen(true)}
+          />
+          <span>
+            <b>
+              <Trans>Everyone who uses the library “{library}”</Trans>
+            </b>
+            <span className="meta">
+              {closed ? (
+                <Trans>
+                  This project can only read that library, so it cannot put notes in it.
+                </Trans>
+              ) : (
+                <Trans>
+                  Other projects can read and copy it. You stay its author, and you can take it
+                  back.
+                </Trans>
+              )}
+            </span>
+          </span>
+        </label>
+      </div>
     </AskDialog>
   );
 }

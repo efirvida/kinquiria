@@ -25,6 +25,7 @@ export const MAP = "Why bonded joints fail early";
 
 const origin = (by: "person" | "agent") => ({ by, actor: { id: by === "agent" ? "agent:harness" : "human:owner" }, project: "p-parity", from: "notes" });
 interface NoteSeed { title: string; by?: "agent"; tags: string[]; body: string; anchored?: object }
+const LOTS = "adhesive lots";
 export const NOTES: readonly NoteSeed[] = [
   {
     title: "Spectrum loading hypotheses",
@@ -63,7 +64,7 @@ Is *R* constant across the whole spectrum? If not, the S–N curve at *R* = 0.1 
   {
     title: "Residuals of batch B2",
     // The mockup has this tag on its note about a claim: so many notes carry it.
-    tags: ["S–N curve", "adhesive lots", "check-later"],
+    tags: ["S–N curve", LOTS, "check-later"],
     anchored: { type: "cell", anchor: { notebook: "analysis/fatigue-sn-fit.ipynb", cell: "cell-2" } },
     body: "B2 sits below the fitted line at every level. Same machine, different adhesive lot. [[Load ratio drifts between blocks]]",
   },
@@ -131,6 +132,10 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
     items.push({ libraryId: "thesis", kind: "keyword", id: keyword.normalForm });
   }
   await app.call("keywords.selection.add", { items });
+  // A word the vocabulary changed after a note was tagged with it: the note keeps its own.
+  const theme = (label: string, id?: string) => app.call("taxonomy.theme.save", { libraryId: "thesis", theme: { ...(id === undefined ? {} : { id }), label, definition: "The batches of adhesive of the test programme." } }) as Promise<{ themeId: string }>;
+  const { themeId } = await theme("adhesive lots");
+  await theme("adhesive batches", themeId);
   if (!empty)
     NOTES.forEach(({ title, by, tags, body, anchored }, index) => {
       const reference = {
@@ -141,7 +146,7 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
         created: "2026-10-12T10:00:00.000Z",
         origin: origin(by ?? "person"),
         title,
-        tags,
+        tags: tags.map((tag) => (tag === LOTS ? `[[theme:thesis/${themeId}|${LOTS}]]` : tag)),
       } as unknown as Reference;
       const file = put(app, notePath(title), formatNote({ reference, body: `# ${title}\n\n${body}` }));
       const at = new Date(Date.now() - (index + 1) * 26 * 3_600_000);
@@ -225,6 +230,10 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
     await page.keyboard.press("Delete");
   } },
   "notes offer": { hash: "#offer", drive: (page) => noteMenu(page, "Spectrum loading", "Add “block-order” to the vocabulary…") },
+  "notes share": { hash: "#share", drive: async (page) => {
+    await noteMenu(page, "Load ratio drifts", "Share…");
+    await expect(page.getByRole("radio", { name: /Everyone who uses/ })).toBeEnabled();
+  } },
   "notes in-use": { hash: "#in-use", drive: async (page) => {
     await noteMenu(page, "Spectrum loading", "Delete…");
     await expect(page.getByRole("dialog", { name: "This note is in use" })).toBeVisible();

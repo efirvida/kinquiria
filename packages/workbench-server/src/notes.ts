@@ -469,7 +469,7 @@ export function createNotesService(options: {
     const held = noteFile(options.projectDir, libraries(), name);
     if (held === undefined) throw new MethodError("not_found", "not found");
     if ((held.libraryId !== undefined) === params.public) return {};
-    const { bytes } = await bytesOf(held.file);
+    let { bytes } = await bytesOf(held.file);
     let next = workspacePath(options.projectDir, rel);
     if (params.public) {
       const parsed = parseNote(bytes.toString("utf8"));
@@ -479,11 +479,19 @@ export function createNotesService(options: {
       const library = libraries().find(({ id }) => source?.startsWith(`${id}:`));
       if (reference === undefined || library === undefined)
         throw new MethodError("rejected", "Only a note on a source of a library can be shared.");
-      if (reference.origin.project !== projectIdOf(options.projectDir))
-        throw new MethodError("rejected", "Only the project that made the note can share it.");
       if (library.readOnly)
         throw new MethodError("read_only_library", `library ${library.id} is read-only`);
       next = publicNoteFile(library.root, reference.id, name);
+      // The project that shares it answers for it, and is the one that finds it there again.
+      const project = projectIdOf(options.projectDir);
+      if (reference.origin.project !== project && "note" in parsed)
+        bytes = Buffer.from(
+          formatNote({
+            reference: { ...reference, origin: { ...reference.origin, project } },
+            body: parsed.note.body,
+          }),
+          "utf8",
+        );
     } else if (libraries().find(({ id }) => id === held.libraryId)?.readOnly)
       throw new MethodError("read_only_library", `library ${held.libraryId} is read-only`);
     await mkdir(dirname(next), { recursive: true });

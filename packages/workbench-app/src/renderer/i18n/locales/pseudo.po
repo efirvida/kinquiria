@@ -3432,6 +3432,10 @@ msgstr ""
 msgid "Always open .{ext} files as…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "An answer of the agent"
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "An earlier update was interrupted. Nothing was lost."
 msgstr ""
@@ -5093,6 +5097,10 @@ msgstr ""
 msgid "Conversation with the agent"
 msgstr ""
 
+#: src/renderer/views/reader/SharedNotes.tsx
+msgid "Copied"
+msgstr ""
+
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "Copied: <0>{link}</0>"
 msgstr ""
@@ -5159,6 +5167,10 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Copy the text"
+msgstr ""
+
+#: src/renderer/views/reader/SharedNotes.tsx
+msgid "Copy to this project"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderShell.tsx
@@ -6106,6 +6118,10 @@ msgstr ""
 msgid "Everyone"
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Everyone who uses the library “{library}”"
+msgstr ""
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
 msgstr ""
@@ -6918,6 +6934,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "From first question to scientific work. Human-led. AI-assisted."
+msgstr ""
+
+#: src/renderer/views/reader/SharedNotes.tsx
+msgid "From other projects"
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -10687,6 +10707,7 @@ msgstr ""
 msgid "note"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/useMentions.ts
@@ -11124,6 +11145,10 @@ msgstr ""
 msgid "Only a figure or a table can be cited"
 msgstr ""
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "Only a note on a source of a library can be read by other projects"
+msgstr ""
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Only a search made of words can be saved. This one is kept in Your last searches."
 msgstr ""
@@ -11192,6 +11217,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/text/useWholeText.tsx
 msgid "Only the first 16 MB are shown."
+msgstr ""
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Only this project"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -11524,6 +11553,10 @@ msgstr ""
 msgid "Other explanations."
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Other projects can read and copy it. You stay its author, and you can take it back."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Others answered it. You can resolve it."
 msgstr ""
@@ -11576,6 +11609,7 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
+#: src/renderer/views/reader/SharedNotes.tsx
 msgid "p. {page}"
 msgstr ""
 
@@ -13054,6 +13088,7 @@ msgstr ""
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
+#: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/models.tsx
@@ -13665,7 +13700,12 @@ msgstr ""
 msgid "Share a tag of yours"
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Share this note"
+msgstr ""
+
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/notes/useNoteActions.tsx
 msgid "Share…"
 msgstr ""
 
@@ -14886,6 +14926,10 @@ msgstr ""
 msgid "The conversation is deleted. What it changed in the project stays."
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "The default for every note."
+msgstr ""
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "the design answers the question only in part"
 msgstr ""
@@ -15026,6 +15070,10 @@ msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The full text is here. No text could be read from it: it may be a scan."
+msgstr ""
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "The groups are worked out each time you open the graph, so they can change"
 msgstr ""
 
 #: src/renderer/views/map/nodes.tsx
@@ -15455,6 +15503,7 @@ msgid "The whole log."
 msgstr ""
 
 #: src/renderer/views/reader/ReaderNotes.tsx
+#: src/renderer/views/reader/SharedNotes.tsx
 msgid "The whole source"
 msgstr ""
 
@@ -15973,6 +16022,10 @@ msgstr ""
 #: src/renderer/views/library/VocabularyScope.tsx
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "This project"
+msgstr ""
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "This project can only read that library, so it cannot put notes in it."
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -17017,6 +17070,10 @@ msgstr ""
 msgid "Who"
 msgstr ""
 
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Who can read it"
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Who reads it"
 msgstr ""
@@ -17574,6 +17631,7 @@ msgstr ""
 msgid "Your library has no source yet."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/useCards.ts
 msgid "Your note"
@@ -17583,6 +17641,7 @@ msgstr ""
 msgid "your notes"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CitePopup.tsx
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Your notes"
 msgstr ""

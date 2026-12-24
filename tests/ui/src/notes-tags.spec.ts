@@ -81,6 +81,6 @@ test("Details says what became of a tag, and the person takes the vocabulary's w
   await expect.poll(() => read(app, "interface-failure-modes")).toMatch(/\[\[theme:thesis\/[^|]+\|Bonded Joints\]\]/);
   // The filters list the vocabulary first and the person's own tags after it.
   await page.getByRole("button", { name: /^Filters/ }).click();
-  await expect(page.getByRole("dialog", { name: "Filters" }).getByRole("checkbox")).toHaveCount(8);
+  await expect(page.getByRole("dialog", { name: "Filters" }).getByRole("checkbox")).toHaveCount(9);
   await expect(page.getByRole("dialog", { name: "Filters" })).toContainText("Your own tags");
 });

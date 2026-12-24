@@ -155,6 +155,8 @@
   NoteParts.onDialogClose = () => { if (DIALOG[location.hash]) history.replaceState(null, '', location.pathname + location.search); };
   function route() {
     const hash = location.hash, one = /^#note(?:=(.+))?$/.exec(hash), edit = hash === '#edit' || hash === '#conflict';
+    // The menu of a note selects it before its dialog opens.
+    if (hash === '#share') state.selected = [state.anchor = 'okonkwo'];
     if (DIALOG[hash]) { if (!table.tBodies[0].rows.length) { draw(); drawDetails(); } DIALOG[hash](); return; }
     if (one) { if (one[1]) state.selected = [byId(one[1]).id]; else if (state.selected.length !== 1) state.selected = ['spectrum']; }
     if (hash === '#selected') state.selected = ['spectrum', 'rainflow', 'okonkwo'];

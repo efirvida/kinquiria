@@ -9511,5 +9511,12 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "notes share",
+    "item": "checkbox \"Also let coding agents remember it Only this note, on this computer.\" in page {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md#amendment-the-owner-2026-11-04-private-and-public-notes-and-who-answers-for-one",
+    "reason": "Not built: the part of unit J9 that joins the notes and the agent's memory."
   }
 ]

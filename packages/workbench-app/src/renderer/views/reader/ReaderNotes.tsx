@@ -63,6 +63,7 @@ export function ReaderNotes({
   onChoose,
   onKeep,
   onNew,
+  shared,
 }: {
   outline: ReactNode;
   passages: readonly Passage[];
@@ -77,6 +78,8 @@ export function ReaderNotes({
   /** The place that was found is right. */
   onKeep(annotation: Annotation, page: number): void;
   onNew(): void;
+  /** The notes other projects have on it. */
+  shared: ReactNode;
 }) {
   const { t } = useLingui();
   const placeName = usePlaceName();
@@ -236,6 +239,7 @@ export function ReaderNotes({
           })}
         </ul>
       </section>
+      {shared}
     </div>
   );
 }

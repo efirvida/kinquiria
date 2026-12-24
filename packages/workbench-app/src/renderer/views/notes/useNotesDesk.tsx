@@ -31,6 +31,7 @@ const subjectOf = (
   uses,
   map,
   passage: place?.ref !== undefined && place.page !== undefined,
+  onSource: place?.ref !== undefined,
   tag: ownTag(tags, suggestions),
 });
 

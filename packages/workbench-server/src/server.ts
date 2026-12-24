@@ -1094,7 +1094,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.delete": (params) => domainAsync(() => notes.delete(params.path)),
     "notes.share": (params) => domainAsync(() => notes.share(params)),
     "notes.shared": (params) => domainAsync(async () => notes.shared(params)),
-    "notes.copy": (params) => domainAsync(() => notes.copy(params)),
+    "notes.copy": (params) =>
+      domainAsync(async () => {
+        const made = await notes.copy(params);
+        // It is a mark on the source too.
+        emit({ event: "annotations.changed", data: {} });
+        return made;
+      }),
     "notes.suggestion.decide": (params) => domainAsync(() => notes.decideSuggestion(params)),
     "notes.tags.offer": (params) => noteTags.offer(params),
     "notes.tags.list": () => noteTags.offered(),

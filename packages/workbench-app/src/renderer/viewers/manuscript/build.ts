@@ -386,6 +386,7 @@ const KINDS: Record<string, MessageDescriptor> = {
   kqtable: msg`Table`,
   kqvalue: msg`Value`,
   kqcite: msg`Passage`,
+  kqnote: msg`Note`,
   kqcaption: msg`Caption`,
 };
 
