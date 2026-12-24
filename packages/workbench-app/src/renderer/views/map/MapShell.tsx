@@ -24,11 +24,11 @@ import { NotesDock } from "../notes/NotesDock";
 import { NotesSide } from "../notes/NotesSide";
 import { placeHref } from "../notes/note-kind";
 import type { NoteEntry } from "../notes/note-list";
-import { mapName } from "../notes/note-text";
+import { mapName, wordsOf } from "../notes/note-text";
 import type { NoteSession } from "../notes/useNotes";
 import { useFollow, useNotesDesk } from "../notes/useNotesDesk";
 import { CardDetails, LineDetails, SuggestedDetails } from "./CardDetails";
-import { type Card, firstWords, linksOfCard, mapInWords, type NewCard } from "./canvas";
+import { type Card, firstWords, freePlace, linksOfCard, mapInWords, type NewCard } from "./canvas";
 import { MapCanvas, type Point, type Tool } from "./MapCanvas";
 import { MapActionsContext } from "./nodes";
 import { PickDialog, type PickKind } from "./PickDialog";
@@ -44,7 +44,7 @@ type Asked =
 
 const cardOfNote = ({ path, title, text }: NoteEntry): NewCard => ({
   file: path,
-  embed: { kind: "note", title, excerpt: text.slice(0, 200) },
+  embed: { kind: "note", title, excerpt: wordsOf(text) },
 });
 
 /** A map (docs/design/mockups/map.html): the canvas between the side panel of Notes and the dock with the selected card or line. */
@@ -141,6 +141,8 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
 
   /* ---------- What can be done ---------- */
   const write = (id: string) => window.setTimeout(() => setEditing(id), 0);
+  /** Where a card goes that nobody gave a place: the middle of what is seen, or beside it when a card is there. */
+  const free = () => freePlace(map.nodes, center.current());
   const newText = (at: Point) => write(add({ text: "" }, at));
   const askAbout = (words: string): MenuRow => ({
     label: words,
@@ -200,7 +202,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
       });
       replace(id, {
         file: made.path,
-        embed: { kind: "note", title, excerpt: (body || text.body).slice(0, 200) },
+        embed: { kind: "note", title, excerpt: wordsOf(body || text.body) },
       });
     } catch (error) {
       noteSession.fail(error instanceof Error ? error.message : String(error));
@@ -323,8 +325,8 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
     },
   ];
   const adding = (): readonly MenuRow[] => [
-    { label: t`Text`, icon: "type", keys: "N", run: () => newText(center.current()) },
-    { label: t`Group`, icon: "frame", run: () => add("group", center.current()) },
+    { label: t`Text`, icon: "type", keys: "N", run: () => newText(free()) },
+    { label: t`Group`, icon: "frame", run: () => add("group", free()) },
     "-",
     { label: t`A note…`, icon: "file-text", run: () => setAsked({ kind: "note" }) },
     { label: t`A reference…`, icon: "library", run: () => setAsked({ kind: "reference" }) },
@@ -453,7 +455,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
             ? undefined
             : {
                 label: t`Add to this map`,
-                run: () => add(cardOfNote(outside), center.current()),
+                run: () => add(cardOfNote(outside), free()),
               }
         }
         extra={connected}
@@ -678,7 +680,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
             claims={claims}
             onPick={(made) => {
               if (asked.inPlaceOf !== undefined) replace(asked.inPlaceOf, made);
-              else add(made, asked.at ?? center.current());
+              else add(made, asked.at ?? free());
             }}
             onClose={() => setAsked(undefined)}
           />

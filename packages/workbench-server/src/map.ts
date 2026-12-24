@@ -103,7 +103,11 @@ export function describeNote(path: string, text: string): Embed {
     }
     prose.push(line);
   }
-  const flat = prose.join(" ").replace(/\s+/g, " ").trim();
+  const flat = prose
+    .join(" ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const excerpt = flat.length > EXCERPT_CHARS ? `${flat.slice(0, EXCERPT_CHARS).trimEnd()}…` : flat;
   const anchor = anchorOf(front);
   const quote = quoteOf(text);

@@ -200,6 +200,41 @@ export function newCard(id: string, card: NewCard, at: { x: number; y: number })
     .nodes[0] as MapNode;
 }
 
+/** The place nearest to a point where a new card covers no other: the point itself, or round it, a card at a time. */
+export function freePlace(
+  nodes: readonly MapNode[],
+  at: { readonly x: number; readonly y: number },
+): { x: number; y: number } {
+  const cards = nodes.filter(({ type }) => type !== "group").map(boxOf);
+  const step = { x: NEW_NODE.width + 40, y: NEW_NODE.height + 40 };
+  const taken = (x: number, y: number) =>
+    cards.some(
+      (card) =>
+        x - NEW_NODE.width / 2 < card.x + card.width &&
+        x + NEW_NODE.width / 2 > card.x &&
+        y - NEW_NODE.height / 2 < card.y + card.height &&
+        y + NEW_NODE.height / 2 > card.y,
+    );
+  for (let ring = 0; ring <= cards.length; ring++) {
+    const places = [];
+    for (let row = -ring; row <= ring; row++)
+      for (let column = -ring; column <= ring; column++)
+        if (Math.max(Math.abs(row), Math.abs(column)) === ring)
+          places.push({ x: at.x + column * step.x, y: at.y + row * step.y });
+    // Below and to the right first, as one reads.
+    const found = places
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y) ||
+          b.y - a.y ||
+          b.x - a.x,
+      )
+      .find(({ x, y }) => !taken(x, y));
+    if (found !== undefined) return found;
+  }
+  return { ...at };
+}
+
 /** The sides a line with no sides of its own is drawn between now: those that face each other, wherever its cards were moved. */
 export function facing(edge: MapEdge, nodes: ReadonlyMap<string, Placed>): MapEdge {
   const own = edge.data?.edge;

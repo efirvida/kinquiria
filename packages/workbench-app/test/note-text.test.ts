@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bodyOf, frontOf, mapName, proseOf } from "../src/renderer/views/notes/note-text.ts";
+import {
+  bodyOf,
+  frontOf,
+  mapName,
+  proseOf,
+  wordsOf,
+} from "../src/renderer/views/notes/note-text.ts";
 
 test("a note is read and written without its front matter, and the two make the file again", () => {
   const text = "---\ntags: [a]\n---\n\n# Title\n\nBody.\n";
@@ -21,4 +27,12 @@ test("the title of a note is not said twice", () => {
 test("a map is called by its file, without folder and extension", () => {
   assert.equal(mapName("maps/Why joints fail.canvas"), "Why joints fail");
   assert.equal(mapName("a.CANVAS"), "a");
+});
+
+test("a card shows the words of a note, not its headings nor the address of a picture", () => {
+  assert.equal(
+    wordsOf("---\nid: R-1\n---\n\n# Title\n\nOne *line*.\n\n![A plot](../a.png)\n\nAnother."),
+    "One *line*. Another.",
+  );
+  assert.equal(wordsOf("# Title\n\n![A plot](../a.png)"), "");
 });

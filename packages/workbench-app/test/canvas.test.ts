@@ -9,6 +9,7 @@ import {
   facing,
   facingSides,
   firstWords,
+  freePlace,
   fromFlow,
   groupAround,
   labelEdge,
@@ -185,6 +186,20 @@ describe("the JSON Canvas data as the view holds it", () => {
     const file = newCard("n2", { file: "a.png", embed: { kind: "image" } }, { x: 0, y: 0 });
     assert.equal(file.data.node.file, "a.png");
     assert.deepEqual(file.data.embed, { kind: "image" });
+  });
+
+  it("finds a place that covers no card for one that nobody placed", () => {
+    const at = { x: 100, y: 100 };
+    const nodes: ReturnType<typeof newCard>[] = [];
+    for (let n = 0; n < 12; n++) nodes.push(newCard(`n${n}`, { text: "" }, freePlace(nodes, at)));
+    assert.deepEqual(freePlace([], at), at);
+    for (const a of nodes)
+      for (const b of nodes)
+        if (a !== b)
+          assert.ok(
+            Math.abs(a.position.x - b.position.x) >= 260 ||
+              Math.abs(a.position.y - b.position.y) >= 120,
+          );
   });
 
   it("makes a new edge from a connection, with the sides of the handles it joined", () => {

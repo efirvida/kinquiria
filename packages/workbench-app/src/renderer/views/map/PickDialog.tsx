@@ -5,6 +5,7 @@ import { baseName } from "../../ui/paths";
 import { type Choice, ChooseDialog } from "../notes/ChooseDialog";
 import { NO_FILTER, type NoteEntry, shownNotes } from "../notes/note-list";
 import { normalForm } from "../notes/note-tags";
+import { wordsOf } from "../notes/note-text";
 import type { ClaimRow } from "../notes/useClaims";
 import { shortName } from "../reader/anchor";
 import { claimText, type NewCard, referenceText } from "./canvas";
@@ -74,7 +75,7 @@ export function PickDialog({
             key: path,
             name: title,
             meta: place?.label ?? t`Note`,
-            card: { file: path, embed: { kind: "note", title, excerpt: text.slice(0, 200) } },
+            card: { file: path, embed: { kind: "note", title, excerpt: wordsOf(text) } },
           }));
       case "claim":
         return [...claims.values()]

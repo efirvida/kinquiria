@@ -302,6 +302,7 @@ export function NoteDetails({
         {withText && body.trim() !== "" && (
           <div className={`np-text${body.length > LONG ? " is-clamped" : ""}`}>
             <NoteBody
+              path={note.path}
               text={body}
               links={data?.links ?? {}}
               claims={claims}

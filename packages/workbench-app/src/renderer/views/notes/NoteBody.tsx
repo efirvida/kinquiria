@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { noteHref } from "../../route";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { MarkdownText } from "../../ui/Markdown";
+import { ProjectImage } from "../../ui/ProjectImage";
 import type { ClaimRow } from "./useClaims";
 
 const CLAIM = /^C-\d+$/i;
@@ -11,12 +12,15 @@ const CLAIM = /^C-\d+$/i;
  * it; a claim's is its chip.
  */
 export function NoteBody({
+  path,
   text,
   links,
   claims,
   onMake,
   onClaim,
 }: {
+  /** The note's own file: an image is named from there. */
+  path: string;
   text: string;
   /** Each `[[target]]` with the path of the note it names; null when there is none. */
   links: Readonly<Record<string, string | null>>;
@@ -30,6 +34,7 @@ export function NoteBody({
       plain
       math="displayed"
       text={text}
+      image={(src, alt) => <ProjectImage from={path} src={src} alt={alt} />}
       wikilink={(target) => {
         const claim = CLAIM.test(target) ? claims.get(target.toUpperCase()) : undefined;
         if (claim !== undefined)
