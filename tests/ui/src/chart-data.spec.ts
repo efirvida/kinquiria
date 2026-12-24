@@ -196,6 +196,20 @@ test("by hand: the axes are put and typed, a point is added, moved by a pixel, t
   await expect(page.getByRole("button", { name: /Toughened T1 none yet/ })).toBeVisible();
 });
 
+test("points that touch are added one by one, and a press on a point takes it", async ({ page, app }) => {
+  writeChart(app, { series: SERIES(0, 0) });
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
+  await button(page, "Add").first().click();
+  const place = await at(page, 300, 200);
+  await page.mouse.click(place.x, place.y);
+  await page.mouse.click(place.x + 6, place.y);
+  await expect(page.getByRole("button", { name: /Toughened T1 2 points/ })).toBeVisible();
+  await page.mouse.click(place.x + 1, place.y);
+  await expect(page.getByRole("button", { name: /Toughened T1 2 points/ })).toBeVisible();
+});
+
 test("a point's menu moves it to another series and marks it as hard to read, and the table says so", async ({ page, app }) => {
   writeChart(app);
   await openApp(page, app, "#/files");
