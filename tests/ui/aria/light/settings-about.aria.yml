@@ -1,0 +1,8 @@
+- heading "About" [level=1]
+- paragraph: "Kinquiria: from first question to scientific work. Human-led. AI-assisted."
+- region "Version":
+  - heading "Version" [level=2]
+  - list "Version":
+    - listitem:
+      - paragraph: Kinquiria 0.1.0
+- group: Advanced More tools, licences

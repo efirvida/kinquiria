@@ -1,179 +1,61 @@
-- banner:
-  - link "Welcome screen" [disabled]
-  - text: Kinquiria
-  - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
-  - 'button "Theme: System"'
-- navigation "Activities":
-  - link "Agent":
-    - /url: "#/agent"
-  - link "Files":
-    - /url: "#/files"
-  - link "Library":
-    - /url: "#/library"
-  - link "Maps and notes":
-    - /url: "#/map"
-  - link "Notebooks":
-    - /url: "#/notebook"
-  - link "Ledger":
-    - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
-  - link "Settings":
-    - /url: "#/settings"
-- separator "Side panel width. Arrows resize, Enter hides or shows."
-- complementary "Settings sections":
-  - heading "Settings" [level=2]
-  - text: Search settings
-  - searchbox "Search settings"
-  - navigation "Settings sections":
-    - link "Models none connected":
-      - /url: "#/settings/models"
-    - link "Data sources 0 keys set":
-      - /url: "#/settings/sources"
-    - link "Tools and packages 0 installing":
-      - /url: "#/settings/tools"
-    - link "Environments":
-      - /url: "#/environments"
-    - link "Permissions and sandbox" [disabled]
-    - link "Editor and LaTeX":
-      - /url: "#/settings/latex"
-    - link "Appearance":
-      - /url: "#/settings/appearance"
-    - link "Notifications":
-      - /url: "#/settings/notifications"
-    - link "About" [disabled]
-- main "Settings":
-  - tablist "Open views":
-    - tab "Settings" [selected]
-  - group "Scope of these settings":
-    - button "Defaults for all projects"
-    - button "This project (overrides)" [pressed]
-  - paragraph:
-    - text: Showing
-    - strong: project
-    - text: . A row that differs from the defaults is tagged overridden .
-  - heading "Data sources" [level=1]
-  - paragraph: Where the agent can search for literature and fetch full texts. Keyed providers are implemented but stay inactive until you supply a key.
-  - region "Literature connectors":
-    - heading "Literature connectors" [level=2]
-    - paragraph: Every search is spaced out to respect each service, and every result enters the library as a candidate you accept.
-    - table "Literature connectors":
-      - rowgroup:
-        - row "Connector Covers Access Status Rate limit Actions":
-          - columnheader "Connector"
-          - columnheader "Covers"
-          - columnheader "Access"
-          - columnheader "Status"
-          - columnheader "Rate limit"
-          - columnheader "Actions"
-      - rowgroup:
-        - row /OpenAlex OPENALEX_API_KEY Works, authors, institutions and citations across all fields Key optional Active works without a key \d+ ms apart Set key… Test/:
-          - cell "OpenAlex OPENALEX_API_KEY"
-          - cell "Works, authors, institutions and citations across all fields"
-          - cell "Key optional"
-          - cell "Active works without a key"
-          - cell /\d+ ms apart/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /Crossref No credential DOIs and metadata for publisher-registered works Open Active \d+ ms apart Test/:
-          - cell "Crossref No credential"
-          - cell "DOIs and metadata for publisher-registered works"
-          - cell "Open"
-          - cell "Active"
-          - cell /\d+ ms apart/
-          - cell "Test":
-            - button "Test"
-        - row "arXiv No credential Preprints in physics, mathematics, computer science and biology Open Active 3 s apart, as the service asks Test":
-          - cell "arXiv No credential"
-          - cell "Preprints in physics, mathematics, computer science and biology"
-          - cell "Open"
-          - cell "Active"
-          - cell "3 s apart, as the service asks"
-          - cell "Test":
-            - button "Test"
-        - row "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY Papers across fields, with citation links Key optional Active works without a key 1.1 s apart; a key raises the limit Set key… Test":
-          - cell "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY"
-          - cell "Papers across fields, with citation links"
-          - cell "Key optional"
-          - cell "Active works without a key"
-          - cell "1.1 s apart; a key raises the limit"
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /PubMed NCBI_API_KEY Biomedicine and life sciences, through NCBI E-utilities Key optional Active works without a key \d+ ms apart; a key raises the limit Set key… Test/:
-          - cell "PubMed NCBI_API_KEY"
-          - cell "Biomedicine and life sciences, through NCBI E-utilities"
-          - cell "Key optional"
-          - cell "Active works without a key"
-          - cell /\d+ ms apart; a key raises the limit/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /IEEE Xplore IEEE_XPLORE_API_KEY Engineering, electronics and computing; metadata search Key required Inactive — no key \d+ ms apart Set key… Test/:
-          - cell "IEEE Xplore IEEE_XPLORE_API_KEY"
-          - cell "Engineering, electronics and computing; metadata search"
-          - cell "Key required"
-          - cell "Inactive — no key"
-          - cell /\d+ ms apart/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row /Scopus SCOPUS_API_KEY Multidisciplinary abstracts and citations \(Elsevier\) Key required Inactive — no key \d+ ms apart Set key… Test/:
-          - cell "Scopus SCOPUS_API_KEY"
-          - cell "Multidisciplinary abstracts and citations (Elsevier)"
-          - cell "Key required"
-          - cell "Inactive — no key"
-          - cell /\d+ ms apart/
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row "Web of Science WOS_API_KEY Multidisciplinary citation index (Clarivate) Key required Inactive — no key 1 s apart Set key… Test":
-          - cell "Web of Science WOS_API_KEY"
-          - cell "Multidisciplinary citation index (Clarivate)"
-          - cell "Key required"
-          - cell "Inactive — no key"
-          - cell "1 s apart"
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test"
-        - row "Springer Open Access SPRINGER_OA_API_KEY Open-access full texts by DOI, used when fetching papers Key required Inactive — no key Not set yet Set key… Test":
-          - cell "Springer Open Access SPRINGER_OA_API_KEY"
-          - cell "Open-access full texts by DOI, used when fetching papers"
-          - cell "Key required"
-          - cell "Inactive — no key"
-          - cell "Not set yet"
-          - cell "Set key… Test":
-            - button "Set key…"
-            - button "Test" [disabled]
-  - region "Full text and extraction":
-    - heading "Full text and extraction" [level=2]
-    - paragraph: How papers are found as full text and turned into structured text.
-    - paragraph: Unpaywall Used for polite access
-    - paragraph: Finds legal open-access copies by DOI. The service asks for a contact email so it can reach you if a client misbehaves.
-    - text: Contact email for Unpaywall
-    - textbox "Contact email for Unpaywall"
-    - button "Save"
-    - paragraph: GROBID Local service
-    - paragraph: Reads PDFs into structured text and reference lists. Runs on this machine, in a managed environment; nothing is uploaded.
-    - link "See Tools and packages":
-      - /url: "#/settings/tools"
-    - paragraph: "GROBID installation: not yet available"
-    - paragraph: Managed tool installation is not yet available.
-    - complementary "Lawful access":
-      - paragraph:
-        - strong: Only open or licensed copies.
-        - text: Nothing is downloaded through a proxy you did not configure.
-  - region "Other connectors (MCP servers)":
-    - heading "Other connectors (MCP servers)" [level=2]
-    - button "Add server…" [disabled]
-    - paragraph: No MCP servers added
-    - paragraph: An MCP server gives the agent tools from another program. Tools from MCP servers run outside the ledger’s provenance unless they are wrapped, so treat what they return as unrecorded.
-- contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "No environment" [disabled]
-  - button "No kernel" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+- heading "Library and sources" [level=1]
+- paragraph: Where papers are searched, and how your library is read and searched.
+- region "Search services":
+  - heading "Search services" [level=2]
+  - paragraph: The agent and Discover search these. Nothing enters your library until you accept it.
+  - text: Same in all projects
+  - list "Search services":
+    - listitem:
+      - paragraph: OpenAlex
+      - paragraph: All fields · works without a key, with lower limits
+      - button "More for OpenAlex"
+    - listitem:
+      - paragraph: Crossref
+      - paragraph: DOIs and publishers’ records · no key needed
+      - button "More for Crossref"
+    - listitem:
+      - paragraph: arXiv
+      - paragraph: Preprints in physics, mathematics and computing · no key needed
+      - button "More for arXiv"
+    - listitem:
+      - paragraph: Semantic Scholar
+      - paragraph: All fields, with citations · works without a key, with lower limits
+      - button "More for Semantic Scholar"
+    - listitem:
+      - paragraph: PubMed
+      - paragraph: Medicine and life sciences · works without a key, with lower limits
+      - button "More for PubMed"
+    - listitem:
+      - paragraph: IEEE Xplore
+      - paragraph: Engineering and computing · needs a key
+      - button "Add a key for IEEE Xplore"
+    - listitem:
+      - paragraph: Web of Science
+      - paragraph: All fields · needs a key from your institution
+      - button "Add a key for Web of Science"
+    - listitem:
+      - paragraph: Scopus
+      - paragraph: All fields · needs a key from your institution
+      - button "Add a key for Scopus"
+    - listitem:
+      - paragraph: Springer Open Access
+      - paragraph: Open full texts · needs a key
+      - button "Add a key for Springer Open Access"
+- region "Contact email":
+  - heading "Contact email" [level=2]
+  - text: Same in all projects
+  - paragraph: Your email
+  - paragraph: OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them.
+  - textbox "Your email"
+- region "Search in your library":
+  - heading "Search in your library" [level=2]
+  - list "Search in your library":
+    - listitem:
+      - paragraph: Search index
+      - paragraph: Not made yet.
+      - button "Rebuild"
+    - listitem:
+      - paragraph: Search by meaning
+      - paragraph: Finds passages that say the same in other words, or in another language. Without it, search matches words only.
+      - button "Download the search model…": Download…
+- group: Advanced Terms, publisher rules

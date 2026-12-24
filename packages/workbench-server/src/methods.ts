@@ -1506,6 +1506,7 @@ const searchIndex = object(
     fullText: int(),
     abstractOnly: int(),
     notIndexed: int(),
+    outOfDate: int(),
     chunks: int(),
     backend: oneOf(["lexical", "hybrid"]),
     languages: array(object({ language: nonEmpty(), sources: int() })),

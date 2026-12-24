@@ -443,7 +443,7 @@ function SearchIndex() {
     if (task.state !== "queued" && task.state !== "running") index.reload();
   });
   const { data } = index;
-  const missing = data?.notIndexed ?? 0;
+  const missing = data?.outOfDate ?? 0;
   const full = data?.fullText ?? 0;
   const abstract = data?.abstractOnly ?? 0;
   const preparing = tasks.data?.tasks.find(isPreparing);

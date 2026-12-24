@@ -373,7 +373,7 @@ test("with no LaTeX the header and the pane say so, and Set up LaTeX opens the S
   await expect(page.locator(".fx-head .fx-state")).toHaveText("No LaTeX");
   await expect(pane.getByText("A PDF needs LaTeX, and none is set up on this computer.")).toBeVisible();
   await pane.getByRole("link", { name: "Set up LaTeX…" }).or(pane.getByRole("button", { name: "Set up LaTeX…" })).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Editor and LaTeX" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Writing" })).toBeVisible();
 });
 
 test("an open manuscript rests: with suggestions and Details on screen nothing is drawn again and again", async ({ page, app }) => {

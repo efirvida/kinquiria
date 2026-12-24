@@ -355,7 +355,6 @@ export function Writing() {
   useEvent("task.updated", ({ task }) => {
     if (task.kind !== "managed_tool" || task.state !== "done") return;
     if (task.tool === "tectonic") void look().catch(() => {});
-    if (task.tool === "ltex-plus") grammar.reload();
   });
   const report = seen ?? first.data;
   const latex = report && latexOf(report);
@@ -371,6 +370,13 @@ export function Writing() {
   // Removing Tectonic from its row changes what a build uses.
   const managed = on?.tex.managed === true;
   const shown = latex?.state === "managed" && on !== undefined && !managed ? "none" : latex?.state;
+  // The languages are those of the installed copy, or all of them while there is none.
+  const checker = on?.grammar.installed;
+  const { reload: readLanguages } = grammar;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a copy that came or went is the reason to ask again.
+  useEffect(() => {
+    readLanguages();
+  }, [checker, readLanguages]);
   const languages = grammar.data?.languages ?? [];
   return (
     <>

@@ -443,7 +443,10 @@ export interface LibraryIndexStatus {
   readonly sources: number;
   readonly fullText: number;
   readonly abstractOnly: number;
+  /** Sources of the catalogue with nothing in the index: those without any text, and `outOfDate`. */
   readonly notIndexed: number;
+  /** Sources that have a text or an abstract and are not in the index: the next retrieval or a rebuild adds them. */
+  readonly outOfDate: number;
   readonly chunks: number;
   readonly backend: "lexical" | "hybrid";
   /** The languages of the indexed sources, most sources first; empty until the index is built. */
@@ -489,7 +492,20 @@ export async function libraryIndexStatus(
 ): Promise<LibraryIndexStatus> {
   const root = checkedRoot(request);
   const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
-  const total = loadCatalogState(root).state.sources.length;
+  const { state } = loadCatalogState(root);
+  const total = state.sources.length;
+  const versionsWithText = new Set(
+    state.assets
+      .filter(
+        (asset) => asset.mediaType === ASSET_MEDIA_TYPE.text && asset.derivedFrom !== undefined,
+      )
+      .map((asset) => asset.sourceVersionId),
+  );
+  const readable = new Set<string>(
+    state.versions
+      .filter(({ id, abstract }) => versionsWithText.has(id) || (abstract ?? "").trim() !== "")
+      .map(({ sourceId }) => sourceId),
+  );
   const model = options.provider?.model ?? DEFAULT_EMBEDDING_MODEL;
   const dimension = options.provider?.dimension ?? embeddingDimension(model);
   if (!existsSync(path)) {
@@ -501,6 +517,7 @@ export async function libraryIndexStatus(
       fullText: 0,
       abstractOnly: 0,
       notIndexed: total,
+      outOfDate: readable.size,
       chunks: 0,
       backend: "lexical",
       languages: [],
@@ -518,6 +535,10 @@ export async function libraryIndexStatus(
         count(
           `SELECT count(*) AS n FROM sources s WHERE s.abstract_only = ${flag} AND EXISTS (SELECT 1 FROM chunks c WHERE c.source_id = s.source_id)`,
         );
+      for (const row of db.prepare("SELECT source_id FROM sources").all() as {
+        source_id: string;
+      }[])
+        readable.delete(row.source_id);
       const vectors = vectorStatus(index, model, dimension);
       const fullText = indexed(0);
       const abstractOnly = indexed(1);
@@ -529,6 +550,7 @@ export async function libraryIndexStatus(
         fullText,
         abstractOnly,
         notIndexed: Math.max(0, total - fullText - abstractOnly),
+        outOfDate: readable.size,
         chunks: count("SELECT count(*) AS n FROM chunks"),
         backend:
           count("SELECT count(*) AS n FROM vectors") > 0
