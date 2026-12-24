@@ -28,7 +28,7 @@
   - text: Libraries
   - tree "Libraries and collections":
     - treeitem "All libraries 0" [level=1] [selected]
-    - treeitem "default —" [disabled] [level=1]
+    - treeitem "ledger-fixture 0" [level=1]
   - group: Vocabulary
   - group: Imports
   - text: Discover
