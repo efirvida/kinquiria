@@ -12,7 +12,15 @@ import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
-import { decodeText, hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
+import {
+  declaredLanguage,
+  decodeText,
+  hasDocument,
+  languageCode,
+  outlineOf,
+  sameLanguage,
+  titleOf,
+} from "@kinquiria/formats";
 import {
   isBlocked,
   MANUSCRIPT_PROMPT_VERSION,
@@ -98,6 +106,8 @@ export interface ManuscriptServiceOptions {
   readonly person?: () => string;
   /** Whether the agent may put the person's text in another language (ADR-0022 decision 6). Default: it may. */
   readonly translates?: () => boolean;
+  /** The languages of the project, as its descriptor says them. */
+  readonly languages?: () => readonly string[];
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
   /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
@@ -352,6 +362,33 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       return {};
     });
 
+  /** The language a manuscript says it is in: that of its preamble, which may be in another of its files. */
+  async function manuscriptLanguage(path: string): Promise<string | undefined> {
+    const { root, files } = await structure({ path });
+    for (const file of new Set([root, ...files])) {
+      const text = await readTex(confine(file).target).then(decode, () => "");
+      const language = declaredLanguage(text);
+      if (language !== undefined) return language;
+    }
+    return undefined;
+  }
+
+  /**
+   * The language a paragraph put in `to` was in: read from its words, else the one the manuscript says, else the only other one
+   * of the project. Undefined when none of them says it, and when they say `to`, which it cannot be.
+   */
+  async function languageBefore(rel: string, quote: string, to: string) {
+    const said = await manuscriptLanguage(rel).catch(() => undefined);
+    const read = languageOf(quote);
+    // The words say Spanish and the manuscript says Mexican Spanish: the region tells how numbers are written.
+    if (read !== undefined) return said !== undefined && sameLanguage(read, said) ? said : read;
+    if (said !== undefined) return sameLanguage(said, to) ? undefined : said;
+    const others = (options.languages?.() ?? [])
+      .flatMap((one) => languageCode(one) ?? [])
+      .filter((one) => !sameLanguage(one, to));
+    return others.length === 1 ? others[0] : undefined;
+  }
+
   /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it; `model`: who answers. */
   const portFor = (
     said: () => readonly string[],
@@ -377,7 +414,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           throw new Error(
             "the person turned translation off for this project, in Settings > Writing: suggest nothing in another language, and tell them so",
           );
-        const own = language === undefined ? undefined : languageOf(quote);
+        const own = language === undefined ? undefined : await languageBefore(rel, quote, language);
         const view = await proposeChange(
           {
             ...where,

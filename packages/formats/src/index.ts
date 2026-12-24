@@ -89,6 +89,7 @@ export {
   type Translated,
 } from "./latex-invariants.js";
 export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
+export { declaredLanguage, languageCode } from "./latex-language.js";
 export {
   type CiteUse,
   DEFINITIONS_INPUT,
@@ -111,6 +112,7 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
 export {
   onlyIn,

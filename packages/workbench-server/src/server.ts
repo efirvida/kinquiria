@@ -8,6 +8,7 @@ import {
   LIBRARY_REGISTRY_ENV,
   listConcepts,
   MAX_SEARCH_LIMIT,
+  readProject,
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { readLibraryManifest } from "@kinquiria/library";
@@ -466,6 +467,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return stored === "pdflatex" || stored === "xelatex" || stored === "lualatex"
         ? stored
         : undefined;
+    },
+    languages: () => {
+      try {
+        return readProject(options.projectDir)?.project.languages ?? [];
+      } catch {
+        return [];
+      }
     },
     translates: () =>
       settings.get({ scope: "project" }).values["manuscript.translate"]?.value !== false,

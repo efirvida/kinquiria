@@ -177,13 +177,20 @@ test("what a person suggests is kept beside the text, written over, taken back a
     assert.equal(read(h), before.replace("50 coupons", "61 coupons"));
   }));
 
-const port = (h: Harness, said: readonly string[], model?: string, translates = () => true) =>
+const port = (
+  h: Harness,
+  said: readonly string[],
+  model?: string,
+  translates = () => true,
+  languages: readonly string[] = [],
+) =>
   createManuscriptService({
     projectDir: h.fixture.projectDir,
     proposalsRoot: h.fixture.proposalsRoot,
     now: () => new Date("2026-12-24T10:00:00Z"),
     changed: () => undefined,
     translates,
+    languages: () => languages,
   }).portFor(
     () => said,
     () => model,
@@ -306,6 +313,47 @@ test("the numbers of a translation follow its two languages; the language and th
       [again.sourceLanguage, again.promptVersion],
       [record.sourceLanguage, record.promptVersion],
     );
+  }));
+
+test("a paragraph too short to tell its language is in that of its manuscript, else in the other one of the project", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    const text = read(h);
+    const own = "Subió 1,5 MPa.";
+    const put = async (from: string, to: string, preamble = "") => {
+      const body = text.replace("Joints fail by cumulative damage \\cite{adaptive}.", () => from);
+      await save(
+        h,
+        body.replace("\\begin{document}", () => `${preamble}\n\\begin{document}`),
+      );
+      return {
+        path,
+        quote: from,
+        prefix: "",
+        suffix: "",
+        why: ".",
+        replacement: to,
+        language: "en",
+      };
+    };
+    const blocked = async (change: Awaited<ReturnType<typeof put>>, ...languages: string[]) =>
+      (await port(h, [], "p/w", () => true, languages).suggest(change)).blocked;
+    const right = "It rose 1.5 MPa.";
+    assert.equal(await blocked(await put(own, right)), true, "nothing says it");
+    assert.equal(await blocked(await put(own, right), "en", "Spanish"), false);
+    assert.equal(await blocked(await put(own, right), "es", "fr", "en"), true, "one of two");
+    const babel = "\\usepackage[english,spanish]{babel}";
+    assert.equal(await blocked(await put(own, right, babel)), false);
+    // The manuscript goes before the project, and a number that is another one is still blocked.
+    assert.equal(await blocked(await put("Son 1,500 g.", "It is 1,500 g.", babel), "de"), true);
+    // A manuscript in English does not say what this paragraph is in.
+    const english = "\\usepackage[english]{babel}";
+    assert.equal(await blocked(await put("Son 1,500 g.", "It is 1,500 g.", english), "es"), true);
+    // In Mexico the point is the decimal sign, also when the words are enough to tell Spanish.
+    const long = "La resistencia de las juntas de los especímenes subió hasta 1,500 ciclos.";
+    const said = "The strength of the joints of the specimens rose up to 1,500 cycles.";
+    assert.equal(await blocked(await put(long, said, "\\usepackage[mexican]{babel}")), false);
+    assert.equal(await blocked(await put(long, said, babel)), true);
   }));
 
 test("translation turned off in the project is refused, also when the agent does not say it is one", () =>
