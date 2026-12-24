@@ -151,7 +151,7 @@ before building it. #196, #197 and #223 to #227 were closed that day with their 
 - [ ] N5 Claims (#203): the person's confirmation as part of the request when a claim is accepted or retracted; a test that the agent cannot accept.
 - [ ] N6 Copying a reference to another library (#209): the server has it, no control calls it.
 - [ ] N7 Command palette, panels and letters (#208, #219, #222): sources that could not be searched; a question for the agent from the palette; nothing lost when a panel is hidden; the letter type as a setting.
-- [ ] N8 Environments and notebooks (#204, #212): the agent proposes a package and the person approves it; what isolates a run asked for by the agent.
+- [ ] N8 Environments and notebooks (#204, #212): the agent proposes a package and the person approves it; what isolates a run asked for by the agent; the window "How to fix it" says what to do on Ubuntu 24.04, where bubblewrap is installed and forbidden (mockup first).
 - [ ] N9 Map proposals (#211) and the letter to the editor with the answer to reviewers (#239).
 - [ ] N10 Memory and size of the installer measured (#213, with I2); styles defined twice (#214); the fidelity list closed row by row (#216).
 - [ ] N11 To decide in phase L: #215, #235 (ADR-0083), #241 (ADR-0030 covers most of it), #175, #176, #177, #34 (ADR-0084), #244.
