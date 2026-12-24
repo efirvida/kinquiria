@@ -51,10 +51,10 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 
 ## Phase D — Notes
 
-- [ ] D1 *(review)* The Notes page with table and graph (`notes.html`); "All notes" stops being unavailable (ADR-0030 d.11).
-- [ ] D2 *(review)* Tags by id: only an exact match with an accepted term is bound; the rest stay free tags, listed for the person; the proposed state of a tag; promotion through the review queue (ADR-0030 d.2 to d.9, as changed by ADR-0038 and ADR-0040).
-- [ ] D3 *(0066 list)* Reference type renderers and public notes (ADR-0063 steps 3 and 4).
-- [ ] D4 Rename and delete of a note. **Needs mockup** and a decision (a rename rewrites map nodes); listed open in `v1-close.md`, L7.
+- [x] (2026-12-24: it was built with ADR-0075, `notes.spec.ts`, `parity notes*`; now the graph says that its groups can change) D1 *(review)* The Notes page with table and graph (`notes.html`); "All notes" stops being unavailable (ADR-0030 d.11).
+- [x] (2026-12-24: `notes-tags.spec.ts`; ADR-0030, *Implementation* of that date) D2 *(review)* Tags by id: only an exact match with an accepted term is bound; the rest stay free tags, listed for the person; the proposed state of a tag; promotion through the review queue (ADR-0030 d.2 to d.9, as changed by ADR-0038 and ADR-0040).
+- [~] (2026-12-24: public notes, and the renderers of `source-passage`, `figure`, `table`, `note` and `answer`, in LaTeX and Markdown. Left: `cell`, `file`, `link` and a passage of a project file, whose rendering no record decides) D3 *(0066 list)* Reference type renderers and public notes (ADR-0063 steps 3 and 4).
+- [x] (2026-12-24: they were built; a rename changes the title and never the file or the id, so no map node is rewritten: ADR-0063, amendment of that date) D4 Rename and delete of a note. **Needs mockup** and a decision (a rename rewrites map nodes); listed open in `v1-close.md`, L7.
 
 ## Phase E — The manuscript reviewed
 
@@ -106,7 +106,7 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - [ ] J6 Library: an import conflict decided on screen (ADR-0005); look up DOIs during a folder import (ADR-0013 d.19); proposed merges of authors (ADR-0011 d.5); retracted works marked (ADR-0010; with G4).
 - [x] (2026-12-24: filtering by theme and the notes of a term were built; now a vocabulary is imported from a SKOS file or a table, the references are filtered by a preferred term, the vocabulary map is saved as a map, and Coverage has its two rows. The works cited and missing come from the last *Works linked to yours*: before one, the row is not drawn) J7 Vocabulary: importing a controlled one (ADR-0011 d.1); filtering the library by a term or theme (ADR-0038 d.4); a term lists its notes (ADR-0030 d.8); the map saved as one the person edits (ADR-0040 d.6); two rows of Coverage.
 - [ ] J8 Bibliometrics: overlay by year or citations, density, clusters with a recorded seed, terms of titles and abstracts (ADR-0013 d.9).
-- [ ] J9 Notes: import from the agent's memory, publish to a library, copy from another project (ADR-0063 amendments; ADR-0024).
+- [~] (2026-12-24: publish to a library, take back, and copy from another project: `notes-sharing.spec.ts`. Left: import from the agent's memory) J9 Notes: import from the agent's memory, publish to a library, copy from another project (ADR-0063 amendments; ADR-0024).
 - [ ] J10 Files: open to the side, compare, replace in files, Markdown as a page, encoding and line ending, viewers for 3D and HDF5 (ADR-0060; the last are "proposed, not decided").
 - [ ] J11 Manuscript: rename a label everywhere, compare versions, private notes, export to DOCX, one `.tex` for the journal (ADR-0013 d.5 to d.8, ADR-0068).
 - [ ] J12 Notebook: open in JupyterLab, R and Julia, HTML outputs in a sandbox, long outputs that scroll (ADR-0013 d.10, ADR-0064 d.4).
