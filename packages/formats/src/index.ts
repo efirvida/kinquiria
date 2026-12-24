@@ -32,13 +32,22 @@ export {
   written,
 } from "./chart-data.js";
 export {
+  type DrawnChart,
+  type DrawnShape,
+  type DrawnWord,
+  drawnChart,
+  drawnPanels,
+} from "./chart-drawn.js";
+export {
   CHART_SUFFIX,
+  type ChartFigure,
   type ChartFile,
   type ChartFileSeries,
   type ChartSource,
   chartOrigin,
   chartTable,
   chartTablePath,
+  figureOf,
   isChartFile,
   parseChart,
   serializeChart,
@@ -153,6 +162,7 @@ export {
   type KqMacroName,
   type KqUse,
   type LatexScan,
+  lineForBlock,
   type MalformedKqUse,
   maskHidden,
   openCitation,
@@ -172,6 +182,15 @@ export {
   type PrintedRule,
   type PrintedText,
 } from "./pdf-math.js";
+export {
+  areaOf,
+  type Matrix,
+  matrixOf,
+  overlap,
+  type PageArea,
+  times,
+  UNIT,
+} from "./pdf-matrix.js";
 export { type PrintedTable, tableOfPrinted } from "./pdf-table.js";
 export type { PrintedSource } from "./printed-source.js";
 export {

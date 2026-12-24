@@ -9744,6 +9744,34 @@
     "reason": "The points were looked for in the test, so the file has changes that are not saved; the page draws them at rest."
   },
   {
+    "screen": "files chart drawn",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart drawn",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart drawn",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart drawn",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
     "screen": "files chart data",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
@@ -9800,13 +9828,6 @@
     "reason": "The status bar shows what runs, and nothing runs in the test project."
   },
   {
-    "screen": "files chart saved",
-    "item": "link \"Put in the manuscript…\" in complementary \"Dock\" > region \"# points, # series\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#decision",
-    "reason": "Not built: a table of the manuscript made from the values, with where they were read (second unit of B3)."
-  },
-  {
     "screen": "files chart menu-more",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
@@ -9833,5 +9854,61 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "button \"#a, stress against cycles this one\" in complementary \"Dock\" > region \"Which chart of the figure?\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#implementation-note-2026-12-24",
+    "reason": "The mockup's names are an example. The drawing says how many charts a figure has and not what they are called, so they are numbered in the order they are read."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "button \"#b, life ratio not read\" in complementary \"Dock\" > region \"Which chart of the figure?\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#implementation-note-2026-12-24",
+    "reason": "The mockup's names are an example. The drawing says how many charts a figure has and not what they are called, so they are numbered in the order they are read."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "button \"Chart # this one\" in complementary \"Dock\" > region \"Which chart of the figure?\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#implementation-note-2026-12-24",
+    "reason": "The mockup's names are an example. The drawing says how many charts a figure has and not what they are called, so they are numbered in the order they are read."
+  },
+  {
+    "screen": "files chart panels",
+    "item": "button \"Chart # not read\" in complementary \"Dock\" > region \"Which chart of the figure?\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#implementation-note-2026-12-24",
+    "reason": "The mockup's names are an example. The drawing says how many charts a figure has and not what they are called, so they are numbered in the order they are read."
   }
 ]

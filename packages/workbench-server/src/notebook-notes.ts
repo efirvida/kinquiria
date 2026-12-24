@@ -137,7 +137,16 @@ export interface ScriptProvenance extends MadeIn {
   /** The run, by its number in the project's record. */
   readonly run?: number;
 }
-export type Provenance = CellProvenance | ScriptProvenance;
+/** A figure somebody printed, that a table was read from (ADR-0082). */
+export interface ChartProvenance {
+  readonly chart: string;
+  /** "Figure 5", and the work it is in. */
+  readonly figure: string;
+  readonly work: string;
+  /** The library's source. */
+  readonly ref?: string;
+}
+export type Provenance = CellProvenance | ScriptProvenance | ChartProvenance;
 
 /** The kept outputs that came from a notebook's cells. */
 export const fromCell = (
@@ -200,7 +209,9 @@ export function stemFor(name: string | undefined, source: Provenance): string {
   const made =
     "notebook" in source
       ? `${of(source.notebook)}-cell-${source.cellIndex + 1}-output-${source.output + 1}`
-      : `${of(source.script ?? "console")}-plot`;
+      : "chart" in source
+        ? of(source.chart.replace(/\.chart\.json$/i, ".json"))
+        : `${of(source.script ?? "console")}-plot`;
   return slug(name ?? "", slug(made, "output"));
 }
 
@@ -226,7 +237,7 @@ export function describeCandidate(projectDir: string, output: NbOutput, source: 
   };
 }
 
-/** Keeps an output as a file with its hash and where it came from; a name taken gets `-2`, `-3`… */
+/** Keeps an output as a file with its hash and where it came from. */
 export async function keepArtifact(
   projectDir: string,
   input: {
@@ -239,6 +250,20 @@ export async function keepArtifact(
   const kept = keepable(input.output);
   if (kept === undefined)
     throw new MethodError("rejected", "this output has nothing to keep as a file");
+  return keepFile(projectDir, { ...input, kept });
+}
+
+/** The same for what is a file already; a name taken gets `-2`, `-3`… */
+export async function keepFile(
+  projectDir: string,
+  input: {
+    readonly kept: NonNullable<ReturnType<typeof keepable>>;
+    readonly name?: string;
+    readonly source: Provenance;
+    readonly now: Date;
+  },
+): Promise<ArtifactRecord> {
+  const { kept } = input;
   const dir = layoutPath(projectDir, "keptOutputs");
   const recordsDir = layoutPath(projectDir, "keptOutputRecords");
   await mkdir(dir, { recursive: true });
@@ -300,6 +325,12 @@ export interface NoteInput {
     readonly artifact?: ArtifactRecord;
   };
   readonly script?: ScriptNoteAnchor;
+  /** The table read from a figure. */
+  readonly chart?: {
+    readonly path: string;
+    readonly artifact: ArtifactRecord;
+    readonly csv: string;
+  };
   /** A file or a web page the note is about, when it is made from no workplace. */
   readonly about?: Pick<Extract<Reference, { type: "file" | "link" }>, "type" | "anchor">;
   readonly now: Date;
@@ -351,6 +382,16 @@ function referenceOf(input: NoteInput, id: string): Reference {
         ...(input.script.run === undefined ? {} : { run: input.script.run }),
       },
     };
+  if (input.chart !== undefined)
+    return {
+      ...base,
+      type: "table",
+      anchor: {
+        artifact: layoutRelative("keptOutputs", input.chart.artifact.file),
+        hash: input.chart.artifact.hash,
+        chart: input.chart.path,
+      },
+    };
   if (input.about !== undefined) return { ...base, ...input.about } as Reference;
   // No anchor: a free note, which points at nothing but its own words.
   if (anchor === undefined) return { ...base, type: "note", anchor: {} };
@@ -393,12 +434,15 @@ function referenceOf(input: NoteInput, id: string): Reference {
 const embedded = (title: string, artifact: ArtifactRecord): string =>
   `![${title}](${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", artifact.file))})`;
 
+const csvBlock = (csv: string) => ["```csv", csv.replace(/\n+$/, ""), "```", ""];
+
 /** The words below the front matter: the title, the person's words, and the code or the output. */
 function bodyOf(input: NoteInput): string {
   const lines = [`# ${input.title}`, ""];
   if (input.text.trim() !== "") lines.push(input.text.trim(), "");
   const anchor = input.anchor;
   if (input.script !== undefined) lines.push(embedded(input.title, input.script.artifact), "");
+  if (input.chart !== undefined) lines.push(...csvBlock(input.chart.csv));
   if (anchor !== undefined) {
     if (anchor.output === undefined) {
       lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");
@@ -406,8 +450,7 @@ function bodyOf(input: NoteInput): string {
       const kept = keepable(anchor.output);
       if (anchor.artifact !== undefined && anchor.artifact.kind === "figure")
         lines.push(embedded(input.title, anchor.artifact), "");
-      else if (kept?.kind === "table")
-        lines.push("```csv", kept.bytes.toString("utf8").replace(/\n+$/, ""), "```", "");
+      else if (kept?.kind === "table") lines.push(...csvBlock(kept.bytes.toString("utf8")));
       else if (kept?.kind === "text")
         lines.push("```text", kept.bytes.toString("utf8").replace(/\n+$/, ""), "```", "");
       else if (kept?.kind === "figure")

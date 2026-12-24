@@ -11,6 +11,7 @@ import {
   type ChartScale,
   type ChartSeries,
   chartCsv,
+  chartPaperCsv,
   type Place,
   readChart,
 } from "./chart-data.js";
@@ -38,10 +39,21 @@ export interface ChartFileSeries extends ChartSeries {
   /** The colour it is drawn in, when it was picked. */
   readonly colour?: Colour;
 }
+export interface ChartFigure {
+  readonly picture: ChartFile["picture"];
+  /** Its box on its page, in points. */
+  readonly box?: ChartSource["box"];
+  /** The charts that its drawing has, in pixels of its picture. */
+  readonly panels?: readonly Area[];
+  /** The one that was chosen. */
+  readonly part?: Area;
+}
 export interface ChartFile extends Chart {
   readonly version: 1;
   readonly source: ChartSource;
   readonly picture: { readonly path: string; readonly width: number; readonly height: number };
+  /** The whole figure, when this chart is one of several in it, or may be (`part` is then still to be chosen). */
+  readonly figure?: ChartFigure;
   /** The part of the picture that the points are looked for in. */
   readonly area?: Area;
   readonly series: readonly ChartFileSeries[];
@@ -106,6 +118,24 @@ function isReading(value: unknown): boolean {
   );
 }
 
+const isArea = (one: unknown) =>
+  isFields(one) && [one.left, one.top, one.right, one.bottom].every(isNumber);
+
+function pictureProblem(picture: unknown): string | undefined {
+  if (!isFields(picture) || !inProject(picture.path))
+    return "picture.path: expected a path inside the project";
+  return [picture.width, picture.height].every((one) => isNumber(one) && one > 0)
+    ? undefined
+    : "picture: expected a size";
+}
+
+const isFigure = (value: unknown) =>
+  isFields(value) &&
+  pictureProblem(value.picture) === undefined &&
+  maybe(value.box, (box) => numbers(box, 4)) &&
+  maybe(value.panels, (panels) => Array.isArray(panels) && panels.every(isArea)) &&
+  maybe(value.part, isArea);
+
 /** What is wrong with a chart file, the first thing first. Keys that are not known are left alone. */
 export function validateChart(value: unknown): string[] {
   const problem = (): string | undefined => {
@@ -115,22 +145,10 @@ export function validateChart(value: unknown): string[] {
     const { source, picture, series, area } = value;
     const wrong = sourceProblem(source);
     if (wrong !== undefined) return wrong;
-    if (!isFields(picture) || !inProject(picture.path))
-      return "picture.path: expected a path inside the project";
-    if (
-      !isNumber(picture.width) ||
-      !isNumber(picture.height) ||
-      picture.width <= 0 ||
-      picture.height <= 0
-    )
-      return "picture: expected a size";
-    if (
-      !maybe(
-        area,
-        (one) => isFields(one) && [one.left, one.top, one.right, one.bottom].every(isNumber),
-      )
-    )
-      return "area: expected four numbers";
+    const seen = pictureProblem(picture);
+    if (seen !== undefined) return seen;
+    if (!maybe(area, isArea)) return "area: expected four numbers";
+    if (!maybe(value.figure, isFigure)) return "figure: expected a picture and its parts";
     if (!maybe(value.errorBars, (one) => typeof one === "boolean"))
       return "errorBars: expected yes or no";
     if (!maybe(value.reading, isReading)) return "reading: expected what a model said";
@@ -190,18 +208,24 @@ export function serializeChart(chart: ChartFile): string {
   return `${JSON.stringify(whole, null, 2).replace(/\[\s+(-?[\d.e+-]+(?:,\s+-?[\d.e+-]+)*)\s+\]/g, (_, inside: string) => `[${inside.replace(/\s+/g, " ")}]`)}\n`;
 }
 
+/** The figure a chart is of: the one it says, or its own picture. */
+export const figureOf = ({ figure, picture, source: { box } }: ChartFile): ChartFigure =>
+  figure ?? { picture, ...(box === undefined ? {} : { box }) };
+
 /** What each row of the table says of where it was read. */
 export const chartOrigin = ({ source }: Pick<ChartFile, "source">): string =>
   [source.name, source.work, source.doi ? `doi:${source.doi}` : ""]
     .filter((part) => part !== "")
     .join(", ");
 
-/** The table of a chart file, or the axis that cannot be read. */
+/** The table of a chart file, as data and as a paper prints it, or the axis that cannot be read. */
 export function chartTable(
   chart: ChartFile,
 ):
-  | { readonly csv: string }
+  | { readonly csv: string; readonly paper: string }
   | { readonly axis: "x" | "y" | "y2" | "corners"; readonly problem: AxisProblem } {
   const read = readChart(chart);
-  return "problem" in read ? read : { csv: chartCsv(chart, read, chartOrigin(chart)) };
+  return "problem" in read
+    ? read
+    : { csv: chartCsv(chart, read, chartOrigin(chart)), paper: chartPaperCsv(chart, read) };
 }

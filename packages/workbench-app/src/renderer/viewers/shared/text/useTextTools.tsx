@@ -4,7 +4,7 @@ import { LANGUAGES, type LanguageDef, languageOf, nameOf } from "../../../langua
 import { Menu, type MenuRow } from "../../../ui/Menu";
 import type { TextEditorHandle } from "../../../ui/TextEditor";
 import { eolOf, kindOfText, lineCount, linesAndSize } from "../../index";
-import type { DocumentHandle, LiveContributions, TextHost } from "../../types";
+import type { DocumentHandle, GoTo, LiveContributions, TextHost } from "../../types";
 import { askRow } from "../askRow";
 import { encodingRow } from "../encodingRow";
 import { useContribution } from "../useContribution";
@@ -48,7 +48,7 @@ export function useTextTools({
   menuName?: string | undefined;
   kindName?: string | undefined;
   facts?: Pick<LiveContributions, "size" | "facts"> | undefined;
-  goTo?: { readonly line: number } | undefined;
+  goTo?: GoTo | undefined;
   /** Whether long lines start wrapped, as prose is written: Markdown and a manuscript do. */
   wrap?: boolean;
   /** What a viewer with more to offer than a text puts around it, over what any text has. */
@@ -86,7 +86,7 @@ export function useTextTools({
   const [context, setContext] = useState<{ x: number; y: number }>();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (shown && ready && goTo !== undefined) editor.current?.goToLine(goTo.line);
+    if (shown && ready && goTo?.line !== undefined) editor.current?.goToLine(goTo.line);
   }, [shown, ready, goTo, editor]);
   useEffect(() => {
     if (!shown) setReady(false);

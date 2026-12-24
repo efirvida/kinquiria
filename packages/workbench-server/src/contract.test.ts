@@ -634,6 +634,13 @@ test("every method's real response and every emitted event pass the protocol val
           },
         })) as { path: string };
         await exercise("charts.table", { path: chart.path });
+        await exercise("charts.parts", { picture: "data/charts/none.png" });
+        await exercise("charts.picture", {
+          path: chart.path,
+          picture:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        });
+        await exercise("charts.keep", { path: chart.path, title: "Stress against Cycles" });
         await exercise("tables.create", {
           name: "Table 2",
           table: {

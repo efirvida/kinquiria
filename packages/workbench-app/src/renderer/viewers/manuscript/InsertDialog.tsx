@@ -52,6 +52,7 @@ export function InsertDialog({
   text,
   cited,
   query: typed = "",
+  chosen: asked,
   nameOnly = false,
   onInsert,
   onClose,
@@ -66,6 +67,8 @@ export function InsertDialog({
   cited(key: string): number;
   /** What was typed before the window was opened. */
   query?: string | undefined;
+  /** The row that is chosen as it opens. */
+  chosen?: string | undefined;
   /** It goes inside a command that is already there: only the name is written. */
   nameOnly?: boolean;
   onInsert(row: RowView): void;
@@ -75,7 +78,7 @@ export function InsertDialog({
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(typed);
-  const [picked, setPicked] = useState<string>();
+  const [picked, setPicked] = useState(asked);
   const kept = useReferenceList(
     host,
     kind === "citation" || kind === "label" ? "value" : kind,

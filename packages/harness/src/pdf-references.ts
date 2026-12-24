@@ -109,7 +109,7 @@ export async function extractPdfReferences(
       status: found.status === "unavailable" ? "engine_unavailable" : "failed",
       note:
         found.status === "unavailable"
-          ? "GROBID runs locally; start it with GROBID=1 docker/devcontainer.sh shell. Nothing was changed."
+          ? "No GROBID service answered; start one on this computer. Nothing was changed."
           : `GROBID: ${found.detail}. Nothing was changed.`,
     };
   }

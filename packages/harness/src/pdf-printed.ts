@@ -5,7 +5,17 @@
  * They come from the drawing operations and not from the text pdf.js gives, because that joins signs of different heights
  * into one run: "N" and its small "i" would come as "Ni".
  */
-import type { PrintedRule, PrintedText } from "@kinquiria/formats";
+import {
+  areaOf,
+  type Matrix,
+  matrixOf,
+  overlap,
+  type PageArea,
+  type PrintedRule,
+  type PrintedText,
+  times,
+  UNIT,
+} from "@kinquiria/formats";
 import { PDF_LIMITS } from "./pdf.js";
 import { loadPdfjs } from "./pdfjs.js";
 
@@ -22,21 +32,6 @@ export interface Printed {
   /** The lines that lie flat in the box. */
   readonly rules: readonly PrintedRule[];
 }
-
-type Matrix = readonly [number, number, number, number, number, number];
-const UNIT: Matrix = [1, 0, 0, 1, 0, 0];
-const times = (m: Matrix, n: Matrix): Matrix => [
-  m[0] * n[0] + m[2] * n[1],
-  m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3],
-  m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4],
-  m[1] * n[4] + m[3] * n[5] + m[5],
-];
-const matrixOf = (value: unknown): Matrix => {
-  const list = Array.from((value ?? []) as ArrayLike<number>);
-  return list.length >= 6 && list.every(Number.isFinite) ? (list as unknown as Matrix) : UNIT;
-};
 
 /** A line thicker than this, in points, is a box and not a line. */
 const THICKEST = 2;
@@ -56,40 +51,13 @@ interface Font {
   readonly fontMatrix?: readonly number[];
   readonly vertical?: boolean;
 }
-interface Area {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly foot: number;
-}
-const overlap = (a: Area, b: Area): Area => ({
-  left: Math.max(a.left, b.left),
-  top: Math.max(a.top, b.top),
-  right: Math.min(a.right, b.right),
-  foot: Math.min(a.foot, b.foot),
-});
-/** Where a box of the file is on the page. */
-function areaOf(m: Matrix, box: ArrayLike<number>): Area {
-  const corners = [0, 2].flatMap((i) =>
-    [1, 3].map((j) => [box[i] ?? Number.NaN, box[j] ?? Number.NaN] as const),
-  );
-  const xs = corners.map(([x, y]) => m[0] * x + m[2] * y + m[4]);
-  const ys = corners.map(([x, y]) => m[1] * x + m[3] * y + m[5]);
-  return {
-    left: Math.min(...xs),
-    right: Math.max(...xs),
-    top: Math.min(...ys),
-    foot: Math.max(...ys),
-  };
-}
-
 /** Text drawn in this mode is not seen: a scan has under its picture the words that were recognised in it. */
 const UNSEEN = 3;
 
 interface State {
   ctm: Matrix;
   /** What is outside is cut: a figure is often a whole page of which only a part is shown. */
-  shown: Area;
+  shown: PageArea;
   mode: number;
   font: Font | undefined;
   size: number;
@@ -127,10 +95,10 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
       x >= state.shown.left &&
       x <= state.shown.right &&
       y >= state.shown.top &&
-      y <= state.shown.foot;
+      y <= state.shown.bottom;
     let state: State = {
       ctm: UNIT,
-      shown: { left: box.x, top: box.y, right: box.x + box.width, foot: box.y + box.height },
+      shown: { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height },
       mode: 0,
       font: undefined,
       size: 0,
@@ -231,9 +199,9 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
         const drawn = args[2] as ArrayLike<number> | null | undefined;
         const area = drawn ? areaOf(times(viewport, state.ctm), drawn) : undefined;
         if (area !== undefined && args[0] !== OPS.endPath) {
-          const [wide, high] = [area.right - area.left, area.foot - area.top];
+          const [wide, high] = [area.right - area.left, area.bottom - area.top];
           if (high <= THICKEST && wide > THICKEST && inBox((area.left + area.right) / 2, area.top))
-            rules.push({ x: area.left, y: (area.top + area.foot) / 2, width: wide });
+            rules.push({ x: area.left, y: (area.top + area.bottom) / 2, width: wide });
         }
         // The path that cuts is the one drawn right after it was said.
         if (cutting && area !== undefined) state.shown = overlap(state.shown, area);

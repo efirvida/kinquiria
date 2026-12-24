@@ -125,8 +125,9 @@ test(
       const hash = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
       mkdirSync(join(h.fixture.projectDir, "artifacts"), { recursive: true });
       writeFileSync(join(h.fixture.projectDir, "artifacts", file), bytes);
+      mkdirSync(layoutPath(h.fixture.projectDir, "keptOutputRecords"), { recursive: true });
       writeFileSync(
-        join(h.fixture.projectDir, "artifacts", `${file}.artifact.json`),
+        layoutPath(h.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`),
         `${JSON.stringify({ schemaVersion: 1, name: "fatigue-cell-3-output-1", file, kind: "figure", mime: "image/png", bytes: bytes.length, hash, createdAt: "2026-12-01T10:00:00.000Z", source: { notebook: "analysis/coupons.ipynb", cellIndex: 2, cellId: "c3", output: 0, executionCount: 7, environment: "py312", lockDigest: "sha256:abc" } })}\n`,
       );
       mkdirSync(layoutPath(h.fixture.projectDir, "notes"), { recursive: true });

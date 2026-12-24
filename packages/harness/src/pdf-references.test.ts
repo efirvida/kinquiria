@@ -140,7 +140,7 @@ describe("extractPdfReferences", () => {
         },
       });
       assert.equal(result.status, "engine_unavailable");
-      assert.match(result.note, /GROBID=1 docker\/devcontainer.sh shell/);
+      assert.match(result.note, /start one on this computer/);
       assert.match(result.note, /Nothing was changed/);
       assert.equal(JSON.stringify(result).includes("private transport detail"), false);
       assert.deepEqual(

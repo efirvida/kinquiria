@@ -2685,6 +2685,7 @@ msgstr "{x} en {0} grupos, cada uno de {1}"
 msgid "{x} in 1 group, {0} wide"
 msgstr "{x} en 1 grupo de {0}"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{y} against {x}"
 msgstr "{y} frente a {x}"
@@ -5214,6 +5215,11 @@ msgstr "Canales de cada tipo"
 msgid "Chart"
 msgstr "Gráfico"
 
+#. placeholder {0}: i + 1
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "Chart {0}"
+msgstr "Gráfico {0}"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/index.ts
 msgid "Chart data"
@@ -6939,6 +6945,14 @@ msgstr "Redacta y reescribe texto"
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Drafts to accept"
 msgstr "Borradores por aceptar"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag over one chart"
+msgstr "Arrastra sobre un gráfico"
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "Drag over one chart of the picture. The others can be read later, each with its own CSV."
+msgstr "Arrastra sobre un gráfico de la imagen. Los demás se pueden leer después, cada uno con su propio CSV."
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Drag over text"
@@ -9319,6 +9333,10 @@ msgstr "Cambió desde que se guardó, así que el PDF muestra ?? en su lugar."
 msgid "It changed since it was kept. Keep it again in the notebook"
 msgstr "Cambió desde que se guardó. Guárdala otra vez en el cuaderno"
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "It changed since it was kept. Put it in again from its chart"
+msgstr "Cambió desde que se guardó. Ponla otra vez desde su gráfico"
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It changes none of your files."
 msgstr "No cambia ninguno de tus archivos."
@@ -11693,6 +11711,10 @@ msgid "Next time"
 msgstr "La próxima vez"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Next: axes"
+msgstr "Siguiente: ejes"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Next: data"
 msgstr "Siguiente: datos"
 
@@ -12510,6 +12532,10 @@ msgstr "Ahora no"
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Not on the map with these filters"
 msgstr "No está en el mapa con estos filtros"
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "not read"
+msgstr "sin leer"
 
 #: src/renderer/views/library/folder-import.ts
 #: src/renderer/views/library/FolderImport.tsx
@@ -14180,6 +14206,10 @@ msgstr "Guardar aparte"
 msgid "Put in {into}, and changed after that"
 msgstr "Puesta en {into} y cambiada después"
 
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Put in the manuscript…"
+msgstr "Poner en el manuscrito…"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Put it in English"
 msgstr "Ponerlo en inglés"
@@ -14241,6 +14271,10 @@ msgstr "Peticiones limitadas"
 #: src/renderer/views/startup/Start.tsx
 msgid "Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3."
 msgstr "Repite el estudio de convergencia de malla del artículo adjunto y compara mis números con la Tabla 3."
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "read"
+msgstr "leído"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Read"
@@ -16133,13 +16167,13 @@ msgid "Series"
 msgstr "Series"
 
 #. placeholder {0}: 1
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {0}"
 msgstr "Serie {0}"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {number}"
 msgstr "Serie {number}"
 
@@ -18192,6 +18226,10 @@ msgstr "El paquete no se añadió"
 msgid "The parent must be one of the themes."
 msgstr "El tema de arriba tiene que ser uno de los temas."
 
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "The part you drew"
+msgstr "La parte que dibujaste"
+
 #. placeholder {0}: v("table")
 #. placeholder {1}: v("total")
 #: src/renderer/views/files/check/words.ts
@@ -18952,6 +18990,10 @@ msgstr "Esta celda no tiene registro de ejecución"
 msgid "This chart cannot be shown"
 msgstr "Este gráfico no se puede mostrar"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "This chart is drawn in the PDF, so its marks were taken from the drawing. They are exact to the line, not to a pixel."
+msgstr "Este gráfico está dibujado en el PDF, así que sus marcas se tomaron del dibujo. Son exactas a la línea, no a un píxel."
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "this claim"
 msgstr "esta afirmación"
@@ -19114,6 +19156,10 @@ msgstr "Este cuaderno no se puede mostrar"
 msgid "This notebook has no cells."
 msgstr "Este cuaderno no tiene celdas."
 
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "this one"
+msgstr "este"
+
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "This output is empty."
 msgstr "Esta salida está vacía."
@@ -19205,6 +19251,10 @@ msgstr "Este proyecto no tiene entorno"
 #: src/renderer/views/files/PickFile.tsx
 msgid "This project has no files yet."
 msgstr "Este proyecto aún no tiene archivos."
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "This project has no manuscript yet."
+msgstr "Este proyecto todavía no tiene ningún manuscrito."
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "This project has no notebooks yet."
@@ -20397,6 +20447,10 @@ msgstr "Dónde se ejecuta tu código y durante cuánto tiempo."
 #: src/renderer/views/startup/Start.tsx
 msgid "Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each?"
 msgstr "¿Qué biomarcadores se han propuesto para detectar pronto la sepsis, y qué solidez tiene la evidencia de cada uno?"
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "Which chart of the figure?"
+msgstr "¿Qué gráfico de la figura?"
 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Which model did what"

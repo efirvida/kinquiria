@@ -94,6 +94,7 @@ const foundTool = object(
 );
 
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
+const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });
 const artifactChoiceFields = {
   id: nonEmpty(),
   title: str(),
@@ -2921,6 +2922,16 @@ export const METHODS = {
     params: object({ chart: anything(), name: nonEmpty() }, { picture: str() }),
     result: object({ path: nonEmpty() }),
   },
+  /** Keeps the picture of a part of a figure for a chart that is there already, under a name of its own. */
+  "charts.picture": {
+    params: object({ path: nonEmpty(), picture: nonEmpty() }),
+    result: object({ path: nonEmpty() }),
+  },
+  /** The parts of a figure that the charts of the project read, by the picture of the whole figure. */
+  "charts.parts": {
+    params: object({ picture: nonEmpty() }),
+    result: object({ parts: array(object({ path: nonEmpty(), part: chartArea })) }),
+  },
   /** Who would see a picture that the agent is asked about. `reason`: why it cannot be asked now. */
   "pictures.looker": {
     params: empty,
@@ -2941,6 +2952,14 @@ export const METHODS = {
   "charts.table": {
     params: object({ path: nonEmpty() }, { replace: lit(true) }),
     result: object({ path: nonEmpty(), rows: int() }, { changed: lit(true) }),
+  },
+  /**
+   * Keeps the table of a saved chart for a manuscript, as a paper prints it, and makes the reference that names it. `title` is its
+   * caption. The same table again is the same reference.
+   */
+  "charts.keep": {
+    params: object({ path: nonEmpty(), title: nonEmpty() }),
+    result: object({ reference: nonEmpty() }),
   },
   /**
    * Keeps a table that was read from a page: its CSV in `data/tables/`, and beside it (`.table.json`) the cells as they are printed,
@@ -3119,7 +3138,13 @@ export const METHODS = {
       figure: object({ figures: array(artifactChoice) }),
       table: object({
         tables: array(
-          object(artifactChoiceFields, { ...artifactChoiceOptional, rows: int(), columns: int() }),
+          object(artifactChoiceFields, {
+            ...artifactChoiceOptional,
+            rows: int(),
+            columns: int(),
+            // Read from a figure (ADR-0082). `credit`: the TeX that says so in the caption, and cites the source.
+            estimate: object({ chart: nonEmpty(), from: nonEmpty(), credit: nonEmpty() }),
+          }),
         ),
       }),
       value: object({

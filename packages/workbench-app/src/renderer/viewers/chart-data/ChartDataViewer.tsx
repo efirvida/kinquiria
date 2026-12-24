@@ -5,6 +5,7 @@ import {
   type ChartPoint,
   type Colour,
   chartTablePath,
+  figureOf,
   findBars,
   findErrorBar,
   findLine,
@@ -22,6 +23,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import { mainManuscript } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
@@ -47,10 +49,12 @@ import {
   toSeries,
   withFound,
 } from "./chart-edit";
+import { chartOfPart } from "./chart-of-part";
 import { DataStep } from "./DataStep";
+import { isPart, PartStep } from "./PartStep";
 import { type Outcome, SeriesStep } from "./SeriesStep";
 import { type Held, Stage, type StageMode } from "./Stage";
-import { useChartPicture } from "./useChartPicture";
+import { type ChartPicture, useChartPicture } from "./useChartPicture";
 import { shownValue } from "./words";
 
 type Step = "axes" | "series" | "data";
@@ -62,6 +66,9 @@ const ZOOM = 1.25;
 /** A line gives a point for this part of the width of the chart. */
 const LINE_POINTS = 60;
 const DARK: Colour = [35, 35, 35];
+
+const isAsDrawn = ({ series }: ChartFile) =>
+  series.every(({ points }) => points.every(({ made }) => made === "drawn"));
 
 function axesOf(chart: ChartFile) {
   const straight = chart.corners ? straightener(chart.corners) : undefined;
@@ -92,13 +99,42 @@ export default function ChartDataViewer({ document, host }: ViewerProps) {
 function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const { t } = useLingui();
   const { picture, failed } = useChartPicture(host, chart.picture);
+  const figure = figureOf(chart);
+  /** A figure with several charts, one of which is being chosen: for this file, or for another one. */
+  const [choosing, setChoosing] = useState<{ part?: Area; another?: true } | undefined>(() =>
+    chart.figure?.panels !== undefined &&
+    chart.figure.part === undefined &&
+    chart.table === undefined
+      ? {}
+      : undefined,
+  );
+  const whole = useChartPicture(host, choosing && figure.picture).picture;
+  const [readParts, setReadParts] = useState<readonly Area[]>([]);
+  const figurePath = figure.picture.path;
+  const isChoosing = choosing !== undefined;
+  useEffect(() => {
+    if (!isChoosing) return;
+    let live = true;
+    host.request("charts.parts", { picture: figurePath }).then(
+      ({ parts }) => live && setReadParts(parts.map(({ part }) => part)),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [host, isChoosing, figurePath]);
   const svg = useRef<SVGSVGElement>(null);
   const read = useMemo(() => readChart(chart), [chart]);
   const axes = "straight" in read ? read : undefined;
   const count = countPoints(chart);
 
-  const [step, setStep] = useState<Step>(() => (axes !== undefined && count > 0 ? "data" : "axes"));
-  const [tool, setTool] = useState<Tool>("add");
+  const [step, setStep] = useState<Step>(() =>
+    // What was taken from the drawing is not looked at yet, until there is a table of it.
+    axes !== undefined && count > 0 && (chart.table !== undefined || !isAsDrawn(chart))
+      ? "data"
+      : "axes",
+  );
+  const [tool, setTool] = useState<Tool>(() => (count > 0 && isAsDrawn(chart) ? "move" : "add"));
   const [selected, setSelected] = useState(0);
   const [current, setCurrent] = useState<PointAt>();
   const [placing, setPlacing] = useState<{ axis: AxisName; index: number } | undefined>(() =>
@@ -162,6 +198,21 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     },
     [host],
   );
+  const toManuscript = async () => {
+    setFailure(undefined);
+    try {
+      const manuscript = mainManuscript(await host.request("manuscript.list", {}));
+      if (manuscript === undefined) return setFailure(t`This project has no manuscript yet.`);
+      const [x, y] = [chart.x.label || "x", chart.y.label || "y"];
+      const { reference } = await host.request("charts.keep", {
+        path: document.path,
+        title: t`${y} against ${x}`,
+      });
+      host.insertInto(manuscript, reference);
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  };
   const wasDirty = useRef(document.dirty);
   const ready = axes !== undefined && count > 0;
   useEffect(() => {
@@ -175,21 +226,31 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   // ---- what is done on the picture ----
   const series = Math.min(selected, chart.series.length - 1);
   const mode: StageMode =
-    corners !== undefined
-      ? "corners"
-      : step === "axes"
-        ? "axes"
-        : step === "data"
-          ? "look"
-          : picking
-            ? "pick"
-            : tool;
+    choosing !== undefined
+      ? "part"
+      : corners !== undefined
+        ? "corners"
+        : step === "axes"
+          ? "axes"
+          : step === "data"
+            ? "look"
+            : picking
+              ? "pick"
+              : tool;
   const area = plotArea(chart);
+  const parts = figure.panels ?? readParts;
   const colours = useMemo(
     () => (picture === undefined ? [] : mainColours(picture.pixels, plotArea(chart))),
     [picture, chart],
   );
   const press = (at: Place) => {
+    if (choosing !== undefined) {
+      const part = parts.find((one) =>
+        isPart(one, { left: at[0], right: at[0], top: at[1], bottom: at[1] }),
+      );
+      if (part) setChoosing({ ...choosing, part });
+      return;
+    }
     if (mode === "axes") {
       const place = placing;
       if (place === undefined) return;
@@ -366,6 +427,44 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     setZoom(Math.min(8, Math.max(0.1, now * by)));
   };
 
+  /** The chart that was chosen is read by itself: in this file, or in one of its own. */
+  const [taking, setTaking] = useState(false);
+  const take = async () => {
+    if (choosing?.part === undefined || whole === undefined) return;
+    setTaking(true);
+    setFailure(undefined);
+    try {
+      const made = await chartOfPart(
+        host,
+        chart,
+        whole,
+        choosing.part,
+        (number) => t`Series ${number}`,
+      );
+      if (choosing.another) {
+        const { path } = await host.request("charts.create", {
+          name: baseName(document.path).replace(/\.chart\.json$/, ""),
+          ...made,
+        });
+        setChoosing(undefined);
+        host.openAt(path, 1);
+      } else {
+        const { path } = await host.request("charts.picture", {
+          path: document.path,
+          picture: made.picture,
+        });
+        const next = { ...made.chart, picture: { ...made.chart.picture, path } };
+        change(next);
+        setSelected(0);
+        setPlacing("straight" in readChart(next) ? undefined : nextToPlace(next));
+        go("axes");
+      }
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+    setTaking(false);
+  };
+
   // ---- the dock ----
   const values = useMemo(() => (axes === undefined ? [] : valuesOf(chart, axes)), [chart, axes]);
   const steps: readonly (readonly [Step, string])[] = [
@@ -377,16 +476,26 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     setStep(to);
     setPicking(false);
     setCorners(undefined);
+    setChoosing(undefined);
     setCurrent(undefined);
   };
-  const whole: Corners = [
+  const all: Corners = [
     [area.left, area.top],
     [area.right, area.top],
     [area.right, area.bottom],
     [area.left, area.bottom],
   ];
   const foot =
-    corners !== undefined ? (
+    choosing !== undefined ? (
+      <button
+        className="btn btn-primary"
+        type="button"
+        disabled={choosing.part === undefined || whole === undefined || taking}
+        onClick={() => void take()}
+      >
+        <Trans>Next: axes</Trans>
+      </button>
+    ) : corners !== undefined ? (
       <>
         <button className="btn" type="button" onClick={() => setCorners(undefined)}>
           <Trans>Cancel</Trans>
@@ -461,7 +570,15 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
         </div>
       </div>
       <div className="dock-scroll">
-        {corners !== undefined ? (
+        {choosing !== undefined ? (
+          <PartStep
+            parts={parts}
+            read={readParts}
+            chosen={choosing.part}
+            failure={failure}
+            onChoose={(part) => setChoosing({ ...choosing, part })}
+          />
+        ) : corners !== undefined ? (
           <section className="cd-group" aria-label={t`Straighten the picture`}>
             <h2>
               <Trans>Straighten the picture</Trans>
@@ -490,7 +607,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
                 setPlacing(nextToPlace(next));
             }}
             place={setPlacing}
-            straighten={() => setCorners(chart.corners ?? whole)}
+            straighten={() => setCorners(chart.corners ?? all)}
             ask={ask}
           />
         ) : step === "series" ? (
@@ -532,29 +649,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             }
             onOpen={(path) => host.openAt(path, 1)}
             onNotebook={(path) => host.leaveTo("analysis", path, "notebook")}
+            onManuscript={() => void toManuscript()}
           />
         )}
       </div>
       <div className="cd-foot">{foot}</div>
     </>
   );
-  const anotherChart = async () => {
-    const { area: _, corners: __, y2: ___, table: ____, reading: _____, ...rest } = chart;
-    try {
-      const { path } = await host.request("charts.create", {
-        name: baseName(document.path).replace(/\.chart\.json$/, ""),
-        chart: {
-          ...rest,
-          x: { label: "", scale: "linear", known: [] },
-          y: { label: "", scale: "linear", known: [] },
-          series: [{ name: t`Series ${1}`, axis: "y", points: [] }],
-        },
-      });
-      host.openAt(path, 1);
-    } catch (error) {
-      setFailure(messageOf(error));
-    }
-  };
   const copyValues = () =>
     void copyText(values.map((value) => [value.series, value.x, value.y].join("\t")).join("\n"));
   const { source } = chart;
@@ -593,7 +694,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       menu: {
         name: t`More for this chart`,
         rows: () => [
-          { label: t`Another chart of this figure`, run: () => void anotherChart() },
+          {
+            label: t`Another chart of this figure`,
+            run: () => {
+              go("axes");
+              setChoosing({ another: true });
+            },
+          },
           {
             label: t`Copy the values`,
             keys: "Ctrl+C",
@@ -630,6 +737,10 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       look,
       outcome,
       corners,
+      choosing,
+      whole,
+      readParts,
+      taking,
       series,
       saved,
       failure,
@@ -651,6 +762,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       </div>
     );
   const where = (): string => {
+    if (choosing !== undefined) return t`Drag over one chart`;
     if (corners !== undefined) return t`Drag the corners`;
     if (picking) return t`Click a colour, or drag over the part to look in`;
     if (step === "axes" && placing !== undefined)
@@ -732,10 +844,11 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
         <span className="cd-where">{where()}</span>
       </div>
       <div className="cd-stage">
-        {picture && (
+        {(choosing ? whole : picture) && (
           <Stage
-            chart={chart}
-            picture={picture}
+            key={choosing ? "figure" : "chart"}
+            chart={choosing ? { ...chart, picture: figure.picture } : chart}
+            picture={(choosing ? whole : picture) as ChartPicture}
             label={t`Picture of ${name}`}
             mode={mode}
             placing={placing !== undefined && step === "axes"}
@@ -743,12 +856,14 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             marks={marks}
             current={current}
             unsure={unsure}
-            area={picking ? area : undefined}
+            area={choosing ? choosing.part : picking ? area : undefined}
             corners={corners}
             svg={svg}
             onPress={press}
             onMove={drag}
-            onArea={(part: Area) => change({ ...chart, area: part })}
+            onArea={(part: Area) =>
+              choosing ? setChoosing({ ...choosing, part }) : change({ ...chart, area: part })
+            }
             onPoint={choose}
             onMenu={(point, at) => setMenu({ at, rows: pointRows(point) })}
             onHover={setHover}

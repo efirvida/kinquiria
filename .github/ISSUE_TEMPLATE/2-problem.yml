@@ -1,0 +1,39 @@
+name: Something does not work
+description: Something failed, or did not do what you expected.
+title: ""
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Others can read this: do not include unpublished data or text.
+  - type: textarea
+    id: repro
+    attributes:
+      label: What did you do?
+      description: The steps, one by one if you remember them.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps, and so does the exact text of any message.
+    validations:
+      required: true
+  - type: dropdown
+    id: integrity
+    attributes:
+      label: Did it say something about your research that is not true?
+      description: For example, that a passage was found or a check was passed, when it was not. We look at these first.
+      options:
+        - "No"
+        - "Yes"
+        - "Not sure"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Your system and version
+      placeholder: "Fedora 44, Kinquiria 0.1.0 (Settings, About)"

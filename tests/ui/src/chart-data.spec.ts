@@ -26,7 +26,7 @@ const click = async (page: Page, x: number, y: number) => {
 
 /** One page with a chart drawn on it, its numbers printed as text: a logarithmic axis and a linear one. */
 const POINTS = [[2000, 450], [8000, 400], [30_000, 352], [120_000, 300], [600_000, 248], [3_000_000, 205]] as const;
-function chartPdf(): Buffer {
+function chartDrawing(points: readonly (readonly [number, number])[]): string {
   const X0 = (v: number) => 90 + ((Math.log10(v) - 3) / 4) * 400;
   const Y0 = (v: number) => 420 + ((v - 100) / 400) * 260;
   const out: string[] = ["0.8 w 0 0 0 RG 90 420 400 260 re S"];
@@ -44,12 +44,14 @@ function chartPdf(): Buffer {
   text(240, 388, "Cycles to failure");
   text(58, 500, "Stress amplitude \\(MPa\\)", 9, "0 1 -1 0");
   const [r, k] = [3.2, 0.5523 * 3.2];
-  for (const [n, s] of POINTS) {
+  for (const [n, s] of points) {
     const [x, y] = [X0(n), Y0(s)];
     out.push(`0.12 0.35 0.75 rg ${x + r} ${y} m ${x + r} ${y + k} ${x + k} ${y + r} ${x} ${y + r} c ${x - k} ${y + r} ${x - r} ${y + k} ${x - r} ${y} c ${x - r} ${y - k} ${x - k} ${y - r} ${x} ${y - r} c ${x + k} ${y - r} ${x + r} ${y - k} ${x + r} ${y} c f 0 g`);
   }
-  text(72, 740, "Fatigue of toughened laminates", 16);
-  const content = out.join("\n");
+  return out.join("\n");
+}
+function chartPdf(drawing = chartDrawing(POINTS)): Buffer {
+  const content = `${drawing}\nBT /F1 16 Tf 1 0 0 1 72 740 Tm (Fatigue of toughened laminates) Tj ET`;
   const objects = [
     "<</Type/Catalog/Pages 2 0 R>>",
     "<</Type/Pages/Kids[3 0 R]/Count 1>>",
@@ -89,9 +91,9 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await expect(page.getByLabel("Value at y1")).toHaveValue("100");
   await expect(page.getByLabel("Name and unit").first()).toHaveValue("Cycles to failure");
   await button(page, "Next: series").click();
-  await page.locator(".cd-colour").first().click();
-  await button(page, "Find").click();
-  await expect(page.getByText("6 marks found.")).toBeVisible();
+  // The chart is a drawing of the PDF: its marks are there already, at the places the drawing gives them.
+  await expect(page.getByText("so its marks were taken from the drawing")).toBeVisible();
+  await expect(page.getByRole("button", { name: /6 points/ })).toBeVisible();
   await button(page, "Next: data").click();
   await button(page, "Save as CSV").click();
   await button(page, "Open the table").waitFor();
@@ -107,6 +109,54 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await button(page, "Use in a notebook").click();
   await button(page, "Open in Analysis").click();
   await expect(page.getByRole("tab", { name: /\.ipynb/ })).toBeVisible();
+});
+
+test("a figure with two charts: one is chosen and read by itself, and then the other one", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  const other = POINTS.slice(0, 5).map(([n, s]) => [n, s - 60] as const);
+  const half = (x: number, points: typeof other) => `q 0.55 0 0 0.55 ${x} 200 cm\n${chartDrawing(points)}\nQ`;
+  writeFileSync(join(app.fixture.projectDir, "papers/two.pdf"), chartPdf(`${half(0, [...POINTS])}\n${half(265, other)}`));
+  await openApp(page, app, `#/reader?path=${encodeURIComponent("papers/two.pdf")}`);
+  await page.locator(".rd-page canvas").first().waitFor();
+  await button(page, "Figure").first().click();
+  const sheet = (await page.locator(".rd-page").first().boundingBox())!;
+  const place = (x: number, y: number) => ({ x: sheet.x + (x * sheet.width) / 595, y: sheet.y + ((842 - y) * sheet.height) / 842 });
+  const [from, to] = [place(20, 585), place(548, 406)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await page.locator("#rd-figure button").last().click();
+  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  const chosen = (name: string) => page.locator(".cd-row").filter({ hasText: name });
+  await expect(page.getByRole("heading", { name: "Which chart of the figure?" })).toBeVisible();
+  await expect(button(page, "Next: axes")).toBeDisabled();
+  // A click on the picture takes the chart that is there.
+  const whole = (await picture(page).boundingBox())!;
+  await page.mouse.click(whole.x + whole.width * 0.75, whole.y + whole.height * 0.4);
+  await expect(chosen("Chart 2")).toContainText("this one");
+  await button(page, "Next: axes").click();
+  await expect(page.getByLabel("Value at x2")).toHaveValue("10^7");
+  await expect(page.getByLabel("Value at y1")).toHaveValue("100");
+  await button(page, "Next: series").click();
+  await expect(page.getByRole("button", { name: /5 points/ })).toBeVisible();
+  await button(page, "Next: data").click();
+  await button(page, "Save as CSV").click();
+  await button(page, "Open the table").waitFor();
+  const [, ...rows] = table(app, (await page.locator(".cd-line-note b").textContent())!);
+  rows.forEach(([, x, y, dx, dy], i) => {
+    expect(Math.abs(Number(x) - other[i]![0]), `x of point ${i}`).toBeLessThanOrEqual(Number(dx));
+    expect(Math.abs(Number(y) - other[i]![1]), `y of point ${i}`).toBeLessThanOrEqual(Number(dy));
+  });
+  await button(page, "More for this chart").click();
+  await page.getByRole("menuitem", { name: "Another chart of this figure" }).click();
+  await expect(chosen("Chart 2")).toContainText("read");
+  await expect(chosen("Chart 1")).toContainText("not read");
+  await chosen("Chart 1").click();
+  await button(page, "Next: axes").click();
+  await expect(page.getByRole("tab", { name: /-2\.chart\.json/ })).toHaveAttribute("aria-selected", "true");
+  await button(page, "Next: series").click();
+  await expect(page.getByRole("button", { name: /6 points/ })).toBeVisible();
 });
 
 test("by hand: the axes are put and typed, a point is added, moved by a pixel, taken back and deleted", async ({ page, app }) => {
@@ -162,6 +212,33 @@ test("a point's menu moves it to another series and marks it as hard to read, an
   await page.keyboard.press("Control+s");
   await expect.poll(() => existsSync(join(app.fixture.projectDir, TABLE))).toBe(true);
   expect(table(app).filter((row) => row[0] === "Baseline" && row[5] === "yes")).toHaveLength(1);
+});
+
+test("into the manuscript: the table goes before the references, says what figure it was read from, and is one kept thing", async ({ page, app }) => {
+  writeChart(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await button(page, "Save as CSV").click();
+  await page.getByRole("link", { name: "Put in the manuscript…" }).click();
+  const window = page.getByRole("dialog", { name: "Insert a table" });
+  await expect(window.getByRole("option", { selected: true })).toContainText("Figure 5, Wang and Li 2022");
+  await window.getByRole("button", { name: "Insert", exact: true }).click();
+  await expect(window).toBeHidden();
+  await expect(page.locator(".view-lines")).toContainText("read from Figure 5 of Wang and Li 2022");
+  await page.keyboard.press("Control+s");
+  const list = await app.call("manuscript.list", {});
+  const path = join(app.fixture.projectDir, list.main ?? list.files[0]!.path);
+  await expect.poll(() => readFileSync(path, "utf8")).toContain("\\kqtable{R-");
+  const text = readFileSync(path, "utf8");
+  expect(text.indexOf("\\begin{document}")).toBeLessThan(text.indexOf("\\kqtable{R-"));
+  expect(text.indexOf("\\kqtable{R-")).toBeLessThan(text.indexOf("\\end{document}"));
+  expect(text).toMatch(/\\caption\{\\kqcaption\{R-[0-9a-f]{8}\}, read from Figure 5 of Wang and Li 2022\}/);
+  // The same table again is the same thing, and the window does not come back by itself.
+  await page.getByRole("tab", { name: /chart\.json/ }).click();
+  await page.getByRole("tab", { name: /\.tex/ }).click();
+  await expect(window).toBeHidden();
+  const { type, ...kept } = await app.call("manuscript.references", { type: "table" });
+  expect(type === "table" && "tables" in kept && kept.tables.filter((one) => one.estimate !== undefined)).toHaveLength(1);
 });
 
 test("a table that somebody changed is left as it is until the person says so", async ({ page, app }) => {

@@ -2,7 +2,7 @@
   "name": "kinquiria",
   "version": "0.0.0",
   "private": true,
-  "description": "Research harness on Pi: a typed provenance ledger for scientific claims, a shareable literature library, and optional computational capabilities.",
+  "description": "A desktop workplace for scientific research: literature, notes, data, claims and the manuscript in one place, joined to each other.",
   "license": "MIT",
   "type": "module",
   "repository": {

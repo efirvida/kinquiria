@@ -141,6 +141,8 @@ export interface HostApi {
   showDock(tab: "agent" | "details" | "review"): void;
   /** Opens a file of the project at a line. */
   openAt(path: string, line: number): void;
+  /** Opens a manuscript and its window to put a table of the project in, with this one chosen. */
+  insertInto(path: string, table: string): void;
   /** Takes the person to the place where a file is worked on, with the question the host asks for it. */
   leaveTo(place: Workspace, path: string, make?: "notebook" | "script"): void;
   /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
@@ -171,11 +173,18 @@ export interface Description {
   readonly text?: string;
 }
 
+/** What somebody asked of a file as it opens; a new object asks again. */
+export interface GoTo {
+  /** A line to see (an answer of Search in files). */
+  readonly line?: number;
+  /** A table of the project, by its reference, to put in a manuscript. */
+  readonly table?: string;
+}
+
 export interface ViewerProps {
   document: DocumentHandle;
   host: HostApi;
-  /** A line somebody asked to see (an answer of Search in files); a new object asks again. */
-  goTo?: { readonly line: number } | undefined;
+  goTo?: GoTo | undefined;
 }
 
 /** Where a file is worked on when that is not Files (ADR-0060 §4a). */

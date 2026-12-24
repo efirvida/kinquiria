@@ -32,6 +32,15 @@ First version of the desktop app (scope: ADR-0066). Not tagged for publication u
 
 ## [Unreleased]
 
+### Changed
+
+- The README is written for researchers, with a guide to get started. What it said about the code is in `docs/developers.md`.
+- The forms for issues begin with one for ideas, in plain words.
+
+### Removed
+
+- `docker/`: the development container and the model checks that ran in it. The application starts from source with `pnpm ui`, and the automatic checks never used it. Reading a PDF's structure with a GROBID service still works if you run one yourself.
+
 ### Added
 
 - Logo update: the written name in the lockups now starts with the logo's

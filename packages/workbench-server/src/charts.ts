@@ -2,6 +2,9 @@
  * The data behind a chart (ADR-0082), as files of the project in `data/charts/`: the chart file, the picture it was read on, and the
  * table. The points are made in the application; the table is always written from the saved file, never from what a caller says.
  */
+import { randomBytes } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   CHART_SUFFIX,
   chartTable,
@@ -15,8 +18,12 @@ import {
 import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { fileStem, isThere } from "./free-name.js";
+import { sha } from "./kq-artifacts.js";
+import { checkTable, MAX_TABLE_ROWS } from "./kq-tables.js";
 import type { Methods } from "./methods.js";
+import { keepFile, noteOrigin, writeNote } from "./notebook-notes.js";
 import { type PictureAsk, pictureOf } from "./picture-ask.js";
+import { listReferences } from "./reference-index.js";
 
 const FOLDER = "data/charts";
 const LOOK_SYSTEM = [
@@ -26,7 +33,16 @@ const LOOK_SYSTEM = [
   'shows: the kind of chart in a few words, such as "Points, with a fitted line". label: the name of the axis with its unit, as printed. from and to: the first and the last number printed beside the axis (the lowest and the highest place that has a number), as printed, with powers as 10^3; empty when they cannot be read, and on an axis of categories. series: the names in the legend, in its order; empty when there are none. Leave empty what you cannot read: never guess.',
 ].join("\n");
 
-export function createCharts(documents: DocumentService, pictures: Pick<PictureAsk, "ask">) {
+export function createCharts(
+  documents: DocumentService,
+  pictures: Pick<PictureAsk, "ask">,
+  place: {
+    readonly projectDir: string;
+    readonly now: () => Date;
+    /** The names the notes of the project that are public have there. */
+    readonly takenNotes?: () => ReadonlySet<string>;
+  },
+) {
   const exists = (path: string) => isThere(documents, path);
 
   async function create({
@@ -53,17 +69,66 @@ export function createCharts(documents: DocumentService, pictures: Pick<PictureA
       const parsed = parseChart(JSON.stringify(chart));
       if ("problem" in parsed) throw new InvalidParams(`chart: ${parsed.problem}`);
       const whole =
-        bytes === undefined ? parsed : { ...parsed, picture: { ...parsed.picture, path: image } };
+        bytes === undefined
+          ? parsed
+          : {
+              ...parsed,
+              picture: { ...parsed.picture, path: image },
+              // One that is not chosen yet is still the whole figure.
+              ...(parsed.figure?.picture.path === parsed.picture.path
+                ? {
+                    figure: {
+                      ...parsed.figure,
+                      picture: { ...parsed.figure.picture, path: image },
+                    },
+                  }
+                : {}),
+            };
       await documents.create({ path, text: serializeChart(whole) });
       return { path };
     }
     throw new MethodError("rejected", "there are too many charts of that name");
   }
 
-  async function table({
+  async function picture({
     path,
-    replace,
-  }: Methods["charts.table"]["params"]): Promise<Methods["charts.table"]["result"]> {
+    picture: data,
+  }: Methods["charts.picture"]["params"]): Promise<Methods["charts.picture"]["result"]> {
+    if (!isChartFile(path)) throw new InvalidParams("path: expected a chart file");
+    const bytes = pictureOf(data);
+    const stem = path.slice(0, -CHART_SUFFIX.length);
+    for (let number = 1; number < 1000; number++) {
+      const image = `${stem}-part${number === 1 ? "" : `-${number}`}.png`;
+      try {
+        await documents.createBytes(image, bytes);
+        return { path: image };
+      } catch (error) {
+        if (!(error instanceof MethodError && error.message === "already exists")) throw error;
+      }
+    }
+    throw new MethodError("rejected", "there are too many pictures of that name");
+  }
+
+  async function parts({
+    picture: figure,
+  }: Methods["charts.parts"]["params"]): Promise<Methods["charts.parts"]["result"]> {
+    const names = await readdir(join(place.projectDir, FOLDER)).catch(() => []);
+    const read = await Promise.all(
+      names
+        .filter(isChartFile)
+        .sort()
+        .map(async (name) => {
+          const chart = parseChart(await readFile(join(place.projectDir, FOLDER, name), "utf8"));
+          return "problem" in chart || chart.figure?.picture.path !== figure || !chart.figure.part
+            ? []
+            : [{ path: `${FOLDER}/${name}`, part: chart.figure.part }];
+        }),
+    );
+    return { parts: read.flat() };
+  }
+
+  /** A saved chart, and its table. */
+  async function readSaved(path: string) {
     if (!isChartFile(path)) throw new InvalidParams("path: expected a chart file");
     const read = await documents.read({ path });
     const text =
@@ -73,6 +138,14 @@ export function createCharts(documents: DocumentService, pictures: Pick<PictureA
     const made = chartTable(chart);
     if ("problem" in made)
       throw new MethodError("rejected", `the axis ${made.axis} cannot be read: ${made.problem}`);
+    return { chart, made, revision: read.revision };
+  }
+
+  async function table({
+    path,
+    replace,
+  }: Methods["charts.table"]["params"]): Promise<Methods["charts.table"]["result"]> {
+    const { chart, made, revision: base } = await readSaved(path);
     const target = chartTablePath(path);
     const rows = chart.series.reduce((sum, series) => sum + series.points.length, 0);
     const revision = revisionOf(Buffer.from(made.csv));
@@ -87,9 +160,61 @@ export function createCharts(documents: DocumentService, pictures: Pick<PictureA
       await documents.write({
         path,
         text: serializeChart({ ...chart, table: revision }),
-        baseRevision: read.revision,
+        baseRevision: base,
       });
     return { path: target, rows };
+  }
+
+  async function keep({
+    path,
+    title,
+  }: Methods["charts.keep"]["params"]): Promise<Methods["charts.keep"]["result"]> {
+    const { chart, made } = await readSaved(path);
+    const rows = chart.series.reduce((sum, series) => sum + series.points.length, 0);
+    if (rows === 0) throw new MethodError("rejected", "the chart has no points yet");
+    if (rows > MAX_TABLE_ROWS)
+      throw new MethodError(
+        "rejected",
+        `the table has ${rows} rows, and ${MAX_TABLE_ROWS} is the most a page takes: it is not cut, so it cannot go into a manuscript`,
+      );
+    const { projectDir, now, takenNotes } = place;
+    const bytes = Buffer.from(made.paper, "utf8");
+    const hash = sha(bytes);
+    const same = listReferences(projectDir).find(
+      (one) =>
+        one.type === "table" &&
+        one.anchor.chart === path &&
+        one.anchor.hash === hash &&
+        one.title === title,
+    );
+    if (
+      same !== undefined &&
+      same.type === "table" &&
+      (await checkTable(projectDir, same.anchor)).ok
+    )
+      return { reference: same.id };
+    const { name, work, ref } = chart.source;
+    const artifact = await keepFile(projectDir, {
+      kept: { extension: "csv", mime: "text/csv", kind: "table", bytes },
+      source: { chart: path, figure: name, work, ...(ref === undefined ? {} : { ref }) },
+      now: now(),
+    });
+    const reference = `R-${randomBytes(4).toString("hex")}`;
+    await writeNote(
+      projectDir,
+      {
+        id: reference,
+        title,
+        text: "",
+        tags: [],
+        chart: { path, artifact, csv: made.paper },
+        now: now(),
+        origin: noteOrigin(projectDir),
+        from: "files",
+      },
+      takenNotes?.(),
+    );
+    return { reference };
   }
 
   async function look({
@@ -103,5 +228,5 @@ export function createCharts(documents: DocumentService, pictures: Pick<PictureA
     return { reading: said, by };
   }
 
-  return { create, table, look };
+  return { create, picture, parts, table, keep, look };
 }

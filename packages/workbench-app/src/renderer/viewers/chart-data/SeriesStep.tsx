@@ -132,7 +132,15 @@ export function SeriesStep({
       </section>
       {series && (
         <>
-          {outcome?.series !== selected && (
+          {series.points.some(({ made }) => made === "drawn") && (
+            <Line icon="check" look="ok">
+              <Trans>
+                This chart is drawn in the PDF, so its marks were taken from the drawing. They are
+                exact to the line, not to a pixel.
+              </Trans>
+            </Line>
+          )}
+          {outcome?.series !== selected && !series.points.some(({ made }) => made === "drawn") && (
             <Line icon="info">
               {chart.kind === "bars" ? (
                 <Trans>

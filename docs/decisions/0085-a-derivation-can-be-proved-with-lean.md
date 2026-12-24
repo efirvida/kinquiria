@@ -1,0 +1,67 @@
+# ADR-0085 — A derivation can be proved with Lean
+
+**Date:** 2026-12-24
+**Status:** Proposed. The owner asked for integration with Lean on 2026-12-24. The details are a first proposal and wait for the owner.
+**Implementation:** none (unit L3 of `odd/tasks/all-records.md`).
+**Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0004](0004-local-first-scientific-extraction.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0084](0084-a-result-of-the-person-is-evidence-of-a-claim.md)
+
+## Context
+
+The application checks what a paper says, what a run gave and whether a passage is where it is said to be. It checks nothing about the mathematics: a derivation in a manuscript is right because somebody read it. Lean 4 is a language in which a theorem and its proof are written and a small kernel checks the proof. Models now write a good part of such proofs, and the kernel is what makes that usable: a proof is accepted or not, whoever wrote it.
+
+What it can and cannot say, for a researcher:
+
+- It says that a conclusion **follows from the hypotheses as they are written in Lean**. It says nothing about whether the hypotheses hold in the world, nor about data.
+- It does not say that the Lean statement means what the paper's sentence means. Going from one to the other is where models go wrong, and more in physics than in mathematics (FormalScience, ACL 2026).
+- Mathlib covers much of mathematics. Physics and engineering are covered far less (PhysLean, Lean4Physics), so many applied derivations would need definitions that nobody has written.
+
+## Decision
+
+1. **Optional, and by project.** Nobody sees Lean until they add it. It is installed as the other managed tools are, with the size said before it starts: Lean and Mathlib took 11 GB in the trial.
+2. **A Lean project lives in the project**, in its own folder, with its version of Lean and of Mathlib fixed in files that travel with it.
+3. **The one editor, with Lean's own server.** `.lean` files open in the application's editor with errors, completion and hover. The goals at the cursor are shown in the dock.
+4. **An equation or a statement of the manuscript, or a claim, can be tied to a theorem.** An equation already extracted as LaTeX (ADR-0004) is the natural start. The tie names the declaration, the revision of the Lean project and the text it was made on.
+5. **What counts as proved is checked by the application**, on a whole build: the declaration exists, it uses no `sorry`, not even through another theorem, and no axiom beyond Lean's usual ones. If there are others they are listed. Marks in the editor are not used for this: Lean's reference warns that they appear even when a dependency is incomplete.
+6. **Two facts, never one.** "Proved in Lean" is a mechanical check. "The statement says what the text says" is a judgment, made by a person with both texts side by side, and it is shown apart. Without it the text shows "Proved, statement not reviewed".
+7. **A change breaks the tie, visibly.** If the sentence, the equation or the theorem changes, the mark goes out of date until it is checked again.
+8. **The agent can help:** propose the statement, write the proof, repair it when Lean says no. It never marks a statement as reviewed, and it does not weaken a statement to make it pass without saying so.
+9. **The paper can carry it:** a list of the proved statements with the declaration, the versions and the axioms, for the supplementary material.
+
+## Alternatives
+
+- **Only colour and run `.lean` files.** Cheap, and it gives nothing that VS Code does not. The value is in the tie with the text.
+- **A computer algebra system instead** (SymPy in a notebook). It works today, is much easier, and is often enough to check an algebraic step. It is no proof. Both have their place, and the application should suggest the easy one first.
+- **Make it part of every investigation.** Most empirical work would pay 11 GB and gain nothing.
+
+## Consequences
+
+- Errors in derivations, forgotten hypotheses above all, are found before a reviewer finds them.
+- Writing a formal statement takes real work, even with a model. For an applied paper it will be used on a few key results.
+- One more tool to install, fix the version of and keep working on three systems.
+- "Proved" is a strong word for a reader. Decision 6 exists so that it is not used for more than it is.
+
+## Trial, 2026-12-24
+
+In [`experiments/lean-trial`](../../experiments/lean-trial/README.md), with problems from Lean's site and one applied derivation from textbooks (the equivalent stress of Miner and Basquin).
+
+- **It works, and the agent can write the proofs** of known mathematics: three of three accepted, one after a repair that Lean's message pointed at.
+- **Decision 5 is needed as written.** A theorem with no `sorry` of its own compiled while it rested on one; the list of axioms showed it. The application reads that list and not the marks.
+- **A hypothesis can be unnecessary for a reason of Lean and not of the subject.** The applied proof holds without `C > 0`, because in Lean `x / 0 = 0`. Another reason for decision 6: a person has to read the statement.
+- **11 GB on disk and 4 minutes to install.** The size is said before it starts, and one copy of Mathlib is shared between projects with the same version.
+- **The server is fast enough for the editor:** 7.5 s to open, 1.1 s after an edit, 0.02 s for the goals.
+- **Lean's server is used directly, without `lean4monaco`.** Its licence is good (Apache-2.0), but it brings its own packaging of Monaco (`monaco-editor-wrapper`) beside the application's, and a plain client gave the errors and the goals.
+
+## To find out before it is accepted
+
+- A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.
+- Whether one copy of Mathlib can be shared safely between projects, on the three systems.
+- Mockups: the Lean file with its goals, the tie from the manuscript, the two marks, and the page in Settings.
+
+## Sources
+
+- Lean reference, *Validating proofs*: https://lean-lang.org/doc/reference/4.30.0/ValidatingProofs/
+- Sizes, from users and not official: https://leanprover-community.github.io/archive/stream/113488-general/topic/Cache.20on.20GitHub.20Actions.html
+- FormalScience: https://aclanthology.org/2026.acl-long.1057.pdf
+- Lean4Physics: https://arxiv.org/abs/2510.26094
+- LeanArchitect, theorems tied to a LaTeX text: https://arxiv.org/abs/2601.22554
+- lean4monaco: https://context7.com/hhu-adam/lean4monaco/llms.txt?tokens=10000

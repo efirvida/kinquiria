@@ -192,6 +192,43 @@ test("passages: with a page, with none, of a project file, and of a source no li
     );
   }));
 
+test("tables: one read from a figure says so and cites its source, or names it when no library has it", () =>
+  withHarness(async (h) => {
+    const key = await keyOf(h, "thesis:S-0001");
+    const known = (at: [number, number], value: string) => ({ at, value });
+    const chart = (ref: string) => ({
+      version: 1,
+      kind: "points",
+      source: { name: "Figure 5", work: "Wang & Li 2022", ref },
+      picture: { path: "figures/sn.png", width: 900, height: 600 },
+      x: {
+        label: "Cycles",
+        scale: "log10",
+        known: [known([100, 500], "10^3"), known([800, 500], "10^7")],
+      },
+      y: {
+        label: "Stress",
+        scale: "linear",
+        known: [known([100, 500], "100"), known([100, 50], "500")],
+      },
+      series: [{ name: "T1", axis: "y", points: [{ at: [450, 275], made: "hand" }] }],
+    });
+    const ids: string[] = [];
+    for (const ref of ["thesis:S-0001", "nowhere:S-9999"]) {
+      const { path } = await h.call("charts.create", { chart: chart(ref), name: "sn" });
+      ids.push((await h.call("charts.keep", { path, title: "Stress against Cycles" })).reference);
+    }
+    const by = Object.fromEntries((await rows(h, "table")).tables.map((t) => [t.id, t]));
+    const [cited, named] = ids.map((id) => by[id]);
+    assert.deepEqual(cited?.estimate, {
+      chart: "data/charts/sn.chart.json",
+      from: "Figure 5, Wang & Li 2022",
+      credit: `read from Figure 5 of~\\cite{${key}}`,
+    });
+    assert.equal(cited?.insertable, true);
+    assert.equal(named?.estimate?.credit, "read from Figure 5 of Wang \\& Li 2022");
+  }));
+
 test("no references: every type answers an empty list", () =>
   withHarness(async (h) => {
     mkdirSync(layoutPath(h.fixture.projectDir, "notes"), { recursive: true });

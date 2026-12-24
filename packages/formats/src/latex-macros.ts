@@ -343,7 +343,12 @@ function balanced(text: string): boolean {
 /** What a picker inserts at the cursor, by the kind of reference. */
 export type Insertion =
   | { readonly kind: "figure"; readonly id: string; readonly width?: string }
-  | { readonly kind: "table"; readonly id: string }
+  | {
+      readonly kind: "table";
+      readonly id: string;
+      /** TeX after the caption: whose numbers these are, when they were read from a figure (ADR-0082). */
+      readonly credit?: string;
+    }
   | { readonly kind: "value"; readonly entity: string; readonly field: string }
   | { readonly kind: "passage"; readonly id: string; readonly note?: string };
 
@@ -365,7 +370,7 @@ export function writeInsertion(what: Insertion): string {
       return [
         "\\begin{table}[t]",
         "  \\centering",
-        `  \\caption{${writeMacro("kqcaption", what.id)}}\\label{tab:${what.id}}`,
+        `  \\caption{${writeMacro("kqcaption", what.id)}${what.credit === undefined ? "" : `, ${what.credit}`}}\\label{tab:${what.id}}`,
         `  ${writeMacro("kqtable", what.id)}`,
         "\\end{table}",
       ].join("\n");
@@ -391,6 +396,25 @@ export function inputsDefinitions(text: string): boolean {
 /** Whether the text holds the `\begin{document}` a preamble ends at (not in a comment or verbatim). */
 export function hasDocument(text: string): boolean {
   return /\\begin\s*\{document\}/.test(maskHidden(text));
+}
+
+/**
+ * The 1-based line that something put in from elsewhere goes before, when the caret is where nothing is printed: in the preamble, or
+ * after the document. It is the end of the text, before its references. `undefined` when the caret can stay where it is.
+ */
+export function lineForBlock(text: string, caret: number): number | undefined {
+  const seen = maskHidden(text);
+  const start = /\\begin\s*\{document\}/.exec(seen);
+  if (start === null) return undefined;
+  const body = start.index + start[0].length;
+  const rest = seen.slice(body);
+  const lineAt = (offset: number) => text.slice(0, offset).split("\n").length;
+  const end = rest.search(/\\end\s*\{document\}/);
+  if (caret >= body && (end < 0 || caret <= body + end)) return undefined;
+  const last = rest.search(
+    /\\(?:bibliography(?:style)?\s*\{|printbibliography|begin\s*\{thebibliography\}|end\s*\{document\})/,
+  );
+  return lineAt(last < 0 ? text.length : body + last);
 }
 
 const PACKAGE = /\\usepackage\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}/g;

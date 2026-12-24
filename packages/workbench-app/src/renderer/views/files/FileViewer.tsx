@@ -3,7 +3,13 @@ import { type ComponentType, lazy, Suspense } from "react";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
 import { VIEWERS } from "../../viewers";
-import type { DocumentHandle, HostApi, ViewerDefinition, ViewerProps } from "../../viewers/types";
+import type {
+  DocumentHandle,
+  GoTo,
+  HostApi,
+  ViewerDefinition,
+  ViewerProps,
+} from "../../viewers/types";
 import { type Against, Compare } from "./Compare";
 import { extensionOf } from "./menus";
 
@@ -46,7 +52,7 @@ export function FileViewer({
   viewer: ViewerDefinition | undefined;
   host: HostApi;
   error: string | undefined;
-  goTo: { readonly line: number } | undefined;
+  goTo: GoTo | undefined;
   /** What the text is compared with, in place of its viewer. */
   comparing: Against | undefined;
   onCompare(against: Against | undefined): void;

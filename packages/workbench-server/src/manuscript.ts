@@ -654,7 +654,10 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         case "figure":
           return { type: "figure", figures: await figureChoices(options.projectDir) };
         case "table":
-          return { type: "table", tables: await tableChoices(options.projectDir) };
+          return {
+            type: "table",
+            tables: await tableChoices(options.projectDir, options.citable?.()),
+          };
         case "value":
           return { type: "value", values: await valueChoices(options.ledgerRoots ?? (() => [])) };
         case "note":

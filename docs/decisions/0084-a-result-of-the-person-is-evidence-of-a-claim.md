@@ -1,0 +1,42 @@
+# ADR-0084 — A result of the person is evidence of a claim, and gives its values to the text
+
+**Date:** 2026-12-24
+**Status:** Proposed. Drafted while building [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md), whose decision 10 cannot be finished without it.
+**Implementation:** none (unit C9 of `odd/tasks/all-records.md`).
+**Extends:** [ADR-0056](0056-pdf-reader-and-annotations.md) decision 9, [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md)
+**Changes, if accepted:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), which says that a kept output and an `artifact` of the ledger stay two things
+**Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0002](0002-recoverable-portable-ledger.md), [ADR-0016](0016-ledger-and-code-harness.md), [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md)
+
+## Context
+
+A claim of an investigation rests on what others published and on what the person measured. The page of claims draws both ("Your result: life ratio"), and the ledger can hold both. The application writes only the first: the evidence a person can pick is a passage of a reference. Outputs kept from a notebook, tables read from a chart and tables extracted from a PDF have an `R-` reference, a hash and a record of where they came from, and none can be put under a claim.
+
+Two more things wait for the same step. `\kqvalue` prints only what a ledger admitted, and the application admits no result, so a number of the person's own is typed by hand. And a claim cannot be marked as resting on estimated data, because no estimated data can be under one.
+
+## Decision
+
+1. **A result enters the ledger when it is used as evidence, and not before.** Picking a kept output for a claim admits it as an `artifact`, in the transaction that adds the evidence. Keeping an output stays what it is: a file and its record.
+2. **It is admitted in the ledger of the claim.** The same result under claims of two libraries is admitted in each, with the same id, so nothing is asked of the person.
+3. **The `artifact` says what it is and where it came from:** the `R-` reference, its title, its type, the hash of the bytes, and the origin its record already keeps (the notebook and cell with its environment, or the chart or table with its source). The file is not copied into the ledger.
+4. **The check is mechanical.** "Found" means that the kept file is there and has the hash that was admitted. It never says that the result supports the claim (ADR-0029): that is a judgment, and a person makes it.
+5. **A result that changes does not change under a claim.** Keeping the output again makes another result. The claim goes on with the one it had, and says that there is a newer one.
+6. **An estimate stays an estimate.** The `artifact` of a table read from a chart says so. A claim with one among its evidence shows "Rests on estimated data" in its row, and the evidence shows it beside its name. It is a fact about the evidence, not a failed check, and it changes no state (ADR-0001). When the source of the chart is retracted, the claim is marked as any other that rests on it.
+7. **One value in the text.** A single number (a cell of a kept table, or a point of a chart) is admitted by the same step when the person puts it in the text, and `\kqvalue` prints it from there. An estimated one is written with its uncertainty and its source.
+8. **On screen** it is one more button in the window of a claim, "Add a result", beside "Add a passage" and "Add a note", with the same window to choose. **It needs its state in `ledger.html`**, which is drawn before it is built.
+
+## Alternatives
+
+- **Admit every kept output.** Simpler to say, but the ledger would fill with what nobody uses, and keeping a figure would need a library.
+- **Let a claim point at an `R-` reference without admitting it.** No new record, but the ledger could then not say what a claim rested on once the project changed, which is what it is for.
+- **A mark for estimates that the person ticks.** It would be forgotten exactly where it matters.
+
+## Consequences
+
+- The path from data to text is closed: cell, kept result, claim, sentence, each naming the one before.
+- A person without a library still has no ledger, and so no claims and no `\kqvalue`. This record does not change that.
+- The ledger holds the hash and not the bytes: a result whose file is deleted is reported as missing and cannot be recovered from it.
+- An investigation shared without its kept outputs shows its own results as not found.
+
+## Reconsider when
+
+- Results are shared between projects, or a project has a ledger of its own.

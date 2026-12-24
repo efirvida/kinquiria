@@ -101,7 +101,7 @@ describe("a kept artifact", () => {
     assert.equal(second.file, "s-n-curve-2.png");
     const [a, b] = listArtifacts(dir);
     assert.deepEqual([a?.name, b?.name], ["s-n-curve", "s-n-curve-2"]);
-    assert.equal(a?.source.environment, "fatigue-fe");
+    assert.equal(a && "environment" in a.source && a.source.environment, "fatigue-fe");
     assert.equal(a?.createdAt, "2026-11-04T12:00:00.000Z");
   });
 
