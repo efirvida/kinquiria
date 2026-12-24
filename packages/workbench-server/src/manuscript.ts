@@ -8,12 +8,23 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
-import { decideProposal, listProposals, undoDecision, workspacePath } from "@kinquiria/harness";
+import {
+  decideProposal,
+  isBlocked,
+  listProposals,
+  type ManuscriptPort,
+  moveProposals,
+  proposeChange,
+  suggestChange,
+  undoDecision,
+  withdrawSuggestion,
+  workspacePath,
+} from "@kinquiria/harness";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
@@ -45,7 +56,9 @@ import {
   unavailableReason,
   type Wanted,
 } from "./manuscript-build.js";
+import { createManuscriptComments, personOf } from "./manuscript-comments.js";
 import type { Methods } from "./methods.js";
+import { personActorId } from "./person.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import type { TectonicTool } from "./tectonic-tool.js";
@@ -66,6 +79,10 @@ export interface ManuscriptServiceOptions {
   readonly proposalsRoot?: string;
   readonly now: () => Date;
   readonly changed: (path: string, revision: string) => void;
+  /** A comment or a suggestion on this manuscript was made, changed or decided. */
+  readonly reviewChanged?: (path: string) => void;
+  /** Who is at the keyboard. Default: the user of this computer. */
+  readonly person?: () => string;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
   /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
@@ -132,6 +149,23 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     if (!isTex(target)) throw new MethodError("rejected", "not a .tex file");
     return { root, target, rel: posix(relative(root, target)) };
   };
+
+  const person = options.person ?? personActorId;
+  const reviewChanged = (path: string) => options.reviewChanged?.(path);
+  const where = { workspace: options.projectDir, proposalsRoot };
+  const comments = createManuscriptComments({
+    projectDir: options.projectDir,
+    person,
+    now: options.now,
+    changed: reviewChanged,
+    textOf: (path) => {
+      try {
+        return readFileSync(confine(path).target, "utf8");
+      } catch {
+        return undefined;
+      }
+    },
+  });
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
   async function readTex(target: string): Promise<Buffer> {
@@ -239,9 +273,20 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       status: view.status,
       inputsChanged: view.inputsChanged ?? view.status === "stale",
       ts: proposal.ts,
-      author: proposal.author.id,
+      by:
+        proposal.author.kind === "agent"
+          ? { kind: "agent", name: proposal.author.id }
+          : {
+              kind: "person",
+              name: personOf(proposal.author.id),
+              ...(proposal.author.id === person() ? { byYou: true as const } : {}),
+            },
       change: proposal.change,
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
+      ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
+      ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
+      ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
+      ...(isBlocked(view) ? { blocked: true as const } : {}),
       ...(decision?.reason === undefined ? {} : { reason: decision.reason }),
       ...(decision?.changed === undefined
         ? {}
@@ -250,7 +295,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   };
 
   const texProposals = (): ProposalRow[] =>
-    listProposals({ workspace: options.projectDir, proposalsRoot })
+    listProposals(where)
       .proposals.filter((view) => isTex(view.proposal.target.path))
       .map(rowOf);
 
@@ -278,8 +323,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         if (row === undefined) throw new MethodError("rejected", "no such manuscript proposal");
         const outcome = await decideProposal(
           {
-            workspace: options.projectDir,
-            proposalsRoot,
+            ...where,
             proposalId: params.proposalId,
             decision: params.decision,
             ...(params.reason === undefined ? {} : { reason: params.reason }),
@@ -290,6 +334,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           const { target, rel } = confine(row.path);
           documents.announce(rel, revisionOf(await readFile(target)));
         }
+        reviewChanged(row.path);
         return { status: outcome.status };
       }),
     );
@@ -309,14 +354,103 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         if (row === undefined) throw new MethodError("rejected", "no such manuscript proposal");
         const { target, rel } = confine(row.path);
         const outcome = await undoDecision(
-          { workspace: options.projectDir, proposalsRoot, proposalId: params.proposalId },
+          { ...where, proposalId: params.proposalId },
           { ui: { hasUI: true, confirm: async () => true }, now: options.now },
         );
         if (outcome.reverted) documents.announce(rel, revisionOf(await readFile(target)));
+        reviewChanged(row.path);
         return { proposalId: outcome.proposal.id, reverted: outcome.reverted };
       }),
     );
   }
+
+  function suggest(
+    params: Methods["manuscript.suggest"]["params"],
+  ): Promise<Methods["manuscript.suggest"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { rel } = confine(params.path);
+        const context = { author: person(), now: options.now };
+        for (const id of params.withdrawn) withdrawSuggestion({ ...where, id }, context);
+        const ids = params.suggestions.map(
+          ({ id, change, anchor }) =>
+            suggestChange(
+              {
+                ...where,
+                ...(id === undefined ? {} : { id }),
+                target: rel,
+                change: { type: "replace", ...change },
+                anchor,
+              },
+              context,
+            ).id,
+        );
+        reviewChanged(rel);
+        return { ids };
+      }),
+    );
+  }
+
+  /** A comment is on a manuscript of the project: its path is the one the project gives it. */
+  const onManuscript = <P extends { readonly path: string }>(params: P): P => ({
+    ...params,
+    path: confine(params.path).rel,
+  });
+  /** Comments are read and written one at a time with the saves they follow. */
+  const commenting =
+    <P, R>(run: (params: P) => R) =>
+    (params: P) =>
+      serial(() => domainAsync(async () => run(params)));
+  const done = <P>(run: (params: P) => void) =>
+    commenting((params: P) => {
+      run(params);
+      return {};
+    });
+
+  /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it. */
+  const portFor = (said: () => readonly string[]): ManuscriptPort => ({
+    list: async () => (await list()).files.map((file) => file.path),
+    read: async (path) => {
+      const { rel, target } = confine(path);
+      return { path: rel, text: decode(await readTex(target)) };
+    },
+    suggest: ({ path, quote, prefix, suffix, replacement, why, asked }) =>
+      serial(async () => {
+        const flat = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+        if (asked !== undefined && !said().some((text) => flat(text).includes(flat(asked))))
+          throw new Error(
+            "asked must be words the person wrote in this conversation, exactly as they wrote them",
+          );
+        const { rel } = confine(path);
+        const view = await proposeChange(
+          {
+            ...where,
+            target: rel,
+            change: { type: "replace", quote, prefix, suffix, replacement },
+            rationale: why,
+            ...(asked === undefined ? {} : { asked }),
+          },
+          { now: options.now },
+        );
+        reviewChanged(rel);
+        return { blocked: isBlocked(view), changes: view.invariants ?? [] };
+      }),
+  });
+
+  /** These manuscripts changed, here or outside. */
+  const followed = (paths: readonly string[]): Promise<void> =>
+    serial(async () => comments.follow(paths));
+
+  /** `files.rename` moved a file or a folder: what is on a manuscript goes with it. */
+  const moved = ({ from, to }: Methods["files.rename"]["params"]): Promise<void> =>
+    serial(async () => {
+      const clean = (path: string) => posix(normalize(path)).replace(/\/$/, "");
+      const [old, next] = [clean(from), clean(to)];
+      const newPath = (path: string) =>
+        path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
+      comments.moved(newPath);
+      moveProposals(where, newPath);
+    });
 
   async function build(
     params: Methods["manuscript.build"]["params"],
@@ -581,6 +715,20 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     proposals,
     decide,
     undoDecision: undo,
+    suggest,
+    comments: commenting((params: Methods["manuscript.comments"]["params"]) => ({
+      comments: comments.list(confine(params.path).rel),
+    })),
+    comment: commenting((params: Methods["manuscript.comment"]["params"]) =>
+      comments.add(onManuscript(params)),
+    ),
+    reply: commenting(comments.reply),
+    resolve: done(comments.resolve),
+    place: done(comments.place),
+    deleteComment: done(comments.remove),
+    portFor,
+    followed,
+    moved,
     structure,
     build,
     references,

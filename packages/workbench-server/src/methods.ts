@@ -4,7 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
-import { FORMAT_IDS } from "@kinquiria/formats";
+import { FORMAT_IDS, INVARIANT_KINDS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -1127,6 +1127,32 @@ const proposalChange = tagged("type", {
   }),
   create: object({ type: lit("create"), content: str() }),
 });
+const replaceChange = object({
+  quote: str(),
+  prefix: str(),
+  suffix: str(),
+  replacement: str(),
+});
+/** The place of a passage in a text that goes on changing (`text-anchor.ts` of the formats). */
+const textAnchor = object({ exact: nonEmpty(), prefix: str(), suffix: str(), start: int() });
+/** Who said something and when; `byYou`: the person at the keyboard. */
+const saidBy = { by: nonEmpty(), at: str() };
+const byYou = { byYou: lit(true) };
+const commentKind = oneOf(["comment", "question", "suggestion", "todo"]);
+const manuscriptComment = object(
+  {
+    id: nonEmpty(),
+    path: nonEmpty(),
+    kind: commentKind,
+    ...saidBy,
+    text: str(),
+    /** The words it was made on, as they were then. */
+    words: str(),
+    anchor: textAnchor,
+    answers: array(object({ id: nonEmpty(), ...saidBy, text: str() }, byYou)),
+  },
+  { ...byYou, resolved: object(saidBy, byYou) },
+);
 const manuscriptProposal = object(
   {
     id: nonEmpty(),
@@ -1135,11 +1161,28 @@ const manuscriptProposal = object(
     /** True when something the proposal read has changed since: always so for a stale one. */
     inputsChanged: bool(),
     ts: str(),
-    author: str(),
+    /** Who suggests it: the agent, or a person by name. */
+    by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
     change: proposalChange,
   },
   {
     rationale: str(),
+    /** Where its words are; absent in a record made before suggestions had a place of their own. */
+    anchor: textAnchor,
+    /**
+     * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
+     * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
+     */
+    invariants: array(
+      object({
+        kind: oneOf(INVARIANT_KINDS),
+        change: oneOf(["added", "removed"]),
+        item: str(),
+      }),
+    ),
+    blocked: lit(true),
+    /** The person's words that asked for that change. */
+    asked: str(),
     /** The person's reason, when the decision carries one. */
     reason: str(),
     /** Files that changed since the proposal read them, when it went stale. */
@@ -2405,6 +2448,43 @@ export const METHODS = {
     params: object({ proposalId: nonEmpty() }, { confirmed: bool() }),
     result: object({ proposalId: nonEmpty(), reverted: bool() }),
   },
+  // Suggesting instead of editing: what the person's text changes of the file, kept as suggestions of theirs. One with an `id`
+  // is written over the one that waits; `withdrawn` are taken back. The answer names each suggestion, in order.
+  "manuscript.suggest": {
+    params: object({
+      path: nonEmpty(),
+      suggestions: array(object({ change: replaceChange, anchor: textAnchor }, { id: nonEmpty() })),
+      withdrawn: array(nonEmpty()),
+    }),
+    result: object({ ids: array(nonEmpty()) }),
+  },
+  // The comments on a manuscript, the resolved ones included (ADR-0034, amendment of 2026-12-24).
+  "manuscript.comments": {
+    params: object({ path: nonEmpty() }),
+    result: object({ comments: array(manuscriptComment) }),
+  },
+  "manuscript.comment": {
+    params: object({ path: nonEmpty(), anchor: textAnchor, kind: commentKind, text: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "manuscript.comment.reply": {
+    params: object({ commentId: nonEmpty(), text: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "manuscript.comment.resolve": {
+    params: object({ commentId: nonEmpty(), resolved: bool() }),
+    result: empty,
+  },
+  /** The person chose the place again of a comment that lost it. */
+  "manuscript.comment.place": {
+    params: object({ commentId: nonEmpty(), anchor: textAnchor }),
+    result: empty,
+  },
+  /** One's own comment nobody else answered, or with `answerId` one's own answer. */
+  "manuscript.comment.delete": {
+    params: object({ commentId: nonEmpty() }, { answerId: nonEmpty() }),
+    result: empty,
+  },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
     // cites. `unresolvedCitations` names the keys that matched no source of the project's libraries (the build still ran);
@@ -3083,6 +3163,8 @@ export const EVENTS = {
   "files.changed": object({ paths: array(nonEmpty()) }, { revisions: record(nonEmpty()) }),
   "annotations.changed": object({}),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
+  /** A comment or a suggestion on this manuscript was made, changed or decided: read them again. */
+  "manuscript.review.changed": object({ path: nonEmpty() }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */

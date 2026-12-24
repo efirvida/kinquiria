@@ -14,7 +14,7 @@ const DONE: readonly {
   readonly named?: true;
 }[] = [
   {
-    tools: /^(read|script_read|notebook_read)$/,
+    tools: /^(read|script_read|notebook_read|manuscript_read)$/,
     one: "Read",
     many: (n) => `Read ${n} files`,
     named: true,
@@ -55,6 +55,11 @@ const DONE: readonly {
     many: (n) => `Changed notebook cells ${n} times`,
   },
   { tools: /^script_edit$/, one: "Changed a script", many: (n) => `Changed scripts ${n} times` },
+  {
+    tools: /^manuscript_suggest$/,
+    one: "Suggested a change to the manuscript",
+    many: (n) => `Suggested ${n} changes to the manuscript`,
+  },
   {
     tools: /^execute_cell$/,
     one: "Ran a notebook cell",

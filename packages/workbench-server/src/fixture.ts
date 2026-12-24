@@ -465,7 +465,7 @@ export async function createFixtureProject(
     writeFileSync(join(papers, path), content);
   }
 
-  // The manuscript, an agent proposal, a person's edit that outdates it, then a second proposal.
+  // The manuscript, an agent proposal, a person's edit of its words that outdates it, then a second proposal.
   const main = join(projectDir, MANUSCRIPT);
   mkdirSync(join(main, ".."), { recursive: true });
   writeFileSync(main, MAIN_TEX);
@@ -484,7 +484,10 @@ export async function createFixtureProject(
     },
     { now: options.now },
   );
-  writeFileSync(main, MAIN_TEX.replace("48 coupons", "50 coupons"));
+  writeFileSync(
+    main,
+    MAIN_TEX.replace("48 coupons", "50 coupons").replace("was long", "was short"),
+  );
   const fresh = await proposeChange(
     {
       ...where,
