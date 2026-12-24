@@ -1,7 +1,8 @@
 /* reader.html. Tools of the page, what a passage opens, the notes of this source, and Extract. The address keeps the state:
      #note (or #view-note), #note=<id>   the card of a note        #edit-note      the same form that makes every note
      #delete-note  nothing uses it       #note-in-use  refused     #selection      text selected, with its bar
-     #evidence     that passage for or against a claim              #find   #colour-menu   #own-colours   #area
+     #evidence     that passage for or against a claim              #find   #colour-menu   #own-colours
+     #contents-closed   #figure  a figure chosen, with its bar   #figure-tool   #figure-note  the form of a note on it
      #annotations  Notes   #details   #claim   #agent   #review     the dock
      #no-text      a scan  #pdf-replaced  the file changed: moved, needs review, lost
      #extract  #extract-chart  #extract-permission  #extract-equation  */
@@ -26,11 +27,26 @@
     { id: 'okonkwo', place: 'p. 3', title: 'Load ratio drifts between blocks', text: 'The authors see faster stiffness loss when R changes from one block to the next. They do not say by how much.', colour: 'Blue', by: 'agent', when: '13 Oct', tags: [V('fatigue'), F('check-later')], used: [C4], answer: true },
     { id: 'rainflow-p6', place: 'p. 6', title: 'Rainflow under-predicts every coupon', text: 'Rainflow under-predicts every coupon by a factor of 2.3.', colour: 'Blue', by: 'you', when: '15 Oct', tags: [], used: [MAP] }
   ];
+  NOTES.splice(6, 0, { id: 'fig-5', place: 'p. 3', figure: 'Figure 5', title: 'Read the curve of T1', text: 'Read the curve of T1 and compare it with ours.', colour: 'Orange', by: 'you', when: 'today, 11:20', tags: [], used: [] });
   const byId = id => NOTES.find(n => n.id === id);
-  const markOf = id => document.querySelector('mark[data-note="' + id + '"]');
+  const regionOf = name => [...document.querySelectorAll('.stage .rd-region')].find(el => nameOf(el) === name);
+  const nameOf = el => el.getAttribute('aria-label') || 'Equation 1';
+  document.querySelectorAll('.rd-region').forEach(el => { el.querySelector('.rd-region-name').textContent = nameOf(el); });
+  const markOf = id => document.querySelector('mark[data-note="' + id + '"]') || (byId(id)?.figure ? regionOf(byId(id).figure) : null);
+  /* The picture of a figure or a table, without its caption: what a note on it shows in place of a quote */
+  const pictureOf = name => { const el = regionOf(name)?.querySelector('svg:not(.i), table, .eq-body'); return el ? '<div class="rd-pic" role="img" aria-label="' + esc(name) + '">' + el.outerHTML + '</div>' : ''; };
+  function frame(note) {
+    const el = regionOf(note.figure);
+    if (!el) return;
+    el.classList.add('is-framed');
+    el.style.setProperty('--fr', 'var(--hl-' + note.colour.toLowerCase() + '-rule)');
+    el.querySelector('.rd-frame-sign')?.remove();
+    if (note.text) el.insertAdjacentHTML('beforeend', '<span class="rd-frame-sign" aria-hidden="true">' + ic('sticky-note') + '</span>');
+  }
   const sw = colour => { const key = colour.toLowerCase(); return '--sw:var(--hl-' + key + ');--sw-rule:var(--hl-' + key + '-rule)'; };
   const dot = colour => colour ? '<span class="rd-dot" role="img" aria-label="' + colour + '" title="' + colour + '" style="' + sw(colour) + '"></span>' : ic('book-open', 'i-sm');
   const quoteOf = note => markOf(note.id)?.textContent || '';
+  NOTES.filter(n => n.figure).forEach(frame);
   const PLACES = { /* #pdf-replaced */
     'spectrum-b': ['Moved', 'is-off', 'arrow-right', 'Now on p. 4. The words are the same.'],
     gain: ['Needs review', 'is-doubt', 'circle-half', 'The new file says 36 %, not 38 %.'],
@@ -44,9 +60,9 @@
     $('source-notes-count').textContent = NOTES.length + 1;
     $('rd-notes').innerHTML = list.map(n => {
       const p = replaced && PLACES[n.id];
-      return '<li class="rd-hl' + (n.id === openId ? ' is-open' : '') + '" data-id="' + n.id + '" tabindex="0"' + (n.id === openId ? ' aria-current="true"' : '') + '><div class="rd-hl-top">' + dot(n.colour) + '<span>' + n.place + '</span>' + (n.by === 'agent' ? '<span class="np-agent">' + ic('sparkle', 'ico-agent') + 'by the agent</span>' : '')
+      return '<li class="rd-hl' + (n.id === openId ? ' is-open' : '') + '" data-id="' + n.id + '" tabindex="0"' + (n.id === openId ? ' aria-current="true"' : '') + '><div class="rd-hl-top">' + dot(n.colour) + '<span>' + (n.figure ? n.figure + ' · ' : '') + n.place + '</span>' + (n.by === 'agent' ? '<span class="np-agent">' + ic('sparkle', 'ico-agent') + 'by the agent</span>' : '')
         + (p ? '<span class="st st-sm rd-state ' + p[1] + '">' + ic(p[2]) + p[0] + '</span>' : '') + '<button class="btn btn-ghost btn-icon btn-sm rd-hl-more" type="button" aria-label="Actions for: ' + esc(n.title) + '" title="More">' + ic('more') + '</button></div>'
-        + (n.text ? '<p class="rd-hl-q">' + esc(n.text) + '</p>' : '<p class="rd-hl-q is-bare">' + esc(quoteOf(n)) + '</p>')
+        + (n.text ? '<p class="rd-hl-q">' + esc(n.text) + '</p>' : (n.figure ? '' : '<p class="rd-hl-q is-bare">' + esc(quoteOf(n)) + '</p>')) + (n.figure ? pictureOf(n.figure) : '')
         + (n.answer ? '<p class="np-unchecked"><span>' + ic('circle-half') + 'Support not checked</span></p>' : '')
         + (p ? '<p class="rd-hl-why">' + p[3] + '</p>' + (p[0] === 'Moved' ? '' : '<div class="rd-hl-acts"><button class="btn btn-sm" type="button" data-place="again">Choose the passage</button>' + (p[0] === 'Needs review' ? '<button class="btn btn-ghost btn-sm" type="button" data-place="keep">Keep it here</button>' : '') + '</div>') : '')
         + (n.also ? '<div class="rd-hl-2"><p class="np-agent rd-hl-why">' + ic('sparkle', 'ico-agent') + 'Also here, by the agent</p><p class="rd-hl-q">' + esc(n.also.title) + '</p></div>' : '') + '</li>';
@@ -58,8 +74,8 @@
   const noteRows = note => [{ label: 'Edit…', icon: 'pencil', run: () => edit(note) }, { label: 'Colour', icon: 'highlighter', sub: ['Yellow', 'Green', 'Blue', 'Pink', 'Orange'].map(c => ({ label: c, dot: c.toLowerCase(), on: c === note.colour, run: () => recolour(note, c) })) }, ...NoteParts.rows(note, { inReader: true })];
   function recolour(note, colour) {
     const mark = markOf(note.id);
-    if (mark) { mark.classList.remove('hl-' + note.colour.toLowerCase()); mark.classList.add('hl-' + colour.toLowerCase()); }
-    note.colour = colour; drawNotes();
+    if (mark && !note.figure) { mark.classList.remove('hl-' + note.colour.toLowerCase()); mark.classList.add('hl-' + colour.toLowerCase()); }
+    note.colour = colour; if (note.figure) frame(note); drawNotes();
   }
   $('rd-notes').addEventListener('click', event => {
     const row = event.target.closest('.rd-hl'), note = byId(row.dataset.id), more = event.target.closest('.rd-hl-more'), place = event.target.closest('[data-place]');
@@ -93,7 +109,7 @@
     if (below > 0) gutter.scrollTop += below;
   }
   const boxOf = el => [...el.getClientRects()].pop();
-  function closePop(focus) { if (pop.hidden) return; const mark = markOf(openId); pop.hidden = true; openId = ''; document.querySelectorAll('.is-active, .is-marked').forEach(m => m.classList.remove('is-active', 'is-marked')); drawNotes(); if (focus && mark) mark.focus(); }
+  function closePop(focus) { if (pop.hidden) return; const mark = markOf(openId); pop.hidden = true; openId = ''; document.querySelectorAll('.is-active').forEach(m => m.classList.remove('is-active')); drawNotes(); if (focus && mark) mark.focus(); }
   const head = (icon, title, where) => '<span class="rd-pop-arrow" aria-hidden="true"></span><div class="rd-pop-head">' + ic(icon) + '<h3>' + title + '</h3><span class="meta grow">' + where + '</span><button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close" title="Close">' + ic('x') + '</button></div>';
   function fill(html, label, box) {
     sel.hidden = true;
@@ -113,21 +129,22 @@
   function openNote(note) {
     const mark = activate(note);
     if (!mark) { pop.hidden = true; return; }
-    fill(head(note.text ? 'sticky-note' : 'highlighter', note.text ? 'Note' : 'Highlight', note.place)
+    fill(head(note.text ? 'sticky-note' : note.figure ? 'image' : 'highlighter', note.text ? 'Note' : note.figure ? 'Mark' : 'Highlight', (note.figure ? note.figure + ' · ' : '') + note.place)
+      + (note.figure ? pictureOf(note.figure) : '')
       + (note.text ? '<p>' + esc(note.text) + '</p>' : '')
       + (note.tags.length ? '<div class="notes-tags rd-card-tags" role="group" aria-label="Tags">' + tags(note) + '</div>' : '')
       + (note.answer ? '<p class="np-unchecked"><span>' + ic('circle-half') + 'Passage found. Support not checked.</span></p>' : '')
       + (note.also ? '<p class="rd-also"><span class="np-agent">' + ic('sparkle', 'ico-agent') + 'Also here, by the agent:</span> ' + esc(note.also.title) + '</p>' : '')
       + '<p class="meta">' + (note.by === 'agent' ? 'The agent' : 'You') + ' · ' + note.when + (note.used.length ? ' · used in ' + note.used.length + (note.used.length === 1 ? ' place' : ' places') : '') + '</p>'
-      + '<div class="ref-actions">' + (note.text ? '<button class="btn btn-sm" type="button" data-edit>' + ic('pencil') + 'Edit</button>' : '<button class="btn btn-sm" type="button" data-edit>' + ic('sticky-note') + 'Add a note</button>') + '<button class="btn btn-sm" type="button" data-evidence>' + ic('target') + 'Use as evidence…</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="Note actions" title="More">' + ic('more') + '</button></div>', note.text ? 'Note' : 'Highlight', boxOf(mark));
+      + '<div class="ref-actions">' + (note.text ? '<button class="btn btn-sm" type="button" data-edit>' + ic('pencil') + 'Edit</button>' : '<button class="btn btn-sm" type="button" data-edit>' + ic('sticky-note') + 'Add a note</button>') + '<button class="btn btn-sm" type="button" data-evidence>' + ic('target') + 'Use as evidence…</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="Note actions" title="More">' + ic('more') + '</button></div>', note.text ? 'Note' : note.figure ? 'Mark' : 'Highlight', boxOf(mark));
     pop.querySelector('[data-edit]').addEventListener('click', () => edit(note));
     pop.querySelector('[data-evidence]').addEventListener('click', () => evidence(mark));
     RowMenu.bind(pop.querySelector('[data-more]'), () => noteRows(note).slice(1));
   }
   function edit(note) {
-    const mark = activate(note);
+    const mark = activate(note) || (note.figure ? regionOf(note.figure) : null);
     const box = mark ? boxOf(mark) : stage.querySelector('h2').getBoundingClientRect();
-    fill(head('sticky-note', note.text ? 'Edit note' : 'New note', note.place) + '<div data-f></div><div class="dialog-actions"><button class="btn btn-sm" type="button" data-cancel>Cancel</button><button class="btn btn-sm btn-primary" type="button" data-save>Save note</button></div>', 'Edit note', box);
+    fill(head('sticky-note', note.text ? 'Edit note' : 'New note', (note.figure ? note.figure + ' · ' : '') + note.place) + (note.figure ? pictureOf(note.figure) : '') + '<div data-f></div><div class="dialog-actions"><button class="btn btn-sm" type="button" data-cancel>Cancel</button><button class="btn btn-sm btn-primary" type="button" data-save>Save note</button></div>', 'Edit note', box);
     form(pop.querySelector('[data-f]'), { id: 'card', text: note.text, tags: note.tags, colour: note.colour || 'Yellow' });
     place(pop, box);
     const field = pop.querySelector('textarea');
@@ -135,6 +152,7 @@
     pop.querySelector('[data-cancel]').addEventListener('click', () => mark && NOTES.includes(note) ? openNote(note) : closePop());
     pop.querySelector('[data-save]').addEventListener('click', () => {
       note.text = field.value.trim();
+      if (note.figure) setTimeout(() => frame(note));
       const chosen = pop.querySelector('.rd-swatch[aria-checked="true"]').title;
       if (!NOTES.includes(note)) NOTES.push(note);
       if (chosen !== note.colour) recolour(note, chosen);
@@ -143,7 +161,8 @@
     });
   }
   function evidence(anchor) {
-    fill(head('target', 'Use as evidence', 'p. 3') + '<blockquote class="quote">' + esc(anchor.textContent.trim().slice(0, 160)) + '</blockquote>'
+    const region = anchor.closest('.rd-region');
+    fill(head('target', 'Use as evidence', (region ? nameOf(region) + ' · ' : '') + 'p. 3') + (region ? pictureOf(nameOf(region)) : '<blockquote class="quote">' + esc(anchor.textContent.trim().slice(0, 160)) + '</blockquote>')
       + '<div class="dialog-field"><label class="field-label" for="ev-claim">Claim</label><select class="select" id="ev-claim"><option>C-004 · Mean life to failure</option><option>C-007 · Failure starts at the interface</option><option>C-011 · Rainflow under-predicts damage</option><option value="new">New claim from this passage…</option></select></div>'
       + '<fieldset class="rd-rel"><legend class="field-label">This passage</legend><div class="rd-rel-group"><label><input type="radio" name="ev-rel" checked><span>Supports it</span></label><label><input type="radio" name="ev-rel"><span>Is against it</span></label><label><input type="radio" name="ev-rel"><span>Mentions it</span></label></div></fieldset>'
       + '<div class="dialog-actions"><button class="btn btn-sm" type="button" data-close>Cancel</button><button class="btn btn-sm btn-primary" type="button" data-add>Add evidence</button></div>', 'Use as evidence', boxOf(anchor));
@@ -197,9 +216,10 @@
   let tool = 'hand';
   function setTool(next) {
     tool = next;
-    $('rd-tools').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.tool === next)); if (b.dataset.tool === 'area') b.hidden = next !== 'area'; });
-    pages.forEach(p => { p.classList.remove('is-hand', 'is-select', 'is-highlight', 'is-note', 'is-area'); p.classList.add('is-' + next); });
+    $('rd-tools').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.tool === next)); });
+    pages.forEach(p => { p.classList.remove('is-hand', 'is-select', 'is-highlight', 'is-note', 'is-figure'); p.classList.add('is-' + next); });
     $('hl-colour').hidden = next !== 'highlight' && next !== 'note';
+    unchoose();
   }
   $('rd-tools').addEventListener('click', event => { const b = event.target.closest('button'); if (b && b.getAttribute('aria-disabled') !== 'true') setTool(b.dataset.tool); });
   function setColour(next) {
@@ -223,26 +243,46 @@
   function ownColours(on) { root.dataset.pages = on ? 'original' : 'theme'; }
   const pageRows = () => [
     { label: 'Previous page', icon: 'chevron-left', hint: 'PgUp', run: () => goPage(+pageNo.value - 1) }, { label: 'Next page', icon: 'chevron-right', hint: 'PgDn', run: () => goPage(+pageNo.value + 1) }, '-',
-    { label: 'Mark an area', icon: 'square-dashed', run: () => setTool('area') },
     { label: 'Find evidence in this PDF', icon: 'sparkle', agent: true, run: () => { location.hash = '#review'; } }, '-',
     { label: 'Show the document’s own colours', checked: root.dataset.pages === 'original', run: ownColours }
   ];
   RowMenu.bind($('rd-more'), pageRows);
 
-  /* On the page: open a highlight, move it with the hand, mark a region or an area, and the right click */
-  const REGION = { table: ['Extract table…', 'table'], chart: ['Extract data…', 'scatter'], equation: ['Extract equation…', 'hash'] };
-  const regionRows = el => { const [label, icon] = REGION[el.dataset.region]; return [{ label, icon, run: () => extract[el.dataset.region]() }, '-', { label: 'Highlight it', icon: 'highlighter', run: () => el.classList.add('is-marked') }, { label: 'Note on it…', icon: 'sticky-note', run: () => regionNote(el) }, { label: 'Use as evidence…', icon: 'target', run: () => { el.classList.add('is-marked'); evidence(el.querySelector('figcaption') || el); } }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(el.getAttribute('aria-label') || 'Equation 1') }]; };
-  function regionNote(el) {
-    el.classList.add('is-marked');
-    fill(head('sticky-note', 'New note', (el.getAttribute('aria-label') || 'Equation 1') + ' · p. 3') + '<div data-f></div><div class="dialog-actions"><button class="btn btn-sm" type="button" data-close>Cancel</button><button class="btn btn-sm btn-primary" type="button" data-close>Save note</button></div>', 'New note', el.getBoundingClientRect());
-    form(pop.querySelector('[data-f]'), { id: 'card', colour });
-    place(pop, el.getBoundingClientRect());
+  /* A figure, a table or an equation: a click takes all of it, its corners adjust the box, and its bar says what can be done with it.
+     It is not text: nothing is selected, the note shows its picture and not a quote, and the mark is a frame. */
+  const figbar = $('rd-figure');
+  const EXTRACT = { table: 'Extract table…', chart: 'Extract data…', equation: 'Extract equation…' };
+  let chosen = null;
+  function unchoose() { figbar.hidden = true; if (chosen) { chosen.classList.remove('is-chosen'); chosen.querySelectorAll('.rd-handle').forEach(h => h.remove()); if (chosen.classList.contains('rd-drag')) chosen.remove(); } chosen = null; }
+  const figNote = el => NOTES.find(n => n.figure === nameOf(el));
+  function newNote(el) { const note = figNote(el) || { id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }; unchoose(); edit(note); }
+  function mark(el) { if (!figNote(el)) NOTES.push({ id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }); const note = figNote(el); unchoose(); frame(note); drawNotes(); }
+  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', { label: EXTRACT[el.dataset.region], icon: 'table', run: () => el.classList.contains('rd-drag') ? extract.permission() : extract[el.dataset.region]() }];
+  const regionRows = el => [{ label: 'Note…', icon: 'sticky-note', run: () => newNote(el) }, { label: 'Mark', icon: 'image', run: () => mark(el) }, { label: 'Use as evidence…', icon: 'target', run: () => evidence(el) }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(nameOf(el)) }, '-', ...figureRows(el)];
+  function choose(el) {
+    closePop(); unchoose(); sel.hidden = true;
+    chosen = el;
+    el.classList.add('is-chosen');
+    el.insertAdjacentHTML('beforeend', ['nw', 'ne', 'sw', 'se'].map(c => '<span class="rd-handle is-' + c + '" aria-hidden="true"></span>').join(''));
+    figbar.setAttribute('aria-label', nameOf(el));
+    figbar.innerHTML = '<button class="btn btn-ghost btn-sm" type="button" data-do="note">' + ic('sticky-note') + 'Note</button><button class="btn btn-ghost btn-sm" type="button" data-do="mark">' + ic('image') + 'Mark</button><button class="btn btn-ghost btn-sm" type="button" data-do="evidence">' + ic('target') + 'Evidence…</button><button class="btn btn-ghost btn-sm" type="button" data-do="ask">' + ic('sparkle', 'ico-agent') + 'Ask the agent</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="More for this figure" title="More">' + ic('more') + '</button>';
+    RowMenu.bind(figbar.querySelector('[data-more]'), () => figureRows(el));
+    place(figbar, el.getBoundingClientRect(), 420);
+    place(figbar, el.getBoundingClientRect(), figbar.offsetWidth);
   }
+  figbar.addEventListener('click', event => {
+    const what = event.target.closest('[data-do]')?.dataset.do, el = chosen;
+    if (what === 'note') newNote(el);
+    if (what === 'mark') mark(el);
+    if (what === 'evidence') { unchoose(); evidence(el); }
+    if (what === 'ask') { unchoose(); ask(nameOf(el)); }
+  });
   let drag = null;
   stage.addEventListener('pointerdown', event => {
     if (event.button || event.target.closest('button, .rd-pop, .sel-bar')) return;
     if (tool === 'hand') drag = { y: event.clientY, top: gutter.scrollTop, moved: false };
-    if (tool === 'area') {
+    if (tool === 'figure' && !event.target.closest('.rd-region')) {
+      unchoose();
       const s = stage.getBoundingClientRect(), el = document.createElement('div');
       stage.querySelectorAll('.rd-drag').forEach(old => old.remove());
       el.className = 'rd-drag';
@@ -264,20 +304,18 @@
     document.body.classList.remove('is-panning');
     if (was && was.el) {
       if (was.el.offsetWidth < 8) { was.el.remove(); return; }
-      was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area');
-      const at = { x: event.clientX, y: event.clientY };
-      setTimeout(() => RowMenu.open([{ label: 'Highlight it', icon: 'highlighter' }, { label: 'Note on it…', icon: 'sticky-note', run: () => regionNote(was.el) }, { label: 'Read what is in it…', icon: 'table', run: () => extract.permission() }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask('Marked area on p. 3') }, '-', { label: 'Remove the box', icon: 'x', run: () => was.el.remove() }], { ...at, from: gutter, label: 'Marked area' }));
+was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'); was.el.innerHTML = '<span class="rd-region-name" aria-hidden="true">Marked area</span>';
+      setTimeout(() => choose(was.el));
     }
-    if (tool !== 'hand' && tool !== 'area' && stage.contains(event.target) && !event.target.closest('.rd-pop, .sel-bar')) setTimeout(onSelected);
+    if (tool !== 'hand' && tool !== 'figure' && stage.contains(event.target) && !event.target.closest('.rd-pop, .sel-bar')) setTimeout(onSelected);
     if (was && was.moved) stage.addEventListener('click', e => e.stopPropagation(), { once: true, capture: true });
   });
   stage.addEventListener('click', event => {
-    const x = event.target.closest('[data-extract]'), mark = event.target.closest('mark[data-note]'), region = event.target.closest('.rd-region');
-    if (x) extract[x.dataset.extract]();
-    else if (mark && getSelection().isCollapsed) openNote(byId(mark.dataset.note));
-    else if (region && tool === 'highlight') region.classList.toggle('is-marked');
-    else if (region && tool === 'note') regionNote(region);
-    else if (!event.composedPath().some(el => el === pop || el === sel)) closePop(); /* the path, because a click that redraws the card removes its target */
+    const mark = event.target.closest('mark[data-note]'), region = event.target.closest('.rd-region');
+    if (event.target.closest('.sel-bar')) return;
+    if (mark && getSelection().isCollapsed) openNote(byId(mark.dataset.note));
+    else if (region && (tool === 'hand' || tool === 'figure')) { if (figNote(region)) { unchoose(); openNote(figNote(region)); } else choose(region); }
+    else if (!event.composedPath().some(el => el === pop || el === sel)) { closePop(); if (tool !== 'figure') unchoose(); } /* the path, because a click that redraws the card removes its target */
   });
   stage.addEventListener('keydown', event => { const mark = event.target.closest('mark[data-note]'); if (mark && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openNote(byId(mark.dataset.note)); } });
   stage.addEventListener('contextmenu', event => {
@@ -288,7 +326,7 @@
       : mark ? noteRows(byId(mark.dataset.note)) : region ? regionRows(region) : pageRows();
     RowMenu.open(rows, { x: event.clientX, y: event.clientY, from: mark || gutter, label: 'Page' });
   });
-  SharedUI.escape(() => { if (!pop.hidden) closePop(true); else if (!sel.hidden) { getSelection().removeAllRanges(); sel.hidden = true; } else if (!$('find-bar').hidden) find(false); else if (tool === 'area') { stage.querySelectorAll('.rd-drag').forEach(e => e.remove()); setTool('hand'); } }, '.row-menu, .np-scrim');
+  SharedUI.escape(() => { if (!pop.hidden) closePop(true); else if (!sel.hidden) { getSelection().removeAllRanges(); sel.hidden = true; } else if (!$('find-bar').hidden) find(false); else if (chosen) unchoose(); else setTool('hand'); }, '.row-menu, .np-scrim');
   gutter.addEventListener('keydown', event => { if (event.target === gutter && event.key === 'PageDown') { event.preventDefault(); goPage(+pageNo.value + 1); } if (event.target === gutter && event.key === 'PageUp') { event.preventDefault(); goPage(+pageNo.value - 1); } });
 
   /* ---------- Find ---------- */
@@ -333,7 +371,7 @@
     $('rd-tools').querySelectorAll('[data-tool="select"], [data-tool="highlight"]').forEach(b => { b.setAttribute('aria-disabled', String(on)); if (on) b.title = 'This PDF is a scan: it has no text to select'; });
     $('rd-find').setAttribute('aria-disabled', String(on));
     $('rd-find').disabled = on;
-    if (on) notice('This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.', [['Mark an area', () => setTool('area')]]);
+    if (on) notice('This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.', [['Mark an area', () => setTool('figure')]]);
   }
 
   /* ---------- Dock: the agent, the claim, the suggestion ---------- */
@@ -342,7 +380,7 @@
       + '<div class="msg msg-agent"><div class="msg-head">' + ic('sparkle') + 'Agent<span class="when">10:52</span></div><div class="msg-body"><p>The mean life of adhesive T1 with the mean life of the baseline, 16 coupons each, under spectrum B only (<a class="rd-cite" href="#cite">p. 3, Table 2</a>). The paper gives no ratio for the other two spectra.</p></div>'
       + '<p class="np-unchecked"><span>' + ic('circle-half') + 'Passage found. Support not checked.</span></p></div>';
     agent($('panel-agent'), { about: [passage ? ['quote', passage] : ['file-text', 'Okonkwo 2019 · p. 3']], turns, ask: [{ label: 'Find evidence in this PDF', run: () => { location.hash = '#review'; } }] });
-    $('panel-agent').querySelector('.rd-cite').addEventListener('click', event => { event.preventDefault(); document.querySelector('.rd-table').scrollIntoView({ block: 'center' }); document.querySelector('.rd-table').classList.add('is-marked'); });
+    $('panel-agent').querySelector('.rd-cite').addEventListener('click', event => { event.preventDefault(); document.querySelector('.rd-table').scrollIntoView({ block: 'center' }); choose(document.querySelector('.rd-table')); });
   }
   function openClaim() {
     $('claim-view').hidden = false; $('ref-view').hidden = true;
@@ -369,12 +407,20 @@
     $('tab-review').querySelector('.tab-count').hidden = true; passage.classList.remove('hl', 'hl-agent');
   }));
 
-  /* ---------- Outline ---------- */
-  document.querySelectorAll('.rd-outline [role="treeitem"]').forEach(item => {
+  /* ---------- Contents ---------- */
+  const toc = $('rd-toc'), wide = () => toc.closest('.rd-main').clientWidth >= 760;
+  function contents(open) { toc.hidden = !open; $('rd-contents').setAttribute('aria-expanded', String(open)); }
+  $('rd-contents').addEventListener('click', () => contents(toc.hidden));
+  document.querySelectorAll('.rd-toc [role="treeitem"]').forEach(item => {
     item.tabIndex = item.getAttribute('aria-selected') === 'true' ? 0 : -1;
     item.addEventListener('click', () => {
-      document.querySelectorAll('.rd-outline [role="treeitem"]').forEach(o => { o.setAttribute('aria-selected', String(o === item)); o.tabIndex = o === item ? 0 : -1; });
-      if (!item.hasAttribute('aria-expanded')) { $('outline-here').textContent = item.querySelector('.label').textContent; goPage(+item.querySelector('.badge-count').textContent); }
+      document.querySelectorAll('.rd-toc [role="treeitem"]').forEach(o => { o.setAttribute('aria-selected', String(o === item)); o.tabIndex = o === item ? 0 : -1; });
+      if (!item.hasAttribute('aria-expanded')) {
+        const name = /^(Figure|Table) \d+/.exec(item.querySelector('.label').textContent), el = name && regionOf(name[0]);
+        goPage(+item.querySelector('.badge-count').textContent);
+        if (el) { el.scrollIntoView({ block: 'center' }); choose(el); }
+        if (!wide()) contents(false);
+      }
       else if (item.nextElementSibling) {
         const open = item.getAttribute('aria-expanded') !== 'true';
         item.setAttribute('aria-expanded', String(open)); item.querySelector('.twisty use').setAttribute('href', open ? '#i-chevron-down' : '#i-chevron-right');
@@ -382,14 +428,14 @@
       }
     });
     item.addEventListener('keydown', event => {
-      const all = [...document.querySelectorAll('.rd-outline [role="treeitem"]')].filter(o => !o.hidden), to = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      const all = [...document.querySelectorAll('.rd-toc [role="treeitem"]')].filter(o => !o.hidden), to = { ArrowDown: 1, ArrowUp: -1 }[event.key];
       if (to) { event.preventDefault(); all[all.indexOf(item) + to]?.focus(); }
       if (event.key === 'Enter' || event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); item.click(); }
     });
   });
 
   /* ---------- Extract ---------- */
-  const picture = what => { const el = document.querySelector('.stage [data-region="' + what + '"]').cloneNode(true); el.querySelector('.rd-extract')?.remove(); el.classList.remove('is-marked'); return '<section aria-label="On the page"><h3>On the page · p. 3</h3><div class="pdf-page rd-page">' + el.outerHTML + '</div></section>'; };
+  const picture = what => { const el = document.querySelector('.stage [data-region="' + what + '"]').cloneNode(true); el.querySelectorAll('.rd-region-name, .rd-handle, .rd-frame-sign').forEach(e => e.remove()); el.classList.remove('is-chosen', 'is-framed'); return '<section aria-label="On the page"><h3>On the page · p. 3</h3><div class="pdf-page rd-page">' + el.outerHTML + '</div></section>'; };
   const cells = rows => rows.map(r => '<tr>' + r.slice(0, 3).map((c, i) => '<td class="' + (i ? 'r' : '') + (r[3] && i === 2 ? ' is-doubt' : '') + '"><input value="' + esc(c) + '" aria-label="' + esc(i ? r[0] + ', column ' + (i + 1) : 'Row name') + '"></td>').join('') + '</tr>').join('');
   const grid = (heads, rows) => '<table class="table"><thead><tr>' + heads.map((h, i) => '<th scope="col"' + (i ? ' class="r"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + cells(rows) + '</tbody></table>';
   const line = (icon, text, doubt) => '<p class="rd-x-note' + (doubt ? ' is-doubt' : '') + '">' + ic(icon) + '<span>' + text + '</span></p>';
@@ -421,11 +467,12 @@
     if (replaced) notice('The file of this source was replaced, and 3 notes are not at their old place: 1 lost, 1 to review, 1 moved.', [['Look again', () => { delete PLACES['rainflow-p6']; notice('Found 1 more. 1 note needs review and 1 moved.', [['Done', () => { location.hash = '#annotations'; }]]); drawNotes(); }]]);
     if (one) openNote(byId(one[1]) || byId('gain'));
     const go = { '#note': () => openNote(byId('gain')), '#view-note': () => openNote(byId('gain')), '#edit-note': () => edit(byId('gain')), '#delete-note': () => NoteParts.remove(byId('conditions')), '#note-in-use': () => NoteParts.remove(byId('gain')), '#selection': selectText,
-      '#evidence': () => { activate(byId('gain')); evidence(markOf('gain')); }, '#find': () => { $('find-text').value = 'stiffness'; find(true); }, '#colour-menu': () => { setTool('highlight'); $('hl-colour').click(); }, '#area': () => setTool('area'), '#claim': openClaim,
+      '#evidence': () => { activate(byId('gain')); evidence(markOf('gain')); }, '#find': () => { $('find-text').value = 'stiffness'; find(true); }, '#colour-menu': () => { setTool('highlight'); $('hl-colour').click(); }, '#figure': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); choose(regionOf('Table 2')); }, '#figure-tool': () => setTool('figure'), '#figure-note': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); newNote(regionOf('Table 2')); }, '#contents-closed': () => contents(false), '#claim': openClaim,
       '#extract': extract.table, '#extract-chart': extract.chart, '#extract-permission': extract.permission, '#extract-equation': extract.equation }[h];
     if (go) go();
   }
   setTool('hand');
+  contents(wide());
   addEventListener('hashchange', route);
   route();
 })();

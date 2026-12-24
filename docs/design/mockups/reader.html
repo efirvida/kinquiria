@@ -140,7 +140,7 @@
     <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
     <script src="library-sidepanel.js"></script>
 
-    <main class="main literature-main" aria-label="Reader">
+    <main class="main literature-main rd-main" aria-label="Reader">
       <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
@@ -149,6 +149,7 @@
 
       <h1 class="sr-only">Okonkwo 2019</h1>
       <div class="rd-toolbar" role="toolbar" aria-label="Reader tools">
+        <button class="btn btn-ghost btn-sm rd-toc-btn" type="button" id="rd-contents" aria-label="Contents" title="Contents" aria-expanded="true" aria-controls="rd-toc"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span>Contents</span></button>
         <label class="sr-only" for="page-no">Page number</label>
         <input class="input rd-page-no" id="page-no" type="text" inputmode="numeric" value="3">
         <span class="meta tnum">of 14</span>
@@ -157,9 +158,9 @@
         <div class="seg" role="group" aria-label="Tool" id="rd-tools">
           <button type="button" data-tool="hand" title="Move the page" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Hand</button>
           <button type="button" data-tool="select" title="Select text" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-text-cursor"/></svg>Select</button>
-          <button type="button" data-tool="highlight" title="Drag over text, or click a figure, a table or an equation" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-highlighter"/></svg>Highlight</button>
-          <button type="button" data-tool="note" title="Drag over text, or click a figure, a table or an equation" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Note</button>
-          <button type="button" data-tool="area" title="Drag a box over the page" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="#i-square-dashed"/></svg>Area</button>
+          <button type="button" data-tool="highlight" title="Drag over text" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-highlighter"/></svg>Highlight</button>
+          <button type="button" data-tool="note" title="Drag over text to note it" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Note</button>
+          <button type="button" data-tool="figure" title="Click a figure, a table or an equation, or drag a box around one" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Figure</button>
         </div>
         <button class="btn btn-ghost btn-sm rd-colour-btn" type="button" id="hl-colour" hidden><span class="rd-dot" aria-hidden="true" style="--sw:var(--hl-yellow);--sw-rule:var(--hl-yellow-rule)"></span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
         <span class="grow"></span>
@@ -179,6 +180,29 @@
       <!-- #no-text: a scan. #pdf-replaced: the file changed and the notes were looked up again. Drawn by reader-page.js. -->
       <div id="rd-notice"></div>
 
+      <!-- The contents: the PDF's own bookmarks, or the headings read from its text when it has none, then its figures and tables. Beside
+           the pages when the reader is wide, over them when it is narrow; "Contents" in the toolbar opens and closes it. -->
+      <div class="rd-body">
+      <nav class="rd-toc" id="rd-toc" aria-label="Contents">
+        <ul class="tree" role="tree" aria-label="Contents of Okonkwo 2019">
+          <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">Abstract</span><span class="trail"><span class="badge-count">1</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">1 Introduction</span><span class="trail"><span class="badge-count">1</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">2 Model formulation</span><span class="trail"><span class="badge-count">2</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3 Fatigue tests</span><span class="trail"><span class="badge-count">3</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3.1 Specimens and spectra</span><span class="trail"><span class="badge-count">3</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" aria-selected="true" aria-current="location" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3.2 Life under spectrum loading</span><span class="trail"><span class="badge-count">3</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3.3 Stiffness evolution</span><span class="trail"><span class="badge-count">4</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">4 Parameter identification</span><span class="trail"><span class="badge-count">6</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">5 Discussion</span><span class="trail"><span class="badge-count">9</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">6 Conclusions</span><span class="trail"><span class="badge-count">12</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Figures</span><span class="trail"><span class="badge-count">2</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Figure 2. Model of the joint.</span><span class="trail"><span class="badge-count">2</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Figure 5. Secant stiffness against normalised life.</span><span class="trail"><span class="badge-count">3</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">Tables</span><span class="trail"><span class="badge-count">2</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">Table 1. Specimens.</span><span class="trail"><span class="badge-count">3</span></span></li>
+          <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">Table 2. Cycles to failure under spectrum B (16 coupons each).</span><span class="trail"><span class="badge-count">3</span></span></li>
+        </ul>
+      </nav>
       <div class="pdf-gutter" id="rd-gutter" tabindex="0" role="region" aria-label="Pages">
         <div class="stage">
           <article class="pdf-page rd-page" aria-label="Page 3 of Okonkwo 2019">
@@ -192,10 +216,10 @@
                 <h3 class="sub">3.2 Life under spectrum loading</h3>
                 <p class="body"><mark class="hl hl-person hl-pink" data-note="failure" tabindex="0" role="button">Life to failure was defined as a 20 % loss of secant stiffness</mark>. Forty-eight coupons were tested, 16 per adhesive, with <mark class="hl hl-person hl-orange" data-note="runouts" tabindex="0" role="button">no run-outs below 10<sup>6</sup> cycles</mark>.</p>
                 <p class="body">Under spectrum B the <mark class="hl hl-person hl-green" data-note="gain" tabindex="0" role="button">mean life to failure of adhesive T1 was 231 400 cycles, 38 % above the baseline (Table 2)</mark>. The difference was consistent across both coupon batches.</p>
-                <div class="eq rd-region" data-region="equation"><button class="rd-extract" type="button" data-extract="equation"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract equation</button><div class="eq-body"><i>ρ</i> =<span class="frac"><span><i>N</i><sub>T1</sub></span><span><i>N</i><sub>0</sub></span></span></div><span class="eq-no">(1)</span></div>
+                <div class="eq rd-region" data-region="equation"><span class="rd-region-name" aria-hidden="true"></span><div class="eq-body"><i>ρ</i> =<span class="frac"><span><i>N</i><sub>T1</sub></span><span><i>N</i><sub>0</sub></span></span></div><span class="eq-no">(1)</span></div>
                 <p class="body">The ratio ρ in Eq. (1) uses arithmetic means, since the log-life scatter was small. Fig. 5 shows the stiffness traces that define failure.</p>
                 <figure class="rd-fig rd-fig-line rd-region" data-region="chart" aria-label="Figure 5">
-                  <button class="rd-extract" type="button" data-extract="chart"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract data</button>
+                  <span class="rd-region-name" aria-hidden="true"></span>
                   <svg viewBox="0 0 260 120" role="img" aria-label="Line chart: secant stiffness against life for the baseline and T1"><g fill="none" stroke="currentColor"><path d="M30 8v88h222" stroke-width=".8"/><path d="M34 14C40 26 46 28 70 31S170 42 200 50 232 70 238 88" stroke-width="1.3"/><path d="M34 14C40 30 46 34 70 39S150 52 172 62 196 78 200 90" stroke-width="1.3" stroke-dasharray="4 3"/></g><g fill="currentColor" font-size="8"><text x="124" y="112">Life, N / Nf</text><text x="4" y="16">1.0</text><text x="4" y="92">0.8</text><text x="222" y="58">T1</text><text x="140" y="70">baseline</text></g></svg>
                   <figcaption><b>Figure 5.</b> Secant stiffness against normalised life.</figcaption>
                 </figure>
@@ -203,7 +227,7 @@
               <div class="rd-col">
                 <p class="body"><span id="suggested-passage">Normalised by the baseline mean, the life ratio of T1 was 1.38 with a 95 % confidence interval of 1.21 to 1.57.</span> Adhesive T2 reached 1.19.</p>
                 <figure class="rd-table rd-region" data-region="table" aria-label="Table 2">
-                  <button class="rd-extract" type="button" data-extract="table"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Extract table</button>
+                  <span class="rd-region-name" aria-hidden="true"></span>
                   <figcaption><b>Table 2.</b> Cycles to failure under spectrum B (16 coupons each).</figcaption>
                   <table>
                     <thead><tr><th scope="col">Adhesive</th><th scope="col" class="r">Mean life</th><th scope="col" class="r">Ratio</th></tr></thead>
@@ -240,7 +264,10 @@
           <!-- What a passage, a highlight or a selection opens, next to it. Drawn by reader-page.js. -->
           <section class="rd-pop rd-card" id="rd-pop" role="dialog" aria-label="Note" hidden></section>
           <div class="sel-bar rd-sel" id="rd-sel" role="toolbar" aria-label="Selected text" hidden></div>
+          <!-- What a figure, a table or an equation opens: a frame with its corners to adjust it, and its own bar. -->
+          <div class="sel-bar rd-sel" id="rd-figure" role="toolbar" aria-label="Figure 5" hidden></div>
         </div>
+      </div>
       </div>
     </main>
 
@@ -366,22 +393,6 @@
       <!-- Notes: the outline and what was noted on this source -->
       <div class="dock-body" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
         <div class="dock-scroll" id="annotations-view" role="region" aria-label="Notes on this source" tabindex="0">
-          <details class="ref-fold rd-outline"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Outline</span><span class="meta trunc" id="outline-here">3.2 Life under spectrum loading</span></summary>
-          <ul class="tree" role="tree" aria-label="Outline of Okonkwo 2019">
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">Abstract</span><span class="trail"><span class="badge-count">1</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">1 Introduction</span><span class="trail"><span class="badge-count">1</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">2 Model formulation</span><span class="trail"><span class="badge-count">2</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3 Fatigue tests</span><span class="trail"><span class="badge-count">3</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3.1 Specimens and spectra</span><span class="trail"><span class="badge-count">3</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" aria-selected="true" aria-current="location" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3.2 Life under spectrum loading</span><span class="trail"><span class="badge-count">3</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">3.3 Stiffness evolution</span><span class="trail"><span class="badge-count">4</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">4 Parameter identification</span><span class="trail"><span class="badge-count">6</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">5 Discussion</span><span class="trail"><span class="badge-count">9</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span class="label">6 Conclusions</span><span class="trail"><span class="badge-count">12</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Figures</span><span class="trail"><span class="badge-count">8</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">Tables</span><span class="trail"><span class="badge-count">3</span></span></li>
-          </ul>
-          </details>
           <section class="ref-sec" aria-labelledby="source-notes-label">
             <div class="np-tagline"><h2 class="ref-label" id="source-notes-label">Notes on this source <span class="count" id="source-notes-count"></span></h2><button class="btn btn-ghost btn-icon btn-sm" type="button" id="source-note-new" aria-label="Note on the whole source" title="Note on the whole source"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
             <ul class="rd-hls" id="rd-notes" aria-label="Notes on this source"></ul>

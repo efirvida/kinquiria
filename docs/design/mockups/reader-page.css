@@ -19,7 +19,8 @@ body { overflow: hidden; }
 /* The page: tools and regions */
 .rd-page.is-hand { cursor: grab; }
 .rd-page.is-select, .rd-page.is-highlight, .rd-page.is-note { user-select: text; cursor: text; }
-.rd-page.is-hand, .rd-page.is-area { user-select: none; }
+.rd-page.is-hand, .rd-page.is-figure { user-select: none; }
+.rd-page.is-figure { cursor: crosshair; }
 .rd-page mark[data-note] { cursor: pointer; }
 .rd-page mark[data-note]:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .rd-page mark.is-active { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -27,11 +28,28 @@ body { overflow: hidden; }
 .rd-table { border-color: transparent; background: none; }
 .rd-fig.rd-region { margin-top: 1.6em; padding: 6px; border: 1.5px dashed transparent; border-radius: 3px; }
 .eq.rd-region { border: 1.5px dashed transparent; border-radius: 3px; }
-.rd-region:is(:hover, :focus-within) { border-color: var(--primary); }
-.rd-region .rd-extract { opacity: 0; z-index: 2; }
-.rd-region:is(:hover, :focus-within) .rd-extract { opacity: 1; }
-.is-highlight .rd-region, .is-note .rd-region { cursor: crosshair; }
-.rd-region.is-marked { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+/* A figure, a table or an equation is a thing of its own, not text: with the hand it answers to a click, and with the Figure
+   tool all of them are framed. Select, Highlight and Note are for the words, and go over it. */
+:is(.is-hand, .is-figure) .rd-region { cursor: pointer; }
+.is-figure .rd-region { border-color: color-mix(in srgb, var(--primary) 55%, transparent); }
+:is(.is-hand, .is-figure) .rd-region:is(:hover, .is-chosen) { border-color: var(--primary); }
+.rd-region.is-chosen { border-style: solid; }
+.rd-region-name { position: absolute; top: -10px; left: 6px; z-index: 2; display: none; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: 600 11px/18px var(--font-sans); white-space: nowrap; }
+.is-figure .rd-region .rd-region-name, .is-hand .rd-region:hover .rd-region-name, .rd-region.is-chosen .rd-region-name { display: block; }
+.rd-handle { position: absolute; z-index: 3; width: 10px; height: 10px; border: 1.5px solid var(--primary); border-radius: 2px; background: var(--surface); }
+.rd-handle.is-nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.rd-handle.is-ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.rd-handle.is-sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.rd-handle.is-se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+/* What was marked has a frame in its colour: the picture under it keeps its own. */
+.rd-region.is-framed { border: 2px solid var(--fr); }
+.rd-frame-sign { position: absolute; top: -10px; right: -10px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid var(--fr); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); }
+.rd-frame-sign .i { width: 12px; height: 12px; }
+/* The picture itself, in a note's card and in the list */
+.rd-pic { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--pdf-paper); color: var(--pdf-ink); }
+.rd-pic > :is(svg, canvas, table) { display: block; width: 100%; height: auto; }
+.rd-pop .rd-pic { padding: var(--s-2); }
+.rd-hl .rd-pic { max-width: 180px; margin-top: var(--s-1); padding: 4px; }
 .rd-drag { position: absolute; z-index: 3; }
 
 /* The card and the selection bar */
@@ -43,9 +61,22 @@ body { overflow: hidden; }
 .rd-also { font-size: var(--text-sm); }
 .rd-sel { position: absolute; z-index: 6; }
 
+/* The contents, beside the pages; over them when the reader is narrow */
+.rd-main { container: reader / inline-size; }
+.rd-body { position: relative; display: flex; flex: 1; min-height: 0; }
+.rd-body > .pdf-gutter { flex: 1; min-width: 0; }
+.rd-toc { flex: none; width: 248px; padding: var(--s-2); overflow: auto; border-right: 1px solid var(--border); background: var(--paper); }
+.rd-toc .tree-row .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-toc .note-caption { padding: var(--s-1) var(--s-2); }
+.rd-toc-btn[aria-expanded="true"] { background: var(--primary-soft); color: var(--primary); }
+@container reader (max-width: 759px) {
+  .rd-toc { position: absolute; inset: 0 auto 0 0; z-index: 7; width: min(280px, 85%); box-shadow: var(--shadow-float); }
+}
+@container reader (max-width: 679px) {
+  .rd-toc-btn > span { display: none; }
+}
+
 /* Notes tab. The list groups what is on one passage. */
-.np-dock .rd-outline { padding-bottom: var(--s-2); border-bottom: 1px solid var(--border); }
-.rd-outline .meta { margin-left: auto; min-width: 0; }
 .rd-hls { gap: 2px; margin-top: var(--s-1); }
 .rd-hl { border-radius: var(--radius-control); cursor: pointer; }
 .rd-hl.is-open { background: var(--primary-soft); }
@@ -84,8 +115,6 @@ body { overflow: hidden; }
 /* Details and the agent */
 #ref-notice:empty { display: none; }
 #ref-view #ref-summary, #ref-view #doc-summary { padding-top: 0; border-top: 0; }
-.np-dock .rd-outline { border-top: 0; padding-top: 0; }
-.np-dock .rd-outline + .ref-sec { padding-top: var(--s-2); border-top: 0; }
 #panel-agent .dock-scroll { gap: var(--s-4); }
 .rd-state.is-doubt { color: var(--inconclusive); }
 #rd-tools [aria-disabled="true"] { color: var(--ink-faint); cursor: not-allowed; }
