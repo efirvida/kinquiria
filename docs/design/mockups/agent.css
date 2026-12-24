@@ -125,8 +125,8 @@ a.claim-chip { text-decoration: none; }
 .ag-tags .tag { height: 20px; padding: 0 var(--s-2); }
 .ag-command { margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font-size: var(--code-size); overflow-x: auto; }
 .ag-remember { display: flex; align-items: center; gap: var(--s-2); }
-.ag-remember .field-label { margin: 0; }
-.ag-remember .select { width: auto; }
+.dialog-field.ag-remember .field-label { flex: none; margin: 0; }
+.dialog-field.ag-remember .select { width: auto; }
 .ag-modal { position: fixed; z-index: 30; top: 14vh; left: 50%; width: min(480px, calc(100vw - 48px)); max-height: 76vh; overflow: auto; transform: translateX(-50%); }
 .ag-modal[hidden] { display: none; }
 

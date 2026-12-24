@@ -237,8 +237,11 @@ msgstr "{0, plural, one {# salida oculta} other {# salidas ocultas}}"
 msgid "{0, plural, one {# page} other {# pages}}"
 msgstr "{0, plural, one {# página} other {# páginas}}"
 
+#. placeholder {0}: found.inNotes
+#. placeholder {0}: found.passages
 #. placeholder {0}: read.length
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/work-words.ts
 msgid "{0, plural, one {# passage} other {# passages}}"
 msgstr "{0, plural, one {# pasaje} other {# pasajes}}"
 
@@ -315,8 +318,10 @@ msgstr "{0, plural, one {# fila} other {# filas}}"
 msgid "{0, plural, one {# second} other {# seconds}}"
 msgstr "{0, plural, one {# segundo} other {# segundos}}"
 
+#. placeholder {0}: found.sources
 #. placeholder {0}: item.sources
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/work-words.ts
 msgid "{0, plural, one {# source} other {# sources}}"
 msgstr "{0, plural, one {# fuente} other {# fuentes}}"
 
@@ -928,13 +933,49 @@ msgstr "{count, plural, one {# vez} other {# veces}}"
 msgid "{count, plural, one {Already there, in # reference} other {Already there, in # references}}"
 msgstr "{count, plural, one {Ya existe, en # referencia} other {Ya existe, en # referencias}}"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Built a draft.} other {Built # drafts.}}"
+msgstr "{count, plural, one {Compuso un borrador.} other {Compuso # borradores.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Changed a notebook cell.} other {Changed notebook cells # times.}}"
+msgstr "{count, plural, one {Cambió una celda de un cuaderno.} other {Cambió celdas de cuadernos # veces.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Changed a script.} other {Changed scripts # times.}}"
+msgstr "{count, plural, one {Cambió un script.} other {Cambió scripts # veces.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Checked a quotation.} other {Checked # quotations.}}"
+msgstr "{count, plural, one {Comprobó una cita.} other {Comprobó # citas.}}"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{count, plural, one {line {list}} other {lines {list}}}"
 msgstr "{count, plural, one {línea {list}} other {líneas {list}}}"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Ran a notebook cell.} other {Ran notebook cells # times.}}"
+msgstr "{count, plural, one {Ejecutó una celda de un cuaderno.} other {Ejecutó celdas de cuadernos # veces.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Ran a script.} other {Ran scripts # times.}}"
+msgstr "{count, plural, one {Ejecutó un script.} other {Ejecutó scripts # veces.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Read a file.} other {Read # files.}}"
+msgstr "{count, plural, one {Leyó un archivo.} other {Leyó # archivos.}}"
+
 #: src/renderer/views/settings/Agent.tsx
 msgid "{count, plural, one {Refreshed now: # model.} other {Refreshed now: # models.}}"
 msgstr "{count, plural, one {Actualizado ahora: # modelo.} other {Actualizado ahora: # modelos.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Searched online.} other {Searched online # times.}}"
+msgstr "{count, plural, one {Buscó en línea.} other {Buscó en línea # veces.}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Suggested a change to the manuscript.} other {Suggested # changes to the manuscript.}}"
+msgstr "{count, plural, one {Sugirió un cambio en el manuscrito.} other {Sugirió # cambios en el manuscrito.}}"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{count, plural, one {The other one does not hold it.} =2 {The other two do not hold it.} =3 {The other three do not hold it.} =4 {The other four do not hold it.} other {The other # do not hold it.}}"
@@ -1138,6 +1179,10 @@ msgstr "{inconclusive} no concluyente"
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{inferred} by the agent"
 msgstr "{inferred} del agente"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{inNotes} from your notes"
+msgstr "{inNotes} de tus notas"
 
 #: src/renderer/views/library/Ranking.tsx
 msgid "{key} citations"
@@ -1608,6 +1653,18 @@ msgstr "{pages, plural, one {# página.} other {# páginas.}}"
 msgid "{pages, plural, one {# page} other {# pages}}"
 msgstr "{pages, plural, one {# página} other {# páginas}}"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "{parts}, matched on the words and the meaning of your question. They were found, not checked against any claim."
+msgstr "{parts}, por coincidencia con las palabras y el significado de tu pregunta. Se encontraron, no se comprobaron con ninguna afirmación."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{parts}, matched on the words of your question. They were found, not checked against any claim."
+msgstr "{parts}, por coincidencia con las palabras de tu pregunta. Se encontraron, no se comprobaron con ninguna afirmación."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{passages} from {sources} in {libraries}"
+msgstr "{passages} de {sources} en {libraries}"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
 msgstr "{passed} superadas"
@@ -1623,6 +1680,10 @@ msgstr "{pending, plural, one {# sugerencia espera en la cola de revisión} othe
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{pendingProposals, plural, one {# proposal waits for a person} other {# proposals wait for a person}}"
 msgstr "{pendingProposals, plural, one {# propuesta espera a una persona} other {# propuestas esperan a una persona}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{place} for “{query}”"
+msgstr "{place}: «{query}»"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "{places, plural, one {{name}, # place} other {{name}, # places}}"
@@ -5141,6 +5202,10 @@ msgstr "Corrige el archivo e impórtalo otra vez; nada se añade dos veces."
 msgid "Cost so far"
 msgstr "Coste hasta ahora"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "Could not search {what}."
+msgstr "No se pudo buscar en {what}."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "could not tell"
 msgstr "no lo supo"
@@ -8048,6 +8113,10 @@ msgstr "Se excluyó de {library}, así que también se elimina de allí."
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro si hay un paso que se repite."
 
+#: src/renderer/views/agent/work-words.ts
+msgid "It was stopped."
+msgstr "Se detuvo."
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its code"
 msgstr "su código"
@@ -8079,6 +8148,10 @@ msgstr "Falta su archivo"
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Its result comes to this conversation."
 msgstr "Su resultado llega a esta conversación."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Its result did not have the expected form."
+msgstr "Su resultado no tenía la forma esperada."
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Its result is in this conversation."
@@ -8820,6 +8893,18 @@ msgstr "Busca en mis fuentes y responde a mi última pregunta a partir de ellas.
 msgid "Looked in your {places}"
 msgstr "Buscó en: {places}"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "Looked in your claims and checks."
+msgstr "Buscó en tus afirmaciones y comprobaciones."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Looked in your libraries."
+msgstr "Buscó en tus bibliotecas."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Looked in your notes."
+msgstr "Buscó en tus notas."
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Looked in your sources"
 msgstr "Buscó en tus fuentes"
@@ -8827,6 +8912,10 @@ msgstr "Buscó en tus fuentes"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Looked now: {name} is the one in use."
 msgstr "Comprobado ahora: se usa {name}."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Looked through the project’s files."
+msgstr "Buscó en los archivos del proyecto."
 
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
@@ -10822,6 +10911,10 @@ msgstr "Nada de aquí añade, edita o quita sus referencias."
 msgid "Nothing here."
 msgstr "Aquí no hay nada."
 
+#: src/renderer/views/agent/work-words.ts
+msgid "Nothing in {place} matched. That is not proof that the sources lack the topic."
+msgstr "Nada en {place} coincide. Eso no prueba que las fuentes no traten el tema."
+
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -11992,6 +12085,10 @@ msgstr "Repite el estudio de convergencia de malla del artículo adjunto y compa
 #: src/renderer/views/discover/Results.tsx
 msgid "Read"
 msgstr "Leídas"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Read {files}."
+msgstr "Leyó {files}."
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Read a paper closely"
@@ -13285,6 +13382,10 @@ msgstr "Buscar en tus referencias"
 msgid "Search, and decide what is relevant."
 msgstr "Busca y decide qué es relevante."
 
+#: src/renderer/views/agent/work-words.ts
+msgid "Searched {what}."
+msgstr "Se buscó en {what}."
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Searched the literature"
 msgstr "Buscó en la literatura"
@@ -13300,6 +13401,10 @@ msgstr "buscar"
 #: src/renderer/views/settings/models.tsx
 msgid "Searching"
 msgstr "Búsqueda"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Searching {what}"
+msgstr "Buscando en {what}"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Searching the literature"
@@ -15008,6 +15113,10 @@ msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin el
 msgid "The map was not written."
 msgstr "El mapa no se guardó."
 
+#: src/renderer/views/agent/work-words.ts
+msgid "The material does not fit in what this model can read at once."
+msgstr "El material no cabe en lo que este modelo puede leer de una vez."
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "The materials, specimens and conditions it is true for. Evidence is judged against this."
 msgstr "Los materiales, probetas y condiciones para los que es cierta. La evidencia se juzga con respecto a esto."
@@ -15016,9 +15125,17 @@ msgstr "Los materiales, probetas y condiciones para los que es cierta. La eviden
 msgid "The method was reviewed"
 msgstr "El método se revisó"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "The model did not finish its answer."
+msgstr "El modelo no terminó su respuesta."
+
 #: src/renderer/views/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
 msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este equipo; ningún texto sale de él."
+
+#: src/renderer/views/agent/work-words.ts
+msgid "The model took too long to answer."
+msgstr "El modelo tardó demasiado en responder."
 
 #: src/renderer/views/library/doi-fill.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -15783,6 +15900,10 @@ msgstr "Este mapa cambió fuera de la aplicación"
 #: src/renderer/views/map/MapShell.tsx
 msgid "This map was deleted outside the app"
 msgstr "Este mapa se eliminó fuera de la aplicación"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "This model is not available in this session."
+msgstr "Este modelo no está disponible en esta sesión."
 
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "This month"
@@ -17453,6 +17574,10 @@ msgstr "Tus últimos cambios se guardan y se compilan {quiet} s después de que 
 msgid "Your last searches"
 msgstr "Tus últimas búsquedas"
 
+#: src/renderer/views/agent/work-words.ts
+msgid "your libraries"
+msgstr "tus bibliotecas"
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "your library"
 msgstr "tu biblioteca"
@@ -17471,6 +17596,7 @@ msgid "Your note"
 msgstr "Tu nota"
 
 #: src/renderer/views/agent/citation-words.ts
+#: src/renderer/views/agent/work-words.ts
 msgid "your notes"
 msgstr "tus notas"
 

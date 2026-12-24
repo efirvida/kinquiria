@@ -151,7 +151,7 @@ test("only a well-formed result of the search builds the registry; a note cannot
   assert.equal(searchOutcome({ ok: true }), undefined);
 });
 
-test("the trace is plain words: no tool, handle or syntax; the detail is the mockup's", () => {
+test("the trace is plain words: no tool, handle or syntax; what was found is told apart", () => {
   const places = {
     name: (id: string) =>
       id === "thesis" ? "thesis" : id === "fatigue-extra" ? "fatigue-extra" : id,
@@ -163,6 +163,7 @@ test("the trace is plain words: no tool, handle or syntax; the detail is the moc
   assert.deepEqual(plainWords("library_search_across", input, {}, places), {
     tool: "Searching your libraries",
     summary: "Searching your libraries for “Basquin exponent, glass/epoxy”",
+    looked: { query: "Basquin exponent, glass/epoxy" },
   });
   const hits = [passage(1), passage(2, { libraryId: "fatigue-extra" }), passage(3)].map((hit, k) =>
     k === 2 ? { ...hit, sourceId: "S-0001" } : hit,
@@ -177,10 +178,13 @@ test("the trace is plain words: no tool, handle or syntax; the detail is the moc
     done.summary,
     "Searched your libraries for “Basquin exponent, glass/epoxy” · 3 passages",
   );
-  assert.equal(
-    done.detail,
-    "3 passages from 2 sources in Library ‘thesis’ and ‘fatigue-extra’, matched on the words of your question. They were found, not checked against any claim.",
-  );
+  assert.deepEqual(done.looked?.found, {
+    passages: 3,
+    sources: 2,
+    libraries: ["thesis", "fatigue-extra"],
+    inNotes: 0,
+    meaning: false,
+  });
   assert.equal(
     plainWords(
       "library_retrieve",
@@ -206,10 +210,13 @@ test("the trace is plain words: no tool, handle or syntax; the detail is the moc
     { ...places, notes: true },
   );
   assert.equal(withNotes.summary, "Searched your libraries for “x” · 2 passages");
-  assert.match(
-    withNotes.detail ?? "",
-    /1 passage from 1 source in Library ‘thesis’ and 1 passage from your notes, matched on the words of your question/,
-  );
+  assert.deepEqual(withNotes.looked?.found, {
+    passages: 1,
+    sources: 1,
+    libraries: ["thesis"],
+    inNotes: 1,
+    meaning: false,
+  });
   assert.equal(
     plainWords("library_search_across", { query: "x" }, { failed: true }, places).summary,
     "Could not search your libraries for “x”",

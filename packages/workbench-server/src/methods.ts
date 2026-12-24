@@ -57,6 +57,7 @@ import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
 import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
 import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
+import { WORK_DONE } from "./work-trace.js";
 
 export const PROTOCOL_VERSION = 1;
 
@@ -1316,6 +1317,21 @@ const citation = object(
     notePath: str(),
   },
 );
+/** A search of the person's sources, as the page says it: where, for what, and what it found once it ended. */
+const looked = object(
+  { query: str() },
+  {
+    library: nonEmpty(),
+    notes: bool(),
+    found: object({
+      passages: int(),
+      sources: int(),
+      libraries: array(str()),
+      inNotes: int(),
+      meaning: bool(),
+    }),
+  },
+);
 /** Every item of a transcript may carry `ts`, the ISO time it began; items stored before it was recorded have none. */
 const agentItem = tagged("kind", {
   user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }, { ts: str() }),
@@ -1335,9 +1351,10 @@ const agentItem = tagged("kind", {
     /**
      * Grounded sessions only, where this item is plain words (ADR-0029 decision 11): `tool` is the work ("Searched
      * your libraries"), `summary` the whole line of the mockup ("Searched your libraries for “q” · 5 passages"),
-     * `detail` the sentence under it, `ms` how long it took. No tool identifier, query syntax or handle in any.
+     * `looked` what a search asked and found, `ms` how long it took. `detail`: a sentence in English, in conversations
+     * kept before 2026-12-24. No tool identifier, query syntax or handle in any.
      */
-    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int() },
+    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int(), looked },
   ),
   /**
    * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
@@ -1346,7 +1363,17 @@ const agentItem = tagged("kind", {
    */
   work: object(
     { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
-    { ts: str(), durationMs: int(), detail: str() },
+    /**
+     * `did`: what the work did, by kind, with the files it read when they are few. `reason`: why it failed.
+     * `detail`: the same in English, in conversations kept before 2026-12-24.
+     */
+    {
+      ts: str(),
+      durationMs: int(),
+      did: array(object({ kind: oneOf(WORK_DONE), count: int() }, { places: array(str()) })),
+      reason: str(),
+      detail: str(),
+    },
   ),
   /** Something the agent offers to accept or reject; `agent.suggestions` says what it is and how it stands. */
   suggestion: object(

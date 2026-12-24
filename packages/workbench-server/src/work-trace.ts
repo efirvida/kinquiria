@@ -1,89 +1,51 @@
 /**
- * What the trace says of work handed to a helper: what it did, in words, and never who did it nor by which tool.
+ * What the trace says of work handed to a helper: what it did, and never who did it nor by which tool. The page puts it
+ * in the person's language.
  */
 export interface WorkStep {
   readonly tool: string;
   readonly item?: string;
 }
 
-/** Each kind of thing a helper does, once and many times. `named`: the places are said. */
-const DONE: readonly {
-  readonly tools: RegExp;
-  readonly one: string;
-  readonly many: (n: number) => string;
-  readonly named?: true;
-}[] = [
-  {
-    tools: /^(read|script_read|notebook_read|manuscript_read)$/,
-    one: "Read",
-    many: (n) => `Read ${n} files`,
-    named: true,
-  },
-  {
-    tools: /^(grep|find|ls)$/,
-    one: "Looked through the project's files",
-    many: (n) => `Looked through the project's files ${n} times`,
-  },
-  {
-    tools: /^library_/,
-    one: "Looked in your libraries",
-    many: (n) => `Looked in your libraries ${n} times`,
-  },
-  {
-    tools: /^workspace_/,
-    one: "Looked in your notes",
-    many: (n) => `Looked in your notes ${n} times`,
-  },
-  {
-    tools: /^(discover|discovery)_/,
-    one: "Searched online",
-    many: (n) => `Searched online ${n} times`,
-  },
-  {
-    tools: /^ledger_/,
-    one: "Looked in the ledger",
-    many: (n) => `Looked in the ledger ${n} times`,
-  },
-  {
-    tools: /^evidence_verify_locator$/,
-    one: "Checked a quotation",
-    many: (n) => `Checked ${n} quotations`,
-  },
-  {
-    tools: /^notebook_(edit|insert)$/,
-    one: "Changed a notebook cell",
-    many: (n) => `Changed notebook cells ${n} times`,
-  },
-  { tools: /^script_edit$/, one: "Changed a script", many: (n) => `Changed scripts ${n} times` },
-  {
-    tools: /^manuscript_suggest$/,
-    one: "Suggested a change to the manuscript",
-    many: (n) => `Suggested ${n} changes to the manuscript`,
-  },
-  {
-    tools: /^execute_cell$/,
-    one: "Ran a notebook cell",
-    many: (n) => `Ran notebook cells ${n} times`,
-  },
-  { tools: /^run_script$/, one: "Ran a script", many: (n) => `Ran scripts ${n} times` },
-  { tools: /^writing_build$/, one: "Built a draft", many: (n) => `Built ${n} drafts` },
-];
+/** Each kind of thing a helper does, by the tools that do it. */
+const KINDS = {
+  read: /^(read|script_read|notebook_read|manuscript_read)$/,
+  files: /^(grep|find|ls)$/,
+  libraries: /^library_/,
+  notes: /^workspace_/,
+  online: /^(discover|discovery)_/,
+  ledger: /^ledger_/,
+  quotation: /^evidence_verify_locator$/,
+  "change-cell": /^notebook_(edit|insert)$/,
+  "change-script": /^script_edit$/,
+  suggest: /^manuscript_suggest$/,
+  "run-cell": /^execute_cell$/,
+  "run-script": /^run_script$/,
+  build: /^writing_build$/,
+} as const;
+export const WORK_DONE = Object.keys(KINDS) as (keyof typeof KINDS)[];
+
+export interface WorkDone {
+  readonly kind: keyof typeof KINDS;
+  readonly count: number;
+  /** The files it read, when they are few enough to be named. */
+  readonly places?: readonly string[];
+}
 const NAMED_MAX = 5;
 
-/** "Read data/coupons.csv. Searched online 2 times. It was stopped."; nothing when there is nothing to say. */
-export function workDetail(steps: readonly WorkStep[], reason?: string): string | undefined {
-  const said = DONE.flatMap(({ tools, one, many, named }) => {
-    const mine = steps.filter((step) => tools.test(step.tool));
+/** What was done, once for each kind; a file read twice counts once. */
+export function workDone(steps: readonly WorkStep[]): WorkDone[] {
+  return WORK_DONE.flatMap((kind): WorkDone[] => {
+    const mine = steps.filter((step) => KINDS[kind].test(step.tool));
     if (mine.length === 0) return [];
-    if (named) {
-      const places = [...new Set(mine.flatMap((step) => step.item ?? []))];
-      if (places.length === 0) return [`${one} a file`];
-      return [places.length <= NAMED_MAX ? `${one} ${places.join(", ")}` : many(places.length)];
-    }
-    return [mine.length === 1 ? one : many(mine.length)];
+    if (kind !== "read") return [{ kind, count: mine.length }];
+    const places = [...new Set(mine.flatMap((step) => step.item ?? []))];
+    return [
+      {
+        kind,
+        count: places.length || 1,
+        ...(places.length > 0 && places.length <= NAMED_MAX ? { places } : {}),
+      },
+    ];
   });
-  const text = [...said, ...(reason === undefined ? [] : [reason.replace(/\.$/, "")])]
-    .map((line) => `${line}.`)
-    .join(" ");
-  return text === "" ? undefined : text;
 }

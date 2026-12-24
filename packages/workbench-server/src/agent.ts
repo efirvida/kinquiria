@@ -61,7 +61,7 @@ import type {
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService } from "./providers.js";
 import { type createRoutingService, WORK_LABELS } from "./routing.js";
-import { type WorkStep, workDetail } from "./work-trace.js";
+import { type WorkStep, workDone } from "./work-trace.js";
 
 export interface AgentOptions {
   available?(): boolean;
@@ -1049,7 +1049,7 @@ export function createAgentService(options: {
             tool: words.tool,
             state: event.isError ? "error" : "done",
             summary: words.summary,
-            ...(words.detail === undefined ? {} : { detail: words.detail }),
+            ...(words.looked === undefined ? {} : { looked: words.looked }),
             ...(outcome === undefined ? {} : { found: outcome.hits.length }),
             ms,
           });
@@ -1091,16 +1091,11 @@ export function createAgentService(options: {
         logCall(session, { work: id, ...step });
         if (steps === undefined || before?.kind !== "work" || event.isError) return;
         steps.push(step);
-        const detail = workDetail(steps);
-        put(session, { ...before, ...(detail === undefined ? {} : { detail }) });
+        put(session, { ...before, did: workDone(steps) });
         return;
       }
       case "subagent_end": {
         const before = itemOf(session, `work:${event.id}`);
-        const detail = workDetail(
-          session.work.get(event.id) ?? [],
-          event.reason === undefined ? undefined : clean(shorten(event.reason, 300)),
-        );
         const { type: _type, id, ...how } = event;
         logCall(session, { work: id, ended: true, ...how });
         put(session, {
@@ -1108,7 +1103,8 @@ export function createAgentService(options: {
           id: `work:${event.id}`,
           label: before?.kind === "work" ? before.label : FALLBACK_LABEL,
           state: event.isError ? "error" : "done",
-          ...(detail === undefined ? {} : { detail }),
+          did: workDone(session.work.get(event.id) ?? []),
+          ...(event.reason === undefined ? {} : { reason: clean(shorten(event.reason, 300)) }),
           ...(before?.ts === undefined
             ? {}
             : {
