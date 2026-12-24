@@ -17797,6 +17797,10 @@ msgstr "The checker is not installed. Set it up in Settings, Writing."
 msgid "The checklist was not kept"
 msgstr "The checklist was not kept"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "The citations from your library print as a question mark: they are in {file}, and the manuscript does not name it. Add {name} to {command}."
+msgstr "The citations from your library print as a question mark: they are in {file}, and the manuscript does not name it. Add {name} to {command}."
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The claim has no passages."
 msgstr "The claim has no passages."

@@ -463,7 +463,18 @@ export function problemsOf(result: Result, root: string): Problem[] {
               "\\bibliography",
             ),
           }
-        : { icon: "info", where: "", parts: [note] },
+        : /\\bibliography does not name refs/.test(note)
+          ? {
+              icon: "alert",
+              where: "",
+              parts: around(
+                say(
+                  msg`The citations from your library print as a question mark: they are in ${{ file: "refs.bib" }}, and the manuscript does not name it. Add ${{ name: "refs" }} to ${{ command: "\\bibliography" }}.`,
+                ),
+                "\\bibliography",
+              ),
+            }
+          : { icon: "info", where: "", parts: [note] },
     );
   return problems;
 }

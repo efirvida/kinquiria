@@ -123,6 +123,25 @@ test("the build writes refs.bib before the tool runs: the cited sources only, fr
     assert.equal(readFileSync(SEEN(h), "utf8"), bib);
   }));
 
+test("a manuscript that names only its own .bib is told that the cited sources print as a question mark, and no key is written twice", () =>
+  withBuild(async (h) => {
+    const text = (names: string) =>
+      `\\documentclass{article}\\begin{document}\\cite{adaptive,lab1}\\bibliography{${names}}\\end{document}\n`;
+    writeFileSync(
+      join(h.fixture.projectDir, "manuscript", "mine.bib"),
+      "@article{Lab1,\n title={Mine}\n}\n",
+    );
+    writeFileSync(MAIN(h), text("mine"));
+    const alone = await h.call("manuscript.build", { path: h.fixture.manuscript });
+    assert.ok(alone.status === "built");
+    assert.match((alone.bibliographyNotes ?? []).join(), /does not name refs/);
+    writeFileSync(MAIN(h), text("mine,refs"));
+    const both = await h.call("manuscript.build", { path: h.fixture.manuscript });
+    assert.ok(both.status === "built");
+    assert.equal(both.bibliographyNotes, undefined);
+    assert.equal(readFileSync(REFS(h), "utf8"), `${GENERATED_MARK}\n\n${THESIS_ADAPTIVE}\n`);
+  }));
+
 test("an input file's citations count, and a key typed in another case is written as typed", () =>
   withBuild(async (h) => {
     writeFileSync(MAIN(h), "\\input{part}\\cite{Galerkin}\n");
