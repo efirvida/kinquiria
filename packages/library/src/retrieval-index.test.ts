@@ -11,6 +11,7 @@ import {
   NO_EVIDENCE_FLOORS,
   openRetrievalIndex,
   type PersistedRetrievalIndex,
+  readFromIndex,
   rebuildRetrievalIndex,
   retrieveFromIndex,
   SCHEMA_VERSION,
@@ -946,5 +947,66 @@ describe("language per source", () => {
     });
     assert.deepEqual([...new Set(narrowed.hits.map((h) => h.sourceId))], ["S-2"]);
     index.close();
+  });
+});
+
+describe("reading a source", () => {
+  const on = (page: number): BlockRegion[] => [{ page, x: 0, y: 0, width: 1, height: 1 }] as never;
+  const long = "word ".repeat(2_000).trim();
+  let index: PersistedRetrievalIndex;
+  before(async () => {
+    index = await openRetrievalIndex(freshPath(), { sqliteVec: false });
+    syncRetrievalIndex(index, [
+      inputOf("S-1", [
+        { text: "The first page says why the question of the scaling was asked.", regions: on(1) },
+        { text: `The exponent was 0.753. ${long}`, regions: on(2) },
+        { text: `More of the second page. ${long}`, regions: on(2) },
+        { text: "The third page ends it with what is left to be measured.", regions: on(3) },
+      ]),
+      inputOf("S-2", ["Another paper."]),
+    ]);
+  });
+  after(() => index.close());
+
+  it("gives a page whole and in order, and where each heading is", () => {
+    const read = readFromIndex(index, { sourceId: "S-1", page: 3 });
+    assert.equal(read.status, "ok");
+    assert.deepEqual(
+      read.hits.map(({ text }) => text),
+      ["The third page ends it with what is left to be measured."],
+    );
+    assert.equal(read.pageCount, 3);
+    assert.deepEqual(read.sections[0], { title: "Body 0", page: 1 });
+    assert.equal(read.next, undefined);
+  });
+
+  it("goes on from where it stopped until all was read, and leaves nothing out", () => {
+    const seen: number[] = [];
+    let after: number | undefined;
+    for (let turn = 0; turn < 20; turn++) {
+      const read = readFromIndex(index, {
+        sourceId: "S-1",
+        ...(after === undefined ? {} : { after }),
+      });
+      seen.push(...read.hits.map(({ block }) => block.start));
+      after = read.next;
+      if (after === undefined) break;
+    }
+    const all = index.database
+      .prepare("SELECT start FROM chunks WHERE source_id = 'S-1' ORDER BY start")
+      .all() as { start: number }[];
+    assert.deepEqual(
+      seen,
+      all.map(({ start }) => start),
+    );
+  });
+
+  it("reads a section by the words of its heading, and says when there is nothing", () => {
+    assert.match(
+      readFromIndex(index, { sourceId: "S-1", section: "body 0" }).hits[0]?.text ?? "",
+      /first page/,
+    );
+    assert.equal(readFromIndex(index, { sourceId: "S-1", page: 9 }).status, "nothing_there");
+    assert.equal(readFromIndex(index, { sourceId: "S-9" }).status, "no_text");
   });
 });

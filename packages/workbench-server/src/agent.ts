@@ -1106,7 +1106,7 @@ export function createAgentService(options: {
           if (outcome !== undefined && session.turn !== undefined) {
             for (const hit of outcome.hits) session.registry.add(hit);
             session.turn.searches++;
-            if (outcome.status === "no_evidence")
+            if (outcome.status === "no_evidence" && name !== "library_read")
               session.turn.empty.push(
                 String((args as { query?: unknown } | undefined)?.query ?? "").trim(),
               );

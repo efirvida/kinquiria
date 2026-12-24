@@ -27,6 +27,7 @@ const HANDLES = /\[\[([hn]):(\d+)\]\]/g;
 export const RETRIEVAL_TOOLS: ReadonlySet<string> = new Set([
   "library_retrieve",
   "library_search_across",
+  "library_read",
   "workspace_search",
 ]);
 
@@ -375,6 +376,12 @@ export function plainWords(
   places: Places,
 ): Words {
   const finished = outcome.outcome !== undefined || outcome.failed === true;
+  if (tool === "library_read") {
+    const said = outcome.outcome?.hits[0]?.label.split(" · ")[0];
+    const page = isRecord(input) && typeof input.page === "number" ? `, page ${input.page}` : "";
+    const verb = outcome.failed ? "Could not read" : finished ? "Read" : "Reading";
+    return { tool: `${verb} a source`, summary: `${verb} ${said ?? "a source"}${page}` };
+  }
   if (RETRIEVAL_TOOLS.has(tool)) {
     const args = isRecord(input) ? input : {};
     const query = typeof args.query === "string" ? shorten(args.query.trim(), 80) : "";

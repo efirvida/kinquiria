@@ -318,7 +318,7 @@ export function createSubmissionService(options: SubmissionOptions) {
       }
       for (const tool of work.tools) {
         if (/^(discovery_|lit_search)/.test(tool)) tasks.add("searching");
-        else if (/^(library_retrieve|workspace_read)/.test(tool)) tasks.add("reading");
+        else if (/^(library_retrieve|library_read|workspace_read)/.test(tool)) tasks.add("reading");
         else if (/^(notebook_(edit|insert)|execute_cell|script_edit|run_script)/.test(tool))
           tasks.add("analysis");
       }

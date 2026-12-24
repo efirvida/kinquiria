@@ -44,7 +44,10 @@ import {
   loadCatalogState,
   openRetrievalIndex,
   type PersistedRetrievalIndex,
+  type ReadRequest,
+  type ReadResult,
   readAsset,
+  readFromIndex,
   readLibraryManifest,
   rebuildRetrievalIndex,
   retrieveFromIndex,
@@ -440,6 +443,23 @@ export async function retrieveFromLibraryIndexed(
           ? { vectorModel: provider.model }
           : {}),
       };
+    } finally {
+      index.close();
+    }
+  });
+}
+
+/** The text of one source of a library, page by page: what a person does after a search finds the right paper. */
+export async function readFromLibrary(
+  request: { workspace: string; libraryRoot: string } & ReadRequest,
+  options: RetrievalServiceOptions = {},
+): Promise<ReadResult> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  return exclusive(path, async () => {
+    const index = await openCurrent(options, path, root);
+    try {
+      return readFromIndex(index, request);
     } finally {
       index.close();
     }

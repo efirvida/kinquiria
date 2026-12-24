@@ -270,6 +270,11 @@ test("the scope is enforced before the tool runs, whatever the agent passed", as
   assert.equal(blocked?.block, true);
   assert.match(blocked?.reason ?? "", /not among the sources selected.*not searched/);
   // The selected one, by an absolute or a relative path.
+  assert.equal(
+    scopeCall(one, "library_read", { libraryRoot: other.root, sourceId: "S-0001" })?.block,
+    true,
+    "a source outside the selection is not read either",
+  );
   assert.equal(scopeCall(one, "library_retrieve", { libraryRoot: thesis.root }), undefined);
   assert.equal(scopeCall(one, "library_retrieve", { libraryRoot: "thesis" }), undefined);
   // No root: the only selected library.

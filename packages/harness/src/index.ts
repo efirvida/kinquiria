@@ -306,6 +306,7 @@ export {
   embedLibraryIndex,
   libraryIndexStatus,
   libraryLanguages,
+  readFromLibrary,
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,

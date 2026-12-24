@@ -611,6 +611,108 @@ function loadChunks(db: SqlDatabase, ids: readonly string[]): Map<string, ChunkR
   return new Map(rows.map((row) => [row.chunk_id, row]));
 }
 
+export interface ReadRequest {
+  readonly sourceId: string;
+  /** The first page to read; without it, the text from its start. */
+  readonly page?: number;
+  /** How many pages. Default 1. */
+  readonly pages?: number;
+  /** Only the parts under a heading that has these words. */
+  readonly section?: string;
+  /** Goes on after this character of the stored text, as `next` of an earlier answer says. */
+  readonly after?: number;
+}
+
+export interface ReadResult {
+  readonly status: "ok" | "no_text" | "nothing_there";
+  readonly sourceId: string;
+  /** The pages of the text, when the extractor knew them. */
+  readonly pageCount?: number;
+  /** The headings and the page each begins on: how to find the part that is wanted. */
+  readonly sections: readonly { readonly title: string; readonly page?: number }[];
+  /** The paragraphs, captions and tables in reading order, each whole. */
+  readonly hits: readonly IndexedHit[];
+  /** There is more of what was asked for: read again with `after`. */
+  readonly next?: number;
+}
+/** What one reading gives at most: some three pages of a paper. */
+const READ_CHARACTERS = 14_000;
+
+/** The text of one source in reading order, by pages or by section. What a search shows is cut; this is not. */
+export function readFromIndex(index: PersistedRetrievalIndex, request: ReadRequest): ReadResult {
+  const rows = index.database
+    .prepare(
+      `SELECT c.chunk_id, c.source_id, c.text_asset, c.extractor, c.start, c.finish, c.section, c.kind,
+              c.abstract_only, c.regions, t.text AS text
+       FROM chunks c JOIN chunk_text t ON t.rowid = c.id WHERE c.source_id = ? ORDER BY c.start`,
+    )
+    .all(request.sourceId) as unknown as ChunkRow[];
+  const parts = rows.map((row) => {
+    const regions = row.regions === null ? [] : (JSON.parse(row.regions) as BlockRegion[]);
+    return { row, regions, pages: regions.map(({ page }) => page) };
+  });
+  const sections: { title: string; page?: number }[] = [];
+  for (const { row, pages } of parts)
+    if (row.section !== "" && sections.at(-1)?.title !== row.section)
+      sections.push({ title: row.section, ...(pages[0] === undefined ? {} : { page: pages[0] }) });
+  const last = Math.max(0, ...parts.flatMap(({ pages }) => pages));
+  const about = {
+    sourceId: request.sourceId,
+    ...(last === 0 ? {} : { pageCount: last }),
+    sections,
+  };
+  if (parts.length === 0) return { status: "no_text", ...about, hits: [] };
+  const from = request.page;
+  const to = from === undefined ? undefined : from + (request.pages ?? 1) - 1;
+  const heading = request.section?.trim().toLowerCase();
+  const wanted = parts.filter(
+    ({ row, pages }) =>
+      (from === undefined || pages.some((page) => page >= from && page <= (to ?? from))) &&
+      (heading === undefined || row.section.toLowerCase().includes(heading)) &&
+      (request.after === undefined || row.start > request.after),
+  );
+  const hits: IndexedHit[] = [];
+  let read = 0;
+  for (const { row, regions } of wanted) {
+    if (hits.length > 0 && read + row.text.length > READ_CHARACTERS) break;
+    read += row.text.length;
+    hits.push({
+      sourceId: row.source_id,
+      chunkId: row.chunk_id,
+      textAssetId: row.text_asset,
+      extractor: row.extractor,
+      locator: {
+        assetId: row.text_asset,
+        selectors: [
+          {
+            type: "FragmentSelector",
+            conformsTo: FRAGMENT_SPEC.text,
+            value: `char=${row.start},${row.finish}`,
+          },
+        ],
+      },
+      text: row.text,
+      block: { start: row.start, end: row.finish },
+      section: row.section,
+      kind: row.kind,
+      score: 1,
+      matchedTerms: 0,
+      queryTerms: 0,
+      signals: [],
+      weak: false,
+      ...(row.abstract_only === 1 ? { degraded: "abstract-only" as const } : {}),
+      ...(regions.length === 0 ? {} : { regions }),
+    });
+  }
+  const end = hits.at(-1)?.block.start;
+  return {
+    status: hits.length === 0 ? "nothing_there" : "ok",
+    ...about,
+    hits,
+    ...(hits.length < wanted.length && end !== undefined ? { next: end } : {}),
+  };
+}
+
 /** Retrieval over the persisted index: lexical alone, or vector-first with lexical rescue when vectors are usable. */
 export async function retrieveFromIndex(
   index: PersistedRetrievalIndex,

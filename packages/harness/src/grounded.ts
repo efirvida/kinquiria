@@ -260,8 +260,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const GROUNDED_TOOLS: ReadonlySet<string> = new Set([
   "library_retrieve",
   "library_search_across",
+  "library_read",
   "workspace_search",
 ]);
+/** Reading a source in order: nothing is left out for coming from the same one. */
+const READS = "library_read";
 
 const sameRoot = (workspace: string, given: string, root: string): boolean =>
   resolve(workspace, given) === resolve(root);
@@ -441,12 +444,13 @@ export function annotateResult(
       pool.push({ key: `${library.id}/${raw.sourceId}`, hit, raw });
     }
   }
-  const hits = (open ? pool : limited(pool)).map(({ hit, raw }) => {
+  const hits = (open || toolName === READS ? pool : limited(pool)).map(({ hit, raw }) => {
     const { matched: _matched, ...plain } = hit as typeof hit & { matched?: number };
     const handle = `[[${plain.kind === "note" ? "n" : "h"}:${port.handle()}]]`;
     return { ...raw, ...plain, handle };
   });
   if (open) return { ...details, hits: [...hits, ...unnamed], cite: CITE_OPEN };
+  if (toolName === READS) return { ...details, hits, scoped: searched, cite: CITE_HOW };
   return {
     ...details,
     status: hits.length > 0 ? "ok" : "no_evidence",
@@ -509,11 +513,13 @@ const FOR_THE_HOST: ReadonlySet<string> = new Set([
   "qualifiedRef",
 ]);
 /** The result as the model reads it: without what it cannot use, which was half of every search. */
-const forModel = (result: Record<string, unknown>): string =>
+const forModel = (toolName: string, result: Record<string, unknown>): string =>
   JSON.stringify({
     ...result,
     hits: (result.hits as Record<string, unknown>[]).map((hit) =>
-      Object.fromEntries(Object.entries(hit).filter(([key]) => !FOR_THE_HOST.has(key))),
+      toolName === READS
+        ? { handle: hit.handle, page: hit.page, section: hit.section, text: hit.text }
+        : Object.fromEntries(Object.entries(hit).filter(([key]) => !FOR_THE_HOST.has(key))),
     ),
   });
 
@@ -531,7 +537,10 @@ function withHandles(port: GroundedPort, event: ResultEvent, open: boolean) {
   const annotated = annotateResult(port, event.toolName, event.input, details, open);
   return annotated === undefined
     ? undefined
-    : { content: [{ type: "text" as const, text: forModel(annotated) }], details: annotated };
+    : {
+        content: [{ type: "text" as const, text: forModel(event.toolName, annotated) }],
+        details: annotated,
+      };
 }
 
 /**

@@ -79,7 +79,7 @@ export function readBy(
   sourceName: (libraryRoot: string, sourceId: string) => string | undefined,
 ): ReadItem[] {
   const details = detailsOf(result);
-  if (tool === "library_retrieve") {
+  if (tool === "library_retrieve" || tool === "library_read") {
     const root = isRecord(input) && typeof input.libraryRoot === "string" ? input.libraryRoot : "";
     const ids = listOf(details.hits).flatMap((hit) =>
       isRecord(hit) && typeof hit.sourceId === "string" ? [hit.sourceId] : [],

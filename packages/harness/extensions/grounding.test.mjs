@@ -10,7 +10,7 @@ import { syncProject } from "../dist/index.js";
 import delegation from "./delegation.js";
 import grounding from "./grounding.js";
 
-const PACK = ["workspace_search", "workspace_read", "library_retrieve", "ledger_lineage", "ledger_findings", "discovery_search", "propose_change", "memory_search", "memory_get", "memory_save"];
+const PACK = ["workspace_search", "workspace_read", "library_retrieve", "library_read", "ledger_lineage", "ledger_findings", "discovery_search", "propose_change", "memory_search", "memory_get", "memory_save"];
 
 function host() {
   const tools = new Map(); const hooks = {};
