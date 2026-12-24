@@ -1,11 +1,14 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
+import { changeByHand, projectFile, seedDisk, seedProject, seedUsage } from "./settings-parity.ts";
 
 const pages = [
   ["models", "Agent and models"],
+  ["project", "About the project"],
   ["sources", "Library and sources"],
   ["notebooks", "Notebooks and environments"],
   ["latex", "Writing"],
@@ -86,7 +89,7 @@ test("the search of Settings finds a place by its words, opens what holds it, an
   await search.fill("zzzz");
   await expect(page.getByText("No setting matches “zzzz”.")).toBeVisible();
   await search.fill("");
-  await expect(nav(page).getByRole("link")).toHaveCount(8);
+  await expect(nav(page).getByRole("link")).toHaveCount(9);
 });
 
 test("with no provider, Agent and models offers one thing: connecting one", async ({ page, app }) => {
@@ -369,4 +372,161 @@ test("Models with providers: each kind of work takes its own model, reviewing ta
   // One press takes the change back.
   await page.getByRole("button", { name: /^Undo: Model for reading/ }).click();
   await expect(reading).toHaveValue("");
+});
+
+test("Models with providers: what was used this month, by kind of work, and what has no known price", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/models");
+  await expect(page.getByRole("heading", { name: "The agent" })).toBeVisible();
+  // Nothing used: nothing drawn, and never a zero.
+  await expect(page.locator("#usage")).toHaveCount(0);
+  await seedUsage(app, [["conversation", 4_820_000, 18.4], ["reading", 12_000], ["reading", 8_000, 0.002]]);
+  await page.reload();
+  const usage = page.getByRole("region", { name: "Usage this month" });
+  await expect(usage.getByText("4.84 M tokens · about $18.40")).toBeVisible();
+  await usage.locator("summary").click();
+  const table = usage.getByRole("table", { name: "Tokens and cost for each kind of work" });
+  await expect(table.getByRole("row", { name: /^Reading/ })).toContainText("20 k< $0.01");
+  await expect(usage).toContainText("a subscription is paid apart. 12 k tokens have no known price and are not in it.");
+  await serious(page);
+  await seedUsage(app, [["reading", 512]]);
+  await page.reload();
+  await expect(usage.getByText("512 tokens · cost unknown")).toBeVisible();
+  await usage.locator("summary").click();
+  await expect(table.getByRole("row", { name: /^Reading/ })).toContainText("unknown");
+  await expect(usage).not.toContainText("$");
+});
+
+test("About: cleaning says what goes and that it can be downloaded again, and deletes only that", async ({ page, app }) => {
+  await seedDisk(app, true);
+  await openApp(page, app, "#/settings/about");
+  const disk = page.getByRole("region", { name: "Disk" });
+  await expect(disk).toContainText("9.2 GB used by the application");
+  await expect(disk).toContainText("The pixi of this computer keeps its own downloads in another folder.");
+  await expect(disk.getByRole("img")).toHaveAccessibleName("Environments 6.4 GB, tools 500 MB, downloads kept 2.3 GB");
+  await disk.getByRole("button", { name: "Clean up 2.3 GB…" }).click();
+  const question = page.getByRole("dialog", { name: "Clean up 2.3 GB?" });
+  await expect(question).toContainText("1.9 GB of packages for environments and 400 MB of LaTeX packages");
+  await expect(question).toContainText("What is needed again is downloaded again");
+  await serious(page);
+  const data = join(app.fixture.registry, "..");
+  await question.getByRole("button", { name: "Cancel" }).click();
+  expect(existsSync(join(data, "downloads/packages/archives"))).toBe(true);
+  await disk.getByRole("button", { name: "Clean up 2.3 GB…" }).click();
+  await question.getByRole("button", { name: "Clean up", exact: true }).click();
+  await expect(question).toHaveCount(0);
+  await expect(disk).toContainText("6.9 GB used by the application");
+  await expect(disk.getByRole("button")).toHaveCount(0);
+  for (const gone of ["downloads/packages", "tools/tectonic/cache"]) expect(existsSync(join(data, gone))).toBe(false);
+  for (const kept of ["environments/fatigue/packages", "tools/other/program"]) expect(existsSync(join(data, kept))).toBe(true);
+});
+
+test("the mirror for the packages: refused when it is not an address, tried on request, and used by all projects", async ({ page, app }) => {
+  const seen: string[] = [];
+  const mirror = createServer((request, response) => {
+    seen.push(`${request.method} ${request.url}`);
+    response.statusCode = request.url?.startsWith("/conda/") ? 200 : 404;
+    response.end();
+  });
+  await new Promise<void>((resolve) => mirror.listen(0, "127.0.0.1", resolve));
+  const at = `http://127.0.0.1:${(mirror.address() as { port: number }).port}`;
+  try {
+    await openApp(page, app, "#/settings/notebooks/mirror");
+    const field = page.getByRole("textbox", { name: "Address of the mirror" });
+    const box = page.locator("details#mirror");
+    const test = box.getByRole("button", { name: "Test" });
+    await expect(test).toBeDisabled();
+    await expect(box).toContainText("not used");
+    for (const bad of ["not an address", "https://me:secret@mirror.example.org"]) {
+      await field.fill(bad);
+      await field.press("Enter");
+      await expect(box.getByRole("alert")).toContainText("It was not saved.");
+    }
+    await field.fill(`${at}/other`);
+    await test.click();
+    await expect(box.getByRole("alert")).toContainText("it does not have the packages of conda-forge");
+    await field.fill(`${at}/conda`);
+    await test.click();
+    await expect(box.getByRole("status")).toContainText("It answers, and it has the packages of conda-forge.");
+    expect(seen).toEqual(["HEAD /other/conda-forge/noarch/repodata.json", "HEAD /conda/conda-forge/noarch/repodata.json"]);
+    await serious(page);
+    const stored = async () => ((await app.call("settings.get", { scope: "user" })) as { values: Record<string, { value: unknown }> }).values["packages.mirror"]?.value;
+    await expect.poll(stored).toBe(`${at}/conda`);
+    await page.reload();
+    await expect(field).toHaveValue(`${at}/conda`);
+    await field.fill("");
+    await field.press("Enter");
+    await expect.poll(stored).toBe("");
+  } finally {
+    await new Promise((resolve) => mirror.close(resolve));
+  }
+});
+
+test("About the project: what is written is saved in the file, and the rest of the file stays", async ({ page, app }) => {
+  await seedProject(app);
+  await openApp(page, app, "#/settings/project");
+  const scope = page.getByRole("group", { name: "Which projects these settings are for" });
+  await expect(scope.getByRole("button", { name: "This project" })).toHaveAttribute("aria-pressed", "true");
+  await expect(scope.getByRole("button", { name: "All projects" })).toBeDisabled();
+  const title = page.getByRole("textbox", { name: "Title" });
+  await expect(title).toHaveValue("Fatigue of blades in glass fibre");
+  await title.fill("");
+  await title.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("A project needs a title. It was not saved.");
+  await title.fill("Blade fatigue");
+  await title.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  const rules = page.getByRole("textbox", { name: "What it must always respect" });
+  await rules.fill("SI units\nNever pool B2");
+  const library = page.getByRole("textbox", { name: "Lab library" });
+  await library.fill("Test methods");
+  await library.press("Enter");
+  await expect.poll(async () => await app.call("project.descriptor.get", {})).toMatchObject({
+    title: "Blade fatigue", notes: "SI units\nNever pool B2", citationStyle: "Harvard",
+    libraries: [{ text: "Papers of this project" }, { text: "Test methods" }],
+  });
+  await page.reload();
+  await expect(rules).toHaveValue("SI units\nNever pool B2");
+  await page.getByRole("link", { name: "Choose the libraries" }).click();
+  await expect(page).toHaveURL(/#\/library\/manage$/);
+});
+
+test("About the project: a text changed by hand meanwhile is not overwritten; the person sees both and chooses", async ({ page, app }) => {
+  await seedProject(app);
+  await openApp(page, app, "#/settings/project");
+  const about = page.getByRole("textbox", { name: "What it is about" });
+  const onDisk = () => readFileSync(projectFile(app), "utf8");
+  await about.fill("Mine, about two batches");
+  await changeByHand(app, "from two batches", "from three batches");
+  await about.blur();
+  const question = page.getByRole("alert");
+  await expect(question.getByRole("heading", { name: "This text was changed in the file while you were writing" })).toBeVisible();
+  await expect(question.getByRole("group", { name: "What differs" })).toContainText("three");
+  expect(onDisk()).toContain("from three batches");
+  expect(onDisk()).not.toContain("Mine");
+  await serious(page);
+  await question.getByRole("button", { name: "Use the other one" }).click();
+  await expect(about).toHaveValue(/from three batches/);
+  await about.fill("Mine again");
+  await changeByHand(app, "from three batches", "from four batches");
+  await about.blur();
+  await question.getByRole("button", { name: "Keep mine" }).click();
+  await expect(question).toHaveCount(0);
+  await expect.poll(onDisk).toContain("Mine again");
+  // A change by hand in another place stays, and is seen on coming back to the window.
+  await changeByHand(app, "Harvard", "Vancouver");
+  await about.fill("Mine for the last time");
+  await about.blur();
+  await expect.poll(onDisk).toContain("Mine for the last time");
+  expect(onDisk()).toContain("Vancouver");
+  await unfold(page, "adv", "details");
+  await expect(page.getByRole("textbox", { name: "Citation style" })).toHaveValue("Vancouver");
+});
+
+test("About the project: a file that cannot be read says why, is not written, and opens in Files", async ({ page, app }) => {
+  await seedProject(app, "broken");
+  await openApp(page, app, "#/settings/project");
+  await expect(page.getByRole("alert")).toContainText("project.title is required");
+  await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open the file" }).click();
+  await expect(page.getByRole("tab", { name: /project\.yaml/ })).toBeVisible();
 });

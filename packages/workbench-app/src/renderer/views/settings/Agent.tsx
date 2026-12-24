@@ -23,6 +23,7 @@ import { ProviderDialog, providerName } from "./ProviderDialog";
 import { ProviderPlugins } from "./ProviderPlugins";
 import { Advanced, Block, More, Over, PageHead, Row, Say, Subject } from "./page";
 import { type Provider, useSettings } from "./shared";
+import { Usage } from "./Usage";
 import { useWork } from "./useWork";
 
 function ProviderRow({
@@ -368,6 +369,7 @@ export function Agent() {
           </div>
         </Block>
       )}
+      {connected && <Usage />}
       <Advanced
         page="models"
         hint={t`Models for each kind of work, plugins, memory`}

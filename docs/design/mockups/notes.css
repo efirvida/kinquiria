@@ -52,8 +52,4 @@ body { overflow: hidden; }
 .note-editor .code-line { grid-template-columns: 48px minmax(0, 1fr); }
 .note-editor .code-line .lc { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-editor .code-line.is-cur .lc { background: color-mix(in srgb, var(--ink) 4%, transparent); }
-.np-notice { display: flex; align-items: flex-start; gap: var(--s-2); flex: none; margin: var(--s-3); padding: var(--s-3); border: 1px solid var(--inconclusive); border-radius: var(--radius-card); background: var(--inconclusive-soft); }
-.np-notice[hidden] { display: none; }
-.np-notice > .i { flex: none; margin-top: 2px; color: var(--inconclusive); }
-.np-notice h2 { font-size: var(--text-md); font-weight: 600; }
 #panel-agent .dock-scroll { gap: var(--s-4); }

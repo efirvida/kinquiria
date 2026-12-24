@@ -1167,6 +1167,8 @@ export function createAgentService(options: {
         session.failure = clean(shorten(event.message, 200));
         setState(session, "error", session.failure);
         return;
+      case "usage": // counted by `usage.ts`, for Settings
+        return;
       case "handoff": // who gets the work is never shown
       case "dialog": // announced from the dialog handler, which also carries the answer
         return;

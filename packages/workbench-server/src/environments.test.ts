@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -634,5 +635,110 @@ describe("a notebook's kernel", () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+describe("the mirror of the packages", () => {
+  const setup = (name: string) => {
+    const root = mkdtempSync(join(dir, `${name}-`));
+    const managed = join(root, "tools", "pixi");
+    mkdirSync(dirname(managed), { recursive: true });
+    writeFileSync(managed, "");
+    const fake = fakePixi();
+    const seen: { args: readonly string[]; cwd?: string; cache?: string }[] = [];
+    const mirror: { address: string | undefined } = { address: undefined };
+    const asked: string[] = [];
+    const environments = createEnvironments({
+      dataDir: join(root, "data"),
+      projectDir: root,
+      home: join(root, "home"),
+      env: {},
+      platform: "linux",
+      arch: "x64",
+      managedPixi: managed,
+      packageCache: join(root, "data", "downloads", "packages"),
+      mirror: () => mirror.address,
+      fetchJson: async (url) => {
+        asked.push(url);
+        return {};
+      },
+      exec: async (command, args, opts) => {
+        const cache = opts?.env?.["PIXI_CACHE_DIR"];
+        seen.push({
+          args,
+          ...(opts?.cwd === undefined ? {} : { cwd: opts.cwd }),
+          ...(cache === undefined ? {} : { cache }),
+        });
+        return fake.exec(command, args, opts);
+      },
+    });
+    const config = join(environments.home, "e1", ".pixi", "config.toml");
+    return { root, environments, mirror, asked, seen, config };
+  };
+  const last = <T extends { args: readonly string[] }>(seen: readonly T[], what: string) =>
+    seen.filter(({ args }) => args[0] === what).at(-1);
+
+  it("is told to pixi inside each environment, and goes when the setting is emptied", async () => {
+    const { environments, mirror, config } = setup("mirror");
+    mirror.address = "https://packages.example.org/conda/";
+    await environments.create({ name: "e1", packages: ["python"], makeDefault: false });
+    assert.equal(
+      readFileSync(config, "utf8"),
+      '[mirrors]\n"https://conda.anaconda.org" = ["https://packages.example.org/conda"]\n',
+    );
+    mirror.address = undefined;
+    await environments.add({ name: "e1", packages: ["numpy"] });
+    assert.equal(existsSync(config), false);
+  });
+
+  it("answers a search too, and then the public server is asked for nothing", async () => {
+    const { environments, mirror, asked, seen } = setup("mirror-search");
+    await environments.search({ query: "meshio" });
+    assert.equal(last(seen, "search")?.cwd, undefined);
+    assert.ok(asked.length > 0);
+    asked.length = 0;
+    mirror.address = "https://packages.example.org/conda";
+    await environments.search({ query: "meshio" });
+    const cwd = last(seen, "search")?.cwd ?? "";
+    assert.match(readFileSync(join(cwd, ".pixi", "config.toml"), "utf8"), /packages\.example\.org/);
+    assert.deepEqual(asked, []);
+    // The place of the search is not an environment.
+    assert.deepEqual((await environments.status()).environments, []);
+  });
+
+  it("keeps what the application's own pixi downloads in the application's folder", async () => {
+    const { root, environments, seen } = setup("mirror-cache");
+    await environments.create({ name: "e1", packages: ["python"], makeDefault: false });
+    assert.equal(last(seen, "add")?.cache, join(root, "data", "downloads", "packages"));
+  });
+
+  it("is tried with one request, and an address with a password is refused", async () => {
+    const { environments } = setup("mirror-test");
+    const paths: string[] = [];
+    const server = createServer((request, response) => {
+      paths.push(`${request.method} ${request.url}`);
+      response.statusCode = request.url?.startsWith("/conda/") ? 200 : 404;
+      response.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const at = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    try {
+      assert.deepEqual(await environments.testMirror(`${at}/conda/`), {
+        works: true,
+        reached: true,
+      });
+      assert.deepEqual(paths, ["HEAD /conda/conda-forge/noarch/repodata.json"]);
+      assert.deepEqual(await environments.testMirror(`${at}/other`), {
+        works: false,
+        reached: true,
+      });
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    assert.deepEqual(await environments.testMirror(`${at}/conda`), {
+      works: false,
+      reached: false,
+    });
+    await assert.rejects(environments.testMirror("https://me:secret@packages.example.org"));
   });
 });

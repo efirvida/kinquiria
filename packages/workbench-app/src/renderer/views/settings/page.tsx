@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { Modal } from "../../ui/Modal";
@@ -427,6 +428,82 @@ export function TimeSetting({
         }}
       />
       <span className="meta">{stored.unit}</span>
+    </Row>
+  );
+}
+
+/**
+ * A stored text that is one for the person, in every project. It is saved when they leave the field or press Enter; what is
+ * not of its type is refused with the reason.
+ */
+export function TextSetting({
+  name,
+  id,
+  type,
+  label,
+  note,
+  refusal,
+  placeholder,
+  below,
+  after,
+}: {
+  name: string;
+  id: string;
+  type: "email" | "url";
+  label: string;
+  note?: ReactNode;
+  refusal: string;
+  placeholder?: string;
+  below?: ReactNode;
+  /** Beside the field, with what is written in it. */
+  after?(typed: string): ReactNode;
+}) {
+  const bridge = useBridge();
+  const { all, reload } = useSettings();
+  const stored = all[name]?.value;
+  const saved = typeof stored === "string" ? stored : undefined;
+  const [typed, setTyped] = useState<string>();
+  const [problem, setProblem] = useState<string>();
+  const text = typed ?? saved ?? "";
+  const save = (input: HTMLInputElement) => {
+    const value = text.trim();
+    if (value === saved) return;
+    if (!input.checkValidity()) return setProblem(refusal);
+    bridge.request("settings.set", { scope: "user", key: name, value }).then(
+      () => {
+        setProblem(undefined);
+        reload();
+      },
+      () => setProblem(refusal),
+    );
+  };
+  return (
+    <Row
+      label={label}
+      labelFor={id}
+      note={note}
+      below={
+        <>
+          <Say bad>{problem}</Say>
+          {below}
+        </>
+      }
+    >
+      <input
+        className="input"
+        id={id}
+        type={type}
+        autoComplete="off"
+        placeholder={placeholder}
+        value={text}
+        disabled={saved === undefined}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={(event) => save(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") save(event.currentTarget);
+        }}
+      />
+      {after?.(text.trim())}
     </Row>
   );
 }

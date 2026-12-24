@@ -1160,10 +1160,43 @@ export class FileLedger {
         conflicts.push(`event ${id} is claimed by multiple transactions`);
       }
     }
-    const eventOrder = [...byId.keys()];
+    const eventOrder = new Map([...byId.keys()].map((id, at) => [id, at]));
     const position = (entry: PrepareEntry): number =>
-      eventOrder.indexOf((entry.record.event as LedgerEvent).id);
+      eventOrder.get((entry.record.event as LedgerEvent).id) ?? -1;
     all.sort((a, b) => position(a) - position(b) || a.txId.localeCompare(b.txId));
+    // Who made which bytes, who touched and who deleted each path, all in log order: every question below is about one
+    // path or one hash, and a ledger is read far more often than it grows.
+    const order = new Map(all.map((entry, at) => [entry, at]));
+    const before = (other: PrepareEntry, entry: PrepareEntry): boolean =>
+      (order.get(other) ?? -1) < (order.get(entry) ?? -1);
+    const made = new Map<string, PrepareEntry[]>();
+    const madeAt = new Map<string, PrepareEntry[]>();
+    const touched = new Map<string, PrepareEntry[]>();
+    const deleted = new Map<string, PrepareEntry[]>();
+    const place = (path: string, hash: string): string => canonicalJson([path, hash]);
+    const note = (index: Map<string, PrepareEntry[]>, key: string, entry: PrepareEntry): void => {
+      const held = index.get(key);
+      if (held === undefined) index.set(key, [entry]);
+      else if (held.at(-1) !== entry) held.push(entry);
+    };
+    for (const entry of all)
+      for (const change of entry.record.transaction.changes) {
+        note(touched, change.path, entry);
+        if (change.operation === "delete") note(deleted, change.path, entry);
+        if (change.newByteHash === undefined) continue;
+        note(made, change.newByteHash, entry);
+        note(madeAt, place(change.path, change.newByteHash), entry);
+      }
+    /** The other entries that produced the bytes a change starts from. */
+    const producersOf = (
+      change: { readonly path: string; readonly baseByteHash?: string | undefined },
+      entry: PrepareEntry,
+    ): PrepareEntry[] =>
+      change.baseByteHash === undefined
+        ? []
+        : (madeAt.get(place(change.path, change.baseByteHash)) ?? []).filter(
+            (other) => other !== entry,
+          );
     // True when `entry` consumes, directly or through base hashes, bytes that
     // `ancestor` produced. The producer of a base is the nearest earlier one,
     // else any later one (the log order may be permuted).
@@ -1175,15 +1208,8 @@ export class FileLedger {
       if (seen.has(entry.txId)) return false;
       seen.add(entry.txId);
       return entry.record.transaction.changes.some((change) => {
-        if (change.baseByteHash === undefined) return false;
-        const producers = all.filter(
-          (other) =>
-            other !== entry &&
-            other.record.transaction.changes.some(
-              (made) => made.path === change.path && made.newByteHash === change.baseByteHash,
-            ),
-        );
-        const earlier = producers.filter((other) => all.indexOf(other) < all.indexOf(entry));
+        const producers = producersOf(change, entry);
+        const earlier = producers.filter((other) => before(other, entry));
         const bases = earlier.length > 0 ? [earlier.at(-1) as PrepareEntry] : producers;
         return bases.some((base) => base === ancestor || buildsOn(base, ancestor, seen));
       });
@@ -1193,40 +1219,22 @@ export class FileLedger {
     for (const entry of all) {
       const parents = new Set<string>();
       for (const change of entry.record.transaction.changes) {
-        const earlier = all.slice(0, all.indexOf(entry));
+        const earlier = (other: PrepareEntry): boolean => before(other, entry);
         // A later return to these bytes is a new occurrence, not the
         // producer of an earlier external base.
-        const produces = (other: PrepareEntry): boolean =>
-          other.record.transaction.changes.some(
-            (prior) =>
-              prior.path === change.path &&
-              prior.newByteHash !== undefined &&
-              prior.newByteHash === change.baseByteHash,
-          );
+        const producers = producersOf(change, entry);
         // The hash dependency decides, not log position: when no earlier
         // producer exists, a later one that does not itself build on this
         // entry is the base (the log order was permuted).
         const producer =
-          earlier.filter(produces).at(-1) ??
-          all
-            .filter((other) => other !== entry && produces(other) && !buildsOn(other, entry))
-            .at(0);
+          producers.findLast(earlier) ?? producers.find((other) => !buildsOn(other, entry));
         if (producer !== undefined) parents.add(producer.txId);
-        const prior = earlier
-          .filter((other) =>
-            other.record.transaction.changes.some((candidate) => candidate.path === change.path),
-          )
-          .at(-1);
+        const prior = touched.get(change.path)?.findLast(earlier);
         // A delete that builds on this create's own bytes is the end of its
         // chain, not an earlier lifecycle, whatever the log position says.
-        const deletion = earlier
-          .filter((other) => !buildsOn(other, entry))
-          .filter((other) =>
-            other.record.transaction.changes.some(
-              (prior) => prior.path === change.path && prior.operation === "delete",
-            ),
-          )
-          .at(-1);
+        const deletion = deleted
+          .get(change.path)
+          ?.findLast((other) => earlier(other) && !buildsOn(other, entry));
         if (change.operation === "create" && deletion !== undefined) parents.add(deletion.txId);
         // An explicitly imported external base may have no historical hash.
         // Its durable event position follows earlier operations on that path.
@@ -1256,16 +1264,8 @@ export class FileLedger {
           )
         )
           continue;
-        const producers = all.filter(
-          (other) =>
-            other !== entry &&
-            other.record.transaction.changes.some(
-              (change) => change.newByteHash === revision.byteHash,
-            ),
-        );
-        const producer =
-          producers.filter((other) => all.indexOf(other) < all.indexOf(entry)).at(-1) ??
-          producers[0];
+        const producers = (made.get(revision.byteHash) ?? []).filter((other) => other !== entry);
+        const producer = producers.findLast((other) => before(other, entry)) ?? producers[0];
         if (producer !== undefined) parents.add(producer.txId);
       }
       dependencies.set(entry.txId, parents);
@@ -1279,11 +1279,10 @@ export class FileLedger {
     const admitted = new Set<string>();
     let remaining = all.filter(({ txId }) => !blocked.has(txId));
     while (remaining.length > 0) {
-      const ready = remaining.filter(({ txId }) =>
+      const entry = remaining.find(({ txId }) =>
         [...(dependencies.get(txId) ?? [])].every((id) => admitted.has(id)),
       );
-      if (ready.length === 0) break;
-      const entry = ready[0] as PrepareEntry;
+      if (entry === undefined) break;
       accepted.push(entry);
       admitted.add(entry.txId);
       remaining = remaining.filter(({ txId }) => !admitted.has(txId));

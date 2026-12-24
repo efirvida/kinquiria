@@ -16,7 +16,8 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
-import { MethodError } from "./errors.js";
+import { InvalidParams, MethodError } from "./errors.js";
+import { safeEndpoint } from "./settings.js";
 
 /** The result of one command: its output lines are for the person, its exit for the service. */
 export interface ExecResult {
@@ -30,6 +31,8 @@ export type Exec = (
   args: readonly string[],
   options?: {
     readonly cwd?: string;
+    /** Added to the environment of this process. */
+    readonly env?: Readonly<Record<string, string>>;
     readonly onLine?: (line: string) => void;
     /** Ends the program when it is raised. */
     readonly signal?: AbortSignal;
@@ -41,6 +44,7 @@ export const run: Exec = (command, args, options = {}) =>
   new Promise((resolve) => {
     const child = spawn(command, [...args], {
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+      ...(options.env === undefined ? {} : { env: { ...process.env, ...options.env } }),
       stdio: ["ignore", "pipe", "pipe"],
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
@@ -162,6 +166,13 @@ export interface EnvironmentsOptions {
   readonly now?: () => Date;
   /** Where the application keeps its own pixi once the person has let it download one (`pixi-tool.ts`). */
   readonly managedPixi?: string;
+  /**
+   * Where that pixi keeps what it downloads. A pixi of the person's own keeps it where they decided, and other programs may
+   * share it there.
+   */
+  readonly packageCache?: string;
+  /** The person's mirror of the conda channels (`packages.mirror`), or nothing: the public server. */
+  readonly mirror?: () => string | undefined;
   /** Reads JSON from a URL, for api.anaconda.org (the summaries); a test passes its own. Absent: the global `fetch`. */
   readonly fetchJson?: (url: string) => Promise<unknown>;
   /** Called when the state a view shows changed (a creation began, advanced or ended). */
@@ -178,6 +189,8 @@ export const REQUIRED_PACKAGES = ["ipykernel"] as const;
 const QUERY = /^[A-Za-z0-9*][A-Za-z0-9._*-]{0,59}$/;
 /** How long a summary is waited for: it is a label, and the search answers without it. */
 const SUMMARY_MS = 3000;
+/** How long a mirror may take to answer a test. */
+const MIRROR_MS = 10_000;
 
 async function fetchJson(url: string): Promise<unknown> {
   const answer = await fetch(url, { signal: AbortSignal.timeout(SUMMARY_MS) });
@@ -189,6 +202,9 @@ async function fetchJson(url: string): Promise<unknown> {
 const CANCELLED = "the installation was cancelled";
 /** The most packages one search answers with. */
 export const FOUND_LIMIT = 20;
+
+/** The server every channel comes from, which a mirror stands for. */
+const PUBLIC_SERVER = "https://conda.anaconda.org";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");
 const sha8 = (text: string | Buffer) => createHash("sha256").update(text).digest("hex").slice(0, 8);
@@ -222,6 +238,30 @@ export function createEnvironments(options: EnvironmentsOptions) {
       ...(options.managedPixi === undefined ? {} : { managed: options.managedPixi }),
     });
     return pixiInfo;
+  }
+
+  /** Runs pixi. The application's own keeps its downloads in the application's folder. */
+  const pixiRun = (pixi: PixiInfo, args: readonly string[], how: Parameters<Exec>[2] = {}) =>
+    exec(pixi.path as string, args, {
+      ...how,
+      ...(pixi.managed === true && options.packageCache !== undefined
+        ? { env: { PIXI_CACHE_DIR: options.packageCache } }
+        : {}),
+    });
+
+  /**
+   * Tells pixi, in the settings of one pixi project of ours, to take packages from the person's mirror; without one, that
+   * file goes. The lock keeps the public addresses, so an environment is the same wherever its packages came from.
+   */
+  async function useMirror(directory: string): Promise<void> {
+    const file = join(directory, ".pixi", "config.toml");
+    const mirror = options.mirror?.();
+    if (mirror === undefined) return void (await rm(file, { force: true }));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(
+      file,
+      `[mirrors]\n"${PUBLIC_SERVER}" = [${JSON.stringify(mirror.replace(/\/+$/, ""))}]\n`,
+    );
   }
 
   const readMeta = (name: string): { createdAt?: string; requested?: string[] } => {
@@ -413,15 +453,16 @@ export function createEnvironments(options: EnvironmentsOptions) {
     const directory = dirOf(name);
     try {
       await mkdir(directory, { recursive: true });
-      const init = await exec(pixi.path, ["init", "--channel", "conda-forge", directory], {
+      const init = await pixiRun(pixi, ["init", "--channel", "conda-forge", directory], {
         onLine: (line) => advance("preparing", line),
         signal,
       });
       if (signal.aborted) throw new Error(CANCELLED);
       if (init.code !== 0) throw new Error(tail(init));
       advance("installing");
-      const add = await exec(
-        pixi.path,
+      await useMirror(directory);
+      const add = await pixiRun(
+        pixi,
         ["add", "--manifest-path", join(directory, "pixi.toml"), ...packages],
         { onLine: (line) => advance("installing", line), signal },
       );
@@ -461,7 +502,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw new MethodError("not_found", "no such environment");
     const pixi = await locatePixi();
     if (!pixi.found || pixi.path === undefined) return [];
-    const answer = await exec(pixi.path, [
+    const answer = await pixiRun(pixi, [
       "list",
       "--manifest-path",
       join(dirOf(name), "pixi.toml"),
@@ -498,6 +539,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
   const summaries = new Map<string, string>();
   /** The summary api.anaconda.org keeps for a package, or nothing when it cannot be had in time. */
   async function summaryOf(name: string): Promise<string | undefined> {
+    // Who names a mirror has a network that does not reach the public server.
+    if (options.mirror?.() !== undefined) return undefined;
     const cached = summaries.get(name);
     if (cached !== undefined) return cached;
     try {
@@ -557,24 +600,33 @@ export function createEnvironments(options: EnvironmentsOptions) {
     } catch {
       subdir = `${platform}-${options.arch ?? process.arch}`;
     }
+    // pixi reads a mirror only from a project: a search has one of its own, with nothing in it.
+    let cwd: string | undefined;
+    if (options.mirror?.() !== undefined) {
+      cwd = join(root, ".search");
+      await mkdir(cwd, { recursive: true });
+      await writeFile(
+        join(cwd, "pixi.toml"),
+        `[workspace]\nname = "search"\nchannels = ["conda-forge"]\nplatforms = ["${subdir}"]\n`,
+      );
+      await useMirror(cwd);
+    }
     // The latest build of each name; the older ones and the other platforms only repeat it.
     const latest = new Map<string, { version: string; timestamp: number }>();
     const ask = async (pattern: string) => {
-      const answer = await exec(pixi.path as string, [
-        "search",
-        "--json",
-        "--channel",
-        "conda-forge",
-        "--platform",
-        subdir,
-        pattern,
-      ]);
+      const answer = await pixiRun(
+        pixi,
+        ["search", "--json", "--channel", "conda-forge", "--platform", subdir, pattern],
+        cwd === undefined ? {} : { cwd },
+      );
       if (answer.code !== 0) {
         const said = tail(answer);
         throw new MethodError(
           "rejected",
           /dns|connect|network|timed out|resolve|unreachable|error sending request/i.test(said)
-            ? `conda-forge could not be reached: check the network connection (${said})`
+            ? options.mirror?.() === undefined
+              ? `conda-forge could not be reached: check the network connection (${said})`
+              : `The mirror of Settings could not be reached: check its address and the network connection (${said})`
             : said,
         );
       }
@@ -660,7 +712,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
       if (!pixi.found || pixi.path === undefined)
         throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
       advance("installing");
-      const result = await exec(pixi.path, ["add", "--manifest-path", manifest, ...asked], {
+      await useMirror(dirOf(name));
+      const result = await pixiRun(pixi, ["add", "--manifest-path", manifest, ...asked], {
         onLine: (line) => advance("installing", line),
         signal,
       });
@@ -708,7 +761,26 @@ export function createEnvironments(options: EnvironmentsOptions) {
     }
   }
 
+  /** Whether an address answers as a mirror of conda-forge does. One request, when the person presses Test. */
+  async function testMirror(address: string): Promise<{ works: boolean; reached: boolean }> {
+    if (!safeEndpoint(address))
+      throw new InvalidParams(
+        "The address of a mirror begins with http:// or https:// and holds no name or password.",
+      );
+    const index = `${address.replace(/\/+$/, "")}/conda-forge/noarch/repodata.json`;
+    const signal = AbortSignal.timeout(MIRROR_MS);
+    try {
+      const { ok } = await fetch(index, { method: "HEAD", signal });
+      return { works: ok, reached: true };
+    } catch {
+      return { works: false, reached: false };
+    }
+  }
+
   return {
+    /** The folder every environment is in. */
+    home: root,
+    testMirror,
     cancel,
     manifest,
     locatePixi,

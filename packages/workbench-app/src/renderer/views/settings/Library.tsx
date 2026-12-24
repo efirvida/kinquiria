@@ -15,10 +15,10 @@ import {
   keyFrom,
   More,
   PageHead,
-  Row,
   Say,
   SetDialog,
   Subject,
+  TextSetting,
 } from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
@@ -371,55 +371,22 @@ function Services() {
 
 function Contact() {
   const { t } = useLingui();
-  const bridge = useBridge();
-  const { all } = useSettings();
-  const [problem, setProblem] = useState<string>();
-  const stored = all["sources.contactEmail"]?.value;
-  const saved = typeof stored === "string" ? stored : undefined;
-  const [kept, setKept] = useState<string>();
-  const now = kept ?? saved ?? "";
-  const save = (input: HTMLInputElement) => {
-    const value = input.value.trim();
-    if (value === now) return;
-    if (!input.checkValidity())
-      return setProblem(t`This is not an email address. It was not saved.`);
-    // One person, one address: the services do not know of projects.
-    bridge.request("settings.set", { scope: "user", key: "sources.contactEmail", value }).then(
-      () => {
-        setKept(value);
-        setProblem(undefined);
-      },
-      (error: unknown) => setProblem(messageOf(error)),
-    );
-  };
   return (
     <Block id="contact" title={t`Contact email`} shared>
       <div className="card rows">
-        <Row
+        <TextSetting
+          name="sources.contactEmail"
+          id="contact-mail"
+          type="email"
           label={t`Your email`}
-          labelFor="contact-mail"
           note={
             <Trans>
               OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It
               is sent only to them.
             </Trans>
           }
-          below={<Say bad>{problem}</Say>}
-        >
-          <input
-            className="input"
-            id="contact-mail"
-            type="email"
-            autoComplete="off"
-            key={saved}
-            defaultValue={now}
-            disabled={saved === undefined}
-            onBlur={(event) => save(event.currentTarget)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") save(event.currentTarget);
-            }}
-          />
-        </Row>
+          refusal={t`This is not an email address. It was not saved.`}
+        />
       </div>
     </Block>
   );

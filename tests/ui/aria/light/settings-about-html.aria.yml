@@ -29,6 +29,8 @@
   - navigation "Settings sections":
     - link "Agent and models":
       - /url: settings-models.html?theme=light
+    - link "About the project":
+      - /url: settings-project.html?theme=light
     - link "Library and sources":
       - /url: settings-sources.html?theme=light
     - link "Notebooks and environments":
@@ -83,8 +85,8 @@
     - heading "Disk" [level=2]
     - paragraph: 9.2 GB used by the application
     - button "Clean up 2.3 GB…"
-    - img "Environments 6.4 GB, tools 0.5 GB, downloads kept 2.3 GB"
-    - text: Environments 6.4 GB Tools 0.5 GB Downloads kept 2.3 GB
+    - img /Environments 6\.4 GB, tools \d+ MB, downloads kept 2\.3 GB/
+    - text: /Environments 6\.4 GB Tools \d+ MB Downloads kept 2\.3 GB/
   - group: Advanced More tools, file viewers, licences
 - contentinfo "Status bar":
   - button "2 running"

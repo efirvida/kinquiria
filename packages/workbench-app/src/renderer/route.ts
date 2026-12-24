@@ -24,6 +24,7 @@ export type Route =
   | "reader"
   | "settings"
   | "settings-models"
+  | "settings-project"
   | "settings-sources"
   | "settings-notebooks"
   | "settings-latex"
@@ -56,6 +57,7 @@ export const HREF: Record<Route, string> = {
   reader: "#/reader",
   settings: "#/settings",
   "settings-models": "#/settings/models",
+  "settings-project": "#/settings/project",
   "settings-sources": "#/settings/sources",
   "settings-notebooks": "#/settings/notebooks",
   "settings-latex": "#/settings/latex",

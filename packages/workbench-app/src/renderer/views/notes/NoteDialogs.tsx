@@ -177,12 +177,14 @@ export function OfferTagDialog({ tag, onClose }: { tag: string; onClose(): void 
 export function ShareNoteDialog({ path, onClose }: { path: string; onClose(): void }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const { data } = useRequest("notes.list", {});
+  const { data, loading } = useRequest("notes.list", {});
   const [chosen, setChosen] = useState<boolean>();
   const sharing = data?.notes.find((note) => note.path === path)?.sharing;
   const shared = chosen ?? sharing?.state === "public";
   const library = sharing?.library ?? "";
   const closed = sharing?.state === "read_only";
+  // It opens knowing where the note is: a choice made before would be taken for the one that is already so.
+  if (loading && data === undefined) return null;
   return (
     <AskDialog
       title={t`Share this note`}

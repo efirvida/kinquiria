@@ -1578,13 +1578,7 @@ export const SOURCE_CREDENTIALS = [
   "SPRINGER_OA_API_KEY",
   "WOS_API_KEY",
 ] as const;
-export const NOTIFICATION_KINDS = [
-  "needs_you",
-  "agent_done",
-  "app_done",
-  "failed",
-  "background_started",
-] as const;
+export const NOTIFICATION_KINDS = ["needs_you", "agent_done", "app_done", "failed"] as const;
 /** ADR-0065 decision 4: the scheme ids. The four built in, then the seven classics a person may install. */
 export const BUILT_IN_SCHEMES = ["light", "dark", "black", "hc-dark", "hc-light"] as const;
 export const CLASSIC_SCHEMES = [
@@ -1619,16 +1613,12 @@ export const PERSONAL_KEYS = [
   ...APPEARANCE_KEYS,
   /** The places above the person asked to remember, comma-separated. */
   "files.openWithoutAsking",
+  /** Where conda packages come from instead of the public server: a matter of this computer's network. */
+  "packages.mirror",
 ] as const;
 export const SETTING_KEYS = [
   ...PERSONAL_KEYS,
   "thinkingCeiling",
-  "packages.condaForge",
-  "packages.juliaForge",
-  "packages.pypi",
-  "packages.cranBioconductor",
-  "packages.mirror",
-  "tools.texEngine",
   // The engine that compiles the manuscripts of a project (M0 of Phase M); saved in the project, read by `manuscript.build`.
   "manuscript.engine",
   // The manuscript builds by itself after a pause in writing, and how long the pause is, in seconds (ADR-0071 decisions 1, 2).
@@ -1638,14 +1628,11 @@ export const SETTING_KEYS = [
   "manuscript.language",
   "sources.contactEmail",
   "notifications.quietHours",
-  "notifications.onlyMine",
   "notifications.longTask",
   "notifications.longTaskMinutes",
   // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
   "notebook.idleSeconds",
   "notebook.cellSeconds",
-  "notebook.jobDeadlineSeconds",
-  "notebook.jobGraceSeconds",
   ...NOTIFICATION_KINDS.flatMap((kind) =>
     ["inApp", "toast", "native", "sound"].map((channel) => `notifications.${kind}.${channel}`),
   ),
@@ -1663,6 +1650,41 @@ const settingValue: Schema<string | number | boolean | Infer<typeof quietHours>>
     quietHours.check(value, path, problems);
   },
 };
+/** The texts of `project.yaml` a person edits in Settings; `library` is what one library is for. */
+export const DESCRIPTOR_FIELDS = [
+  "title",
+  "description",
+  "field",
+  "languages",
+  "citationStyle",
+  "notes",
+  "library",
+] as const;
+const descriptorView = object(
+  {
+    /** The file, from the project's folder. */
+    path: nonEmpty(),
+    title: str(),
+    description: str(),
+    field: str(),
+    languages: str(),
+    citationStyle: str(),
+    notes: str(),
+    libraries: array(object({ id: nonEmpty(), name: nonEmpty(), text: str() })),
+    /** The agent does not get all of it at the start of a conversation. */
+    cut: bool(),
+  },
+  /** The file cannot be read, and why: its fields are empty and nothing is written until it is mended. */
+  { problem: nonEmpty() },
+);
+const diskStatus = object({
+  environments: num(),
+  tools: num(),
+  /** What an environment also uses is counted there: this is what deleting them frees. */
+  downloads: array(object({ what: oneOf(["packages", "latex"] as const), bytes: num() })),
+  /** The person's own pixi is used, and what it keeps is not counted here. */
+  ownPixi: bool(),
+});
 const settingsResult = object({ scope, values: record(marked(settingValue)) });
 const routingResult = object({
   scope,
@@ -1864,6 +1886,22 @@ export const METHODS = {
     params: object({ scope, key: oneOf(SETTING_KEYS) }, { value: settingValue, reset: bool() }),
     result: settingsResult,
   },
+  /** What the models used this month in all projects, by kind of work (`usage.ts`). Dates are days of the person's clock. */
+  "usage.month": {
+    params: empty,
+    result: object({
+      from: nonEmpty(),
+      to: nonEmpty(),
+      rows: array(
+        // `cost`: dollars at list prices, absent when no price is known; `unpriced`: the tokens that have none.
+        object({ work: oneOf(WORK_KINDS), tokens: int(), unpriced: int() }, { cost: num() }),
+      ),
+    }),
+  },
+  /** What the application takes on this computer, in bytes (`disk.ts`). */
+  "disk.status": { params: empty, result: diskStatus },
+  /** Deletes the downloads kept, and only those. `consent` must be the literal `true`: the person confirmed. */
+  "disk.clean": { params: object({ consent: lit(true) }), result: diskStatus },
   "routing.get": { params: scoped, result: routingResult },
   "routing.set": {
     params: object(
@@ -2698,6 +2736,19 @@ export const METHODS = {
     params: object({ glob: nonEmpty() }, { viewer: nonEmpty(), remove: lit(true) }),
     result: empty,
   },
+  /** What the person writes about the project in `project.yaml` (ADR-0025), one text for each field. */
+  "project.descriptor.get": { params: empty, result: descriptorView },
+  /**
+   * Changes one of them. `was` is the text the person had in front of them: when the file has another one now, nothing is
+   * written, `saved` is false and `now` has what the file says.
+   */
+  "project.descriptor.set": {
+    params: object(
+      { field: oneOf(DESCRIPTOR_FIELDS), was: str(), text: str() },
+      { library: nonEmpty() },
+    ),
+    result: object({ saved: bool(), now: descriptorView }),
+  },
   "manuscript.list": {
     params: empty,
     result: object(
@@ -3023,6 +3074,7 @@ export const METHODS = {
   "map.suggestions": {
     params: object({ path: nonEmpty() }),
     result: object({
+      path: nonEmpty(),
       cards: array(
         object(
           {
@@ -3137,6 +3189,11 @@ export const METHODS = {
   "environments.add": {
     params: object({ name: nonEmpty(), packages: array(nonEmpty()) }),
     result: environmentsResult,
+  },
+  // Asks an address, once, whether it has the packages of conda-forge. It saves nothing.
+  "environments.mirror.test": {
+    params: object({ address: nonEmpty() }),
+    result: object({ works: bool(), reached: bool() }),
   },
   // Stops the installation that is going on; false when there is none. What was asked for then ends as a refusal.
   "environments.cancel": { params: empty, result: object({ cancelled: bool() }) },
