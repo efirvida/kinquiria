@@ -81,7 +81,8 @@ test("prepared public reads reuse snapshots and revisits, canonical params, muta
   assert.equal((await f.cache.bridge.request("library.sources", { limit: 100 })).total, 3);
   f.change("A", 4);
   assert.equal((await f.cache.bridge.request("library.sources", { limit: 100 })).total, 4);
-  assert.deepEqual(f.calls, ["project.prepare", "project.prepare"]);
+  // Prepared when it opened; the change of its data read again only what was asked for.
+  assert.deepEqual(f.calls, ["project.prepare", "library.sources"]);
   f.cache.invalidate("library.sources", { limit: 100 });
   await f.cache.bridge.request("library.sources", { limit: 100 });
   assert.equal(f.calls.at(-1), "library.sources");

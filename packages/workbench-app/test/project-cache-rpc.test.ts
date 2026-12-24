@@ -77,7 +77,11 @@ test("real public RPC preparation serves screen reads/revisits and refreshes aft
     assert.equal(defined((await request("discover.saved.list", {})).saved[0]).name, "Saved");
     await request("library.path.save", { resolution: ["thesis"] });
     assert.equal((await request("library.sources", { limit: 100 })).total, 12);
-    assert.equal(calls.filter((m) => m === "project.prepare").length, 4);
+    assert.equal(
+      calls.filter((m) => m === "project.prepare").length,
+      1,
+      "a change makes a view read again what it shows, not the project whole",
+    );
     const rejected = await server.handle({
       id: "host",
       method: "project.open",

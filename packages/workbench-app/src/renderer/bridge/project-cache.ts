@@ -68,9 +68,13 @@ export function createProjectCache(raw: WorkbenchBridge) {
     keptEpoch++;
     kept.clear();
   };
-  const clear = (keepHeavy = false) => {
+  /**
+   * Forgets what was read. A project that was just opened is prepared whole before its first read; after a change of its data
+   * each view reads again only what it shows, because preparing takes seconds and everything else would wait for it.
+   */
+  const clear = ({ keepHeavy = false, opened = false } = {}) => {
     epoch++;
-    ready = false;
+    ready = !opened;
     preparing = undefined;
     values.clear();
     if (!keepHeavy) dropKept();
@@ -85,11 +89,12 @@ export function createProjectCache(raw: WorkbenchBridge) {
   const stop = raw.subscribe((event) => {
     if (event.event === "project.changed") {
       project++;
-      clear();
+      clear({ opened: true });
       const session = event.data as Methods["project.session"]["result"];
       if (session.prepared && session.active?.path === session.prepared.projectPath)
         adopt(session.prepared);
-    } else if (event.event === "agent.state" || event.event === "agent.item") clear(true);
+    } else if (event.event === "agent.state" || event.event === "agent.item")
+      clear({ keepHeavy: true });
     else if (event.event.endsWith(".changed")) clear();
   });
   const prepare = (): Promise<void> => {

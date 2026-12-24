@@ -140,4 +140,4 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 ## Reader overhaul (2026-12-24)
 
 - [x] The reader is quick, has its contents beside the pages, and treats figures, tables and equations apart from text (ADR-0056, amendment of 2026-12-24).
-- [ ] `folder-import.spec.ts:75` ("one of them can be told what it is") fails when the computer is loaded and passes alone: find out whether the message is lost when the list reloads, or the server only answers late.
+- [x] Every change of the data made the next read wait until the whole project was prepared again (up to 8 s and more on a loaded computer; a title typed during a folder import took 18 s). A project is prepared when it opens; after a change a view reads again only what it shows.
