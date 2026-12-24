@@ -453,9 +453,8 @@ msgid "{0} of {works} works; {1} have no year."
 msgstr ""
 
 #. placeholder {0}: reached.citedBy
-#. placeholder {1}: reached.depth
 #: src/renderer/views/discover/WorkDetails.tsx
-msgid "{0} of your works cite it, {1} steps away."
+msgid "{0} of your works cite it, {steps}."
 msgstr ""
 
 #. placeholder {0}: d.pageCount
@@ -758,6 +757,10 @@ msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references, none has both"
+msgstr ""
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "{depth, plural, one {# step away} other {# steps away}}"
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -5084,9 +5087,8 @@ msgid "It changed since it was kept. Keep it again in the notebook"
 msgstr ""
 
 #. placeholder {0}: reached.cites
-#. placeholder {1}: reached.depth
 #: src/renderer/views/discover/WorkDetails.tsx
-msgid "It cites {0} of your works, {1} steps away."
+msgid "It cites {0} of your works, {steps}."
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -9807,6 +9809,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "This is not a text cell"
+msgstr ""
+
+#: src/renderer/views/discover/found.ts
+msgid "This is what was known on {day}."
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx

@@ -25,7 +25,7 @@ msgstr ", de mayor a menor"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid ", not checked with the registry"
-msgstr ""
+msgstr ", sin comprobar en el registro"
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
@@ -49,7 +49,7 @@ msgstr "“{words}”: escribe <0>{fix}</0>"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "“and” is applied before “or”."
-msgstr ""
+msgstr "«y» se aplica antes que «o»."
 
 #. placeholder {0}: left.length
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -251,7 +251,7 @@ msgstr "{0, plural, one {# variante} other {# variantes}}"
 #. placeholder {0}: sent.length
 #: src/renderer/views/discover/Builder.tsx
 msgid "{0, plural, one {# word} other {# words}}"
-msgstr ""
+msgstr "{0, plural, one {# palabra} other {# palabras}}"
 
 #. placeholder {0}: data.selectedWorks
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -276,12 +276,12 @@ msgstr "{0, plural, one {conexión} other {conexiones}}"
 #. placeholder {0}: search.providers.length
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{0, plural, one {Searching # source} other {Searching # sources}}"
-msgstr ""
+msgstr "{0, plural, one {Buscando en # fuente} other {Buscando en # fuentes}}"
 
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} · {count, plural, one {# work} other {# works}}"
-msgstr ""
+msgstr "{0} · {count, plural, one {# obra} other {# obras}}"
 
 #. placeholder {0}: all.length
 #. placeholder {0}: missing.slice(0, -1).join(", ")
@@ -347,7 +347,7 @@ msgstr "{0} con error"
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} found"
-msgstr ""
+msgstr "{0} encontradas"
 
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -453,15 +453,14 @@ msgid "{0} of {works} works; {1} have no year."
 msgstr "{0} de {works} obras; {1} sin año."
 
 #. placeholder {0}: reached.citedBy
-#. placeholder {1}: reached.depth
 #: src/renderer/views/discover/WorkDetails.tsx
-msgid "{0} of your works cite it, {1} steps away."
-msgstr ""
+msgid "{0} of your works cite it, {steps}."
+msgstr "{0} de tus obras la citan, {steps}."
 
 #. placeholder {0}: d.pageCount
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "{0} pages"
-msgstr ""
+msgstr "{0} páginas"
 
 #. placeholder {0}: number(terms)
 #. placeholder {1}: number(index?.labelCount ?? 0)
@@ -483,7 +482,7 @@ msgstr "Aún se están leyendo {0} filas."
 #. placeholder {1}: refused.most
 #: src/renderer/views/discover/Progress.tsx
 msgid "{0} searches are already running (at most {1} at once)."
-msgstr ""
+msgstr "Ya hay {0} búsquedas en marcha (como mucho {1} a la vez)."
 
 #. placeholder {0}: textCounts.stored
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -493,7 +492,7 @@ msgstr "{0} guardados"
 #. placeholder {0}: toDecide.toLocaleString(i18n.locale)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} to decide"
-msgstr ""
+msgstr "{0} por decidir"
 
 #. placeholder {0}: textCounts.open_it_yourself
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -513,21 +512,21 @@ msgstr "{0} sin nada nuevo"
 #. placeholder {0}: number(limit)
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "{0} works at most, {used} until now"
-msgstr ""
+msgstr "{0} obras como mucho, {used} hasta ahora"
 
 #. placeholder {0}: number(found)
 #. placeholder {1}: number(hits)
 #. placeholder {2}: number(Math.max(0, hits - found))
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "{0} works from {1} records: {2} were repeated"
-msgstr ""
+msgstr "{0} obras de {1} registros: {2} estaban repetidos"
 
 #. placeholder {0}: number(suggested.length)
 #. placeholder {1}: number(titles)
 #. placeholder {2}: number(suggested.length - titles)
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "{0} works: {1} from the title only, {2} with the abstract"
-msgstr ""
+msgstr "{0} obras: {1} solo por el título, {2} con el resumen"
 
 #. placeholder {0}: item.label
 #. placeholder {1}: item.weight
@@ -587,7 +586,7 @@ msgstr "{added, plural, one {# referencia añadida} other {# referencias añadid
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
-msgstr ""
+msgstr "{added, plural, one {# obra añadida a} other {# obras añadidas a}} {name}."
 
 #: src/renderer/views/library/taxonomy.ts
 msgid "{added} added by hand"
@@ -595,7 +594,7 @@ msgstr "{added}: a mano"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added} of {total} added to {name}. {reasons}"
-msgstr ""
+msgstr "{added} de {total} añadidas a {name}. {reasons}"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{answered} answered for DOI {shownDoi}. Every field it knows is marked From the record found; the ones you typed and the ones it does not know were left as they were."
@@ -607,7 +606,7 @@ msgstr "{answered} respondió para el DOI {shownDoi}. No hay diferencias con lo 
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{answered} of {all} sources answered,"
-msgstr ""
+msgstr "Respondieron {answered} de {all} fuentes,"
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "{at} of {count}"
@@ -627,7 +626,7 @@ msgstr "{batch, plural, one {# referencia} other {# referencias}}"
 
 #: src/renderer/views/discover/found.ts
 msgid "{capped} more that cite them are not listed: only the most cited ones of each work were read."
-msgstr ""
+msgstr "Otras {capped} que las citan no están en la lista: solo se leyeron las más citadas de cada obra."
 
 #: src/renderer/viewers/index.ts
 msgid "{cards, plural, one {# card} other {# cards}}"
@@ -656,7 +655,7 @@ msgstr "{cited} de {works} obras; {0} sin recuento, que no es cero."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{cites, plural, one {cites # of yours} other {cites # of yours}}"
-msgstr ""
+msgstr "{cites, plural, one {cita # tuya} other {cita # tuyas}}"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "{claims, plural, one {# claim} other {# claims}}"
@@ -746,7 +745,7 @@ msgstr "{count} líneas más."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{count} ticked"
-msgstr ""
+msgstr "{count} marcadas"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references"
@@ -759,6 +758,10 @@ msgstr "{counts} referencias, {inBoth, plural, one {# tiene las dos} other {# ti
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references, none has both"
 msgstr "{counts} referencias, ninguna tiene las dos"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "{depth, plural, one {# step away} other {# steps away}}"
+msgstr "{depth, plural, one {a # paso} other {a # pasos}}"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{done} of {total}"
@@ -782,11 +785,11 @@ msgstr "{extracted} de los autores"
 
 #: src/renderer/views/discover/found.ts
 msgid "{failed} of {searches} searches:"
-msgstr ""
+msgstr "{failed} de {searches} búsquedas:"
 
 #: src/renderer/views/discover/found.ts
 msgid "{failed} of your works could not be read: {why}"
-msgstr ""
+msgstr "{failed} de tus obras no se pudieron leer: {why}"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{file} changed outside the application. Choose a version first."
@@ -804,7 +807,7 @@ msgstr "{first} et al."
 
 #: src/renderer/views/discover/found.ts
 msgid "{frontierDropped} works were not followed to the next step."
-msgstr ""
+msgstr "{frontierDropped} obras no se siguieron hasta el paso siguiente."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{groups}. The same data always gives the same groups."
@@ -812,11 +815,11 @@ msgstr "{groups}. Los mismos datos dan siempre los mismos grupos."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{held, plural, one {# word} other {# words}}"
-msgstr ""
+msgstr "{held, plural, one {# palabra} other {# palabras}}"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{hidden, plural, one {# more is not listed: its DOI does not exist.} other {# more are not listed: their DOI does not exist.}}"
-msgstr ""
+msgstr "{hidden, plural, one {# más no está en la lista: su DOI no existe.} other {# más no están en la lista: su DOI no existe.}}"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{hiddenCols, plural, one {# column hidden} other {# columns hidden}}"
@@ -1004,7 +1007,7 @@ msgstr "{name} se puede cambiar desde este proyecto."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{name} did not"
-msgstr ""
+msgstr "{name} no"
 
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is in this project."
@@ -1141,11 +1144,11 @@ msgstr "{omitted, plural, one {# biblioteca no está disponible; los totales pue
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{others} did not"
-msgstr ""
+msgstr "{others} no"
 
 #: src/renderer/views/discover/found.ts
 msgid "{outsideYears} more are outside these years."
-msgstr ""
+msgstr "Otras {outsideYears} están fuera de estos años."
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "{page} of {pages}"
@@ -1190,7 +1193,7 @@ msgstr "{proposed} por confirmar"
 
 #: src/renderer/views/discover/found.ts
 msgid "{read} were read"
-msgstr ""
+msgstr "Se leyeron {read}"
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "{readOnly}. You can choose its keywords for this project, but not change them."
@@ -1218,12 +1221,12 @@ msgstr "{removed, plural, one {# fila repetida quitada} other {# filas repetidas
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
-msgstr ""
+msgstr "{requested} pedidos: {checked} comprobados, {cached} conocidos, {skipped} omitidos, {unverified} sin respuesta"
 
 #. placeholder {0}: number(asked)
 #: src/renderer/views/discover/Progress.tsx
 msgid "{returned} of {0}"
-msgstr ""
+msgstr "{returned} de {0}"
 
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/references.ts
@@ -1248,7 +1251,7 @@ msgstr "{scope} es de solo lectura"
 
 #: src/renderer/views/discover/found.ts
 msgid "{seedsDropped} of your works were not asked about: too many at once."
-msgstr ""
+msgstr "No se preguntó por {seedsDropped} de tus obras: eran demasiadas a la vez."
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{shown} rows of {total}"
@@ -1256,7 +1259,7 @@ msgstr "{shown} filas de {total}"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "{sources, plural, one {# source} other {# sources}}"
-msgstr ""
+msgstr "{sources, plural, one {# fuente} other {# fuentes}}"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{sources, plural, one {The only reference} other {All # references}}"
@@ -1269,7 +1272,7 @@ msgstr "{stayed, plural, one {# término se queda en el proyecto hasta que lo re
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "{steps, plural, one {# step} other {# steps}}"
-msgstr ""
+msgstr "{steps, plural, one {# paso} other {# pasos}}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{supporting, plural, one {# passage for it} other {# passages for it}}"
@@ -1330,11 +1333,11 @@ msgstr "{total} en la carpeta de la aplicación, compartidos por todos tus proye
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{unlisted} more: find them by their name."
-msgstr ""
+msgstr "{unlisted} más: búscalas por su nombre."
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "{used} read"
-msgstr ""
+msgstr "{used} leídas"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{venues} of {works} have one"
@@ -1395,11 +1398,11 @@ msgstr "{without, plural, one {# referencia sin palabras clave} other {# referen
 
 #: src/renderer/views/discover/Start.tsx
 msgid "{without} of the {all} works have no DOI and cannot be asked about."
-msgstr ""
+msgstr "{without} de las {all} obras no tienen DOI y no se puede preguntar por ellas."
 
 #: src/renderer/views/discover/found.ts
 msgid "{withoutDoi} of your works have no DOI and were not asked about."
-msgstr ""
+msgstr "{withoutDoi} de tus obras no tienen DOI y no se preguntó por ellas."
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{withText} with full text"
@@ -1524,7 +1527,7 @@ msgstr "<0>{name}</0> tiene cambios sin guardar. Si lo cierras sin guardar, se p
 #. placeholder {0}: number(all)
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>{returned}</0> of {0}"
-msgstr ""
+msgstr "<0>{returned}</0> de {0}"
 
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
@@ -1540,11 +1543,11 @@ msgstr "<0>{shown}</0> se elimina del proyecto. No se puede deshacer."
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>{works}</0> works so far"
-msgstr ""
+msgstr "<0>{works}</0> obras hasta ahora"
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>Cancelled</0>: nothing was kept. The works that had come were discarded, and your library is as it was."
-msgstr ""
+msgstr "<0>Cancelada</0>: no se guardó nada. Las obras que habían llegado se descartaron y tu biblioteca está como estaba."
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Citations.</0> How often other works cite a paper, as OpenAlex or Crossref say. The two are never added."
@@ -1598,7 +1601,7 @@ msgstr "<0>Redes de referencias.</0> Usan las referencias guardadas de cada obra
 
 #: src/renderer/views/discover/Start.tsx
 msgid "0 is every work"
-msgstr ""
+msgstr "0 son todas las obras"
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 cell holds more than one row; the number in brackets says how many."
@@ -1614,7 +1617,7 @@ msgstr "1 fila"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "1 source answered"
-msgstr ""
+msgstr "Respondió 1 fuente"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "2 spaces"
@@ -1647,11 +1650,11 @@ msgstr "Aquí no se ven los archivos que abre otro programa."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A file with references, or a PDF…"
-msgstr ""
+msgstr "Un archivo con referencias, o un PDF…"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A folder of PDFs…"
-msgstr ""
+msgstr "Una carpeta de PDF…"
 
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
@@ -1691,7 +1694,7 @@ msgstr "Un término preferido necesita al menos dos variantes."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "A question"
-msgstr ""
+msgstr "Una pregunta"
 
 #. placeholder {0}: number(summary.confirmedInMoreThanOneTheme)
 #. placeholder {1}: number(summary.confirmedInTheme)
@@ -1718,7 +1721,7 @@ msgstr "Una ejecución desde cero no depende de lo que se ejecutó antes."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A search is running. Wait for it, or cancel it."
-msgstr ""
+msgstr "Hay una búsqueda en marcha. Espera a que acabe o cancélala."
 
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "A source reports a retraction."
@@ -1940,7 +1943,7 @@ msgstr "Añadir {name} a este proyecto"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Add {relevant} relevant to library…"
-msgstr ""
+msgstr "Añadir {relevant} relevantes a la biblioteca…"
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Add <0>{count} documents</0>? Each becomes one reference in the library you choose. The ones to confirm stay here."
@@ -1960,11 +1963,11 @@ msgstr "Añadir una columna…"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add a concept"
-msgstr ""
+msgstr "Añadir un concepto"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Add a key"
-msgstr ""
+msgstr "Añadir una clave"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -1987,11 +1990,11 @@ msgstr "Añadir una etiqueta"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add a term to {name}"
-msgstr ""
+msgstr "Añadir un término a {name}"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Add a word to search for."
-msgstr ""
+msgstr "Añade una palabra que buscar."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add an existing folder…"
@@ -2011,15 +2014,15 @@ msgstr "Añadir otra cita…"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Add as a concept"
-msgstr ""
+msgstr "Añadir como concepto"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Add as one concept (or)"
-msgstr ""
+msgstr "Añadir como un solo concepto (o)"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add it to my vocabulary…"
-msgstr ""
+msgstr "Añadirla a mi vocabulario…"
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "Add keyword"
@@ -2049,7 +2052,7 @@ msgstr "Añadir el texto seleccionado a {0}"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add the synonyms of my vocabulary"
-msgstr ""
+msgstr "Añadir los sinónimos de mi vocabulario"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
@@ -2177,7 +2180,7 @@ msgstr "Todo"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "all {all} sources answered"
-msgstr ""
+msgstr "respondieron las {all} fuentes"
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "All {shown} rows are drawn."
@@ -2218,11 +2221,11 @@ msgstr "todos los temas"
 
 #: src/renderer/views/discover/found.ts
 msgid "All were read"
-msgstr ""
+msgstr "Se leyeron todas"
 
 #: src/renderer/views/discover/found.ts
 msgid "All were read, in {used} requests"
-msgstr ""
+msgstr "Se leyeron todas, en {used} peticiones"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "All years, and undated"
@@ -2317,7 +2320,7 @@ msgstr "Se dibuja una muestra uniforme de {0} filas: son demasiadas para dibujar
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "An open copy is known."
-msgstr ""
+msgstr "Se conoce una copia abierta."
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "An SVG file: the build makes an image of it at 300 ppi"
@@ -2387,7 +2390,7 @@ msgstr "Artefactos: {artifacts}"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "arXiv"
-msgstr ""
+msgstr "arXiv"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "As BibTeX"
@@ -2462,7 +2465,7 @@ msgstr "Pedir al agente palabras que significan lo mismo"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Ask the agent to assess them…"
-msgstr ""
+msgstr "Pedir al agente que las valore…"
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Ask the agent to fix it"
@@ -2470,7 +2473,7 @@ msgstr "Pedir al agente que lo arregle"
 
 #: src/renderer/views/discover/found.ts
 msgid "Asked about {read} of your works"
-msgstr ""
+msgstr "Se preguntó por {read} de tus obras"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "asked twice"
@@ -2482,7 +2485,7 @@ msgstr "pregunta"
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "Asking"
-msgstr ""
+msgstr "Preguntando"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as they are until an answer arrives."
@@ -2494,7 +2497,7 @@ msgstr "pide un dato"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Asking who cites your works…"
-msgstr ""
+msgstr "Preguntando quién cita tus obras…"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking…"
@@ -2502,7 +2505,7 @@ msgstr "Preguntando…"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Assess again with the abstract"
-msgstr ""
+msgstr "Valorar de nuevo con el resumen"
 
 #. placeholder {0}: place.line
 #: src/renderer/views/scripts/Console.tsx
@@ -2515,7 +2518,7 @@ msgstr "en la línea {line} de esta celda"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "at most"
-msgstr ""
+msgstr "como mucho"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "at the top level"
@@ -2649,7 +2652,7 @@ msgstr "Compilación"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Build a search"
-msgstr ""
+msgstr "Construir una búsqueda"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Build again"
@@ -2832,7 +2835,7 @@ msgstr "¿Cambiar {name}?"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Change between and / or"
-msgstr ""
+msgstr "Cambiar entre y / o"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
@@ -2943,7 +2946,7 @@ msgstr "Elegir otro valor…"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Choose at least one source."
-msgstr ""
+msgstr "Elige al menos una fuente."
 
 #: src/renderer/views/library/FolderField.tsx
 msgid "Choose folder…"
@@ -3041,7 +3044,7 @@ msgstr "Citada en este proyecto"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Cites in your library"
-msgstr ""
+msgstr "Cita de tu biblioteca"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Claim"
@@ -3269,7 +3272,7 @@ msgstr "Completando las referencias"
 #. placeholder {0}: groups.slice(0, row + 1).filter((item) => !item.not).length
 #: src/renderer/views/discover/Builder.tsx
 msgid "Concept {0}"
-msgstr ""
+msgstr "Concepto {0}"
 
 #: src/renderer/views/library/library-import.ts
 msgid "Conference paper"
@@ -3510,7 +3513,7 @@ msgstr "Fecha en que se añadió"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "decided by you"
-msgstr ""
+msgstr "decidido por ti"
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "default"
@@ -3623,15 +3626,15 @@ msgstr "Detalles"
 
 #: src/renderer/views/discover/found.ts
 msgid "Did not answer"
-msgstr ""
+msgstr "No respondió"
 
 #: src/renderer/views/discover/found.ts
 msgid "Did not answer: {detail}"
-msgstr ""
+msgstr "No respondió: {detail}"
 
 #: src/renderer/views/discover/found.ts
 msgid "Did not answer: it limited the requests"
-msgstr ""
+msgstr "No respondió: limitó las peticiones"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Different"
@@ -3639,7 +3642,7 @@ msgstr "Distintas"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Direction"
-msgstr ""
+msgstr "Dirección"
 
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/CellView.tsx
@@ -3729,11 +3732,11 @@ msgstr "Documentos que esperan una biblioteca"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "DOI"
-msgstr ""
+msgstr "DOI"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "DOI checks"
-msgstr ""
+msgstr "Comprobación de DOI"
 
 #: src/renderer/views/library/library-import.ts
 msgid "DOI not found in the sources"
@@ -3769,7 +3772,7 @@ msgstr "No guardar"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "done"
-msgstr ""
+msgstr "hecha"
 
 #: src/renderer/shell/useForYou.ts
 #: src/renderer/views/discover/Progress.tsx
@@ -3818,7 +3821,7 @@ msgstr "Duplicar la fila"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
-msgstr ""
+msgstr "Cada una será una referencia en la biblioteca que elijas. No se añade nada más."
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
@@ -3945,7 +3948,7 @@ msgstr "Esc la cierra."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Even when the words match"
-msgstr ""
+msgstr "Aunque las palabras coincidan"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Every file has a row here."
@@ -3953,11 +3956,11 @@ msgstr "Cada archivo tiene aquí su fila."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Every search is kept here with its results and what you decide."
-msgstr ""
+msgstr "Aquí se guarda cada búsqueda con sus resultados y lo que decides."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Every source chosen can run this search."
-msgstr ""
+msgstr "Todas las fuentes elegidas pueden hacer esta búsqueda."
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Every update is decided. Nothing is saved until you press Save."
@@ -3973,11 +3976,11 @@ msgstr "Todas las versiones"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Every work has a DOI and can be asked about."
-msgstr ""
+msgstr "Todas las obras tienen DOI y se puede preguntar por ellas."
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "every work, {used} until now"
-msgstr ""
+msgstr "todas las obras, {used} hasta ahora"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Everyone"
@@ -4069,7 +4072,7 @@ msgstr "Exportación cancelada."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Export the list…"
-msgstr ""
+msgstr "Exportar la lista…"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Export the works"
@@ -4099,7 +4102,7 @@ msgstr "Campo"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Fields"
-msgstr ""
+msgstr "Áreas"
 
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/views/notebook/PlotList.tsx
@@ -4261,7 +4264,7 @@ msgstr "Buscar un nombre"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Find a theme, term or keyword"
-msgstr ""
+msgstr "Busca un tema, un término o una palabra clave"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
@@ -4283,7 +4286,7 @@ msgstr "Buscar en las celdas"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Find in your vocabulary"
-msgstr ""
+msgstr "Buscar en tu vocabulario"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Find the folder of {wanted}"
@@ -4402,7 +4405,7 @@ msgstr "Carpeta por importar"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Following the references of your works"
-msgstr ""
+msgstr "Siguiendo las referencias de tus obras"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "for <0/>"
@@ -4443,7 +4446,7 @@ msgstr "Fórmula en su propia línea"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Found by"
-msgstr ""
+msgstr "Encontrada por"
 
 #: src/renderer/views/library/library-import.ts
 msgid "Found by {scheme}"
@@ -4495,7 +4498,7 @@ msgstr "De {0} de {1} obras; a {2} les faltan los datos. Se dibujan {3} de {4} p
 
 #: src/renderer/views/discover/found.ts
 msgid "from {from}"
-msgstr ""
+msgstr "desde {from}"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "from a tag of your notes"
@@ -4507,7 +4510,7 @@ msgstr "de la afirmación {claim}"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "From each source"
-msgstr ""
+msgstr "De cada fuente"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "from similar words"
@@ -4541,7 +4544,7 @@ msgstr "Desde el año"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "from your works"
-msgstr ""
+msgstr "desde tus obras"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Full"
@@ -4562,7 +4565,7 @@ msgstr "Completo: cada par cuenta 1."
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Funders"
-msgstr ""
+msgstr "Financiadores"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Get full text"
@@ -4770,7 +4773,7 @@ msgstr "Cómo cuentan los gráficos"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "How the list was made"
-msgstr ""
+msgstr "Cómo se hizo la lista"
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "How to look for it"
@@ -4786,7 +4789,7 @@ msgstr "Iconos y nombres"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Id in the source"
-msgstr ""
+msgstr "Id en la fuente"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "identifiers, file, checks"
@@ -4871,7 +4874,7 @@ msgstr "en {works, plural, one {# obra} other {# obras}}"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "In no theme"
-msgstr ""
+msgstr "En ningún tema"
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "In project"
@@ -4919,7 +4922,7 @@ msgstr "en este script"
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "In your library"
-msgstr ""
+msgstr "En tu biblioteca"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/Taxonomy.tsx
@@ -5049,7 +5052,7 @@ msgstr "es uno de"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "ISSN"
-msgstr ""
+msgstr "ISSN"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
@@ -5065,15 +5068,15 @@ msgstr "No puede entrar en un PDF"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it cannot mix fields in one concept, or leave out by field"
-msgstr ""
+msgstr "no puede mezclar campos en un concepto ni excluir por campo"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it cannot run a search like this one"
-msgstr ""
+msgstr "no puede hacer una búsqueda como esta"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it cannot search in one field"
-msgstr ""
+msgstr "no puede buscar en un solo campo"
 
 #: src/renderer/viewers/manuscript/FigureCard.tsx
 msgid "It changed since it was kept, so the PDF shows ?? in its place."
@@ -5084,10 +5087,9 @@ msgid "It changed since it was kept. Keep it again in the notebook"
 msgstr "Cambió desde que se guardó. Guárdala otra vez en el cuaderno"
 
 #. placeholder {0}: reached.cites
-#. placeholder {1}: reached.depth
 #: src/renderer/views/discover/WorkDetails.tsx
-msgid "It cites {0} of your works, {1} steps away."
-msgstr ""
+msgid "It cites {0} of your works, {steps}."
+msgstr "Cita {0} de tus obras, {steps}."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It could not be copied."
@@ -5175,7 +5177,7 @@ msgstr "Se ejecuta con tus permisos."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "It says it has"
-msgstr ""
+msgstr "Dice que tiene"
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "It stays in the project while it is cited."
@@ -5183,7 +5185,7 @@ msgstr "Se queda en el proyecto mientras se cite."
 
 #: src/renderer/views/discover/found.ts
 msgid "It stopped after the {budget} requests it was given"
-msgstr ""
+msgstr "Se detuvo tras las {budget} peticiones que tenía"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It stopped before an open copy was found. Try again later."
@@ -5191,7 +5193,7 @@ msgstr "Se detuvo antes de encontrar una copia abierta. Inténtalo más tarde."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it takes only words joined by “and”"
-msgstr ""
+msgstr "solo admite palabras unidas por «y»"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It was asked with the words in each order."
@@ -5231,7 +5233,7 @@ msgstr "Sus palabras ya no están en el texto."
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Joined with {joined}. Change"
-msgstr ""
+msgstr "Unido con {joined}. Cambiar"
 
 #: src/renderer/views/library/bibliometrics.ts
 #: src/renderer/views/library/library-import.ts
@@ -5319,7 +5321,7 @@ msgstr "Clave para el manuscrito"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Key N in the list"
-msgstr ""
+msgstr "Tecla N en la lista"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -5328,7 +5330,7 @@ msgstr "Tecla R en la lista"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Key U in the list"
-msgstr ""
+msgstr "Tecla U en la lista"
 
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/BibliometricsDock.tsx
@@ -5440,16 +5442,16 @@ msgstr "Fuente LaTeX"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Leave it out"
-msgstr ""
+msgstr "Excluirla"
 
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Leave out"
-msgstr ""
+msgstr "Excluir"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Leave out…"
-msgstr ""
+msgstr "Excluir…"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Leave the cell"
@@ -5473,7 +5475,7 @@ msgstr "Leyenda"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Length"
-msgstr ""
+msgstr "Extensión"
 
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -5813,7 +5815,7 @@ msgstr "Unir con la siguiente"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Merged"
-msgstr ""
+msgstr "Unidas"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing"
@@ -5829,7 +5831,7 @@ msgstr "Que falte no es cero: una obra sin recuento puede tener citas."
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Model"
-msgstr ""
+msgstr "Modelo"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Monospace"
@@ -6036,7 +6038,7 @@ msgstr "necesario para ejecutar celdas"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "needs a key"
-msgstr ""
+msgstr "necesita una clave"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Network"
@@ -6152,7 +6154,7 @@ msgstr "Nuevo script"
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "New search"
-msgstr ""
+msgstr "Nueva búsqueda"
 
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
@@ -6198,11 +6200,11 @@ msgstr "Ninguna afirmación aceptada de este proyecto tiene este valor."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "No agent is connected."
-msgstr ""
+msgstr "No hay ningún agente conectado."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "No agent took part in this search"
-msgstr ""
+msgstr "En esta búsqueda no participó ningún agente"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No build has run in this session, so there is no log."
@@ -6264,7 +6266,7 @@ msgstr "Sin LaTeX"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "No library"
-msgstr ""
+msgstr "Sin biblioteca"
 
 #: src/renderer/views/library/useBibImport.ts
 msgid "No library here can be added to."
@@ -6276,7 +6278,7 @@ msgstr "A ninguna biblioteca de aquí se le puede añadir. <0>Gestionar bibliote
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "No library of this project can be added to: add or create one in Libraries"
-msgstr ""
+msgstr "No se puede añadir nada a ninguna biblioteca de este proyecto: añade o crea una en Bibliotecas"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No line of the text was named. The end of the log says where it stopped."
@@ -6308,7 +6310,7 @@ msgstr "No se encontró una copia abierta. {tried, plural, one {Se preguntó en 
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "No open copy is known."
-msgstr ""
+msgstr "No se conoce ninguna copia abierta."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No ORCID on record"
@@ -6384,7 +6386,7 @@ msgstr "Este archivo no tiene secciones."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "No source answered, so this does not say that nothing exists."
-msgstr ""
+msgstr "No respondió ninguna fuente, así que esto no significa que no haya nada."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "No source knows the DOI in its text."
@@ -6465,11 +6467,11 @@ msgstr "Sin visor"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "No work is in this state."
-msgstr ""
+msgstr "Ninguna obra está en este estado."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "No work marked relevant is missing from your libraries"
-msgstr ""
+msgstr "Ninguna obra marcada como relevante falta en tus bibliotecas"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "No works in this selection."
@@ -6526,7 +6528,7 @@ msgstr "Ninguno de los temas"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "None of these works has a DOI."
-msgstr ""
+msgstr "Ninguna de estas obras tiene DOI."
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "none of this project"
@@ -6552,7 +6554,7 @@ msgstr "Todavía ninguna."
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "not"
-msgstr ""
+msgstr "no"
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: {message}"
@@ -6564,27 +6566,27 @@ msgstr "No se añadió: ya está en {holder}."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Not asked with this search: {refusing}."
-msgstr ""
+msgstr "No se preguntará con esta búsqueda a: {refusing}."
 
 #: src/renderer/views/discover/found.ts
 msgid "Not asked: {detail}"
-msgstr ""
+msgstr "No se preguntó: {detail}"
 
 #: src/renderer/views/discover/found.ts
 msgid "Not asked: it cannot run this search"
-msgstr ""
+msgstr "No se preguntó: no puede hacer esta búsqueda"
 
 #: src/renderer/views/discover/found.ts
 msgid "Not asked: it needs a key"
-msgstr ""
+msgstr "No se preguntó: necesita una clave"
 
 #: src/renderer/views/discover/found.ts
 msgid "Not asked: there is no network access"
-msgstr ""
+msgstr "No se preguntó: no hay acceso a la red"
 
 #: src/renderer/views/discover/marks.tsx
 msgid "Not assessed"
-msgstr ""
+msgstr "Sin valorar"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Not built yet"
@@ -6694,12 +6696,12 @@ msgstr "Sin leer."
 
 #: src/renderer/views/discover/marks.tsx
 msgid "Not relevant"
-msgstr ""
+msgstr "No relevante"
 
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "Not relevant if"
-msgstr ""
+msgstr "No relevante si"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Not restored."
@@ -6717,7 +6719,7 @@ msgstr "No buscable aún"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Not set"
-msgstr ""
+msgstr "Sin definir"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "not settled"
@@ -6847,7 +6849,7 @@ msgstr "Nada que esta biblioteca pueda decir."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing ticked"
-msgstr ""
+msgstr "Nada marcado"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
@@ -6875,11 +6877,11 @@ msgstr "No se buscó nada."
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "Nothing was started. Cancel one, or wait for one to finish, then try again."
-msgstr ""
+msgstr "No se empezó nada. Cancela una o espera a que acabe, y vuelve a intentarlo."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing with that word. You can still type it in the search."
-msgstr ""
+msgstr "Nada con esa palabra. Puedes escribirla igualmente en la búsqueda."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "nothing yet"
@@ -6891,7 +6893,7 @@ msgstr "Ajustes de las notificaciones"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "now"
-msgstr ""
+msgstr "ahora"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "of {works}"
@@ -6916,7 +6918,7 @@ msgstr "Un color"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "One concept each (and)"
-msgstr ""
+msgstr "Un concepto cada una (y)"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "One row per file"
@@ -6932,7 +6934,7 @@ msgstr "Solo se puede citar una figura o una tabla"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Only a search made of words can be saved. This one is kept in Your last searches."
-msgstr ""
+msgstr "Solo se puede guardar una búsqueda hecha con palabras. Esta queda en Tus últimas búsquedas."
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Only changed files"
@@ -7040,7 +7042,7 @@ msgstr "Abrir sus referencias"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Open on arXiv"
-msgstr ""
+msgstr "Abrir en arXiv"
 
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -7060,7 +7062,7 @@ msgstr "Abrir el cuaderno que la hizo"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Open the page of the source"
-msgstr ""
+msgstr "Abrir la página de la fuente"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Open the PDF"
@@ -7085,7 +7087,7 @@ msgstr "Ábrelos tú"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "OpenAlex answers this only with a key: add it in Settings, Sources."
-msgstr ""
+msgstr "OpenAlex solo responde a esto con una clave: añádela en Ajustes, Fuentes."
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/viewers/pdf/PdfViewer.tsx
@@ -7100,7 +7102,7 @@ msgstr "Opciones"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Options of {name}"
-msgstr ""
+msgstr "Opciones de {name}"
 
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -7109,7 +7111,7 @@ msgstr "o"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "or…"
-msgstr ""
+msgstr "o…"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "ORCID known"
@@ -7470,7 +7472,7 @@ msgstr "Código de Python"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Query {which} of {all}."
-msgstr ""
+msgstr "Consulta {which} de {all}."
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Questions: {questions}"
@@ -7482,15 +7484,15 @@ msgstr "Filtros de la cola"
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "Rate limited"
-msgstr ""
+msgstr "Peticiones limitadas"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Read"
-msgstr ""
+msgstr "Leídas"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Read by the agent"
-msgstr ""
+msgstr "Leídas por el agente"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
@@ -7641,16 +7643,16 @@ msgstr "Relacionadas, no lo mismo"
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Relevance"
-msgstr ""
+msgstr "Relevancia"
 
 #: src/renderer/views/discover/marks.tsx
 msgid "Relevant"
-msgstr ""
+msgstr "Relevante"
 
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "Relevant if"
-msgstr ""
+msgstr "Relevante si"
 
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Reload theirs"
@@ -7669,7 +7671,7 @@ msgstr "Quitar {0}"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Remove {label}"
-msgstr ""
+msgstr "Quitar {label}"
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Remove {name} from the project"
@@ -7760,11 +7762,11 @@ msgstr "Informada"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Requests"
-msgstr ""
+msgstr "Peticiones"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Requests used"
-msgstr ""
+msgstr "Peticiones usadas"
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -7848,7 +7850,7 @@ msgstr "Retráctalas en el registro y resuélvelas antes, o mejor exclúyela."
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Retracted"
-msgstr ""
+msgstr "Retractada"
 
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Retracted, or reported as retracted"
@@ -7940,7 +7942,7 @@ msgstr "¿Ejecutar {name}?"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Run again"
-msgstr ""
+msgstr "Repetir"
 
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/notebook/Toolbar.tsx
@@ -8107,7 +8109,7 @@ msgstr "Guardar término preferido"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Save search"
-msgstr ""
+msgstr "Guardar búsqueda"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
@@ -8119,11 +8121,11 @@ msgstr "Guardar el PDF como…"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Save this search"
-msgstr ""
+msgstr "Guardar esta búsqueda"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Saved as {name}. It is in the side panel, with your other searches."
-msgstr ""
+msgstr "Guardada como {name}. Está en el panel lateral, con tus otras búsquedas."
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Saved searches"
@@ -8165,7 +8167,7 @@ msgstr "Búsqueda y acciones"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Search cancelled"
-msgstr ""
+msgstr "Búsqueda cancelada"
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search everything"
@@ -8173,7 +8175,7 @@ msgstr "Buscar en todo"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Search for it"
-msgstr ""
+msgstr "Buscarla"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Search here and on the network"
@@ -8241,7 +8243,7 @@ msgstr "Buscar paquetes"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Search results"
-msgstr ""
+msgstr "Resultados de la búsqueda"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Search the project, or type > for commands"
@@ -8269,11 +8271,11 @@ msgstr "Sección, {place}línea {line}"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "See and edit the {many} searches"
-msgstr ""
+msgstr "Ver y editar las {many} búsquedas"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "See and edit the search"
-msgstr ""
+msgstr "Ver y editar la búsqueda"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "See the documents so far"
@@ -8395,7 +8397,7 @@ msgstr "Configurar LaTeX…"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Set when you asked. It applies to every run of this search and cannot be changed here."
-msgstr ""
+msgstr "Se definió al preguntar. Vale para todas las repeticiones de esta búsqueda y aquí no se puede cambiar."
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
@@ -8657,7 +8659,7 @@ msgstr "Fuente"
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "Sources"
-msgstr ""
+msgstr "Fuentes"
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Spaces removed"
@@ -8693,7 +8695,7 @@ msgstr "Empezar"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Start from"
-msgstr ""
+msgstr "Empezar desde"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Start import"
@@ -8779,7 +8781,7 @@ msgstr "temas"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Subjects"
-msgstr ""
+msgstr "Materias"
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "Suggest keywords…"
@@ -8814,7 +8816,7 @@ msgstr "sugerida por el agente"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Suggested by the agent"
-msgstr ""
+msgstr "Sugerido por el agente"
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "Suggested by the agent and accepted by you. The authors did not print it."
@@ -8826,11 +8828,11 @@ msgstr "Sugerida por el agente, aceptada por {by}"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "suggested by the agent, from the title and abstract"
-msgstr ""
+msgstr "sugerido por el agente, por el título y el resumen"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "suggested by the agent, from the title only"
-msgstr ""
+msgstr "sugerido por el agente, solo por el título"
 
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
@@ -8842,7 +8844,7 @@ msgstr "Palabras clave sugeridas"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Suggestions"
-msgstr ""
+msgstr "Sugerencias"
 
 #: src/renderer/views/files/menus.ts
 msgid "Summarise"
@@ -8928,7 +8930,7 @@ msgstr "Los términos y los temas viven ahora en la biblioteca que describen. Lo
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Terms of the search"
-msgstr ""
+msgstr "Términos de la búsqueda"
 
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/index.ts
@@ -8986,12 +8988,12 @@ msgstr "El agente no lo supo. Te necesita."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent ended without a search. Its conversation says why."
-msgstr ""
+msgstr "El agente terminó sin hacer ninguna búsqueda. Su conversación dice por qué."
 
 #. placeholder {0}: wordOf(proposal.verdict)
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "The agent had suggested: {0}."
-msgstr ""
+msgstr "El agente había sugerido: {0}."
 
 #: src/renderer/shell/useForYou.ts
 msgid "The agent has a question"
@@ -9023,7 +9025,7 @@ msgstr "El agente está esperando"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent is writing the searches. The works appear here as they come."
-msgstr ""
+msgstr "El agente está escribiendo las búsquedas. Las obras aparecen aquí según llegan."
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
@@ -9031,12 +9033,12 @@ msgstr "El agente busca grupos de referencias que ningún tema cubre. Sus sugere
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent needs a question to judge by: search with one first"
-msgstr ""
+msgstr "El agente necesita una pregunta para valorar: busca antes con una"
 
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent reads"
-msgstr ""
+msgstr "El agente lee"
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "The agent reads only their abstract."
@@ -9069,7 +9071,7 @@ msgstr "El agente no estaba seguro"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent writes the searches, runs them and suggests which works are relevant. You decide."
-msgstr ""
+msgstr "El agente escribe las búsquedas, las hace y sugiere qué obras son relevantes. Decides tú."
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "The agent wrote a cell that has not run"
@@ -9181,7 +9183,7 @@ msgstr "Los documentos esperan en Documentos por revisar, donde eliges una bibli
 
 #: src/renderer/views/discover/found.ts
 msgid "The DOI registry did not answer about {unverified} of them."
-msgstr ""
+msgstr "El registro de DOI no respondió sobre {unverified} de ellas."
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The end of the log."
@@ -9254,7 +9256,7 @@ msgstr "Se muestran las primeras {MAX_ROWS} filas de {total}."
 
 #: src/renderer/views/discover/found.ts
 msgid "The first {read} were read"
-msgstr ""
+msgstr "Se leyeron las primeras {read}"
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The first rows only."
@@ -9262,7 +9264,7 @@ msgstr "Solo las primeras filas."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The first year is after the last one."
-msgstr ""
+msgstr "El primer año es posterior al último."
 
 #: src/renderer/views/files/questions.tsx
 msgid "The folder could not be deleted"
@@ -9322,7 +9324,7 @@ msgstr "La última compilación falló. Este PDF no muestra tus últimos cambios
 
 #: src/renderer/views/discover/found.ts
 msgid "The last try failed, so this is the earlier answer: {why}"
-msgstr ""
+msgstr "El último intento falló, así que esta es la respuesta anterior: {why}"
 
 #: src/renderer/views/library/bibliometrics.ts
 msgid "The libraries of the project changed during the export. Try again."
@@ -9449,11 +9451,11 @@ msgstr "la carpeta del proyecto"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "The project has no library that can be read"
-msgstr ""
+msgstr "El proyecto no tiene ninguna biblioteca que se pueda leer"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The project has no library that can be read."
-msgstr ""
+msgstr "El proyecto no tiene ninguna biblioteca que se pueda leer."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "the project has no reference with this name"
@@ -9493,7 +9495,7 @@ msgstr "El mismo archivo está en {name}"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "The search as text"
-msgstr ""
+msgstr "La búsqueda como texto"
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The selected variable"
@@ -9505,11 +9507,11 @@ msgstr "Las fuentes no respondieron. Inténtalo en un minuto."
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "The sources give no abstract of this work."
-msgstr ""
+msgstr "Las fuentes no dan el resumen de esta obra."
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "The sources give no keywords of this work."
-msgstr ""
+msgstr "Las fuentes no dan palabras clave de esta obra."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The sources had nothing new for this reference."
@@ -9517,7 +9519,7 @@ msgstr "Las fuentes no tenían nada nuevo para esta referencia."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "The sources that answered have nothing with this search."
-msgstr ""
+msgstr "Las fuentes que respondieron no tienen nada con esta búsqueda."
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
@@ -9565,7 +9567,7 @@ msgstr "La palabra que quieres ver en la lista: una de las variantes o una nueva
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The work you select in the list is shown here."
-msgstr ""
+msgstr "Aquí se muestra la obra que eliges en la lista."
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "The works are being read."
@@ -9628,7 +9630,7 @@ msgstr "Temas de debajo"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Themes, terms and keywords"
-msgstr ""
+msgstr "Temas, términos y palabras clave"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "then by {column}"
@@ -9672,7 +9674,7 @@ msgstr "No hay kernel, así que no hay variables."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "There is no list yet"
-msgstr ""
+msgstr "Todavía no hay lista"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "There is no network"
@@ -9680,7 +9682,7 @@ msgstr "No hay red"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "There is no network access here."
-msgstr ""
+msgstr "Aquí no hay acceso a la red."
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 #: src/renderer/viewers/manuscript/menus.ts
@@ -9689,15 +9691,15 @@ msgstr "Aún no hay un PDF."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "There is no search here yet."
-msgstr ""
+msgstr "Todavía no hay ninguna búsqueda."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "There is no search to save yet"
-msgstr ""
+msgstr "Todavía no hay ninguna búsqueda que guardar"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "There is nothing here yet. You can still type it in the search."
-msgstr ""
+msgstr "Aquí no hay nada todavía. Puedes escribir igualmente en la búsqueda."
 
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
@@ -9738,7 +9740,7 @@ msgstr "Se quedan, pero no podrás abrir sus fuentes hasta que la añadas otra v
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "This cannot be read yet: look for a missing quote, bracket or word."
-msgstr ""
+msgstr "Esto aún no se puede leer: busca una comilla, un paréntesis o una palabra que falte."
 
 #: src/renderer/views/notebook/menus.ts
 msgid "This cell did not fail"
@@ -9808,6 +9810,10 @@ msgstr "No es un DOI completo. Un DOI se parece a 10.1234/abcd."
 #: src/renderer/views/notebook/menus.ts
 msgid "This is not a text cell"
 msgstr "Esta no es una celda de texto"
+
+#: src/renderer/views/discover/found.ts
+msgid "This is what was known on {day}."
+msgstr "Esto es lo que se sabía el {day}."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "This library"
@@ -9910,15 +9916,15 @@ msgstr "Esto dice para quién es. No cierra la carpeta: quien pueda abrirla pued
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "This search did not record them"
-msgstr ""
+msgstr "Esta búsqueda no las registró"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "This search runs as written. It is too nested to show as rows."
-msgstr ""
+msgstr "Esta búsqueda se hace tal como está escrita. Es demasiado anidada para mostrarla en filas."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "This search took the place of the one you were building."
-msgstr ""
+msgstr "Esta búsqueda ocupó el lugar de la que estabas construyendo."
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "This source has no PDF."
@@ -9935,7 +9941,7 @@ msgstr "Este tema ya no existe."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Tick what you want to search and add it."
-msgstr ""
+msgstr "Marca lo que quieres buscar y añádelo."
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Time"
@@ -9965,11 +9971,11 @@ msgstr "Título"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Title and abstract"
-msgstr ""
+msgstr "Título y resumen"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Title only"
-msgstr ""
+msgstr "Solo título"
 
 #: src/renderer/views/library/library-import.ts
 msgid "Title only: no author, year or venue read"
@@ -9977,7 +9983,7 @@ msgstr "Solo el título: sin autor, año ni publicación"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "to"
-msgstr ""
+msgstr "a"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "To"
@@ -10144,12 +10150,12 @@ msgstr "Cambios sin guardar. Ctrl+S guarda; cada ejecución guarda antes"
 
 #: src/renderer/views/discover/found.ts
 msgid "until {to}"
-msgstr ""
+msgstr "hasta {to}"
 
 #. placeholder {0}: options.each
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Up to {0} works from each source"
-msgstr ""
+msgstr "Hasta {0} obras de cada fuente"
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Update proposed"
@@ -10157,7 +10163,7 @@ msgstr "Cambio propuesto"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Use a .bib or PDFs…"
-msgstr ""
+msgstr "Usar un .bib o PDF…"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "Use a name inside the project, not an absolute path."
@@ -10360,7 +10366,7 @@ msgstr "Qué"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "What a work must be about"
-msgstr ""
+msgstr "De qué debe tratar una obra"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What accepting does"
@@ -10368,7 +10374,7 @@ msgstr "Qué hace aceptar"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "What do you want to find?"
-msgstr ""
+msgstr "¿Qué quieres encontrar?"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
@@ -10376,7 +10382,7 @@ msgstr "Lo que respondió cada sitio"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "What each source gave"
-msgstr ""
+msgstr "Qué dio cada fuente"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "What goes into the text"
@@ -10418,11 +10424,11 @@ msgstr "Qué pasa a cada biblioteca"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "What the agent looks for"
-msgstr ""
+msgstr "Qué busca el agente"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "What the agent looks for…"
-msgstr ""
+msgstr "Qué busca el agente…"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What the agent suggests about your keywords and themes waits here until you accept or reject it."
@@ -10493,7 +10499,7 @@ msgstr "Qué referencias"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Which vocabulary"
-msgstr ""
+msgstr "Qué vocabulario"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "While writing"
@@ -10541,11 +10547,11 @@ msgstr "Palabra que queda en la lista"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Word, phrase, theme or author"
-msgstr ""
+msgstr "Palabra, frase, tema o autor"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Words it searches"
-msgstr ""
+msgstr "Palabras que busca"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Words that mean the same"
@@ -10573,7 +10579,7 @@ msgstr "Obras"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "works at most"
-msgstr ""
+msgstr "obras como mucho"
 
 #: src/renderer/views/library/Ranking.tsx
 msgid "Works by number of citations"
@@ -10581,15 +10587,15 @@ msgstr "Obras por número de citas"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Works found"
-msgstr ""
+msgstr "Obras encontradas"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works I have"
-msgstr ""
+msgstr "Obras que tengo"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Works of your library that it cites"
-msgstr ""
+msgstr "Obras de tu biblioteca que cita"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Works per year. The numbers are in More, Show the numbers"
@@ -10597,39 +10603,39 @@ msgstr "Obras por año. Los números están en Más, Mostrar los números"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Works read"
-msgstr ""
+msgstr "Obras leídas"
 
 #: src/renderer/views/discover/found.ts
 msgid "Works that {library} cites"
-msgstr ""
+msgstr "Obras que cita {library}"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Works that are not listed"
-msgstr ""
+msgstr "Obras que no están en la lista"
 
 #: src/renderer/views/discover/found.ts
 msgid "Works that cite {library}"
-msgstr ""
+msgstr "Obras que citan {library}"
 
 #: src/renderer/views/discover/found.ts
 msgid "Works that cite {library}, and works it cites"
-msgstr ""
+msgstr "Obras que citan {library}, y obras que cita"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works that cite them"
-msgstr ""
+msgstr "Obras que las citan"
 
 #: src/renderer/views/discover/found.ts
 msgid "Works that several sources have are counted once in the {found}."
-msgstr ""
+msgstr "Las obras que tienen varias fuentes cuentan una vez en las {found}."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works they cite"
-msgstr ""
+msgstr "Obras que citan"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Works to add"
-msgstr ""
+msgstr "Obras que se añaden"
 
 #: src/renderer/views/library/BibliometricsCountries.tsx
 msgid "World map of recorded affiliation countries"
@@ -10650,7 +10656,7 @@ msgstr "Escribir en la celda"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Write it as text"
-msgstr ""
+msgstr "Escribirla como texto"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Writing"
@@ -10688,7 +10694,7 @@ msgstr "Años"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Years, sources and limits"
-msgstr ""
+msgstr "Años, fuentes y límites"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "yes"
@@ -10700,7 +10706,7 @@ msgstr "Sí"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Yes: this work was retracted"
-msgstr ""
+msgstr "Sí: esta obra fue retractada"
 
 #: src/renderer/views/notebook/when.ts
 msgid "yesterday {time}"
@@ -10766,7 +10772,7 @@ msgstr "Sales de Archivos. Todo queda como está, con sus pestañas y tu lugar e
 
 #: src/renderer/views/discover/Start.tsx
 msgid "You write the search and it runs as you write it. No agent takes part."
-msgstr ""
+msgstr "Tú escribes la búsqueda y se hace tal como la escribes. No participa ningún agente."
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "You wrote this keyword; no reference prints it."
@@ -10794,7 +10800,7 @@ msgstr "Tus archivos, tus fuentes y las respuestas del agente no se traducen."
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Your judgment"
-msgstr ""
+msgstr "Tu decisión"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Your last changes are saved and built {quiet} s after you stop typing."
@@ -10802,11 +10808,11 @@ msgstr "Tus últimos cambios se guardan y se compilan {quiet} s después de que 
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Your last searches"
-msgstr ""
+msgstr "Tus últimas búsquedas"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "your library"
-msgstr ""
+msgstr "tu biblioteca"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your library has no source yet."
@@ -10826,7 +10832,7 @@ msgstr "tus propios permisos; no está aislado"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Your question"
-msgstr ""
+msgstr "Tu pregunta"
 
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Your references keep the words their authors printed."
@@ -10846,7 +10852,7 @@ msgstr "Tu texto sigue aquí y no se ha guardado. El archivo no se ejecuta hasta
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Your vocabulary"
-msgstr ""
+msgstr "Tu vocabulario"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Zoom"

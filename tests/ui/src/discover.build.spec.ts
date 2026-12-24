@@ -1,193 +1,275 @@
-import { expect, type Page } from "@playwright/test";
-import { openApp, seedDiscover, startLibraryApp, test } from "./library-app.ts";
+import { expect } from "@playwright/test";
+import { field, found, only, options, row, search, sent, startFrom, term, text } from "./discover-app.ts";
+import { openApp, seedDiscover, startLibraryApp, test, watch } from "./library-app.ts";
 
-const field = (page: Page) => page.getByRole("combobox", { name: "Add a term" });
-const code = (page: Page) => page.locator("#qcode");
-async function typeTerm(page: Page, text: string) {
-  await field(page).fill(text);
-  await field(page).press("Enter");
-}
-/** The library's own data: the fixture's keywords ("meshes", "solvers") and authors, plus a preferred term and a theme made through the server. */
+const vocabulary = "Your vocabulary";
+const say = "#qb-say";
+const app_ = { libraryId: "thesis" };
+/** The library's own data: the fixture's keywords ("meshes", "solvers") and authors, plus a preferred term and themes made through the server. */
 async function seedVocabulary(app: { call(method: string, params: object): Promise<unknown> }) {
-  await app.call("vocabulary.concept.bind", { forms: ["meshe", "solver"], preferredLabel: "numerical grid", libraryId: "thesis" });
-  await app.call("keywords.manual.create", { label: "boundary layer", libraryId: "thesis" });
-  await app.call("taxonomy.theme.save", { theme: { label: "Discretisation", definition: "Meshes and solvers.", includes: ["meshe", "solver"] }, libraryId: "thesis" });
+  await app.call("vocabulary.concept.bind", { forms: ["meshe", "solver"], preferredLabel: "numerical grid", ...app_ });
+  await app.call("keywords.manual.create", { label: "boundary layer", ...app_ });
+  const { themeId } = (await app.call("taxonomy.theme.save", { theme: { label: "Discretisation", definition: "Meshes and solvers.", includes: ["meshe", "solver"] }, ...app_ })) as { themeId?: string };
+  const id = themeId ?? ((await app.call("taxonomy.get", app_)) as { themes: { id: string; label: string }[] }).themes.find((theme) => theme.label === "Discretisation")?.id;
+  await app.call("taxonomy.theme.save", { theme: { label: "Flow near walls", definition: "Layers.", includes: ["boundary layer"], parentId: id }, ...app_ });
 }
 
-test("Build: an empty builder says how to start, with an example", async ({ page, app }) => {
+test("Build: concepts, and / or, what is left out, and the same search as text", async ({ page, app }) => {
   await openApp(page, app, "#/discover/build");
-  const how = page.locator("#qb-empty");
-  await expect(how).toBeVisible();
-  await expect(how).toContainText("Start with one word or phrase.");
-  await expect(how).toContainText('"cohesive zone" AND fatigue');
-  await expect(page.locator("#qb-help")).toHaveText("Terms in a group are alternatives (OR). Groups are required together (AND): click the AND between two groups to make it OR.");
-  await expect(page.locator("#add-target")).toHaveText("to a new group");
-  await typeTerm(page, "mesh");
-  await expect(how).toBeHidden();
-});
-
-test("Build: free text, groups, the connector, NOT, and the typed line", async ({ page, app }) => {
-  await openApp(page, app, "#/discover/build");
-  await typeTerm(page, "cohesive zone");
-  await typeTerm(page, "fatigue");
-  await expect(code(page)).toContainText('"cohesive zone"\nAND fatigue');
-  await expect(page.locator(".cc.is-free")).toHaveCount(2);
-  // Add term to this group: the second word becomes an alternative of the first group.
-  await page.getByRole("button", { name: "Add term to this group: group 1" }).click();
-  await expect(page.locator("#add-target")).toHaveText("to group 1");
+  await expect(search(page)).toBeDisabled();
+  await expect(page.locator(say)).toContainText("Add a word to search for.");
+  // The text is folded: who wants to write it opens it.
+  await expect(page.getByRole("textbox", { name: "The search as text" })).toBeHidden();
+  await term(page, "cohesive zone");
+  await term(page, "CZM");
   await expect(field(page)).toBeFocused();
-  await typeTerm(page, "CZM");
-  await expect(code(page)).toContainText('("cohesive zone" OR CZM)\nAND fatigue');
-  await expect(page.locator("#add-target")).toHaveText("to a new group");
-  // Add group: the next term starts a group of its own, joined by AND; the connector flips it to OR.
-  await page.getByRole("button", { name: "Add group", exact: true }).click();
-  await typeTerm(page, "delamination");
-  await expect(code(page)).toContainText('AND delamination');
-  const join = page.getByRole("button", { name: /^Group 3 is joined to the group before by AND/ });
-  await join.click();
-  await expect(code(page)).toContainText('AND fatigue\nOR delamination');
-  await expect(page.getByRole("button", { name: /^Group 3 is joined to the group before by OR/ })).toContainText("OR");
-  // NOT is a labelled button on the term, and it is pressed once the term is left out.
-  const not = page.getByRole("button", { name: "Leave out works with fatigue (NOT)" });
-  await expect(not).toHaveAttribute("aria-pressed", "false");
-  await not.click();
-  await expect(page.getByRole("button", { name: "Leave out works with fatigue (NOT)" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".qb-row.is-not .qb-op")).toHaveText("NOT");
-  // An OR chain with a NOT is bracketed so the NOT leaves out from all of it.
-  await expect(code(page)).toHaveText(/^\(\("cohesive zone" OR CZM\)\nOR delamination\)\nNOT fatigue\nin: title, abstract/);
-  await page.getByRole("button", { name: "Leave out works with fatigue (NOT)" }).click();
-  // Put back, it is a group of its own at the end of the groups to search.
-  await expect(code(page)).toContainText('("cohesive zone" OR CZM)\nOR delamination\nAND fatigue');
-});
-
-test("Build: a keyword typed with a typo, a preferred term, a theme and an author come from the library", async ({ page, app }) => {
-  await seedVocabulary(app);
-  await openApp(page, app, "#/discover/build");
-  await field(page).fill("bondary layr");
-  const list = page.getByRole("listbox", { name: "Suggestions" });
-  await expect(list.getByRole("group", { name: "Keywords" }).getByRole("option", { name: /boundary layer/ })).toContainText("Keyword");
-  await expect(list.getByRole("group", { name: "Keywords" }).getByRole("option", { name: /boundary layer/ })).toContainText("0");
-  await expect(list.getByRole("group", { name: "As typed" }).getByRole("option")).toHaveCount(4);
-  await list.getByRole("option", { name: /boundary layer/ }).click();
-  await expect(code(page)).toContainText('"boundary layer"');
-  // A theme searches its keywords, not its own name.
-  await field(page).fill("discret");
-  await list.getByRole("option", { name: /Discretisation/ }).click();
-  await expect(code(page)).toContainText('AND ("numerical grid" OR meshes OR solvers)');
-  await expect(code(page)).not.toContainText("Discretisation");
-  await expect(page.locator(".cc-labels").last()).toHaveText("numerical grid · meshes · solvers");
-  // A preferred term brings its labels while Expansion is concepts.
-  await field(page).fill("numerical");
-  await expect(list.getByRole("option", { name: /numerical grid/ })).toContainText("Preferred term");
-  await list.getByRole("option", { name: /numerical grid/ }).click();
-  await expect(code(page)).toContainText('AND ("numerical grid" OR meshes OR solvers)');
-  // An author sets the author field; the keyboard path picks it.
-  await field(page).fill("Lovelace");
-  await expect(field(page)).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("ArrowDown");
-  await expect(list.getByRole("option", { selected: true })).toContainText("Ada Lovelace");
-  await page.keyboard.press("Enter");
-  await expect(code(page)).toContainText('author:"Ada Lovelace"');
-  // Text as typed can be bound to a field of the typed query.
-  await field(page).fill("wave");
-  await list.getByRole("option", { name: /“wave”.*title only/ }).click();
-  await expect(code(page)).toContainText("title:wave");
-  await field(page).fill("crack");
-  await field(page).press("Escape");
-  await expect(field(page)).toHaveAttribute("aria-expanded", "false");
-  await field(page).press("Enter");
-  await expect(code(page)).toContainText("AND crack");
-});
-
-test("Build: the counts line follows the expansion and leaves pending proposals out", async ({ page, app }) => {
-  await seedVocabulary(app);
-  await openApp(page, app, "#/discover/build");
-  await field(page).fill("numerical");
-  await page.getByRole("listbox", { name: "Suggestions" }).getByRole("option", { name: /numerical grid/ }).click();
-  const hint = page.locator("#exp-hint");
-  await expect(hint).toHaveText("Declared with the query and recorded with the results: 1 concepts → 3 labels. 0 pending proposals are not used.");
-  const expansion = page.getByRole("group", { name: "Expansion", exact: true });
-  await expansion.getByRole("button", { name: "none", exact: true }).click();
-  await expect(hint).toContainText("1 concepts → 1 labels.");
-  await expect(code(page)).not.toContainText("solvers");
-  await expansion.getByRole("button", { name: "concepts", exact: true }).click();
-  await page.getByRole("button", { name: "Remove numerical grid from the query" }).click();
-  await expect(hint).toContainText("0 concepts → 0 labels.");
-});
-
-test("Build: keyboard — Enter on the connector and on NOT, Escape closes the list", async ({ page, app }) => {
-  await openApp(page, app, "#/discover/build");
-  await typeTerm(page, "alpha");
-  await typeTerm(page, "beta");
-  const join = page.getByRole("button", { name: /^Group 2 is joined/ });
+  await page.getByRole("button", { name: "Add a concept" }).click();
+  await expect(field(page, "Concept 2")).toBeFocused();
+  await term(page, "fatigue", "Concept 2");
+  await page.getByRole("button", { name: "Add a concept" }).click();
+  await term(page, "delamination", "Concept 3");
+  const code = await text(page);
+  await expect(code).toHaveValue('("cohesive zone" OR CZM)\nAND fatigue\nAND delamination');
+  const join = row(page, "Concept 3").getByRole("button", { name: "Joined with and. Change" });
   await join.focus();
   await page.keyboard.press("Enter");
-  await expect(code(page)).toContainText("alpha\nOR beta");
-  await page.getByRole("button", { name: "Leave out works with beta (NOT)" }).focus();
-  await page.keyboard.press("Space");
-  await expect(code(page)).toContainText("alpha\nNOT beta");
-  await page.getByRole("button", { name: "Remove beta from the query" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator(".cc")).toHaveCount(1);
+  await expect(code).toHaveValue('("cohesive zone" OR CZM)\nAND fatigue\nOR delamination');
+  await expect(row(page, "Concept 3").getByRole("button", { name: "Joined with or. Change" })).toBeFocused();
+  await expect(page.locator(say)).toContainText("“and” is applied before “or”.");
+  // A chain with "or" is bracketed, so what is left out is left out of all of it.
+  await row(page, "Concept 2").getByRole("button", { name: /^fatigue/ }).click();
+  await page.getByRole("menuitem", { name: "Leave it out" }).click();
+  await expect(row(page, "Leave out")).toContainText("fatigue");
+  await expect(code).toHaveValue('(("cohesive zone" OR CZM)\nOR delamination)\nNOT fatigue');
+  await row(page, "Leave out").getByRole("button", { name: /^fatigue/ }).click();
+  await page.getByRole("menuitem", { name: "Search for it" }).click();
+  await expect(row(page, "Leave out")).toHaveCount(0);
+  await expect(code).toHaveValue(/fatigue/);
+  await expect(code).not.toHaveValue(/NOT/);
+  await row(page, "Concept 1").getByRole("button", { name: "Remove Concept 1" }).click();
+  await expect(code).not.toHaveValue(/cohesive/);
 });
 
-test("Build: providers and years are sent with the run and the results show like the other modes", async ({ page }) => {
+test("Build: the menu of a term has its field, its removal, and closes with Escape on the term", async ({ page, app }) => {
+  await openApp(page, app, "#/discover/build");
+  await term(page, "wave");
+  const chip = row(page, "Concept 1").getByRole("button", { name: /^wave/ });
+  await chip.focus();
+  await page.keyboard.press("Enter");
+  await expect(chip).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(chip).toBeFocused();
+  await chip.click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const code = await text(page);
+  await expect(code).toHaveValue("title:wave");
+  await expect(row(page, "Concept 1")).toContainText("title only");
+  await chip.click();
+  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+  await expect(code).toHaveValue("");
+  await expect(field(page)).toBeFocused();
+});
+
+test("Build: a typo, a preferred term, a theme with the themes below it, and an author come from the person's vocabulary", async ({ page, app }) => {
+  await seedVocabulary(app);
+  await openApp(page, app, "#/discover/build");
+  const list = page.getByRole("menu", { name: "Suggestions" });
+  await field(page).fill("bondary layr");
+  await expect(list.getByRole("menuitem", { name: /^boundary layer/ })).toContainText("Keyword");
+  // What was typed can always be searched, in each field.
+  await expect(list.getByRole("menuitem", { name: /“bondary layr”/ })).toHaveCount(4);
+  await list.getByRole("menuitem", { name: /^boundary layer/ }).click();
+  const code = await text(page);
+  await expect(code).toHaveValue('"boundary layer"');
+  await row(page, "Concept 1").getByRole("button", { name: "Remove Concept 1" }).click();
+  // A theme searches its keywords and those of the themes below it, not its own name.
+  await field(page).fill("discret");
+  await expect(list.getByRole("menuitem", { name: /Discretisation/ })).toContainText("Theme");
+  await list.getByRole("menuitem", { name: /Discretisation/ }).click();
+  for (const word of [/meshes/, /solvers/, /"boundary layer"/, /"numerical grid"/]) await expect(code).toHaveValue(word);
+  await expect(code).not.toHaveValue(/Discretisation/);
+  // One of its words can be unticked, and not the last one.
+  const chip = row(page, "Concept 1").getByRole("button", { name: /^Discretisation/ });
+  await chip.click();
+  await page.getByRole("menu").getByRole("checkbox", { name: "solvers" }).uncheck();
+  await expect(code).not.toHaveValue(/solvers/);
+  await page.keyboard.press("Escape");
+  await expect(chip).toContainText("3 words");
+  // Without the synonyms, a preferred term is its own name.
+  await row(page, "Concept 1").getByRole("button", { name: "Remove Concept 1" }).click();
+  await field(page).fill("numerical");
+  await expect(list.getByRole("menuitem", { name: /^numerical grid/ })).toContainText("Preferred term");
+  await list.getByRole("menuitem", { name: /^numerical grid/ }).click();
+  await expect(code).toHaveValue('("numerical grid" OR meshes OR solvers)');
+  await page.getByRole("checkbox", { name: "Add the synonyms of my vocabulary" }).uncheck();
+  await expect(code).toHaveValue('"numerical grid"');
+  // An author sets the author field; the arrows reach the suggestion from the field.
+  await field(page).fill("Lovelace");
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("menuitem", { name: /^Ada Lovelace/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(code).toHaveValue('("numerical grid" OR author:"Ada Lovelace")');
+  await field(page).fill("crack");
+  await field(page).press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(field(page)).toHaveValue("crack");
+});
+
+test("Build: the vocabulary beside the search is ticked and added as one concept, as several, or left out", async ({ page, app }) => {
+  await seedVocabulary(app);
+  await openApp(page, app, "#/discover/build");
+  const beside = page.getByRole("complementary", { name: vocabulary });
+  await beside.getByRole("button", { name: "All libraries" }).click();
+  await expect(beside.getByRole("status")).toHaveText("Nothing ticked");
+  await expect(beside.getByRole("button", { name: "Add as a concept" })).toBeDisabled();
+  await beside.getByRole("checkbox", { name: "Discretisation" }).check();
+  await beside.getByRole("searchbox", { name: "Find in your vocabulary" }).fill("boundary");
+  await beside.getByRole("checkbox", { name: "boundary layer" }).first().check();
+  await expect(beside.getByRole("status")).toHaveText("2 ticked");
+  await beside.getByRole("button", { name: "One concept each (and)" }).click();
+  await expect(row(page, "Concept 1")).toContainText("Discretisation");
+  await expect(row(page, "Concept 2")).toContainText("boundary layer");
+  await expect(beside.getByRole("status")).toHaveText("Nothing ticked");
+  await beside.getByRole("checkbox", { name: "boundary layer" }).first().check();
+  await beside.getByRole("button", { name: "Leave out" }).click();
+  await expect(row(page, "Leave out")).toContainText("boundary layer");
+  await beside.getByRole("searchbox").fill("nothing like this");
+  await expect(beside).toContainText("Nothing with that word. You can still type it in the search.");
+});
+
+test("Build: a word that is not in the vocabulary can be added to it", async ({ page, app }) => {
+  await openApp(page, app, "#/discover/build");
+  await term(page, "scarf repair");
+  await row(page, "Concept 1").getByRole("button", { name: /^scarf repair/ }).click();
+  await page.getByRole("menuitem", { name: "Add it to my vocabulary…" }).click();
+  await expect(page).toHaveURL(/#\/library\/keywords/);
+  await expect(page.getByRole("dialog").getByRole("textbox").first()).toHaveValue("scarf repair");
+});
+
+test("Build: the text can be written by hand; what cannot be read or shown as rows is said", async ({ page, app }) => {
+  await openApp(page, app, "#/discover/build");
+  const code = await text(page);
+  await code.fill('("adhesive joint" OR bonding) AND title:fatigue NOT bolted');
+  await expect(row(page, "Concept 1")).toContainText("adhesive joint");
+  await expect(row(page, "Concept 2")).toContainText("title only");
+  await expect(row(page, "Leave out")).toContainText("bolted");
+  await expect(search(page)).toBeEnabled();
+  await code.fill('"adhesive joint');
+  await expect(page.locator(say)).toHaveText("This cannot be read yet: look for a missing quote, bracket or word.");
+  await expect(search(page)).toBeDisabled();
+  await code.fill("(a AND (b OR c)) OR d");
+  await expect(page.locator(say)).toContainText("This search runs as written. It is too nested to show as rows.");
+  await expect(search(page)).toBeEnabled();
+  // Closed, nothing would say what runs.
+  await page.locator("#qb-fold > summary").click();
+  await expect(code).toBeVisible();
+});
+
+test("Build: each source that cannot run the search is named with its reason", async ({ page, app }) => {
+  await openApp(page, app, "#/discover/build");
+  await term(page, "mesh");
+  await expect(page.locator(say)).toHaveText("Every source chosen can run this search.");
+  await (await text(page)).fill("(title:mesh OR wave) AND flow");
+  await expect(page.locator(say)).toHaveText(
+    "Not asked with this search: OpenAlex (it cannot mix fields in one concept, or leave out by field); Crossref (it takes only words joined by “and”); Semantic Scholar (it cannot search in one field).",
+  );
+  // Only the sources that are ticked are spoken of.
+  await options(page).getByRole("checkbox", { name: "OpenAlex" }).uncheck();
+  await options(page).getByRole("checkbox", { name: "Crossref" }).uncheck();
+  await expect(page.locator(say)).toHaveText("Not asked with this search: Semantic Scholar (it cannot search in one field).");
+});
+
+test("Build: what is sent is the text, with the sources, the years and the works from each, and it is all there afterwards", async ({ page }) => {
   const app = await startLibraryApp({ discoverOnline: true });
   try {
-    const searches: { providers: string[]; yearFrom: number; yearTo: number; expansion: string }[] = [];
-    page.on("request", (request) => {
-      if (request.url().endsWith("/rpc") && request.postDataJSON().method === "discover.search") searches.push(request.postDataJSON().params);
-    });
+    const calls = sent(page);
     await openApp(page, app, "#/discover/build");
-    await typeTerm(page, "mesh");
-    const providers = page.locator("#builder").getByRole("group", { name: "Providers", exact: true });
-    await expect(providers.getByRole("checkbox")).toHaveCount(8); // the mockup draws six: the server also serves PubMed and IEEE Xplore
-    for (const input of await providers.getByRole("checkbox").all()) if (await input.isEnabled()) await input.uncheck();
-    await providers.getByRole("checkbox", { name: "OpenAlex", exact: true }).check();
-    await page.locator("#y-from").selectOption("2018");
-    await page.locator("#y-to").selectOption("2022");
-    await expect(page.locator("#qcode")).toContainText("years: 2018–2022");
-    await page.getByRole("button", { name: "Run search", exact: true }).click();
-    await expect(page.getByRole("table", { name: "Search results", exact: true })).toContainText("Online fixture paper");
+    await term(page, "mesh");
+    await expect(options(page).getByRole("checkbox")).toHaveCount(8);
+    await only(page, "OpenAlex");
+    await options(page).getByRole("combobox", { name: "From year" }).selectOption("2018");
+    await options(page).getByRole("combobox", { name: "To year" }).selectOption("2022");
+    await options(page).getByRole("spinbutton", { name: "From each source" }).fill("30");
+    await search(page).click();
+    await expect(found(page)).toContainText("Online fixture paper");
+    const searches = calls.filter(({ method }) => method === "discover.search");
     expect(searches).toHaveLength(1);
-    expect(searches[0]).toMatchObject({ providers: ["openalex"], yearFrom: 2018, yearTo: 2022, expansion: "concepts" });
-    // The same selection survives a change of mode and back.
-    await page.getByRole("tab", { name: /^From sources/ }).click();
-    await page.getByRole("tab", { name: /^Build the query/ }).click();
-    await expect(page.locator("#y-from")).toHaveValue("2018");
-    await expect(providers.getByRole("checkbox", { name: "Crossref", exact: true })).not.toBeChecked();
-    await expect(page.locator(".cc-name")).toHaveText("mesh");
+    expect(searches[0]?.params).toMatchObject({ query: "mesh", providers: ["openalex"], yearFrom: 2018, yearTo: 2022, limit: 30, expansion: "none" });
+    await expect(page.getByRole("heading", { level: 1, name: "mesh" })).toBeVisible();
+    await expect(page.locator(".lit-head")).toContainText("2018–2022 · 1 found");
+    await page.getByRole("button", { name: "See and edit the search" }).click();
+    await expect(row(page, "Concept 1")).toContainText("mesh");
+    await expect(options(page).getByRole("combobox", { name: "From year" })).toHaveValue("2018");
+    await expect(options(page).getByRole("checkbox", { name: "Crossref" })).not.toBeChecked();
+    await startFrom(page, "A question").click();
+    await startFrom(page, "Build a search").click();
+    await expect(row(page, "Concept 1")).toContainText("mesh");
   } finally {
     await app.close();
   }
 });
 
-test("Build: a From year after the To year is refused in words and nothing is searched", async ({ page, app }) => {
-  const sent: string[] = [];
-  page.on("request", (request) => { if (request.url().endsWith("/rpc")) sent.push(request.postDataJSON().method); });
+test("Build: a first year after the last one, or no source, cannot be searched, and says why", async ({ page, app }) => {
   await openApp(page, app, "#/discover/build");
-  await typeTerm(page, "mesh");
-  await page.locator("#y-from").selectOption("2024");
-  await page.locator("#y-to").selectOption("2020");
-  await page.getByRole("button", { name: "Run search", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("The From year must not be after the To year.");
-  expect(sent).not.toContain("discover.search");
+  await term(page, "mesh");
+  await options(page).getByRole("combobox", { name: "From year" }).selectOption("2024");
+  await options(page).getByRole("combobox", { name: "To year" }).selectOption("2020");
+  await expect(search(page)).toBeDisabled();
+  await expect(search(page)).toHaveAttribute("title", "The first year is after the last one.");
+  await options(page).getByRole("combobox", { name: "To year" }).selectOption("2025");
+  await only(page);
+  await expect(search(page)).toHaveAttribute("title", "Choose at least one source.");
 });
 
-test("Build: the plan-loaded banner, Back to the plan and Discard", async ({ page, app }) => {
+test("Build: a search of the agent opens in the builder, and the one being built comes back with Undo", async ({ page, app }) => {
   seedDiscover(app);
   await openApp(page, app, "#/discover/build");
-  await typeTerm(page, "mine");
-  await page.evaluate(() => { location.hash = "#/discover/build-2"; });
-  const banner = page.getByRole("status").filter({ hasText: "Loaded from the agent's plan" });
-  await expect(banner).toContainText("Loaded from the agent's plan · query 2 of 3 · edit and run it yourself");
-  await expect(page.locator("#qcode")).toContainText('NOT "bolted joint"');
-  await expect(page.locator(".qb-row.is-not .qb-op")).toHaveText("NOT");
-  await expect(page.locator("#y-from")).toHaveValue("2015");
-  await banner.getByRole("button", { name: "Back to the plan" }).click();
-  await expect(page.getByRole("tab", { name: /^Ask the agent/ })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: /^Build the query/ }).click();
-  await page.getByRole("button", { name: "Discard", exact: true }).click();
-  await expect(banner).toHaveCount(0);
-  await expect(page.locator(".cc-name")).toHaveText("mine");
+  await term(page, "mine");
+  await page.goto(`${app.origin}/index.html#/discover/results`);
+  await page.getByRole("button", { name: "See and edit the 3 searches" }).click();
+  await page.getByRole("menuitem", { name: /^2\. / }).click();
+  const code = await text(page);
+  await expect(code).toHaveValue('("cohesive zone model" OR CZM OR "S–N curve")\nAND "variable amplitude loading"\nAND ("adhesive joint" OR "bonded joint")\nNOT "bolted joint"');
+  await expect(row(page, "Leave out")).toContainText("bolted joint");
+  await expect(options(page).getByRole("combobox", { name: "From year" })).toHaveValue("2015");
+  await expect(options(page).getByRole("checkbox", { name: "Crossref" })).not.toBeChecked();
+  await expect(page.getByText("This search took the place of the one you were building.")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(row(page, "Concept 1")).toContainText("mine");
+  await expect(row(page, "Concept 2")).toHaveCount(0);
+});
+
+test("Build: a search of the agent that rows cannot show opens as text, and runs as written", async ({ page, app }) => {
+  seedDiscover(app, '"mesh" OR NOT "wave"');
+  await openApp(page, app, "#/discover/build-2");
+  await expect(page.getByRole("textbox", { name: "The search as text" })).toHaveValue(/NOT/);
+  await expect(page.locator(say)).toContainText("It is too nested to show as rows.");
+});
+
+test("Build: offline, each source says it was not asked and nothing is recorded", async ({ page, app }) => {
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/discover/build");
+  await term(page, "mesh");
+  await search(page).click();
+  await page.getByRole("button", { name: "5 did not" }).click();
+  const gave = page.getByRole("table", { name: "What each source gave" });
+  await expect(gave.locator("tbody tr")).toHaveCount(5);
+  await expect(gave).toContainText("Not asked: there is no network access");
+  await expect(page.getByText("No source answered, so this does not say that nothing exists.")).toBeVisible();
+  expect(await app.call("discover.runs", {})).toMatchObject({ runs: [] });
+  expect(seen.forbidden).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});
+
+test("Build: a theme and several keywords chosen in Vocabulary open the builder with them", async ({ page, app }) => {
+  await seedVocabulary(app);
+  await openApp(page, app, "#/library/taxonomy");
+  await page.getByRole("table", { name: "Themes and their references" }).getByRole("row", { name: /Discretisation/ }).click();
+  await page.getByRole("complementary", { name: "Dock" }).getByRole("button", { name: /^More about this/ }).click();
+  await page.getByRole("menuitem", { name: /Search literature/ }).click();
+  await expect(page).toHaveURL(/#\/discover\/build$/);
+  await expect(row(page, "Concept 1")).toContainText("Discretisation");
+  await expect(await text(page)).toHaveValue(/"boundary layer"/);
 });

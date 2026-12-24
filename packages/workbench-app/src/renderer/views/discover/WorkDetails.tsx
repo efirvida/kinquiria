@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { Fold } from "../../ui/Fold";
@@ -139,12 +140,14 @@ function FoundBy({
   queries: readonly SentQuery[];
   nameOf(id: string): string;
 }) {
-  const { i18n } = useLingui();
+  const { t, i18n } = useLingui();
   const numbers = queryNumbers(work, queries);
   const which = new Intl.ListFormat(i18n.locale).format(numbers.map(String));
   const open = work.access.pdfUrls.filter((url) => safeLink(url) !== undefined);
   const all = queries.length;
   const reached = work.reached;
+  const depth = reached?.depth ?? 1;
+  const steps = t`${plural(depth, { one: "# step away", other: "# steps away" })}`;
   return (
     <Fold
       label={<Trans>Found by</Trans>}
@@ -154,11 +157,11 @@ function FoundBy({
         {reached !== undefined ? (
           reached.citedBy > 0 ? (
             <Trans>
-              {reached.citedBy} of your works cite it, {reached.depth} steps away.
+              {reached.citedBy} of your works cite it, {steps}.
             </Trans>
           ) : (
             <Trans>
-              It cites {reached.cites} of your works, {reached.depth} steps away.
+              It cites {reached.cites} of your works, {steps}.
             </Trans>
           )
         ) : (

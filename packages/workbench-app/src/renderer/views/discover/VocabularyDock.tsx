@@ -26,10 +26,10 @@ export function VocabularyDock({
   // What the project uses, when it uses something; else everything there is.
   const used = words.some((word) => word.inProject) || themes.some((theme) => theme.inProject);
   const scope = chosen ?? (used ? "project" : "all");
-  // The first level shows what it holds; what is below opens when it is asked for.
+  // The themes that have others below show them; what is below opens when it is asked for.
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const open = useMemo(() => {
-    const ids = new Set(themes.map(({ id }) => id));
+    const ids = new Set(themes.filter(({ below }) => below.length > 0).map(({ id }) => id));
     for (const id of turned) if (!ids.delete(id)) ids.add(id);
     return ids;
   }, [themes, turned]);

@@ -1,7 +1,12 @@
 /* Discover is drawn by discover-search.css. These undo what the shared sheets add to its class names. */
 .lit-main .lnk { height: auto; }
 .lit-main .lnk:hover { color: var(--primary); }
+.lit-main .qb-join { display: block; height: auto; margin: 0; padding: 2px 6px; color: var(--ink-muted); }
+.lit-main button.qb-join { color: var(--primary); }
+.lit-main .qb-join.is-not { border: 0; color: var(--ink); cursor: default; }
+.lit-main span.qb-join { border: 0; background: none; cursor: default; }
 /* The list of recent projects has the same class name as a row of "Your last searches". */
+.lit-recent .recent { padding: var(--s-3) var(--s-2); }
 ul.recent { display: block; border: 1px solid var(--border); }
 ul.recent:hover { background: var(--surface); }
 /* What the mockup has no drawing of: the steps of a search that is running, and a list of what is added. */

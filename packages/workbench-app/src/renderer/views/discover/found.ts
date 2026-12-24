@@ -207,7 +207,7 @@ export function foundByExpansion(result: Methods["discover.expansion"]["result"]
 }
 
 export function foundByCitations(view: CitationsView): FoundSet {
-  const { works, capped, failures, outsideYears, withoutDoi, stale, failedReason } = view;
+  const { works, asOf, capped, failures, outsideYears, withoutDoi, stale, failedReason } = view;
   return {
     works,
     hidden: [],
@@ -228,6 +228,13 @@ export function foundByCitations(view: CitationsView): FoundSet {
       };
     }),
     notes: [
+      ...(asOf === null
+        ? []
+        : [
+            i18n._(
+              msg`This is what was known on ${{ day: new Date(asOf).toLocaleDateString(i18n.locale, { day: "numeric", month: "long", year: "numeric" }) }}.`,
+            ),
+          ]),
       ...(stale
         ? [
             i18n._(
