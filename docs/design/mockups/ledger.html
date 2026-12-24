@@ -11,6 +11,7 @@
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="note-parts.css">
 <link rel="stylesheet" href="ledger.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
@@ -163,8 +164,14 @@
 <div class="dialog is-modal lg-modal" id="edit" role="dialog" aria-modal="true" aria-labelledby="edit-title" hidden>
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="edit-title">New claim</h2><p class="dialog-note" id="edit-note">One sentence that evidence can support or contradict.</p>
-  <div class="dialog-field"><label class="field-label" for="e-text">What do you claim?</label><textarea class="textarea" id="e-text" rows="3" data-initial></textarea></div><div class="dialog-field"><label class="field-label" for="e-scope">Applies to</label><input class="input" id="e-scope"><p class=field-help>The materials, specimens and conditions it is true for. Evidence is judged against this.</p></div><div class="dialog-field"><span class="field-label">Evidence</span><ul class="dialog-list" id="e-ev" hidden><li><span class="grow">Moreau et al. 2017, page 3</span><select class="select" aria-label="How it bears on the claim"><option>For</option><option>Against</option><option>Only mentions it</option></select></li></ul><div class="card-actions"><button class="btn btn-sm" type="button" id="e-pass"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>From a passage…</button><button class="btn btn-sm" type="button" id="e-note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>From a note…</button></div></div>
+  <div class="dialog-field"><label class="field-label" for="e-text">What do you claim?</label><textarea class="textarea" id="e-text" rows="3" data-initial></textarea></div><div class="dialog-field"><label class="field-label" for="e-scope">Applies to</label><input class="input" id="e-scope"><p class=field-help>The materials, specimens and conditions it is true for. Evidence is judged against this.</p></div><div class="dialog-field"><span class="field-label">Evidence</span><ul class="dialog-list" id="e-ev" hidden></ul><div class="card-actions"><button class="btn btn-sm" type="button" id="e-pass"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>From a passage…</button><button class="btn btn-sm" type="button" id="e-note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>From a note…</button></div></div>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="e-save">Save as a draft</button></div>
+</div><div class="scrim" id="pick-scrim" hidden></div>
+<div class="dialog is-modal np-dialog lg-pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="pick-title">Add a passage</h2>
+  <div class="np-body"><div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" id="pick-find" data-initial></div><div class="np-choices np-pick" id="pick-list" role="radiogroup" aria-labelledby="pick-title"></div><p class="dialog-note" id="pick-none" hidden></p></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="pick-go">Add</button></div>
 </div><div class="scrim" id="check-scrim" hidden></div>
 <div class="dialog is-modal lg-modal" id="check" role="dialog" aria-modal="true" aria-labelledby="check-title" hidden>
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>

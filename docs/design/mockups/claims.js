@@ -1,7 +1,10 @@
 /* Claims (ledger.html): the list, its filters, and the Details of the selected claim, all drawn from one fixture.
    Checks are always in the same order: passage found, source supports it, result repeated, method is sound.
    Outcomes: p passed, i inconclusive, f failed, n not checked. There is no overall verdict, on purpose (ADR-0001).
-   States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #no-model, #filters, #empty. */
+   States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #no-model, #filters, #empty,
+   #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
+   passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
+   #comments (a comment in each step). */
 (function () {
   'use strict';
   var DIMS = ['Passage found', 'Source supports it', 'Result repeated', 'Method is sound'];
@@ -27,6 +30,13 @@
     { id: 'C-021', text: 'Static strength of the scarf repair recovers at least 90 % of the pristine joint', scope: 'Scarf repair', ver: 4, last: ['Method', '1 day', 1], checks: 'pppp', used: ['Chapter 4, map'], ev: [['for', 'Duarte et al. 2023', 'page 6', 'repairs reached 93 % of the pristine strength']] },
     { id: 'C-023', text: 'Cycle-block loading underestimates damage relative to rainflow-counted spectra', scope: 'Single-lap', ver: 3, last: ['Passage', '2 days', 2], checks: 'ipin', ev: [['for', 'Haverkamp et al. 2018', 'pages 6 and 9', 'block loading gave consistently lower damage sums']], why: ['The same words are on page 6 and on page 9.', '', 'The damage sum changed with the block order.', ''], choose: true }
   ];
+  /* What can be evidence: a highlight or a note on a passage of a reference. */
+  var PASSAGES = [
+    { src: 'Moreau et al. 2017', at: 'page 3', quote: 'the slope changed by 6 % after conditioning' },
+    { src: 'Okonkwo et al. 2019', at: 'page 7', quote: 'the mean life rose by 34 % with respect to the reference joints', note: 'Holds only for spectrum B. Check the variance before citing.' },
+    { src: 'Okonkwo et al. 2019', at: 'page 9', quote: 'stiffness fell in every specimen before a crack was seen', note: 'They saw it in every specimen, but the camera was on one side.' }
+  ];
+  var LABEL = { 'for': 'For', against: 'Against', mentions: 'Only mentions it' };
   CLAIMS.forEach(function (c) { c.outs = c.checks.split(''); });
   var state = { view: 'all', sort: 'id', selected: 'C-019', open: '' };
 
@@ -93,13 +103,12 @@
     return '<details class="ref-fold" data-fold="' + id + '"' + (state.open === id ? ' open' : '') + '><summary>' + icon('chevron-right').replace('class="i"', 'class="i i-sm twisty"') + '<span class="label">' + label + '</span><span class="meta">' + meta + '</span></summary>' + body + '</details>';
   }
   function evidence(c) {
-    var LABEL = { 'for': 'For', against: 'Against', mentions: 'Only mentions it' };
     return ['for', 'against', 'mentions'].map(function (rel) {
       var items = c.ev.filter(function (e) { return e[0] === rel; });
       if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">none recorded</span></h3>';
       return '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta tnum">' + items.length + '</span></h3>' + items.map(function (e) {
         var own = e[1].indexOf('Your result') === 0;
-        return '<div class="lg-ev"><blockquote class="quote">“' + e[3] + '”</blockquote><a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + '</div>';
+        return '<div class="lg-ev"><blockquote class="quote">“' + e[3] + '”</blockquote><a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + '</div>';
       }).join('');
     }).join('');
   }
@@ -118,7 +127,7 @@
     var all = c.findings || [], open = all.filter(function (f) { return f[1] === 'open'; }).length;
     return fold('findings', 'Comments', all.length ? all.length + (open ? ' · ' + open + ' open' : '') : 'none', all.map(function (f, i) {
       return '<article class="lg-finding" aria-label="Comment by ' + f[0] + ', ' + STEP[f[1]][1].toLowerCase() + '"><div class="lg-f-top"><b>' + f[0] + '</b><span class="st st-sm lg-st-' + f[1] + '">' + icon(STEP[f[1]][0]) + STEP[f[1]][1] + '</span></div><p>' + f[2] + '</p><p class="meta">' + f[3] + '</p>' +
-        (f[1] === 'open' ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-step="' + i + ':addressed">Mark as answered</button><button class="btn btn-sm btn-ghost" type="button" data-edit>Edit the claim…</button></div>' : f[1] === 'addressed' ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-step="' + i + ':confirmed">Close</button><button class="btn btn-sm btn-ghost" type="button" data-step="' + i + ':open">Open again</button></div>' : '') + '</article>';
+        (f[1] === 'open' ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-step="' + i + ':addressed">Mark as answered</button><button class="btn btn-sm btn-ghost" type="button" data-edit>Edit the claim…</button></div>' : f[1] === 'addressed' ? '<div class="card-actions"><button class="btn btn-sm" type="button" data-step="' + i + ':confirmed">Close</button><button class="btn btn-sm btn-ghost" type="button" data-step="' + i + ':open">Open again</button></div>' : '<div class="card-actions"><button class="btn btn-sm btn-ghost" type="button" data-step="' + i + ':open">Open again</button></div>') + '</article>';
     }).join('') + '<div class="lg-say"><label class="sr-only" for="say">Comment on this claim</label><input class="input" id="say" placeholder="Comment on this claim"><button class="btn btn-sm" type="button" data-say>Add</button></div>');
   }
   function history(c) {
@@ -140,7 +149,7 @@
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + c.id + '</span>' + status(c) + '<span class="grow"></span><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Claim options" title="Claim options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Claim options" hidden>' +
       item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
       '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p></section>' +
-      (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
+      (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept' + (c.outs[0] === 'p' ? '' : ' disabled title="' + (c.ev.length ? 'Every passage has to be found in its source first.' : 'It needs a passage that was found in its source first.') + '"') + '>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
       '<section aria-label="Evidence"><h2 class="ref-label">Evidence</h2>' + evidence(c) + '</section>' +
       '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
       item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" ' + (offline ? 'aria-disabled="true"' : 'data-ask') + '>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button>' + (offline ? '<p class="menu-note">No model is connected. The rest works without one.</p>' : '') + '</div></div></div>' + checks(c) + '</section>' +
@@ -153,15 +162,44 @@
   function say(text) { $('fixed').innerHTML = icon('check-circle') + '<span>' + text + '</span>'; $('fixed').hidden = false; }
 
   /* ---------- Acts ---------- */
-  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), retract = AgentUI.modal('retract'), save = AgentUI.modal('save');
+  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
   var tab = SharedUI.dockTabs(), editing = null, retracting = '';
+  /* The evidence in the window: of an accepted claim it stays, of a draft it can go, and what is new says how it bears on the claim. */
+  var lines = [], picking = [];
+  function drawLines() {
+    $('e-ev').hidden = !lines.length;
+    $('e-ev').innerHTML = lines.map(function (e, i) {
+      var place = e.ev[1] + ', ' + e.ev[2];
+      return '<li><span class="grow">' + place + '</span>' +
+        (e.fresh ? '<select class="select" aria-label="How it bears on the claim">' + Object.keys(LABEL).map(function (r) { return '<option value="' + r + '"' + (r === e.ev[0] ? ' selected' : '') + '>' + LABEL[r] + '</option>'; }).join('') + '</select>' : '<span class="meta">' + LABEL[e.ev[0]] + '</span>') +
+        (e.fresh || editing.draft ? '<button class="btn btn-ghost btn-icon btn-sm" type="button" data-out="' + i + '" aria-label="Remove ' + place + '" title="Remove">' + icon('x') + '</button>' : '') + '</li>';
+    }).join('');
+  }
+  function openPick(kind, none) {
+    var notes = kind === 'note', search = notes ? 'Search your notes' : 'Search your passages';
+    picking = none ? [] : PASSAGES.filter(function (p) { return !notes || p.note; });
+    $('pick-title').textContent = notes ? 'Add a note' : 'Add a passage';
+    $('pick-find').value = ''; $('pick-find').placeholder = search; $('pick-find').setAttribute('aria-label', search);
+    $('pick-list').innerHTML = picking.map(function (p, i) { return '<label class="np-choice"><input type="radio" name="pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + (notes ? p.note : '“' + p.quote + '”') + '</b><span class="meta">' + p.src + ', ' + p.at + '</span></span></label>'; }).join('');
+    $('pick-none').hidden = picking.length > 0;
+    $('pick-none').textContent = notes ? 'No notes on a passage yet. Open a PDF of your library, select some text and choose Note.' : 'No passages yet. Open a PDF of your library, select some text and choose Highlight.';
+    $('pick-go').disabled = !picking.length;
+    pick.open();
+  }
+  $('pick-find').addEventListener('input', function () { var q = this.value.toLowerCase(); $('pick-list').querySelectorAll('label').forEach(function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; }); });
+  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: ['for', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
+  $('e-ev').addEventListener('click', function (event) { var out = event.target.closest('[data-out]'); if (out) { lines.splice(out.dataset.out, 1); drawLines(); } });
+  $('e-ev').addEventListener('change', function (event) { lines[[].indexOf.call($('e-ev').children, event.target.closest('li'))].ev[0] = event.target.value; });
+  $('e-pass').addEventListener('click', function () { openPick('passage'); });
+  $('e-note').addEventListener('click', function () { openPick('note'); });
   function openEdit(c) {
     editing = c || null;
+    lines = c ? c.ev.map(function (ev) { return { ev: ev }; }) : [];
+    drawLines();
     $('edit-title').textContent = c ? 'Edit ' + c.id : 'New claim';
     $('edit-note').textContent = c && !c.draft ? 'This makes version ' + (c.ver + 1) + '. The checks have to be done again.' : 'One sentence that evidence can support or contradict.';
     $('e-text').value = c ? c.text : '';
     $('e-scope').value = c ? c.scope + (c.more ? ', ' + c.more : '') : '';
-    $('e-ev').hidden = !c;
     $('e-save').textContent = c && !c.draft ? 'Save version ' + (c.ver + 1) : 'Save as a draft';
     edit.open();
   }
@@ -175,11 +213,10 @@
   $('e-save').addEventListener('click', function () {
     var text = $('e-text').value.trim().replace(/\.$/, '');
     if (!text) { $('e-text').focus(); return; }
-    if (editing) { editing.text = text; if (!editing.draft) { editing.ver += 1; editing.outs = ['n', 'n', 'n', 'n']; editing.last = null; } }
-    else { CLAIMS.push({ id: 'C-024', text: text, scope: $('e-scope').value || 'Not said', draft: 'you', ver: 1, last: null, outs: ['n', 'n', 'n', 'n'], ev: $('e-ev').hidden ? [] : [['for', 'Moreau et al. 2017', 'page 3', 'the slope changed by 6 % after conditioning']] }); state.selected = 'C-024'; state.view = 'all'; }
+    if (editing) { editing.text = text; if (!editing.draft) { editing.ver += 1; editing.outs = ['n', 'n', 'n', 'n']; editing.last = null; } editing.ev = lines.map(function (e) { return e.ev; }); if (editing.draft) editing.outs[0] = editing.ev.length ? 'p' : 'n'; }
+    else { CLAIMS.push({ id: 'C-024', text: text, scope: $('e-scope').value || 'Not said', draft: 'you', ver: 1, last: null, outs: [lines.length ? 'p' : 'n', 'n', 'n', 'n'], ev: lines.map(function (e) { return e.ev; }) }); state.selected = 'C-024'; state.view = 'all'; }
     edit.close(); refresh();
   });
-  [['e-pass'], ['e-note']].forEach(function (b) { $(b[0]).addEventListener('click', function () { $('e-ev').hidden = false; }); });
   $('c-save').addEventListener('click', function () {
     var c = CLAIMS.find(function (x) { return x.id === state.selected; }), i = $('c-dim').selectedIndex;
     c.outs[i] = document.querySelector('[name="o"]:checked').value;
@@ -250,13 +287,23 @@
     if (CLAIMS.some(function (c) { return c.id === name; })) state.selected = name;
     if (name === 'none-selected') state.selected = '';
     if (name === 'no-model') state.selected = 'C-004';
+    if (name === 'comments') { state.selected = 'C-011'; state.open = 'findings'; }
+    if (name === 'not-found') {
+      var draft = CLAIMS.find(function (c) { return c.id === 'C-015'; });
+      state.selected = draft.id; draft.outs[0] = 'i'; draft.last = ['Passage', 'now', 0]; draft.why = ['The words of one passage are not on its page.', '', '', ''];
+      draft.ev = [['for', 'Moreau et al. 2017', 'page 3', 'the slope changed by 6 % after conditioning'], ['against', 'Okonkwo et al. 2019', 'page 7', 'life fell with every added tenth of a millimetre', 'The words are not on this page.']];
+    }
     if (name === 'sources') { state.view = 'sources'; $('records').open = true; }
     if (name === 'empty') { CLAIMS.length = 0; state.selected = ''; }
     refresh();
     if (name === 'empty') { $('claims').hidden = $('none').hidden = $('summary').hidden = true; $('empty').hidden = false; $('records').hidden = $('saved').closest('details').hidden = true; document.querySelectorAll('[data-show] .badge-count').forEach(function (n) { n.textContent = '0'; }); }
     if (name === 'no-model') $('do').click();
     if (name === 'filters') $('filters').click();
-    if (name === 'new') openEdit();
+    if (['new', 'pick-passage', 'pick-note', 'no-passages', 'new-evidence'].indexOf(name) >= 0) openEdit();
+    if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
+    if (name === 'pick-passage' || name === 'pick-note') openPick(name.slice(5));
+    if (name === 'no-passages') openPick('passage', true);
+    if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['for', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
     if (name === 'check') check.open();
     if (name === 'retract') openRetract('Haverkamp et al. 2018');
   }
