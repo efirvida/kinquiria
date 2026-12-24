@@ -53,6 +53,7 @@ import {
   str,
   variants,
 } from "./schema.js";
+import { SUBMISSION_EVENTS, SUBMISSION_METHODS } from "./submission-methods.js";
 import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
 import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
@@ -1253,6 +1254,10 @@ const proposalExtras = {
   asked: str(),
   /** The map a suggested note goes on too. */
   map: nonEmpty(),
+  /** The language the person's words were put into, as a code (ADR-0022): what is replaced is what they wrote. */
+  language: nonEmpty(),
+  /** The model that wrote it. */
+  model: nonEmpty(),
   /** The person's reason, when the decision carries one. */
   reason: str(),
   /** Files that changed since the proposal read them, when it went stale. */
@@ -1821,6 +1826,7 @@ export const METHODS = {
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
   ...REVIEW_METHODS,
+  ...SUBMISSION_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -3538,6 +3544,7 @@ export const EVENTS = {
   "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
   ...REVIEW_EVENTS,
+  ...SUBMISSION_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs

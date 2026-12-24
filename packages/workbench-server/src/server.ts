@@ -55,7 +55,7 @@ import { createLibraryService } from "./library-service.js";
 import { createLooking } from "./looking.js";
 import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
-import { createManuscriptService } from "./manuscript.js";
+import { createManuscriptService, pathAfter } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import { createMapSuggestions } from "./map-suggestions.js";
 import { createMemoryService } from "./memory.js";
@@ -90,6 +90,7 @@ import { createRetractionService } from "./retractions.js";
 import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
+import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
@@ -822,6 +823,23 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         .rows.map(({ qualifiedRef, title }) => ({ ref: qualifiedRef, title })),
     writable: (libraryId) => !library.importTarget(libraryId).readOnly,
   });
+  const submission = createSubmissionService({
+    projectDir: options.projectDir,
+    now,
+    person: personActorId,
+    manuscript,
+    suggestions,
+    reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+    citable: () => library.citable(),
+    ledgerRoots: () => library.ledgerRoots(),
+    ledger: { claims: () => ledger.claims(), claim: (id) => ledger.claim(id) },
+    reviews,
+    work: () => agent.work(),
+    agent: agentOptions,
+    routing,
+    language: grammarLanguage,
+    changed: (path) => emit({ event: "submission.changed", data: { path } }),
+  });
   const references = createReferencesService({
     takenNotes: () => notes.takenNames(),
     projectDir: options.projectDir,
@@ -1156,6 +1174,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.rename": async (params) => {
       const renamed = await documents.rename(params);
       await manuscript.moved(params);
+      await submission.moved(pathAfter(params));
       return renamed;
     },
     "files.delete": (params) => documents.delete(params),
@@ -1244,6 +1263,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.definitions": (params) => manuscript.definitions(params),
     "manuscript.structure": (params) => manuscript.structure(params),
+    "submission.get": (params) => submission.get(params),
+    "submission.check": (params) => submission.check(params),
+    "submission.rules.save": (params) => submission.saveRules(params),
+    "submission.list.save": (params) => submission.saveList(params),
+    "submission.aside": (params) => submission.aside(params),
+    "submission.item": (params) => submission.item(params),
+    "submission.look": (params) => submission.look(params),
+    "submission.statement": (params) => submission.statement(params),
+    "submission.statement.put": (params) => submission.putStatement(params),
     "manuscript.ltex.remove": async () => {
       await grammar.stop();
       return application.table["manuscript.ltex.remove"]();
