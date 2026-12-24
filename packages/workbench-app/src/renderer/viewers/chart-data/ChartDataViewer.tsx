@@ -63,6 +63,9 @@ const ZOOM = 1.25;
 const LINE_POINTS = 60;
 const DARK: Colour = [35, 35, 35];
 
+const isAsDrawn = ({ series }: ChartFile) =>
+  series.every(({ points }) => points.every(({ made }) => made === "drawn"));
+
 function axesOf(chart: ChartFile) {
   const straight = chart.corners ? straightener(chart.corners) : undefined;
   return {
@@ -97,8 +100,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const axes = "straight" in read ? read : undefined;
   const count = countPoints(chart);
 
-  const [step, setStep] = useState<Step>(() => (axes !== undefined && count > 0 ? "data" : "axes"));
-  const [tool, setTool] = useState<Tool>("add");
+  const [step, setStep] = useState<Step>(() =>
+    // What was taken from the drawing is not looked at yet, until there is a table of it.
+    axes !== undefined && count > 0 && (chart.table !== undefined || !isAsDrawn(chart))
+      ? "data"
+      : "axes",
+  );
+  const [tool, setTool] = useState<Tool>(() => (count > 0 && isAsDrawn(chart) ? "move" : "add"));
   const [selected, setSelected] = useState(0);
   const [current, setCurrent] = useState<PointAt>();
   const [placing, setPlacing] = useState<{ axis: AxisName; index: number } | undefined>(() =>

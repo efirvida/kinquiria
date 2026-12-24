@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** Accepted as a starting point. The owner asked for the tool on 2026-12-24; the decisions below were drafted by the agent and are open to change once it is used.
-**Implementation:** not built. Mockup: `docs/design/mockups/chart-data.html`.
+**Implementation:** partly built (2026-12-24, note at the end). Mockup: `docs/design/mockups/chart-data.html`.
 **Extends:** [ADR-0004](0004-local-first-evidence-extraction.md) (native tables versus charts), [ADR-0056](0056-pdf-reader-and-annotations.md) (the figure and its bar)
 **Related:** [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0073](0073-analysis-notebooks-scripts-and-an-interactive-console.md)
 
@@ -50,4 +50,6 @@ The first unit is built: points, lines and bars, on linear, logarithmic, date an
 - **Of three known values that do not agree, any can be the wrong one.** The last that was added is the one that is said; from four on, it is the one that the others contradict.
 - The agent's reading is built: with a permission that shows the picture and who gets it, it says the kind, the axes and the names, and a person takes it or not. The ends of an axis that it reads still have to be placed on the picture.
 - A figure drawn with lines, or stored in strips, is framed by the reader as one figure, so that *Extract data…* is there.
-- Not built yet: the lines drawn in the PDF (decision 5), the table in the manuscript, and the kinds of chart beyond points, lines and bars. They are not drawn.
+- **A chart that is a drawing of the PDF gives its own places** (decision 5). Marks are taken by their middles, curves by their corners, bars by their free end, error bars with the mark they pass through; a series is told by its colour, its strokes and the size of its mark, and named by the sample of it in the legend. They are there when the chart opens, on the picture, and the person looks at the axes first. On five charts drawn by matplotlib from known data, every place was right to a thousandth of a pixel. In a thesis and a paper something was taken from 96 drawings. About 60 of them were looked at with the points over the picture: the points lie on the lines and marks, and most series have the name of their legend. Some still lack a series or have a wrong name, so it is a start that a person looks at.
+- What is not told apart is left out: surfaces in three dimensions, more than twelve series, and lines that turn back. A curve with more than 400 corners keeps one of every few. Of a figure with several panels the largest frame is read; the others are framed one by one in the reader.
+- Not built yet: the table in the manuscript, the choice of a panel, and the kinds of chart beyond points, lines and bars. They are not drawn.

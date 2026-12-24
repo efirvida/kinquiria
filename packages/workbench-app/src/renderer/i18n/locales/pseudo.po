@@ -16135,11 +16135,11 @@ msgstr ""
 #. placeholder {0}: 1
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {0}"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {number}"
 msgstr ""
 
@@ -18950,6 +18950,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "This chart cannot be shown"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "This chart is drawn in the PDF, so its marks were taken from the drawing. They are exact to the line, not to a pixel."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx

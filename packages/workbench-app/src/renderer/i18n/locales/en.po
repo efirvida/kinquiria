@@ -16135,11 +16135,11 @@ msgstr "Series"
 #. placeholder {0}: 1
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {0}"
 msgstr "Series {0}"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {number}"
 msgstr "Series {number}"
 
@@ -18951,6 +18951,10 @@ msgstr "This cell has no record of a run"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "This chart cannot be shown"
 msgstr "This chart cannot be shown"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "This chart is drawn in the PDF, so its marks were taken from the drawing. They are exact to the line, not to a pixel."
+msgstr "This chart is drawn in the PDF, so its marks were taken from the drawing. They are exact to the line, not to a pixel."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "this claim"

@@ -16135,11 +16135,11 @@ msgstr "Series"
 #. placeholder {0}: 1
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {0}"
 msgstr "Serie {0}"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {number}"
 msgstr "Serie {number}"
 
@@ -18951,6 +18951,10 @@ msgstr "Esta celda no tiene registro de ejecución"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "This chart cannot be shown"
 msgstr "Este gráfico no se puede mostrar"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "This chart is drawn in the PDF, so its marks were taken from the drawing. They are exact to the line, not to a pixel."
+msgstr "Este gráfico está dibujado en el PDF, así que sus marcas se tomaron del dibujo. Son exactas a la línea, no a un píxel."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "this claim"

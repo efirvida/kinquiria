@@ -1,11 +1,15 @@
 import {
   type ChartFile,
   type ChartSource,
+  type DrawnChart,
+  drawnChart,
+  matrixOf,
   type PrintedWord,
   proposeAxes,
 } from "@kinquiria/formats";
 import type { Rect } from "@kinquiria/library/annotations";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { drawnShapes } from "./drawn-shapes";
 import { drawFigure } from "./figure-picture";
 import { readPage, URGENCY } from "./page-work";
 import { loadPdfjs } from "./pdf";
@@ -47,13 +51,31 @@ async function wordsIn(
   });
 }
 
-/** What a figure of a page starts as (ADR-0082): its picture, and its axes when the page has their numbers as text. */
+/** The series of a figure that is a drawing of the PDF, from its own lines and marks. */
+async function drawnIn(
+  doc: PDFDocumentProxy,
+  number: number,
+  [x, y]: Rect,
+  scale: number,
+  size: { width: number; height: number },
+  words: readonly PrintedWord[],
+): Promise<DrawnChart | undefined> {
+  const [{ OPS }, page] = await Promise.all([loadPdfjs(), doc.getPage(number)]);
+  const { transform } = page.getViewport({ scale, offsetX: -x * scale, offsetY: -y * scale });
+  const list = await page.getOperatorList();
+  return drawnChart(drawnShapes(list, OPS, matrixOf(transform), size), size, words);
+}
+
+/**
+ * What a figure of a page starts as (ADR-0082): its picture, its axes when the page has their numbers as text, and its series when it
+ * is a drawing of the PDF and not a picture.
+ */
 export async function chartOfFigure(
   doc: PDFDocumentProxy,
   page: number,
   rect: Rect,
   source: ChartSource,
-  firstSeries: string,
+  seriesName: (number: number) => string,
 ): Promise<{ chart: ChartFile; picture: string }> {
   const [x, y, width, height] = rect;
   const scale = Math.min(LARGER, LONGEST / Math.max(width, height, 1));
@@ -63,8 +85,12 @@ export async function chartOfFigure(
     urgency: URGENCY.inView,
   });
   // The picture can be smaller than what was asked. A page whose words cannot be read still has a picture.
+  const words = await wordsIn(doc, page, rect, canvas.width / width).catch(() => []);
+  const drawn = await drawnIn(doc, page, rect, canvas.width / width, canvas, words).catch(
+    () => undefined,
+  );
   const axes = proposeAxes(
-    await wordsIn(doc, page, rect, canvas.width / width).catch(() => []),
+    words,
     canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height),
   );
   const none = { label: "", scale: "linear", known: [] } as const;
@@ -72,13 +98,19 @@ export async function chartOfFigure(
     picture: canvas.toDataURL("image/png"),
     chart: {
       version: 1,
-      kind: "points",
+      kind: drawn?.kind ?? "points",
       source: { ...source, page, box: [x, y, width, height] },
       // The server names the picture.
       picture: { path: "picture.png", width: canvas.width, height: canvas.height },
       x: axes.x ?? none,
       y: axes.y ?? none,
-      series: [{ name: firstSeries, axis: "y", points: [] }],
+      ...(drawn === undefined ? {} : { area: drawn.area }),
+      series: drawn?.series.map(({ name, colour, points }, i) => ({
+        name: name ?? seriesName(i + 1),
+        axis: "y",
+        colour,
+        points,
+      })) ?? [{ name: seriesName(1), axis: "y", points: [] }],
     },
   };
 }

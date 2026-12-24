@@ -89,9 +89,9 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await expect(page.getByLabel("Value at y1")).toHaveValue("100");
   await expect(page.getByLabel("Name and unit").first()).toHaveValue("Cycles to failure");
   await button(page, "Next: series").click();
-  await page.locator(".cd-colour").first().click();
-  await button(page, "Find").click();
-  await expect(page.getByText("6 marks found.")).toBeVisible();
+  // The chart is a drawing of the PDF: its marks are there already, at the places the drawing gives them.
+  await expect(page.getByText("so its marks were taken from the drawing")).toBeVisible();
+  await expect(page.getByRole("button", { name: /6 points/ })).toBeVisible();
   await button(page, "Next: data").click();
   await button(page, "Save as CSV").click();
   await button(page, "Open the table").waitFor();

@@ -76,6 +76,7 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     y: { label: "Mean life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "200" }] },
   }),
   withModel(state("by-hand", { series: SERIES(6, 0) }, (page) => step(page, "Series"))),
+  withModel(state("drawn", { series: SERIES().map((one) => ({ ...one, points: one.points.map((point) => ({ ...point, made: "drawn" })) })) }, (page) => step(page, "Series"))),
   withModel(state("found", {}, async (page) => {
     await step(page, "Series");
     await button(page, "Find").click();

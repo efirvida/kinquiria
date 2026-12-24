@@ -701,7 +701,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         made.page,
         rect,
         sourceOf(name, made.page, rect),
-        t`Series ${1}`,
+        (number) => t`Series ${number}`,
       );
       const { path } = await bridge.request("charts.create", {
         name: `${title} ${name}`,
