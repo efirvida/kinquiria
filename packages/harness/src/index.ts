@@ -167,6 +167,7 @@ export {
   memoryProject,
   openMemory,
 } from "./memory.js";
+export * from "./note-tags.js";
 export {
   allowNotebookChange,
   CONFIRM_TEXT_CAP,

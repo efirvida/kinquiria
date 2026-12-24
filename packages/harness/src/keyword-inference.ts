@@ -12,7 +12,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LibraryCatalog, readLibraryManifest, sourceViews } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { recordInferredKeyword, withdrawInferredKeyword } from "./keyword-assertions.js";
+import { recordInferredKeyword, withdrawKeyword } from "./keyword-assertions.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { assertLibraryWritable } from "./project-libraries.js";
 
@@ -256,7 +256,7 @@ export async function reopenInferredKeyword(
   const undone = decided.filter((p) => p.decidedTs === last);
   if (undone.length === 0) throw new Error(`no decided proposal for "${input.normalForm}"`);
   if (undone.some((p) => p.state === "accepted"))
-    await withdrawInferredKeyword(root, { form: input.normalForm, by: input.by, ts: input.ts });
+    await withdrawKeyword(root, { form: input.normalForm, by: input.by, ts: input.ts });
   for (const { id } of undone)
     appendFileSync(
       pathOf(root),

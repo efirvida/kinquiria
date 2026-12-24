@@ -213,6 +213,25 @@ export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "note_suggest_tags",
+    manifest: {
+      capability: "lit.suggest_note_tags",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Suggest tags for a note of the project. Pending until a person accepts each one; the note is not written.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Only suggests, for the words of the note as they are now: when they change, the suggestion is dropped. At most 5 tags per call; a tag the note has or a person rejected for it is refused.",
+    },
+  },
+  {
     tool: "keywords_infer_from_metadata",
     manifest: {
       capability: "lit.infer_keywords",

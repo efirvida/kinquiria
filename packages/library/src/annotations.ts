@@ -89,6 +89,25 @@ export const MAX_TAGS = 20;
 export const MAX_TAG_LENGTH = 60;
 
 /**
+ * A tag of the vocabulary is written by its id (ADR-0030 decision 2), as the link every other file writes
+ * (`vocabulary-refs.ts`): `[[term:<library>/<id>|<label>]]`, `kw:` for a keyword, `theme:` for a theme. The label is what
+ * the note says; a rename or a merge in the vocabulary never changes it. Any other text is a free tag.
+ */
+const BOUND_TAG = /^\[\[((?:term|kw|theme):[^/\]|#]+\/[^\]|#]+)\|([^\]|]+)\]\]$/;
+
+/** The words of a stored tag: what every reader shows and compares. */
+export const tagLabel = (tag: string): string => BOUND_TAG.exec(tag.trim())?.[2]?.trim() ?? tag;
+
+/** What a stored tag is bound to (`term:<library>/<id>`), or undefined for a free one. */
+export const tagRef = (tag: string): string | undefined => BOUND_TAG.exec(tag.trim())?.[1];
+
+/** A tag bound to an item of the vocabulary; the plain label when the link cannot hold the two. */
+export function boundTag(ref: string, label: string): string {
+  const written = `[[${ref}|${label}]]`;
+  return tagRef(written) === ref && tagLabel(written) === label ? written : label;
+}
+
+/**
  * The comparison key of a free tag (ADR-0030 decision 5): case, Unicode form, hyphens, dashes and
  * punctuation are folded; a plural `s` is not. Only the grouping uses it; the text is kept.
  */
@@ -110,9 +129,11 @@ export function cleanTags(tags: readonly unknown[]): string[] {
   const out: string[] = [];
   for (const raw of tags) {
     if (typeof raw !== "string") continue;
-    const tag = raw.replace(/\s+/g, " ").trim().slice(0, MAX_TAG_LENGTH).trim();
-    if (tag === "" || seen.has(tagKey(tag))) continue;
-    seen.add(tagKey(tag));
+    const whole = raw.replace(/\s+/g, " ").trim();
+    const tag = tagRef(whole) === undefined ? whole.slice(0, MAX_TAG_LENGTH).trim() : whole;
+    const key = tagKey(tagLabel(tag));
+    if (tag === "" || seen.has(key)) continue;
+    seen.add(key);
     out.push(tag);
     if (out.length === MAX_TAGS) break;
   }
@@ -123,7 +144,7 @@ export function cleanTags(tags: readonly unknown[]): string[] {
 export function tagsProblem(tags: readonly string[]): string | undefined {
   const kept = new Set<string>();
   for (const raw of tags) {
-    const tag = raw.replace(/\s+/g, " ").trim();
+    const tag = tagLabel(raw.replace(/\s+/g, " ").trim());
     if (tag.length > MAX_TAG_LENGTH) return `a tag has at most ${MAX_TAG_LENGTH} characters`;
     if (tag !== "") kept.add(tagKey(tag));
   }
