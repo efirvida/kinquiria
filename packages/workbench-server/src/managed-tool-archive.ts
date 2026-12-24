@@ -191,104 +191,111 @@ export async function extractTarGz(
     if (state.kind === "file") await state.handle.close();
   };
 
+  const unpack = async (source: AsyncIterable<Buffer>) => {
+    for await (const chunk of source) {
+      if (finished) continue;
+      buffer = buffer.length === 0 ? chunk : Buffer.concat([buffer, chunk]);
+      while (buffer.length > 0 && !finished) {
+        if (state.kind === "header") {
+          if (buffer.length < 512) break;
+          const header = buffer.subarray(0, 512);
+          buffer = buffer.subarray(512);
+          if (header.every((byte) => byte === 0)) {
+            finished = true;
+            break;
+          }
+          let sum = 0;
+          for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : (header[i] as number);
+          if (sum !== Number.parseInt(cstring(header.subarray(148, 156)).trim() || "x", 8))
+            throw damaged("a header in it cannot be read");
+          const sizeText = cstring(header.subarray(124, 136)).trim();
+          let size = /^[0-7]+$/.test(sizeText) ? Number.parseInt(sizeText, 8) : Number.NaN;
+          if (!Number.isSafeInteger(size)) throw damaged("a header in it cannot be read");
+          const type = String.fromCharCode(header[156] ?? 0);
+          const magic = header.subarray(257, 263).toString("latin1");
+          const prefix = magic === "ustar\0" ? cstring(header.subarray(345, 500)) : "";
+          const own = cstring(header.subarray(0, 100));
+          const padding = (512 - (size % 512)) % 512;
+          if (type === "x" || type === "L" || type === "K" || type === "g") {
+            if (size > 1 << 20) throw damaged("an extended header is too large");
+            state = { kind: "meta", type, remaining: size, padding, chunks: [] };
+            continue;
+          }
+          const name = next.path ?? (prefix === "" ? own : `${prefix}/${own}`);
+          const linkpath = next.linkpath ?? cstring(header.subarray(157, 257));
+          if (next.size !== undefined) size = next.size;
+          next = {};
+          const rel = tree.name(name);
+          if (type === "5") {
+            await tree.directory(rel);
+            continue;
+          }
+          if (type === "2") {
+            await tree.link(rel, linkpath);
+            continue;
+          }
+          if (type !== "0" && type !== "\0" && type !== "7") throw unpackable(name);
+          const mode = Number.parseInt(cstring(header.subarray(100, 108)).trim() || "0", 8);
+          const { handle } = await tree.file(rel, size, (mode & 0o111) !== 0);
+          state = {
+            kind: "file",
+            remaining: size,
+            padding: (512 - (size % 512)) % 512,
+            handle,
+          };
+          if (size === 0) {
+            await finishFile();
+            state = { kind: "header" };
+          }
+          continue;
+        }
+        // A body: some bytes of a file, of a header that describes the next entry, or the padding after one.
+        const take = Math.min(buffer.length, state.remaining);
+        const part = buffer.subarray(0, take);
+        buffer = buffer.subarray(take);
+        if (state.kind === "file") await state.handle.write(part);
+        else if (state.kind === "meta") state.chunks.push(Buffer.from(part));
+        state.remaining -= take;
+        if (state.remaining > 0) break;
+        if (state.kind === "file") {
+          await finishFile();
+          state = { kind: "skip", remaining: state.padding };
+        } else if (state.kind === "meta") {
+          const body = Buffer.concat(state.chunks);
+          if (state.type === "x") {
+            const records = paxRecords(body);
+            const size = records.size === undefined ? undefined : Number(records.size);
+            next = {
+              ...next,
+              ...(records.path === undefined ? {} : { path: records.path }),
+              ...(records.linkpath === undefined ? {} : { linkpath: records.linkpath }),
+              ...(size !== undefined && Number.isSafeInteger(size) && size >= 0 ? { size } : {}),
+            };
+          } else if (state.type === "L") next = { ...next, path: cstring(body) };
+          else if (state.type === "K") next = { ...next, linkpath: cstring(body) };
+          state = { kind: "skip", remaining: state.padding };
+        } else state = { kind: "header" };
+      }
+    }
+  };
+
+  // Kept here because Node 22 gives the pipeline's own "premature close" in place of the reason it was stopped for.
+  let refused: Refused | undefined;
   try {
     await pipeline(
       createReadStream(archivePath),
       createGunzip(),
-      async (source: AsyncIterable<Buffer>) => {
-        for await (const chunk of source) {
-          if (finished) continue;
-          buffer = buffer.length === 0 ? chunk : Buffer.concat([buffer, chunk]);
-          while (buffer.length > 0 && !finished) {
-            if (state.kind === "header") {
-              if (buffer.length < 512) break;
-              const header = buffer.subarray(0, 512);
-              buffer = buffer.subarray(512);
-              if (header.every((byte) => byte === 0)) {
-                finished = true;
-                break;
-              }
-              let sum = 0;
-              for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : (header[i] as number);
-              if (sum !== Number.parseInt(cstring(header.subarray(148, 156)).trim() || "x", 8))
-                throw damaged("a header in it cannot be read");
-              const sizeText = cstring(header.subarray(124, 136)).trim();
-              let size = /^[0-7]+$/.test(sizeText) ? Number.parseInt(sizeText, 8) : Number.NaN;
-              if (!Number.isSafeInteger(size)) throw damaged("a header in it cannot be read");
-              const type = String.fromCharCode(header[156] ?? 0);
-              const magic = header.subarray(257, 263).toString("latin1");
-              const prefix = magic === "ustar\0" ? cstring(header.subarray(345, 500)) : "";
-              const own = cstring(header.subarray(0, 100));
-              const padding = (512 - (size % 512)) % 512;
-              if (type === "x" || type === "L" || type === "K" || type === "g") {
-                if (size > 1 << 20) throw damaged("an extended header is too large");
-                state = { kind: "meta", type, remaining: size, padding, chunks: [] };
-                continue;
-              }
-              const name = next.path ?? (prefix === "" ? own : `${prefix}/${own}`);
-              const linkpath = next.linkpath ?? cstring(header.subarray(157, 257));
-              if (next.size !== undefined) size = next.size;
-              next = {};
-              const rel = tree.name(name);
-              if (type === "5") {
-                await tree.directory(rel);
-                continue;
-              }
-              if (type === "2") {
-                await tree.link(rel, linkpath);
-                continue;
-              }
-              if (type !== "0" && type !== "\0" && type !== "7") throw unpackable(name);
-              const mode = Number.parseInt(cstring(header.subarray(100, 108)).trim() || "0", 8);
-              const { handle } = await tree.file(rel, size, (mode & 0o111) !== 0);
-              state = {
-                kind: "file",
-                remaining: size,
-                padding: (512 - (size % 512)) % 512,
-                handle,
-              };
-              if (size === 0) {
-                await finishFile();
-                state = { kind: "header" };
-              }
-              continue;
-            }
-            // A body: some bytes of a file, of a header that describes the next entry, or the padding after one.
-            const take = Math.min(buffer.length, state.remaining);
-            const part = buffer.subarray(0, take);
-            buffer = buffer.subarray(take);
-            if (state.kind === "file") await state.handle.write(part);
-            else if (state.kind === "meta") state.chunks.push(Buffer.from(part));
-            state.remaining -= take;
-            if (state.remaining > 0) break;
-            if (state.kind === "file") {
-              await finishFile();
-              state = { kind: "skip", remaining: state.padding };
-            } else if (state.kind === "meta") {
-              const body = Buffer.concat(state.chunks);
-              if (state.type === "x") {
-                const records = paxRecords(body);
-                const size = records.size === undefined ? undefined : Number(records.size);
-                next = {
-                  ...next,
-                  ...(records.path === undefined ? {} : { path: records.path }),
-                  ...(records.linkpath === undefined ? {} : { linkpath: records.linkpath }),
-                  ...(size !== undefined && Number.isSafeInteger(size) && size >= 0
-                    ? { size }
-                    : {}),
-                };
-              } else if (state.type === "L") next = { ...next, path: cstring(body) };
-              else if (state.type === "K") next = { ...next, linkpath: cstring(body) };
-              state = { kind: "skip", remaining: state.padding };
-            } else state = { kind: "header" };
-          }
-        }
-      },
+      (source: AsyncIterable<Buffer>) =>
+        unpack(source).catch((error: unknown) => {
+          if (error instanceof Refused) refused = error;
+          throw error;
+        }),
       { signal },
     );
   } catch (error) {
     if (state.kind === "file") await state.handle.close().catch(() => undefined);
-    if (error instanceof Refused || signal.aborted) throw error;
+    if (refused !== undefined) throw refused;
+    if (signal.aborted) throw error;
     // gzip's own words ("unexpected end of file", "incorrect header check") are not for the person.
     throw damaged("it cannot be read to the end");
   }
