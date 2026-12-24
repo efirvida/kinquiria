@@ -58,6 +58,12 @@ export {
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,
 } from "./latex-grammar.js";
+export {
+  INVARIANT_KINDS,
+  type InvariantChange,
+  type InvariantKind,
+  invariantChanges,
+} from "./latex-invariants.js";
 export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
 export {
   type CiteUse,
@@ -82,3 +88,18 @@ export {
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
+export {
+  anchorOf,
+  findPlace,
+  placesIn,
+  type TextAnchor,
+  type TextPlace,
+} from "./text-anchor.js";
+export {
+  changesBetween,
+  placeOfReplacement,
+  replacementOf,
+  type TextEdit,
+  type TextReplacement,
+  withEdits,
+} from "./text-changes.js";
