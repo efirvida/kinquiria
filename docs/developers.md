@@ -15,7 +15,7 @@ pnpm lint
 pnpm test:ui               # the interface in a browser, in both themes
 ```
 
-`pnpm --filter @kinquiria/workbench-app package:linux` makes a Linux AppImage. It has not been installed on a clean machine.
+`pnpm --filter @kinquiria/workbench-app package:linux` makes a Linux AppImage. GitHub makes it too and drives the packaged application there, from its first screen to a printed paper, on a machine with nothing of the project installed.
 
 Two things work without the application: the `research` command (`check`, `handoff`, `build`; [`packages/cli`](../packages/cli/README.md)) and the agent's tools as a [Pi](https://github.com/badlogic/pi-mono) package (`pi -e ./packages/harness`).
 
