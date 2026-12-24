@@ -34,6 +34,7 @@ import {
 } from "./methods/project-preparation.js";
 import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { READER_METHODS } from "./reader-methods.js";
+import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
 import {
   anything,
   array,
@@ -1590,6 +1591,7 @@ export const METHODS = {
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
+  ...REVIEW_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -3014,6 +3016,7 @@ export const EVENTS = {
   "console.cleared": object(inConsole),
   "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
+  ...REVIEW_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs

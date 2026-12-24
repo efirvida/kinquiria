@@ -59,7 +59,17 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export {
+  type AskModel,
+  type ModelAnswer,
+  type ModelRegistryLike,
+  modelCaller,
+  NestedRuntime,
+} from "./delegation/nested.js";
 export type { WorkRoute } from "./delegation/routes.js";
+export { childThinking, PANEL_MAX } from "./delegation/routes.js";
+export type { RunResult, SubagentRuntime, TaskUsage, Thinking } from "./delegation/runtime.js";
+export { DelegationService } from "./delegation/service.js";
 export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";
@@ -275,9 +285,21 @@ export {
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,
+  type SourceText,
+  sourceTexts,
 } from "./retrieval-service.js";
 export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";
+export {
+  answerDraftTask,
+  type Briefing,
+  judgeTask,
+  panelProposalTask,
+  type ReviewTask,
+  refereeTask,
+  secondReportTask,
+} from "./review-panel.js";
+export { createReviewStore, type ReviewStore } from "./review-store.js";
 export type { CheckedFinding, RefStatus } from "./scout-check.js";
 export { checkScoutFindings } from "./scout-check.js";
 export { type ScriptPort, type ScriptRange, type ScriptRead, scriptTools } from "./script-tools.js";

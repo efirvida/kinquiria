@@ -416,6 +416,10 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     return mine;
   }
 
+  /** The last time the whole file ran from clean, with what it used; undefined when it never did. */
+  const lastCleanRun = (path: string): ScriptRunRecord | undefined =>
+    records().findLast((past) => past.path === path && past.clean && past.from === undefined);
+
   const runs = (path: string): Promise<Methods["scripts.runs"]["result"]> =>
     domainAsync(async () => {
       refuseOther(path);
@@ -597,6 +601,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     read,
     configure,
     runs,
+    lastCleanRun,
     run,
     /** The script's text, and a run watched to its end: what the agent's tools need. */
     readScript,
