@@ -22,4 +22,4 @@ ul.recent:hover { background: var(--surface); }
 .dock .composer > .col { width: auto; padding: 0; }
 .authors-detail { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 /* "Works that are not listed" is under the note of what each source gave. */
-.lit-cov .fold { margin-top: var(--s-2); }
+.lit-cov .ref-fold { margin-top: var(--s-2); }
