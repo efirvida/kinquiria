@@ -97,7 +97,7 @@ test.describe("packaged app", { tag: "@real" }, () => {
         await page.evaluate(() => { location.hash = "#/files"; });
         const tree = page.getByRole("tree", { name: "Project files" });
         const open = async (name: string) => tree.getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.]/g, "\\.")}`) });
-        const folder = await open("scripts/");
+        const folder = await open("scripts");
         await folder.click();
         await (await open("hello.py")).click();
         await expect(page.getByRole("main", { name: "File viewer" }).getByRole("tab", { name: "hello.py", selected: true })).toBeVisible();
