@@ -30,6 +30,7 @@
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
     <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
@@ -89,29 +90,16 @@
             <div class="card rows">
               <div class="set-row"><div><p class="row-title"><label for="kern-idle">Stop an idle kernel after</label></p><p class="meta">The notebook says so when it happens. Variables are lost; results stay. From 1 min to 6 h.</p></div><div class="ctl"><input class="input input-num" id="kern-idle" type="text" inputmode="numeric" value="30" data-default="60" data-unit="min"><span class="meta">min</span></div></div>
               <div class="set-row"><div><p class="row-title"><label for="kern-cell">Stop a cell after</label></p><p class="meta">What it had printed is kept. From 10 s to 24 h.</p></div><div class="ctl"><input class="input input-num" id="kern-cell" type="text" inputmode="numeric" value="10" data-default="10" data-unit="min"><span class="meta">min</span></div></div>
-              <div class="set-row"><div><p class="row-title"><label for="kern-job">Stop a job after</label></p><p class="meta">Each job can have its own limit when it starts. Up to 72 h.</p></div><div class="ctl"><input class="input input-num" id="kern-job" type="text" inputmode="numeric" value="4" data-default="4" data-unit="h"><span class="meta">h</span></div></div>
-              <div class="set-row"><div><p class="row-title"><label for="kern-grace">Time a job has to finish</label></p><p class="meta">To save its results, once it is told to stop.</p></div><div class="ctl"><input class="input input-num" id="kern-grace" type="text" inputmode="numeric" value="60" data-default="60" data-unit="s"><span class="meta">s</span></div></div>
             </div>
             <p class="error-line st is-error" id="limit-error" role="alert" hidden></p>
           </section>
           <details class="adv is-folded" id="adv">
-            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Package sources and an internal mirror</span></summary>
-            <details class="adv-row is-folded" id="packages">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Package sources</span><span class="meta hint">4 on</span></summary>
-              <div class="adv-body">
-<p class="meta">Where packages come from when you make or change an environment.</p>            <div class="card rows">
-              <div class="set-row"><div><p class="row-title" id="src0-t">conda-forge</p><p class="meta">Python, R and most tools</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src0" aria-checked="true" aria-labelledby="src0-t"></button></div></div>
-              <div class="set-row"><div><p class="row-title" id="src1-t">julia-forge</p><p class="meta">Julia</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src1" aria-checked="true" aria-labelledby="src1-t"></button></div></div>
-              <div class="set-row"><div><p class="row-title" id="src2-t">PyPI</p><p class="meta">Python packages that conda-forge does not have</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src2" aria-checked="true" aria-labelledby="src2-t"></button></div></div>
-              <div class="set-row"><div><p class="row-title" id="src3-t">CRAN and Bioconductor</p><p class="meta">R packages</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="src3" aria-checked="true" aria-labelledby="src3-t" data-default="off"></button></div></div>
-            </div>
-              </div>
-            </details>
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">A mirror for the packages</span></summary>
             <details class="adv-row is-folded" id="mirror">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Internal mirror</span><span class="meta hint">not used</span></summary>
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Mirror for the packages</span><span class="meta hint">not used</span></summary>
               <div class="adv-body">
-<p class="meta">For a network that blocks the public sources. Packages then come from your mirror.</p>            <div class="card rows">
-              <div class="set-row"><div><p class="row-title"><label for="mirror-url">Address of the mirror</label></p></div><div class="ctl"><input class="input" id="mirror-url" type="url" placeholder="https://mirror.example.org/conda" autocomplete="off"><button class="btn btn-sm" type="button" data-say="It does not answer. Check the address.">Test</button></div></div>
+<p class="meta">For a network that blocks conda-forge. The packages of your environments then come from the address you write, in all your projects.</p>            <div class="card rows">
+              <div class="set-row"><div><p class="row-title"><label for="mirror-url">Address of the mirror</label></p><p class="meta">Empty: packages come from conda-forge.</p></div><div class="ctl"><input class="input" id="mirror-url" type="url" placeholder="https://mirror.example.org/conda" autocomplete="off"><button class="btn btn-sm" type="button" id="mirror-test" data-say="It does not answer. Check the address." disabled title="Write the address first">Test</button></div></div>
             </div>
               </div>
             </details>
@@ -129,7 +117,9 @@
 /* #pixi=missing, confirm, downloading, failed, mismatch, offline, ready. A value outside its range is refused with the reason. */
 (() => {
   document.addEventListener('setup', (e) => { if (e.detail.id === 'pixi') document.querySelectorAll('[data-has="pixi"]').forEach((r) => { r.hidden = !e.detail.ready; }); });
-  const LIMITS = { 'kern-idle': [1, 360, 'An idle kernel can wait from 1 to 360 min.'], 'kern-cell': [1, 1440, 'A cell can run from 1 to 1440 min here; write 0.17 for 10 s.', 0.16], 'kern-job': [1, 72, 'A job can run from 1 to 72 h.'], 'kern-grace': [1, 3600, 'A job can have from 1 to 3600 s to finish.'] };
+  const url = document.getElementById('mirror-url'), test = document.getElementById('mirror-test');
+  url.addEventListener('input', () => { test.disabled = !url.value.trim(); test.title = test.disabled ? 'Write the address first' : ''; });
+  const LIMITS = { 'kern-idle': [1, 360, 'An idle kernel can wait from 1 to 360 min.'], 'kern-cell': [1, 1440, 'A cell can run from 1 to 1440 min here; write 0.17 for 10 s.', 0.16] };
   document.addEventListener('change', (e) => {
     const l = LIMITS[e.target.id]; if (!l) return;
     const v = Number(e.target.value), bad = !(v >= (l[3] || l[0]) && v <= l[1]), out = document.getElementById('limit-error');

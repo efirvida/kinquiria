@@ -31,6 +31,7 @@
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
     <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
@@ -83,7 +84,7 @@
           <section class="set-section" id="version" aria-labelledby="version-title">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="version-title">Version</h2></div></div>
             <ul class="rows card" aria-label="Version">
-              <li data-s="latest"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta">Up to date. Checked today at 09:12.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Checked now: this is the latest version."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button></div></li>
+              <li data-s="latest own-pixi"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta">Up to date. Checked today at 09:12.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Checked now: this is the latest version."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button></div></li>
               <li data-s="update"><div class="grow"><p class="row-title">Kinquiria 0.5.0 is ready</p><p class="meta">You have 0.4.0. It installs when you restart; your work is saved first. <a href="#">What is new</a></p></div><div class="acts"><button class="btn btn-sm btn-primary" type="button">Restart and update</button></div></li>
               <li data-s="offline"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta"><span class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Could not look for updates: no network. Last checked on Dec 20.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Still no network.">Try again</button></div></li>
             </ul>
@@ -99,8 +100,9 @@
           <section class="set-section" id="disk" aria-labelledby="disk-title">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="disk-title">Disk</h2></div></div>
             <div class="card disk-card"><div class="disk-top"><p class="grow"><span class="row-title">9.2 GB used by the application</span></p><button class="btn btn-sm" type="button" data-open="dlg-clean">Clean up 2.3 GB…</button></div>
-              <div class="diskbar" role="img" aria-label="Environments 6.4 GB, tools 0.5 GB, downloads kept 2.3 GB"><span style="width:70%"></span><span style="width:5%"></span><span style="width:25%"></span></div>
-              <div class="disk-legend"><span><i></i>Environments <b>6.4 GB</b></span><span><i></i>Tools <b>0.5 GB</b></span><span><i></i>Downloads kept <b>2.3 GB</b></span></div></div>
+              <div class="diskbar" role="img" aria-label="Environments 6.4 GB, tools 500 MB, downloads kept 2.3 GB"><span style="width:70%"></span><span style="width:5%"></span><span style="width:25%"></span></div>
+              <div class="disk-legend"><span><i></i>Environments <b>6.4 GB</b></span><span><i></i>Tools <b>500 MB</b></span><span><i></i>Downloads kept <b>2.3 GB</b></span></div>
+              <p class="meta" data-s="own-pixi">The pixi of this computer keeps its own downloads in another folder. They are not counted here.</p></div>
           </section>
           <details class="adv is-folded" id="adv">
             <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">More tools, file viewers, licences</span></summary>
@@ -143,7 +145,7 @@
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-clean" role="dialog" aria-modal="true" aria-labelledby="dlg-clean-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="dlg-clean-t">Clean up 2.3 GB?</h2>
-  <p class="dlg-text">Package files kept from earlier downloads are deleted. Environments, tools and your projects are not touched. What is needed again is downloaded again.</p>
+  <p class="dlg-text">The files kept from earlier downloads are deleted: 1.9 GB of packages for environments and 400 MB of LaTeX packages. Environments, tools and your projects are not touched. What is needed again is downloaded again, and for that you need a network.</p>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Clean up</button></div>
 </section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-notices" role="dialog" aria-modal="true" aria-labelledby="dlg-notices-t">
