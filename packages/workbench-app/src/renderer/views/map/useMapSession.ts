@@ -24,14 +24,17 @@ const written = (canvas: Canvas): string => JSON.stringify(canvas);
  * and the guard for switching project and closing the window sees them whichever view is shown (ADR-0066 settlement 4).
  * It brings no xyflow code, so the Maps view still loads that only when someone opens a map.
  */
-export function useMapSession(enabled = true) {
+export function useMapSession(
+  enabled = true,
+  /** The map view is on screen: with no map named, the first one opens. */
+  showing = enabled,
+) {
   const bridge = useBridge();
   // Nothing is asked of the server until the Maps view has been shown once.
   const listed = useRequest("map.list", enabled ? {} : null);
   const { reload: reloadList } = listed;
   const maps = useMemo(() => ({ ...listed, data: listed.data?.maps }), [listed]);
   const [path, setPath] = useState<string>();
-  const [closed, setClosed] = useState(false);
   const [disk, setDisk] = useState<Disk>();
   const [nodes, setNodes] = useState<MapNode[]>([]);
   const [edges, setEdges] = useState<MapEdge[]>([]);
@@ -43,8 +46,8 @@ export function useMapSession(enabled = true) {
 
   const first = maps.data?.[0]?.path;
   useEffect(() => {
-    if (!closed && path === undefined && first !== undefined) setPath(first);
-  }, [path, first, closed]);
+    if (showing && path === undefined && first !== undefined) setPath(first);
+  }, [path, first, showing]);
 
   const adopt = useCallback((target: string, read: Read) => {
     const flow = toFlow(read.canvas, read);
@@ -54,8 +57,13 @@ export function useMapSession(enabled = true) {
       canvas: read.canvas,
       written: written(fromFlow(read.canvas, flow.nodes, flow.edges)),
     });
-    setNodes(flow.nodes);
-    setEdges(flow.edges);
+    // The same map read again (it was saved, or changed outside) keeps what is selected in it.
+    const kept = <T extends { id: string; selected?: boolean }>(now: readonly T[], next: T[]) => {
+      const chosen = new Set(now.flatMap(({ id, selected }) => (selected ? [id] : [])));
+      return next.map((one) => (chosen.has(one.id) ? { ...one, selected: true } : one));
+    };
+    setNodes((now) => kept(now, flow.nodes));
+    setEdges((now) => kept(now, flow.edges));
   }, []);
 
   const load = useCallback(
@@ -140,28 +148,38 @@ export function useMapSession(enabled = true) {
     else void load(changed);
   });
 
-  /** Make a map with this file name where new maps go, then open it. */
-  const create = useCallback(
-    async (file: string) => {
-      const made = await bridge.request("map.create", { name: file });
-      reloadList();
-      setPath(made.path);
-    },
-    [bridge, reloadList],
-  );
-
-  const select = (target: string) => {
-    setClosed(false);
-    setPath(target);
+  /** Gives the open map another name, with what the person did to it saved first; its new path. */
+  const rename = async (name: string): Promise<string | undefined> => {
+    if (path === undefined) return undefined;
+    if (dirty) {
+      const reason = await save();
+      if (reason !== undefined) throw new Error(reason);
+    }
+    const made = await bridge.request("map.rename", { path, name });
+    reloadList();
+    return made.path;
   };
-  const close = () => {
+  /** Deletes the open map, and closes it. */
+  const remove = async () => {
+    if (path === undefined) return;
+    await bridge.request("map.delete", { path });
+    close();
+    reloadList();
+  };
+
+  /** Opens another map; the one that was open is dropped, so nothing of it is kept for the next. */
+  const select = useCallback((target: string) => {
+    setNodes([]);
+    setEdges([]);
+    setPath(target);
+  }, []);
+  const close = useCallback(() => {
     wanted.current = undefined;
-    setClosed(true);
     setPath(undefined);
     setDisk(undefined);
     setNodes([]);
     setEdges([]);
-  };
+  }, []);
   const reload = () => (path === undefined ? undefined : load(path));
 
   // What the guard reads is the latest of the map, whichever render the guard was registered in.
@@ -201,7 +219,8 @@ export function useMapSession(enabled = true) {
     path,
     select,
     close,
-    create,
+    rename,
+    remove,
     nodes,
     edges,
     setNodes,

@@ -6,7 +6,7 @@ import { HREF } from "../../route";
 import { ChangedOutside, NotSaved } from "../../ui/ChangedOutside";
 import { Icon } from "../../ui/Icon";
 import { NoteBody } from "./NoteBody";
-import { proseOf } from "./note-text";
+import { bodyOf, frontOf, proseOf } from "./note-text";
 import type { ClaimRow } from "./useClaims";
 import type { NoteSession } from "./useNotes";
 
@@ -31,6 +31,8 @@ export function NotePage({
   const { t } = useLingui();
   const { disk, conflict, failure, text } = session;
   const editing = session.mode === "editing";
+  // The front matter is the app's record of the note: it stays in the file and is not written by hand here.
+  const front = frontOf(disk?.text ?? "");
   return (
     <section className="note-page" aria-label={t`Note`}>
       <div className="toolbar notes-bar" role="toolbar" aria-label={t`Note`}>
@@ -101,13 +103,13 @@ export function NotePage({
           <Suspense fallback={null}>
             <TextEditor
               path={disk.path}
-              value={text}
+              value={text.startsWith(front) ? text.slice(front.length) : bodyOf(text)}
               language={MARKDOWN}
               readOnly={false}
               wrap
               label={t`Note text, Markdown`}
               // Rendered before the next key: the editor compares its text with the one it is given, and a late render would hand it the one before.
-              onChange={(next) => flushSync(() => session.setText(next))}
+              onChange={(next) => flushSync(() => session.setText(front + next))}
               onSave={() => void session.save()}
               onCursor={() => undefined}
             />

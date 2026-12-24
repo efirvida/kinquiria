@@ -40,11 +40,9 @@ export function PanelButton({
       >
         {button}
       </button>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the panel is a dialog; Escape gives the focus back to its button */}
       <section
         className={`menu ${className}`}
         id={`${id}-panel`}
-        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup's panel is a section with role dialog
         role="dialog"
         aria-label={label}
         hidden={!open}

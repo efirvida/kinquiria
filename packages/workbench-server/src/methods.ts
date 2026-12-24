@@ -840,7 +840,11 @@ const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
   },
 };
 const mapEmbed = tagged("kind", {
-  note: object({ kind: lit("note"), title: str(), excerpt: str() }, { anchor: str() }),
+  // `quote`: the passage the note is anchored on, as its reference holds it (ADR-0063).
+  note: object(
+    { kind: lit("note"), title: str(), excerpt: str() },
+    { anchor: str(), quote: str() },
+  ),
   // `madeIn`: the notebook whose output the file is, when it was kept from one (ADR-0062 decision 7).
   image: object({ kind: lit("image") }, { madeIn: nonEmpty() }),
   missing: object({ kind: lit("missing") }),

@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useMemo, useState } from "react";
 import type { GraphLook } from "../../ui/GraphView";
-import { KIND } from "./note-kind";
 import {
   DETAIL,
   type GroupBy,
@@ -13,6 +12,7 @@ import {
   tieCounts,
   tiesOf,
 } from "./note-graph";
+import { KIND } from "./note-kind";
 import { kindOfNote, type NoteEntry } from "./note-list";
 import type { TagSuggestions } from "./note-tags";
 
@@ -130,7 +130,8 @@ export function useNoteGraph(notes: readonly NoteEntry[], vocabulary: TagSuggest
     counts,
     alone: shown.filter(({ path }) => !counts.has(path)).length,
     /** Why a note is joined to others, in words. */
-    reasons: (path: string) => reasonsOf(path, ties).map((one) => ({ key: one.key, words: say(one) })),
+    reasons: (path: string) =>
+      reasonsOf(path, ties).map((one) => ({ key: one.key, words: say(one) })),
     say,
     under: (note: NoteEntry) =>
       [

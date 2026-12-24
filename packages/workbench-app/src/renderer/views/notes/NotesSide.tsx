@@ -1,12 +1,12 @@
-import { Trans, useLingui } from "@lingui/react/macro";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { HREF, mapHref, noteHref } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPlace, type MenuRow } from "../../ui/Menu";
 import { KIND } from "./note-kind";
-import { kindOfNote, type NoteEntry } from "./note-list";
+import { kindOfNote, NO_FILTER, type NoteEntry, shownNotes } from "./note-list";
 import { mapName } from "./note-text";
 
 type MapFile = Methods["map.list"]["result"]["maps"][number];
@@ -37,6 +37,7 @@ export function NotesSide({
   rowsOf(note: NoteEntry): readonly MenuRow[];
 }) {
   const { t, i18n } = useLingui();
+  const latest = shownNotes(notes, NO_FILTER, "when");
   const [menu, setMenu] = useState<{
     rows: readonly MenuRow[];
     at: MenuPlace;
@@ -67,7 +68,12 @@ export function NotesSide({
             {failure}
           </p>
         )}
-        <ul className="tree" role="tree" aria-label={t`All project notes`}>
+        <ul
+          className="tree"
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
+          role="tree"
+          aria-label={t`All project notes`}
+        >
           <li role="none">
             <a
               className="tree-row"
@@ -88,7 +94,12 @@ export function NotesSide({
           <div className="section-label">
             <Trans>Maps</Trans>
           </div>
-          <ul className="tree" role="tree" aria-label={t`Maps`}>
+          <ul
+            className="tree"
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
+            role="tree"
+            aria-label={t`Maps`}
+          >
             {maps.map(({ path, problem }) => (
               <li role="none" key={path}>
                 <a
@@ -113,8 +124,13 @@ export function NotesSide({
           end={count}
           opened={page !== "list"}
         >
-          <ul className="tree" role="tree" aria-label={t`Notes`}>
-            {notes.map((one) => {
+          <ul
+            className="tree"
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
+            role="tree"
+            aria-label={t`Notes`}
+          >
+            {latest.map((one) => {
               const kind = KIND[kindOfNote(one)];
               const said = i18n._(kind.name);
               return (

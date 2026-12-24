@@ -130,8 +130,12 @@ export const NotesGraph = forwardRef<
         shown.map(({ path }) => ({ id: path, group: groupOf.get(path) ?? 0 })),
         ties.map(({ a, b }) => ({ a, b, weight: 1 })),
         cards
-          ? { size: { width: CARD.width + 24, height: CARD.height + 24 }, length: 300, pad: FRAME_PAD }
-          : { size: { width: 96, height: 44 }, length: 110, pad: FRAME_PAD },
+          ? {
+              size: { width: CARD.width + 24, height: CARD.height + 24 },
+              length: 300,
+              pad: FRAME_PAD,
+            }
+          : { size: { width: 280, height: 44 }, length: 160, pad: FRAME_PAD },
       ),
     [shown, ties, groupOf, cards],
   );
@@ -295,6 +299,7 @@ export const NotesGraph = forwardRef<
         </span>
       </div>
       <section className="pane notes-canvas-pane" aria-label={t`Note connections`}>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the figure as a div (docs/design/mockups/notes.html) */}
         <div
           className="cv km-chart"
           role="figure"

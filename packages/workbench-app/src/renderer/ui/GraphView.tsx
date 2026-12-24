@@ -205,12 +205,19 @@ export const GraphView = forwardRef<
       (frames ?? []).flatMap((name, group) => {
         const members = nodes.flatMap((node) => {
           const p = node.group === group ? at.get(node.id) : undefined;
-          const box = cards ? CARD : { width: node.size, height: node.size };
-          return p === undefined ? [] : [{ at: p, ...box }];
+          if (p === undefined) return [];
+          if (cards) return [{ at: p, ...CARD }];
+          // The name is part of the node: the frame goes round both.
+          const width = textWidth(node.label, node.font, 400);
+          return [
+            { at: p, width: node.size, height: node.size },
+            { at: { x: p.x + node.size / 2 + 7 + width / 2, y: p.y }, width, height: node.font },
+          ];
         });
-        return members.length === 0
+        const count = cards ? members.length : members.length / 2;
+        return count === 0
           ? []
-          : [{ group, label: `${name} · ${members.length}`, box: frameOf(members, FRAME_PAD) }];
+          : [{ group, label: `${name} · ${count}`, box: frameOf(members, FRAME_PAD) }];
       }),
     [frames, nodes, cards],
   );

@@ -7,10 +7,7 @@ import { changedAt } from "../files/when.ts";
 export function noteWhen(iso: string, now = new Date()): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return iso;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if ([now, yesterday].some((day) => day.toDateString() === at.toDateString()))
-    return changedAt(iso, now);
+  if (now.toDateString() === at.toDateString()) return changedAt(iso, now);
   const locale = i18n.locale === "es" ? "es" : "en-GB";
   const thisYear = at.getFullYear() === now.getFullYear();
   const day = at.toLocaleDateString(locale, {

@@ -25,12 +25,7 @@ export function ChangedOutside({
         <h2 id={id}>{title}</h2>
         <p>{body}</p>
         <div className="ref-actions">
-          <button
-            className="btn btn-sm btn-primary"
-            type="button"
-            disabled={busy}
-            onClick={onMine}
-          >
+          <button className="btn btn-sm btn-primary" type="button" disabled={busy} onClick={onMine}>
             <Trans>Keep mine</Trans>
           </button>
           <button className="btn btn-sm" type="button" disabled={busy} onClick={onOther}>

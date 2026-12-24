@@ -67,9 +67,9 @@ export function shownNotes(
       if (!wanted.every((tag) => own.includes(tag))) return false;
       return (
         words === "" ||
-        normalForm([note.title, note.text, note.place?.label ?? "", ...note.tags].join(" ")).includes(
-          words,
-        )
+        normalForm(
+          [note.title, note.text, note.place?.label ?? "", ...note.tags].join(" "),
+        ).includes(words)
       );
     })
     .sort(ORDER[sort]);
@@ -86,5 +86,5 @@ export function tagCounts(
       if (held === undefined) counts.set(normalForm(label), { label, count: 1 });
       else held.count += 1;
     }
-  return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  return [...counts.values()].sort((a, b) => b.count - a.count);
 }

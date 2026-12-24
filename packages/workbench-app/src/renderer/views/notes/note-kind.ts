@@ -1,5 +1,5 @@
-import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { HREF } from "../../route";
 import type { IconName } from "../../ui/Icon";
 import { passageHash, readerHref } from "../reader/target";

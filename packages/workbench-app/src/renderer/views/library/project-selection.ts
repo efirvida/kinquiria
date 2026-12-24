@@ -3,6 +3,9 @@
  * (docs/design/mockups/project-cell.js, keyword-dock.js, vocabulary-fixture.js `toggleProject`). Pure: no React, no bridge.
  */
 
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { HREF, mapHref, noteHref } from "../../route.ts";
+
 export type ProjectKind = "keyword" | "term" | "theme";
 
 /** A keyword's normal form, a preferred term's `C-nnnn` or a theme's id, in one library of the path (ADR-0027). */
@@ -140,23 +143,22 @@ export function bulkLabel(items: readonly ProjectItem[]): string {
   return missing > 0 ? `Add ${missing} to project` : `Remove ${items.length} from project`;
 }
 
-/** The place a citation link opens, by the sort of place. */
-export function placeRoute(
-  place: ProjectPlace,
-): "map" | "manuscript" | "taxonomy" | "discover" | "keywords" {
-  switch (place.kind) {
+/** The address a citation link opens, by the sort of place. */
+export function placeAddress({ kind, path }: ProjectPlace): string {
+  switch (kind) {
     case "note":
+      return noteHref(path);
     case "map":
-      return "map";
+      return mapHref(path);
     case "manuscript":
-      return "manuscript";
+      return HREF.manuscript;
     case "theme":
     case "taxonomy":
-      return "taxonomy";
+      return HREF.taxonomy;
     case "discover-query":
     case "saved-search":
-      return "discover";
+      return HREF.discover;
     default:
-      return "keywords";
+      return HREF.keywords;
   }
 }

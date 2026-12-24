@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { HREF } from "../../route";
+import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
@@ -436,7 +436,7 @@ export function Conversation({
             <Icon name="check-circle" />
             <span>
               {made.existing ? "Already made: " : "Created "}
-              <a className="cite" href={HREF.map}>
+              <a className="cite" href={noteHref(made.path)}>
                 {made.title}
               </a>{" "}
               in {grounded.notes}.

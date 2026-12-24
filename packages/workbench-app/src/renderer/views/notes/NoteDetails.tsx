@@ -4,7 +4,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { goNotebook, noteHref } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { type MenuRow, MenuButton } from "../../ui/Menu";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { NoteBody } from "./NoteBody";
 import { ByAgent, TagChips, UsedList } from "./NoteParts";
 import { NoteTags } from "./NoteTags";
@@ -54,11 +54,7 @@ function Tags({
           <Trans>Tags</Trans>
         </h3>
         {!editing && (
-          <button
-            className="btn btn-ghost btn-sm"
-            type="button"
-            onClick={() => setEditing(true)}
-          >
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => setEditing(true)}>
             <Trans>Edit</Trans>
           </button>
         )}

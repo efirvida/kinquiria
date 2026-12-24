@@ -5,6 +5,7 @@ import { noteHref, useAddressValue } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { useDockDefault } from "../../ui/panels";
 import type { MapSession } from "../map/useMapSession";
 import { ClaimDetails } from "./ClaimDetails";
 import { NoteDetails } from "./NoteDetails";
@@ -33,7 +34,7 @@ const START: ReadonlySet<Column> = new Set(["tags", "used", "when"]);
  * Notes (docs/design/mockups/notes.html): the project's notes as a table or as a graph, with one search and one Filters for
  * both, and one note open as a page. The address names the note that is open.
  */
-export default function NotesShell({
+export function NotesShell({
   session,
   maps,
   projectName,
@@ -56,6 +57,7 @@ export default function NotesShell({
     href: noteHref,
     asking: session.asking,
   });
+  useDockDefault(380);
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
   const [sort, setSort] = useState<SortKey>("when");
   const [columns, setColumns] = useState(START);
@@ -102,7 +104,9 @@ export default function NotesShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [dirty, save, page]);
 
-  const chosen = notes.filter(({ path }) => (page ? path === wanted : selected.includes(path)));
+  const chosen = shownNotes(notes, NO_FILTER, sort).filter(({ path }) =>
+    page ? path === wanted : selected.includes(path),
+  );
   const one = chosen.length === 1 ? chosen[0] : undefined;
   const more = (): readonly MenuRow[] =>
     isGraph
@@ -149,7 +153,10 @@ export default function NotesShell({
   const reasons = one === undefined ? [] : graph.reasons(one.path);
   const details =
     claim !== undefined ? (
-      <ClaimDetails id={claim} back={{ label: t`Back to the note`, go: () => setClaim(undefined) }} />
+      <ClaimDetails
+        id={claim}
+        back={{ label: t`Back to the note`, go: () => setClaim(undefined) }}
+      />
     ) : one !== undefined ? (
       <NoteDetails
         key={one.path}

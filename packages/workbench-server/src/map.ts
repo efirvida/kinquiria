@@ -8,7 +8,7 @@
 import { realpathSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, posix as posixPath, relative, sep } from "node:path";
-import { layoutPath } from "@kinquiria/core";
+import { layoutPath, parseNote } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -76,6 +76,17 @@ function anchorOf(front: readonly string[]): string | undefined {
   return undefined;
 }
 
+/** The passage a note is anchored on, when its reference holds one. */
+function quoteOf(text: string): string | undefined {
+  const parsed = parseNote(text);
+  if (!("note" in parsed) || parsed.note.reference.type !== "source-passage") return undefined;
+  const quote = parsed.note.reference.anchor.locator.selectors.find(
+    (selector) => selector.type === "TextQuoteSelector",
+  );
+  const exact = quote?.type === "TextQuoteSelector" ? quote.exact.replace(/\s+/g, " ").trim() : "";
+  return exact === "" ? undefined : exact;
+}
+
 export function describeNote(path: string, text: string): Embed {
   const { front, body } = splitFrontMatter(text);
   let title: string | undefined;
@@ -93,11 +104,13 @@ export function describeNote(path: string, text: string): Embed {
   const flat = prose.join(" ").replace(/\s+/g, " ").trim();
   const excerpt = flat.length > EXCERPT_CHARS ? `${flat.slice(0, EXCERPT_CHARS).trimEnd()}…` : flat;
   const anchor = anchorOf(front);
+  const quote = quoteOf(text);
   return {
     kind: "note",
     title: title ?? basename(path, extname(path)),
     excerpt,
     ...(anchor === undefined ? {} : { anchor }),
+    ...(quote === undefined ? {} : { quote }),
   };
 }
 
@@ -175,7 +188,9 @@ export function createMapService(options: MapServiceOptions) {
           | { notebook?: unknown }
           | undefined;
         const madeIn =
-          typeof kept?.notebook === "string" && kept.notebook !== "" ? { madeIn: kept.notebook } : {};
+          typeof kept?.notebook === "string" && kept.notebook !== ""
+            ? { madeIn: kept.notebook }
+            : {};
         return IMAGE_EXTENSIONS.has(extension)
           ? { kind: "image", ...madeIn }
           : {

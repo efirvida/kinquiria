@@ -70,27 +70,27 @@ test("every request and event of a walk through the Map view honours the protoco
 
   // Edit and save; an outside write and a second save, which conflicts; keep mine, which does not.
   await claim.dblclick();
-  await claim.getByRole("textbox", { name: "Edit text" }).fill("first");
+  await claim.getByRole("textbox", { name: "Text of the card" }).fill("first");
   await page.keyboard.press("Escape");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+  await expect(page.getByText(/^Not saved/)).toHaveCount(0);
   await claim.dblclick();
-  await claim.getByRole("textbox", { name: "Edit text" }).fill("second");
+  await claim.getByRole("textbox", { name: "Text of the card" }).fill("second");
   await page.keyboard.press("Escape");
   writeFileSync(path, readFileSync(path, "utf8").replace('"first"', '"theirs"'));
   await page.keyboard.press("ControlOrMeta+s");
-  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
-  await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+  const card = page.getByRole("alert").filter({ hasText: "This map changed outside the app" });
+  await card.getByRole("button", { name: "Keep mine" }).click();
   await expect(card).toHaveCount(0);
 
   // A new map, then back to the first one.
-  await page.getByRole("button", { name: "New map or note" }).click();
-  const dialog = page.getByRole("dialog", { name: "New map or note" });
-  await dialog.getByRole("group", { name: "What to make" }).getByRole("button", { name: "Map" }).click();
-  await dialog.getByRole("textbox", { name: "Map name" }).fill("ideas");
-  await dialog.getByRole("button", { name: "Create map" }).click();
+  await page.getByRole("button", { name: "New note or map" }).click();
+  await page.getByRole("menuitem", { name: "New map…" }).click();
+  const dialog = page.getByRole("dialog", { name: "New map" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill("ideas");
+  await dialog.getByRole("button", { name: "Make map" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("This map is empty")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ideas" })).toBeVisible();
   await log.settle();
 
   const methods = new Set(log.exchanges.map((exchange) => exchange.method));

@@ -67,6 +67,7 @@ export function NotesDock({
         aria-labelledby="tab-details"
         hidden={tab !== "details"}
       >
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this region as a div (docs/design/mockups/notes.html) */}
         <div
           className="dock-scroll"
           role="region"

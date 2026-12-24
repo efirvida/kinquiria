@@ -1,7 +1,6 @@
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { useEffect, useMemo, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { unavailableBecause } from "../../ui/Unavailable";
 import {
@@ -15,7 +14,7 @@ import {
   type ProjectChange,
   type ProjectItem,
   type ProjectState,
-  placeRoute,
+  placeAddress,
   placesText,
   planChange,
 } from "./project-selection";
@@ -201,7 +200,7 @@ function ProjectCites({ item }: { item: ProjectItem }) {
       {cited.map((place) => (
         <li key={`${place.kind}\n${place.path}\n${place.label}`}>
           <span className="meta">{place.kind}</span>{" "}
-          <a className="wikilink-text" href={HREF[placeRoute(place)]}>
+          <a className="wikilink-text" href={placeAddress(place)}>
             {place.label}
           </a>
         </li>

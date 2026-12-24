@@ -142,11 +142,7 @@ export function useNotesDesk({
           }}
           onClose={close}
         >
-          <NoteTags
-            value={tags}
-            suggestions={suggestions}
-            onChange={(next) => setTags(next)}
-          />
+          <NoteTags value={tags} suggestions={suggestions} onChange={(next) => setTags(next)} />
         </AskDialog>
       )}
     </>
@@ -164,6 +160,11 @@ export function useNotesDesk({
     askAgent: () => {
       setTab("agent");
       setAsk({});
+    },
+    /** Opens the agent with a question written in its box, for the person to send. */
+    askWith: (text: string) => {
+      setTab("agent");
+      setAsk({ text });
     },
     before,
     rows: (note: NoteEntry, where?: { inMap?: boolean }) => actions.rows(subjectOf(note), where),

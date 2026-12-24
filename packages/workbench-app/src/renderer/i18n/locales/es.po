@@ -256,6 +256,11 @@ msgstr "{0} et al."
 msgid "{0} failed"
 msgstr "{0} con error"
 
+#. placeholder {0}: card.id
+#: src/renderer/views/map/nodes.tsx
+msgid "{0} is not among the project’s claims."
+msgstr "{0} no está entre las afirmaciones del proyecto."
+
 #. placeholder {0}: libraryName(ref)
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{0} is read-only: its references cannot be edited or removed here."
@@ -281,6 +286,11 @@ msgstr "{0}: hace falta."
 msgid "{0} not in any source"
 msgstr "{0} en ninguna fuente"
 
+#. placeholder {0}: chosen.length
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "{0} notes selected"
+msgstr "{0} notas seleccionadas"
+
 #. placeholder {0}: clock(at)
 #. placeholder {0}: find.index + 1
 #. placeholder {0}: i18n.number(rows.total)
@@ -305,6 +315,17 @@ msgstr "{0} de {times} veces; {1} sin país. Es donde trabajan los autores, no s
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{0} of {times} times; {1} have no institution."
 msgstr "{0} de {times} veces; {1} sin institución."
+
+#. placeholder {0}: shown.length
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "{0} of {total, plural, one {# note} other {# notes}}"
+msgstr "{0} de {total, plural, one {# nota} other {# notas}}"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: graph.alone
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "{0} of {total} notes · {groups} groups · {1} with no connection"
+msgstr "{0} de {total} notas · {groups} grupos · {1} sin conexión"
 
 #. placeholder {0}: data.byYear.counted
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -439,6 +460,10 @@ msgstr "{count, plural, =0 {Este cuaderno no tiene variables. El texto y las sal
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
 msgstr "{count, plural, one {# no se puede buscar} other {# no se pueden buscar}}"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "{count, plural, one {# connection} other {# connections}}"
+msgstr "{count, plural, one {# conexión} other {# conexiones}}"
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{count, plural, one {# file has} other {# files have}} changes that are not saved"
@@ -872,6 +897,10 @@ msgstr "{tool} se detuvo a los {time} s. No se hizo un PDF nuevo."
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
 msgstr "{toReview, plural, one {# documento por revisar} other {# documentos por revisar}}"
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "{total, plural, one {# note} other {# notes}}"
+msgstr "{total, plural, one {# nota} other {# notas}}"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{total, plural, one {# row} other {# rows}}"
 msgstr "{total, plural, one {# fila} other {# filas}}"
@@ -982,6 +1011,13 @@ msgstr "{y}, media"
 msgid "{z} against {x} and {y}"
 msgstr "{z} frente a {x} y {y}"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: names.length - graph.hidden.size
+#. placeholder {2}: graph.alone
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "<0>{0}</0> of <1>{total}</1> notes · <2>{1}</2> groups · <3>{2}</3> with no connection"
+msgstr "<0>{0}</0> de <1>{total}</1> notas · <2>{1}</2> grupos · <3>{2}</3> sin conexión"
+
 #. placeholder {0}: env.lockDigest
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "<0>{0}</0>, the mark that each run keeps"
@@ -1081,10 +1117,18 @@ msgstr "4 espacios"
 msgid "A {sign} is missing"
 msgstr "Falta un {sign}"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "A claim…"
+msgstr "Una afirmación…"
+
 #. placeholder {0}: match.concept
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "A concept of the vocabulary: {0}"
 msgstr "Un concepto del vocabulario: {0}"
+
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "A file"
+msgstr "Un archivo"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
@@ -1122,13 +1166,35 @@ msgstr "Un nombre no puede tener una parte vacía."
 msgid "A new PDF is being built. This is the last one."
 msgstr "Se está compilando un PDF nuevo. Este es el último."
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "A note can stand alone, or belong to a passage of a PDF, a claim or a notebook cell. Write one here, or select text in a PDF and choose <0>Note</0>."
+msgstr "Una nota puede ir sola o pertenecer a un pasaje de un PDF, a una afirmación o a una celda de un cuaderno. Escribe una aquí, o selecciona texto en un PDF y elige <0>Nota</0>."
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "A note…"
+msgstr "Una nota…"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "A notebook cell"
+msgstr "Una celda de un cuaderno"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A PDF needs LaTeX, and none is set up on this computer."
 msgstr "Un PDF necesita LaTeX, y no hay ninguno configurado en este equipo."
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "A reference…"
+msgstr "Una referencia…"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "A run from a clean start does not depend on what ran before it."
 msgstr "Una ejecución desde cero no depende de lo que se ejecutó antes."
+
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "A source"
+msgstr "Una fuente"
 
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "A source reports a retraction."
@@ -1144,6 +1210,7 @@ msgid "A surface needs one row for each pair of {x} and {y}. This table has {acr
 msgstr "Una superficie necesita una fila por cada par de {x} y {y}. Esta tabla tiene {across} × {down} pares y solo {0} filas. No se rellena nada."
 
 #: src/renderer/views/notes/NoteForm.tsx
+#: src/renderer/views/notes/useNoteGraph.ts
 msgid "A web page"
 msgstr "Una página web"
 
@@ -1274,6 +1341,8 @@ msgstr "Actividades"
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/notes/useNotesDesk.tsx
 msgid "Add"
 msgstr "Añadir"
 
@@ -1311,10 +1380,19 @@ msgstr "¿Añadir <0>{title}</0>? Será una referencia en la biblioteca que elij
 msgid "Add a cell"
 msgstr "Añadir una celda"
 
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Add a claim"
+msgstr "Añadir una afirmación"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Add a claim…"
+msgstr "Añadir una afirmación…"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Add a column…"
 msgstr "Añadir una columna…"
 
+#: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Add a note"
 msgstr "Añadir una nota"
@@ -1326,11 +1404,13 @@ msgstr "Añadir un paquete"
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/map/PickDialog.tsx
 msgid "Add a reference"
 msgstr "Añadir una referencia"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/map/MapShell.tsx
 msgid "Add a reference…"
 msgstr "Añadir una referencia…"
 
@@ -1339,6 +1419,15 @@ msgstr "Añadir una referencia…"
 msgid "Add a tag"
 msgstr "Añadir una etiqueta"
 
+#. placeholder {0}: asked.notes.length
+#: src/renderer/views/notes/useNotesDesk.tsx
+msgid "Add a tag to {0} notes"
+msgstr "Añadir una etiqueta a {0} notas"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Add a tag…"
+msgstr "Añadir una etiqueta…"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add an existing folder…"
 msgstr "Añadir una carpeta que ya existe…"
@@ -1346,6 +1435,10 @@ msgstr "Añadir una carpeta que ya existe…"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Add an existing library"
 msgstr "Añadir una biblioteca que ya existe"
+
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Add an image or a file"
+msgstr "Añadir una imagen o un archivo"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Add and change"
@@ -1358,6 +1451,10 @@ msgstr "Añadir otra cita…"
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add library"
 msgstr "Añadir biblioteca"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Add text here"
+msgstr "Añadir texto aquí"
 
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "Add the line"
@@ -1401,6 +1498,18 @@ msgstr "Añadir al diccionario"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Add to the library"
 msgstr "Añadir a la biblioteca"
+
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Add to the map"
+msgstr "Añadir al mapa"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Add to this map"
+msgstr "Añadir a este mapa"
+
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Add words"
+msgstr "Añadir palabras"
 
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "Add…"
@@ -1455,10 +1564,12 @@ msgstr "Después"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Agent"
 msgstr "Agente"
 
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Agent conversation"
 msgstr "Conversación con el agente"
@@ -1497,6 +1608,15 @@ msgstr "Todos los tipos"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "All libraries"
 msgstr "Todas las bibliotecas"
+
+#: src/renderer/views/notes/NotePage.tsx
+#: src/renderer/views/notes/NotesSide.tsx
+msgid "All notes"
+msgstr "Todas las notas"
+
+#: src/renderer/views/notes/NotesSide.tsx
+msgid "All project notes"
+msgstr "Todas las notas del proyecto"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "All years, and undated"
@@ -1577,6 +1697,10 @@ msgstr "Un entorno es Python con los paquetes que necesita tu análisis. Este pr
 msgid "An even sample of {0} rows is drawn: there are too many to draw them all."
 msgstr "Se dibuja una muestra uniforme de {0} filas: son demasiadas para dibujarlas todas."
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "An image or a file…"
+msgstr "Una imagen o un archivo…"
+
 #: src/renderer/viewers/manuscript/references.ts
 msgid "An SVG file: the build makes an image of it at 300 ppi"
 msgstr "Un archivo SVG: al compilar se convierte en una imagen de 300 ppp"
@@ -1605,6 +1729,22 @@ msgstr "y {more} valores más"
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Any"
 msgstr "Cualquiera"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "Any time"
+msgstr "Cualquier fecha"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "Anyone"
+msgstr "Cualquiera"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "Anything"
+msgstr "Cualquier cosa"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Are on the same source or claim"
+msgstr "Son sobre la misma fuente o afirmación"
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Area"
@@ -1670,6 +1810,7 @@ msgstr "Pregunta sobre este script"
 msgid "Ask about this. Type @ to mention a file, a claim or a reference."
 msgstr "Pregunta sobre esto. Escribe @ para mencionar un archivo, una afirmación o una referencia."
 
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Ask about what is selected here. The answer says where in your sources it comes from."
 msgstr "Pregunta sobre lo que está seleccionado aquí. La respuesta dice de qué parte de tus fuentes sale."
@@ -1693,7 +1834,10 @@ msgstr "Preguntar otra cosa…"
 #: src/renderer/viewers/shared/askRow.ts
 #: src/renderer/views/agent/AskBox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/map/CardDetails.tsx
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/reader/SelectionBar.tsx
 msgid "Ask the agent"
@@ -1791,6 +1935,10 @@ msgstr "Volver a los archivos"
 msgid "Back to the files (Esc)"
 msgstr "Volver a los archivos (Esc)"
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Back to the note"
+msgstr "Volver a la nota"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Back to the page"
 msgstr "Volver a la página"
@@ -1802,6 +1950,12 @@ msgstr "Barras"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Before"
 msgstr "Antes"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Belongs to"
+msgstr "Pertenece a"
 
 #: src/renderer/views/notebook/words.ts
 msgid "beside its source"
@@ -1819,6 +1973,10 @@ msgstr "Acoplamiento bibliográfico"
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Bibliometrics"
 msgstr "Bibliometría"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Bigger: more connections"
+msgstr "Más grande: más conexiones"
 
 #: src/renderer/views/reader/HighlightColours.tsx
 msgid "Blue"
@@ -1846,6 +2004,10 @@ msgstr "Ambos"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Both records"
 msgstr "Los dos registros"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Bring forward"
+msgstr "Traer adelante"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Build"
@@ -1911,6 +2073,8 @@ msgstr "Por grupo"
 msgid "By mean year"
 msgstr "Por año medio"
 
+#: src/renderer/views/notes/NotesTable.tsx
+#: src/renderer/views/notes/useNoteGraph.ts
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "by the agent"
 msgstr "del agente"
@@ -1954,6 +2118,19 @@ msgstr "Cancelado"
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Caption"
 msgstr "Pie"
+
+#: src/renderer/views/map/CardDetails.tsx
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Card"
+msgstr "Tarjeta"
+
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Card actions"
+msgstr "Acciones de la tarjeta"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Cards"
+msgstr "Tarjetas"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
@@ -2010,6 +2187,10 @@ msgstr "¿Cambiar {name}?"
 msgid "Change every one like this"
 msgstr "Cambiar todas las iguales"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Change kind"
+msgstr "Cambiar el tipo"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change line {from} of {name}?"
 msgstr "¿Cambiar la línea {from} de {name}?"
@@ -2025,6 +2206,10 @@ msgstr "Cambiar el idioma…"
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Change the rule…"
 msgstr "Cambiar la regla…"
+
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Change the words"
+msgstr "Cambiar las palabras"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Change to"
@@ -2199,6 +2384,7 @@ msgstr "Citada por"
 #. placeholder {0}: work.citedBy.count
 #: src/renderer/views/library/BibliometricsDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/map/useCards.ts
 msgid "cited by {0}"
 msgstr "citada por {0}"
 
@@ -2207,9 +2393,16 @@ msgid "Cited here"
 msgstr "Citada aquí"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/useCards.ts
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Claim"
 msgstr "Afirmación"
+
+#. placeholder {0}: card.id
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Claim {0}"
+msgstr "Afirmación {0}"
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "claim {claim}"
@@ -2258,12 +2451,17 @@ msgstr "Borrar todas las salidas"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/notes/NotesFilters.tsx
 msgid "Clear filters"
 msgstr "Quitar filtros"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Clear filters and order"
 msgstr "Quitar filtros y orden"
+
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Clear search and filters"
+msgstr "Limpiar la búsqueda y los filtros"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Clear them"
@@ -2358,6 +2556,10 @@ msgstr "Colección"
 msgid "Colour"
 msgstr "Color"
 
+#: src/renderer/views/map/nodes.tsx
+msgid "Colour {colour}"
+msgstr "Color {colour}"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Column"
 msgstr "Columna"
@@ -2376,6 +2578,7 @@ msgid "Column to the right"
 msgstr "Columna a la derecha"
 
 #: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/notes/NotesShell.tsx
 msgid "Columns"
 msgstr "Columnas"
 
@@ -2433,6 +2636,26 @@ msgstr "Completando las referencias"
 msgid "Conference paper"
 msgstr "Artículo de congreso"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Connect"
+msgstr "Conectar"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Connect (C): click a card, then another"
+msgstr "Conectar (C): pulsa una tarjeta y luego otra"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Connected because it"
+msgstr "Conectada porque"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Connected to"
+msgstr "Conectada con"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Connections"
+msgstr "Conexiones"
+
 #: src/renderer/views/scripts/Console.tsx
 msgid "Console"
 msgstr "Consola"
@@ -2460,6 +2683,7 @@ msgstr "Copiado."
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Copy"
@@ -2579,6 +2803,10 @@ msgstr "Creando {making}"
 msgid "Ctrl C"
 msgstr "Ctrl C"
 
+#: src/renderer/views/map/nodes.tsx
+msgid "Custom colour {colour}"
+msgstr "Color propio {colour}"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -2621,6 +2849,7 @@ msgstr "Por defecto"
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Del"
 msgstr "Supr"
@@ -2628,6 +2857,7 @@ msgstr "Supr"
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notes/NoteDialogs.tsx
@@ -2646,9 +2876,25 @@ msgstr "¿Eliminar <0>{title}</0> de {libraryName}?"
 msgid "Delete column"
 msgstr "Eliminar la columna"
 
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Delete line"
+msgstr "Eliminar la línea"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Delete link"
+msgstr "Eliminar el enlace"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Delete map…"
+msgstr "Eliminar mapa…"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Delete row"
 msgstr "Eliminar la fila"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Delete this map?"
+msgstr "¿Eliminar este mapa?"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Delete this note?"
@@ -2695,6 +2941,7 @@ msgstr "Detalle"
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Details"
 msgstr "Detalles"
@@ -2749,6 +2996,7 @@ msgstr "No volver a preguntar"
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Dock"
 msgstr "Panel derecho"
@@ -2758,6 +3006,7 @@ msgstr "Panel derecho"
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Dock panels"
 msgstr "Pestañas del panel derecho"
@@ -2859,6 +3108,10 @@ msgstr "Arrastra sobre el texto, o haz clic en una figura, una tabla o una ecuac
 msgid "Drag to change the order"
 msgstr "Arrastra para cambiar el orden"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Draw notes as"
+msgstr "Dibujar las notas como"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/notebook/menus.ts
@@ -2873,8 +3126,11 @@ msgstr "Duplicar la fila"
 msgid "Earlier"
 msgstr "Antes"
 
+#: src/renderer/views/map/CardDetails.tsx
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Edit"
 msgstr "Editar"
@@ -2908,6 +3164,10 @@ msgstr "Editar nota"
 msgid "Edit…"
 msgstr "Editar…"
 
+#: src/renderer/views/notes/NotePage.tsx
+msgid "Editing"
+msgstr "Edición"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
@@ -2921,13 +3181,27 @@ msgstr "vacía"
 msgid "Empty"
 msgstr "Vacía"
 
+#: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/useCards.ts
+msgid "Empty card"
+msgstr "Tarjeta vacía"
+
 #: src/renderer/viewers/csv/useTableFacts.ts
 msgid "Empty cells"
 msgstr "Celdas vacías"
 
+#: src/renderer/views/map/nodes.tsx
+msgid "Empty. Double-click to write."
+msgstr "Vacía. Haz doble clic para escribir."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Enriched"
 msgstr "Enriquecida"
+
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Enter"
+msgstr "Intro"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Enter to create, Esc to cancel"
@@ -3030,6 +3304,14 @@ msgstr "Excluida. Espera en Documentos por revisar."
 msgid "Expand"
 msgstr "Ampliar"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Expand the graph"
+msgstr "Ampliar el grafo"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Expand the graph (Esc to return)"
+msgstr "Ampliar el grafo (Esc para volver)"
+
 #: src/renderer/views/files/menus.ts
 msgid "Explain"
 msgstr "Explicar"
@@ -3050,6 +3332,10 @@ msgstr "Explicar esto"
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Explain this cell and its output."
 msgstr "Explica esta celda y su salida."
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Explain this link"
+msgstr "Explica este enlace"
 
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Explain this passage"
@@ -3133,6 +3419,8 @@ msgstr "Figuras que guardaste"
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/map/useCards.ts
 msgid "File"
 msgstr "Archivo"
 
@@ -3201,6 +3489,7 @@ msgstr "Filtrar…"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/notes/NotesFilters.tsx
 msgid "Filters"
 msgstr "Filtros"
 
@@ -3209,6 +3498,7 @@ msgid "Filters · {count}"
 msgstr "Filtros · {count}"
 
 #: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/notes/NotesFilters.tsx
 msgid "Filters · {on}"
 msgstr "Filtros · {on}"
 
@@ -3257,6 +3547,14 @@ msgstr "Buscar en las celdas"
 msgid "Find in this document"
 msgstr "Buscar en este documento"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Find related notes"
+msgstr "Busca notas relacionadas"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Find related notes and sources"
+msgstr "Busca notas y fuentes relacionadas"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Find the folder of {wanted}"
 msgstr "Buscar la carpeta de {wanted}"
@@ -3298,9 +3596,25 @@ msgstr "Ajustar"
 msgid "Fit page"
 msgstr "Ajustar a la página"
 
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Fit to content"
+msgstr "Ajustar al contenido"
+
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Fit to content (0)"
+msgstr "Ajustar al contenido (0)"
+
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "Fit to the window"
 msgstr "Ajustar a la ventana"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Fit to view"
+msgstr "Ajustar a la vista"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Fit view"
+msgstr "Ajustar la vista"
 
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Fit width"
@@ -3366,6 +3680,10 @@ msgstr "Carpeta por importar"
 #: src/renderer/views/files/questions.tsx
 msgid "For every file of this kind in this project."
 msgstr "Para todos los archivos de este tipo en este proyecto."
+
+#: src/renderer/views/notes/useNotesDesk.tsx
+msgid "For example, the question it answers"
+msgstr "Por ejemplo, la pregunta que responde"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "For example: thesis"
@@ -3564,21 +3882,49 @@ msgstr "Se va"
 msgid "Grammar: “{words}”"
 msgstr "Gramática: “{words}”"
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Graph"
+msgstr "Grafo"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Graph controls"
+msgstr "Controles del grafo"
+
 #: src/renderer/views/reader/HighlightColours.tsx
 msgid "Green"
 msgstr "Verde"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/useCards.ts
 msgid "Group"
 msgstr "Grupo"
+
+#. placeholder {0}: group.number
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "Group {0}"
+msgstr "Grupo {0}"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Group {group}"
 msgstr "Grupo {group}"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Group by"
+msgstr "Agrupar por"
+
+#. placeholder {0}: groupings.find(([by]) => by === graph.by)?.[1] ?? ""
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Group by: {0}"
+msgstr "Agrupar por: {0}"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Groups"
 msgstr "Grupos"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Groups: press to hide or show"
+msgstr "Grupos: pulsa para ocultar o mostrar"
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Hand"
@@ -3648,6 +3994,10 @@ msgstr "Ocultar la columna"
 msgid "Hide or show"
 msgstr "Ocultar o mostrar"
 
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Hide the small map"
+msgstr "Ocultar el mapa pequeño"
+
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -3715,6 +4065,8 @@ msgid "Ignore this rule in the project"
 msgstr "Ignorar esta regla en el proyecto"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/map/useCards.ts
 #: src/renderer/views/reader/PdfPage.tsx
 msgid "Image"
 msgstr "Imagen"
@@ -3900,6 +4252,10 @@ msgstr "Interrumpir el kernel"
 msgid "is between"
 msgstr "está entre"
 
+#: src/renderer/views/map/CardDetails.tsx
+msgid "is connected to"
+msgstr "está conectada con"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is empty"
 msgstr "está vacío"
@@ -3908,9 +4264,17 @@ msgstr "está vacío"
 msgid "is equal to"
 msgstr "es igual a"
 
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "is linked from “{title}”"
+msgstr "está enlazada desde «{title}»"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is not empty"
 msgstr "no está vacío"
+
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "is on the same thing as “{title}”"
+msgstr "es sobre lo mismo que «{title}»"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is one of"
@@ -4061,6 +4425,7 @@ msgstr "Guárdala otra vez en el cuaderno."
 msgid "Keep it here"
 msgstr "Dejarla aquí"
 
+#: src/renderer/ui/ChangedOutside.tsx
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Keep mine"
 msgstr "Quedarme con lo mío"
@@ -4096,6 +4461,7 @@ msgstr "Clave para el manuscrito"
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 msgid "Keyword"
 msgstr "Palabra clave"
 
@@ -4145,6 +4511,10 @@ msgstr "Tipos de obra"
 msgid "Known"
 msgstr "Se conoce"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Label…"
+msgstr "Etiqueta…"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language"
@@ -4177,6 +4547,10 @@ msgstr "Fuera por los límites"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Left out: not PDFs"
 msgstr "Fuera: no son PDF"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Legend"
+msgstr "Leyenda"
 
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -4233,6 +4607,8 @@ msgid "Limits and package sources…"
 msgstr "Límites y fuentes de paquetes…"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/views/map/CardDetails.tsx
+#: src/renderer/views/map/MapCanvas.tsx
 msgid "Line"
 msgstr "Línea"
 
@@ -4258,6 +4634,12 @@ msgstr "Se añadió la línea {line} al preámbulo. Las figuras, las tablas y lo
 msgid "Line endings"
 msgstr "Finales de línea"
 
+#. placeholder {0}: cards.nameOf(edge.source)
+#. placeholder {1}: cards.nameOf(edge.target)
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Line from {0} to {1}"
+msgstr "Línea de {0} a {1}"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Line numbers"
@@ -4271,14 +4653,24 @@ msgstr "Líneas {from} a {to}"
 msgid "Lines {from} to {to} of {name}"
 msgstr "Líneas {from} a {to} de {name}"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Lines between notes that"
+msgstr "Líneas entre notas que"
+
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/useFieldLabels.ts
+#: src/renderer/views/map/useCards.ts
+#: src/renderer/views/notes/NotesGraph.tsx
 msgid "Link"
 msgstr "Enlace"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Link at least"
 msgstr "Enlace de al menos"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Link to each other"
+msgstr "Se enlazan entre sí"
 
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Link…"
@@ -4289,6 +4681,10 @@ msgstr "Enlace…"
 msgid "Linked to {0}"
 msgstr "Enlazado con {0}"
 
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "links to “{title}”"
+msgstr "enlaza con «{title}»"
+
 #. placeholder {0}: Math.min(LISTED, foundLinks.length)
 #. placeholder {1}: foundLinks.length
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -4296,6 +4692,7 @@ msgid "Links: {0} of {1}"
 msgstr "Enlaces: {0} de {1}"
 
 #: src/renderer/viewers/shared/text/format.ts
+#: src/renderer/views/notes/NotesShell.tsx
 msgid "List"
 msgstr "Lista"
 
@@ -4379,6 +4776,22 @@ msgstr "Se genera desde la biblioteca. Cambia la biblioteca, no este archivo."
 msgid "Made with"
 msgstr "Creado con"
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Make a map"
+msgstr "Hacer un mapa"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Make a map from the selected notes…"
+msgstr "Hacer un mapa con las notas seleccionadas…"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Make a map from these notes…"
+msgstr "Hacer un mapa con estas notas…"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Make a map to start thinking on a canvas."
+msgstr "Haz un mapa para empezar a pensar en un lienzo."
+
 #: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Make a note"
@@ -4413,6 +4826,10 @@ msgstr "Hacerlo más claro"
 msgid "Make it code, text, plain"
 msgstr "Convertir en código, texto, plano"
 
+#: src/renderer/views/notes/useNotesDesk.tsx
+msgid "Make map"
+msgstr "Hacer mapa"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Manage environments"
 msgstr "Gestionar los entornos"
@@ -4438,7 +4855,10 @@ msgstr "Manuscritos · {0}"
 msgid "map"
 msgstr "mapa"
 
+#: src/renderer/App.tsx
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/map/MapShell.tsx
 msgid "Map"
 msgstr "Mapa"
 
@@ -4449,6 +4869,14 @@ msgstr "Mapa con {count, plural, one {# tarjeta} other {# tarjetas}}"
 #: src/renderer/viewers/index.ts
 msgid "Map, read only"
 msgstr "Mapa, solo lectura"
+
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Map: {name}. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions."
+msgstr "Mapa: {name}. Arrastra el fondo para moverte, usa la rueda para el zoom, arrastra una tarjeta para moverla. Clic derecho para ver las acciones."
+
+#: src/renderer/views/notes/NotesSide.tsx
+msgid "Maps"
+msgstr "Mapas"
 
 #. placeholder {0}: maps.length
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -4506,6 +4934,7 @@ msgstr "Unir con la anterior"
 msgid "Merge with the one below"
 msgstr "Unir con la siguiente"
 
+#: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Message the agent. Type @ to add a note or a reference."
 msgstr "Escribe al agente. Usa @ para añadir una nota o una referencia."
@@ -4521,6 +4950,10 @@ msgstr "Falta"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Missing details"
 msgstr "Datos que faltan"
+
+#: src/renderer/views/map/useCards.ts
+msgid "Missing file"
+msgstr "Falta el archivo"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing is not zero: a work without a count may still be cited."
@@ -4538,6 +4971,8 @@ msgstr "Monoespaciada"
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/notes/NotesShell.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -4649,12 +5084,18 @@ msgstr "Mi grupo"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/notes/useNotesDesk.tsx
 msgid "Name"
 msgstr "Nombre"
 
 #: src/renderer/viewers/csv/Grid.tsx
 msgid "Name of the column"
 msgstr "Nombre de la columna"
+
+#: src/renderer/views/map/nodes.tsx
+msgid "Name of the group"
+msgstr "Nombre del grupo"
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Name or type"
@@ -4735,6 +5176,10 @@ msgstr "Carpeta nueva en el proyecto"
 msgid "New folder…"
 msgstr "Carpeta nueva…"
 
+#: src/renderer/views/map/useMap.ts
+msgid "New group"
+msgstr "Grupo nuevo"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "New library"
 msgstr "Biblioteca nueva"
@@ -4743,11 +5188,29 @@ msgstr "Biblioteca nueva"
 msgid "New library…"
 msgstr "Biblioteca nueva…"
 
+#: src/renderer/views/notes/useNotesDesk.tsx
+msgid "New map"
+msgstr "Mapa nuevo"
+
+#: src/renderer/views/notes/useNotesDesk.tsx
+msgid "New map…"
+msgstr "Mapa nuevo…"
+
 #: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notes/NotesShell.tsx
+#: src/renderer/views/notes/useNotesDesk.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "New note"
 msgstr "Nota nueva"
+
+#: src/renderer/views/notes/NotesSide.tsx
+msgid "New note or map"
+msgstr "Nota o mapa nuevo"
+
+#: src/renderer/views/notes/useNotesDesk.tsx
+msgid "New note…"
+msgstr "Nota nueva…"
 
 #: src/renderer/views/analysis/placeMenus.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -4811,6 +5274,10 @@ msgstr "Ninguna afirmación, mapa o manuscrito la usa."
 msgid "No command matches."
 msgstr "Ningún comando coincide."
 
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "No connection"
+msgstr "Sin conexión"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "No counts in this selection."
 msgstr "No hay recuentos en esta selección."
@@ -4836,6 +5303,10 @@ msgstr "Ninguna carpeta elegida"
 msgid "no kernel"
 msgstr "sin kernel"
 
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "No keyword"
+msgstr "Sin palabra clave"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "No label of this manuscript has this name."
 msgstr "Ninguna etiqueta de este manuscrito tiene este nombre."
@@ -4860,10 +5331,22 @@ msgstr "No se nombró ninguna línea del texto. El final del registro dice dónd
 msgid "No map has this note yet"
 msgstr "Ningún mapa tiene esta nota todavía"
 
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "No map, claim, note or conversation uses it."
+msgstr "Ningún mapa, afirmación, nota o conversación la usa."
+
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "No match"
 msgstr "Sin resultados"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "No note is shown"
+msgstr "No se muestra ninguna nota"
+
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "No note matches."
+msgstr "Ninguna nota coincide."
 
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "No notes on this source yet. Select a passage to make one."
@@ -4872,6 +5355,10 @@ msgstr "Todavía no hay notas sobre esta fuente. Selecciona un pasaje para crear
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No notes on this work."
 msgstr "No hay notas sobre esta obra."
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "No notes yet"
+msgstr "Aún no hay notas"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "No open copy found. {tried, plural, one {# place was asked.} other {# places were asked.}}"
@@ -4958,6 +5445,14 @@ msgstr "No hay espacios que quitar"
 msgid "No spelling check"
 msgstr "Sin corrector"
 
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "No tag"
+msgstr "Sin etiqueta"
+
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "No theme"
+msgstr "Sin tema"
+
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "No title could be read"
@@ -5016,6 +5511,7 @@ msgstr "ninguno"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "None"
 msgstr "Ninguno"
 
@@ -5101,6 +5597,11 @@ msgstr "No está en las fuentes"
 msgid "Not in a library yet"
 msgstr "Aún no está en una biblioteca"
 
+#: src/renderer/views/map/CardDetails.tsx
+#: src/renderer/views/map/nodes.tsx
+msgid "Not in the project’s libraries."
+msgstr "No está en las bibliotecas del proyecto."
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Not in this project"
 msgstr "Fuera de este proyecto"
@@ -5142,6 +5643,10 @@ msgstr "No se recuperó."
 msgid "not run"
 msgstr "sin ejecutar"
 
+#: src/renderer/ui/ChangedOutside.tsx
+msgid "Not saved · Ctrl+S"
+msgstr "Sin guardar · Ctrl+S"
+
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Not searchable yet"
@@ -5161,7 +5666,15 @@ msgstr "nota"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/map/useCards.ts
+#: src/renderer/views/notes/note-kind.ts
+#: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/notes/NoteForm.tsx
+#: src/renderer/views/notes/NotePage.tsx
+#: src/renderer/views/notes/NotesSide.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -5169,17 +5682,42 @@ msgstr "nota"
 msgid "Note"
 msgstr "Nota"
 
+#: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Note actions"
 msgstr "Acciones de la nota"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Note connections"
+msgstr "Conexiones entre notas"
 
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Note created:"
 msgstr "Nota creada:"
 
+#: src/renderer/views/notes/NotePage.tsx
+msgid "Note mode"
+msgstr "Modo de la nota"
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Note on {title}"
 msgstr "Nota sobre {title}"
+
+#: src/renderer/views/notes/note-kind.ts
+msgid "Note on a file"
+msgstr "Nota sobre un archivo"
+
+#: src/renderer/views/notes/note-kind.ts
+msgid "Note on a notebook cell"
+msgstr "Nota sobre una celda de un cuaderno"
+
+#: src/renderer/views/notes/note-kind.ts
+msgid "Note on a source"
+msgstr "Nota sobre una fuente"
+
+#: src/renderer/views/notes/note-kind.ts
+msgid "Note on a web page"
+msgstr "Nota sobre una página web"
 
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Note on it…"
@@ -5188,6 +5726,14 @@ msgstr "Anotarla…"
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Note on the whole source"
 msgstr "Nota sobre toda la fuente"
+
+#: src/renderer/views/notes/NotePage.tsx
+msgid "Note text"
+msgstr "Texto de la nota"
+
+#: src/renderer/views/notes/NotePage.tsx
+msgid "Note text, Markdown"
+msgstr "Texto de la nota, Markdown"
 
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Note…"
@@ -5222,13 +5768,40 @@ msgstr "Los cuadernos siguen en el entorno por defecto hasta que elijas otro. No
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notes/NotesShell.tsx
+#: src/renderer/views/notes/NotesSide.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Notes"
 msgstr "Notas"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Notes · {projectName}"
+msgstr "Notas · {projectName}"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Notes graph"
+msgstr "Grafo de notas"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Notes graph: notes linked by their connections. Scroll to zoom, drag to pan, click a note to select it."
+msgstr "Grafo de notas: notas unidas por sus conexiones. Usa la rueda para el zoom, arrastra para moverte, pulsa una nota para seleccionarla."
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Notes list"
+msgstr "Lista de notas"
+
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Notes on this source"
 msgstr "Notas sobre esta fuente"
+
+#: src/renderer/views/notes/NotesSide.tsx
+msgid "Notes side panel"
+msgstr "Panel lateral de Notas"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Notes view"
+msgstr "Vista de las notas"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Notes: {notes}"
@@ -5237,6 +5810,10 @@ msgstr "Notas: {notes}"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Nothing changed since the last snapshot."
 msgstr "Nada ha cambiado desde la última instantánea."
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Nothing connects it to another note."
+msgstr "Nada la conecta con otra nota."
 
 #: src/renderer/views/library/library-import.ts
 msgid "Nothing could be read"
@@ -5255,8 +5832,14 @@ msgid "Nothing here adds, edits or removes its references."
 msgstr "Nada de aquí añade, edita o quita sus referencias."
 
 #: src/renderer/views/notes/NoteForm.tsx
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/useNoteGraph.ts
 msgid "Nothing in particular"
 msgstr "Nada en particular"
+
+#: src/renderer/views/map/nodes.tsx
+msgid "Nothing in the project has this name."
+msgstr "Nada en el proyecto tiene este nombre."
 
 #: src/renderer/shell/Palette.tsx
 msgid "Nothing in this project matches “{text}”."
@@ -5277,6 +5860,10 @@ msgstr "No se está ejecutando nada."
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Nothing is seen this often. Lower the limits in Options."
 msgstr "Nada aparece tantas veces. Baja los límites en Opciones."
+
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Nothing matches."
+msgstr "Nada coincide."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Nothing runs."
@@ -5303,6 +5890,8 @@ msgid "Nothing was looked up."
 msgstr "No se buscó nada."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "nothing yet"
 msgstr "nada todavía"
 
@@ -5369,7 +5958,12 @@ msgstr "Solo se muestran los primeros 16 MB."
 msgid "Only what the file says is known: no source had answered yet."
 msgstr "Solo se conoce lo que dice el archivo: aún no había respondido ninguna fuente."
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Only when the groups are by connections"
+msgstr "Solo cuando los grupos son por conexiones"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 msgid "Open"
 msgstr "Abrir"
 
@@ -5386,6 +5980,10 @@ msgstr "Abre un archivo del árbol para leerlo aquí."
 msgid "Open as"
 msgstr "Abrir como"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Open claim"
+msgstr "Abrir la afirmación"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Open copies, and what your network can already read"
 msgstr "Copias abiertas, y lo que tu red ya puede leer"
@@ -5393,6 +5991,14 @@ msgstr "Copias abiertas, y lo que tu red ya puede leer"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Open DOI in browser"
 msgstr "Abrir el DOI en el navegador"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Open figure"
+msgstr "Abrir la figura"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Open file"
+msgstr "Abrir el archivo"
 
 #: src/renderer/views/analysis/OpenTabs.tsx
 #: src/renderer/views/files/OpenFiles.tsx
@@ -5425,12 +6031,20 @@ msgid "Open in Claims"
 msgstr "Abrir en Afirmaciones"
 
 #: src/renderer/views/library/useReferenceActions.tsx
+#: src/renderer/views/map/CardDetails.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/nodes.tsx
 msgid "Open in Library"
 msgstr "Abrir en la biblioteca"
 
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Open in map"
 msgstr "Abrir en el mapa"
+
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/nodes.tsx
+msgid "Open in reader"
+msgstr "Abrir en el lector"
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "Open in References"
@@ -5456,9 +6070,19 @@ msgstr "Abrir su PDF"
 msgid "Open its references"
 msgstr "Abrir sus referencias"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Open link"
+msgstr "Abrir el enlace"
+
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Open note"
+msgstr "Abrir la nota"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/map/CardDetails.tsx
 msgid "Open PDF"
 msgstr "Abrir PDF"
 
@@ -5491,6 +6115,10 @@ msgstr "Ábrelos tú"
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Open views"
 msgstr "Vistas abiertas"
+
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Open where it was made"
+msgstr "Abrir donde se hizo"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/viewers/pdf/PdfViewer.tsx
@@ -5625,6 +6253,7 @@ msgstr "Pasaje"
 msgid "Passage found"
 msgstr "Pasaje encontrado"
 
+#: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Passage found. Support not checked."
 msgstr "Pasaje encontrado. Respaldo sin comprobar."
@@ -5644,6 +6273,7 @@ msgstr "Superada"
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/map/MapShell.tsx
 msgid "Paste"
 msgstr "Pegar"
 
@@ -5771,6 +6401,7 @@ msgid "Plots"
 msgstr "Gráficas"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 msgid "Points"
 msgstr "Puntos"
 
@@ -5901,6 +6532,7 @@ msgid "Reader tools"
 msgstr "Herramientas del lector"
 
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/notes/NotePage.tsx
 msgid "Reading"
 msgstr "Leyendo"
 
@@ -5931,6 +6563,8 @@ msgstr "Reciente"
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ReferenceModal.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/useCards.ts
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Reference"
 msgstr "Referencia"
@@ -5991,6 +6625,10 @@ msgstr "Quitar"
 msgid "Remove {name} from this project?"
 msgstr "¿Quitar {name} de este proyecto?"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Remove from map"
+msgstr "Quitar del mapa"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Remove from this project…"
 msgstr "Quitar de este proyecto…"
@@ -6021,6 +6659,7 @@ msgid "Remove…"
 msgstr "Quitar…"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename"
 msgstr "Cambiar nombre"
@@ -6037,6 +6676,14 @@ msgstr "Cambiar el nombre de la columna"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Rename library"
 msgstr "Cambiar el nombre de la biblioteca"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Rename map"
+msgstr "Cambiar el nombre del mapa"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Rename map…"
+msgstr "Cambiar el nombre del mapa…"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename note"
@@ -6133,6 +6780,10 @@ msgstr "¿Reiniciar el kernel?"
 msgid "Restart…"
 msgstr "Reiniciar…"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Restore the layout (Esc)"
+msgstr "Restaurar la vista (Esc)"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Result"
@@ -6171,6 +6822,10 @@ msgstr "Retractación"
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Retraction reported"
 msgstr "Aviso de retractación"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Reverse"
+msgstr "Invertir"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -6400,6 +7055,10 @@ msgstr "¿Guardar los cambios de {name}?"
 msgid "Save note"
 msgstr "Guardar nota"
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Save the graph as a picture"
+msgstr "Guardar el grafo como imagen"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
 msgstr "Guardar el cuaderno"
@@ -6498,6 +7157,10 @@ msgstr "Opciones de búsqueda"
 msgid "Search packages"
 msgstr "Buscar paquetes"
 
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Search the project"
+msgstr "Buscar en el proyecto"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Search the project, or type > for commands"
 msgstr "Busca en el proyecto, o escribe > para ver las acciones"
@@ -6513,6 +7176,19 @@ msgstr "Buscar en esta biblioteca"
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Search variables"
 msgstr "Buscar variables"
+
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Search your claims"
+msgstr "Buscar en tus afirmaciones"
+
+#: src/renderer/views/map/PickDialog.tsx
+msgid "Search your library"
+msgstr "Buscar en tu biblioteca"
+
+#: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Search your notes"
+msgstr "Buscar en tus notas"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search your references"
@@ -6534,6 +7210,10 @@ msgstr "Visto al menos"
 msgid "Select"
 msgstr "Seleccionar"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Select a card or a line to see what it is and what it is connected to."
+msgstr "Selecciona una tarjeta o una línea para ver qué es y con qué está conectada."
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Select a claim, a value, a citation or a figure in the text to see it here."
 msgstr "Selecciona una afirmación, un valor, una cita o una figura en el texto para verla aquí."
@@ -6549,6 +7229,10 @@ msgstr "Selecciona un archivo del resultado para verlo aquí."
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Select a library to see it here."
 msgstr "Selecciona una biblioteca para verla aquí."
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Select a note to see its text, its tags and where it is used."
+msgstr "Selecciona una nota para ver su texto, sus etiquetas y dónde se usa."
 
 #: src/renderer/views/library/ReferenceDock.tsx
 msgid "Select a reference to see it here."
@@ -6581,6 +7265,10 @@ msgstr "Primero selecciona texto en el PDF"
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Select the new passage for “{subject}”."
 msgstr "Selecciona el pasaje nuevo de «{subject}»."
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Select the notes first"
+msgstr "Selecciona antes las notas"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Select to the top, the end"
@@ -6653,9 +7341,25 @@ msgstr "Ajustes de esta biblioteca"
 msgid "Share {name}"
 msgstr "Compartir {name}"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Share a keyword"
+msgstr "Comparten una palabra clave"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Share a tag of yours"
+msgstr "Comparten una etiqueta tuya"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Share…"
 msgstr "Compartir…"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Shared keyword"
+msgstr "Palabra clave compartida"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Shared tag"
+msgstr "Etiqueta compartida"
 
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -6666,6 +7370,22 @@ msgstr "Compartida con"
 msgid "Shared with: {label}."
 msgstr "Compartida con: {label}."
 
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "shares the keyword {words} with “{title}”"
+msgstr "comparte la palabra clave {words} con «{title}»"
+
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "shares the keywords {words} with “{title}”"
+msgstr "comparte las palabras clave {words} con «{title}»"
+
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "shares the tag {words} with “{title}”"
+msgstr "comparte la etiqueta {words} con «{title}»"
+
+#: src/renderer/views/notes/useNoteGraph.ts
+msgid "shares the tags {words} with “{title}”"
+msgstr "comparte las etiquetas {words} con «{title}»"
+
 #: src/renderer/views/notebook/FnHelp.tsx
 msgid "Shift+Tab again shows all of it. Esc closes it."
 msgstr "Shift+Tab otra vez la muestra entera. Esc la cierra."
@@ -6674,6 +7394,7 @@ msgstr "Shift+Tab otra vez la muestra entera. Esc la cierra."
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 msgid "Show"
 msgstr "Mostrar"
 
@@ -6795,6 +7516,10 @@ msgstr "Mostrar la referencia"
 msgid "Show the rows as points in 3D"
 msgstr "Mostrar las filas como puntos en 3D"
 
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Show the small map"
+msgstr "Mostrar el mapa pequeño"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Side bar"
 msgstr "Barra lateral"
@@ -6809,9 +7534,25 @@ msgstr "Inicio de sesión"
 msgid "Size"
 msgstr "Tamaño"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Size: connections. Colour: group. Line: kind of connection."
+msgstr "Tamaño: conexiones. Color: grupo. Línea: tipo de conexión."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Skip this site"
 msgstr "Saltar este sitio"
+
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Small map"
+msgstr "Mapa pequeño"
+
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Small map of the whole canvas"
+msgstr "Mapa pequeño de todo el lienzo"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Smaller groups"
+msgstr "Grupos más pequeños"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Smallest first"
@@ -6928,6 +7669,14 @@ msgstr "Detenido. Lo encontrado se queda; si lo repites, se lo salta."
 msgid "Strength"
 msgstr "Fuerza"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Suggest a card from the library"
+msgstr "Sugiere una tarjeta de la biblioteca"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Suggest connections"
+msgstr "Sugiere conexiones"
+
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Suggested tags"
 msgstr "Etiquetas sugeridas"
@@ -6935,6 +7684,10 @@ msgstr "Etiquetas sugeridas"
 #: src/renderer/views/files/menus.ts
 msgid "Summarise"
 msgstr "Resumir"
+
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "Summarise this note"
+msgstr "Resume esta nota"
 
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Support not checked"
@@ -6969,6 +7722,7 @@ msgstr "Tabulador"
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/shared/text/format.ts
+#: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/reader/PdfPage.tsx
 #: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Table"
@@ -7002,7 +7756,14 @@ msgstr "Tablas que guardaste"
 msgid "Tabs"
 msgstr "Tabuladores"
 
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "Tag"
+msgstr "Etiqueta"
+
 #: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/notes/NoteTags.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Tags"
@@ -7028,6 +7789,8 @@ msgstr "Taxonomía"
 #: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/map/MapShell.tsx
+#: src/renderer/views/map/useCards.ts
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Text"
@@ -7046,6 +7809,10 @@ msgstr "Texto junto a su fuente"
 msgid "Text cell"
 msgstr "Celda de texto"
 
+#: src/renderer/views/map/nodes.tsx
+msgid "Text of the card"
+msgstr "Texto de la tarjeta"
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Text source"
 msgstr "Fuente del texto"
@@ -7059,6 +7826,8 @@ msgstr "La carpeta .git no se cambia desde aquí."
 msgid "The {LINKED} strongest of {0}"
 msgstr "Los {LINKED} más fuertes de {0}"
 
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "The agent"
 msgstr "El agente"
@@ -7114,6 +7883,10 @@ msgstr "La compilación tardó demasiado y se detuvo antes de hacer un PDF."
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "The caption and the number of works are always written in the file."
 msgstr "El título y el número de obras siempre se escriben en el archivo."
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "The cards that only hold text go with it. Your notes, references and claims stay."
+msgstr "Las tarjetas que solo tienen texto se van con él. Tus notas, referencias y afirmaciones se quedan."
 
 #: src/renderer/views/notebook/CellView.tsx
 msgid "The cell changed after it ran, so this output is from an earlier text"
@@ -7211,6 +7984,11 @@ msgstr "No se pudo exportar. Inténtalo otra vez."
 msgid "The file"
 msgstr "El archivo"
 
+#: src/renderer/views/map/useMapSession.ts
+#: src/renderer/views/notes/useNotes.ts
+msgid "The file changed on disk after it was opened."
+msgstr "El archivo cambió en el disco después de abrirse."
+
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
@@ -7284,6 +8062,10 @@ msgstr "El texto completo está aquí, y se puede buscar en él."
 msgid "The full text is here. No text could be read from it: it may be a scan."
 msgstr "El texto completo está aquí. No se pudo leer texto en él: puede ser un escaneo."
 
+#: src/renderer/views/map/nodes.tsx
+msgid "The image could not be shown: {error}"
+msgstr "La imagen no se pudo mostrar: {error}"
+
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "The kept file becomes a reference in Notes, which a manuscript can cite. It records the run and its environment."
 msgstr "El archivo conservado pasa a ser una referencia en Notas, que un manuscrito puede citar. Anota la ejecución y su entorno."
@@ -7336,6 +8118,10 @@ msgstr "La biblioteca no aceptó este archivo."
 msgid "The line that defines figures, tables and values is missing. Without it the build stops."
 msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin ella la compilación se detiene."
 
+#: src/renderer/views/map/useMapSession.ts
+msgid "The map was not written."
+msgstr "El mapa no se guardó."
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The method was reviewed"
 msgstr "El método se revisó"
@@ -7368,6 +8154,10 @@ msgstr "El archivo nuevo tiene estas palabras en {0} sitios."
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "The new file has these words on p. {0}, far from p. {1}."
 msgstr "El archivo nuevo tiene estas palabras en la p. {0}, lejos de la p. {1}."
+
+#: src/renderer/views/notes/useNotes.ts
+msgid "The note was not written."
+msgstr "La nota no se guardó."
 
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "The notebook has no code to run"
@@ -7515,6 +8305,7 @@ msgstr "Sus sitios piden iniciar sesión o un control de robots. Abre la página
 
 #: src/renderer/ui/ThemeMenu.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 msgid "Theme"
 msgstr "Tema"
 
@@ -7677,9 +8468,33 @@ msgstr "Este manuscrito aún no tiene etiquetas."
 msgid "This map cannot be shown"
 msgstr "Este mapa no se puede mostrar"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "This map changed outside the app"
+msgstr "Este mapa cambió fuera de la aplicación"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "This map was deleted outside the app"
+msgstr "Este mapa se eliminó fuera de la aplicación"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "This month"
+msgstr "Este mes"
+
+#: src/renderer/views/notes/NotePage.tsx
+msgid "This note changed outside the app"
+msgstr "Esta nota cambió fuera de la aplicación"
+
+#: src/renderer/views/notes/NoteBody.tsx
+msgid "This note does not exist yet. Click to make it."
+msgstr "Esta nota aún no existe. Haz clic para crearla."
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "This note is in use"
 msgstr "Esta nota está en uso"
+
+#: src/renderer/views/notes/NotePage.tsx
+msgid "This note was deleted outside the app"
+msgstr "Esta nota se eliminó fuera de la aplicación"
 
 #: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
 msgid "This notebook cannot be shown"
@@ -7788,6 +8603,10 @@ msgstr "Esta fuente no tiene PDF."
 msgid "This table is read only."
 msgstr "Esta tabla es de solo lectura."
 
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "This week"
+msgstr "Esta semana"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Time"
 msgstr "Duración"
@@ -7809,6 +8628,7 @@ msgstr "Veces"
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/notes/NoteForm.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 msgid "Title"
 msgstr "Título"
 
@@ -7828,6 +8648,10 @@ msgstr "Por confirmar"
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "To year"
 msgstr "Hasta el año"
+
+#: src/renderer/views/notes/NotesFilters.tsx
+msgid "Today"
+msgstr "Hoy"
 
 #: src/renderer/views/notebook/when.ts
 msgid "today {time}"
@@ -7940,6 +8764,11 @@ msgstr "Cambios sin guardar. Ctrl+S guarda; cada ejecución guarda antes"
 msgid "Update proposed"
 msgstr "Cambio propuesto"
 
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Updated"
+msgstr "Actualizada"
+
 #: src/renderer/views/files/newEntry.ts
 msgid "Use a name inside the project, not an absolute path."
 msgstr "Usa un nombre dentro del proyecto, no una ruta absoluta."
@@ -7973,6 +8802,10 @@ msgstr "Usarlo por defecto en este proyecto"
 msgid "Use the counts of {0}"
 msgstr "Usar los recuentos de {0}"
 
+#: src/renderer/ui/ChangedOutside.tsx
+msgid "Use the other one"
+msgstr "Usar la otra"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Use the other version"
 msgstr "Usar la otra versión"
@@ -7990,6 +8823,8 @@ msgid "Used"
 msgstr "Usó"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 msgid "Used in"
 msgstr "Se usa en"
 
@@ -8120,6 +8955,10 @@ msgstr "Pantalla de bienvenida"
 msgid "What"
 msgstr "Qué"
 
+#: src/renderer/views/notes/NotesShell.tsx
+msgid "What contradicts it?"
+msgstr "¿Qué la contradice?"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
 msgstr "Lo que respondió cada sitio"
@@ -8141,6 +8980,10 @@ msgstr "Lo que se conoce de estas obras"
 msgid "What is missing"
 msgstr "Lo que falta"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "What is missing in this map?"
+msgstr "¿Qué falta en este mapa?"
+
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "What is running stops."
 msgstr "Lo que se está ejecutando se para."
@@ -8148,6 +8991,10 @@ msgstr "Lo que se está ejecutando se para."
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
 msgstr "Qué hace"
+
+#: src/renderer/views/notes/NotesGraph.tsx
+msgid "What the graph shows"
+msgstr "Lo que muestra el grafo"
 
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
@@ -8227,6 +9074,10 @@ msgstr "Con citas"
 msgid "With icons only, the name shows when you point at one."
 msgstr "Solo con iconos, el nombre aparece al señalar uno."
 
+#: src/renderer/views/map/nodes.tsx
+msgid "Words of the line"
+msgstr "Palabras de la línea"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Work"
 msgstr "Obra"
@@ -8279,14 +9130,24 @@ msgstr "Escribe con tus palabras. [[ enlaza con otra nota."
 msgid "Writing"
 msgstr "Escritura"
 
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/NotesTable.tsx
+msgid "Written by"
+msgstr "Escrita por"
+
 #: src/renderer/views/notebook/words.ts
 msgid "written by the agent"
 msgstr "escrita por el agente"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/notebook/CellView.tsx
+#: src/renderer/views/notes/NoteDetails.tsx
 msgid "Written by the agent"
 msgstr "Escrita por el agente"
+
+#: src/renderer/views/notes/NoteDetails.tsx
+msgid "Written by you"
+msgstr "Escrita por ti"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -8332,6 +9193,8 @@ msgid "you"
 msgstr "tú"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
+#: src/renderer/views/notes/NotesFilters.tsx
+#: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "You"
 msgstr "Tú"
@@ -8384,6 +9247,10 @@ msgstr "Tus afirmaciones aceptadas aún no tienen valores."
 msgid "Your changes are saved."
 msgstr "Tus cambios están guardados."
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "Your changes are still here and are not saved."
+msgstr "Tus cambios siguen aquí y no están guardados."
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your changes are still here and have not been saved."
 msgstr "Tus cambios siguen aquí y no se han guardado."
@@ -8405,6 +9272,7 @@ msgid "Your library has no source yet."
 msgstr "Tu biblioteca aún no tiene fuentes."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/map/useCards.ts
 msgid "Your note"
 msgstr "Tu nota"
 
@@ -8432,17 +9300,35 @@ msgstr "Tu texto sigue aquí y no se ha guardado. Las celdas no se ejecutan hast
 msgid "Your text is still here and has not been saved. The file does not run until you choose."
 msgstr "Tu texto sigue aquí y no se ha guardado. El archivo no se ejecuta hasta que elijas."
 
+#: src/renderer/views/notes/NotePage.tsx
+msgid "Your text is still here and is not saved."
+msgstr "Tu texto sigue aquí y no está guardado."
+
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Zoom"
 msgstr "Zoom"
 
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Zoom in"
 msgstr "Acercar"
 
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Zoom in (+)"
+msgstr "Acercar (+)"
+
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Zoom out"
 msgstr "Alejar"
+
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Zoom out (−)"
+msgstr "Alejar (−)"
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Zoom, {percent} percent"

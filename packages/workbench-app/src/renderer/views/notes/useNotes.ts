@@ -1,17 +1,17 @@
-import { t } from "@lingui/core/macro";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { t } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
 
 export type { NoteEntry } from "./note-list";
+
 type Read = Methods["notes.read"]["result"];
 
 /** The file as the server gave it, as far as this view knows. */
 interface Disk extends Read {
   path: string;
 }
-
 
 export type NoteMode = "reading" | "editing";
 

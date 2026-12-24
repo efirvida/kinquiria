@@ -2,7 +2,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { Icon } from "../../ui/Icon";
 import { PanelButton } from "../../ui/PanelButton";
-import { filtersOn, NO_FILTER, type NoteEntry, type NoteFilter, tagCounts } from "./note-list";
+import {
+  filtersOn,
+  NO_FILTER,
+  type NoteEntry,
+  type NoteFilter,
+  shownNotes,
+  tagCounts,
+} from "./note-list";
 import { normalForm } from "./note-tags";
 
 /** The filters of the notes (notes.html #filter); the list and the graph obey the same. */
@@ -60,7 +67,7 @@ export function NotesFilters({
       </h2>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group (docs/design/mockups/notes.html) */}
       <div className="notes-tag-options" role="group" aria-labelledby={`${id}-tags`}>
-        {tagCounts(notes).map(({ label, count }) => {
+        {tagCounts(shownNotes(notes, NO_FILTER, "when")).map(({ label, count }) => {
           const form = normalForm(label);
           return (
             <label className="notes-tag-option" key={form}>

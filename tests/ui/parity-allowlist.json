@@ -35,13 +35,6 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "map",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
     "screen": "Settings models",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
@@ -1121,13 +1114,6 @@
   },
   {
     "screen": "vocabulary-map",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "map",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -7985,5 +7971,152 @@
     "kind": "missing",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
     "reason": "Not built: a passage as evidence for or against a claim; the ledger is read only for a person."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "region \"Suggested tag\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"Accept\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"Reject\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "notes",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notes",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notes",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "map",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "map",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "map",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "map",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "map note",
+    "item": "region \"Suggested tag\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "map note",
+    "item": "button \"Accept\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "map note",
+    "item": "button \"Reject\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
   }
 ]

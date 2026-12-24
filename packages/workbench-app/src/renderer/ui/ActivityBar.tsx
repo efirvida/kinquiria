@@ -36,7 +36,7 @@ const ENTRIES: readonly Entry[] = [
       "reader",
     ],
   },
-  { label: msg`Notes`, icon: "network", route: "map" },
+  { label: msg`Notes`, icon: "network", route: "notes", active: ["notes", "map"] },
   {
     label: msg`Analysis`,
     icon: "bar-chart",

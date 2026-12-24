@@ -155,10 +155,9 @@ export function NotesTable({
   };
   return (
     <div className="table-scroll">
-      {/* biome-ignore lint/a11y/useSemanticElements: rows are chosen with the keys, so the table is a grid (docs/design/mockups/notes.html) */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the same */}
       <table
         className="table is-two-line notes-table"
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: rows are chosen with the keys, so the table is a grid (docs/design/mockups/notes.html)
         role="grid"
         aria-label={t`Notes`}
         aria-multiselectable="true"

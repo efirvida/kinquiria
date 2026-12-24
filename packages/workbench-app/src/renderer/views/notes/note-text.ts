@@ -1,8 +1,12 @@
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { normalForm } from "./note-tags.ts";
 
-/** The note without its front matter: what Reading draws (the tags are the server's). */
-export const bodyOf = (text: string): string => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+/** The front matter a file starts with, and the blank lines after it: the record of the note, which the app keeps and no one writes by hand. */
+export const frontOf = (text: string): string =>
+  /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n)*/.exec(text)?.[0] ?? "";
+
+/** The note without its front matter: what a person reads and writes. */
+export const bodyOf = (text: string): string => text.slice(frontOf(text).length);
 
 /** What Reading draws under the title: the note without its front matter, and without a first heading that only says the title again. */
 export function proseOf(text: string, title: string): string {
