@@ -287,7 +287,7 @@ export function CompleteLibrary({
         ? t`Nothing was asked`
         : (refusal ??
           task?.error ??
-          (task === undefined ? t`Not started` : found[id] || t`Waiting`));
+          (task === undefined ? (ready[id] ?? t`Not started`) : found[id] || t`Waiting`));
     return (
       <div className="lb-step" key={id}>
         <Icon name={icon} />

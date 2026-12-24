@@ -246,27 +246,29 @@ export function ImportsMain({
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
+          {ready.length > 0 && (
+            <button
+              className="btn btn-sm btn-primary"
+              type="button"
+              id="inbox-add-ready"
+              onClick={() =>
+                inbox.open(
+                  "add",
+                  ready.map((row) => row.id),
+                )
+              }
+            >
+              <Icon name="library" />
+              <span>{t`${plural(ready.length, { one: "Add the # ready to a library…", other: "Add the # ready to a library…" })}`}</span>
+            </button>
+          )}
           <MenuButton
             id="inbox-more"
             className="btn btn-sm btn-ghost btn-icon"
             label={t`More`}
             rows={() => [
-              ...(ready.length === 0
-                ? []
-                : [
-                    {
-                      label: t`${plural(ready.length, { one: "Add the # ready to a library…", other: "Add the # ready to a library…" })}`,
-                      icon: "library" as const,
-                      run: () =>
-                        inbox.open(
-                          "add",
-                          ready.map((row) => row.id),
-                        ),
-                    },
-                    "-" as const,
-                  ]),
               {
-                label: t`Import a .bib file…`,
+                label: t`Import references (.bib, .ris)…`,
                 icon: "upload",
                 run: bib.start,
               },

@@ -134,8 +134,7 @@ test("the ready ones go into one library together, and the others stay", async (
     await openApp(page, app, "#/library/imports");
     const ready = Number(((await show(page, "Ready").textContent()) ?? "").replace(/\D/g, ""));
     expect(ready).toBeGreaterThan(1);
-    await page.getByRole("toolbar", { name: "Documents to review" }).getByRole("button", { name: "More", exact: true }).click();
-    await page.getByRole("menuitem", { name: `Add the ${ready} ready to a library…` }).click();
+    await page.getByRole("button", { name: `Add the ${ready} ready to a library…` }).click();
     await expect(chooser(page)).toContainText(`Add ${ready} documents? Each becomes one reference in the library you choose. The ones to confirm stay here.`);
     await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
     await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();

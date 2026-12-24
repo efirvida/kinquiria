@@ -373,8 +373,7 @@ const INBOX: Record<string, State> = {
   "add ready": {
     hash: "#add-ready",
     async drive(page) {
-      await page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click();
-      await row(page, /^Add the \d+ ready to a library…$/).click();
+      await page.getByRole("button", { name: /^Add the \d+ ready to a library…$/ }).click();
     },
   },
 };

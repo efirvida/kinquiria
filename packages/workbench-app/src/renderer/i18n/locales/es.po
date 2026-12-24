@@ -8827,12 +8827,6 @@ msgstr "Imagen"
 msgid "Import"
 msgstr "Importar"
 
-#: src/renderer/views/library/ImportsInbox.tsx
-#: src/renderer/views/library/LibraryContainer.tsx
-#: src/renderer/views/library/LibrarySwitcher.tsx
-msgid "Import a .bib file…"
-msgstr "Importar un archivo .bib…"
-
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Import a folder of PDFs"
 msgstr "Importar una carpeta de PDF"
@@ -8858,6 +8852,12 @@ msgstr "Importar PDF a la biblioteca…"
 #: src/renderer/views/startup/Start.tsx
 msgid "Import references"
 msgstr "Importar referencias"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import references (.bib, .ris)…"
+msgstr "Importar referencias (.bib, .ris)…"
 
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Import the work to choose its keywords for the project."

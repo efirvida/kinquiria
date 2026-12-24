@@ -102,7 +102,7 @@ export function LibraryContainer({
           </button>
           <button className="btn" type="button" id="empty-bib" onClick={onImportBib}>
             <Icon name="upload" />
-            <Trans>Import a .bib file…</Trans>
+            <Trans>Import references (.bib, .ris)…</Trans>
           </button>
           <a className="btn" href={HREF.import}>
             <Icon name="folder-open" />

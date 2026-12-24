@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { proposeSameConcept } from "@kinquiria/harness";
 import { errorOf, type Harness, importBibliography, NOW, withHarness } from "./test-support.js";
 
 /** Sources in the thesis library: FEM and its expansion, a spelling variant, and an unrelated group. */
@@ -70,6 +71,30 @@ test("generating twice does not propose again, and a rejected pair never comes b
     assert.equal(rejected?.state, "rejected");
     assert.equal(rejected?.reason, "Different glass");
     assert.match(rejected?.decidedBy ?? "", /^human:/);
+  }));
+
+test("a suggestion of the spelling that the rule no longer makes is taken back; one of a person stays", () =>
+  withHarness(async (h) => {
+    await seed(h);
+    const root = h.fixture.thesisRoot;
+    for (const [forms, proposedBy, origin] of [
+      [["ectothermy", "endothermy"], "procedure:keyword-groups", "normal-form-variant"],
+      [["heat", "warmth"], "human:ada", "similarity"],
+    ] as const)
+      await proposeSameConcept(root, {
+        forms: [...forms],
+        preferredLabel: forms[0],
+        evidence: "they look alike",
+        procedure: "a test",
+        ts: NOW.toISOString(),
+        proposedBy,
+        origin,
+      });
+    assert.equal((await h.call("vocabulary.proposals.generate", {})).withdrawn, 1);
+    const all = (await h.call("vocabulary.proposals.list", {})).proposals;
+    const stateOf = (form: string) => all.find(({ forms }) => forms.includes(form))?.state;
+    assert.equal(stateOf("ectothermy"), "withdrawn");
+    assert.equal(stateOf("heat"), "pending");
   }));
 
 test("a person accepts: the forms become a concept, the vocabulary changes and the proposal is closed", () =>

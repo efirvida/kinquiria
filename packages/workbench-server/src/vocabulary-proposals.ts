@@ -36,6 +36,8 @@ const PAGE = 500;
 const MAX_SOURCES = 50_000;
 const EXAMPLES = 3;
 const PROCEDURE = "procedure:keyword-groups";
+/** The origins of a suggestion made from how the words are written, with no model. */
+const SPELLED: ReadonlySet<string> = new Set(["acronym", "normal-form-variant", "similarity"]);
 /** The largest vocabulary read; MSC2020 and the OpenAlex topics are under 10 MB. */
 const MAX_BYTES = 64 * 1024 * 1024;
 
@@ -231,23 +233,32 @@ export function createVocabularyProposalsService(options: {
         const scope = options.scopes.write(params.libraryId);
         const { inputs, sourcesOf, titles } = collect(scope);
         const sameConcept = oneConcept(scope);
+        const drafts = proposeFromKeywordGroups(inputs).filter(
+          (draft) => !sameConcept(draft.forms),
+        );
+        const pairOf = (forms: readonly string[]) => [...forms].sort().join("\n");
+        const stands = new Set(drafts.map((draft) => pairOf(draft.forms)));
         let withdrawn = 0;
         for (const proposal of listVocabularyProposals(scope.root)) {
-          if (proposal.state !== "pending" || !sameConcept(proposal.forms)) continue;
+          if (proposal.state !== "pending") continue;
+          const done = sameConcept(proposal.forms);
+          // What the spelling suggested once and does not suggest now; what a person or a model proposed stays.
+          const dropped =
+            proposal.proposedBy === PROCEDURE &&
+            SPELLED.has(proposal.origin) &&
+            !stands.has(pairOf(proposal.forms));
+          if (!done && !dropped) continue;
           await withdrawProposal(scope.root, {
             proposalId: proposal.id,
-            reason: "Its forms are already one concept",
+            reason: done
+              ? "Its forms are already one concept"
+              : "Their spelling no longer suggests one concept",
             by: PROCEDURE,
             ts: ts(),
           });
           withdrawn++;
         }
-        const { proposed, known } = await propose(
-          scope,
-          proposeFromKeywordGroups(inputs).filter((draft) => !sameConcept(draft.forms)),
-          { sourcesOf, titles },
-          PROCEDURE,
-        );
+        const { proposed, known } = await propose(scope, drafts, { sourcesOf, titles }, PROCEDURE);
         if (proposed > 0 || withdrawn > 0) options.proposalsChanged();
         return { groups: inputs.length, proposed, known, withdrawn };
       }),

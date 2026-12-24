@@ -586,6 +586,49 @@ export function isNearLongWord(left: string, right: string): boolean {
   return editDistance(left, right, 2) <= 2;
 }
 
+/** Beginnings that set two words against each other: interspecific and intraspecific are never one word misspelt. */
+const CONTRASTS: readonly (readonly string[])[] = [
+  ["inter", "intra", "extra"],
+  ["endo", "ecto", "exo"],
+  ["hyper", "hypo"],
+  ["micro", "macro", "meso", "nano", "pico"],
+  ["pre", "post", "pro"],
+  ["homo", "hetero"],
+  ["mono", "poly", "di", "tri"],
+  ["max", "min"],
+  ["in", "de", "ex", "im", "em", "e"],
+  ["ab", "ad"],
+  ["af", "ef"],
+  ["mat", "pat"],
+  ["over", "under"],
+  ["pro", "eu"],
+];
+/** Beginnings that deny the word they are put before: vertebrates and invertebrates. */
+const DENIALS = ["in", "im", "il", "ir", "un", "non", "an", "a", "dis", "anti"] as const;
+
+/** Two words that look alike and say different things, most often opposite ones. */
+export function areContrasted(left: string, right: string): boolean {
+  const [short, long] = left.length <= right.length ? [left, right] : [right, left];
+  // "aesthetic" is another spelling of "esthetic", not its denial.
+  if (DENIALS.some((no) => long === no + short && !(no === "a" && short.startsWith("e"))))
+    return true;
+  return CONTRASTS.some((group) => {
+    const rests = (word: string) =>
+      group.flatMap((start) =>
+        word.startsWith(start) ? [{ start, rest: word.slice(start.length) }] : [],
+      );
+    return rests(left).some((a) =>
+      rests(right).some((b) => a.start !== b.start && a.rest === b.rest && a.rest.length > 3),
+    );
+  });
+}
+
+/** maximal and maximum, optimal and optimum: one word in two endings. */
+const sameSuperlative = (left: string, right: string): boolean => {
+  const stem = (word: string) => /^(maxim|minim|optim)(al|um)$/.exec(word)?.[1];
+  return left !== right && stem(left) !== undefined && stem(left) === stem(right);
+};
+
 /** The group more sources print; a tie goes to the form that sorts first, so the input order never matters. */
 const moreUsed = (a: KeywordGroupInput, b: KeywordGroupInput) =>
   a.sourceCount !== b.sourceCount ? a.sourceCount > b.sourceCount : a.normalForm < b.normalForm;
@@ -596,12 +639,16 @@ const initialsOf = (words: readonly string[]) => words.map((word) => word[0]).jo
  *
  * - `acronym`: a lone token of 3 to 6 letters that is not a stop word, equal to the initials of
  *   another group's words (all of them, or without stop words). FEM and finite element method.
+ *   A last word that is itself an abbreviation is kept whole: eDNA and environmental DNA.
  * - `normal-form-variant`: same words, one of them a spelling variant of the other's (see
  *   `isSpellingVariant`). glass fibre and glass fiber.
  * - `normal-form-variant` also covers one long word (8 letters or more) that differs by up to two letters.
+ *   Words that only look alike are left alone (see `areContrasted`): ectothermy and endothermy.
  * - `similarity` also covers the same words in another order (cohesive zone model and zone cohesive model).
  * - `similarity`: one group is the other with a single leading word dropped, and the remainder
  *   keeps at least two words, none of them a number. wind turbine blade and turbine blade.
+ *   Not when several groups end in the same words: basal, field and resting metabolic rate are kinds of metabolic
+ *   rate, and a kind does not mean the same as the whole.
  *
  * Nothing else is compared. The order of the input does not change the output.
  */
@@ -652,10 +699,13 @@ export function proposeFromKeywordGroups(groups: readonly KeywordGroupInput[]): 
   const expansions = new Map<string, KeywordGroupInput[]>();
   for (const group of groups) {
     const words = tokensOf(group.normalForm);
-    if (words.length < 3 || words.some(isNumber)) continue;
+    if (words.length < 2 || words.some(isNumber)) continue;
+    const abbreviated = /\s[A-Z]{2,5}$/.test(printed(group)) ? words.at(-1) : undefined;
     for (const initials of new Set([
-      initialsOf(words),
-      initialsOf(words.filter((word) => !STOP_WORDS.has(word))),
+      ...(words.length < 3
+        ? []
+        : [initialsOf(words), initialsOf(words.filter((word) => !STOP_WORDS.has(word)))]),
+      ...(abbreviated === undefined ? [] : [initialsOf(words.slice(0, -1)) + abbreviated]),
     ])) {
       const list = expansions.get(initials) ?? [];
       list.push(group);
@@ -695,7 +745,16 @@ export function proposeFromKeywordGroups(groups: readonly KeywordGroupInput[]): 
         const [a, b] = [list[i], list[j]] as [KeywordGroupInput, KeywordGroupInput];
         const wordA = tokensOf(a.normalForm)[at] ?? "";
         const wordB = tokensOf(b.normalForm)[at] ?? "";
-        if (isSpellingVariant(wordA, wordB))
+        if (areContrasted(wordA, wordB)) continue;
+        if (sameSuperlative(wordA, wordB))
+          add(
+            "normal-form-variant",
+            "one word in two endings",
+            () => "one word in two endings",
+            moreUsed(a, b) ? a : b,
+            moreUsed(a, b) ? b : a,
+          );
+        else if (isSpellingVariant(wordA, wordB))
           add(
             "normal-form-variant",
             "one word differs by a letter",
@@ -737,14 +796,19 @@ export function proposeFromKeywordGroups(groups: readonly KeywordGroupInput[]): 
         );
       }
 
-  // Leading modifier dropped.
+  // Leading modifier dropped, unless there are several: then each names a kind.
+  const kinds = new Map<string, number>();
+  for (const group of groups) {
+    const rest = tokensOf(group.normalForm).slice(1).join(" ");
+    kinds.set(rest, (kinds.get(rest) ?? 0) + 1);
+  }
   for (const group of groups) {
     const words = tokensOf(group.normalForm);
     if (words.length < 3 || isNumber(words[0] ?? "")) continue;
     const rest = words.slice(1);
     if (rest.some(isNumber)) continue;
     const shorter = byForm.get(rest.join(" "));
-    if (shorter !== undefined)
+    if (shorter !== undefined && kinds.get(rest.join(" ")) === 1)
       add(
         "similarity",
         "leading word dropped",

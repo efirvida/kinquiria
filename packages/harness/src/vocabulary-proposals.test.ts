@@ -313,6 +313,47 @@ test("a phrase and the same phrase with one extra word are a proposal, but not f
   assert.equal(found[0]?.origin, "similarity");
 });
 
+test("words that look alike and say opposite or other things are never one keyword", () => {
+  for (const [one, other] of [
+    ["ectothermy", "endothermy"],
+    ["interspecific variation", "intraspecific variation"],
+    ["invertebrates", "vertebrates"],
+    ["asymmetry", "symmetry"],
+    ["gas absorption", "gas adsorption"],
+    ["hypertension", "hypotension"],
+    ["cost maximization", "cost minimization"],
+    ["maternal effects", "paternal effects"],
+  ] as const)
+    assert.deepEqual(proposeFromKeywordGroups([group(one), group(other)]), [], `${one}, ${other}`);
+  assert.equal(proposeFromKeywordGroups([group("aesthetics"), group("esthetics")]).length, 1);
+});
+
+test("the kinds of a thing are not the thing, and the two endings of one word are", () => {
+  const found = proposeFromKeywordGroups([
+    group("metabolic rate"),
+    group("basal metabolic rate"),
+    group("field metabolic rate"),
+    group("maximal metabolic rate"),
+    group("maximum metabolic rate"),
+  ]);
+  assert.deepEqual(
+    found.map(({ forms }) => forms),
+    [["maximal metabolic rate", "maximum metabolic rate"]],
+  );
+});
+
+test("an abbreviation inside another is kept whole: eDNA and environmental DNA", () => {
+  const found = proposeFromKeywordGroups([
+    group("edna", "eDNA"),
+    group("environmental dna", "environmental DNA"),
+    group("data mining", "data mining"),
+  ]);
+  assert.deepEqual(
+    found.map(({ forms }) => forms),
+    [["edna", "environmental dna"]],
+  );
+});
+
 test("a single word group is never matched by dropping a word", () => {
   assert.deepEqual(proposeFromKeywordGroups([group("fatigue"), group("fatigue life")]), []);
 });

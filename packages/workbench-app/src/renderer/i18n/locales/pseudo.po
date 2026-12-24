@@ -8827,12 +8827,6 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
-#: src/renderer/views/library/ImportsInbox.tsx
-#: src/renderer/views/library/LibraryContainer.tsx
-#: src/renderer/views/library/LibrarySwitcher.tsx
-msgid "Import a .bib file…"
-msgstr ""
-
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Import a folder of PDFs"
 msgstr ""
@@ -8857,6 +8851,12 @@ msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Import references"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import references (.bib, .ris)…"
 msgstr ""
 
 #: src/renderer/views/library/KeywordPicker.tsx

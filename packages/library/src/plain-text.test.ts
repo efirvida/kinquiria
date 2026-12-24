@@ -12,6 +12,14 @@ describe("plainText", () => {
       "Abstract\nRate scales as M3/4 & more.\nSecond.",
     );
     assert.equal(plainText("<i>Homo</i> &lt; 5 kg"), "Homo < 5 kg");
+    assert.equal(
+      plainText("mitochondrial DNA in<i>Parus</i>and its relevance"),
+      "mitochondrial DNA in Parus and its relevance",
+    );
+    assert.equal(
+      plainText("the <i>n</i>th <i>P</i>-value, CO<sub>2</sub>"),
+      "the nth P-value, CO2",
+    );
   });
 
   it("leaves alone what only looks like a mark", () => {
