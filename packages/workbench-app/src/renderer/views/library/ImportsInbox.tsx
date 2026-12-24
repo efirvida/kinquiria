@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { goImport, goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
@@ -59,15 +59,28 @@ export interface InboxState {
 }
 
 const NONE = { kind: "add", ids: [] } as const;
+const NO_ROWS: readonly InboxRow[] = [];
 
 export function useImportsInbox(): InboxState {
   const inbox = useRequest("imports.list", {});
-  useEvent("library.changed", inbox.reload);
+  // An import changes the library with every file: a change that comes while the list is read is answered after it, so
+  // that the list goes on arriving.
+  const again = useRef(false);
+  useEvent("library.changed", () => {
+    if (inbox.loading) again.current = true;
+    else inbox.reload();
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when a read ends
+  useEffect(() => {
+    if (inbox.loading || !again.current) return;
+    again.current = false;
+    inbox.reload();
+  }, [inbox.loading]);
   const [selectedId, setSelectedId] = useState<string>();
   const [dialog, setDialog] = useState<InboxState["dialog"]>(NONE);
   const [discarded, setDiscarded] = useState<string>();
   const [results, setResults] = useState<Readonly<Record<string, ResultLine>>>({});
-  const known = inbox.data?.documents ?? [];
+  const known = inbox.data?.documents ?? NO_ROWS;
   const documents = known.filter((row) => row.state === "waiting" || results[row.id] !== undefined);
   return {
     documents,
@@ -542,7 +555,6 @@ export function InboxSummary({
   actions,
   footer,
   onAdd,
-  onDiscard,
 }: {
   row: InboxRow;
   path: readonly Location[];
@@ -554,7 +566,6 @@ export function InboxSummary({
   footer?: React.ReactNode;
   /** Opens Add to a library, when the document is the same work as a reference of another library. */
   onAdd?: () => void;
-  onDiscard?: () => void;
 }) {
   const { t } = useLingui();
   const nameIn = libraryNameIn(path);
@@ -592,13 +603,7 @@ export function InboxSummary({
                 {t`Adding it back to ${library} restores its edits, keywords and notes.`}
               </p>
             ) : row.heldBy !== undefined ? (
-              <SameIdentifier
-                row={row}
-                held={row.heldBy}
-                nameIn={nameIn}
-                onAdd={onAdd}
-                onDiscard={onDiscard}
-              />
+              <SameIdentifier row={row} held={row.heldBy} nameIn={nameIn} onAdd={onAdd} />
             ) : (
               readiness(row) === "incomplete" && (
                 <div className="lb-state">
@@ -648,19 +653,30 @@ export function SameIdentifier({
   held,
   nameIn,
   onAdd,
-  onDiscard,
 }: {
   row: InboxRow;
   held: NonNullable<InboxRow["heldBy"]>;
   nameIn(id: string): string;
   onAdd?: (() => void) | undefined;
-  onDiscard?: (() => void) | undefined;
 }) {
   const { t } = useLingui();
+  const bridge = useBridge();
+  const [failed, setFailed] = useState<string>();
   const detail = useRequest("library.source", { qualifiedRef: held.qualifiedRef });
   const other = detail.data;
   const library = nameIn(held.qualifiedRef.split(":")[0] ?? "");
   const scheme = held.scheme.toUpperCase();
+  const [name, head] =
+    held.scheme === "title"
+      ? [t`Same title`, t`Same title as a reference you have`]
+      : held.scheme === "authors"
+        ? [t`Same authors and year`, t`Same authors and year as a reference you have`]
+        : [t`Same ${scheme}`, t`Same ${scheme} as a reference you have`];
+  // The list is read again when the server says that it changed.
+  const twoWorks = () =>
+    bridge
+      .request("imports.keepApart", { id: row.id, qualifiedRef: held.qualifiedRef })
+      .catch((failure) => setFailed(messageOf(failure)));
   const none = t`None`;
   const pdf = (has: boolean) => (has ? t`Yes` : none);
   const lines: readonly (readonly [string, string, string])[] =
@@ -678,10 +694,10 @@ export function SameIdentifier({
         ];
   const differ = lines.filter(([, ours, theirs]) => ours !== theirs);
   return (
-    <article className="proposal lb-app-proposal" aria-label={t`Same ${scheme}`}>
+    <article className="proposal lb-app-proposal" aria-label={name}>
       <div className="proposal-head">
         <Icon name="alert" />
-        <span className="label">{t`Same ${scheme} as a reference you have`}</span>
+        <span className="label">{head}</span>
       </div>
       {differ.length > 0 && (
         <table className="table is-wrap lb-differ" aria-label={t`Both records`}>
@@ -709,6 +725,9 @@ export function SameIdentifier({
             <Trans>Same work</Trans>
           </button>
         )}
+        <button className="btn btn-sm" type="button" onClick={twoWorks}>
+          <Trans>Two works</Trans>
+        </button>
         <a
           className="btn btn-sm"
           href={HREF.library}
@@ -719,15 +738,15 @@ export function SameIdentifier({
         >
           <Trans>Open that reference</Trans>
         </a>
-        {onDiscard !== undefined && (
-          <button className="btn btn-sm" type="button" onClick={onDiscard}>
-            <Trans>Discard this document</Trans>
-          </button>
-        )}
       </div>
       {onAdd !== undefined && (
         <p className="meta">
           {t`Same work: a copy goes to the library you choose, and ${library} is not changed.`}
+        </p>
+      )}
+      {failed !== undefined && (
+        <p className="lb-prop-text" role="alert">
+          {failed}
         </p>
       )}
     </article>
@@ -755,7 +774,6 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
             row={row}
             path={path}
             onAdd={add}
-            onDiscard={() => inbox.open("discard", [row.id])}
             menu={
               waiting && (
                 <MenuButton

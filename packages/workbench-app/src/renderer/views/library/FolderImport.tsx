@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useId, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
@@ -29,6 +29,7 @@ export function ImportMain({
   inbox: InboxState;
   path: readonly Location[];
 }) {
+  const { t } = useLingui();
   return (
     <>
       <header className="imp-head">
@@ -39,7 +40,14 @@ export function ImportMain({
       {state.stage === "setup" ? (
         <Setup state={state} />
       ) : state.stage === "progress" ? (
-        <Progress state={state} />
+        <>
+          <Progress state={state} />
+          {state.rows.length > 0 && (
+            <section className="lb-stage is-wide" id="stage-review" aria-label={t`Result`}>
+              <Files rows={state.rows} selected={state.selected} select={state.select} />
+            </section>
+          )}
+        </>
       ) : (
         <Result state={state} />
       )}
@@ -208,15 +216,17 @@ function Progress({ state }: { state: FolderImportState }) {
   );
 }
 
-function Result({ state }: { state: FolderImportState }) {
+/** One row per file, and the groups that filter them; the same while the folder is read and when it is done. */
+const Files = memo(function Files({
+  rows,
+  selected,
+  select,
+}: Pick<FolderImportState, "rows" | "selected" | "select">) {
   const { t } = useLingui();
   const [group, setGroup] = useState<FileGroup | "">("");
   const body = useRef<HTMLTableSectionElement>(null);
-  const { rows, selected, task } = state;
   const counts = groupCounts(rows);
-  const waiting = rows.filter((row) => row.document !== undefined).length;
   const shown = rows.filter((row) => group === "" || row.group === group);
-  const { leftOut = [], nonPdf = 0 } = task?.result ?? {};
   const groups = [
     ["", t`All`, rows.length],
     ["ready", t`Ready`, counts.ready],
@@ -231,21 +241,11 @@ function Result({ state }: { state: FolderImportState }) {
     const row = next === undefined ? undefined : shown[next];
     if (row === undefined || next === undefined) return;
     event.preventDefault();
-    state.select(row.file.path);
+    select(row.file.path);
     body.current?.rows[next]?.focus();
   };
   return (
-    <section className="lb-stage is-wide" id="stage-review" aria-label={t`Result`}>
-      <div className="lb-result">
-        <p>
-          <b>{t`${plural(waiting, { one: "# document", other: "# documents" })}`}</b>{" "}
-          {t`${plural(waiting, { one: "waits in Documents to review.", other: "wait in Documents to review." })}`}{" "}
-          <Trans>Every file has a row here.</Trans>
-        </p>
-        <a className="btn btn-primary" href={HREF.imports}>
-          <Trans>Go to Documents to review</Trans>
-        </a>
-      </div>
+    <>
       <div className="toolbar lb-flat" role="toolbar" aria-label={t`Files`}>
         {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div (folder-import.html) */}
         <div className="seg" role="group" aria-label={t`Show`}>
@@ -257,7 +257,7 @@ function Result({ state }: { state: FolderImportState }) {
               onClick={() => {
                 setGroup(id);
                 const first = rows.find((row) => id === "" || row.group === id);
-                state.select(first?.file.path);
+                select(first?.file.path);
               }}
             >
               {label} <span className="tnum">{count}</span>
@@ -289,8 +289,8 @@ function Result({ state }: { state: FolderImportState }) {
                 key={row.file.path}
                 aria-selected={isSelected}
                 tabIndex={isSelected || (selected === undefined && index === 0) ? 0 : -1}
-                onClick={() => state.select(row.file.path)}
-                onFocus={() => state.select(row.file.path)}
+                onClick={() => select(row.file.path)}
+                onFocus={() => select(row.file.path)}
               >
                 <td>
                   <span className="cell-title" title={row.file.path}>
@@ -310,6 +310,27 @@ function Result({ state }: { state: FolderImportState }) {
           })}
         </tbody>
       </table>
+    </>
+  );
+});
+
+function Result({ state }: { state: FolderImportState }) {
+  const { t } = useLingui();
+  const waiting = state.rows.filter((row) => row.document !== undefined).length;
+  const { leftOut = [], nonPdf = 0 } = state.task?.result ?? {};
+  return (
+    <section className="lb-stage is-wide" id="stage-review" aria-label={t`Result`}>
+      <div className="lb-result">
+        <p>
+          <b>{t`${plural(waiting, { one: "# document", other: "# documents" })}`}</b>{" "}
+          {t`${plural(waiting, { one: "waits in Documents to review.", other: "wait in Documents to review." })}`}{" "}
+          <Trans>Every file has a row here.</Trans>
+        </p>
+        <a className="btn btn-primary" href={HREF.imports}>
+          <Trans>Go to Documents to review</Trans>
+        </a>
+      </div>
+      <Files rows={state.rows} selected={state.selected} select={state.select} />
       {nonPdf > 0 && (
         <Fold label={t`Left out: not PDFs`} end={<span className="meta">{nonPdf}</span>}>
           <p className="muted lb-wrap">
@@ -398,10 +419,12 @@ function FileState({
             {file.reason}
           </span>
         </p>
-        <button className="btn btn-sm" type="button" id="file-retry" onClick={state.again}>
-          <Icon name="refresh" />
-          <Trans>Try again</Trans>
-        </button>
+        {state.stage === "result" && (
+          <button className="btn btn-sm" type="button" id="file-retry" onClick={state.again}>
+            <Icon name="refresh" />
+            <Trans>Try again</Trans>
+          </button>
+        )}
       </div>
     );
   if (document === undefined) {
@@ -430,7 +453,6 @@ function FileState({
         held={document.heldBy}
         nameIn={nameIn}
         onAdd={() => inbox.open("add", [document.id])}
-        onDiscard={() => inbox.open("discard", [document.id])}
       />
     );
   if (row.group === "incomplete")

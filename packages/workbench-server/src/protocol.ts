@@ -20,6 +20,7 @@ export {
   type FullTextsTask,
   type Methods,
   PROTOCOL_VERSION,
+  type RetractionTask,
   TASK_STATES,
   type Task,
 } from "./methods.js";

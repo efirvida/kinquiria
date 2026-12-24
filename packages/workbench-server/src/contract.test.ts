@@ -16,7 +16,7 @@ import {
   recordRun,
   suggestNoteTags,
 } from "@kinquiria/harness";
-import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
+import { importPdfFolder, ingestProviderJson, recordRetractionCheck } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { fakeEngram } from "./fake-engram.js";
@@ -816,6 +816,7 @@ test("every method's real response and every emitted event pass the protocol val
         })) as { id: string };
         await exercise("discover.saved.list", {});
         await exercise("discover.saved.run", { ...saved, searchId: "contract-saved" });
+        await exercise("discover.saved.seen", saved);
         await exercise("discover.saved.remove", saved);
         // Citing works: the stored snapshot, then a refresh (offline here, so it answers blocked with its reason).
         await exercise("discover.citations", { libraryId: "thesis" });
@@ -923,6 +924,7 @@ test("every method's real response and every emitted event pass the protocol val
           id: waiting,
           fields: { abstract: "Typed in the contract test." },
         });
+        await exercise("imports.keepApart", { id: waiting, qualifiedRef: "thesis:S-0001" });
         await exercise("imports.promote", { id: waiting, libraryId: "thesis" });
         // A reference leaves the reading view and waits again; a waiting document is removed; deleting is both (ADR-0058).
         const excluded = (await exercise("library.source.exclude", {
@@ -1023,6 +1025,21 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
         })) as { taskId: string };
         await exercise("library.enrichments.cancel", { taskId: enrichment.taskId });
+        await exercise("library.retractions.preview", { libraryId: "thesis" });
+        const check = (await exercise("library.retractions.start", { libraryId: "thesis" })) as {
+          taskId: string;
+        };
+        await exercise("library.retractions.cancel", { taskId: check.taskId });
+        await recordRetractionCheck(fixture.thesisRoot, {
+          answers: [{ sourceId: "S-0002", provider: "crossref", reported: true }],
+          actor: { id: "app:test" },
+          ts: "2026-12-20T00:00:00.000Z",
+        });
+        await exercise("library.retractions.list", {});
+        await exercise("library.retractions.decide", {
+          qualifiedRef: "thesis:S-0002",
+          decision: "accepted",
+        });
         await finished(pass.taskId, "full_texts");
         await exercise("library.attachFile", {
           libraryId: "thesis",
@@ -1050,6 +1067,15 @@ test("every method's real response and every emitted event pass the protocol val
           fields: { volume: "12", keywords: ["a keyword nobody printed"] },
           clear: ["abstract"],
         });
+        await exercise("library.people.list", {});
+        const [author, other] = readdirSync(join(fixture.thesisRoot, "library/authors"))
+          .sort()
+          .map((name) => name.replace(/\.json$/, ""));
+        await exercise("library.people.decide", {
+          libraryId: "thesis",
+          authorIds: [author ?? "", other ?? ""],
+          decision: "different-people",
+        });
         await exercise("library.rename", { id: "scratch", name: "Scratch 2", confirmed: true });
         await exercise("library.unregister", { id: "scratch" });
         const started = (await exercise("import.folder.start", {
@@ -1057,6 +1083,7 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
           lookupOnline: false,
         })) as { taskId: string };
+        await exercise("import.folder.files", { taskId: started.taskId, from: 0 });
         await exercise("import.folder.cancel", { taskId: started.taskId });
         await finished(started.taskId);
         // The cancelled run may have read nothing: a second, whole run gives the files to decide on. S14: a run

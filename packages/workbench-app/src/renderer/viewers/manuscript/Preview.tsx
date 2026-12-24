@@ -4,6 +4,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
+import { RetractionMark } from "../../ui/RetractionMark";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { checksDone, Facts, openPdf, sourceOf, useAnswer } from "./Details";
@@ -56,10 +57,9 @@ function Citation({ source, host, cited, onLeave }: Around & { source: SourceRow
       <b>{source.title}</b>
       {authors && <p>{authors}</p>}
       <p className="meta">{[source.venue, source.year].filter(Boolean).join(" · ")}</p>
-      {(source.retracted || metadata?.retraction?.reported) && (
-        <p className="st st-sm is-off">
-          <Icon name="alert" />
-          <Trans>Retraction reported</Trans>
+      {(metadata?.retraction?.mark ?? source.retraction) !== undefined && (
+        <p>
+          <RetractionMark mark={metadata?.retraction?.mark ?? source.retraction} />
         </p>
       )}
       {abstract && <p className="pick-text">{abstract}</p>}

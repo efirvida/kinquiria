@@ -70,6 +70,7 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
+import { createPeopleService } from "./people.js";
 import { personActorId } from "./person.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
@@ -81,11 +82,13 @@ import {
   bibtexOf,
   claimUses,
   manuscriptsByNote,
-  manuscriptsCiting,
   mapsNaming,
+  passagesCiting,
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
+import { createRetractionService } from "./retractions.js";
 import { createReviewsService } from "./reviews.js";
+import { createSavedWatch } from "./saved-watch.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createSuggestionsService } from "./suggestions.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
@@ -114,6 +117,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   watchFn?: typeof watch;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
+  /** When the searches that are watched every week are looked at (milliseconds); tests make it short. */
+  savedWatch?: { first?: number; every?: number };
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
   lookupHttp?: HttpClient;
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
@@ -262,6 +267,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
+  const people = createPeopleService({
+    now,
+    target: library.importTarget,
+    writable: library.writableTargets,
+    changed,
+  });
   const discover = createDiscoverService({
     env: providerEnv,
     credentialsPath,
@@ -274,6 +285,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (data) => emit({ event: "discover.changed", data }),
     progress: (data) => emit({ event: "discover.progress", data }),
   });
+  // Nothing is looked for by itself where the network is not granted.
+  const savedWatch =
+    options.http === undefined
+      ? undefined
+      : createSavedWatch({
+          now,
+          saved: () => discover.savedList().saved,
+          run: (id) => discover.savedRun({ id }, discover.search, true),
+          ...options.savedWatch,
+        });
   const citations = createCitationsService({
     projectDir: resolve(options.projectDir),
     library,
@@ -718,6 +739,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
+  const retractions = createRetractionService({
+    http: options.http ?? refusingHttp(),
+    now,
+    person: personActorId(),
+    target: library.importTarget,
+    writable: library.writableTargets,
+    claims: ledger.claimsByReference,
+    mark: ledger.markSource,
+    nameOf: sourceName,
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
   const annotations = createAnnotationsService({
     libraries: () => library.scopes(),
     projectDir: options.projectDir,
@@ -971,18 +1004,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.reference.add": (params) => library.referenceAdd(params),
     "library.source.uses": async ({ qualifiedRef }) => {
       library.source({ qualifiedRef });
-      const [claims, maps, manuscripts] = await Promise.all([
+      const [claims, maps, passages] = await Promise.all([
         ledger.claimsOn(library.ledgers(), qualifiedRef),
         mapsNaming(options.projectDir, scanner, qualifiedRef),
-        manuscriptsCiting(
+        passagesCiting(
           options.projectDir,
           scanner,
           library.citable().keys,
           (ref) => ref === qualifiedRef,
         ),
       ]);
-      return { claims, maps, manuscripts };
+      return { claims, maps, manuscripts: passages.map(({ path }) => path), passages };
     },
+    "library.people.list": () => people.list(),
+    "library.people.decide": (params) => people.decide(params),
     "library.source.citation": ({ qualifiedRef }) => {
       const { metadata } = library.source({ qualifiedRef });
       const { keys, where } = library.citable();
@@ -1009,7 +1044,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const claims = await ledger.claimsByReference(
         library.ledgers().filter(({ id }) => id === libraryId),
       );
-      const citing = await manuscriptsCiting(
+      const citing = await passagesCiting(
         options.projectDir,
         scanner,
         library.citable().keys,
@@ -1028,6 +1063,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.importFile": (params) => library.importFile(params),
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
+    "imports.keepApart": (params) => library.importsKeepApart(params),
     "imports.lookupDoi": (params) => library.importsLookupDoi(params),
     "imports.promote": (params) => library.importsPromote(params),
     "imports.discard": (params) => library.importsDiscard(params),
@@ -1051,6 +1087,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.saved.save": (params) => discover.savedSave(params),
     "discover.saved.remove": (params) => discover.savedRemove(params),
     "discover.saved.run": (params) => discover.savedRun(params, discover.search),
+    "discover.saved.seen": (params) => discover.savedSeen(params),
     "discover.session": (params) => discover.session(params),
     "discover.concepts": (params) => discover.concepts(params),
     "discover.ask": async (params) => {
@@ -1104,6 +1141,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "import.folder.preview": (params) => imports.preview(params),
     "import.folder.start": (params) => imports.start(params),
+    "import.folder.files": (params) => imports.files(params),
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
     "files.find": (params) => files.find(params),
@@ -1163,7 +1201,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
     "ledger.source.retract": (params) =>
-      domainAsync(() => ledger.retract(params.ref, params.reason)),
+      domainAsync(async () => {
+        await ledger.retract(params.ref, params.reason);
+        await retractions.marked(params.ref, params.reason);
+        return {};
+      }),
     "reviews.list": (params) => reviews.list(params),
     "reviews.get": (params) => domainAsync(() => reviews.get(params)),
     "reviews.text": (params) => reviews.text(params),
@@ -1272,6 +1314,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...imports.list().tasks,
         ...fullText.list(),
         ...enrichment.list(),
+        ...retractions.tasks(),
         ...application.tasks(),
       ],
     }),
@@ -1285,6 +1328,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.enrichments.preview": (params) => enrichment.preview(params),
     "library.enrichments.start": (params) => enrichment.start(params),
     "library.enrichments.cancel": (params) => enrichment.cancel(params),
+    "library.retractions.preview": (params) => retractions.preview(params),
+    "library.retractions.start": (params) => retractions.start(params),
+    "library.retractions.cancel": (params) => retractions.cancel(params),
+    "library.retractions.list": () => retractions.list(),
+    "library.retractions.decide": (params) => retractions.decide(params),
     "agent.status": () => agent.status(),
     "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
@@ -1342,6 +1390,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await imports.close();
       await fullText.close();
       await enrichment.close();
+      await retractions.close();
+      await savedWatch?.close();
       await grammar.close();
       await application.close();
       await reviews.close();

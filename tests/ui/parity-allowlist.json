@@ -2493,13 +2493,6 @@
   },
   {
     "screen": "library complete",
-    "item": "checkbox \"Retractions # references were never checked\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0020-watching-the-literature-and-retractions.md#decision",
-    "reason": "Not built: no method checks the references of a library for retractions."
-  },
-  {
-    "screen": "library complete",
     "item": "checkbox \"Missing details # references no source has answered for; # cannot be looked up\" in page {\"checked\":\"true\"} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
@@ -6714,20 +6707,6 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"People\" in main \"Review queue\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method proposes that two names are the same person."
-  },
-  {
-    "screen": "keyword review",
-    "item": "heading \"C. Okonkwo and Chidi Okonkwo\" in main \"Review queue\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method proposes that two names are the same person."
-  },
-  {
-    "screen": "keyword review",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
@@ -6893,13 +6872,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
-  },
-  {
-    "screen": "keyword review filters",
-    "item": "menuitemcheckbox \"People\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method proposes that two names are the same person."
   },
   {
     "screen": "files manuscript complete-insert",
@@ -8190,13 +8162,6 @@
     "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
   },
   {
-    "screen": "discover save",
-    "item": "checkbox \"Look for new works every week\" in menu \"Save this search\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-7",
-    "reason": "Not built: no server method watches a saved search every week."
-  },
-  {
     "screen": "discover build",
     "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
@@ -9252,5 +9217,33 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "imports inbox conflict",
+    "item": "columnheader \"<library>\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "imports inbox conflict",
+    "item": "columnheader \"Lab shared\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "imports inbox conflict title",
+    "item": "columnheader \"<library>\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "imports inbox conflict title",
+    "item": "columnheader \"Lab shared\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
   }
 ]

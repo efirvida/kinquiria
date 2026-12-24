@@ -1,12 +1,14 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { PRODUCT_NAME } from "../../product";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { MenuPanel } from "../../ui/MenuPanel";
 import { Segment } from "./controls";
 import {
+  dayWords,
   type FoundSet,
   markOf,
   type SentQuery,
@@ -133,20 +135,37 @@ function Answered({
   );
 }
 
-/** *Save*: a name, and a row in the side panel. */
+/** A search that is saved already: whether it is watched every week, and when it was last looked at. */
+export interface Watch {
+  readonly weekly: boolean;
+  readonly checkedAt?: string | undefined;
+  /** The last look was not complete. */
+  readonly failure?: { readonly at: string; readonly reason: string } | undefined;
+  /** The works no earlier run had, and since when they are new. */
+  readonly keys: ReadonlySet<string>;
+  readonly since?: string | undefined;
+}
+
+/** *Save*: a name, whether new works are looked for every week, and a row in the side panel. */
 function SaveSearch({
   name: proposed,
   cannot,
+  watch,
   onSave,
 }: {
   name: string;
   /** Why this search cannot be saved, in words. */
   cannot: string | undefined;
-  onSave(name: string): Promise<boolean>;
+  /** How it is saved now, when it is. */
+  watch: Watch | undefined;
+  onSave(name: string, weekly: boolean): Promise<boolean>;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [weekly, setWeekly] = useState(true);
+  const looked = watch?.checkedAt && dayWords(watch.checkedAt, new Date());
+  const failed = watch?.failure && dayWords(watch.failure.at, new Date());
   const anchor = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const close = (back: boolean) => {
@@ -167,6 +186,7 @@ function SaveSearch({
         title={cannot}
         onClick={() => {
           setName(proposed);
+          setWeekly(watch?.weekly ?? true);
           setOpen(!open);
         }}
       >
@@ -186,7 +206,7 @@ function SaveSearch({
             onSubmit={(event) => {
               event.preventDefault();
               if (name.trim() === "") return;
-              void onSave(name.trim()).then((saved) => saved && close(true));
+              void onSave(name.trim(), weekly).then((saved) => saved && close(true));
             }}
           >
             <label className="field-label" htmlFor="sname">
@@ -206,6 +226,23 @@ function SaveSearch({
               }
               onChange={(event) => setName(event.currentTarget.value)}
             />
+            <label className="save-watch">
+              <input
+                type="checkbox"
+                checked={weekly}
+                onChange={(event) => setWeekly(event.currentTarget.checked)}
+              />{" "}
+              <Trans>Look for new works every week</Trans>
+            </label>
+            <p className="meta">
+              {t`While ${PRODUCT_NAME} is open. New works wait here; nothing enters your library by itself.`}
+            </p>
+            {watch?.weekly === true && (looked || failed) && (
+              <p className="meta" id="watched" title={watch.failure?.reason}>
+                {looked && <Trans>Last looked: {looked}.</Trans>}{" "}
+                {failed && <Trans>Some sources did not answer: {failed}.</Trans>}
+              </p>
+            )}
             <button className="btn btn-primary btn-sm" type="submit" disabled={name.trim() === ""}>
               <Trans>Save search</Trans>
             </button>
@@ -227,6 +264,7 @@ export function Results({
   nameOf,
   more,
   saveName,
+  watch,
   cannotSave,
   cannotAdd,
   children,
@@ -248,13 +286,15 @@ export function Results({
   nameOf(id: string): string;
   more: readonly MenuRow[];
   saveName: string;
+  /** Present when this search is saved. */
+  watch: Watch | undefined;
   cannotSave: string | undefined;
   cannotAdd: string | undefined;
   /** The search while it runs, and what went wrong. */
   children?: ReactNode;
   onBack(): void;
   onEdit(query: SentQuery | undefined): void;
-  onSave(name: string): Promise<boolean>;
+  onSave(name: string, weekly: boolean): Promise<boolean>;
   onSelect(key: string): void;
   onJudge(work: Found, verdict: Verdict): void;
   onAdd(works: readonly Found[]): void;
@@ -262,10 +302,14 @@ export function Results({
   const { t, i18n } = useLingui();
   const words = useMarkWords();
   const [covered, setCovered] = useState(false);
-  const [show, setShow] = useState<Show>("all");
+  const [show, setShow] = useState<Show | "new">("all");
   const body = useRef<HTMLTableSectionElement>(null);
   const works = found?.works ?? [];
-  const listed = shownWorks(works, show);
+  // What is in a library already is no news, wherever it came from.
+  const isNew = (work: Found) => work.library === null && watch?.keys.has(work.key) === true;
+  const fresh = watch?.since === undefined ? 0 : works.filter(isNew).length;
+  const since = watch?.since && dayWords(watch.since, new Date());
+  const listed = show === "new" ? works.filter(isNew) : shownWorks(works, show);
   // What is selected can be out of what is shown: then the first row is the way in.
   const current = listed.some((work) => work.key === selected) ? selected : listed[0]?.key;
   const adding = toAdd(works);
@@ -291,7 +335,8 @@ export function Results({
     if (verdict !== undefined) {
       event.preventDefault();
       onJudge(work, verdict);
-      const stays = show === "all" || show === (verdict === "not_relevant" ? "not" : verdict);
+      const stays =
+        show === "all" || show === "new" || show === (verdict === "not_relevant" ? "not" : verdict);
       const after = stays ? work : (listed[at + 1] ?? listed[at - 1]);
       if (after !== undefined) onSelect(after.key);
       focusRow(after?.key);
@@ -341,6 +386,8 @@ export function Results({
               <>
                 {" · "}
                 <Trans>{count.toLocaleString(i18n.locale)} found</Trans>
+                {fresh > 0 &&
+                  ` · ${t`${plural(fresh, { one: `# new since ${since}`, other: `# new since ${since}` })}`}`}
                 {found.sources.length > 0 && (
                   <>
                     {" · "}
@@ -356,7 +403,7 @@ export function Results({
             )}
           </p>
         </div>
-        <SaveSearch name={saveName} cannot={cannotSave} onSave={onSave} />
+        <SaveSearch name={saveName} cannot={cannotSave} watch={watch} onSave={onSave} />
         <MenuButton
           id="more"
           className="btn btn-sm btn-ghost btn-icon"
@@ -367,13 +414,24 @@ export function Results({
       {covered && found !== undefined && <Coverage found={found} nameOf={nameOf} />}
       {children}
       <div className="lit-bar">
-        <Segment<Show>
+        <Segment<Show | "new">
           label={t`Show`}
-          values={SHOWS.map((value) => ({
-            value,
-            label: value === "all" ? t`All` : words[value],
-            count: shownWorks(works, value).length,
-          }))}
+          values={SHOWS.flatMap((value): { value: Show | "new"; label: string; count: number }[] =>
+            value === "all"
+              ? [
+                  { value, label: t`All`, count },
+                  ...(fresh > 0
+                    ? [
+                        {
+                          value: "new" as const,
+                          label: t({ message: "New", context: "a work" }),
+                          count: fresh,
+                        },
+                      ]
+                    : []),
+                ]
+              : [{ value, label: words[value], count: shownWorks(works, value).length }],
+          )}
           value={show}
           onChange={setShow}
         />
@@ -479,6 +537,11 @@ export function Results({
                       {work.library !== null && (
                         <span className="meta">
                           <Trans>In your library</Trans>
+                        </span>
+                      )}
+                      {fresh > 0 && isNew(work) && (
+                        <span className="chip chip-selected is-new">
+                          <Trans context="a work">New</Trans>
                         </span>
                       )}
                     </td>

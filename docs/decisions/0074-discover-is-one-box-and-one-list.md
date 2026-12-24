@@ -49,3 +49,7 @@ Building the page showed two functions of the former one with no place. They fol
 
 - *Works that are not listed*, a closed line under the table of sources: which works were left out and why (their DOI does not exist).
 - *Ask the agent to assess them…* in the *…* menu, only for a list found from works, which nobody has assessed.
+
+## Note 2026-12-24: watching is built
+
+Decision 7 is built, with the state `#new` of `discover-search.html`, an agent draft: new works have a mark and a *New* filter in the same list. *Save* on a search that is saved already changes its name or its week instead of saving another. See the note of [ADR-0020](0020-watching-the-literature-and-retractions.md).

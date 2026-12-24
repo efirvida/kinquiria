@@ -46,6 +46,7 @@ export * from "./pdf-structure.js";
 export * from "./records.js";
 export * from "./reference-tree.js";
 export * from "./resolve.js";
+export * from "./retractions.js";
 export * from "./retrieval-chunks.js";
 export * from "./retrieval-index.js";
 export * from "./retrieval-vectors.js";

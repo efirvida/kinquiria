@@ -42,8 +42,15 @@ type Start = Methods["import.folder.start"]["params"];
 /** One lookup for each file the largest folder may hold (`listImportFolder` refuses more). */
 const MAX_LOOKUPS = 10_000;
 
+/** How often an import says that the documents to review changed. */
+const CHANGED_EVERY_MS = 300;
+
+type ImportedFile = NonNullable<Task["result"]>["files"][number];
+
 interface Entry {
   task: Task;
+  /** What was read so far, in order: `result.files` once the import ends. */
+  readonly files: ImportedFile[];
   readonly controller: AbortController;
   readonly done: Promise<void>;
 }
@@ -78,6 +85,15 @@ export function createImportTasks(options: ImportTasksOptions) {
       });
       /** The document each file waits as, by its path in the folder. */
       const documentOf = new Map<string, string>();
+      // Every window reads its lists again when it is told, so a folder of small files does not tell it each time.
+      let told = 0;
+      let untold = false;
+      const changed = () => {
+        untold = Date.now() - told < CHANGED_EVERY_MS;
+        if (untold) return;
+        told = Date.now();
+        options.changed(libraryId);
+      };
       const report = await importFolder(
         {
           workspace: options.projectDir,
@@ -115,13 +131,22 @@ export function createImportTasks(options: ImportTasksOptions) {
             if (kept !== undefined) documentOf.set(file.path, kept.id);
           },
           onFile: ({ index, total, file, counts }) => {
+            const documentId = documentOf.get(file.path);
+            entry.files.push({
+              path: file.path,
+              status: file.status,
+              reason: file.reason,
+              ...(documentId === undefined ? {} : { documentId }),
+              ...(file.sourceId === undefined ? {} : { sourceId: file.sourceId }),
+              ...(file.pendingId === undefined ? {} : { pendingId: file.pendingId }),
+            });
             const nonPdf = entry.task.progress?.nonPdf ?? 0;
             publish(entry, { progress: { done: index, total, nonPdf, counts } });
-            if (file.status !== "skipped_known" && file.status !== "failed")
-              options.changed(libraryId);
+            if (file.status !== "skipped_known" && file.status !== "failed") changed();
           },
         },
       );
+      if (untold) options.changed(libraryId);
       publish(entry, {
         state: report.cancelled ? "cancelled" : "done",
         result: {
@@ -129,14 +154,7 @@ export function createImportTasks(options: ImportTasksOptions) {
           nonPdf: report.nonPdf,
           leftOut: report.leftOut.slice(0, MAX_LEFT_OUT),
           cancelled: report.cancelled,
-          files: report.files.map((f) => ({
-            path: f.path,
-            status: f.status,
-            reason: f.reason,
-            ...(documentOf.has(f.path) ? { documentId: documentOf.get(f.path) ?? "" } : {}),
-            ...(f.sourceId === undefined ? {} : { sourceId: f.sourceId }),
-            ...(f.pendingId === undefined ? {} : { pendingId: f.pendingId }),
-          })),
+          files: entry.files,
         },
       });
     } catch (error) {
@@ -185,8 +203,14 @@ export function createImportTasks(options: ImportTasksOptions) {
           folder: params.folder,
           libraryId: params.libraryId,
         },
+        files: [] as ImportedFile[],
         controller: new AbortController(),
-      } as { task: Task; controller: AbortController; done: Promise<void> };
+      } as {
+        task: Task;
+        files: ImportedFile[];
+        controller: AbortController;
+        done: Promise<void>;
+      };
       // One import at a time per library root; a second one waits and shows as queued.
       const run = (chains.get(root) ?? Promise.resolve()).then(() => execute(entry, params, root));
       (entry as { done: Promise<void> }).done = run;
@@ -194,6 +218,12 @@ export function createImportTasks(options: ImportTasksOptions) {
       entries.set(id, entry);
       options.emit(entry.task);
       return { taskId: id };
+    },
+
+    files(params: { taskId: string; from: number }): { files: ImportedFile[] } {
+      const entry = entries.get(params.taskId);
+      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      return { files: entry.files.slice(Math.max(0, params.from)) };
     },
 
     cancel(params: { taskId: string }): { taskId: string; state: Task["state"] } {

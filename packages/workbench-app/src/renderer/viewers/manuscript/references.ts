@@ -33,6 +33,8 @@ export interface RowView {
   /** What takes the place of the name alone, when another one is chosen for it. */
   readonly name: string;
   readonly reason?: string;
+  /** A reference that was retracted, or is reported to be. */
+  readonly retraction?: "reported" | "retracted" | undefined;
 }
 
 /** "fatigue-sn-fit.ipynb, cell 5" */

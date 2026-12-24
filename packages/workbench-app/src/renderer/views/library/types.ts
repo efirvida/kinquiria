@@ -3,11 +3,12 @@ import type {
   FolderImportTask,
   FullTextsTask,
   Methods,
+  RetractionTask,
 } from "@kinquiria/workbench-server/protocol";
 
 /** A folder import; the Import view shows only these. */
 export type Task = FolderImportTask;
-export type { EnrichmentTask, FullTextsTask };
+export type { EnrichmentTask, FullTextsTask, RetractionTask };
 export type Libraries = Methods["library.libraries"]["result"];
 export type Location = Libraries["path"][number];
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];

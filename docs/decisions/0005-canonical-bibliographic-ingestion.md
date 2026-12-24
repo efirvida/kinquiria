@@ -113,3 +113,7 @@ Serialization details and resolver algorithms remain future work; JSON/JSONL plu
 ## Compliance
 
 Covers extraction-task S3–S4 and consistency S5 in the [task specification](../../odd/tasks/extraction-and-bibliographic-identity.md). Extends architecture's library, identity, provenance and query design while retaining [ADR-0001](0001-scoped-versioned-checks.md) revision-bound checks and [ADR-0002](0002-recoverable-portable-ledger.md) recovery intent. [ADR-0004](0004-local-first-scientific-extraction.md) governs extraction fidelity, not canonical bibliographic identity; [ADR-0003](0003-incremental-validation-roadmap.md) retains the pending gates.
+
+## Note 2026-12-24: a conflict of an import is decided on screen
+
+Built (all-records J6). A document whose DOI, ISBN, or title and authors match a reference of a library waits in *Imports* with the reason, and the person says whether it is the same work or two. "Two works" is recorded with the document and is not asked again, in any library that holds that identifier. Nothing is joined or kept apart without that answer.

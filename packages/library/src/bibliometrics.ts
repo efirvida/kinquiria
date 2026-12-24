@@ -1,3 +1,4 @@
+import { withPeople } from "./authors.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
 import { groupKeywordLabels } from "./keywords.js";
@@ -39,9 +40,11 @@ const increment = (counts: Map<string, number>, key: string) =>
  * identity inference. `top` defaults to 20 and caps at 100; coverage is untruncated.
  */
 export function bibliometrics(
-  state: CatalogState,
+  recorded: CatalogState,
   options: { readonly top?: number } = {},
 ): Bibliometrics {
+  // The authors a person said are one count as one (ADR-0011 decision 5).
+  const state = withPeople(recorded);
   const requested = options.top ?? 20;
   const top = Number.isNaN(requested) ? 20 : Math.max(0, Math.min(100, Math.floor(requested)));
   const sourceIds = new Set(state.sources.map((source) => source.id));

@@ -45,6 +45,7 @@ import {
   guardedSourceStore,
   type InboxExclusion,
   type InboxField,
+  type InboxLikeness,
   type InboxRecord,
   type IngestedEntry,
   type IngestedFields,
@@ -71,9 +72,11 @@ import {
   readLibraryRegistry,
   recordExcludedDocument,
   recordExclusion,
+  recordInboxApart,
   recordInboxDocuments,
   recordInboxEdit,
   recordInboxPromotion,
+  recordInboxQuestions,
   recordSourceEdit,
   registerLibrary,
   resolveEntry,
@@ -109,7 +112,14 @@ import {
   sourcePdf,
 } from "./library-exclude.js";
 import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
-import { narrow, ordered, retractionOf, rowFacts, themeRefs } from "./library-rows.js";
+import {
+  narrow,
+  ordered,
+  retractionMark,
+  retractionOf,
+  rowFacts,
+  themeRefs,
+} from "./library-rows.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
@@ -241,6 +251,13 @@ async function attachPromotedPdf(input: {
 
 type InboxRow = Methods["imports.list"]["result"]["documents"][number];
 /** One document as the documents-to-review list shows it: what it says now, and where it came from. */
+/** What the resolver found in common, as the person is told it: the strongest of the signals. */
+function likenessOf(evidence: readonly string[]): InboxLikeness {
+  if (evidence.some((item) => item.startsWith("doi:"))) return "doi";
+  if (evidence.some((item) => item.startsWith("isbn:"))) return "isbn";
+  return evidence.includes("title-key-equal") ? "title" : "authors";
+}
+
 function inboxRow(record: InboxRecord): InboxRow {
   const { document } = record;
   const now = inboxEffectiveFields(record) as Record<string, unknown>;
@@ -257,6 +274,7 @@ function inboxRow(record: InboxRecord): InboxRow {
     ...(document.identifiedBy === undefined ? {} : { identifiedBy: document.identifiedBy }),
     fields: fields as InboxRow["fields"],
     typed: inboxTypedFields(record),
+    ...(record.apart.length === 0 ? {} : { apart: [...record.apart] }),
     problems: [...document.problems],
     ...(document.excludedFrom === undefined
       ? {}
@@ -622,7 +640,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     scheme: IdentifierScheme,
     value: string,
     self: string,
-    exceptRef?: string,
+    except: readonly string[] = [],
   ): { label: string; ref: string } | undefined {
     const key = identifierKey(scheme, value);
     const seen = new Set<string>();
@@ -635,7 +653,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           (assertion) =>
             assertion.scheme === scheme && identifierKey(scheme, assertion.value) === key,
         );
-        if (held && qualifyRef(location.id, source.id) !== exceptRef)
+        if (held && !except.includes(qualifyRef(location.id, source.id)))
           return {
             label: location.name ?? location.id,
             ref: qualifyRef(location.id, source.id),
@@ -651,16 +669,18 @@ export function createLibraryService(options: LibraryServiceOptions) {
     return undefined;
   }
 
-  /** Every DOI and ISBN of the project's libraries, with the reference that has it (the first library in order wins). */
-  function identifiersHeld(): Map<string, string> {
-    const held = new Map<string, string>();
+  /** Every DOI and ISBN of the project's libraries, with the references that have it, in the order of the libraries. */
+  function identifiersHeld(): Map<string, string[]> {
+    const held = new Map<string, string[]>();
     for (const location of pathState().path) {
       if (!usable(location)) continue;
       for (const { source } of loadLibraryState(location.root).sources)
         for (const { scheme, value } of source.externalIds) {
           if (!(IDENTIFIER_SCHEMES as readonly string[]).includes(scheme)) continue;
           const key = `${scheme} ${identifierKey(scheme as IdentifierScheme, value)}`;
-          if (!held.has(key)) held.set(key, qualifyRef(location.id, source.id));
+          const refs = held.get(key);
+          if (refs === undefined) held.set(key, [qualifyRef(location.id, source.id)]);
+          else refs.push(qualifyRef(location.id, source.id));
         }
     }
     return held;
@@ -1291,13 +1311,14 @@ export function createLibraryService(options: LibraryServiceOptions) {
           );
           const fact = facts.get(shown.libraryId);
           const added = fact?.added.get(shown.sourceId);
+          const retraction = retractionMark(fact?.retractions.get(shown.sourceId));
           const resting =
             params.includeClaims === true ? claims.get(shown.qualifiedRef) : undefined;
           return {
             ...row,
             ...(added === undefined ? {} : { added }),
             ...(shown.authors.length === 0 ? {} : { authorCount: shown.authors.length }),
-            ...(fact?.retracted.has(shown.sourceId) === true ? { retracted: true } : {}),
+            ...(retraction === undefined ? {} : { retraction }),
             ...(resting === undefined ? {} : { claims: resting }),
             citeKey: named[row.qualifiedRef]?.key ?? row.sourceId,
             ...(typed === undefined ? {} : { typed }),
@@ -1329,7 +1350,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         (record) => record.id === source.provenance.importId,
       );
       const added = entered?.admittedAt;
-      const retraction = retractionOf(opened.catalog, source.id);
+      const retraction = retractionOf(opened.catalog, source.id, person);
       const citedBy = citedByOf(opened.catalog, source.id);
       const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
@@ -1452,7 +1473,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           const value = edits[scheme];
           // An identifier the reference already carries is not a second record of the work.
           if (typeof value !== "string" || current[scheme] === value) continue;
-          const holder = identifierHolder(scheme, value, "", params.qualifiedRef);
+          const holder = identifierHolder(scheme, value, "", [params.qualifiedRef]);
           if (holder !== undefined)
             throw new MethodError(
               "duplicate",
@@ -1520,6 +1541,15 @@ export function createLibraryService(options: LibraryServiceOptions) {
           from: entry.from,
           to: entry.to,
         })),
+        retractions: opened.catalog.state.retractionDecisions
+          .filter((decision) => decision.sourceId === source.id)
+          .map(({ decision, reportedBy, actor, ts, reason }) => ({
+            accepted: decision === "accepted",
+            by: [...reportedBy],
+            actor: actor.id,
+            at: ts,
+            ...(reason === undefined ? {} : { reason }),
+          })),
       };
     },
 
@@ -1819,7 +1849,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const records = inboxRecords(workspace);
       const holders = records.some((record) => record.promotion === undefined)
         ? identifiersHeld()
-        : new Map<string, string>();
+        : new Map<string, string[]>();
       return {
         documents: records.map((record) => {
           const row = inboxRow(record);
@@ -1827,11 +1857,21 @@ export function createLibraryService(options: LibraryServiceOptions) {
           for (const scheme of IDENTIFIER_SCHEMES) {
             const value = row.fields[scheme];
             if (value === undefined || value.trim() === "") continue;
-            const qualifiedRef = holders.get(`${scheme} ${identifierKey(scheme, value)}`);
+            // Another library may have the same work under the same identifier: one answer is for all of them.
+            const refs = holders.get(`${scheme} ${identifierKey(scheme, value)}`) ?? [];
+            const [qualifiedRef] = refs.some((ref) => record.apart.includes(ref)) ? [] : refs;
             if (qualifiedRef !== undefined && qualifiedRef !== row.excludedFrom?.qualifiedRef)
               return { ...row, heldBy: { scheme, qualifiedRef } };
           }
-          return row;
+          const asked = record.questions.find(
+            ({ qualifiedRef }) => !record.apart.includes(qualifiedRef),
+          );
+          return asked === undefined
+            ? row
+            : {
+                ...row,
+                heldBy: { scheme: asked.likeness, qualifiedRef: asked.qualifiedRef },
+              };
         }),
       };
     },
@@ -1854,7 +1894,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       for (const scheme of IDENTIFIER_SCHEMES) {
         const value = edits[scheme];
         if (typeof value !== "string") continue;
-        const holder = identifierHolder(scheme, value, params.id);
+        const holder = identifierHolder(scheme, value, params.id, record.apart);
         if (holder !== undefined)
           throw new MethodError(
             "duplicate",
@@ -1867,6 +1907,28 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (updated === undefined)
         throw new MethodError("not_found", `unknown document: ${params.id}`);
       return inboxRow(updated);
+    },
+
+    /** A person says that a waiting document and a reference are two works. Nothing is written to a library. */
+    importsKeepApart(
+      params: Methods["imports.keepApart"]["params"],
+    ): Methods["imports.keepApart"]["result"] {
+      const record = inboxRecord(workspace, params.id);
+      if (record === undefined)
+        throw new MethodError("not_found", `unknown document: ${params.id}`);
+      if (record.promotion !== undefined)
+        throw new MethodError("rejected", `${params.id} is already in a library`);
+      editable(params.qualifiedRef);
+      if (!record.apart.includes(params.qualifiedRef))
+        recordInboxApart(
+          workspace,
+          params.id,
+          params.qualifiedRef,
+          IMPORT_ACTOR,
+          options.now().toISOString(),
+        );
+      options.changed(record.document.libraryId);
+      return inboxRow(inboxRecord(workspace, params.id) ?? record);
     },
 
     /**
@@ -2044,7 +2106,14 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const root = location.root;
         const { document } = record;
         // The person chose this document: an entry without an identifier is admitted as read, not held back.
-        const policy = { admitWithoutIdentifier: true } as const;
+        // What the person said is another work is not compared with it.
+        const policy = {
+          admitWithoutIdentifier: true,
+          distinctFrom: record.apart
+            .map((ref) => parseQualifiedRef(ref))
+            .filter(({ libraryId }) => libraryId === params.libraryId)
+            .map(({ sourceId }) => sourceId),
+        };
         const read = inboxEffectiveFields(record);
         // A PDF that said nothing keeps its file name as its title: the library cannot hold an untitled source,
         // and the reference's metadata is filled in afterwards (S14).
@@ -2062,6 +2131,26 @@ export function createLibraryService(options: LibraryServiceOptions) {
         };
         const state = loadLibraryState(root);
         const decision = resolveEntry({ entry, existing: state.sources, policy });
+        // Held back for a reference: the question stays with the document, for the person to answer (ADR-0005).
+        const candidates =
+          decision.kind === "reuse"
+            ? [decision]
+            : decision.kind === "pending"
+              ? decision.candidates
+              : [];
+        if (candidates.length > 0) {
+          recordInboxQuestions(
+            workspace,
+            params.id,
+            candidates.map(({ sourceId, evidence }) => ({
+              qualifiedRef: qualifyRef(params.libraryId, sourceId),
+              likeness: likenessOf(evidence),
+            })),
+            IMPORT_ACTOR,
+            options.now().toISOString(),
+          );
+          options.changed(params.libraryId);
+        }
         if (decision.kind === "reuse")
           throw new MethodError(
             "duplicate",

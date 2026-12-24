@@ -151,11 +151,11 @@
       ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Not enriched.</b> ' + (why || 'Only what the file says is known: no source had answered yet.') + '</span></p><button class="btn btn-sm" type="button" data-act="enrich">' + icon('refresh') + 'Try again</button></div>'
       : row.dataset.retraction === 'reported' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Crossref reports a retraction.</b> You have not decided yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See what rests on it</button></div>'
       : row.dataset.retraction === 'yes' ? '<div class="lb-state is-bad"><p>' + icon('x-circle') + '<span><b>Retracted.</b> Accepted by you today. 2 claims need their checks again.</span></p></div>' : '';
-    return '<section class="ref-sec"><h2 class="ref-title">' + esc(cell(row, 'title')) + '</h2><p class="lb-authors">' + esc(ref.full) + '</p>' +
+    return '<section class="ref-sec" aria-labelledby="other-title"><h2 class="ref-title" id="other-title">' + esc(cell(row, 'title')) + '</h2><div class="authors" role="list" aria-label="Authors">' + ref.full.split(/, (?=[A-Z][a-z])/).map(name => '<span class="author" role="listitem">' + esc(name) + '</span>').join('') + '</div>' +
       '<p class="ref-line">' + esc(row.querySelector('[data-col="venue"]').title) + ' · ' + cell(row, 'year') + ' · ' + (ref.cited === null ? 'citations unknown' : 'cited by ' + ref.cited) + '</p>' + state +
       '<div class="ref-actions">' + (hasText ? '<a class="btn btn-primary" href="reader.html">' + icon('book-open') + 'Open PDF</a>' : '<button class="btn btn-primary" type="button" data-act="fulltext" title="Open copies, and what your network can already read">' + icon('download') + 'Get full text</button>') +
       '<button class="btn" type="button" data-act="ask">' + icon('sparkle', 'ico-agent') + 'Ask the agent</button></div></section>' +
-      '<section class="ref-sec"><h3 class="ref-label">Abstract</h3>' + (ref.abstract ? '<p class="abstract">' + esc(ref.abstract) + '</p>' : '<p class="muted">Not known yet.</p>') + '</section>' +
+      '<section class="ref-sec" aria-labelledby="other-abs"><h3 class="ref-label" id="other-abs">Abstract</h3>' + (ref.abstract ? '<p class="abstract">' + esc(ref.abstract) + '</p>' : '<p class="muted">Not known yet.</p>') + '</section>' +
       fold('Notes', id0(row) ? '1' : '0', (id0(row) ? '<ul class="note-list"><li class="note-row">' + icon('pencil') + '<span class="loc">p. 6 · Table 2</span><span class="text">Overload cases only</span></li></ul>' : '<p class="muted">No notes on this work.</p>') + '<button class="btn btn-sm" type="button">' + icon('plus') + 'New note</button>') +
       fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords">' + ref.keywords.map(word => '<li><span class="chip">' + esc(word) + '</span></li>').join('') + '</ul>' : '<p class="muted">None known.</p>') +
       fold('Used in', ref.used || 'nothing yet', ref.used ? '<p class="ref-line">' + ref.used + '. <a href="ledger.html">Open the claims</a></p>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
@@ -355,9 +355,10 @@
     const empty = hash === 'empty';
     document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
     if (empty || hash === 'none') return select(null);
-    const start = { retraction: 'haverkamp', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', split: 'moreau' }[hash];
+    const start = { retraction: 'haverkamp', retracted: 'haverkamp', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', split: 'moreau' }[hash];
     select(start ? byRef(start) : selected || byRef('okonkwo'));
     if (hash === 'retraction') showTab('panel-review');
+    if (hash === 'retracted') decide(true);
     if (hash === 'filters') filterPopover.set(true);
     if (hash === 'ref-menu' || hash === 'remove-menu') $('ref-more').click();
     if (hash === 'two-files') { $('ref-details').open = true; if (!$('ft-xml')) $('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip" id="ft-xml">' + icon('paperclip') + 'XML attached</span>'); }

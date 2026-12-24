@@ -164,6 +164,8 @@ const dependants = object({
   evidenceLinks: array(nonEmpty()),
   notes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
 });
+/** How a reference is marked wherever it is shown (ADR-0020): a report waits for the person, or they accepted it. */
+const retractionMark = oneOf(["reported", "retracted"]);
 const inboxDocument = object(
   {
     id: nonEmpty(),
@@ -183,8 +185,17 @@ const inboxDocument = object(
     /** The entry's key in its .bib file; a PDF has none. */
     entryKey: nonEmpty(),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
-    /** A reference of the project's libraries that already has the DOI or ISBN of this waiting document. */
-    heldBy: object({ scheme: oneOf(["doi", "isbn"]), qualifiedRef: nonEmpty() }),
+    /**
+     * A reference that may be the work of this waiting document: one of the project's libraries has its DOI or ISBN, or
+     * a library held the document back for its title, or for its authors and year. Absent once a person said they are
+     * two works.
+     */
+    heldBy: object({
+      scheme: oneOf(["doi", "isbn", "title", "authors"]),
+      qualifiedRef: nonEmpty(),
+    }),
+    /** The references a person said are other works than this waiting document. */
+    apart: array(nonEmpty()),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -241,8 +252,8 @@ const sourceRow = object(
     citedBy: int(),
     /** The day the reference entered its library. */
     added: str(),
-    /** A database or a file says the work is retracted (ADR-0020). */
-    retracted: bool(),
+    /** A database says the work is retracted and the person has not decided, or they accepted it (ADR-0020). */
+    retraction: retractionMark,
     /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
     claims: int(),
     firstAuthor: str(),
@@ -344,8 +355,24 @@ const sourceDetail = object({
       added: str(),
       /** The file or the source it came from when it entered the library. */
       importedFrom: str(),
-      /** What the sources state about a retraction; absent when none stated anything. */
-      retraction: object({ reported: bool(), by: array(nonEmpty()), asOf: str() }),
+      /**
+       * What the sources state about a retraction, and what the person decided; absent when nobody was asked. `silent`
+       * are the ones that were asked and do not report it. `notice` is the DOI of the notice.
+       */
+      retraction: object(
+        { reported: bool(), by: array(nonEmpty()), asOf: str() },
+        {
+          silent: array(nonEmpty()),
+          on: str(),
+          notice: nonEmpty(),
+          /** How it is marked where it is shown: a report waits for the person, or they accepted it. */
+          mark: retractionMark,
+          decision: object(
+            { accepted: bool(), at: nonEmpty(), by: nonEmpty() },
+            { reason: str(), byYou: lit(true) },
+          ),
+        },
+      ),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -380,6 +407,11 @@ const counts = object({
   failed: int(),
   skipped_known: int(),
 });
+/** One file of a folder import and what came of it. `documentId`: the document to review the file waits as. */
+const importedFile = object(
+  { path: str(), status: importStatus, reason: str() },
+  { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
+);
 export const TASK_STATES = ["queued", "running", "done", "failed", "cancelled"] as const;
 const folderImportTask = object(
   {
@@ -403,13 +435,7 @@ const folderImportTask = object(
       /** The first of them, by path inside the folder. */
       leftOut: array(nonEmpty()),
       cancelled: bool(),
-      files: array(
-        object(
-          { path: str(), status: importStatus, reason: str() },
-          /** `documentId`: the document to review the file waits as. */
-          { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
-        ),
-      ),
+      files: array(importedFile),
     }),
     error: str(),
   },
@@ -483,6 +509,34 @@ const enrichmentTask = object(
       total: int(),
       counts: object({ enriched: int(), nothing_to_add: int(), not_found: int(), failed: int() }),
       current: array(str()),
+    }),
+    error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
+  },
+);
+/** Asking the databases whether the references of a library were retracted (ADR-0020). */
+const retractionTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("retraction_check"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    /** Empty when it is for every library of the project that can be written to. */
+    libraryId: str(),
+  },
+  {
+    progress: object({
+      done: int(),
+      total: int(),
+      /** `not_found`: no database knows the DOI. `no_doi`: never looked up. Both stay not checked. */
+      counts: object({
+        checked: int(),
+        reported: int(),
+        not_found: int(),
+        failed: int(),
+        no_doi: int(),
+      }),
     }),
     error: str(),
     /** It failed because the network is off for this project. */
@@ -590,6 +644,7 @@ const task = tagged("kind", {
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
   enrichment: enrichmentTask,
+  retraction_check: retractionTask,
   embedding: embeddingTask,
   managed_tool: managedToolTask,
 });
@@ -1079,7 +1134,19 @@ const savedFields = { name: nonEmpty(), query: nonEmpty(), providers: array(prov
 const years = { yearFrom: int(), yearTo: int() };
 const savedSearch = object(
   { id: nonEmpty(), ...savedFields, ts: str() },
-  { ...years, lastRunId: str(), count: int(), newCount: int(), newKeys: array(str()) },
+  {
+    ...years,
+    lastRunId: str(),
+    count: int(),
+    /** The new works the person has not opened yet; `newKeys` stay marked until it runs again. */
+    newCount: int(),
+    newKeys: array(str()),
+    /** Since when they are new: the time of the run they were not in. */
+    newSince: nonEmpty(),
+    weekly: bool(),
+    checkedAt: nonEmpty(),
+    failure: object({ at: nonEmpty(), reason: str() }),
+  },
 );
 const searchResult = object(
   {
@@ -1943,7 +2010,43 @@ export const METHODS = {
       claims: array(object({ id: nonEmpty(), text: str(), states: claimStates })),
       maps: array(nonEmpty()),
       manuscripts: array(nonEmpty()),
+      /** The places of the manuscripts that cite it, by file. */
+      passages: array(object({ path: nonEmpty(), lines: array(int()) })),
     }),
+  },
+  /**
+   * The authors that may be one person, in the libraries that can be written to (ADR-0011 decision 5): what waits for a
+   * decision, and what was decided. `authorIds` are the records a decision is about; `names` are as the works print
+   * them. Nothing joins by itself.
+   */
+  "library.people.list": {
+    params: object({}),
+    result: object({
+      proposals: array(
+        object(
+          {
+            id: nonEmpty(),
+            libraryId,
+            authorIds: array(nonEmpty()),
+            names: array(object({ name: str(), references: int(), orcid: bool() })),
+            references: int(),
+            coauthors: array(str()),
+            sameOrcid: bool(),
+            state: oneOf(["pending", "accepted", "rejected"]),
+          },
+          { affiliation: str(), decidedBy: str(), decidedTs: str() },
+        ),
+      ),
+    }),
+  },
+  /** The person's decision; `undecided` takes it back. Bibliometrics counts the authors joined as one. */
+  "library.people.decide": {
+    params: object({
+      libraryId,
+      authorIds: array(nonEmpty()),
+      decision: oneOf(["same-person", "different-people", "undecided"]),
+    }),
+    result: object({ accepted: lit(true) }),
   },
   /** A reference as a citation: its text (APA), its BibTeX entry, and the key a manuscript cites it by. */
   "library.source.citation": {
@@ -2019,6 +2122,13 @@ export const METHODS = {
           at: nonEmpty(),
         }),
       ),
+      /** What the person decided about the retractions somebody reported (ADR-0020), oldest first. */
+      retractions: array(
+        object(
+          { accepted: bool(), by: array(nonEmpty()), actor: nonEmpty(), at: nonEmpty() },
+          { reason: str() },
+        ),
+      ),
     }),
   },
   "library.path.save": {
@@ -2078,6 +2188,14 @@ export const METHODS = {
   "import.folder.start": {
     params: object({ folder: nonEmpty(), libraryId, lookupOnline: bool() }),
     result: object({ taskId: nonEmpty() }),
+  },
+  /**
+   * The files an import has read so far, in the order it reads them (ADR-0036): `from` is how many the caller has. The
+   * progress events stay small, since they do not carry the files.
+   */
+  "import.folder.files": {
+    params: object({ taskId: nonEmpty(), from: int() }),
+    result: object({ files: array(importedFile) }),
   },
   "import.folder.cancel": {
     params: object({ taskId: nonEmpty() }),
@@ -2153,6 +2271,49 @@ export const METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
+  /**
+   * Retractions (ADR-0020). `never`: the references nobody was asked about; `skipped`: the ones with no DOI, which cannot
+   * be looked up. A run asks again about every reference with a DOI, since a retraction comes after the publication.
+   */
+  "library.retractions.preview": {
+    params: object({}, { libraryId }),
+    result: object({ never: int(), skipped: int() }, { last: nonEmpty() }),
+  },
+  "library.retractions.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.retractions.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  /** The reports that wait for the person, with how many claims rest on each reference. */
+  "library.retractions.list": {
+    params: object({}),
+    result: object({
+      pending: array(
+        object({
+          qualifiedRef: nonEmpty(),
+          /** As a person names it: "Haverkamp 2018". */
+          name: nonEmpty(),
+          by: array(nonEmpty()),
+          asOf: nonEmpty(),
+          claims: int(),
+        }),
+      ),
+    }),
+  },
+  /**
+   * The person's decision about a report. Accepted, the reference is marked and what rests on it needs its checks again;
+   * rejected, with a reason, it is not marked. A source that reports it later asks again.
+   */
+  "library.retractions.decide": {
+    params: object(
+      { qualifiedRef: nonEmpty(), decision: oneOf(["accepted", "rejected"]) },
+      { reason: str() },
+    ),
+    result: object({}),
+  },
   "library.fullText": {
     params: object({ libraryId, sourceId: nonEmpty() }),
     result: object({
@@ -2209,6 +2370,14 @@ export const METHODS = {
    */
   "imports.update": {
     params: object({ id: nonEmpty(), fields: inboxFields }),
+    result: inboxDocument,
+  },
+  /**
+   * A person's answer to `heldBy` (ADR-0005): this document and that reference are two works. A library no longer holds
+   * the document back for it, even with the same DOI. Nothing is written to a library.
+   */
+  "imports.keepApart": {
+    params: object({ id: nonEmpty(), qualifiedRef: nonEmpty() }),
     result: inboxDocument,
   },
   /**
@@ -2381,10 +2550,15 @@ export const METHODS = {
   },
   "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
   "discover.saved.save": {
-    /** `runId`: the results on screen, which the saved search opens with. */
-    params: object(savedFields, { ...years, runId: nonEmpty() }),
+    /**
+     * `runId`: the results on screen, which the saved search opens with. `id`: a search that is saved already, to change its
+     * name or its week. `weekly`: look for new works every week, while the application is open.
+     */
+    params: object(savedFields, { ...years, runId: nonEmpty(), id: nonEmpty(), weekly: bool() }),
     result: object({ id: nonEmpty() }),
   },
+  /** The person opened the results of a saved search: its new works stay marked and are no news any more. */
+  "discover.saved.seen": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.run": {
     params: object(
@@ -3434,5 +3608,6 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EnrichmentTask = Extract<Task, { kind: "enrichment" }>;
+export type RetractionTask = Extract<Task, { kind: "retraction_check" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
 export type ManagedToolTask = Extract<Task, { kind: "managed_tool" }>;

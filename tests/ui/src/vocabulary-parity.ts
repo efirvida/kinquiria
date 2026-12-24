@@ -125,6 +125,7 @@ const REVIEW: Record<string, State> = {
   "note tag": { hash: "#note-tag", drive: (page) => queueRow(page, "block-order") },
   theme: { hash: "#theme", drive: (page) => queueRow(page, "Finite element modelling") },
   import: { hash: "#import", drive: (page) => queueRow(page, "Anelastic fracture and damage") },
+  person: { hash: "#person", drive: (page) => queueRow(page, "C. Okonkwo and Chidi Okonkwo") },
   filters: { hash: "#filters", drive: openFilters },
   edit: { hash: "#edit", drive: (page) => dockMenu(page, "Edit before accepting…") },
   empty: { hash: "#empty", bare: true, drive: nothing },

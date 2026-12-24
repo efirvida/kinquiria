@@ -1,7 +1,9 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import {
+  DISCOVER_DIRECTORY,
+  updateSavedSearch,
   judge,
   recordRun,
   saveTheme,
@@ -58,6 +60,7 @@ const BUILD = { route: "#/discover/build", hash: "#build", before: written };
 export const DISCOVER_STATES: Readonly<Record<string, State>> = {
   discover: RESULTS,
   "discover coverage": { ...RESULTS, drive: (page) => page.locator("#cov").click() },
+  "discover new": { route: "#/discover/results/saved/S-0003", hash: "#new" },
   "discover save": { ...RESULTS, drive: (page) => page.locator("#save").click() },
   "discover more": { ...RESULTS, drive: (page) => page.locator("#more").click() },
   "discover start": START,
@@ -156,7 +159,7 @@ const QUESTION =
   "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?";
 
 /** The search the mockup shows, made by an agent's session, with two earlier ones. */
-export async function seedDiscoverParity(app: LibraryApp): Promise<void> {
+export async function seedDiscoverParity(app: LibraryApp, watched = false): Promise<void> {
   const dir = app.fixture.projectDir;
   const { sessionId } = (await app.call("discover.ask", { question: QUESTION, concepts: false })) as { sessionId: string };
   writeSessionConstraints(dir, sessionId, {
@@ -238,6 +241,13 @@ export async function seedDiscoverParity(app: LibraryApp): Promise<void> {
   await app.call("discover.import", { keys: [run.keys[3]!], libraryId: "thesis" });
   for (const name of ["bonded joints · fatigue", "epoxy ageing"])
     await app.call("discover.saved.save", { name, query: '"mesh"', providers: ["openalex"] });
+  if (!watched) return;
+  // `#new`: the same list, saved and watched, a week after it was first seen without three of its works.
+  const { id } = (await app.call("discover.saved.save", { name: "fatigue models, variable amplitude", query: '"fatigue model"', providers: ["openalex"], runId: run.id, weekly: true })) as { id: string };
+  const news = [0, 5, 6].map((i) => run.keys[i]!);
+  mkdirSync(join(dir, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
+  writeFileSync(join(dir, DISCOVER_DIRECTORY, "saved-new", `${id}.json`), JSON.stringify({ runId: run.id, keys: news, since: day(7) }));
+  updateSavedSearch(dir, id, { newCount: news.length });
 }
 
 /** The keywords, terms and themes of vocabulary-fixture.js, one reference for each keyword. */
@@ -288,7 +298,7 @@ export async function seedDiscoverVocabulary(app: LibraryApp): Promise<void> {
 export async function openDiscoverParity(page: Page, mockup: Page, state: State): Promise<void> {
   page.setDefaultTimeout(15_000);
   await openSavedSearches(page);
-  if (state.route.endsWith("results")) await expect(page.getByRole("row", { name: /^Cohesive-zone calibration/ })).toBeVisible();
+  if (state.route.includes("results")) await expect(page.getByRole("row", { name: /^Cohesive-zone calibration/ })).toBeVisible();
   if (state.route.endsWith("build")) await expect(page.locator("#vd-list")).toContainText("Fatigue models");
   await state.before?.(page);
   if (state.before) await expect(page.locator("#qb-say")).toContainText(/can run this search|Not asked/);

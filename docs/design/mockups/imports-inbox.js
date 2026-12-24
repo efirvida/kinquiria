@@ -8,7 +8,8 @@
    is being typed and the suggestions are open), #kw-picked (one was chosen and a new term typed after it),
    #kw-nomatch (a typed term matches nothing and stays as typed) and #kw-unavailable (no keyword list can be read).
    #imported (what a .bib file brought), #match (a work found only by its title, to accept or reject), #conflict (a DOI another
-   library already holds).
+   library already holds), #conflict-title (a library held the document back: it has a work with the same title. Held back
+   for its authors and year, the card says "Same authors and year").
    Discard: #discard (the confirmation for a document of a folder import) and #discard-excluded (for a document
    excluded from a library). Open PDF opens the reader on the document's stored PDF copy; a .bib entry has none. */
 (() => {
@@ -77,6 +78,7 @@
     ferreira2009: { title: 'Bonded joint testing: a report', line: 'Ferreira, L. · 2009 · Laboratory report', doi: '10.5555/rep.2009.041', same: 'Same author and year. The title differs in its word order.' },
     draft2019: { title: 'A fatigue model for scarf repairs', line: 'Adler, K. · 2020 · Compos. Part B', doi: '10.5555/cpb.2020.077', same: 'Only 3 words of the title are the same.' }
   };
+  const alike = () => location.hash === '#conflict-title' ? 'title' : 'DOI';
   function showQuestion(row, from) {
     const host = document.getElementById('ref-question'), found = TITLE_MATCH[row.dataset.doc];
     const add = document.getElementById('ref-add');
@@ -85,7 +87,7 @@
     add.hidden = row.dataset.state === 'done';
     host.innerHTML = !asks ? (from ? '<p class="note-caption">Adding it back to ' + from + ' restores its edits, keywords and notes.</p>' : row.dataset.group === 'incomplete' && row.dataset.state === 'waiting' ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Incomplete.</b> ' + (row.dataset.doi ? 'No source knows the DOI in its text.' : 'No title or DOI could be read.') + ' You can type what is missing, or add it as it is.</span></p></div>' : '')
       : found ? '<article class="proposal lb-app-proposal" aria-label="Title match"><div class="proposal-head">' + icon('help-circle') + '<span class="label">Is it this work?</span></div><p class="lb-found-t"><b>' + escape(found.title) + '</b></p><p class="meta">' + escape(found.line) + '<br>' + found.doi + '</p><p class="lb-prop-text">' + found.same + ' Found by Crossref.</p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="yes">' + icon('check') + 'Accept</button><button class="btn btn-sm" type="button" data-answer="no">Reject</button></div></article>'
-      : '<article class="proposal lb-app-proposal" aria-label="Same DOI"><div class="proposal-head">' + icon('alert') + '<span class="label">Same DOI as a reference you have</span></div><table class="table is-wrap lb-differ" aria-label="Both records"><thead><tr><td></td><th scope="col">This document</th><th scope="col">Lab shared</th></tr></thead><tbody><tr><th scope="row">Year</th><td>2023</td><td>2022</td></tr><tr><th scope="row">Authors</th><td>Hassan, R.</td><td>Hassan, R. and Lee, S.</td></tr><tr><th scope="row">PDF</th><td>Yes</td><td>None</td></tr></tbody></table><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="same">Same work</button><button class="btn btn-sm" type="button" data-answer="two">Two works</button></div><p class="meta">Same work: a copy goes to the library you choose, and Lab shared is not changed.</p></article>';
+      : '<article class="proposal lb-app-proposal" aria-label="Same ' + alike() + '"><div class="proposal-head">' + icon('alert') + '<span class="label">Same ' + alike() + ' as a reference you have</span></div><table class="table is-wrap lb-differ" aria-label="Both records"><thead><tr><td></td><th scope="col">This document</th><th scope="col">Lab shared</th></tr></thead><tbody><tr><th scope="row">Year</th><td>2023</td><td>2022</td></tr><tr><th scope="row">Authors</th><td>Hassan, R.</td><td>Hassan, R. and Lee, S.</td></tr><tr><th scope="row">PDF</th><td>Yes</td><td>None</td></tr></tbody></table><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="same">Same work</button><button class="btn btn-sm" type="button" data-answer="two">Two works</button><a class="btn btn-sm" href="library.html">Open that reference</a></div><p class="meta">Same work: a copy goes to the library you choose, and Lab shared is not changed.</p></article>';
   }
   document.getElementById('ref-question').addEventListener('click', event => {
     const answer = event.target.closest('[data-answer]')?.dataset.answer;
@@ -460,7 +462,7 @@
     imported.hidden = hash !== '#imported';
     document.querySelector('.inbox > .toolbar').hidden = hash === '#empty' || hash === '#offline';
     offline.hidden = true;
-    group = hash === '#match' || hash === '#conflict' ? 'confirm' : '';
+    group = hash === '#match' || hash.startsWith('#conflict') ? 'confirm' : '';
     filter();
     if (hash === '#offline') {
       scroll.hidden = true;
@@ -480,6 +482,6 @@
   }
   window.addEventListener('hashchange', showHashState);
   showHashState();
-  const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#imported': 'brandt2016' };
+  const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#conflict-title': 'hassan2023', '#imported': 'brandt2016' };
   if (FILL_STATES[location.hash] === undefined && !location.hash.startsWith('#kw-') && !location.hash.startsWith('#discard')) showSelected(rows.find(row => row.dataset.doc === START[location.hash]) || rows[0]);
 })();

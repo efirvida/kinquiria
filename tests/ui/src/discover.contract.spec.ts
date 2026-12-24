@@ -5,7 +5,7 @@ import { openApp, test, watch } from "./library-app.ts";
 import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange { method: string; params: unknown; response: unknown }
-const ALLOWED = /^(app\.info|settings\.get|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|taxonomy\.(get|themes\.list)|imports\.list|keywords\.[a-zA-Z.]+|discover\.(concepts|parse|providers|runs|run|search|expansions|expansion|expand|saved\.list|citations)|library\.(libraries|sources|source|importFile|bibliometrics))$/;
+const ALLOWED = /^(app\.info|settings\.get|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|taxonomy\.(get|themes\.list)|imports\.list|keywords\.[a-zA-Z.]+|discover\.(concepts|parse|providers|runs|run|search|expansions|expansion|expand|saved\.list|citations)|library\.(people\.list|libraries|sources|source|importFile|bibliometrics))$/;
 
 test("Discover public protocol walk searches with words and from the works of a library", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
@@ -34,7 +34,7 @@ test("Discover public protocol walk searches with words and from the works of a 
   await expect(page.getByText(/cannot be asked about/)).toBeVisible();
   await Promise.all(pending);
   const methods = new Set(exchanges.map((e) => e.method));
-  for (const expected of ["app.info", "discover.parse", "discover.providers", "discover.runs", "discover.search", "discover.citations", "discover.expansions", "discover.saved.list", "library.libraries", "library.bibliometrics"]) expect(methods).toContain(expected);
+  for (const expected of ["app.info", "discover.parse", "discover.providers", "discover.runs", "discover.search", "discover.citations", "discover.expansions", "library.libraries", "library.bibliometrics"]) expect(methods).toContain(expected);
   for (const { method, params, response } of exchanges) {
     expect(method).toMatch(ALLOWED);
     expect(validateParams(method, params), `params of ${method}`).toEqual([]);

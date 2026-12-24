@@ -1,3 +1,4 @@
+import { withPeople } from "./authors.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
 import { groupKeywordLabels } from "./keywords.js";
@@ -143,9 +144,10 @@ function context(state: CatalogState, options: NetworkOptions) {
 
 /** Full: one per distinct pair per source. Fractional: 1/(n-1) for n distinct entities. */
 export function buildCoauthorship(
-  state: CatalogState,
+  recorded: CatalogState,
   options: NetworkOptions & { readonly entity?: "author" | "organisation" | "country" } = {},
 ): BibliometricNetwork {
+  const state = withPeople(recorded);
   const c = context(state, options);
   const entity = options.entity ?? "author";
   if (!["author", "organisation", "country"].includes(entity))
@@ -240,10 +242,11 @@ export interface CitationNetworkOptions extends NetworkOptions {
   readonly entity?: "document" | "source" | "author";
 }
 function citationNetwork(
-  state: CatalogState,
+  recorded: CatalogState,
   options: CitationNetworkOptions,
   kind: "citation" | "cocitation" | "bibliographic-coupling",
 ): BibliometricNetwork {
+  const state = withPeople(recorded);
   const c = context(state, options);
   const entity = options.entity ?? "document";
   if (!["document", "source", "author"].includes(entity))

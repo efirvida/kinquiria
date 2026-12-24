@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 5 waiting" [expanded]'
+  - 'button "For you: 6 waiting" [expanded]'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -107,7 +107,7 @@
   - heading "For you" [level=2]
   - link "Notification settings":
     - /url: settings-notifications.html
-  - status: 5 things wait for you. 2 are running.
+  - status: 6 things wait for you. 2 are running.
   - group "What waits, what runs and what happened":
     - region "The agent is waiting 1":
       - heading "The agent is waiting 1" [level=3]
@@ -119,8 +119,8 @@
           - paragraph: Fatigue limit, GFRP laminate
           - button "Allow"
           - button "Deny"
-    - region "For you to decide 4":
-      - heading "For you to decide 4" [level=3]
+    - region "For you to decide 5":
+      - heading "For you to decide 5" [level=3]
       - list:
         - listitem:
           - link "2 suggestions in results.tex":
@@ -134,6 +134,11 @@
           - link /\d+ keywords to review/:
             - /url: keyword-review.html
           - text: yesterday
+        - listitem:
+          - link "3 new works":
+            - /url: discover-search.html#new
+          - text: 2 h
+          - paragraph: fatigue models, variable amplitude
         - listitem:
           - link "A reference may be retracted":
             - /url: library.html#retraction
@@ -160,6 +165,11 @@
             - /url: environments.html
           - text: just now
           - paragraph: The sandbox blocked the network
+        - listitem:
+          - link "Looking for new works was not complete":
+            - /url: discover-search.html#new
+          - text: 10 min
+          - paragraph: "humidity ageing: some sources did not answer. It is tried again the next day."
         - listitem:
           - link /\d+ of \d+ PDFs downloaded/:
             - /url: library.html#complete-done

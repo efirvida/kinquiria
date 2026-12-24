@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
-import { goClaim, goFile } from "../../route";
+import { goClaim, goFile, goReference } from "../../route";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
@@ -217,16 +217,48 @@ function Authors({ metadata }: { metadata: Metadata }) {
 function State({ detail, actions }: { detail: Detail; actions: DetailActions }) {
   const { t } = useLingui();
   const { retraction, enrichment } = detail.metadata;
-  if (retraction?.reported === true) {
+  const resting = useRequest(
+    "library.source.uses",
+    retraction?.mark === "retracted" ? { qualifiedRef: detail.qualifiedRef } : null,
+  );
+  if (retraction?.mark === "retracted") {
+    const on = day(retraction.decision?.at ?? "");
+    const claims = resting.data?.claims.length ?? 0;
+    return (
+      <div className="lb-state is-bad">
+        <p>
+          <Icon name="x-circle" />
+          <span>
+            <b>
+              <Trans>Retracted.</Trans>
+            </b>{" "}
+            {retraction.decision?.byYou === true
+              ? t`Accepted by you on ${on}.`
+              : t`Accepted on ${on}.`}
+            {claims > 0 &&
+              ` ${t`${plural(claims, { one: "# claim needs its checks again.", other: "# claims need their checks again." })}`}`}
+          </span>
+        </p>
+      </div>
+    );
+  }
+  if (retraction?.mark === "reported") {
     const who = retraction.by.map(providerName).join(", ");
     return (
       <div className="lb-state is-warn">
         <p>
           <Icon name="alert" />
           <span>
-            <b>{t`${who} reports a retraction.`}</b>
+            <b>{t`${who} reports a retraction.`}</b> <Trans>You have not decided yet.</Trans>
           </span>
         </p>
+        <button
+          className="btn btn-sm"
+          type="button"
+          onClick={() => goReference(detail.qualifiedRef, true)}
+        >
+          <Trans>See what rests on it</Trans>
+        </button>
       </div>
     );
   }
@@ -293,7 +325,7 @@ function Abstract({ text }: { text: string | undefined }) {
 }
 
 /** The notes and highlights made on the files of the reference, whoever wrote them. */
-function useNotes(detail: Detail): readonly Annotation[] {
+export function useNotes(detail: Detail): readonly Annotation[] {
   const bridge = useBridge();
   const [notes, setNotes] = useState<readonly Annotation[]>([]);
   const [revision, setRevision] = useState(0);
@@ -586,7 +618,7 @@ function Facts({
         </dd>
         <dt>{t`Retraction`}</dt>
         <dd>
-          {retraction === undefined ? (
+          {retraction === undefined || retraction.asOf === "" ? (
             t`Not checked`
           ) : (
             <>
