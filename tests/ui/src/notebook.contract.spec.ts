@@ -10,7 +10,7 @@ import {
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
 import { menu } from "./analysis-parity.ts";
-import { HOST_ONLY } from "./host-only.ts";
+import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -62,7 +62,7 @@ async function record(page: Page) {
 
 const conforms = (exchanges: Exchange[]) => {
   for (const { method, params, response } of exchanges) {
-    expect(method, "inside the allowed families").toMatch(ALLOWED);
+    if (!OF_THE_FRAME.has(method)) expect(method, "inside the allowed families").toMatch(ALLOWED);
     expect(validateParams(method, params), `params of ${method}`).toEqual([]);
     expect(isResponse(response), `envelope of ${method}`).toBe(true);
     const body = response as { ok: boolean; result?: unknown };

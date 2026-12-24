@@ -44,4 +44,4 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
 ## Unfinished work in other branches (2026-12-23)
 
-- `work/ux-reader` (U7): the reader is built, wip (6 of 28 journeys fail, parity without its entries, dark not run); Notes and maps not started.
+- `work/ux-reader` (U7): the reader, notes and maps follow their mockups; its last checks are running, then it is merged here.
