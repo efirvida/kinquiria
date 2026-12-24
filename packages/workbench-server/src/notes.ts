@@ -29,7 +29,14 @@ import {
   suggestedTags,
   workspacePath,
 } from "@kinquiria/harness";
-import { cleanTags, readTagsField, tagKey, tagLabel, tagsProblem } from "@kinquiria/library";
+import {
+  cleanTags,
+  readTagsField,
+  tagKey,
+  tagLabel,
+  tagsProblem,
+  withoutEquations,
+} from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError, type NoteUse } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
@@ -300,7 +307,7 @@ export function createNotesService(options: {
       reference?.title ??
       (heading !== name || reference === undefined
         ? heading
-        : cut(words || quote || name, MAX_CALLED));
+        : cut(flat(withoutEquations(body)) || quote || name, MAX_CALLED));
     return {
       path,
       name,

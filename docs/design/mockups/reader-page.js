@@ -144,7 +144,7 @@
   function edit(note) {
     const mark = activate(note) || (note.figure ? regionOf(note.figure) : null);
     const box = mark ? boxOf(mark) : stage.querySelector('h2').getBoundingClientRect();
-    fill(head('sticky-note', note.text ? 'Edit note' : 'New note', (note.figure ? note.figure + ' · ' : '') + note.place) + (note.figure ? pictureOf(note.figure) : '') + '<div data-f></div><div class="dialog-actions"><button class="btn btn-sm" type="button" data-cancel>Cancel</button><button class="btn btn-sm btn-primary" type="button" data-save>Save note</button></div>', 'Edit note', box);
+    fill(head('sticky-note', NOTES.includes(note) ? 'Edit note' : 'New note', (note.figure ? note.figure + ' · ' : '') + note.place) + (note.figure ? pictureOf(note.figure) : '') + (note.latex || '') + '<div data-f></div><div class="dialog-actions"><button class="btn btn-sm" type="button" data-cancel>Cancel</button><button class="btn btn-sm btn-primary" type="button" data-save>Save note</button></div>', 'Edit note', box);
     form(pop.querySelector('[data-f]'), { id: 'card', text: note.text, tags: note.tags, colour: note.colour || 'Yellow' });
     place(pop, box);
     const field = pop.querySelector('textarea');
@@ -255,9 +255,16 @@
   let chosen = null;
   function unchoose() { figbar.hidden = true; if (chosen) { chosen.classList.remove('is-chosen'); chosen.querySelectorAll('.rd-handle').forEach(h => h.remove()); if (chosen.classList.contains('rd-drag')) chosen.remove(); } chosen = null; }
   const figNote = el => NOTES.find(n => n.figure === nameOf(el));
-  function newNote(el) { const note = figNote(el) || { id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }; figbar.hidden = true; edit(note); }
+  /* An equation is noted with its LaTeX, drawn over the form to compare it with the page. One that could not be read says so, and the agent can. */
+  const MATH = '<div class="rd-math"><i>ρ</i> = <i>N</i><sub>T1</sub> / <i>N</i><sub>0</sub></div>', TEX = '\\rho=\\frac{N_{\\mathrm{T}1}}{N_{0}}';
+  function newNote(el, unread) {
+    if (el.dataset.region === 'equation' && !figNote(el)) return edit({ id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: unread ? '' : '$$' + TEX + '$$\n', latex: unread ? line('alert', UNREAD, true) + askRead : MATH, colour, by: 'you', when: 'now', tags: [], used: [] });
+    const note = figNote(el) || { id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] };
+    figbar.hidden = true;
+    edit(note);
+  }
   function mark(el) { if (!figNote(el)) NOTES.push({ id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }); const note = figNote(el); unchoose(); frame(note); drawNotes(); }
-  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', { label: EXTRACT[el.dataset.region], icon: 'table', run: () => el.classList.contains('rd-drag') ? extract.area() : extract[el.dataset.region]() }];
+  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', ...(el.classList.contains('rd-drag') ? [{ label: EXTRACT.chart, icon: 'table', run: () => extract.area() }, { label: EXTRACT.table, icon: 'table', run: () => extract.table() }, { label: EXTRACT.equation, icon: 'table', run: () => extract.equation() }] : [{ label: EXTRACT[el.dataset.region], icon: 'table', run: () => extract[el.dataset.region]() }])];
   const regionRows = el => [{ label: 'Note…', icon: 'sticky-note', run: () => newNote(el) }, { label: 'Mark', icon: 'image', run: () => mark(el) }, { label: 'Use as evidence…', icon: 'target', run: () => evidence(el) }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(nameOf(el)) }, '-', ...figureRows(el)];
   function choose(el) {
     closePop(); unchoose(); sel.hidden = true;
@@ -442,18 +449,30 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   });
 
   /* ---------- Extract ---------- */
-  const picture = what => { const el = document.querySelector('.stage [data-region="' + what + '"]').cloneNode(true); el.querySelectorAll('.rd-region-name, .rd-handle, .rd-frame-sign').forEach(e => e.remove()); el.classList.remove('is-chosen', 'is-framed'); return '<section aria-label="On the page"><h3>On the page · p. 3</h3><div class="pdf-page rd-page">' + el.outerHTML + '</div></section>'; };
+  const picture = what => { const el = document.querySelector('.stage [data-region="' + what + '"]').cloneNode(true); el.querySelectorAll('.rd-region-name, .rd-handle, .rd-frame-sign').forEach(e => e.remove()); el.classList.remove('is-chosen', 'is-framed'); return '<section aria-label="On the page"><h3>On the page · p. 3</h3><div class="pdf-page rd-page" role="img" aria-label="' + nameOf(document.querySelector('.stage [data-region="' + what + '"]')) + '"><div aria-hidden="true">' + el.outerHTML + '</div></div></section>'; };
   const cells = rows => rows.map(r => '<tr>' + r.slice(0, 3).map((c, i) => '<td class="' + (i ? 'r' : '') + (r[3] && i === 2 ? ' is-doubt' : '') + '"><input value="' + esc(c) + '" aria-label="' + esc(i ? r[0] + ', column ' + (i + 1) : 'Row name') + '"></td>').join('') + '</tr>').join('');
-  const grid = (heads, rows) => '<table class="table"><thead><tr>' + heads.map((h, i) => '<th scope="col"' + (i ? ' class="r"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + cells(rows) + '</tbody></table>';
+  const grid = (heads, rows) => '<div class="rd-x-table"><table class="table"><thead><tr>' + heads.map((h, i) => '<th scope="col"' + (i ? ' class="r"' : '') + '><input value="' + esc(h) + '" aria-label="Head, column ' + (i + 1) + '"></th>').join('') + '</tr></thead><tbody>' + cells(rows) + '</tbody></table></div>';
   const line = (icon, text, doubt) => '<p class="rd-x-note' + (doubt ? ' is-doubt' : '') + '">' + ic(icon) + '<span>' + text + '</span></p>';
   const save = { label: 'Save as CSV', kind: 'primary' };
+  const UNREAD = 'Its LaTeX could not be read here: it has several lines.';
+  const askRead = '<div class="rd-x-ask"><button class="btn btn-sm btn-ask" type="button" data-ask>' + ic('sparkle') + 'Ask the agent to read it</button></div>';
+  /* What is sent, and to whom, before it is sent (as in chart-data.html #permission). */
+  const permission = what => { const el = document.querySelector('.stage [data-region="' + what + '"]').cloneNode(true); el.classList.remove('is-chosen', 'is-framed'); el.querySelectorAll('.rd-region-name, .rd-handle, .rd-frame-sign').forEach(e => e.remove()); return dialog({ title: 'Send this picture to Anthropic?', body: '<p class="dialog-note">The agent copies what is printed in it. Only this picture is sent, once. Compare what it reads with the page.</p><div class="rd-shot" role="img" aria-label="The picture that would be sent"><div class="pdf-page rd-page" inert>' + el.outerHTML + '</div></div>', actions: [{ label: 'Don’t send' }, { label: 'Send the picture', kind: 'primary' }] }); };
+  const read = (what, inner) => '<div class="rd-x">' + picture(what) + '<section aria-label="What was read"><h3>What was read</h3>' + inner + '</section></div>';
+  const texField = text => '<div class="dialog-field"><label class="field-label" for="eq-tex">LaTeX</label><textarea class="textarea mono" id="eq-tex" rows="3">' + text + '</textarea></div>';
+  const equation = (inner, empty) => dialog({ title: 'Equation 1', wide: true, body: read('equation', inner), actions: [{ label: 'Cancel' }, { label: 'Copy LaTeX', kind: 'primary', disabled: empty }], onOpen: r => r.querySelector('[data-ask]')?.addEventListener('click', () => permission('equation')) });
   const extract = {
-    table: () => dialog({ title: 'Table 2', wide: true, body: '<div class="rd-x">' + picture('table') + '<section aria-label="What was read"><h3>What was read</h3>' + grid(['Adhesive', 'Mean life <span class="muted">cycles</span>', 'Ratio'], [['Baseline', '167 700', '1.00'], ['Toughened T1', '231 400', '1.38'], ['Toughened T2', '198 900', '1.19']]) + line('info', 'Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept. A cell that is empty on the page stays empty.') + '</section></div>',
-      actions: [{ label: 'Cancel' }, save], onOpen: r => r.addEventListener('change', event => { const cell = event.target.closest('td'); if (cell) { cell.classList.add('is-doubt'); event.target.title = 'Printed: ' + event.target.defaultValue; const n = r.querySelector('.rd-x-note'); n.innerHTML = ic('pencil') + '<span>You changed ' + r.querySelectorAll('.is-doubt').length + ' value' + (r.querySelectorAll('.is-doubt').length === 1 ? '' : 's') + '. The printed values are kept beside yours.</span>'; } }) }),
+    table: () => dialog({ title: 'Table 2', wide: true, body: '<div class="rd-x">' + picture('table') + '<section aria-label="What was read"><h3>What was read</h3>' + grid(['Adhesive', 'Mean life (cycles)', 'Ratio'], [['Baseline', '167 700', '1.00'], ['Toughened T1', '231 400', '1.38'], ['Toughened T2', '198 900', '1.19']]) + line('info', 'Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept beside it. The CSV writes numbers as programs read them. A cell that is empty on the page stays empty.') + '</section></div>',
+      actions: [{ label: 'Cancel' }, save], onOpen: r => r.addEventListener('change', event => { const cell = event.target.closest('td, th'); if (cell) { cell.classList.add('is-doubt'); event.target.title = 'Printed: ' + event.target.defaultValue; const n = r.querySelector('.rd-x-note'); n.innerHTML = ic('pencil') + '<span>You changed ' + r.querySelectorAll('.is-doubt').length + ' value' + (r.querySelectorAll('.is-doubt').length === 1 ? '' : 's') + '. The printed values are kept beside yours.</span>'; } }) }),
     /* The data of a chart are work, not a question: they open in a tab (ADR-0082). An area without text starts with nothing read. */
     chart: () => { location.href = 'chart-data.html'; },
     area: () => { location.href = 'chart-data.html#axes-empty'; },
-    equation: () => dialog({ title: 'Equation 1', wide: true, body: '<div class="rd-x">' + picture('equation') + '<section aria-label="What was read"><h3>What was read</h3><div class="rd-math"><i>ρ</i> = <i>N</i><sub>T1</sub> / <i>N</i><sub>0</sub></div><div class="dialog-field"><label class="field-label" for="eq-tex">LaTeX</label><textarea class="textarea mono" id="eq-tex" rows="2">\\rho = \\frac{N_{\\mathrm{T1}}}{N_0}</textarea></div>' + line('circle-half', 'Check one sign: the subscript 0 could be the letter O.', true) + '</section></div>', actions: [{ label: 'Cancel' }, { label: 'Copy LaTeX', kind: 'primary' }] })
+    equation: () => equation(MATH + texField(TEX) + line('info', 'Read from the signs of the PDF. Compare it with the page, and type over it to correct it.')),
+    /* It has several lines, or a sign that the PDF does not name: nothing is guessed. */
+    unread: () => equation(texField('') + line('alert', UNREAD, true) + askRead, true),
+    asked: () => equation(MATH + texField(TEX) + line('sparkle', 'Read by the agent. Compare each sign with the page.', true)),
+    /* A scan, or a table that is a picture. */
+    empty: () => dialog({ title: 'Table 2', wide: true, body: read('table', line('alert', 'No table could be read here: this part of the page has no text.', true) + askRead), actions: [{ label: 'Close' }], onOpen: r => r.querySelector('[data-ask]').addEventListener('click', () => permission('table')) })
   };
 
   /* ---------- The address ---------- */
@@ -476,7 +495,8 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     const go = { '#note': () => openNote(byId('gain')), '#view-note': () => openNote(byId('gain')), '#edit-note': () => edit(byId('gain')), '#delete-note': () => NoteParts.remove(byId('conditions')), '#note-in-use': () => NoteParts.remove(byId('gain')), '#selection': selectText,
       '#evidence': () => { activate(byId('gain')); evidence(markOf('gain')); }, '#find': () => { $('find-text').value = 'stiffness'; find(true); }, '#colour-menu': () => { setTool('highlight'); $('hl-colour').click(); }, '#figure': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); choose(regionOf('Table 2')); }, '#figure-menu': () => { choose(regionOf('Table 2')); figbar.querySelector('[data-more]').click(); }, '#figure-tool': () => setTool('figure'), '#figure-note': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); newNote(regionOf('Table 2')); }, '#contents-closed': () => contents(false),
       '#contents-looking': () => readContents('This PDF has no bookmarks. Looking for its headings…'), '#contents-read': () => readContents('This PDF has no bookmarks: these headings were read from its text.'), '#contents-none': () => readContents('This PDF has no bookmarks, and no headings were found in its text.'), '#claim': openClaim,
-      '#extract': extract.table, '#extract-equation': extract.equation }[h];
+      '#extract': extract.table, '#extract-empty': extract.empty, '#extract-equation': extract.equation, '#extract-unread': extract.unread, '#extract-asked': extract.asked, '#extract-permission': () => { extract.unread(); permission('equation'); },
+      '#equation-note': () => { regionOf('Equation 1').scrollIntoView({ block: 'center' }); newNote(regionOf('Equation 1')); }, '#equation-note-unread': () => { regionOf('Equation 1').scrollIntoView({ block: 'center' }); newNote(regionOf('Equation 1'), true); } }[h];
     if (go) go();
   }
   setTool('hand');

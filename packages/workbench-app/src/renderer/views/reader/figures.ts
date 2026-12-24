@@ -15,6 +15,10 @@ export function numberOf(caption: string | undefined): string | undefined {
   return called === undefined ? undefined : NUMBER.exec((caption ?? "").slice(called.length))?.[1];
 }
 
+/** "2.3" of the number of an equation, "(2.3)". */
+export const equationNumber = (caption: string | undefined): string | undefined =>
+  /^\(([^)]+)\)$/.exec(caption ?? "")?.[1];
+
 /** A caption once: some files draw its words two or three times, one over the other, to make them bold. */
 export function captionOnce(caption: string): string {
   const called = /^\s*\p{L}+\.?\s*[\w.-]*\d[\w-]*/u.exec(caption)?.[0].trim();
@@ -68,7 +72,8 @@ export const objectAt = (
 export const regionOf = (item: DetectedObject): Pending => ({
   page: item.page,
   rects: [boxOf(item)],
-  words: item.caption ?? "",
+  // An equation has a number and no words of its own.
+  words: item.kind === "formula" ? "" : (item.caption ?? ""),
 });
 
 export type Corner = "nw" | "ne" | "sw" | "se";

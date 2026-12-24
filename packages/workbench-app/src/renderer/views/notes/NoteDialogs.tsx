@@ -18,11 +18,14 @@ export function AskDialog({
   children,
   action,
   danger = false,
+  wide = false,
   ready = true,
   act,
   onClose,
 }: {
   title: string;
+  /** What is asked is shown beside where it is from. */
+  wide?: boolean;
   children: ReactNode;
   /** The words of the button that does it; without them the dialog only says something, and closes. */
   action?: string;
@@ -46,7 +49,7 @@ export function AskDialog({
   };
   // Over the whole window, after everything else (note-parts.js puts it at the end of the body).
   return createPortal(
-    <Modal title={title} className="np-dialog" onCancel={onClose}>
+    <Modal title={title} className={`np-dialog${wide ? " is-wide" : ""}`} onCancel={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();

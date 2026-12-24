@@ -2,6 +2,7 @@ import {
   type AnnotationColor,
   buildAnchor,
   DEFAULT_ANNOTATION_COLOR,
+  withoutEquations,
 } from "@kinquiria/library/annotations";
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,9 +28,10 @@ import { EvidenceCard } from "./EvidenceCard";
 import { FigureBar } from "./FigureBar";
 import { FigurePicture } from "./FigurePicture";
 import { drawFigure } from "./figure-picture";
-import { regionOf } from "./figures";
+import { objectUnder, regionOf } from "./figures";
 import { colourRows, useColourNames } from "./HighlightColours";
 import { NoteCard, NoteEditor } from "./NoteCard";
+import { EquationDialog, EquationOfNote, type PrintedBox, TableDialog } from "./Printed";
 import { URGENCY, workOf } from "./page-work";
 import { usePassageHighlight } from "./passage-highlight";
 import { byPage, isRegion, isWhole, passagesOf, quoteIn } from "./passages";
@@ -55,6 +57,7 @@ import {
   type Tool,
 } from "./types";
 import { useContents } from "./useContents";
+import { useEquations } from "./useEquations";
 import { useFigureName } from "./useFigureName";
 import { useFind } from "./useFind";
 import { useHighlightColour } from "./useHighlightColour";
@@ -78,6 +81,9 @@ const NONE: readonly never[] = [];
 
 /** How much larger than on the page a figure is copied. */
 const COPIED_AT = 3;
+
+/** The width the picture beside what was read is drawn for, in CSS pixels. */
+const EXTRACTED_FOR = 640;
 
 /** Where on its page a note without a place shows its form. */
 const TOP_OF_PAGE: Pending["rects"] = [[40, 24, 0, 16]];
@@ -122,7 +128,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const opening = useOpenPdf(target);
   const pdf = opening.state === "ready" ? opening.pdf : undefined;
   const content = useFound(pdf);
-  const objects = useMemo<ReadonlyMap<number, readonly DetectedObject[]>>(
+  const inWhole = useMemo<ReadonlyMap<number, readonly DetectedObject[]>>(
     () => byPage(content?.objects ?? NONE, ({ page }) => page),
     [content],
   );
@@ -133,6 +139,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const title = useShortName(target, { title: pdf?.title, name: pdf?.name });
 
   const [page, setPage] = useState(1);
+  const objects = useEquations(pdf?.doc, page, inWhole);
   // Hand, the reading cursor, is the tool until the person turns another one on (ADR-0056 decision 13).
   const [tool, setTool] = useState<Tool>("hand");
   const [color, setColor] = useHighlightColour();
@@ -152,6 +159,11 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const [claiming, setClaiming] = useState<{ readonly words: string; note(): Promise<string> }>();
   /** The claim shown in the Details tab. */
   const [claim, setClaim] = useState<string>();
+  /** The table or the equation that is being read. */
+  const [extracting, setExtracting] = useState<{
+    readonly as: "table" | "equation";
+    readonly made: Pending;
+  }>();
   const [menu, setMenu] = useState<{ label: string; rows: MenuRows; at: MenuPlace }>();
   const [dockTab, setDockTab] = useState<DockTab>("notes");
   const [about, setAbout] = useState<AgentContext>();
@@ -242,6 +254,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     setAbout(undefined);
     setClaim(undefined);
     setClaiming(undefined);
+    setExtracting(undefined);
   }, [key]);
   // A link that names a page (`&page=N`) opens the PDF there once it is drawn, instead of at page 1.
   const openedAt = useRef<string>(undefined);
@@ -365,7 +378,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     }) as never;
   const create = async (
     made: Pending,
-    note: { text: string; color?: AnnotationColor; tags?: readonly string[] },
+    note: { text: string; color?: AnnotationColor; tags?: readonly string[]; title?: string },
   ) => {
     if (where === undefined) return undefined;
     const { annotation } = await bridge.request("references.create", {
@@ -374,6 +387,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       // A form left without words is a highlight; a note on the whole source has nothing to highlight.
       kind: note.text.trim() === "" && made.rects.length > 0 ? "highlight" : "note",
       text: note.text,
+      ...(note.title === undefined ? {} : { title: note.title }),
       ...(note.color === undefined ? {} : { color: note.color }),
       ...(note.tags === undefined || note.tags.length === 0 ? {} : { tags: [...note.tags] }),
       anchor: anchorOf(made),
@@ -433,7 +447,15 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     const chosen = fields.color ?? color;
     const tags = labelsOf(fields);
     if (card.kind === "new") {
-      if (await attempt(() => create(card.made, { text: fields.text, color: chosen, tags })))
+      const { page, rects } = card.made;
+      // A note with an equation and no words is called by what it is on.
+      const wordless = fields.text.trim() !== "" && withoutEquations(fields.text) === "";
+      const called = wordless ? { title: `${nameOn(page, rects)}, ${title}` } : {};
+      if (
+        await attempt(() =>
+          create(card.made, { text: fields.text, color: chosen, tags, ...called }),
+        )
+      )
         closeCard();
       return;
     }
@@ -471,7 +493,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const actions = useNoteActions(closeCard);
   const subjectOf = (item: Annotation): NoteSubject => {
     const note = noteOf(item);
-    const words = item.text.trim() || quoteIn(item) || placeName(item);
+    const words = withoutEquations(item.text) || quoteIn(item) || placeName(item);
     return {
       path: item.notePath,
       title: note?.title || excerpt(words, 60),
@@ -628,15 +650,45 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       { label: t`Ask the agent`, icon: "sparkle", run: () => askAgent(made) },
     ] satisfies MenuAction[] as readonly MenuAction[];
   };
-  /** The table or the equation that is chosen, by what the reader found on its page. */
-  const isPrinted = (made: Pending): boolean =>
-    (objects.get(made.page) ?? NONE).some(
-      (one) =>
-        (one.kind === "table" || one.kind === "formula") &&
-        made.rects[0] !== undefined &&
-        Math.abs(one.x - made.rects[0][0]) < 1 &&
-        Math.abs(one.y - made.rects[0][1]) < 1,
+  /** What a box is on: a table, an equation, a figure; nothing for an area where nothing was found. */
+  const kindOn = (page: number, rect: Pending["rects"][number] | undefined) =>
+    objectUnder(rect, objects.get(page) ?? NONE)?.kind;
+  /** The box a table or an equation is read from. */
+  const boxOn = (
+    page: number,
+    rect: Pending["rects"][number] | undefined,
+  ): PrintedBox | undefined =>
+    pdf === undefined || rect === undefined
+      ? undefined
+      : { doc: pdf.doc, handle: pdf.handle, page, rect };
+  const equationOf = (page: number, rects: Pending["rects"]) => {
+    const kind = kindOn(page, rects[0]);
+    const box = boxOn(page, rects[0]);
+    if (box === undefined || (kind !== undefined && kind !== "formula")) return undefined;
+    return (text: string, change: (to: (text: string) => string) => void) => (
+      <EquationOfNote box={box} known={kind === "formula"} text={text} onText={change} />
     );
+  };
+  /** Where what is taken out of a page is from, for the file that keeps it. */
+  const sourceOf = (name: string, page: number, rect: Pending["rects"][number]) => ({
+    name,
+    work: title,
+    page,
+    box: rect,
+    ...(pdf === undefined ? {} : { sha256: pdf.byteHash }),
+    ...(target === undefined
+      ? {}
+      : "ref" in target
+        ? { ref: target.ref }
+        : inboxIdOf(target) === undefined
+          ? { path: target.path }
+          : {}),
+  });
+  const extractPrinted = (made: Pending, as: "table" | "equation") => {
+    setChosen(undefined);
+    closeCard();
+    setExtracting({ as, made });
+  };
   /** The data behind a chart (ADR-0082): a file of the project, which opens in Files. */
   const extractData = async (made: Pending) => {
     const rect = made.rects[0];
@@ -648,16 +700,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         pdf.doc,
         made.page,
         rect,
-        {
-          name,
-          work: title,
-          sha256: pdf.byteHash,
-          ...("ref" in target
-            ? { ref: target.ref }
-            : inboxIdOf(target) === undefined
-              ? { path: target.path }
-              : {}),
-        },
+        sourceOf(name, made.page, rect),
         t`Series ${1}`,
       );
       const { path } = await bridge.request("charts.create", {
@@ -669,6 +712,53 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     } catch (error) {
       setFailure(messageOf(error));
     }
+  };
+  const extractionOf = () => {
+    if (extracting === undefined || pdf === undefined) return null;
+    const { as, made } = extracting;
+    const [rect] = made.rects;
+    const box = boxOn(made.page, rect);
+    if (rect === undefined || box === undefined) return null;
+    const name = nameOn(made.page, made.rects);
+    const shared = {
+      box,
+      name,
+      picture: (
+        <FigurePicture
+          doc={pdf.doc}
+          page={made.page}
+          rect={rect}
+          name={name}
+          drawnFor={EXTRACTED_FOR}
+        />
+      ),
+      onClose: () => setExtracting(undefined),
+    };
+    return as === "equation" ? (
+      <EquationDialog {...shared} />
+    ) : (
+      <TableDialog {...shared} work={title} source={sourceOf(name, made.page, rect)} />
+    );
+  };
+  /** What a box can be read as: what was found there says it, and for an area of the page the person does. */
+  const extractRows = (made: Pending): readonly MenuAction[] => {
+    const kind = kindOn(made.page, made.rects[0]);
+    const rows = {
+      chart: { label: t`Extract data…`, icon: "table", run: () => void extractData(made) },
+      table: {
+        label: t`Extract table…`,
+        icon: "table",
+        run: () => extractPrinted(made, "table"),
+      },
+      equation: {
+        label: t`Extract equation…`,
+        icon: "table",
+        run: () => extractPrinted(made, "equation"),
+      },
+    } satisfies Record<string, MenuAction>;
+    if (kind === "table") return [rows.table];
+    if (kind === "formula") return [rows.equation];
+    return kind === undefined ? [rows.chart, rows.table, rows.equation] : [rows.chart];
   };
   /** What a figure has besides its bar. */
   const figureRows = (made: Pending): readonly MenuRow[] => [
@@ -696,13 +786,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           `${made.words.trim() || nameOn(made.page, made.rects)} (${title}, p. ${made.page})`,
         ),
     },
-    // A table or an equation is printed, not drawn: reading them is another task (ADR-0082).
-    ...(isPrinted(made)
-      ? []
-      : ([
-          "-",
-          { label: t`Extract data…`, icon: "table", run: () => void extractData(made) },
-        ] as const)),
+    "-",
+    ...extractRows(made),
   ];
   const pageRows = (): readonly MenuRow[] => [
     {
@@ -876,6 +961,9 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             under={underOf(number, card.made.rects)}
             place={placeOfMade(card.made)}
             picture={card.made.quote === undefined ? picture(number, card.made.rects) : null}
+            equation={
+              card.made.quote === undefined ? equationOf(number, card.made.rects) : undefined
+            }
             suggestions={suggestions}
             busy={busy}
             error={failure}
@@ -947,6 +1035,11 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           key={`edit ${cardItem.id}`}
           {...shared}
           isNew={cardItem.text.trim() === ""}
+          equation={
+            isRegion(cardItem) && cardItem.current
+              ? equationOf(number, cardItem.anchor.rects as unknown as Pending["rects"])
+              : undefined
+          }
           initial={{
             title: "",
             text: cardItem.text,
@@ -1202,6 +1295,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           onClose={() => setWhole(false)}
         />
       )}
+      {extractionOf()}
       {claiming !== undefined && (
         <ClaimFromDialog
           title={t`New claim from this passage`}

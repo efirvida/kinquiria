@@ -22,6 +22,7 @@ import {
   pdfHash,
   pdfLimits,
 } from "./pdf.js";
+import { loadPdfjs } from "./pdfjs.js";
 
 interface Run {
   readonly str: string;
@@ -171,14 +172,6 @@ function pageText(runs: readonly Run[]): string {
     flush();
   }
   return lines.join("\n");
-}
-
-type PdfjsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
-let pdfjs: Promise<PdfjsModule> | undefined;
-/** Loaded on first use, as in `pdfjs-text.ts`. */
-function loadPdfjs(): Promise<PdfjsModule> {
-  pdfjs ??= import("pdfjs-dist/legacy/build/pdf.mjs");
-  return pdfjs;
 }
 
 /** Page count and text of every page of `bytes`, under the limits and with the errors of `pdfPagesText`. */

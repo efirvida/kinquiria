@@ -125,7 +125,7 @@ export function NoteCard({
       onClose={onClose}
     >
       {picture}
-      {noted && <MarkdownText text={item.text} wikilinks />}
+      {noted && <MarkdownText text={item.text} wikilinks math="displayed" />}
       {tags.length > 0 && (
         // biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it
         <div className="notes-tags rd-card-tags" role="group" aria-label={t`Tags`}>
@@ -187,6 +187,7 @@ export function NoteEditor({
   under,
   place,
   picture,
+  equation,
   suggestions,
   busy,
   error,
@@ -198,6 +199,10 @@ export function NoteEditor({
   under: Under;
   place: string;
   picture: ReactNode;
+  /** What is drawn under the picture, with the words of the note: an equation, as LaTeX. */
+  equation?:
+    | ((text: string, change: (to: (text: string) => string) => void) => ReactNode)
+    | undefined;
   suggestions: TagSuggestions;
   busy: boolean;
   error: string | undefined;
@@ -217,6 +222,7 @@ export function NoteEditor({
       onClose={onClose}
     >
       {picture}
+      {equation?.(fields.text, (to) => setFields((now) => ({ ...now, text: to(now.text) })))}
       <form
         onSubmit={(event) => {
           event.preventDefault();

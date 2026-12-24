@@ -52,7 +52,7 @@ function modularity(groups: ReadonlyMap<string, number>, links: typeof KARATE): 
 test("the karate club is split nearly as well as is known to be possible, with any seed", () => {
   assert.equal(KARATE.length, 78);
   for (const seed of [1, 2, 3, 4, 5]) {
-    const groups = groupByLinks(PEOPLE, KARATE, seed);
+    const groups = groupByLinks(PEOPLE, KARATE, { seed });
     const quality = modularity(groups, KARATE);
     assert.ok(quality > 0.38 && quality < 0.42, `${seed}: ${quality}`);
     assert.notEqual(groups.get("1"), groups.get("34"));
@@ -62,10 +62,10 @@ test("the karate club is split nearly as well as is known to be possible, with a
 test("the same seed gives the same groups whatever the order of items and links", () => {
   const sets = (groups: ReadonlyMap<string, number>) =>
     PEOPLE.map((id) => PEOPLE.filter((other) => groups.get(other) === groups.get(id)).join());
-  const once = sets(groupByLinks(PEOPLE, KARATE, 7));
-  assert.deepEqual(sets(groupByLinks(PEOPLE, KARATE, 7)), once);
+  const once = sets(groupByLinks(PEOPLE, KARATE, { seed: 7 }));
+  assert.deepEqual(sets(groupByLinks(PEOPLE, KARATE, { seed: 7 })), once);
   const turned = [...KARATE].reverse().map((l) => link(l.target, l.source));
-  assert.deepEqual(sets(groupByLinks([...PEOPLE].reverse(), turned, 7)), once);
+  assert.deepEqual(sets(groupByLinks([...PEOPLE].reverse(), turned, { seed: 7 })), once);
 });
 
 test("a ring of eight cliques gives eight groups", () => {

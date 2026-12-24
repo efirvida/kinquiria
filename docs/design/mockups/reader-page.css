@@ -104,16 +104,25 @@ body { overflow: hidden; }
 .rd-x h3 { margin-bottom: var(--s-2); font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
 .rd-x .pdf-page { width: 100%; min-height: 0; margin: 0; padding: var(--s-4); font-size: 11px; box-shadow: none; border: 1px solid var(--border); }
 .rd-x .rd-region { margin: 0; padding: 0; border: 0; }
-.rd-x .table input { width: 100%; height: 26px; padding: 0 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--ink); font: inherit; }
+.rd-x .table input { field-sizing: content; min-width: 100%; max-width: 320px; height: 26px; padding: 0 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--ink); font: inherit; }
 .rd-x .table .r input { text-align: right; }
+.rd-x .table th { height: 32px; padding: 0 4px; }
+.rd-x .table th input { font-weight: 600; }
+.rd-x .textarea { field-sizing: content; min-height: 76px; max-height: 30vh; }
+.rd-x-table { max-height: 52vh; overflow: auto; }
 .rd-x .table input:hover { border-color: var(--border-strong); }
 .rd-x .table input:focus { outline: none; box-shadow: var(--focus-ring); }
 .rd-x .table td { height: 32px; padding: 0 4px; }
-.rd-x .table .is-doubt input { background: var(--inconclusive-soft); }
 .rd-x-note { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .rd-x-note .i { flex: none; margin-top: 1px; }
 .rd-x-note.is-doubt .i { color: var(--inconclusive); }
 .rd-axes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-bottom: var(--s-3); }
+.rd-x-ask { margin-top: var(--s-3); }
+.rd-shot { overflow: hidden; margin-top: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rd-shot .pdf-page { width: 100%; min-height: 0; margin: 0; padding: var(--s-4); font-size: 11px; box-shadow: none; }
+.rd-shot > canvas { display: block; max-width: 100%; margin: 0 auto; }
+.rd-pop .rd-math { margin-top: var(--s-2); padding: var(--s-2); overflow-x: auto; }
+.rd-math { overflow-x: auto; }
 .rd-math { padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--radius-card); text-align: center; }
 
 /* Details and the agent */
@@ -127,4 +136,4 @@ body { overflow: hidden; }
 .rd-pop .rd-card-tags { margin-top: var(--s-2); }
 .rd-rel { padding: 0; border: 0; }
 .rd-rel .field-label { padding: 0; }
-.rd-x .table td.is-doubt input { background: var(--inconclusive-soft); }
+.rd-x .table :is(td, th).is-doubt input { background: var(--inconclusive-soft); }

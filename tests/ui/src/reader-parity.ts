@@ -50,17 +50,54 @@ const openGain = async (page: Page) => {
   await row(page, "The 38 % gain").click();
   await expect(page.getByRole("dialog", { name: "Note", exact: true })).toBeVisible();
 };
-/** The table of the mockup, which the small PDF does not have, chosen with the hand. */
-async function onTable(page: Page): Promise<void> {
+/** What the reader found on the page, and what it reads there. */
+const PRINTED = {
+  table: { box: { y: 330, width: 260, height: 90 }, name: "Table 2", caption: "Table 2. Cycles to failure under spectrum B" },
+  formula: { box: { y: 200, width: 260, height: 40 }, name: "Equation 1", caption: "(1)" },
+} as const;
+const TEX = String.raw`\rho=\frac{N_{\mathrm{T}1}}{N_{0}}`;
+const TABLE = {
+  headRows: 1,
+  rows: [
+    ["Adhesive", "Mean life (cycles)", "Ratio"],
+    ["Baseline", "167 700", "1.00"],
+    ["Toughened T1", "231 400", "1.38"],
+    ["Toughened T2", "198 900", "1.19"],
+  ],
+};
+/** The table or the equation of the mockup, which the small PDF does not have, chosen with the hand. */
+async function onPrinted(page: Page, kind: keyof typeof PRINTED = "table", read: object = { table: TABLE }): Promise<void> {
+  const { box, name, caption } = PRINTED[kind];
   await page.route("**/rpc", async (route) => {
     const { id, method } = route.request().postDataJSON();
-    if (method !== "reader.objects") return route.fallback();
-    const table = { page: 1, kind: "table", x: 120, y: 330, width: 260, height: 90, caption: "Table 2. Cycles to failure under spectrum B" };
-    await route.fulfill({ json: { id, ok: true, result: { objects: [table], headings: [], engine: "liteparse", degraded: [] } } });
+    const answers: Record<string, object> = {
+      "reader.objects": { objects: [{ page: 1, kind, x: 120, ...box, caption }], headings: [], engine: "liteparse", degraded: [] },
+      "reader.extract": read,
+      "pictures.looker": { provider: "Anthropic", local: false },
+      "reader.transcribe": { by: "Haiku", latex: TEX },
+    };
+    const result = answers[method as string];
+    if (result === undefined) return route.fallback();
+    await route.fulfill({ json: { id, ok: true, result } });
   });
   await page.reload();
   await page.locator(".rd-page > .rd-region").click();
-  await expect(page.getByRole("toolbar", { name: "Table 2" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name })).toBeVisible();
+}
+const onTable = (page: Page) => onPrinted(page);
+/** The dialog that reads the table or the equation. */
+async function extract(page: Page, kind: keyof typeof PRINTED, read: object): Promise<void> {
+  await onPrinted(page, kind, read);
+  await page.getByRole("button", { name: "More for this figure" }).click();
+  await page.getByRole("menuitem", { name: /^Extract/ }).click();
+  await expect(page.getByRole("dialog", { name: PRINTED[kind].name }).locator(".rd-x-note").first()).toBeVisible();
+}
+const SEVERAL_LINES = { unread: "lines" };
+const askToRead = (page: Page) => page.getByRole("button", { name: "Ask the agent to read it" }).click();
+async function noteOnEquation(page: Page, read: object): Promise<void> {
+  await onPrinted(page, "formula", read);
+  await page.getByRole("toolbar", { name: "Equation 1" }).getByRole("button", { name: "Note", exact: true }).click();
+  await expect(page.locator(".rd-pop").locator(".rd-math, .rd-x-note").first()).toBeVisible();
 }
 const details = (page: Page) => dockTab(page, "Details");
 async function editInline(page: Page): Promise<void> {
@@ -150,6 +187,29 @@ export const READER_STATES: Record<string, ReaderState> = {
       await expect(page.getByRole("dialog", { name: "Edit note" })).toBeVisible();
     },
   },
+  "reader extract table": { hash: "#extract", drive: (page) => extract(page, "table", { table: TABLE }) },
+  "reader extract nothing": { hash: "#extract-empty", drive: (page) => extract(page, "table", { unread: "empty" }) },
+  "reader extract equation": { hash: "#extract-equation", drive: (page) => extract(page, "formula", { latex: TEX, label: "(1)" }) },
+  "reader extract unread": { hash: "#extract-unread", drive: (page) => extract(page, "formula", SEVERAL_LINES) },
+  "reader extract permission": {
+    hash: "#extract-permission",
+    async drive(page) {
+      await extract(page, "formula", SEVERAL_LINES);
+      await askToRead(page);
+      await expect(page.getByRole("dialog", { name: "Send this picture to Anthropic?" })).toBeVisible();
+    },
+  },
+  "reader extract asked": {
+    hash: "#extract-asked",
+    async drive(page) {
+      await extract(page, "formula", SEVERAL_LINES);
+      await askToRead(page);
+      await page.getByRole("button", { name: "Send the picture" }).click();
+      await expect(page.getByText("Read by the agent. Compare each sign with the page.")).toBeVisible();
+    },
+  },
+  "reader equation note": { hash: "#equation-note", drive: (page) => noteOnEquation(page, { latex: TEX, label: "(1)" }) },
+  "reader equation note unread": { hash: "#equation-note-unread", drive: (page) => noteOnEquation(page, SEVERAL_LINES) },
   "reader figure tool": { hash: "#figure-tool", drive: (page) => more(page, "Mark an area") },
   "reader details": { hash: "#details", drive: details },
   "reader claim": {

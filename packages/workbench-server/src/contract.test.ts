@@ -634,7 +634,20 @@ test("every method's real response and every emitted event pass the protocol val
           },
         })) as { path: string };
         await exercise("charts.table", { path: chart.path });
-        await exercise("charts.looker", {});
+        await exercise("tables.create", {
+          name: "Table 2",
+          table: {
+            version: 1,
+            source: { name: "Table 2", work: "" },
+            headRows: 1,
+            printed: [
+              ["a", "b"],
+              ["1", "2"],
+            ],
+            changed: [],
+          },
+        });
+        await exercise("pictures.looker", {});
         await exercise("files.mkdir", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch" });
@@ -661,6 +674,11 @@ test("every method's real response and every emitted event pass the protocol val
         };
         await exercise("reader.read", { handle: opened.handle, offset: 0, length: 1024 });
         await exercise("reader.objects", { handle: opened.handle });
+        for (const as of ["table", "equation"])
+          await exercise("reader.extract", {
+            ...{ handle: opened.handle, page: 1, x: 0, y: 0, width: 600, height: 800 },
+            as,
+          });
         await exercise("reader.open", { qualifiedRef: "thesis:S-0001" });
         const made = (await exercise("references.create", {
           from: "pdf",
@@ -1225,6 +1243,7 @@ test("every method's real response and every emitted event pass the protocol val
                 !name.startsWith("reviews.") &&
                 // charts.test.ts asks a model that stands in for the person's.
                 name !== "charts.look" &&
+                name !== "reader.transcribe" &&
                 // submission.test.ts calls each of them through the same validators.
                 !name.startsWith("submission."),
             )

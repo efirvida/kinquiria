@@ -491,6 +491,11 @@ msgstr "{0, plural, one {El informe} =2 {Los dos informes} =3 {Los tres informes
 msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 msgstr "{0, plural, one {Difieren en # campo. Conservar:} other {Difieren en # campos. Conservar:}}"
 
+#. placeholder {0}: changed.length
+#: src/renderer/views/reader/Printed.tsx
+msgid "{0, plural, one {You changed # value.} other {You changed # values.}} The printed values are kept beside yours."
+msgstr "{0, plural, one {Cambiaste # valor.} other {Cambiaste # valores.}} Los valores impresos se guardan junto a los tuyos."
+
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} · {count, plural, one {# work} other {# works}}"
@@ -920,6 +925,12 @@ msgstr "{0} obras: {1} solo por el título, {2} con el resumen"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{0}, {1, plural, one {# work} other {# works}}, group {group}"
 msgstr "{0}, {1, plural, one {# obra} other {# obras}}, grupo {group}"
+
+#. placeholder {0}: cells[0]
+#. placeholder {1}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "{0}, column {1}"
+msgstr "{0}, columna {1}"
 
 #. placeholder {0}: baseName(file)
 #. placeholder {0}: baseName(path)
@@ -4539,6 +4550,10 @@ msgstr "Pedir al agente que lo arregle"
 msgid "Ask the agent to look for the passages"
 msgstr "Pedir al agente que busque los pasajes"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Ask the agent to read it"
+msgstr "Pedir al agente que la lea"
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Ask the agent what it shows"
 msgstr "Preguntar al agente qué muestra"
@@ -6188,6 +6203,10 @@ msgstr "Copiar cita"
 msgid "Copy DOI"
 msgstr "Copiar DOI"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Copy LaTeX"
+msgstr "Copiar LaTeX"
+
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Copy link"
 msgstr "Copiar enlace"
@@ -6799,7 +6818,7 @@ msgstr "No volver a preguntar para ejecutar scripts"
 msgid "Don’t save"
 msgstr "No guardar"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Don’t send"
 msgstr "No enviar"
 
@@ -7232,6 +7251,10 @@ msgstr "Panel lateral de Entornos"
 msgid "Equation"
 msgstr "Ecuación"
 
+#: src/renderer/views/reader/useFigureName.ts
+msgid "Equation {printed}"
+msgstr "Ecuación {printed}"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Equation, {place}line {line}"
 msgstr "Ecuación, {place}línea {line}"
@@ -7463,6 +7486,14 @@ msgstr "Muy alto"
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Extract data…"
 msgstr "Extraer datos…"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Extract equation…"
+msgstr "Extraer ecuación…"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Extract table…"
+msgstr "Extraer tabla…"
 
 #: src/renderer/viewers/index.ts
 msgid "Facts about the file"
@@ -8518,6 +8549,11 @@ msgstr "Pedir una revisión…"
 msgid "Have something reviewed…"
 msgstr "Pedir la revisión de algo…"
 
+#. placeholder {0}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "Head, column {0}"
+msgstr "Cabecera, columna {0}"
+
 #: src/renderer/views/notebook/words.ts
 msgid "heading"
 msgstr "título"
@@ -9321,6 +9357,7 @@ msgid "It connects to {reached}."
 msgstr "Se conecta a {reached}."
 
 #: src/renderer/views/library/useReferenceActions.tsx
+#: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
 msgstr "No se pudo copiar."
 
@@ -9621,6 +9658,22 @@ msgstr "Falta su archivo"
 #: src/renderer/views/settings/Project.tsx
 msgid "Its folder keeps its own name."
 msgstr "Su carpeta conserva su propio nombre."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: a part of it seems to be outside the box."
+msgstr "No se pudo leer su LaTeX aquí: una parte parece estar fuera del recuadro."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: it has a sign that the PDF does not name."
+msgstr "No se pudo leer su LaTeX aquí: tiene un signo que el PDF no nombra."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: it has several lines."
+msgstr "No se pudo leer su LaTeX aquí: tiene varias líneas."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: this part of the page has no text."
+msgstr "No se pudo leer su LaTeX aquí: esta parte de la página no tiene texto."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Its name in LaTeX, as elsarticle-num."
@@ -12075,6 +12128,14 @@ msgstr "No se encontró una declaración sobre «{0}»"
 msgid "No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject."
 msgstr "No se pudo leer ninguna materia en este archivo. Tiene que ser SKOS, o una tabla con una columna para el nombre de cada materia."
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "No table could be read here: its columns could not be told apart."
+msgstr "No se pudo leer ninguna tabla aquí: no se distinguen sus columnas."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "No table could be read here: this part of the page has no text."
+msgstr "No se pudo leer ninguna tabla aquí: esta parte de la página no tiene texto."
+
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "No tag"
 msgstr "Sin etiqueta"
@@ -13032,6 +13093,14 @@ msgstr "En disco"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "On the desktop"
 msgstr "En el escritorio"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "On the page"
+msgstr "En la página"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "On the page · p. {page}"
+msgstr "En la página · p. {page}"
 
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
@@ -14041,6 +14110,10 @@ msgstr "Impresa como {0}"
 msgid "Printed by the authors in their keywords"
 msgstr "Impresa por los autores entre sus palabras clave"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Printed: {value}"
+msgstr "Impreso: {value}"
+
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Problem in {where}"
 msgstr "Problema en {where}"
@@ -14189,6 +14262,14 @@ msgstr "Leído por"
 msgid "Read by the agent"
 msgstr "Leídas por el agente"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read by the agent. Compare each sign with the page."
+msgstr "Leída por el agente. Compara cada signo con la página."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read by the agent. Compare each value with the page."
+msgstr "Leída por el agente. Compara cada valor con la página."
+
 #: src/renderer/viewers/chart-data/DataStep.tsx
 msgid "Read from a picture, not the authors’ numbers. ± comes from the pixel, the axes and the size of the marks."
 msgstr "Leído de una imagen, no son los números de los autores. ± viene del píxel, de los ejes y del tamaño de las marcas."
@@ -14196,6 +14277,14 @@ msgstr "Leído de una imagen, no son los números de los autores. ± viene del p
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Read from the numbers printed beside the axes. Look at the marks, and correct what is wrong."
 msgstr "Leído de los números impresos junto a los ejes. Mira las marcas y corrige lo que esté mal."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read from the signs of the PDF. Compare it with the page, and type over it to correct it."
+msgstr "Leída de los signos del PDF. Compárala con la página y escribe encima para corregirla."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept beside it. The CSV writes numbers as programs read them. A cell that is empty on the page stays empty."
+msgstr "Leída del texto del PDF. Escribe sobre una celda para corregirla; el valor impreso se guarda al lado. El CSV escribe los números como los leen los programas. Una celda vacía en la página queda vacía."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
@@ -14284,7 +14373,7 @@ msgstr "Leyendo el número de citas"
 msgid "Reading the search index…"
 msgstr "Leyendo el índice de búsqueda…"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Reading…"
 msgstr "Leyendo…"
 
@@ -15079,6 +15168,10 @@ msgstr "Fila encima"
 msgid "Row below"
 msgstr "Fila debajo"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Row name"
+msgstr "Nombre de la fila"
+
 #: src/renderer/viewers/csv/Grid.tsx
 msgid "Row number"
 msgstr "Número de fila"
@@ -15444,6 +15537,7 @@ msgid "Save as a map you can edit…"
 msgstr "Guardar como un mapa que puedes editar…"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/views/reader/Printed.tsx
 msgid "Save as CSV"
 msgstr "Guardar como CSV"
 
@@ -16011,11 +16105,11 @@ msgstr "Enviar el mensaje"
 msgid "Send the answers"
 msgstr "Enviar las respuestas"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Send the picture"
 msgstr "Enviar la imagen"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Send this picture to {provider}?"
 msgstr "¿Enviar esta imagen a {provider}?"
 
@@ -17308,11 +17402,16 @@ msgstr "Ahora no se puede preguntar al agente."
 msgid "The agent cited a passage that none of its searches returned."
 msgstr "El agente citó un pasaje que ninguna de sus búsquedas devolvió."
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "The agent copies what is printed in it. Only this picture is sent, once. Compare what it reads with the page."
+msgstr "El agente copia lo que hay impreso en ella. Solo se envía esta imagen, una vez. Compara lo que lea con la página."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent could not tell. It needs you."
 msgstr "El agente no lo supo. Te necesita."
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/views/reader/Printed.tsx
 msgid "The agent did not read it"
 msgstr "El agente no la leyó"
 
@@ -17378,11 +17477,11 @@ msgstr "El agente está escribiendo las búsquedas. Las obras aparecen aquí seg
 msgid "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 msgstr "El agente busca grupos de referencias que ningún tema cubre. Sus sugerencias esperan en la cola de revisión hasta que las aceptes."
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "The agent needs a model, and there is no network. Everything else works."
 msgstr "El agente necesita un modelo y no hay red. Todo lo demás funciona."
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "The agent needs a model. Connect one in Settings. Everything else works."
 msgstr "El agente necesita un modelo. Conecta uno en Ajustes. Todo lo demás funciona."
 
@@ -18143,7 +18242,7 @@ msgstr "La imagen aún no está en pantalla."
 msgid "The picture of this chart is not there"
 msgstr "Falta la imagen de este gráfico"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "The picture that would be sent"
 msgstr "La imagen que se enviaría"
 
@@ -20212,6 +20311,10 @@ msgstr "Lo que espera, lo que está en curso y lo que ha pasado"
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "What was asked for"
 msgstr "Lo que se pidió"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "What was read"
+msgstr "Lo que se leyó"
 
 #. placeholder {0}: Math.min(done + 1, total)
 #: src/renderer/views/library/FolderImport.tsx

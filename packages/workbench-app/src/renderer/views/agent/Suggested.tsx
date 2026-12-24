@@ -102,7 +102,7 @@ function Content({ suggestion, title }: { suggestion: Suggestion; title: string 
       <>
         {heading(note.title)}
         <div className="note-body">
-          <MarkdownText text={note.text} />
+          <MarkdownText text={note.text} math="displayed" />
         </div>
         {note.tags.length > 0 && (
           <p className="ag-tags">

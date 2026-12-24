@@ -63,3 +63,18 @@ test("latexSource strips the delimiters and reads the display mode", () => {
   assert.deepEqual(latexSource(" $x$ "), { src: "x", display: false });
   assert.deepEqual(latexSource("x^2"), { src: "x^2", display: false });
 });
+
+test("a letter in a style is its own character: a browser does not draw the style", () => {
+  const drawn = (style: string, letters: string) =>
+    mathToTree(el("math", {}, el("mi", { mathvariant: style }, text(letters))))?.children[0];
+  assert.deepEqual(drawn("bold", "fB1σ"), {
+    tag: "mi",
+    attrs: { mathvariant: "bold" },
+    children: ["\u{1d41f}\u{1d401}\u{1d7cf}\u{1d6d4}"],
+  });
+  assert.deepEqual(drawn("normal", "rel"), {
+    tag: "mi",
+    attrs: { mathvariant: "normal" },
+    children: ["rel"],
+  });
+});

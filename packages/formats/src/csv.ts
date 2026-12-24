@@ -116,3 +116,7 @@ export function describeColumns(
     return { kind: "text", unique, bars: [], labels: [], min, max };
   });
 }
+
+/** One cell of a CSV. */
+export const csvCell = (text: string): string =>
+  /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

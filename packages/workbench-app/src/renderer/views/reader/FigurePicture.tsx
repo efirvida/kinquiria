@@ -15,17 +15,20 @@ export const FigurePicture = memo(
     page,
     rect,
     name,
+    drawnFor = DRAWN_FOR,
   }: {
     doc: PDFDocumentProxy;
     page: number;
     rect: Rect;
     name: string;
+    /** The width it is drawn for, in CSS pixels. */
+    drawnFor?: number;
   }) {
     const place = useRef<HTMLCanvasElement>(null);
     const colours = usePageColours();
     const [x, y, width, height] = rect;
     // The empty picture has its size from the start: the card is placed with it.
-    const scale = (DRAWN_FOR * (window.devicePixelRatio || 1)) / Math.max(1, width);
+    const scale = (drawnFor * (window.devicePixelRatio || 1)) / Math.max(1, width);
     useEffect(() => {
       const own = place.current;
       if (own === null) return;
@@ -57,8 +60,13 @@ export const FigurePicture = memo(
       };
     }, [doc, page, x, y, width, height, scale, colours]);
     return (
-      <div className="rd-pic" role="img" aria-label={name}>
-        <canvas ref={place} width={DRAWN_FOR} height={Math.round((DRAWN_FOR * height) / width)} />
+      <div
+        className="rd-pic"
+        role="img"
+        aria-label={name}
+        style={colours && { background: colours.paper }}
+      >
+        <canvas ref={place} width={drawnFor} height={Math.round((drawnFor * height) / width)} />
       </div>
     );
   },
@@ -66,5 +74,6 @@ export const FigurePicture = memo(
     a.doc === b.doc &&
     a.page === b.page &&
     a.name === b.name &&
+    a.drawnFor === b.drawnFor &&
     a.rect.every((value, at) => value === b.rect[at]),
 );
