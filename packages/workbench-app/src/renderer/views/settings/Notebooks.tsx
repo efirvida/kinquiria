@@ -1,12 +1,13 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useRequest } from "../../bridge/bridge";
+import { useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { SetupItem } from "../setup/SetupItem";
 import { useSetup } from "../setup/useSetup";
-import { Block, PageHead, TimeSetting } from "./page";
+import { Advanced, Block, PageHead, Say, Subject, TextSetting, TimeSetting } from "./page";
 import { useSettings } from "./shared";
+import { useWork } from "./useWork";
 
 /** The environments of the project, and the way to the page that changes them. */
 function Environments() {
@@ -52,6 +53,71 @@ function Environments() {
         </a>
       </div>
     </li>
+  );
+}
+
+/** Where the packages come from when conda-forge cannot be reached from the person's network. */
+function Mirror() {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { all } = useSettings();
+  const { busy, problem, run } = useWork();
+  const [said, setSaid] = useState<{ text: string; bad: boolean }>();
+  const used = all["packages.mirror"]?.value;
+  const test = (address: string) => {
+    setSaid(undefined);
+    void run(async () => {
+      const { works, reached } = await bridge.request("environments.mirror.test", { address });
+      setSaid({
+        bad: !works,
+        text: works
+          ? t`It answers, and it has the packages of conda-forge.`
+          : reached
+            ? t`It answers, but it does not have the packages of conda-forge. Check the address.`
+            : t`It does not answer. Check the address.`,
+      });
+    });
+  };
+  return (
+    <Advanced page="notebooks" hint={t`A mirror for the packages`}>
+      <Subject
+        id="mirror"
+        label={t`Mirror for the packages`}
+        hint={used === "" || used === undefined ? t`not used` : String(used)}
+      >
+        <p className="meta">
+          <Trans>
+            For a network that blocks conda-forge. The packages of your environments then come from
+            the address you write, in all your projects.
+          </Trans>
+        </p>
+        <div className="card rows">
+          <TextSetting
+            name="packages.mirror"
+            id="mirror-url"
+            type="url"
+            label={t`Address of the mirror`}
+            note={<Trans>Empty: packages come from conda-forge.</Trans>}
+            placeholder="https://mirror.example.org/conda"
+            refusal={t`The address of a mirror is a web address with no password in it. It was not saved.`}
+            below={
+              <Say bad={problem !== undefined || said?.bad === true}>{problem ?? said?.text}</Say>
+            }
+            after={(address) => (
+              <button
+                className="btn btn-sm"
+                type="button"
+                disabled={busy || address === ""}
+                title={address === "" ? t`Write the address first` : undefined}
+                onClick={() => test(address)}
+              >
+                <Trans>Test</Trans>
+              </button>
+            )}
+          />
+        </div>
+      </Subject>
+    </Advanced>
   );
 }
 
@@ -108,6 +174,7 @@ export function Notebooks() {
           </p>
         )}
       </Block>
+      <Mirror />
     </>
   );
 }

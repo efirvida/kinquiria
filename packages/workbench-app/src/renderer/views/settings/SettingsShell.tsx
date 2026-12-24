@@ -9,14 +9,16 @@ import { Library } from "./Library";
 import { Notebooks } from "./Notebooks";
 import { Notifications } from "./Notifications";
 import { Permissions } from "./Permissions";
+import { Project } from "./Project";
 import { usePlace } from "./page";
-import { SECTIONS, type SettingsPage, type SettingsSection, sectionOf } from "./sections";
+import { type SettingsPage, type SettingsSection, sectionOf, sectionsOf } from "./sections";
 import { type Scope, SettingsValues } from "./shared";
 import { useSettingsSheet } from "./sheet";
 import { Writing } from "./Writing";
 
 const PAGES: Record<SettingsPage, () => React.ReactNode> = {
   "settings-models": Agent,
+  "settings-project": Project,
   "settings-sources": Library,
   "settings-notebooks": Notebooks,
   "settings-latex": Writing,
@@ -27,14 +29,20 @@ const PAGES: Record<SettingsPage, () => React.ReactNode> = {
 };
 
 /** The pages of Settings, and a search over what each of them has. */
-function Sections({ current }: { current: SettingsSection }) {
+function Sections({
+  current,
+  sections,
+}: {
+  current: SettingsSection;
+  sections: readonly SettingsSection[];
+}) {
   const { t } = useLingui();
   const [text, setText] = useState("");
   const words = text.trim().toLowerCase();
   const hits =
     words === ""
       ? []
-      : SECTIONS.flatMap((section) =>
+      : sections.flatMap((section) =>
           section.found
             .filter(([label]) => `${t(label)} ${t(section.name)}`.toLowerCase().includes(words))
             .map(([label, place]) => ({ section, label: t(label), place })),
@@ -66,7 +74,7 @@ function Sections({ current }: { current: SettingsSection }) {
       <div className="panel-body">
         {words === "" && (
           <nav className="tree" aria-label={t`Settings sections`}>
-            {SECTIONS.map(({ page, name, icon }) => (
+            {sections.map(({ page, name, icon }) => (
               <a
                 className="tree-row"
                 key={page}
@@ -124,20 +132,22 @@ export function SettingsShell({
 }) {
   const { t } = useLingui();
   const [chosen, setChosen] = useState<Scope>("project");
-  const current = sectionOf(route);
+  const current = sectionOf(route, closed);
   useSettingsSheet(current.page === "settings-appearance");
-  const fixed = closed || current.computer === true;
+  const fixed = closed || current.computer === true || current.project === true;
   const scope = closed ? "user" : chosen;
   const why = closed
     ? t`No project is open, so these are the settings of all your projects.`
-    : t`These settings are the same in all your projects.`;
-  const shown = fixed ? "user" : scope;
+    : current.project === true
+      ? t`Each project has its own.`
+      : t`These settings are the same in all your projects.`;
+  const shown = current.project === true ? "project" : fixed ? "user" : scope;
   const Page = PAGES[current.page];
   const scroller = useRef<HTMLDivElement>(null);
   usePlace(scroller, useSettingsPlace());
   return (
     <>
-      <Sections current={current} />
+      <Sections current={current} sections={sectionsOf(closed)} />
       <main className="main" aria-label={t`Settings`}>
         <div className="scope-bar">
           {/* biome-ignore lint/a11y/useSemanticElements: the mockup's segmented control is a group of buttons */}
@@ -150,15 +160,19 @@ export function SettingsShell({
             <button
               type="button"
               aria-pressed={shown === "project"}
-              disabled={fixed}
-              title={fixed ? why : undefined}
-              onClick={() => setChosen("project")}
+              disabled={fixed && shown === "user"}
+              title={fixed && shown === "user" ? why : undefined}
+              onClick={() => {
+                if (!fixed) setChosen("project");
+              }}
             >
               <Trans>This project</Trans>
             </button>
             <button
               type="button"
               aria-pressed={shown === "user"}
+              disabled={fixed && shown === "project"}
+              title={fixed && shown === "project" ? why : undefined}
               onClick={() => {
                 if (!fixed) setChosen("user");
               }}
@@ -167,9 +181,9 @@ export function SettingsShell({
             </button>
           </div>
           <p className="meta" id="scope-note" role="status">
-            {fixed ? (
+            {fixed && shown === "user" ? (
               why
-            ) : scope === "project" ? (
+            ) : shown === "project" ? (
               <Trans>What you change here is only for {projectName}.</Trans>
             ) : (
               <Trans>A project can have its own value instead.</Trans>

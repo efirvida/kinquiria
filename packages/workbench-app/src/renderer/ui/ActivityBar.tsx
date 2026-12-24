@@ -53,6 +53,7 @@ const SETTINGS: Entry = {
   active: [
     "settings",
     "settings-models",
+    "settings-project",
     "settings-sources",
     "settings-notebooks",
     "settings-latex",
