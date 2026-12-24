@@ -1220,7 +1220,7 @@ msgid "{good} yours"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
-msgid "{groups}. The same data always gives the same groups."
+msgid "{groups}, found with seed {seed}. The same data and seed give the same groups."
 msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
@@ -15354,6 +15354,10 @@ msgstr ""
 msgid "Tell me when the agent takes long"
 msgstr ""
 
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Term"
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms and limits"
 msgstr ""
@@ -15365,6 +15369,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted."
+msgstr ""
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Terms in titles and abstracts"
 msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx

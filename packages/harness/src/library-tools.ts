@@ -8,6 +8,7 @@ import {
   buildCoauthorship,
   buildCocitation,
   buildKeywordCooccurrence,
+  buildTermCooccurrence,
   type CountingMethod,
   exportVOSviewerJSON,
   exportVOSviewerText,
@@ -128,6 +129,9 @@ export async function queryLibrary(
             ...options,
             ...(request.expansion === undefined ? {} : { expansion: request.expansion }),
           });
+          break;
+        case "term-cooccurrence":
+          network = buildTermCooccurrence(state, options);
           break;
         case "citation":
         case "cocitation":

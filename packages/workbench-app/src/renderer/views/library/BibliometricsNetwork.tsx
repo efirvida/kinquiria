@@ -123,7 +123,9 @@ export function BibliometricsNetwork({
         ? { query: { dimension: DIMENSION[entity], key: id } }
         : kind === "keyword-cooccurrence"
           ? { query: { dimension: "keyword", key: id } }
-          : {}),
+          : kind === "term-cooccurrence"
+            ? { query: { dimension: "term", key: id } }
+            : {}),
       linked: near.map((other) => ({ id: other, label: nameOf(other) })),
     });
   };
@@ -182,6 +184,7 @@ export function BibliometricsNetwork({
     )
     .sort((a, b) => b.weight - a.weight);
   const coverage = result?.network.coverage;
+  const seed = result?.clustering.seed ?? "";
   const toVOSviewer = () => {
     setFailed(undefined);
     bridge.request("project.network.vosviewer", query).then(
@@ -219,6 +222,7 @@ export function BibliometricsNetwork({
             <option value="citation">{t`Citation`}</option>
             <option value="cocitation">{t`Co-citation`}</option>
             <option value="bibliographic-coupling">{t`Bibliographic coupling`}</option>
+            <option value="term-cooccurrence">{t`Terms in titles and abstracts`}</option>
           </select>
           <FilterPanel
             slot={slot}
@@ -407,7 +411,7 @@ export function BibliometricsNetwork({
                     : t`Fractional: a work with many names counts less for each pair.`}
                 </dd>
                 <dt>{t`Groups`}</dt>
-                <dd>{t`${groups}. The same data always gives the same groups.`}</dd>
+                <dd>{t`${groups}, found with seed ${seed}. The same data and seed give the same groups.`}</dd>
                 <dt>{t`References`}</dt>
                 <dd>{t`As the sources gave them. A list can be incomplete.`}</dd>
               </dl>

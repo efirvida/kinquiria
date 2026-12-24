@@ -3,12 +3,14 @@ import { type BibliometricTable, bibliometrics } from "./bibliometrics.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
 import { groupKeywordLabels } from "./keywords.js";
+import { termsBySource } from "./network-terms.js";
 import {
   buildBibliographicCoupling,
   buildCitation,
   buildCoauthorship,
   buildCocitation,
   buildKeywordCooccurrence,
+  buildTermCooccurrence,
   type CountingMethod,
   type NetworkKind,
 } from "./networks.js";
@@ -23,7 +25,7 @@ export interface DashboardSelection {
   readonly provider?: string;
 }
 export interface DashboardWorkQuery extends DashboardSelection {
-  readonly dimension?: "venue" | "author" | "institution" | "country" | "keyword" | "kind";
+  readonly dimension?: "venue" | "author" | "institution" | "country" | "keyword" | "term" | "kind";
   readonly key?: string;
   readonly offset?: number;
   readonly limit?: number;
@@ -659,6 +661,7 @@ export function dashboardWorks(state: CatalogState, options: DashboardWorkQuery 
   const selected = selectDashboard(state, options);
   const provider = options.provider ?? choices(state).providers[0] ?? null;
   const latest = snapshots(selected, provider);
+  const terms = options.dimension === "term" ? termsBySource(selected) : undefined;
   const matches = facts(selected)
     .filter((w) => {
       if (options.dimension === undefined) return true;
@@ -668,6 +671,7 @@ export function dashboardWorks(state: CatalogState, options: DashboardWorkQuery 
         institution: w.institutions,
         country: w.countries,
         keyword: w.keywords,
+        term: [...(terms?.get(w.sourceId) ?? [])],
         kind: [w.workKind],
       };
       return fields[options.dimension].includes(options.key ?? "");
@@ -717,16 +721,18 @@ export function dashboardNetwork(state: CatalogState, options: DashboardNetworkQ
         })
       : options.kind === "keyword-cooccurrence"
         ? buildKeywordCooccurrence(selected, { ...common, expansion: "normal-form" })
-        : {
-            citation: buildCitation,
-            cocitation: buildCocitation,
-            "bibliographic-coupling": buildBibliographicCoupling,
-          }[options.kind](selected, {
-            ...common,
-            ...(options.entity === undefined
-              ? {}
-              : { entity: options.entity as "document" | "source" | "author" }),
-          });
+        : options.kind === "term-cooccurrence"
+          ? buildTermCooccurrence(selected, common)
+          : {
+              citation: buildCitation,
+              cocitation: buildCocitation,
+              "bibliographic-coupling": buildBibliographicCoupling,
+            }[options.kind](selected, {
+              ...common,
+              ...(options.entity === undefined
+                ? {}
+                : { entity: options.entity as "document" | "source" | "author" }),
+            });
   const labels = institutionLabels(selected);
   const network =
     options.kind === "coauthorship" &&

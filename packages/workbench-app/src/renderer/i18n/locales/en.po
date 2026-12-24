@@ -1220,8 +1220,8 @@ msgid "{good} yours"
 msgstr "{good} yours"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
-msgid "{groups}. The same data always gives the same groups."
-msgstr "{groups}. The same data always gives the same groups."
+msgid "{groups}, found with seed {seed}. The same data and seed give the same groups."
+msgstr "{groups}, found with seed {seed}. The same data and seed give the same groups."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{held, plural, one {# word} other {# words}}"
@@ -15354,6 +15354,10 @@ msgstr "Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a 
 msgid "Tell me when the agent takes long"
 msgstr "Tell me when the agent takes long"
 
+#: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Term"
+msgstr "Term"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms and limits"
 msgstr "Terms and limits"
@@ -15366,6 +15370,10 @@ msgstr "Terms and limits of each service"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted."
 msgstr "Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted."
+
+#: src/renderer/views/library/BibliometricsNetwork.tsx
+msgid "Terms in titles and abstracts"
+msgstr "Terms in titles and abstracts"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Terms of the search"

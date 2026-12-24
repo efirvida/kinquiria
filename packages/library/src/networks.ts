@@ -2,11 +2,13 @@ import { withPeople } from "./authors.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
 import { groupKeywordLabels } from "./keywords.js";
+import { chosenTerms, TERM_LIMIT, termsBySource } from "./network-terms.js";
 
 export type CountingMethod = "full" | "fractional";
 export type NetworkKind =
   | "coauthorship"
   | "keyword-cooccurrence"
+  | "term-cooccurrence"
   | "citation"
   | "cocitation"
   | "bibliographic-coupling";
@@ -96,6 +98,9 @@ function context(state: CatalogState, options: NetworkOptions) {
       sourcesWithoutReferences?: number;
       unresolvedAffiliations?: number;
       expansion?: BibliometricNetwork["expansion"];
+      /** Items left out before they were counted. */
+      leftOut?: number;
+      note?: string;
     } = {},
   ): BibliometricNetwork => {
     const items = [...occurrences]
@@ -124,7 +129,7 @@ function context(state: CatalogState, options: NetworkOptions) {
         ),
       ),
       providerCompleteness: "unknown" as const,
-      droppedItems: occurrences.size - items.length,
+      droppedItems: occurrences.size - items.length + (extras.leftOut ?? 0),
       droppedLinks: links.size - keptLinks.length,
     };
     return {
@@ -136,7 +141,7 @@ function context(state: CatalogState, options: NetworkOptions) {
       items,
       links: keptLinks,
       coverage,
-      description: `${kind} (${entity}); ${counting} counting; minOccurrences=${thresholds.minOccurrences}; minLinkStrength=${thresholds.minLinkStrength}; denominator=${sources.length} sources; counted=${counted}; missing=${missing}. Item weights are source occurrences before thresholds. Undirected links; reciprocal citations are summed. Provider completeness is unknown; stored references are not necessarily complete. Fractional pairs contribute 1/(n-1); citation contributes 1/outdegree, divided over aggregated endpoint pairs.`,
+      description: `${kind} (${entity}); ${counting} counting; minOccurrences=${thresholds.minOccurrences}; minLinkStrength=${thresholds.minLinkStrength}; denominator=${sources.length} sources; counted=${counted}; missing=${missing}. Item weights are source occurrences before thresholds. Undirected links; reciprocal citations are summed. Provider completeness is unknown; stored references are not necessarily complete. Fractional pairs contribute 1/(n-1); citation contributes 1/outdegree, divided over aggregated endpoint pairs.${extras.note === undefined ? "" : ` ${extras.note}`}`,
     };
   };
   return { counting, sources, sourceIds, versions, labels, observe, add, pairs, finish };
@@ -235,6 +240,34 @@ export function buildKeywordCooccurrence(
     counted,
     { "without usable keywords": c.sources.length - counted },
     { expansion },
+  );
+}
+
+/** The terms of titles and abstracts, linked by the works that use both (network-terms.ts). */
+export function buildTermCooccurrence(
+  state: CatalogState,
+  options: NetworkOptions = {},
+): BibliometricNetwork {
+  const c = context(state, options);
+  const bySource = termsBySource({ sources: c.sources, versions: state.versions });
+  const { terms, seen } = chosenTerms(bySource, options.minOccurrences ?? 0);
+  let counted = 0;
+  for (const source of c.sources) {
+    const found = bySource.get(source.id) ?? new Set<string>();
+    if (found.size > 0) counted++;
+    const ids = [...found].filter((term) => terms.has(term));
+    c.observe(ids);
+    c.pairs(ids);
+  }
+  return c.finish(
+    "term-cooccurrence",
+    "term",
+    counted,
+    { "without a term in the title or the abstract": c.sources.length - counted },
+    {
+      leftOut: seen - terms.size,
+      note: `Terms are runs of one to three words of titles and stored abstracts in their normal form; the ${TERM_LIMIT} in most works are kept.`,
+    },
   );
 }
 

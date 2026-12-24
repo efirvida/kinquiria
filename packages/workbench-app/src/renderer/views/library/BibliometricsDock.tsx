@@ -48,6 +48,7 @@ function Works({
     kind: t`Kind of work`,
     venue: t`Venue`,
     keyword: t`Keyword`,
+    term: t`Term`,
     author: t`Author`,
     institution: t`Institution`,
     country: t`Country`,
