@@ -1645,6 +1645,33 @@ const settingValue: Schema<string | number | boolean | Infer<typeof quietHours>>
     quietHours.check(value, path, problems);
   },
 };
+/** The texts of `project.yaml` a person edits in Settings; `library` is what one library is for. */
+export const DESCRIPTOR_FIELDS = [
+  "title",
+  "description",
+  "field",
+  "languages",
+  "citationStyle",
+  "notes",
+  "library",
+] as const;
+const descriptorView = object(
+  {
+    /** The file, from the project's folder. */
+    path: nonEmpty(),
+    title: str(),
+    description: str(),
+    field: str(),
+    languages: str(),
+    citationStyle: str(),
+    notes: str(),
+    libraries: array(object({ id: nonEmpty(), name: nonEmpty(), text: str() })),
+    /** The agent does not get all of it at the start of a conversation. */
+    cut: bool(),
+  },
+  /** The file cannot be read, and why: its fields are empty and nothing is written until it is mended. */
+  { problem: nonEmpty() },
+);
 const diskStatus = object({
   environments: num(),
   tools: num(),
@@ -2702,6 +2729,19 @@ export const METHODS = {
   "project.viewers.set": {
     params: object({ glob: nonEmpty() }, { viewer: nonEmpty(), remove: lit(true) }),
     result: empty,
+  },
+  /** What the person writes about the project in `project.yaml` (ADR-0025), one text for each field. */
+  "project.descriptor.get": { params: empty, result: descriptorView },
+  /**
+   * Changes one of them. `was` is the text the person had in front of them: when the file has another one now, nothing is
+   * written, `saved` is false and `now` has what the file says.
+   */
+  "project.descriptor.set": {
+    params: object(
+      { field: oneOf(DESCRIPTOR_FIELDS), was: str(), text: str() },
+      { library: nonEmpty() },
+    ),
+    result: object({ saved: bool(), now: descriptorView }),
   },
   "manuscript.list": {
     params: empty,

@@ -615,6 +615,13 @@ test("every method's real response and every emitted event pass the protocol val
         // The project's viewer associations: one is set, shows in the next read, and is removed.
         await exercise("project.viewers.set", { glob: "*.dat", viewer: "csv" });
         await exercise("project.viewers.set", { glob: "*.dat", remove: true });
+        // What the person writes about the project.
+        const written = (await exercise("project.descriptor.get", {})) as { description: string };
+        await exercise("project.descriptor.set", {
+          field: "description",
+          was: written.description,
+          text: "Fatigue of blades.",
+        });
         const pdf = (await exercise("files.tree", { dir: "papers" })) as {
           entries: { path: string }[];
         };
