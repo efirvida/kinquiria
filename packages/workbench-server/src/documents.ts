@@ -36,6 +36,7 @@ import {
   mediaTypeOf,
   missingIn,
   outlineOf,
+  parseChart,
   parseCsv,
   SNIFF_BYTES,
   sniffDelimiter,
@@ -397,7 +398,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
       // JSON is UTF-8 by its own rule: a notebook or a map in another encoding is not one.
       const readable =
         decoded !== undefined &&
-        (decoded.encoding === "utf-8" || (format !== "ipynb" && format !== "canvas"));
+        (decoded.encoding === "utf-8" ||
+          (format !== "ipynb" && format !== "canvas" && format !== "chart"));
       const text = raw === undefined || !readable ? undefined : decoded.text;
       if (!readable) format = "binary";
       const revision = raw === undefined ? await hashFile(target) : revisionOf(raw);
@@ -446,6 +448,17 @@ export function createDocumentService(options: DocumentServiceOptions) {
             ...(title === undefined ? {} : { title }),
           },
         };
+      }
+      if (format === "chart") {
+        const chart = text === undefined ? undefined : parseChart(text);
+        const facts =
+          chart === undefined || "problem" in chart
+            ? { series: 0, points: 0, problem: chart?.problem ?? "the file is too large to read" }
+            : {
+                series: chart.series.length,
+                points: chart.series.reduce((sum, series) => sum + series.points.length, 0),
+              };
+        return { format, ...base, ...asText, facts };
       }
       if (format === "ipynb" || format === "canvas")
         return jsonRead(format, base, offered ? text : undefined, text);
@@ -654,6 +667,19 @@ export function createDocumentService(options: DocumentServiceOptions) {
     );
   }
 
+  /** A new file of bytes the application itself made (the picture of a chart); an existing path is refused. */
+  function createBytes(path: string, bytes: Buffer): Promise<{ revision: string }> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writableNew(path);
+        await writeNew(target, bytes);
+        const revision = revisionOf(bytes);
+        announce({ [rel]: revision });
+        return { revision };
+      }),
+    );
+  }
+
   /**
    * A new file under the first name that is free: `nameOf(1)`, `nameOf(2)`, … What exists, or appears meanwhile, is
    * never overwritten. `refusal` is what is said when none can be made.
@@ -809,6 +835,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     write,
     create,
     createFree,
+    createBytes,
     codeReading,
     mkdir: makeFolder,
     rename: renamePath,

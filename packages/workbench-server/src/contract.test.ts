@@ -615,6 +615,24 @@ test("every method's real response and every emitted event pass the protocol val
         };
         await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
         await exercise("files.delete", { path: "scratch" });
+        // The data behind a chart: its file, and the table that is written from it.
+        const known = (at: number) => [
+          { at: [at, at], value: "1" },
+          { at: [at + 9, at + 9], value: "2" },
+        ];
+        const chart = (await exercise("charts.create", {
+          name: "Figure 5",
+          chart: {
+            version: 1,
+            kind: "points",
+            source: { name: "Figure 5", work: "" },
+            picture: { path: "figure.png", width: 20, height: 20 },
+            x: { label: "", scale: "linear", known: known(1) },
+            y: { label: "", scale: "linear", known: known(1) },
+            series: [{ name: "a", axis: "y", points: [{ at: [5, 5], made: "hand" }] }],
+          },
+        })) as { path: string };
+        await exercise("charts.table", { path: chart.path });
         await exercise("files.mkdir", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch" });

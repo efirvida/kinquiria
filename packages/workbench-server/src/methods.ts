@@ -792,6 +792,11 @@ const documentRead = variants("format", {
     documentOptional,
   ),
   image: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** The data read from a chart (ADR-0082): how much there is in it, or why it cannot be read. */
+  chart: object(
+    { ...documentBase, facts: object({ series: int(), points: int() }, { problem: str() }) },
+    documentOptional,
+  ),
   pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
   binary: object({ ...documentBase, facts: object({}) }, documentOptional),
@@ -2878,6 +2883,22 @@ export const METHODS = {
       { text: str(), json: anything(), encoding: oneOf(TEXT_ENCODINGS) },
     ),
     result: object({ revision: nonEmpty() }),
+  },
+  /**
+   * A new `data/charts/<name>.chart.json` (ADR-0082) for a figure: `picture` is what is seen of it, as a PNG, which is kept
+   * beside it; a figure that is an image of the project already is named by `source.path` and has no copy.
+   */
+  "charts.create": {
+    params: object({ chart: anything(), name: nonEmpty() }, { picture: str() }),
+    result: object({ path: nonEmpty() }),
+  },
+  /**
+   * Writes the table of a chart from its saved file, `<name>.csv` beside it. `changed` and nothing written when the table there is
+   * not the one the chart wrote last (somebody changed it), unless `replace` says to.
+   */
+  "charts.table": {
+    params: object({ path: nonEmpty() }, { replace: lit(true) }),
+    result: object({ path: nonEmpty(), rows: int() }, { changed: lit(true) }),
   },
   "files.create": {
     params: object({ path: nonEmpty() }, { text: str(), json: anything() }),

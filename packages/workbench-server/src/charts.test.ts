@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { type ChartFile, parseChart } from "@kinquiria/formats";
+import { chartStem, createCharts } from "./charts.js";
+import { createDocumentService } from "./documents.js";
+import { InvalidParams, MethodError } from "./errors.js";
+import { validateResult } from "./protocol.js";
+
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const chart: ChartFile = {
+  version: 1,
+  kind: "points",
+  source: { name: "Figure 5", work: "Wang and Li 2022", path: "papers/wang.pdf", page: 7 },
+  picture: { path: "to-be-named.png", width: 900, height: 600 },
+  x: {
+    label: "Cycles",
+    scale: "log10",
+    known: [
+      { at: [100, 500], value: "10³" },
+      { at: [800, 500], value: "10⁷" },
+    ],
+  },
+  y: {
+    label: "Stress",
+    scale: "linear",
+    known: [
+      { at: [100, 500], value: "100" },
+      { at: [100, 50], value: "500" },
+    ],
+  },
+  series: [{ name: "T1", axis: "y", points: [{ at: [450, 275], made: "hand" }] }],
+};
+
+async function withCharts(
+  run: (ctx: {
+    dir: string;
+    charts: ReturnType<typeof createCharts>;
+    docs: ReturnType<typeof createDocumentService>;
+  }) => Promise<void>,
+) {
+  const dir = await mkdtemp(join(tmpdir(), "wb-charts-"));
+  const docs = createDocumentService({ projectDir: dir, changed: () => undefined });
+  try {
+    await run({ dir, docs, charts: createCharts(docs) });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test("a name for files from any title", () => {
+  assert.equal(chartStem("Wang and Li 2022, Figure 5"), "wang-and-li-2022-figure-5");
+  assert.equal(chartStem("Ñandú / ../../etc"), "nandu-etc");
+  assert.equal(chartStem("图 5"), "5");
+  assert.equal(chartStem("…"), "chart");
+});
+
+test("a chart is made with its picture under the first free name, and never over a table that is there", async () => {
+  await withCharts(async ({ dir, charts, docs }) => {
+    const first = await charts.create({ chart, name: "Wang 2022, Figure 5", picture: PNG });
+    assert.deepEqual(first, { path: "data/charts/wang-2022-figure-5.chart.json" });
+    await writeFile(join(dir, "data/charts/wang-2022-figure-5-2.csv"), "mine\n");
+    const second = await charts.create({ chart, name: "Wang 2022, Figure 5", picture: PNG });
+    assert.equal(second.path, "data/charts/wang-2022-figure-5-3.chart.json");
+    const read = await docs.read({ path: first.path });
+    assert.deepEqual(validateResult("files.read2", read), []);
+    assert.equal(read.format, "chart");
+    assert.equal(read.viewer, "chart-data");
+    assert.deepEqual(read.facts, { series: 1, points: 1 });
+    const saved = parseChart(await readFile(join(dir, first.path), "utf8"));
+    assert.ok(!("problem" in saved));
+    assert.equal(saved.picture.path, "data/charts/wang-2022-figure-5.png");
+    assert.equal((await readFile(join(dir, saved.picture.path))).subarray(1, 4).toString(), "PNG");
+  });
+});
+
+test("an image of the project has no copy, and what is not a chart or a picture is refused", async () => {
+  await withCharts(async ({ dir, charts }) => {
+    const own = { ...chart, picture: { ...chart.picture, path: "figures/sn.png" } };
+    await charts.create({ chart: own, name: "sn" });
+    assert.deepEqual(await readdir(join(dir, "data/charts")), ["sn.chart.json"]);
+    const refused = async (params: Parameters<typeof charts.create>[0]) =>
+      assert.rejects(charts.create(params), InvalidParams);
+    await refused({ chart: { version: 1 }, name: "a" });
+    await refused({ chart, name: "a", picture: "data:image/png;base64,aGVsbG8=" });
+    await refused({ chart, name: "a", picture: "data:image/svg+xml;base64,PHN2Zy8+" });
+    await refused({
+      chart: { ...chart, picture: { path: "../out.png", width: 1, height: 1 } },
+      name: "a",
+    });
+    assert.deepEqual(await readdir(join(dir, "data/charts")), ["sn.chart.json"]);
+  });
+});
+
+test("the table is written again after each save, but one that was changed by hand is kept until told", async () => {
+  await withCharts(async ({ dir, charts, docs }) => {
+    const { path } = await charts.create({ chart, name: "sn", picture: PNG });
+    const table = join(dir, "data/charts/sn.csv");
+    assert.deepEqual(await charts.table({ path }), { path: "data/charts/sn.csv", rows: 1 });
+    const first = await readFile(table, "utf8");
+    assert.match(first, /\nT1,100000,300,/);
+    // The same chart again changes nothing, not even the chart file.
+    const before = (await docs.read({ path })).revision;
+    await charts.table({ path });
+    assert.equal((await docs.read({ path })).revision, before);
+    // A point more, saved: the table follows.
+    const saved = parseChart(await readFile(join(dir, path), "utf8"));
+    assert.ok(!("problem" in saved));
+    const more = {
+      ...saved,
+      series: [
+        {
+          ...chart.series[0],
+          points: [...(chart.series[0]?.points ?? []), { at: [625, 320], made: "hand" }],
+        },
+      ],
+    };
+    await docs.write({ path, text: JSON.stringify(more), baseRevision: before });
+    assert.equal((await charts.table({ path })).rows, 2);
+    // Changed by a person.
+    await writeFile(table, `${first}# mine\n`);
+    assert.deepEqual(await charts.table({ path }), {
+      path: "data/charts/sn.csv",
+      rows: 2,
+      changed: true,
+    });
+    assert.match(await readFile(table, "utf8"), /# mine/);
+    assert.deepEqual(await charts.table({ path, replace: true }), {
+      path: "data/charts/sn.csv",
+      rows: 2,
+    });
+    assert.doesNotMatch(await readFile(table, "utf8"), /# mine/);
+  });
+});
+
+test("no table from axes that cannot be read, nor from a file that is not a chart", async () => {
+  await withCharts(async ({ dir, charts }) => {
+    const { path } = await charts.create({
+      chart: { ...chart, x: { ...chart.x, known: [] } },
+      name: "empty",
+      picture: PNG,
+    });
+    await assert.rejects(charts.table({ path }), (error: unknown) => {
+      assert.ok(error instanceof MethodError);
+      assert.match(error.message, /axis x cannot be read/);
+      return true;
+    });
+    await mkdir(join(dir, "docs"));
+    await writeFile(join(dir, "docs/a.json"), "{}");
+    await assert.rejects(charts.table({ path: "docs/a.json" }), InvalidParams);
+    assert.ok(!(await readdir(join(dir, "data/charts"))).includes("empty.csv"));
+  });
+});

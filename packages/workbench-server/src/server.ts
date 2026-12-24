@@ -20,6 +20,7 @@ import {
   createApplicationServices,
 } from "./application.js";
 import { attach } from "./attachments.js";
+import { createCharts } from "./charts.js";
 import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -405,6 +406,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
 
+  const charts = createCharts(documents);
   const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
   const descriptorEditor = createDescriptorEditor({
     projectDir: options.projectDir,
@@ -1237,6 +1239,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),
+    "charts.create": (params) => charts.create(params),
+    "charts.table": (params) => charts.table(params),
     "files.create": (params) => documents.create(params),
     "files.mkdir": (params) => documents.mkdir(params),
     "files.rename": async (params) => {
