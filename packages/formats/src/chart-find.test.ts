@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Chart, type Place, readChart, valuesOf } from "./chart-data.js";
+import {
+  type Colour,
+  type FoundPoint,
+  findBars,
+  findErrorBar,
+  findLine,
+  findMarks,
+  mainColours,
+} from "./chart-find.js";
+
+const BLUE: Colour = [0, 114, 178];
+const ORANGE: Colour = [213, 94, 0];
+const INK: Colour = [30, 30, 30];
+const area = { left: 92, top: 42, right: 616, bottom: 378 };
+
+/** A picture with soft edges, as a page drawn by pdf.js has: each pixel is covered in part, by 5 × 5 samples. */
+function picture(width = 660, height = 440) {
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const paint = (
+    inside: (x: number, y: number) => boolean,
+    [r, g, b]: Colour,
+    box: readonly number[],
+  ) => {
+    const [left = 0, top = 0, right = 0, bottom = 0] = box;
+    for (let y = Math.max(0, Math.floor(top)); y < Math.min(height, bottom); y++)
+      for (let x = Math.max(0, Math.floor(left)); x < Math.min(width, right); x++) {
+        let part = 0;
+        for (let i = 0; i < 25; i++)
+          if (inside(x + ((i % 5) + 0.5) / 5, y + (Math.floor(i / 5) + 0.5) / 5)) part += 0.04;
+        const at = (y * width + x) * 4;
+        [r, g, b].forEach((c, k) => {
+          data[at + k] = Math.round((data[at + k] ?? 0) * (1 - part) + c * part);
+        });
+      }
+  };
+  return {
+    pixels: { width, height, data },
+    disc: ([x, y]: Place, r: number, colour: Colour) =>
+      paint((a, b) => Math.hypot(a - x, b - y) <= r, colour, [
+        x - r - 1,
+        y - r - 1,
+        x + r + 2,
+        y + r + 2,
+      ]),
+    ring: ([x, y]: Place, r: number, colour: Colour) => {
+      const square = (a: number, b: number) => Math.max(Math.abs(a - x), Math.abs(b - y));
+      paint(
+        (a, b) => square(a, b) <= r - 0.8,
+        [255, 255, 255],
+        [x - r - 2, y - r - 2, x + r + 3, y + r + 3],
+      );
+      paint((a, b) => Math.abs(square(a, b) - r) <= 0.8, colour, [
+        x - r - 2,
+        y - r - 2,
+        x + r + 3,
+        y + r + 3,
+      ]);
+    },
+    box: (left: number, top: number, right: number, bottom: number, colour: Colour) =>
+      paint((a, b) => a >= left && a <= right && b >= top && b <= bottom, colour, [
+        left,
+        top,
+        right + 1,
+        bottom + 1,
+      ]),
+    line: (places: readonly Place[], thick: number, colour: Colour) => {
+      places.slice(1).forEach((q, i) => {
+        const p = places[i] ?? q;
+        const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+        const inside = (a: number, b: number) => {
+          const t = Math.max(
+            0,
+            Math.min(1, ((a - p[0]) * dx + (b - p[1]) * dy) / (dx * dx + dy * dy)),
+          );
+          return Math.hypot(a - p[0] - t * dx, b - p[1] - t * dy) <= thick / 2;
+        };
+        paint(inside, colour, [
+          Math.min(p[0], q[0]) - 3,
+          Math.min(p[1], q[1]) - 3,
+          Math.max(p[0], q[0]) + 4,
+          Math.max(p[1], q[1]) + 4,
+        ]);
+      });
+    },
+  };
+}
+const off = (found: FoundPoint | undefined, [x, y]: Place) =>
+  found ? Math.hypot(found.at[0] - x, found.at[1] - y) : Number.POSITIVE_INFINITY;
+
+/** Life against stress on a logarithmic axis: what the authors had. */
+const LIFE = [
+  2240, 4050, 7330, 13300, 24000, 43500, 78700, 143000, 258000, 467000, 845000, 1530000,
+];
+const stress = (n: number, i: number) => 790 * n ** -0.098 + 9 * Math.sin(i * 2.3);
+const place = (n: number, s: number): Place => [
+  90 + (Math.log10(n) - 3) * 132,
+  380 - (s - 100) * 0.85,
+];
+const chart = (points: readonly FoundPoint[]): Chart => ({
+  kind: "points",
+  x: {
+    label: "",
+    scale: "log10",
+    known: [
+      { at: [90, 380], value: "10³" },
+      { at: [618, 380], value: "10⁷" },
+    ],
+  },
+  y: {
+    label: "",
+    scale: "linear",
+    known: [
+      { at: [90, 380], value: "100" },
+      { at: [90, 40], value: "500" },
+    ],
+  },
+  series: [{ name: "T1", axis: "y", points: points.map((point) => ({ ...point, made: "found" })) }],
+});
+
+test("marks with a line of their own colour through them: every one, within its uncertainty, on a logarithmic axis", () => {
+  const p = picture();
+  p.line(
+    LIFE.map((n) => place(n, 790 * n ** -0.098)),
+    2,
+    BLUE,
+  );
+  p.line(
+    LIFE.map((n) => place(n, 760 * n ** -0.112)),
+    2,
+    ORANGE,
+  );
+  LIFE.forEach((n, i) => {
+    p.disc(place(n, stress(n, i)), 5, BLUE);
+    p.ring(place(n, 760 * n ** -0.112), 5, ORANGE);
+  });
+  const blue = findMarks(p.pixels, area, BLUE);
+  assert.equal(blue.points.length, LIFE.length);
+  const read = readChart(chart(blue.points));
+  assert.ok("straight" in read);
+  valuesOf(chart(blue.points), read).forEach((value, i) => {
+    const [n = 0, s = 0] = [LIFE[i], stress(LIFE[i] ?? 0, i)];
+    assert.ok(
+      Math.abs(Number(value.x) - n) <= (value.xUncertainty ?? 0),
+      `x ${i}: ${value.x} for ${n}`,
+    );
+    assert.ok(
+      Math.abs(Number(value.y) - s) <= (value.yUncertainty ?? 0),
+      `y ${i}: ${value.y} for ${s}`,
+    );
+  });
+  const orange = findMarks(p.pixels, area, ORANGE);
+  assert.equal(orange.points.length, LIFE.length);
+  LIFE.forEach((n, i) => {
+    assert.ok(off(orange.points[i], place(n, 760 * n ** -0.112)) < 1.1, `hollow ${i}`);
+  });
+});
+
+test("two marks on each other are not given as one point: their place is said", () => {
+  const p = picture();
+  for (const x of [150, 250, 350, 450]) p.disc([x, 200], 5, BLUE);
+  p.disc([357, 203], 5, BLUE);
+  const found = findMarks(p.pixels, area, BLUE);
+  assert.equal(found.points.length, 3);
+  assert.equal(found.unsure.length, 1);
+  assert.ok(Math.abs((found.unsure[0]?.[0] ?? 0) - 353.5) < 1.5);
+});
+
+test("a line is followed through one of another colour, dashes are no gap, and what is hidden is not filled in", () => {
+  const p = picture();
+  const curve = (x: number) => 210 + 90 * Math.sin(x / 70);
+  const places = Array.from({ length: 261 }, (_, i): Place => [95 + i * 2, curve(95 + i * 2)]);
+  p.line(places, 2.4, BLUE);
+  p.line(
+    [
+      [100, 100],
+      [600, 320],
+    ],
+    2.4,
+    ORANGE,
+  );
+  const whole = findLine(p.pixels, area, BLUE, 10);
+  assert.equal(whole.unsure.length, 0);
+  assert.ok(whole.points.length > 45);
+  for (const point of whole.points) {
+    const [x, y] = point.at;
+    assert.ok(Math.abs(y - curve(x)) < 1.2 + (point.spread ?? 0), `${x}: ${y} for ${curve(x)}`);
+  }
+  p.box(300, 60, 345, 370, [255, 255, 255]);
+  const hidden = findLine(p.pixels, area, BLUE, 10);
+  assert.equal(hidden.unsure.length, 1);
+  assert.ok(hidden.points.every((point) => point.at[0] <= 301 || point.at[0] >= 344));
+  const dashes = picture();
+  for (let x = 100; x < 600; x += 14)
+    dashes.line(
+      [
+        [x, 200 + x / 10],
+        [x + 8, 200 + (x + 8) / 10],
+      ],
+      2,
+      INK,
+    );
+  const dashed = findLine(dashes.pixels, area, INK, 10);
+  assert.equal(dashed.unsure.length, 0);
+  assert.ok(dashed.points.length > 20);
+  for (const { at } of dashed.points) assert.ok(Math.abs(at[1] - 200 - at[0] / 10) < 1);
+});
+
+test("two lines of one colour: the one that is followed does not jump to the other", () => {
+  const p = picture();
+  p.line(
+    [
+      [95, 100],
+      [610, 160],
+    ],
+    2,
+    INK,
+  );
+  p.line(
+    [
+      [200, 300],
+      [610, 340],
+    ],
+    2,
+    INK,
+  );
+  for (const { at } of findLine(p.pixels, area, INK).points) assert.ok(at[1] < 165, String(at));
+});
+
+test("bars apart, bars that touch (a histogram), and their error bars", () => {
+  const p = picture();
+  const tops = [120, 180, 90];
+  tops.forEach((top, i) => {
+    p.box(140 + i * 150, top, 190 + i * 150, 380, BLUE);
+    p.box(164 + i * 150, top - 14, 166 + i * 150, top + 14, INK);
+    p.box(160 + i * 150, top - 15, 170 + i * 150, top - 13.5, INK);
+  });
+  const apart = findBars(p.pixels, area, BLUE).points;
+  assert.equal(apart.length, 3);
+  tops.forEach((top, i) => {
+    assert.ok(off(apart[i], [165 + i * 150, top]) < 1.1, `${apart[i]?.at} for ${top}`);
+    const ends = findErrorBar(p.pixels, area, INK, apart[i]?.at ?? [0, 0], 1);
+    assert.ok(
+      ends && Math.abs(ends.high - (top - 15)) < 1.6 && Math.abs(ends.low - (top + 14)) < 1.6,
+      JSON.stringify(ends),
+    );
+  });
+  const touching = picture();
+  const steps = [300, 240, 130, 150, 260];
+  steps.forEach((top, i) => {
+    touching.box(120 + i * 60, top, 180 + i * 60, 380, ORANGE);
+  });
+  const histogram = findBars(touching.pixels, area, ORANGE).points;
+  assert.equal(histogram.length, steps.length);
+  steps.forEach((top, i) => {
+    assert.ok(off(histogram[i], [150 + i * 60, top]) < 1.6, `${histogram[i]?.at} for ${top}`);
+  });
+});
+
+test("a point without error bars has none, and the colours of the series are proposed without the ink", () => {
+  const p = picture();
+  p.line(
+    [
+      [90, 380],
+      [618, 380],
+    ],
+    1.5,
+    INK,
+  );
+  p.disc([200, 200], 5, BLUE);
+  p.disc([300, 220], 5, ORANGE);
+  p.disc([340, 220], 5, ORANGE);
+  assert.equal(findErrorBar(p.pixels, area, BLUE, [200, 200], 5), undefined);
+  assert.deepEqual(mainColours(p.pixels, area), [ORANGE, BLUE]);
+  assert.deepEqual(findMarks(p.pixels, area, [0, 158, 115]).points, []);
+});
