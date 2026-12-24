@@ -6,6 +6,7 @@ on:
       - .github/workflows/package.yml
       - packages/workbench-app/electron-builder.yml
       - scripts/try-installed.sh
+      - tests/ui/src/packaged.spec.ts
   workflow_dispatch:
 
 permissions:
