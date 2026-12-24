@@ -1,6 +1,6 @@
 /** Bounded PDF-to-draft service; the Pi manifest loads extensions/evidence.js. */
 
-export type { ExecuteRequest } from "./compute-tools.js";
+export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
@@ -166,11 +166,14 @@ export {
   memoryLine,
   memoryProject,
   openMemory,
+  PERSON_MEMORY,
 } from "./memory.js";
 export {
   allowNotebookChange,
+  askUntilSettled,
   CONFIRM_TEXT_CAP,
   type ConfirmAnswer,
+  cutToFit,
   NOTEBOOK_PERMISSION_SCOPES,
   type NotebookChangeOffer,
   type NotebookConfirmUi,
@@ -314,6 +317,14 @@ export type { BrowserSession, GateState, SiteProfile, WaitHooks } from "./site-g
 export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
+export {
+  type SuggestedCard,
+  type SuggestedFile,
+  type SuggestedNote,
+  type SuggestionPort,
+  suggestionExtension,
+  suggestionTools,
+} from "./suggestion-tools.js";
 export {
   approveTaxonomyVersion,
   proposeTaxonomyVersion,

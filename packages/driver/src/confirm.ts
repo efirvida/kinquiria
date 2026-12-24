@@ -4,7 +4,13 @@
  * the UI context the driver supplies and returns whatever that context returns; so a tool that wants the
  * person's remember choice passes `remember` in the options and reads the richer answer back.
  */
-import type { ConfirmDecision, DialogAnswer, RememberOffer, RememberScope } from "./types.js";
+import type {
+  ConfirmDecision,
+  DialogAnswer,
+  PermissionOffer,
+  RememberOffer,
+  RememberScope,
+} from "./types.js";
 
 const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 
@@ -21,7 +27,7 @@ function scriptLines(value: unknown): RememberOffer["script"] {
 export function rememberOffer(options: unknown): RememberOffer | undefined {
   const offer = isRecord(options) ? options.remember : undefined;
   if (!isRecord(offer)) return undefined;
-  const { kind, notebook, cell, before, after, script } = offer;
+  const { kind, notebook, cell, before, after, script, leftOut, moved } = offer;
   if (kind !== "run" && kind !== "edit") return undefined;
   if (typeof notebook !== "string" || typeof cell !== "string" || typeof after !== "string")
     return undefined;
@@ -35,7 +41,25 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
     cell,
     ...(before === undefined ? {} : { before }),
     after,
+    ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
+    ...(moved === true ? { moved: true } : {}),
   };
+}
+
+const strings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((one) => typeof one === "string");
+
+/** What a tool said its permission is about, or `undefined` when it said nothing or it is malformed. */
+export function permissionOffer(options: unknown): PermissionOffer | undefined {
+  const offer = isRecord(options) ? options.permission : undefined;
+  if (!isRecord(offer)) return undefined;
+  if (offer.kind === "site")
+    return typeof offer.site === "string" ? { kind: "site", site: offer.site } : undefined;
+  const { kind, command, seconds, reads, writes, sites } = offer;
+  if (kind !== "command" || typeof command !== "string" || typeof seconds !== "number")
+    return undefined;
+  if (!strings(reads) || !strings(writes) || !strings(sites)) return undefined;
+  return { kind, command, seconds, reads, writes, sites };
 }
 
 /** What the person decided. Anything but an explicit approval is a refusal; an unknown scope is dropped. */

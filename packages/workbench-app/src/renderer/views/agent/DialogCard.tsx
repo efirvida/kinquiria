@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useAskedHere } from "../../shell/asked";
 import { Icon } from "../../ui/Icon";
 import { DialogRemember } from "./DialogRemember";
+import { permissionWords } from "./permission-words";
 import type { Answer, OpenDialog } from "./types";
 
 /** What the agent asks. A confirmation that offers to be remembered (ADR-0052) is its own card. */
@@ -17,24 +18,29 @@ export function DialogCard(props: {
     return request.remember !== undefined ? (
       <DialogRemember {...props} />
     ) : (
-      <Permission title={request.title} message={request.message} {...props} />
+      <Permission request={request} {...props} />
     );
   return <Question {...props} request={request} />;
 }
 
-/** "May the agent …?": what it wants to do, denied or allowed by the person. */
+type Confirm = Extract<OpenDialog["request"], { kind: "confirm" }>;
+type Next = "ask" | "session" | "project";
+
+/** "May the agent …?": what it wants to do, denied or allowed by the person, now and, if they say so, the next time. */
 function Permission({
-  title,
-  message,
+  request,
   busy,
   onAnswer,
 }: {
-  title: string;
-  message: string;
+  request: Confirm;
   busy: boolean;
   onAnswer(answer: Answer): void;
 }) {
+  const { t } = useLingui();
   const id = useId();
+  const [next, setNext] = useState<Next>("ask");
+  const { title, note } = permissionWords(request);
+  const { permission } = request;
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the card as a section with role="group"
     <section className="dialog is-inline" role="group" aria-labelledby={id}>
@@ -44,9 +50,38 @@ function Permission({
           <h2 className="dialog-title" id={id}>
             {title}
           </h2>
-          {message !== "" && <p className="dialog-note is-lines">{message}</p>}
+          {note !== "" && <p className="dialog-note is-lines">{note}</p>}
         </div>
       </div>
+      {permission?.kind === "command" && (
+        <pre className="ag-command">
+          <code>{permission.command}</code>
+        </pre>
+      )}
+      {permission !== undefined && (
+        <div className="dialog-field ag-remember">
+          <label className="field-label" htmlFor={`${id}-next`}>
+            <Trans>Next time</Trans>
+          </label>
+          <select
+            className="select"
+            id={`${id}-next`}
+            value={next}
+            disabled={busy}
+            onChange={(event) => setNext(event.target.value as Next)}
+          >
+            <option value="ask">{t`Ask every time`}</option>
+            <option value="session">
+              {permission.kind === "command"
+                ? t`Allow this command in this session`
+                : t`Allow this site in this session`}
+            </option>
+            {permission.kind === "site" && (
+              <option value="project">{t`Always allow this site in this project`}</option>
+            )}
+          </select>
+        </div>
+      )}
       <div className="dialog-actions">
         <button className="btn" type="button" disabled={busy} onClick={() => onAnswer(false)}>
           <Trans>Deny</Trans>
@@ -55,7 +90,9 @@ function Permission({
           className="btn btn-primary"
           type="button"
           disabled={busy}
-          onClick={() => onAnswer(true)}
+          onClick={() =>
+            onAnswer(next === "ask" ? true : { approved: true, remember: { scope: next } })
+          }
         >
           <Trans>Allow</Trans>
         </button>

@@ -39,8 +39,20 @@ function fakeEngram() {
     const one = url.pathname.match(/^\/observations\/(\d+)$/);
     if (one) {
       const found = observations.find((o) => o.id === Number(one[1]));
+      if (init?.method !== undefined && init.method !== "GET") {
+        if (found?.project !== url.searchParams.get("expected_project"))
+          return json(409, { error: "expected_project does not match observation owner" });
+        if (init.method === "PATCH") Object.assign(found ?? {}, body);
+        else observations.splice(observations.indexOf(found as Record<string, unknown>), 1);
+        return json(200, found);
+      }
       return found ? json(200, found) : json(404, { error: "not found" });
     }
+    if (url.pathname === "/observations")
+      return json(
+        200,
+        observations.filter((o) => o.project === url.searchParams.get("project")),
+      );
     if (url.pathname === "/search") {
       const project = url.searchParams.get("project");
       if (!project) return json(400, { code: "ambiguous_project", error: "ambiguous" });
@@ -182,5 +194,30 @@ describe("agent memory (ADR-0024)", () => {
     assert.notEqual(state, true);
     assert.match(memoryLine(state), /^Project memory: unavailable/);
     assert.match(memoryLine(true), /never evidence/);
+  });
+
+  it("lets the person correct and forget, in their project only, and keeps an agent off their words", async () => {
+    const engram = fakeEngram();
+    const options = { fetch: engram.fetch, baseUrl: "http://engram.test" };
+    const ma = openMemory(a, options) as EngramMemory;
+    const mb = openMemory(b, options) as EngramMemory;
+    const topic = "preference/units";
+    await ma.save({ title: "Units", content: "MPa", type: "preference", topic });
+    assert.equal((await mb.correct(1, { title: "x", content: "y" })).status, "unavailable");
+    assert.equal((await mb.forget(1)).status, "unavailable");
+    assert.equal((await ma.correct(1, { title: "Units", content: "ksi" })).status, "ok");
+    // The same subject again is a memory of its own now.
+    await ma.save({ title: "Units", content: "MPa", type: "preference", topic });
+    const listed = await ma.list();
+    assert.deepEqual(
+      listed.status === "ok" && listed.memories.map(({ type, content }) => [type, content]),
+      [
+        ["person", "ksi"],
+        ["preference", "MPa"],
+      ],
+    );
+    assert.equal((await ma.forget(1)).status, "ok");
+    const left = await ma.list();
+    assert.equal(left.status === "ok" && left.memories.length, 1);
   });
 });

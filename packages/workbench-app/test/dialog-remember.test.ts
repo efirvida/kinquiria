@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  cellNumber,
-  changeRows,
-  codeRows,
-  decision,
-  documentOf,
-} from "../src/renderer/views/agent/remember-rows.ts";
+import { changeRows, codeRows } from "../src/renderer/ui/diff-rows.ts";
+import { cellNumber, decision, documentOf } from "../src/renderer/views/agent/remember-rows.ts";
 
 const text = (rows: ReturnType<typeof changeRows>) =>
   rows.map(

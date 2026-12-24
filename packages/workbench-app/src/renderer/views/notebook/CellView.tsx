@@ -4,10 +4,11 @@ import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import type { MenuPlace } from "../../ui/Menu";
 import { StdinField } from "../analysis/StdinField";
+import { AgentNote } from "./AgentNote";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
 import { agentWaiting, countOf, type Outcome, outcomeOf } from "./cellchrome";
 import { outputsOf, textOf } from "./cells";
-import { agentWroteAt, isAgentCell } from "./chrome";
+import { agentWroteAt, agentWroteIn, isAgentCell } from "./chrome";
 import { headingLevel, outputsHidden } from "./collapse";
 import { highlightPython, linesOf } from "./highlight";
 import type { Keeping } from "./keeping";
@@ -482,7 +483,7 @@ export const CellView = memo(function CellView({
               <Icon name="sparkle" />
               <Trans>Written by the agent</Trans>
             </span>
-            <span className="agent-note">{wrote === undefined ? "" : when(wrote)}</span>
+            <AgentNote at={wrote} session={agentWroteIn(cell)} />
             {!asked && (
               <span className="agent-actions">
                 <button className="btn btn-sm btn-primary" type="button" onClick={() => onRun(row)}>

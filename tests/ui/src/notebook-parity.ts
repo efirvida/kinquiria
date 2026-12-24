@@ -122,9 +122,16 @@ plt.xlabel("Cycles to failure")`;
 
 export async function seedNotebookParity(app: LibraryApp): Promise<void> {
   const analysis = join(app.fixture.projectDir, "analysis");
+  // The session in which the agent wrote its cell; an application with no agent has none.
+  const made = (await app.call("agent.session.create", { kind: "research" }).catch(() => undefined)) as { sessionId: string } | undefined;
+  if (made !== undefined) await app.call("agent.session.rename", { ...made, title: "Fatigue limit, GFRP laminate" });
+  const written = new Date();
+  written.setHours(11, 36, 0, 0);
+  const fit = structuredClone(FIT) as { cells: { id?: string; metadata: object }[] };
+  for (const cell of fit.cells) if (cell.id === "bootstrap") cell.metadata = { kinquiria: { origin: "agent", at: written.toISOString(), ...(made === undefined ? {} : { session: made.sessionId, turn: 1 }) } };
   await rm(join(analysis, "coupons.ipynb"), { force: true });
   await mkdir(analysis, { recursive: true });
-  await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(FIT, null, 1)}\n`);
+  await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(fit, null, 1)}\n`);
   await writeFile(join(analysis, "coupon-cleaning.ipynb"), `${JSON.stringify(CLEANING, null, 1)}\n`);
   await writeFile(join(analysis, "fit_sn.py"), SCRIPT);
 }

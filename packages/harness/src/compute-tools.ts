@@ -11,7 +11,23 @@ import {
   type Sandbox,
 } from "@kinquiria/compute";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
-import type { ConfirmUi } from "./write-tools.js";
+
+/** What a permission is about, for a channel that can remember the answer (ADR-0052); a plain one ignores it. */
+export type ComputePermission =
+  | {
+      readonly kind: "command";
+      readonly command: string;
+      readonly seconds: number;
+      readonly reads: readonly string[];
+      readonly writes: readonly string[];
+      readonly sites: readonly string[];
+    }
+  | { readonly kind: "site"; readonly site: string };
+
+export interface ComputeConfirmUi {
+  readonly hasUI: boolean;
+  confirm(title: string, message: string, permission?: ComputePermission): Promise<boolean>;
+}
 
 export interface ExecuteRequest {
   readonly workspace: string;
@@ -25,7 +41,7 @@ export interface ExecuteRequest {
 /** One person-approved grant per command, never a reusable agent-created permission. */
 export async function executeCompute(
   request: ExecuteRequest,
-  context: { ui: ConfirmUi; sandbox?: Sandbox; clock?: () => number },
+  context: { ui: ComputeConfirmUi; sandbox?: Sandbox; clock?: () => number },
 ) {
   if (!context.ui.hasUI)
     throw new Error(
@@ -55,7 +71,27 @@ export async function executeCompute(
     "Environment: host toolchain only (no pinned scientific environment)",
     "Read-only toolchain baseline: /usr, /bin, /lib, /lib64, loader cache, CA certificates and sandbox seccomp helpers. Logs are retained. This does not check reproduction.",
   ].join("\n");
-  if (!(await context.ui.confirm("Grant this sandboxed command?", message)))
+  // Each site is its own question: the person may let the agent reach one from now on without allowing every command.
+  for (const site of networkHosts)
+    if (
+      !(await context.ui.confirm(
+        `Reach ${site}?`,
+        `The command it wants to run needs it:\n${request.command}`,
+        { kind: "site", site },
+      ))
+    )
+      return { status: "declined" as const };
+  const inProject = (paths: readonly string[]) => paths.map((path) => relative(workspace, path));
+  if (
+    !(await context.ui.confirm("Grant this sandboxed command?", message, {
+      kind: "command",
+      command: request.command,
+      seconds: request.wallSeconds,
+      reads: inProject(reads),
+      writes: inProject(writes),
+      sites: networkHosts,
+    }))
+  )
     return { status: "declined" as const };
   const clock = context.clock ?? Date.now;
   const sandbox = context.sandbox ?? new RuntimeSandbox();

@@ -3,6 +3,7 @@
 **Date:** 2026-11-01
 **Status:** Accepted (intent, 2026-12-10, acceptance review; to build before the first version is released, ADR-0066 settlement 2). History: Proposed (mockup only; the card in the app still carries plain text)
 **Implementation (2026-12-10):** the mockup draws the card (`docs/design/mockups/agent.html`). The app's confirmation carries a title and a message only (`packages/driver/src/types.ts`, `views/agent/DialogCard.tsx`). `tests/ui/parity-allowlist.json` has no entry that cites this record: the "pending" rows were never written.
+**Implementation (2026-12-24):** built: the card shows the diff, bound to the revision it was made from; a file that moved is asked about again; a long diff says how many lines it leaves out.
 **Supersedes:** —
 **Related:** [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [ADR-0013](0013-desktop-workbench.md); [`docs/design/identity.md`](../design/identity.md) (the cell context menu's "Ask the agent ▸ …" and the proposal path); [`odd/tasks/agent-notebook-tools.md`](../../odd/tasks/agent-notebook-tools.md) (S5)
 

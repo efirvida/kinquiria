@@ -1,10 +1,13 @@
 import { expect, type Page } from "@playwright/test";
+import { layoutRelative } from "@kinquiria/workbench-server";
 import { judge, recordRun } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selectFirstStatement, turn } from "./agent-grounded.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
 import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
+import { remember } from "./settings-parity.ts";
+import { FIT_FILE, noteText, offered, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 type Steps = AgentScript["steps"];
@@ -18,6 +21,7 @@ const used = (id: string, name: string, words: string): Steps => [
 const begin: Steps = [{ action: "prompt", text: "*" }, event({ type: "turn_start" })];
 const end = event({ type: "turn_end" });
 
+const NOTES = layoutRelative("notes");
 const SEARCH_QUESTION = "Which fatigue models are validated for bonded joints?";
 /** The search that agent.html lists: 64 works, 31 of them judged. */
 const searchScript = script(
@@ -25,7 +29,7 @@ const searchScript = script(
   event({ type: "tool_start", id: "w", name: "subagent", input: { agent: "scout" } }),
   event({ type: "subagent_start", id: "w" }),
   event({ type: "subagent_end", id: "w", isError: false }),
-  said("I found 64 works and judged 31 so far: 9 relevant, 14 not relevant, 8 unclear. The clearest case is the block-spectrum test of Haverkamp et al. 2018."),
+  said("I found 64 works and judged 31 so far: 9 relevant, 14 not relevant, 8 unclear. The clearest case is the block-spectrum test of Haverkamp et al. 2018.\n{{not read: Haverkamp et al. 2018. Only its title and abstract were seen.}}"),
   end,
 );
 const looked: Steps = [
@@ -39,29 +43,56 @@ const analysisScript = script(
   ...used("t1", "workspace_search", "Searched notes and highlights for “Basquin”: 4 found."),
   ...used("t2", "library_retrieve", "Searched the thesis library: 3 passages. The best is Okonkwo et al. 2019, page 7."),
   ...used("t3", "claim_read", "Read claim C-004 and its checks."),
-  said("The fit follows Basquin's relation as given in Okonkwo et al. 2019, §4.1, eq. (7), the source behind C-004.\n\nFrom Table 3, page 7: `σ′f = 548 MPa` · `b = −0.092` · load ratio `R = 0.1`"),
+  said("The fit follows Basquin's relation as given in Okonkwo et al. 2019, §4.1, eq. (7), the source behind C-004.\n\nFrom Table 3, page 7: `σ′f = 548 MPa` · `b = −0.092` · load ratio `R = 0.1`\n{{not found: the fatigue limit of this laminate. I will not assume one.}}"),
   ...used("t4", "script_write", "Wrote analysis/sn_fit.py, 11 lines."),
+  ...offered("P-fit"),
   end,
 );
+const LIMIT_NOTE = "No source reports the fatigue limit of the GFRP laminate";
+const QC = `import pandas as pd
+
+coupons = pd.read_csv("coupons.csv")
+cycles = coupons["cycles"]
+stress = coupons["stress_max_mpa"].to_numpy()
+runout = cycles >= 1e7
+print(runout.sum())
+print(cycles.max())
+`;
 const asks = (request: object, answer: string | boolean): AgentScript =>
   script(
     ...begin,
     ...looked,
     event({ type: "tool_start", id: "w", name: "subagent", input: { agent: "scout" } }),
     event({ type: "subagent_start", id: "w" }),
-    said("Two works give a value and neither is in your library. Values for glass laminates are often quoted between 20 and 30 % of the static strength."),
+    event({ type: "subagent_step", id: "w", tool: "discovery_search", input: { providers: ["openalex"] }, isError: false }),
+    said("Two works give a value and neither is in your library.\n{{web: OpenAlex}}\n\nValues for glass laminates are often quoted between 20 and 30 % of the static strength.\n{{own knowledge}}"),
     { action: "dialog", request, answer } as Steps[number],
     end,
   );
 const questionScript = asks({ kind: "select", title: "Which load ratio should count?", options: ["Only R = 0.1", "Any ratio, and say which"] }, "Only R = 0.1");
+/** What the conversation ends with, offered to accept or reject. */
+const offers = (id: string): AgentScript => script(...begin, ...looked, said("Two works give a value and neither is in your library."), ...offered(id), end);
 const commandScript = asks(
   {
     kind: "confirm",
-    title: "May the agent download from data.mendeley.com?",
-    message: "It wants one file, coupons_2021.csv (1.8 MB), to compare run-outs.",
+    title: "Reach data.mendeley.com?",
+    message: "The command it wants to run needs it.",
+    permission: { kind: "site", site: "data.mendeley.com" },
   },
   true,
 );
+const runScript = asks(
+  {
+    kind: "confirm",
+    title: "Grant this sandboxed command?",
+    message: "python analysis/sn_fit.py --compare table3.csv",
+    permission: { kind: "command", command: "python analysis/sn_fit.py --compare table3.csv", seconds: 600, reads: ["table3.csv"], writes: [], sites: [] },
+  },
+  true,
+);
+
+/** What agent.html draws in "What it remembers". */
+const REMEMBERED = ["Fits use R = 0.1 unless the question says otherwise.", "Aborted tests (0 cycles) are left out of every fit."];
 
 /** A search started from Discover, with what it found and what the agent judged of it. */
 export async function seedSearch(app: LibraryApp): Promise<string> {
@@ -88,13 +119,15 @@ interface State {
   readonly session?: string;
   /** The session that comes last, with its script. */
   readonly last?: readonly [string, AgentScript];
+  /** Another answer of the analysis session. */
+  readonly fit?: AgentScript;
   readonly empty?: boolean;
   /** Another session works meanwhile, and documents wait to be reviewed. */
   readonly busy?: boolean;
   readonly hash?: string;
   /** Another grounded answer than the one with its citations. */
   readonly answer?: AgentScript;
-  drive?(page: Page): Promise<void>;
+  drive?(page: Page, app: LibraryApp): Promise<void>;
   mock?(mockup: Page): Promise<void>;
 }
 const pressed = (hash: string, press: (page: Page) => Promise<void>, rest: State): State => ({ ...rest, hash, drive: press, mock: press });
@@ -102,25 +135,29 @@ const research: State = { session: LIMIT, last: [LIMIT, questionScript] };
 const grounded: State = { session: GROUNDED_TITLE };
 const unsourced = script(...turn({ search: false, text: "For glass/epoxy the Basquin exponent is usually between −0.07 and −0.12." }));
 const STATES: Record<string, State> = {
-  // The suggestion the mockup asks about here is not built (ADR-0035): the conversation above it is what is compared.
   "": { session: FIT, hash: "" },
+  note: { session: FIT, fit: offers("P-note") },
+  change: { session: LIMIT, last: [LIMIT, offers("P-change")], hash: "#change" },
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
+  run: { session: FIT, fit: runScript, hash: "#command" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,
   unsourced: { ...grounded, answer: unsourced },
   "make-note": {
     ...grounded,
-    async drive(page) {
+    async drive(page, app) {
+      // A word of the vocabulary that the cited passage says is suggested; the other tag is the person's.
+      await app.call("keywords.manual.create", { label: "basquin", libraryId: "thesis" });
+      await app.call("keywords.selection.add", { items: [{ libraryId: "thesis", kind: "keyword", id: "basquin" }] });
       await selectFirstStatement(page);
       await press(page, "Make a note");
       const note = page.getByRole("group", { name: "Make a note", exact: true });
       const tags = note.getByRole("combobox", { name: "Tags" });
-      for (const tag of ["fatigue", "basquin"]) {
-        await tags.fill(tag);
-        await tags.press("Enter");
-      }
+      await tags.fill("fatigue");
+      await tags.press("Enter");
+      await expect(note.getByRole("button", { name: "Add tag basquin" })).toBeVisible();
       await note.getByRole("textbox", { name: "Title" }).focus();
     },
   },
@@ -132,6 +169,19 @@ const STATES: Record<string, State> = {
   "menu-model": pressed("#grounded", model, grounded),
   // The list of what waits and what runs (notify.js), the same on every page.
   "for-you": pressed("#permission", (page) => page.getByRole("button", { name: /^For you/ }).click(), { session: LIMIT, last: [LIMIT, commandScript], busy: true }),
+  attached: {
+    session: FIT,
+    async drive(page) {
+      await press(page, "Attach a file");
+      await page.getByRole("menuitem", { name: "A file of this project…" }).click();
+      const dialog = page.getByRole("dialog", { name: "Attach a file" });
+      await dialog.getByRole("searchbox").fill("table3");
+      await expect(dialog.getByRole("radio")).toHaveCount(1);
+      await dialog.getByRole("button", { name: "Attach", exact: true }).click();
+      await page.getByLabel("A file from this computer", { exact: true }).setInputFiles({ name: "coupons.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from([0x50, 0x4b, 0, 0xff]) });
+      await expect(page.getByRole("button", { name: "Take out coupons.xlsx" })).toBeVisible();
+    },
+  },
   start: { drive: (page) => press(page, "New session") },
   empty: { empty: true },
 };
@@ -151,7 +201,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
   mockup: "agent.html",
   mockupHash: state.hash ?? `#${name}`,
   route: "#/agent",
-  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"], openModels: panelModels() },
+  script: { each: [searchScript, state.fit ?? analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"], openModels: panelModels() },
   async seed(app) {
     await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // agent.html draws the models of one provider.
@@ -160,6 +210,11 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     await seedReviewers(app);
     await seedReview(app, "finished", "C-011");
     await seedReview(app, "answers");
+    seedSuggestion(app, "P-fit", "analysis/sn_fit.py", { type: "create", content: FIT_FILE }, "The fit above.");
+    seedSuggestion(app, "P-note", `${NOTES}/no-source-reports-the-fatigue-limit.md`, { type: "create", content: noteText(LIMIT_NOTE, "Found while writing `analysis/sn_fit.py`: 49 sources searched, none gives a value at 10⁷ cycles.", ["fatigue", "gfrp"]) });
+    seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);
+    if (name === "attached") writeProjectFile(app, "data/table3.csv", "stress,cycles\n");
+    remember(app, REMEMBERED);
     await seedSessions(app);
     if (state.last !== undefined) await ask(app, state.last[0]);
     if (state.busy === true) {
@@ -173,14 +228,14 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
       await row(page, state.session);
       await expect(page.getByRole("heading", { level: 1, name: state.session, exact: true })).toBeVisible();
     }
-    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ })).toBeVisible();
+    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ }).or(page.getByRole("region", { name: /fatigue limit of|qc\.py/ }))).toBeVisible();
     if (state.busy === true) {
       await ask(app, "Units of the coupons");
       const last = page.getByRole("option").filter({ hasText: "Units of the coupons" });
       await expect(last).toContainText("Working");
       await expect(last).not.toContainText("Working");
     }
-    await state.drive?.(page);
+    await state.drive?.(page, app);
   },
   ...(state.mock === undefined ? {} : { mock: state.mock }),
 }));

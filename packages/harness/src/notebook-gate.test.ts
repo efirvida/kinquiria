@@ -136,7 +136,7 @@ describe("the gate on the agent's notebook changes", () => {
   });
 
   it("shows a long cell up to a stated cap and says it was cut", async () => {
-    const long = "x".repeat(CONFIRM_TEXT_CAP * 3);
+    const long = "0123456789\n".repeat(CONFIRM_TEXT_CAP / 10);
     const { port } = make();
     const big: NotebookPort = {
       ...port,
@@ -150,11 +150,108 @@ describe("the gate on the agent's notebook changes", () => {
     const p = person([true]);
     await tool(big, "execute_cell").execute(run(), { ui: p.ui });
     const message = p.asked[0]?.message ?? "";
+    // Whole lines only, and how many are missing: a line is never cut in the middle.
+    const shown = message.split("\n").filter((text) => text === "0123456789").length;
     assert.match(
       message,
-      new RegExp(`truncated: showing the first ${CONFIRM_TEXT_CAP} of ${long.length} characters`),
+      new RegExp(`\\[${long.split("\n").length - shown} lines are left out\\]$`),
     );
     assert.ok(message.length < long.length);
+  });
+
+  /** A notebook that changes under the person: each question finds the next of `reads`. */
+  const moving = (reads: readonly { revision: string; source: string; extra?: number }[]) => {
+    const { port } = make();
+    const saved: unknown[] = [];
+    let at = 0;
+    const now = () => {
+      const read = reads[Math.min(at, reads.length - 1)];
+      assert.ok(read);
+      return read;
+    };
+    const moved: NotebookPort = {
+      ...port,
+      read: async (path) => {
+        const { revision, source, extra = 0 } = now();
+        const before = Array.from({ length: extra }, (_, index) => ({
+          index,
+          id: `x${index}`,
+          type: "code",
+          source: "",
+        }));
+        return {
+          path,
+          revision,
+          cells: [...before, { index: extra, id: "fit", type: "code", source }],
+          kernel: { available: true },
+        };
+      },
+      save: async (input) => {
+        saved.push(input);
+        return { revision: "saved" };
+      },
+    };
+    const offers: { cell?: string; moved?: boolean; after?: string }[] = [];
+    const ui = {
+      hasUI: true,
+      confirm: async (_title: string, _message: string, offer?: object) => {
+        offers.push(offer as (typeof offers)[number]);
+        at += 1;
+        return true;
+      },
+    };
+    return { port: moved, ui, offers, saved };
+  };
+
+  it("asks again when the file moved while the person was answering, and writes over the file as it is now", async () => {
+    const m = moving([
+      { revision: "r1", source: "fit()" },
+      { revision: "r2", source: "fit()", extra: 1 },
+    ]);
+    assert.equal(
+      status(await tool(m.port, "notebook_edit").execute(edit(), { ui: m.ui })),
+      "saved",
+    );
+    assert.deepEqual(
+      m.offers.map(({ cell, moved }) => [cell, moved]),
+      [
+        ["cell 1", undefined],
+        ["cell 2", true],
+      ],
+    );
+    assert.equal((m.saved[0] as { baseRevision: string }).baseRevision, "r2");
+  });
+
+  it("does not write over what someone wrote in the same cell meanwhile", async () => {
+    const m = moving([
+      { revision: "r1", source: "fit()" },
+      { revision: "r2", source: "fit(3)" },
+    ]);
+    const outcome = await tool(m.port, "notebook_edit").execute(edit(), { ui: m.ui });
+    assert.equal(status(outcome), "conflict");
+    assert.equal((outcome.details as { revision: string }).revision, "r2");
+    assert.equal(m.saved.length, 0);
+  });
+
+  it("does not ask about a change made from an old revision", async () => {
+    const m = moving([{ revision: "r9", source: "fit()" }]);
+    assert.equal(
+      status(await tool(m.port, "notebook_edit").execute(edit(), { ui: m.ui })),
+      "conflict",
+    );
+    assert.equal(m.offers.length, 0);
+  });
+
+  it("asks again to run a cell whose code changed, with the code that will run", async () => {
+    const m = moving([
+      { revision: "r1", source: "fit()" },
+      { revision: "r2", source: "fit(3)" },
+    ]);
+    await tool(m.port, "execute_cell").execute(run(), { ui: m.ui });
+    assert.deepEqual(
+      m.offers.map(({ after }) => after),
+      ["fit()", "fit(3)"],
+    );
   });
 
   it("does not ask about a run that no kernel could perform", async () => {

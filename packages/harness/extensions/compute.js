@@ -29,7 +29,7 @@ export default function compute(pi) {
     async execute(_id, params, signal, _update, ctx) {
       signal?.throwIfAborted();
       const details = await executeCompute(params, {
-        ui: { hasUI: ctx?.hasUI === true, confirm: (title, message) => ctx.ui.confirm(title, message) },
+        ui: { hasUI: ctx?.hasUI === true, confirm: (title, message, permission) => ctx.ui.confirm(title, message, { permission, signal }) },
       });
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },

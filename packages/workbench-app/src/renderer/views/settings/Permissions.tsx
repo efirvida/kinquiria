@@ -180,7 +180,7 @@ type Answer = Methods["notebook.permissions.list"]["result"]["permissions"][numb
 /** What an answer allows, in words: "Run cells in fatigue.ipynb". */
 function useAnswerWords() {
   const { t } = useLingui();
-  return ({ kind, scope, notebook = "" }: Answer): string => {
+  return ({ kind, scope, notebook = "", site = "" }: Answer): string => {
     const name = notebook.split("/").at(-1) ?? notebook;
     const where =
       scope === "notebook"
@@ -199,6 +199,8 @@ function useAnswerWords() {
         return t`Edit scripts ${where}`;
       case "restart":
         return t`Restart the kernel ${where}`;
+      case "site":
+        return t`Connect to ${site} ${where}`;
     }
   };
 }
@@ -226,11 +228,12 @@ function Remembered() {
   };
   const forget = (gone: { answers?: readonly Answer[]; places?: readonly Place[] }) =>
     void run(async () => {
-      for (const { kind, scope, notebook } of gone.answers ?? [])
+      for (const { kind, scope, notebook, site } of gone.answers ?? [])
         await bridge.request("notebook.permissions.forget", {
           kind,
           scope,
           ...(notebook === undefined ? {} : { notebook }),
+          ...(site === undefined ? {} : { site }),
         });
       if (gone.places !== undefined && gone.places.length > 0)
         await bridge.request("settings.set", {
@@ -244,7 +247,7 @@ function Remembered() {
     });
   const rows = [
     ...answers.map((answer) => ({
-      id: `${answer.kind}:${answer.scope}:${answer.notebook ?? ""}`,
+      id: `${answer.kind}:${answer.scope}:${answer.notebook ?? answer.site ?? ""}`,
       what: words(answer),
       how: t`Allowed without asking`,
       forget: () => forget({ answers: [answer] }),

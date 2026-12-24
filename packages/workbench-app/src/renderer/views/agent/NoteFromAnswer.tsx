@@ -59,6 +59,20 @@ export function NoteFromAnswer({
     .map((item) => item.label)
     .filter((label, at, all) => all.indexOf(label) === at && !tags.includes(label));
 
+  // Words of the vocabulary that the text or its passages say. They are suggestions until the person takes them (ADR-0029).
+  const [refused, setRefused] = useState<readonly string[]>([]);
+  const words = (value: string) =>
+    ` ${value
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}–-]+/gu, " ")
+      .trim()} `;
+  const said = words([draft.text, ...draft.citations.map(({ quote }) => quote)].join(" "));
+  const proposed = [...vocabulary]
+    .filter(
+      (label) => !tags.includes(label) && !refused.includes(label) && said.includes(words(label)),
+    )
+    .slice(0, 3);
+
   const place = passage === undefined ? undefined : splitLabel(passage.label);
   const about = place === undefined ? "" : `${place.title}, ${place.where}`;
 
@@ -147,6 +161,29 @@ export function NoteFromAnswer({
                 aria-label={t`Remove tag ${tag}`}
                 disabled={working}
                 onClick={() => setTags(tags.filter((other) => other !== tag))}
+              >
+                <Icon name="x" />
+              </button>
+            </span>
+          ))}
+          {proposed.map((tag) => (
+            <span className="tag tag-proposed" title={t`Suggested from the text`} key={tag}>
+              <Icon name="sparkle" />
+              <button
+                className="tag-take"
+                type="button"
+                aria-label={t`Add tag ${tag}`}
+                disabled={working}
+                onClick={() => addTag(tag)}
+              >
+                {tag}
+              </button>
+              <button
+                className="tag-x"
+                type="button"
+                aria-label={t`Remove tag ${tag}`}
+                disabled={working}
+                onClick={() => setRefused([...refused, tag])}
               >
                 <Icon name="x" />
               </button>

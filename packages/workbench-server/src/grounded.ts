@@ -267,18 +267,29 @@ export interface Words {
   readonly tool: string;
   /** The whole line the transcript shows. */
   readonly summary: string;
-  readonly detail?: string;
+  /** A search of the person's own sources, for the page to say in their language. */
+  readonly looked?: Looked;
+}
+
+export interface Looked {
+  /** The library, when only one was looked in; else all of them, or the notes. */
+  readonly library?: string;
+  readonly notes?: boolean;
+  readonly query: string;
+  /** What was found; absent while it looks and when it failed. */
+  readonly found?: {
+    readonly passages: number;
+    readonly sources: number;
+    readonly libraries: readonly string[];
+    readonly inNotes: number;
+    /** Matched on the meaning too, not only on the words. */
+    readonly meaning: boolean;
+  };
 }
 
 const shorten = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-const quoted = (names: readonly string[]): string => {
-  const marked = names.map((name) => `‘${name}’`);
-  return marked.length <= 1
-    ? (marked[0] ?? "")
-    : `${marked.slice(0, -1).join(", ")} and ${marked.at(-1)}`;
-};
 
 export interface Places {
   /** Name of a library by id. */
@@ -326,35 +337,33 @@ export function plainWords(
           : "Searching";
     const head = `${verb} ${subject}${query === "" ? "" : ` for “${query}”`}`;
     const tail = outcome.outcome;
-    if (tail === undefined) return { tool: `${verb} ${subject}`, summary: head };
+    const asked = {
+      ...(one === undefined ? {} : { library: one }),
+      ...(tool === "workspace_search" ? { notes: true } : {}),
+      query,
+    };
+    if (tail === undefined) return { tool: `${verb} ${subject}`, summary: head, looked: asked };
     const passages = tail.hits.filter((hit) => hit.kind === "passage");
     const notes = tail.hits.filter((hit) => hit.kind === "note");
     const summary = `${head} · ${tail.hits.length === 0 ? "no passages" : plural(tail.hits.length, "passage", "passages")}`;
-    if (tail.hits.length === 0)
-      return {
-        tool: `${verb} ${subject}`,
-        summary,
-        detail: `Nothing in ${subject} matched. That is not proof that the sources lack the topic.`,
-      };
     const sources = new Set(passages.map((hit) => `${hit.libraryId}/${hit.sourceId}`)).size;
     const where = [...new Set(passages.map((hit) => hit.libraryId ?? ""))]
       .filter((id) => id !== "")
       .map((id) => places.name(id));
     const meaning = tail.hits.some((hit) => hit.meaning === true);
-    const found = [
-      passages.length > 0
-        ? `${plural(passages.length, "passage", "passages")} from ${plural(sources, "source", "sources")} in Library ${quoted(where)}`
-        : "",
-      notes.length > 0
-        ? `${passages.length > 0 ? "and " : ""}${plural(notes.length, "passage", "passages")} from your notes`
-        : "",
-    ]
-      .filter((part) => part !== "")
-      .join(" ");
     return {
       tool: `${verb} ${subject}`,
       summary,
-      detail: `${found}, matched on the words ${meaning ? "and the meaning " : ""}of your question. They were found, not checked against any claim.`,
+      looked: {
+        ...asked,
+        found: {
+          passages: passages.length,
+          sources,
+          libraries: where,
+          inNotes: notes.length,
+          meaning,
+        },
+      },
     };
   }
   if (tool === "library_sources")

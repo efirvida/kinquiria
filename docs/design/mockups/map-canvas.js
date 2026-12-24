@@ -679,7 +679,6 @@
   var OPEN = {
     note: ['Open note', 'i-file-text'],
     question: ['Open note', 'i-file-text'],
-    proposal: ['Open note', 'i-file-text'],
     reference: ['Open in Library', 'i-external', 'library.html'],
     claim: ['Open claim', 'i-target', 'ledger.html'],
     figure: ['Open figure', 'i-image'],
@@ -688,6 +687,11 @@
   };
 
   function nodeItems(n) {
+    /* It is not a card of the map until the person accepts it. */
+    if (n.kind === 'proposal') return [
+      { label: 'Accept', icon: 'i-check', run: function () { accept(n); } },
+      { label: 'Reject', icon: 'i-x', run: function () { removeNode(n); } }
+    ];
     var open = OPEN[n.kind];
     var items = [];
     if (open) items.push({ label: open[0], icon: open[1], hint: '↵', href: open[2] });

@@ -1,12 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { goNotebook, goReference, HREF } from "../../route";
+import { ProposalHead, SuggestionCheck } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
-import { readerHref } from "../reader/target";
+import { shortName } from "../reader/anchor";
+import { passageHash, readerHref } from "../reader/target";
 import type { Card, MapEdge, MapNode } from "./canvas";
-import { type MapCards, useReferenceLine } from "./useCards";
+import { Decide } from "./nodes";
+import { type MapCards, useReferenceLine, useReferences } from "./useCards";
+import type { SuggestedCard } from "./useSuggested";
 
 /** The selected line: what it joins and the words on it (map-page.js `draw`). */
 export function LineDetails({
@@ -44,6 +48,55 @@ export function LineDetails({
         <button className="btn btn-ghost" type="button" onClick={onDelete}>
           <Trans>Delete line</Trans>
         </button>
+      </div>
+    </section>
+  );
+}
+
+/** A card the agent suggests (map-page.js, `d.kind === 'proposal'`): why, what it is based on, and the person's decision. */
+export function SuggestedDetails({
+  card: { proposalId, title, text, why, reference, page },
+  failure,
+}: {
+  card: SuggestedCard;
+  failure: string | undefined;
+}) {
+  const { t } = useLingui();
+  const facts = useReferences(reference === undefined ? [] : [reference]).get(reference ?? "");
+  const name = shortName(facts?.metadata, {
+    title: facts?.metadata.title,
+    name: reference,
+  });
+  return (
+    <section className="proposal" aria-label={t`Suggested card`}>
+      <ProposalHead>
+        <Trans>Suggested card</Trans>
+      </ProposalHead>
+      <p>
+        <b>{title}</b>
+      </p>
+      <p>{why ?? text}</p>
+      {/* A reference the libraries do not have has no address to go to. */}
+      {reference !== undefined && facts != null && (
+        <p className="proposal-where">
+          <a
+            href={
+              page === undefined
+                ? readerHref({ ref: reference })
+                : passageHash(readerHref({ ref: reference }), page, "")
+            }
+          >
+            {page === undefined ? name : t`${name} · p. ${page}`}
+          </a>
+        </p>
+      )}
+      {failure !== undefined && (
+        <SuggestionCheck icon="alert" warn>
+          {failure}
+        </SuggestionCheck>
+      )}
+      <div className="ref-actions">
+        <Decide proposalId={proposalId} />
       </div>
     </section>
   );

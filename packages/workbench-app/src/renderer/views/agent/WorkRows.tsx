@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { RunStateLabel } from "./SessionState";
 import type { Item, RunState } from "./types";
 import { duration } from "./when";
+import { doneWords, lookedWords } from "./work-words";
 
 export type ToolItem = Extract<Item, { kind: "tool" }>;
 export type WorkItem = Extract<Item, { kind: "work" }>;
@@ -199,10 +200,9 @@ export function StepLines({
         {steps.map((step) =>
           grounded ? (
             <Fragment key={step.id}>
-              <li>
-                {step.detail === undefined ? step.summary : step.summary.replace(/ · [^·]*$/, ".")}
-              </li>
-              {step.detail !== undefined && <li>{step.detail}</li>}
+              {lookedWords(step).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
             </Fragment>
           ) : (
             <li key={step.id}>
@@ -265,7 +265,7 @@ export function TaskLine({
       task
       onCancel={onCancel}
     >
-      {(item.detail?.split(/(?<=\.) (?=\p{Lu})/u) ?? []).map((did) => (
+      {doneWords(item).map((did) => (
         <li key={did}>{did}</li>
       ))}
       {item.state !== "error" && (

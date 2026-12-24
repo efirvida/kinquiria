@@ -17,16 +17,42 @@ export interface RememberOffer {
   cell: string;
   before?: string;
   after: string;
+  /** Lines of the two texts that are not here because they are too long (ADR-0046). */
+  leftOut?: number;
+  /** The file changed while the person was answering: this asks again, about the file as it is now. */
+  moved?: boolean;
 }
+
+/**
+ * What a permission is about, so that the person can say what happens the next time (ADR-0052): a command with exactly
+ * what it may use, or a site. Whoever answers for the person remembers it; the tool that asks only hears yes or no.
+ */
+export type PermissionOffer =
+  | {
+      kind: "command";
+      command: string;
+      seconds: number;
+      reads: string[];
+      writes: string[];
+      sites: string[];
+    }
+  | { kind: "site"; site: string };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */
 export interface ConfirmDecision {
   approved: boolean;
-  remember?: { scope: RememberScope };
+  /** `session` is only for a `permission`, and no tool hears of it. */
+  remember?: { scope: RememberScope | "session" };
 }
 
 export type DialogRequest =
-  | { kind: "confirm"; title: string; message: string; remember?: RememberOffer }
+  | {
+      kind: "confirm";
+      title: string;
+      message: string;
+      remember?: RememberOffer;
+      permission?: PermissionOffer;
+    }
   | { kind: "select"; title: string; options: string[] }
   | { kind: "input"; title: string; placeholder?: string }
   | { kind: "editor"; title: string; prefill?: string };

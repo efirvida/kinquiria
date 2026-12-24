@@ -25,6 +25,7 @@ import {
 import { dirname, join, relative, sep } from "node:path";
 import {
   type ProposalAnchor,
+  type ProposalCard,
   type ProposalChange,
   type ProposalDecisionRecord,
   type ProposalRead,
@@ -185,6 +186,7 @@ export async function proposeChange(
     /** The place of the quote, when the caller knows it; a manuscript's is made from its only place otherwise. */
     readonly anchor?: ProposalAnchor;
     readonly asked?: string;
+    readonly card?: ProposalCard;
   },
   context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
@@ -213,6 +215,7 @@ export async function proposeChange(
     ...(request.rationale ? { rationale: request.rationale } : {}),
     ...(anchor === undefined ? {} : { anchor }),
     ...(request.asked === undefined ? {} : { asked: request.asked }),
+    ...(request.card === undefined ? {} : { card: request.card }),
   });
   writeOnce(fileOf(request, proposal.id), proposal);
   return viewOf(request, proposal);
@@ -484,6 +487,7 @@ export async function undoDecision(
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
       ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
       ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
+      ...(proposal.card === undefined ? {} : { card: proposal.card }),
     },
     { author: proposal.author, ...(context.now === undefined ? {} : { now: context.now }) },
   );

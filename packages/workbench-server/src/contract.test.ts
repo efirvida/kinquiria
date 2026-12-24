@@ -15,6 +15,7 @@ import {
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
+import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
@@ -135,6 +136,7 @@ const readCalls: Calls = [
   ["manuscript.toolchain", {}],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
+  ["map.suggestions", { path: "maps/fatigue.canvas" }],
   ["notebook.list", {}],
   ["notebook.read", { path: "analysis/coupons.ipynb" }],
   ["notebook.complete", { path: "analysis/coupons.ipynb", source: "pri", cursor: 3 }],
@@ -1113,6 +1115,8 @@ test("every agent method's real response and every agent event pass the protocol
     now: () => NOW,
     watch: false,
     agent: scriptAgent(demo),
+    memory: fakeEngram([{ title: "Units" }]),
+    proposalsRoot: fixture.proposalsRoot,
   });
   const events: { event: string; data: unknown }[] = [];
   server.subscribe((event) => events.push(event));
@@ -1158,6 +1162,25 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
+    await exercise("agent.memory.list", {});
+    await exercise("agent.memory.note", { id: 1 });
+    await exercise("agent.memory.edit", { id: 1, title: "Units", text: "MPa" });
+    await exercise("agent.memory.delete", { ids: [1] });
+    const waiting = await server.handle({
+      id: "w",
+      method: "manuscript.proposals",
+      params: { path: "manuscript/main.tex" },
+    });
+    const offered = (
+      (waiting.ok ? waiting.result : {}) as { proposals: { id: string; status: string }[] }
+    ).proposals.find(({ status }) => status === "pending");
+    assert.ok(offered);
+    await exercise("agent.suggestions", { ids: [offered.id] });
+    await exercise("agent.suggestion.decide", {
+      proposalId: offered.id,
+      decision: "reject",
+      confirmed: true,
+    });
     await exercise("agent.status", {});
     await exercise("agent.looking", { view: "files", file: { path: "missing.tex" }, ids: [] });
     const { sessionId } = (await exercise("agent.session.create", { kind: "research" })) as {
@@ -1223,8 +1246,15 @@ test("every agent method's real response and every agent event pass the protocol
     );
     assert.deepEqual(
       [...new Set(events.map((event) => event.event))].sort(),
-      // The keyword-variants task announces the proposals it recorded when it stops.
-      [...Object.keys(EVENTS).filter(isAgent), "vocabulary.proposals.changed"].sort(),
+      [
+        ...Object.keys(EVENTS).filter(isAgent),
+        // The keyword-variants task announces the proposals it recorded when it stops; a decided suggestion and a note
+        // made of a memory announce their files.
+        "vocabulary.proposals.changed",
+        "files.changed",
+        "manuscript.review.changed",
+        "suggestions.changed",
+      ].sort(),
       "every agent event is emitted",
     );
     for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);

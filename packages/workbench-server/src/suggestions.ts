@@ -1,0 +1,368 @@
+/**
+ * What waits to be accepted or rejected, on any file of the project (ADR-0013 decision 4, ADR-0014 decision 5, ADR-0035): the
+ * proposals the harness records, as a person sees them, and the person's decision. The manuscripts read theirs from here too.
+ * A decision is asked for by the window with the person's confirmation; the agent has no way to give it.
+ */
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { normalize, sep } from "node:path";
+import { formatNote, isInsideApplicationFolder, layoutRelative, parseNote } from "@kinquiria/core";
+import { placeOfReplacement } from "@kinquiria/formats";
+import {
+  decideProposal,
+  isBlocked,
+  listProposals,
+  type ProposalView,
+  proposeChange,
+  type SuggestionPort,
+  undoDecision,
+  WRITE_ACTOR,
+  workspacePath,
+} from "@kinquiria/harness";
+import type { DocumentService } from "./documents.js";
+import { revisionOf } from "./documents.js";
+import { domainAsync, MethodError } from "./errors.js";
+import { personOf } from "./manuscript-comments.js";
+import type { createMapSuggestions } from "./map-suggestions.js";
+import type { Methods } from "./methods.js";
+import { noteOrigin, slug } from "./notebook-notes.js";
+
+/** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
+export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
+
+export type ProposalRow = Methods["manuscript.proposals"]["result"]["proposals"][number];
+type Suggestion = Methods["agent.suggestions"]["result"]["suggestions"][number];
+
+export interface SuggestionsOptions {
+  readonly projectDir: string;
+  readonly proposalsRoot?: string;
+  readonly now: () => Date;
+  readonly documents: Pick<DocumentService, "announce">;
+  /** Who is at the keyboard. */
+  readonly person: () => string;
+  /** The tags the project's notes have. */
+  readonly usedTags?: () => Promise<ReadonlySet<string>>;
+  /** The maps a suggested card can go on; without them no card is suggested. */
+  readonly maps?: Pick<ReturnType<typeof createMapSuggestions>, "cardNamed" | "placeOf" | "put">;
+  /** A suggestion on this file was made or decided. */
+  readonly changed: (path: string) => void;
+}
+
+const confirmed = { hasUI: true, confirm: async () => true };
+
+/** The lines that differ, before and after, the line above them, and how many other lines the file has. */
+export function changedLines(
+  before: string,
+  after: string,
+): { above?: string; before: string; after: string; unchanged: number } {
+  const a = before.split("\n");
+  const b = after.split("\n");
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let end = 0;
+  while (
+    end < a.length - start &&
+    end < b.length - start &&
+    a[a.length - 1 - end] === b[b.length - 1 - end]
+  )
+    end++;
+  // A file ends with a line break, and what comes after it is not one more line.
+  const ending = end > 0 && before.endsWith("\n") ? 1 : 0;
+  const above = a[start - 1];
+  return {
+    ...(above === undefined ? {} : { above }),
+    before: a.slice(start, a.length - end).join("\n"),
+    after: b.slice(start, b.length - end).join("\n"),
+    unchanged: start + end - ending - (above === undefined ? 0 : 1),
+  };
+}
+
+export function createSuggestionsService(options: SuggestionsOptions) {
+  const where = {
+    workspace: options.projectDir,
+    proposalsRoot: options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT,
+  };
+  // Saves and decisions touch the same files: take them one at a time.
+  let tail: Promise<unknown> = Promise.resolve();
+  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
+    const run = tail.then(operation, operation);
+    tail = run.catch(() => undefined);
+    return run;
+  };
+  const pathOf = (view: ProposalView) => normalize(view.proposal.target.path).split(sep).join("/");
+  const textOf = (path: string): string | undefined => {
+    try {
+      return readFileSync(workspacePath(options.projectDir, path), "utf8");
+    } catch {
+      return undefined;
+    }
+  };
+
+  const rowOf = (view: ProposalView): ProposalRow => {
+    const { proposal, decision } = view;
+    const { author } = proposal;
+    return {
+      id: proposal.id,
+      path: pathOf(view),
+      status: view.status,
+      inputsChanged: view.inputsChanged ?? view.status === "stale",
+      ts: proposal.ts,
+      by:
+        author.kind === "agent"
+          ? { kind: "agent", name: author.id }
+          : {
+              kind: "person",
+              name: personOf(author.id),
+              ...(author.id === options.person() ? { byYou: true as const } : {}),
+            },
+      change: proposal.change,
+      ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
+      ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
+      ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
+      ...(proposal.card === undefined ? {} : { map: proposal.card.map }),
+      ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
+      ...(isBlocked(view) ? { blocked: true as const } : {}),
+      ...(decision?.reason === undefined ? {} : { reason: decision.reason }),
+      ...(decision?.changed === undefined
+        ? {}
+        : { changed: decision.changed.map((c) => ({ ...c })) }),
+    };
+  };
+  const rows = (accepts: (path: string) => boolean = () => true): ProposalRow[] =>
+    listProposals(where)
+      .proposals.filter((view) => accepts(view.proposal.target.path))
+      .map(rowOf);
+
+  /** Each tag, and whether some note of the project has it already. */
+  const inUse = async (tags: readonly string[]) => {
+    const used = tags.length === 0 ? new Set<string>() : await options.usedTags?.();
+    return tags.map((name) => ({ name, used: used?.has(name) ?? false }));
+  };
+
+  /** A suggested note: its title, and its words without it. */
+  const noteIn = (path: string, content: string) => {
+    const note = parseNote(content);
+    if (!("note" in note)) return undefined;
+    const { reference, body } = note.note;
+    const title = reference.title ?? path;
+    return {
+      title,
+      text: body.startsWith(`# ${title}`) ? body.slice(title.length + 2).trim() : body,
+      tags: reference.tags ?? [],
+    };
+  };
+
+  /** What the card of the conversation needs besides: which kind of thing it is, and what is around the change. */
+  const drawn = async (row: ProposalRow): Promise<Suggestion> => {
+    const { change, path } = row;
+    if (change.type === "create") {
+      const note = path.startsWith(`${layoutRelative("notes")}/`)
+        ? noteIn(path, change.content)
+        : undefined;
+      return note === undefined ? row : { ...row, note: { ...note, tags: await inUse(note.tags) } };
+    }
+    const text = textOf(path);
+    const place =
+      text === undefined ? undefined : placeOfReplacement(text, change, row.anchor ?? undefined);
+    if (text === undefined || place === undefined || row.status !== "pending") return row;
+    return {
+      ...row,
+      lines: changedLines(
+        text,
+        text.slice(0, place.from) +
+          change.replacement +
+          text.slice(place.from + change.quote.length),
+      ),
+    };
+  };
+
+  function decide(
+    params: Methods["manuscript.decide"]["params"],
+    accepts?: (path: string) => boolean,
+  ): Promise<Methods["manuscript.decide"]["result"]> {
+    // The UI holds the person's confirmation; without it nothing is read, decided or written.
+    if (params.confirmed !== true)
+      throw new MethodError(
+        "confirmation_required",
+        "deciding a proposal needs the person's confirmation",
+      );
+    return serial(() =>
+      domainAsync(async () => {
+        const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
+        if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        const card = listProposals(where).proposals.find(
+          ({ proposal }) => proposal.id === params.proposalId,
+        )?.proposal.card;
+        // Where it is drawn now, among the others that wait: that is the place it keeps.
+        const place =
+          card === undefined || params.decision !== "accept"
+            ? undefined
+            : await options.maps?.placeOf(params.proposalId, card);
+        const outcome = await decideProposal(
+          {
+            ...where,
+            proposalId: params.proposalId,
+            decision: params.decision,
+            ...(params.reason === undefined ? {} : { reason: params.reason }),
+          },
+          { ui: confirmed, now: options.now },
+        );
+        if (outcome.status === "accepted") {
+          announce(row.path);
+          // The note is written: a map that cannot take its card does not undo it.
+          if (card !== undefined && place !== undefined)
+            await options.maps?.put(row.path, card, place).catch(() => undefined);
+        }
+        options.changed(row.path);
+        return { status: outcome.status };
+      }),
+    );
+  }
+
+  const announce = (path: string) =>
+    options.documents.announce(
+      path,
+      revisionOf(readFileSync(workspacePath(options.projectDir, path))),
+    );
+
+  function undo(
+    params: Methods["manuscript.undoDecision"]["params"],
+    accepts?: (path: string) => boolean,
+  ): Promise<Methods["manuscript.undoDecision"]["result"]> {
+    if (params.confirmed !== true)
+      throw new MethodError(
+        "confirmation_required",
+        "undoing a decision needs the person's confirmation",
+      );
+    return serial(() =>
+      domainAsync(async () => {
+        const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
+        if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        const outcome = await undoDecision(
+          { ...where, proposalId: params.proposalId },
+          { ui: confirmed, now: options.now },
+        );
+        if (outcome.reverted) announce(row.path);
+        options.changed(row.path);
+        return { proposalId: outcome.proposal.id, reverted: outcome.reverted };
+      }),
+    );
+  }
+
+  const make = (request: Omit<Parameters<typeof proposeChange>[0], keyof typeof where>) =>
+    serial(async () => {
+      const view = await proposeChange({ ...where, ...request }, { now: options.now });
+      options.changed(pathOf(view));
+      return { proposalId: view.proposal.id };
+    });
+
+  /** A name for a new note that no note has, nor one that waits to be accepted. */
+  const newNotePath = (title: string): string => {
+    const waiting = new Set(
+      listProposals({ ...where, status: "pending" }).proposals.map((view) => pathOf(view)),
+    );
+    const base = slug(title, "note");
+    for (let attempt = 1; ; attempt++) {
+      const path = layoutRelative("notes", `${attempt === 1 ? base : `${base}-${attempt}`}.md`);
+      if (!waiting.has(path) && !existsSync(workspacePath(options.projectDir, path))) return path;
+    }
+  };
+
+  /** The door of a conversation with the agent. `session`: the one the note was made in. */
+  const portFor = (session: () => string): SuggestionPort => ({
+    file: async ({ path, change, why }) => {
+      const target = normalize(path).split(sep).join("/");
+      if (
+        isInsideApplicationFolder(target) ||
+        target.split("/").some((part) => part.startsWith(".") && part !== ".")
+      )
+        throw new Error(
+          "This folder is not for files of the project. For a note, use note_suggest.",
+        );
+      if (/\.(ipynb|canvas|tex)$/i.test(target))
+        throw new Error("This kind of file has its own tool: use the one for it.");
+      return make({ target, change, rationale: why });
+    },
+    note: (input) => makeNote(session(), input),
+    card: async ({ map, to, label, reference, page, why, ...note }) => {
+      const path = normalize(map).split(sep).join("/");
+      if (options.maps === undefined || !path.endsWith(".canvas"))
+        throw new Error("Give the path of a map of the project; it ends in .canvas.");
+      const joined = to === undefined ? undefined : await options.maps.cardNamed(path, to);
+      return makeNote(session(), note, {
+        rationale: why,
+        card: {
+          map: path,
+          ...(joined === undefined ? {} : { to: joined }),
+          ...(label === undefined ? {} : { label }),
+          ...(reference === undefined ? {} : { reference }),
+          ...(page === undefined ? {} : { page }),
+        },
+      });
+    },
+  });
+
+  /** A note that waits, by the agent, made in this session. */
+  const makeNote = (
+    session: string,
+    { title, text, tags }: Parameters<SuggestionPort["note"]>[0],
+    more: Pick<Parameters<typeof proposeChange>[0], "rationale" | "card"> = {},
+  ) => {
+    const named = title.replace(/\s+/g, " ").trim();
+    const content = formatNote({
+      reference: {
+        id: `R-${randomBytes(4).toString("hex")}`,
+        type: "note",
+        created: options.now().toISOString(),
+        origin: {
+          by: "agent",
+          actor: { id: WRITE_ACTOR, session },
+          project: noteOrigin(options.projectDir).project,
+          from: "agent",
+        },
+        title: named,
+        ...(tags.length === 0 ? {} : { tags: [...tags] }),
+        anchor: {},
+      },
+      body: `# ${named}\n\n${text.trim()}`,
+    });
+    return make({ target: newNotePath(named), change: { type: "create", content }, ...more });
+  };
+
+  return {
+    where,
+    serial,
+    rows,
+    decide,
+    undo,
+    portFor,
+    /** The cards that wait for a map, the oldest first. */
+    cardsFor: (map: string) =>
+      listProposals({ ...where, status: "pending" }).proposals.flatMap((view) => {
+        const { id, card, change, rationale } = view.proposal;
+        if (card?.map !== map || change.type !== "create") return [];
+        const note = noteIn(pathOf(view), change.content);
+        return note === undefined
+          ? []
+          : [
+              {
+                id,
+                card,
+                title: note.title,
+                text: note.text,
+                ...(rationale === undefined ? {} : { why: rationale }),
+              },
+            ];
+      }),
+    /** The ones a conversation names, in no order: one that is not there any more is left out. */
+    list: async ({
+      ids,
+    }: Methods["agent.suggestions"]["params"]): Promise<Methods["agent.suggestions"]["result"]> => {
+      const wanted = new Set(ids);
+      const named = rows().filter(({ id }) => wanted.has(id));
+      return { suggestions: await Promise.all(named.map(drawn)) };
+    },
+  };
+}
+
+export type SuggestionsService = ReturnType<typeof createSuggestionsService>;

@@ -40,14 +40,14 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 
 ## Phase C — What the agent proposes is a record a person decides
 
-- [ ] C1 *(review)* A proposal item in the agent protocol; the session's card with Accept and Reject; a rejected proposal is kept (ADR-0035, ADR-0014 d.5). Removes four parity entries.
-- [ ] C2 *(review)* The confirmation shows the diff, bound to the revision it was made from; a moved file is asked again; a long diff says what it leaves out (ADR-0046).
-- [ ] C3 *(review)* The agent's proposals on a map, and for an agent cell the session and run that wrote it (ADR-0033).
+- [x] (2026-12-24) C1 *(review)* A proposal item in the agent protocol; the session's card with Accept and Reject; a rejected proposal is kept (ADR-0035, ADR-0014 d.5). Removes four parity entries.
+- [x] (2026-12-24) C2 *(review)* The confirmation shows the diff, bound to the revision it was made from; a moved file is asked again; a long diff says what it leaves out (ADR-0046).
+- [x] (2026-12-24) C3 *(review)* The agent's proposals on a map, and for an agent cell the session and run that wrote it (ADR-0033).
 - [ ] C4 *(review)* Mentions resolved on the server to `{id, revision}` (ADR-0014 d.2). **Needs mockup** of the composer's picker.
-- [ ] C5 *(review)* The trace tells what was read from what the answer cites (ADR-0014). Conversation links counted in Backlinks (ADR-0033).
-- [ ] C6 *(review)* Grounded answers: "located", never "supports", wherever a citation is shown; the agent's suggested tag drawn as a suggestion (ADR-0029). Then the acceptance spike on `p1`, written into the record.
+- [~] (2026-12-24: the trace is built; the conversation links in Backlinks are not) C5 *(review)* The trace tells what was read from what the answer cites (ADR-0014). Conversation links counted in Backlinks (ADR-0033).
+- [~] (2026-12-24: the words and the suggested tag are built; the spike on `p1` is not run) C6 *(review)* Grounded answers: "located", never "supports", wherever a citation is shown; the agent's suggested tag drawn as a suggestion (ADR-0029). Then the acceptance spike on `p1`, written into the record.
 - [ ] C7 *(0066 list)* Decision probes; the vocabulary agent; external agents over ACP wired to the interface (ADR-0045). **Needs mockup** for ACP.
-- [ ] C8 *(0066 list)* Agent memory: the person lists, edits and deletes it, and sees when it is unavailable (ADR-0024 d.5, d.6). **Needs mockup.**
+- [x] (2026-12-24; "Settings › Models" and "About this session") C8 *(0066 list)* Agent memory: the person lists, edits and deletes it, and sees when it is unavailable (ADR-0024 d.5, d.6). **Needs mockup.**
 
 ## Phase D — Notes
 
@@ -114,7 +114,7 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - [ ] J14 Usage and cost by kind of work (`settings-models.html`), and disk space (`settings-about.html`).
 - [ ] J15 The whole application in Spanish: server errors, reasons of migrations, relative times, names of the manuscript languages (ADR-0076).
 - [x] J16 Claims: add evidence from a passage or a note, comment on a claim and answer or close the comment (ADR-0056). Without the first, a claim that a person writes stays a draft for ever.
-- [ ] J17 Agent: attach a file, what it remembers (ADR-0024), where each statement comes from (ADR-0035), *Next time* for every kind of permission (ADR-0052). The details of a helper's work reach the page in English.
+- [x] (2026-12-24) J17 Agent: attach a file, what it remembers (ADR-0024), where each statement comes from (ADR-0035), *Next time* for every kind of permission (ADR-0052). The details of a helper's work reach the page in English.
 
 ## Phase I — Platforms and release
 
@@ -134,3 +134,4 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - 2026-12-23: the three worktrees left uncommitted on 2026-12-18 (`-w1`, `-w2`, `-w3`) were finished and merged: F1, A10, and B1 and G2 in part. Found on the way and fixed: reading a ledger verified the whole journal twice per claim (5.1 s for 24 claims, 0.9 s now, the same answer); a project's first ledger did not reach an open page; a draft whose locator check passed said "no check yet"; the server wrote to an event stream it had closed. Unit tests on `main` pass except the known `keyword-group.html` mark. Clue on the empty files with binary names: two appeared at 08:42:10, 0.14 s apart, during the full `workbench-server` test run. Left for the owner: the worktrees `-layout` (superseded by phase L), `-csv` (an earlier mockup) and `-electron` (its `electron-real.spec.ts`, a real-window spec, is not in `main`).
 - 2026-12-23: the owner asked for a simpler interface before the rest. Every record and mockup was read again (`docs/design/feature-audit/`), the mockups were redrawn, ADR-0073 to ADR-0081 were written, and the application follows them on `work/ux-simplify` (`ux-app.md`). F2, F3, G7, G8, E7, H0 and H2 were out of date here and are corrected; phase J lists what was in no unit.
 - 2026-12-24: J5, J7, B3 and B4 on `work/links`: an audit first (B3 and half of the others were built), then what was missing. The review queue holds the pairs of one library, the destination of the project; suggestions about words made in another library are not seen there.
+- 2026-12-24: C1, C2, C3, C8 and J17 built, and C5 and C6 in part, on `work/agent-trust`. The parity rows that said "not built" for them are gone. Still open from these records: mentions resolved on the server (C4), the mark on an answer that names an item it never read (ADR-0014), the agent's suggested tag on a note in Details (ADR-0030), and the questions of the record-writing tools, which are still in English.

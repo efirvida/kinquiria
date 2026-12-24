@@ -13,6 +13,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import { noteText, seedSuggestion } from "./suggestion-seed.ts";
 import { checkCss } from "./checks.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, type LibraryApp, openApp, test, type Watch, watch } from "./library-app.ts";
@@ -673,13 +674,49 @@ test("another map opens at once; with unsaved cards the app asks first", async (
   expect(nodeOf(disk(app), "gone")?.x).toBe(410);
 });
 
-test("a map the agent could propose to is not offered: there is no agent proposal UI here", async ({
-  page,
-  app,
-}) => {
-  await openMap(page, app);
-  await expect(page.getByText(/Agent proposes/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Accept|Reject/ })).toHaveCount(0);
+test("a card the agent suggests is drawn on the map and is not in its file; accepted it becomes a card, rejected it goes", async ({ page, app }) => {
+  const suggest = (id: string, title: string, to: string) =>
+    seedSuggestion(app, id, layoutRelative("notes", `${id.toLowerCase()}.md`), { type: "create", content: noteText(title, "Cycle-block tests keep the sequence.", []) }, "It answers the question of this map.", undefined, { map: MAP, to, label: "answers", reference: "thesis:S-0001", page: 3 });
+  suggest("P-yes", "Counting drops the order", "claimText");
+  suggest("P-no", "Not useful", "claimText");
+  const before = disk(app);
+  await openApp(page, app, "#/map");
+  const yes = page.getByRole("article", { name: "Suggested by the agent: Counting drops the order" });
+  const no = page.getByRole("article", { name: "Suggested by the agent: Not useful" });
+  await expect(yes).toBeVisible();
+  await expect(no).toBeVisible();
+
+  // With the keys: Space shows it in Details; Delete and Ctrl+C are not for it, and the map stays as saved.
+  await yes.focus();
+  await page.keyboard.press("Space");
+  const offer = details(page).getByRole("region", { name: "Suggested card" });
+  await expect(offer).toContainText("It answers the question of this map.");
+  await expect(offer.getByRole("link", { name: /· p\. 3$/ })).toHaveAttribute("href", /page=3/);
+  await page.keyboard.press("Delete");
+  await expect(yes).toBeVisible();
+  await expect(unsaved(page)).toHaveCount(0);
+
+  // It is refused from the menu of the card.
+  await no.click({ button: "right", position: { x: 20, y: 12 } });
+  await item(page, "Reject").click();
+  await expect(no).toHaveCount(0);
+  expect(disk(app)).toEqual(before);
+
+  // What the person did to the map and had not saved is saved with it.
+  await flowNode(page, "claimText").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(unsaved(page)).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await yes.click({ position: { x: 20, y: 12 } });
+  await offer.getByRole("button", { name: "Accept" }).click();
+  await expect(yes).toHaveCount(0);
+  const card = page.getByRole("article", { name: "Note: Counting drops the order" });
+  await expect(card.locator(".nd-agent-tag")).toHaveText("agent");
+  await expect(unsaved(page)).toHaveCount(0);
+  const after = disk(app);
+  const made = after.nodes.find(({ file }) => String(file).includes("p-yes"));
+  expect(after.edges.find(({ fromNode }) => fromNode === made?.id)).toMatchObject({ toNode: "claimText", label: "answers" });
+  expect(nodeOf(after, "claimText")?.x).toBe(Number(nodeOf(before, "claimText")?.x) + 10);
 });
 
 test("the Notes entry of the activity bar is the current page on #/map", async ({

@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { NotebookChangeOffer } from "./notebook-gate.js";
+import { scriptTools } from "./script-tools.js";
+
+/** A script whose text is the next of `texts` after each question; its revision is its text. */
+function script(texts: readonly string[]) {
+  let at = 0;
+  const offers: NotebookChangeOffer[] = [];
+  const saved: { text: string; baseRevision: string }[] = [];
+  const text = () => texts[Math.min(at, texts.length - 1)] ?? "";
+  const tools = scriptTools({
+    list: async () => [],
+    read: async (path) => ({ path, revision: text(), text: text() }),
+    save: async (input) => {
+      saved.push(input);
+      return { revision: input.text };
+    },
+    unavailable: () => undefined,
+    run: async () => ({ runId: "R-1", status: "ok", outputs: "" }),
+  });
+  const ui = {
+    hasUI: true,
+    confirm: async (_title: string, _message: string, offer?: NotebookChangeOffer) => {
+      if (offer !== undefined) offers.push(offer);
+      at += 1;
+      return true;
+    },
+  };
+  const call = async (name: string, params: Record<string, unknown>) => {
+    const tool = tools.find((one) => one.name === name);
+    assert.ok(tool);
+    return (await tool.execute({ path: "a.py", ...params }, { ui })).details as { status: string };
+  };
+  return { call, offers, saved };
+}
+
+const edit = { from: 2, source: "B", baseRevision: "a\nb\nc" };
+
+test("a change to a script that moved is asked again, about its lines where they are now", async () => {
+  const { call, offers, saved } = script(["a\nb\nc", "new\na\nb\nc"]);
+  assert.equal((await call("script_edit", edit)).status, "saved");
+  assert.deepEqual(
+    offers.map((offer) => [offer.script?.from, offer.moved]),
+    [
+      [2, undefined],
+      [3, true],
+    ],
+  );
+  assert.equal(saved[0]?.text, "new\na\nB\nc");
+  assert.equal(saved[0]?.baseRevision, "new\na\nb\nc");
+});
+
+test("a change whose lines are gone, or are there twice, is not written", async () => {
+  for (const after of ["a\nother\nc", "b\nx\nb"]) {
+    const { call, saved } = script(["a\nb\nc", after]);
+    assert.equal((await call("script_edit", edit)).status, "conflict");
+    assert.equal(saved.length, 0);
+  }
+});
+
+test("a script that changed before it runs is asked about again", async () => {
+  const { call, offers } = script(["a\nb", "a\nB"]);
+  assert.equal((await call("run_script", {})).status, "ok");
+  assert.deepEqual(
+    offers.map(({ after, moved }) => [after, moved]),
+    [
+      ["a\nb", undefined],
+      ["a\nB", true],
+    ],
+  );
+});

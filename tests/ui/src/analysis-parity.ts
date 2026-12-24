@@ -11,7 +11,7 @@ export const NOTEBOOK_STATES = [
   "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell",
 ] as const;
 /** The states of analysis.html that the application can reach. */
-export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "note", "variables", "agent", "ask", "ask-edit"] as const;
+export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "note", "variables", "agent", "ask", "ask-edit", "ask-moved"] as const;
 /** The states of environments.html that the application can reach. */
 export const ENVIRONMENT_STATES = ["details", "add", "adding", "new", "installing", "offline", "failed", "no-pixi"] as const;
 
@@ -44,8 +44,10 @@ export const ASK_EDIT_SCRIPT = {
   script: { lines: 21, from: 13, to: 13 },
 } as const;
 
+export const ASK_MOVED_SCRIPT = { ...ASK_EDIT_SCRIPT, moved: true } as const;
+
 /** One turn of the notebook's agent: a question, an answer and, with `offer`, the confirmation it asks for (ADR-0052). */
-export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT, answer: unknown = { ok: true }): AgentScript =>
+export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT | typeof ASK_MOVED_SCRIPT, answer: unknown = { ok: true }): AgentScript =>
   ({
     version: 1,
     steps: [

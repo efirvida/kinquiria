@@ -14,7 +14,7 @@ import { type Card, cardOf, firstWords, type MapNode } from "./canvas";
 export type ReferenceFacts = Methods["library.source"]["result"];
 
 /** What each reference on the map is, by its qualified id; one the libraries do not have is null. */
-function useReferences(refs: readonly string[]): ReadonlyMap<string, ReferenceFacts | null> {
+export function useReferences(refs: readonly string[]): ReadonlyMap<string, ReferenceFacts | null> {
   const bridge = useBridge();
   const [known, setKnown] = useState<ReadonlyMap<string, ReferenceFacts | null>>(new Map());
   const [round, setRound] = useState(0);

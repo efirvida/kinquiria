@@ -10,7 +10,7 @@ import { DialogCard } from "./DialogCard";
 import { answeredWords } from "./DialogRemember";
 import type { GroundedContext } from "./GroundedAnswer";
 import type { Offer } from "./remember-rows";
-import { isBusy, type Mention, type Session } from "./types";
+import { isBusy, type MessageExtras, type Session } from "./types";
 import { useConversation } from "./useConversation";
 import { useFollowEnd } from "./useFollowEnd";
 import { useModels } from "./useModels";
@@ -24,11 +24,7 @@ const IN_DOCK: GroundedContext = {
   inDock: true,
 };
 
-type Send = (
-  text: string,
-  mentions?: readonly Mention[],
-  about?: string | undefined,
-) => Promise<boolean>;
+type Send = (text: string, extras?: MessageExtras, about?: string | undefined) => Promise<boolean>;
 
 /**
  * The message box of a session that answers from the person's sources, in a dock (agent-dock-grounded.html): the same
@@ -152,12 +148,12 @@ export function SessionTranscript({
   };
   const grounded = session?.grounded !== undefined;
   const models = useModels(session ?? {});
-  const send: Send = (text, mentions = [], about = context) =>
+  const send: Send = (text, extras = {}, about = context) =>
     attempt(() =>
       bridge.request("agent.prompt", {
         sessionId,
         text,
-        mentions: [...mentions],
+        ...extras,
         ...(about === undefined ? {} : { about }),
       }),
     );

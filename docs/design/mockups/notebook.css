@@ -206,7 +206,7 @@
 .ask-card .ask-remember input { margin: 0; accent-color: var(--primary); }
 .ask-card .ask-scope { margin-top: var(--s-2); }
 .ask-card .ask-scope .choice { padding: 4px var(--s-3); }
-.ask-card .meta { margin-top: var(--s-2); }
+.ask-card .meta, .ask-card .gap { margin-top: var(--s-2); }
 .ask-card .diff .ctx { display: block; }
 .ask-card .diff .c { color: var(--ink-muted); }
 
