@@ -16,6 +16,7 @@ import {
   sweepPartials,
   type ToolTask,
 } from "./managed-tool.js";
+import { paxRecords } from "./managed-tool-archive.js";
 
 const MAX_PROGRAM_BYTES = 256 * 1024 * 1024;
 
@@ -51,6 +52,15 @@ export function programFromTarGz(archive: Buffer, expected: string): Buffer {
       throw new Refused(
         "The archive is damaged: a header in it cannot be read. Nothing was installed.",
       );
+    // An extended header with nothing but times comes before the file in many archives (pixi's among them). One that renames
+    // what follows, or says that it has another size, is refused as any other entry.
+    if (type === "x") {
+      const says = paxRecords(tar.subarray(offset + 512, offset + 512 + size));
+      if (says.path === undefined && says.linkpath === undefined && says.size === undefined) {
+        offset += 512 + Math.ceil(size / 512) * 512;
+        continue;
+      }
+    }
     if ((type !== "0" && type !== "\0") || full !== expected || found.length > 0)
       throw new Refused(
         `The archive has an entry this application will not unpack: ${shown(full)}. Only ${expected} is taken. Nothing was installed.`,

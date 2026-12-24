@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createFixtureProject } from "./fixture.js";
-import { type FakeMode, serveFakePixiRelease } from "./managed-tool-fake.js";
+import { programFromTarGz } from "./managed-program.js";
+import { type FakeMode, serveFakePixiRelease, tarGzTree } from "./managed-tool-fake.js";
 import { PIXI_RELEASE } from "./pixi-tool.js";
 import { createWorkbenchServer } from "./server.js";
 import { NOW } from "./test-support.js";
@@ -131,4 +132,11 @@ describe("the pixi the application keeps", () => {
         await pc.close();
       }
     });
+});
+
+it("a header that says only the time of the file is read past, and one that renames it is refused", () => {
+  const read = (pax: true | "time") =>
+    programFromTarGz(tarGzTree([{ name: "pixi", body: "program", pax }]), "pixi").toString();
+  assert.equal(read("time"), "program");
+  assert.throws(() => read(true), /will not unpack/);
 });
