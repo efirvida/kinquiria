@@ -20,6 +20,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { IDENTITY_DIRECTORY, LibraryCatalog } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { workspacePath } from "./pdf.js";
 
@@ -68,8 +69,17 @@ const kept = (all: readonly (KeywordAssertion | Withdrawal)[]): KeywordAssertion
   return all.flatMap((line) => ("withdraws" in line || gone.has(line.id) ? [] : [line]));
 };
 
-export const listKeywordAssertions = (workspace: string): KeywordAssertion[] =>
-  kept(lines(workspace));
+/** The keywords in force. A reference joined with another one is named by the reference it is read as. */
+export function listKeywordAssertions(workspace: string): KeywordAssertion[] {
+  const all = kept(lines(workspace));
+  if (!existsSync(join(workspace, IDENTITY_DIRECTORY))) return all;
+  const catalog = LibraryCatalog.open(workspace);
+  const shown = (ref: string) => {
+    const at = ref.indexOf(":") + 1;
+    return ref.slice(0, at) + catalog.resolve(ref.slice(at));
+  };
+  return all.map((one) => ({ ...one, refs: [...new Set(one.refs.map(shown))].sort() }));
+}
 
 /** The id of the next line: never one that was used, withdrawn or not. */
 export function nextKeywordAssertionId(workspace: string): string {

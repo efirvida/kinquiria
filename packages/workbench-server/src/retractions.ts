@@ -165,9 +165,11 @@ export function createRetractionService(options: {
 
     /** The person marked a source from its claims, with no report to answer: the library keeps the same decision. */
     async marked(qualifiedRef: string, reason: string): Promise<void> {
-      const { libraryId, sourceId } = parseQualifiedRef(qualifiedRef);
+      const { libraryId, sourceId: named } = parseQualifiedRef(qualifiedRef);
       const library = writableLibrary(options, libraryId);
-      const { state } = LibraryCatalog.open(library.root);
+      const catalog = LibraryCatalog.open(library.root);
+      const { state } = catalog;
+      const sourceId = catalog.resolve(named);
       await recordRetractionDecision(library.root, {
         sourceId,
         decision: "accepted",

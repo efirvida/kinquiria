@@ -79,6 +79,7 @@ import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
+import { createMergeService } from "./reference-merge.js";
 import {
   apaText,
   bibtexOf,
@@ -753,6 +754,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
+  const merges = createMergeService({
+    projectDir: options.projectDir,
+    libraries: { target: library.importTarget, writable: library.writableTargets },
+    claimsNaming: ledger.claimsNaming,
+    before: () => void library.citable(),
+    person: personActorId(),
+    now,
+    changed,
+  });
   const retractions = createRetractionService({
     http: options.http ?? refusingHttp(),
     now,
@@ -788,6 +798,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     now,
     changed: () => emit({ event: "annotations.changed", data: {} }),
+    current: library.currentRef,
     assertUnused: (path) => notes.assertUnused(path),
     bind: (labels, held) => noteTags.bind(labels, held),
   });
@@ -1042,7 +1053,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       library.source({ qualifiedRef });
       const [claims, maps, passages] = await Promise.all([
         ledger.claimsOn(library.ledgers(), qualifiedRef),
-        mapsNaming(options.projectDir, scanner, qualifiedRef),
+        mapsNaming(options.projectDir, scanner, library.refsOf(qualifiedRef)),
         passagesCiting(
           options.projectDir,
           scanner,
@@ -1069,6 +1080,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "library.source": (params) => library.source(params),
     "library.source.edit": (params) => library.sourceEdit(params),
+    "library.merge.preview": (params) => merges.preview(params),
+    "library.merge.list": () => ({ joined: library.joined() }),
+    "library.merge": (params) => merges.merge(params),
+    "library.split.preview": (params) => merges.splitPreview(params),
+    "library.split": (params) => merges.split(params),
     "library.source.history": (params) => library.sourceHistory(params),
     "library.source.exclude": (params) => library.sourceExclude(params),
     "library.source.delete": (params) => library.sourceDelete(params),
@@ -1424,11 +1440,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.suggestion.decide": (params) => suggestions.decide(params),
     "agent.transcript": (params) => agent.transcript(params),
   };
+  /** A request about a reference that was joined with another one is about that one: old links keep working. */
+  const named = (params: Record<string, unknown>): Record<string, unknown> => {
+    const { qualifiedRef, libraryId, sourceId } = params;
+    if (typeof qualifiedRef === "string")
+      return { ...params, qualifiedRef: library.currentRef(qualifiedRef) };
+    if (typeof libraryId !== "string" || typeof sourceId !== "string") return params;
+    const ref = library.currentRef(`${libraryId}:${sourceId}`);
+    return { ...params, sourceId: ref.slice(libraryId.length + 1) };
+  };
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
   embeddings.scheduleAll();
 
   return {
-    handle: createDispatcher({ table, closed: () => closed }),
+    handle: createDispatcher({ table, closed: () => closed, read: named }),
     subscribe: listeners.subscribe,
     async close() {
       closed = true;

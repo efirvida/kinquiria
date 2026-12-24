@@ -41,6 +41,7 @@ export * from "./keyword-candidates.js";
 export * from "./keywords.js";
 export * from "./language.js";
 export * from "./libraries.js";
+export { differingFields } from "./merges.js";
 export * from "./network-groups.js";
 export * from "./network-terms.js";
 export * from "./networks.js";

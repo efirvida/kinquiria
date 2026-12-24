@@ -30,6 +30,7 @@ import {
   searchAcrossLibraries,
   writeProjectLibraryPath,
 } from "@kinquiria/harness";
+import { joinsInForce } from "@kinquiria/ledger";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -97,7 +98,13 @@ import {
 } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { createBibliometricsService } from "./bibliometrics.js";
-import { assignKeys, type CiteCandidate, citationKeyStore, type KeyMap } from "./citation-keys.js";
+import {
+  assignKeys,
+  type CiteCandidate,
+  citationKeyStore,
+  type KeyEntry,
+  type KeyMap,
+} from "./citation-keys.js";
 import { refusingHttp } from "./discover.js";
 import { lookupDoiFields, NO_GRANT_MESSAGE, storedFields } from "./doi-lookup.js";
 import { doiMatchOf } from "./doi-matching.js";
@@ -754,7 +761,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const { opened, source } = editable(qualifiedRef);
     const { location, catalog } = opened;
     refuseReadOnly(location, "leave it");
-    const dependants = await dependantsOf(workspace, location.root, source.id, qualifiedRef);
+    const dependants = await dependantsOf(workspace, location.root, source.id, location.id);
     const keywords = sourceView(catalog, location.id, source).keywords;
     const fields = {
       ...sourceFieldsInForce(catalog.state, source.id),
@@ -802,7 +809,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
     sourceId: string,
     inboxId: string,
   ) {
-    const hashes = recordedAssetHashes(location.root, sourceId);
+    // The files of the references joined with it go with it.
+    const hashes = LibraryCatalog.open(location.root)
+      .idsOf(sourceId)
+      .flatMap((id) => recordedAssetHashes(location.root, id));
     const written = await recordExclusion(location.root, {
       sourceId,
       op: "delete",
@@ -975,7 +985,22 @@ export function createLibraryService(options: LibraryServiceOptions) {
         // Read-only project: the keys of this call are right, but nothing keeps them.
       }
     }
-    return map;
+    return withJoined(map, opened);
+  }
+
+  /** The keys of a reference joined with another one name that one too; what is stored stays, for the day they are split. */
+  function withJoined(stored: KeyMap, opened: readonly Opened[]): KeyMap {
+    const keys: Record<string, KeyEntry> = { ...stored };
+    for (const { location, catalog } of opened)
+      for (const { from } of joinsInForce(catalog.state.identityEvents)) {
+        const old = qualifyRef(location.id, from);
+        const shown = qualifyRef(location.id, catalog.resolve(from));
+        const [gone, held] = [keys[old], keys[shown]];
+        if (gone === undefined || held === undefined) continue;
+        delete keys[old];
+        keys[shown] = { key: held.key, aliases: [...held.aliases, gone.key, ...gone.aliases] };
+      }
+    return keys;
   }
 
   const openPath = (): Opened[] =>
@@ -1381,10 +1406,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const added = entered?.admittedAt;
       const retraction = retractionOf(opened.catalog, source.id, person);
       const citedBy = citedByOf(opened.catalog, source.id);
+      const joined = opened.catalog.joinsOf(source.id).at(-1);
       const doiMatch = doiMatchOf(opened.catalog, source.id, d);
       const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
-        qualifiedRef: params.qualifiedRef,
+        // A reference joined with another one is that one, by its own ref.
+        qualifiedRef: qualifyRef(opened.location.id, source.id),
         libraryId: opened.location.id,
         libraryName: name(d),
         sourceId: source.id,
@@ -1412,6 +1439,15 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...(entered === undefined ? {} : { importedFrom: entered.inputName }),
           ...(retraction === undefined ? {} : { retraction }),
           ...(doiMatch === undefined ? {} : { doiMatch }),
+          ...(joined === undefined
+            ? {}
+            : {
+                joined: {
+                  records: opened.catalog.joinsOf(source.id).length + 1,
+                  by: joined.event.actor.id,
+                  at: joined.event.ts,
+                },
+              }),
           ...(volume === undefined ? {} : { volume }),
           ...(pages === undefined ? {} : { pages }),
           ...(publisher === undefined ? {} : { publisher }),
@@ -1560,6 +1596,41 @@ export function createLibraryService(options: LibraryServiceOptions) {
       });
     },
 
+    /** The ref a reference is shown under: its own, or the one of the reference it was joined with. */
+    currentRef(qualifiedRef: string): string {
+      try {
+        const { libraryId, sourceId } = parseQualifiedRef(qualifiedRef);
+        const opened = open(find(libraryId));
+        return opened === undefined
+          ? qualifiedRef
+          : qualifyRef(libraryId, opened.catalog.resolve(sourceId));
+      } catch {
+        return qualifiedRef;
+      }
+    },
+    /** The references made of several records, and the refs joined to each. */
+    joined: (): Methods["library.merge.list"]["result"]["joined"] =>
+      openPath().flatMap(({ location, catalog }) =>
+        [
+          ...new Set(
+            joinsInForce(catalog.state.identityEvents).map(({ to }) => catalog.resolve(to)),
+          ),
+        ]
+          .filter((id) => catalog.source(id) !== undefined)
+          .map((id) => ({
+            qualifiedRef: qualifyRef(location.id, id),
+            others: catalog
+              .idsOf(id)
+              .filter((one) => one !== id)
+              .map((one) => qualifyRef(location.id, one)),
+          })),
+      ),
+    /** Every ref a reference is known by: its own first, then the ones of the references joined with it. */
+    refsOf(qualifiedRef: string): string[] {
+      const { opened, source } = editable(qualifiedRef);
+      return opened.catalog.idsOf(source.id).map((id) => qualifyRef(opened.location.id, id));
+    },
+
     /** The person's edits of one reference, oldest first: what each field said before and says after. */
     sourceHistory: (
       params: Methods["library.source.history"]["params"],
@@ -1581,6 +1652,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
             at: ts,
             ...(reason === undefined ? {} : { reason }),
           })),
+        records: opened.catalog.joinsOf(source.id).map(({ event }, index) => ({
+          before: index + 1,
+          after: index + 2,
+          actor: event.actor.id,
+          at: event.ts,
+        })),
       };
     },
 
@@ -2325,7 +2402,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           workspace,
           opened.location.root,
           source.id,
-          params.qualifiedRef,
+          opened.location.id,
         );
         if (hasLedgerDependants(dependants)) throw cannotDelete(params.qualifiedRef, dependants);
         const done = await excludeSource(params.qualifiedRef, undefined);
@@ -2375,7 +2452,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
               workspace,
               location.root,
               from.sourceId,
-              qualified,
+              location.id,
             );
             if (hasLedgerDependants(dependants)) throw cannotDelete(qualified, dependants);
             keptNotes = [...dependants.notes];

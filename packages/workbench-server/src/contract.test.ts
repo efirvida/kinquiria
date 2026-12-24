@@ -16,7 +16,12 @@ import {
   recordRun,
   suggestNoteTags,
 } from "@kinquiria/harness";
-import { importPdfFolder, ingestProviderJson, recordRetractionCheck } from "@kinquiria/library";
+import {
+  importPdfFolder,
+  ingestProviderJson,
+  recordDoiMatch,
+  recordRetractionCheck,
+} from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { fakeEngram } from "./fake-engram.js";
@@ -952,6 +957,13 @@ test("every method's real response and every emitted event pass the protocol val
         // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
         // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,
         // OpenAlex fallback) is covered through the same RPC in library-import.test.ts, with a fake client.
+        for (const [method, params] of [
+          ["imports.findWorks", { id: "IN-0001", title: "A title of a work" }],
+          ["imports.settle", { id: "IN-0001", answer: "none" }],
+        ] as const) {
+          assert.equal(typeof errorOf(await raw(method, params)).code, "string", method);
+          seen.add(method);
+        }
         const lookup = await raw("imports.lookupDoi", { doi: "10.5555/contract.1" });
         seen.add("imports.lookupDoi");
         assert.equal(errorOf(lookup).code, "network_not_granted");
@@ -1041,6 +1053,37 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
         })) as { taskId: string };
         await exercise("library.enrichments.cancel", { taskId: enrichment.taskId });
+        // The network is off: the DOI and the count passes end offline, and a title is not looked up. What a
+        // source answers is covered in doi-matching.test.ts, through the same validators.
+        for (const pass of ["library.dois", "library.citationCounts"] as const) {
+          await exercise(`${pass}.preview`, { libraryId: "thesis" });
+          const { taskId } = (await exercise(`${pass}.start`, { libraryId: "thesis" })) as {
+            taskId: string;
+          };
+          await exercise(`${pass}.cancel`, { taskId });
+        }
+        const two = { qualifiedRef: "thesis:S-0005", otherRef: "thesis:S-0006" };
+        await exercise("library.merge.preview", two);
+        await exercise("library.merge.list", {});
+        await exercise("library.merge", { ...two, keep: ["title"] });
+        await exercise("library.source", { qualifiedRef: "thesis:S-0006" });
+        await exercise("library.source.history", { qualifiedRef: "thesis:S-0005" });
+        await exercise("library.split.preview", { qualifiedRef: "thesis:S-0005" });
+        await exercise("library.split", { qualifiedRef: "thesis:S-0005" });
+        await exercise("library.dois.list", {});
+        await recordDoiMatch(fixture.thesisRoot, {
+          sourceId: "S-0010",
+          doi: "10.5555/found.1",
+          provider: "crossref",
+          state: "proposed",
+          work: { title: "A work with this title" },
+          actor: { id: "app:test" },
+          ts: "2026-12-20T00:00:00.000Z",
+        });
+        await exercise("library.dois.decide", {
+          qualifiedRef: "thesis:S-0010",
+          decision: "rejected",
+        });
         await exercise("library.retractions.preview", { libraryId: "thesis" });
         const check = (await exercise("library.retractions.start", { libraryId: "thesis" })) as {
           taskId: string;

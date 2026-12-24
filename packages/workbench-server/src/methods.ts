@@ -401,6 +401,8 @@ const sourceDetail = object({
           sameYear: bool(),
         },
       ),
+      /** It is made of several records a person joined, and can split again: how many, who joined the last and when. */
+      joined: object({ records: int(), by: nonEmpty(), at: nonEmpty() }),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -2193,6 +2195,50 @@ export const METHODS = {
     }),
   },
   /** The person's edits of one reference, oldest first: one entry per field changed (who, when, from, to). */
+  /**
+   * Two references of one library that are one work (ADR-0005): what they state differently, by field, and the claims
+   * whose evidence names the other one, which have to look for their passages again. Nothing is written.
+   */
+  "library.merge.preview": {
+    params: object({ qualifiedRef: nonEmpty(), otherRef: nonEmpty() }),
+    result: object({
+      differ: array(object({ field: sourceEditField, mine: anything(), theirs: anything() })),
+      claims: array(nonEmpty()),
+    }),
+  },
+  /** The references made of several records, in the libraries of the path; `others`: the refs that were joined to each. */
+  "library.merge.list": {
+    params: object({}),
+    result: object({
+      joined: array(object({ qualifiedRef: nonEmpty(), others: array(nonEmpty()) })),
+    }),
+  },
+  /** Joins them: the first stays and shows, for the fields in `keep`, what the other says. */
+  "library.merge": {
+    params: object({
+      qualifiedRef: nonEmpty(),
+      otherRef: nonEmpty(),
+      keep: array(sourceEditField),
+    }),
+    result: object({ qualifiedRef: nonEmpty() }),
+  },
+  /** What undoing the last join of a reference gives back: the two records, and the notes made on it since. */
+  "library.split.preview": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      at: nonEmpty(),
+      records: array(
+        object(
+          { qualifiedRef: nonEmpty(), title: str(), files: int(), notes: int() },
+          { year: str(), venue: str(), kind: str() },
+        ),
+      ),
+    }),
+  },
+  "library.split": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({ qualifiedRef: nonEmpty(), otherRef: nonEmpty() }),
+  },
   "library.source.history": {
     params: object({ qualifiedRef: nonEmpty() }),
     result: object({
@@ -2215,6 +2261,8 @@ export const METHODS = {
           { reason: str() },
         ),
       ),
+      /** The times it was joined with another reference and is still, oldest first: how many records it is made of. */
+      records: array(object({ before: int(), after: int(), actor: nonEmpty(), at: nonEmpty() })),
     }),
   },
   "library.path.save": {
