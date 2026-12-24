@@ -75,11 +75,11 @@
   const actions = (list) => `<div class="card-actions">${list.join('')}</div>`;
   const B = (label, act, kind = '') => `<button class="btn btn-sm ${kind}" type="button" data-act="${act}">${label}</button>`;
   const accept = [B('Accept', 'accept', 'btn-primary'), B('Reject', 'reject'), B('Discuss', 'discuss', 'btn-ghost')];
-  const who = (n) => ({ TH: ['Tomás Herrera', 'by-1'], PN: ['Priya Nair', 'by-2'], IK: ['Ines Karlsson', 'by-5'], EF: ['Eduardo Firvida', 'by-3'] }[n]);
+  const who = (n) => ({ TH: ['Tomás Herrera', 'by-1'], PN: ['Priya Nair', 'by-2'], IK: ['Ines Karlsson', 'by-5'], EF: ['You', 'by-3'] }[n]);
   const comment = (id, by, when, quote, items, extra = {}) => `<article class="comment rv ${who(by)[1]}${extra.lost ? ' is-orphaned' : ''}" tabindex="0" data-id="${id}" data-kind="comment" aria-label="Comment by ${who(by)[0]}${extra.lost ? ', its place was lost' : ''}">
-      <header class="comment-head"><span class="avatar avatar-sm" aria-hidden="true">${by}</span><span class="who">${who(by)[0]}</span>${extra.lost ? `<span class="orphan-flag">${icon('link-off')}Lost its place</span>` : ''}${extra.me ? `<span class="chip">${icon('lock')}Only you</span>` : ''}<span class="when">${when}</span></header>
+      <header class="comment-head"><span class="avatar avatar-sm" aria-hidden="true">${by}</span><span class="who">${who(by)[0]}</span>${extra.kind ? `<span class="tag">${extra.kind}</span>` : ''}${extra.lost ? `<span class="orphan-flag">${icon('link-off')}Lost its place</span>` : ''}${extra.me ? `<span class="chip">${icon('lock')}Only you</span>` : ''}<span class="when">${when}</span></header>
       ${quote ? `<blockquote class="quote">${quote}</blockquote>` : ''}<div class="thread">${items.map((t) => `<div class="thread-item"><p>${t}</p></div>`).join('')}</div>${extra.note ? `<p class="rv-check">${extra.note}</p>` : ''}
-      ${actions(extra.lost ? [B('Choose its place…', 'place'), B('Resolve', 'resolve', 'btn-ghost')] : [B('Reply', 'reply'), B('Resolve', 'resolve', 'btn-ghost')])}</article>`;
+      ${actions(extra.resolved ? [B('Open again', 'reopen')] : extra.lost ? [B('Choose its place…', 'place'), B('Resolve', 'resolve', 'btn-ghost')] : [B('Reply', 'reply'), B('Resolve', 'resolve', 'btn-ghost')])}</article>`;
   let stale = false;
   const CARDS = {
     'agent-1': () => stale ? `<article class="proposal rv" tabindex="0" data-id="agent-1" data-kind="suggestion" aria-label="A suggestion of the agent for an older text">
@@ -88,12 +88,18 @@
       <p class="rv-check is-warn">${icon('alert')}<span><b>Out of date:</b> line 15 changed after this suggestion, so it cannot be accepted as it is.</span></p>${actions([B('Suggest again', 'again'), B('Reject', 'reject')])}</article>` : `<article class="proposal rv" tabindex="0" data-id="agent-1" data-kind="suggestion" aria-label="The agent suggests a sentence">
       <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">line 15</span></div>
       <div class="diff"><ins class="tc by-agent">Failure initiated at the adhesive interface in 41 of 48 coupons.</ins></div>
-      <p class="rv-check">${icon('list-checks')}<span>Rests on claim C-007. 3 of 4 checks done, the method is not settled.</span></p>${actions(accept)}</article>`,
+      <p class="rv-check">${icon('list-checks')}<span>Rests on claim C-007. 3 of 4 checks done, the method is not settled.</span></p>
+      <p class="rv-check">${icon('check')}<span><b>You asked for this:</b> “say how many failed at the interface”. Checked: it adds the number 48, it adds the number 41, and nothing else of the citations, numbers and formulas.</span></p>${actions(accept)}</article>`,
     'tc-1': () => `<article class="proposal rv is-person by-1" tabindex="0" data-id="tc-1" data-kind="suggestion" aria-label="Tomás Herrera suggests a change">
       <div class="proposal-head"><span class="avatar avatar-sm" aria-hidden="true">TH</span><span class="label">Tomás Herrera suggests</span><span class="when">line 15</span></div>
       <div class="diff"><del class="tc by-1">markedly</del> <ins class="tc by-1">substantially</ins></div>${actions(accept)}</article>`,
     nair: () => comment('nair', 'PN', 'line 14', 'constant-amplitude tests', ['Can we cite the spectrum standard here? Reviewers will ask which one.', '<span class="who by-1" style="color:var(--author-1)">Tomás Herrera</span> Fair. I will add the reference to the library.']),
-    karlsson: () => comment('karlsson', 'IK', 'line 15', '48 coupons', ['Table 2 lists 46 valid specimens. Is this count before or after exclusions?']),
+    karlsson: () => comment('karlsson', 'IK', 'line 15', '48 coupons', ['Table 2 lists 46 valid specimens. Is this count before or after exclusions?'], { kind: 'Question' }),
+    /* What the person suggests is theirs to change: there is nobody to discuss it with. */
+    own: () => `<article class="proposal rv is-person by-3" tabindex="0" data-id="own" data-kind="suggestion" aria-label="You suggest a change">
+      <div class="proposal-head"><span class="avatar avatar-sm" aria-hidden="true">EF</span><span class="label">You suggest</span><span class="when">line 14</span></div>
+      <div class="diff"><del class="tc by-3">yet</del> <ins class="tc by-3">but</ins></div>${actions(accept.slice(0, 2))}</article>`,
+    settled: () => comment('settled', 'PN', 'line 20', 'Cumulative fatigue damage', ['Say whose rule this is.', '<span class="who by-3" style="color:var(--author-3)">You</span> Done, Miner is cited.'], { resolved: true }),
     style: () => `<article class="proposal rv" tabindex="0" data-id="style" data-kind="suggestion" aria-label="The agent suggests clearer wording">
       <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">line 20</span></div>
       <div class="diff"><del class="tc by-agent">is commonly modelled as a linear sum over</del> <ins class="tc by-agent">is usually modelled as the linear sum of</ins> load blocks</div>
@@ -102,7 +108,7 @@
       <div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">results.tex, line 8</span></div>
       <div class="diff">Life rose by <del class="tc by-agent">12 %</del> <ins class="tc by-agent">about a tenth</ins></div>
       <p class="rv-check is-warn">${icon('alert')}<span><b>Blocked:</b> it changes the number 12 %. Copy the words you want by hand.</span></p>${actions([B('Copy the text', 'copy'), B('Reject', 'reject')])}</article>`,
-    lost: () => comment('lost', 'TH', '3 days ago', 'the baseline layup shows a wide scatter band', ['Show the scatter as a range, not just the mean.'], { lost: true, note: `${icon('info')}<span>The text was changed outside the application and these words are no longer in it.</span>` }),
+    lost: () => comment('lost', 'TH', '3 days ago', 'the baseline layup shows a wide scatter band', ['Show the scatter as a range, not just the mean.'], { lost: true, note: `${icon('info')}<span>The text was changed and these words are no longer in it.</span>` }),
   };
   const review = $('#review'); let filter = 'All', order = ['agent-1', 'tc-1', 'nair', 'karlsson', 'lost'];
   function drawReview(current = 'agent-1') {
@@ -111,6 +117,7 @@
       <div class="rv-head"><button class="btn btn-sm btn-ghost" type="button" id="rv-filter">${filter === 'All' ? 'Show all' : filter}${icon('chevron-down', 'i-sm')}</button><span class="meta">12 resolved</span></div>`;
     popup($('#rv-filter'), () => ['All', 'Suggestions', 'Comments', 'Only mine', 'Resolved'].map((l) => ({ label: l, radio: true, checked: filter === l, run: () => { filter = l; drawReview(null); } })).concat('-', { label: 'By person', sub: ['Priya Nair', 'Tomás Herrera', 'Ines Karlsson', 'The agent'].map((l) => ({ label: l, checked: true })) }), 'Show');
     $$('.rv', review).forEach((c) => { if ((filter === 'Suggestions' && c.dataset.kind !== 'suggestion') || (filter === 'Comments' && c.dataset.kind !== 'comment') || filter === 'Only mine' && !c.dataset.id.startsWith('mine') || filter === 'Resolved') c.hidden = true; });
+    if (filter === 'Resolved') $('#rv-blocked').insertAdjacentHTML('beforebegin', CARDS.settled());
     if (['Only mine', 'Resolved'].includes(filter) && !$$('.rv:not([hidden])', review).some((c) => !c.closest('details'))) $('#rv-blocked').insertAdjacentHTML('beforebegin', '<p class="fx-empty">Nothing here.</p>');
     count(); select(current);
   }
@@ -136,14 +143,15 @@
     const id = card.dataset.id, a = act.dataset.act;
     if (a === 'accept' || a === 'reject') decide(id, a === 'accept');
     else if (a === 'resolve') { order = order.filter((x) => x !== id); card.remove(); count(); say('Resolved. It is still in Show, Resolved.'); }
-    else if (a === 'reply' || a === 'discuss') { select(id); if (!$('.ms-reply', card)) { $('.card-actions', card).insertAdjacentHTML('beforebegin', `<textarea class="textarea ms-reply" rows="2" style="width:100%;margin-top:var(--s-2)" aria-label="Your answer" placeholder="${a === 'reply' ? 'Write an answer. @ mentions a person or the agent.' : 'Say what to change. The agent answers with a new suggestion.'}"></textarea>`); } $('.ms-reply', card).focus(); }
+    else if (a === 'reopen') { card.remove(); say('Open again'); }
+    else if (a === 'reply' || a === 'discuss') { select(id); if (!$('.ms-reply', card)) { $('.card-actions', card).insertAdjacentHTML('beforeend', '<span class="meta">Ctrl+Enter</span>'); $('.card-actions', card).insertAdjacentHTML('beforebegin', `<textarea class="textarea ms-reply" rows="2" style="width:100%;margin-top:var(--s-2)" aria-label="Your answer" placeholder="${a === 'reply' ? 'Write an answer. @ mentions a person or the agent.' : 'Say what to change. The agent answers with a new suggestion.'}"></textarea>`); } $('.ms-reply', card).focus(); }
     else if (a === 'again') { stale = false; $('#ghost').hidden = false; drawReview('agent-1'); }
     else if (a === 'place') say('Select the words in the text, then press Enter'); else say(act.textContent);
   });
   review.addEventListener('keydown', (event) => { const card = event.target; if (!card.classList.contains('rv')) return; const all = $$('.rv', review).filter((c) => c.checkVisibility()); const i = all.indexOf(card);
     if (event.key === 'Enter') select(card.dataset.id); else if (event.key === 'ArrowDown' && all[i + 1]) all[i + 1].focus(); else if (event.key === 'ArrowUp' && i > 0) all[i - 1].focus(); else return; event.preventDefault(); });
   context(review, (t) => { const c = t.closest('.rv'); if (!c) return null; const sug = c.dataset.kind === 'suggestion';
-    return { label: 'Review', rows: sug ? [{ label: 'Accept', run: () => decide(c.dataset.id, true) }, { label: 'Reject', run: () => decide(c.dataset.id, false) }, { label: 'Go to its place' }, { label: 'Copy the text' }] : [{ label: 'Reply', key: 'R' }, { label: 'Resolve', key: 'Ctrl+Enter' }, { label: 'Go to its place' }, { label: 'Copy the text' }, '-', { label: 'Delete comment…', danger: true }] }; });
+    return { label: 'Review', rows: sug ? [{ label: 'Accept', run: () => decide(c.dataset.id, true) }, { label: 'Reject', run: () => decide(c.dataset.id, false) }, { label: 'Go to its place' }, { label: 'Copy the text' }] : [{ label: 'Reply', key: 'R' }, { label: 'Resolve', key: 'Ctrl+Enter' }, { label: 'Go to its place' }, { label: 'Copy the text' }, '-', { label: 'Delete your answer…', danger: true }, { label: 'Delete comment…', danger: true }] }; });
 
   /* ---------- A comment: for everyone, or only for me (a note) ---------- */
   function compose(me, empty) {
@@ -297,7 +305,10 @@
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
     'no-bar': () => showBar(false),
     'complete-insert': () => { at(25); $('.code-line[data-ln="25"]').scrollIntoView({ block: 'center' }); },
-    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), visual: () => visual(true), suggesting: () => suggest(true), translate, 'agent-writes': rewrite,
+    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), visual: () => visual(true), suggesting: () => suggest(true),
+    /* The words the person suggests are in the text they see, and in the file only once they are accepted. */
+    suggested: () => { suggest(true); const l = $('.code-line[data-ln="14"] .lc'); l.innerHTML = l.innerHTML.replace('service, yet', 'service, <span data-card="own"><del class="tc by-3">yet</del> <ins class="tc by-3">but</ins></span>'); order.unshift('own'); FilesDock('review'); drawReview('own'); },
+    resolved: () => { filter = 'Resolved'; FilesDock('review'); drawReview(null); }, translate, 'agent-writes': rewrite,
     'first-use': () => { $('[data-only]').hidden = false; $('#notices').innerHTML = `<div class="notice is-slim" role="status">${icon('info')}<p>Line 5 was added to the preamble. Figures, tables and values need it.</p><button class="btn btn-ghost btn-sm" type="button" data-close>OK</button></div>`; at(5); },
     'line-missing': () => { $('#notices').innerHTML = `<div class="notice is-slim is-warn" role="status">${icon('alert')}<p>The line that defines figures, tables and values is missing. Without it the build stops.</p><button class="btn btn-sm" type="button" data-close>Add the line</button></div>`; },
     'menu-text': () => openMenu('text'), 'menu-value': () => openMenu('value'), 'menu-cite': () => openMenu('cite'), 'menu-ref': () => openMenu('ref'), 'menu-grammar': () => openMenu('finding'), 'menu-more': () => $('#ms-more').click(), 'menu-build': () => button.click(),
