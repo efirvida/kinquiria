@@ -97,6 +97,8 @@ export {
 } from "./text-anchor.js";
 export {
   changesBetween,
+  offsetWith,
+  offsetWithout,
   placeOfReplacement,
   replacementOf,
   type TextEdit,

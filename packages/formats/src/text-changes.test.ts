@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { anchorOf } from "./text-anchor.js";
-import { changesBetween, placeOfReplacement, replacementOf, withEdits } from "./text-changes.js";
+import {
+  changesBetween,
+  offsetWith,
+  offsetWithout,
+  placeOfReplacement,
+  replacementOf,
+  withEdits,
+} from "./text-changes.js";
 
 const TEXT = "Joints fail by cumulative damage.\nWe tested 48 coupons.\nThe mean life was long.\n";
 
@@ -75,4 +82,23 @@ test("a suggestion is placed on its exact words only", () => {
     ),
     undefined,
   );
+});
+
+test("something taken away keeps the word before it, so that it is known once it is accepted", () => {
+  const [edit] = changesBetween(TEXT, TEXT.replace(" cumulative", ""));
+  assert.ok(edit);
+  const kept = replacementOf(TEXT, edit);
+  assert.notEqual(kept?.change.replacement.trim(), "");
+});
+
+test("a place is followed into the text with the edits, and back", () => {
+  const after = TEXT.replace("fail", "failed").replace("48 coupons", "coupons");
+  const edits = changesBetween(TEXT, after);
+  for (const words of ["Joints", "cumulative", "The mean life", "long"]) {
+    const from = TEXT.indexOf(words);
+    assert.equal(offsetWith(edits, from), after.indexOf(words), words);
+    assert.equal(offsetWithout(edits, after.indexOf(words))[0], from, words);
+  }
+  const [from, to] = offsetWithout(edits, after.indexOf("failed") + 3);
+  assert.equal(TEXT.slice(from, to), "fail");
 });

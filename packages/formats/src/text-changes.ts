@@ -134,29 +134,63 @@ export function withEdits(text: string, edits: readonly TextEdit[]): string {
   return out + text.slice(read);
 }
 
-/** An edit as a suggestion keeps it: words that are there, never nothing, and the anchor of those words. */
+const BLANK = /^\s*$/;
+
+/**
+ * An edit as a suggestion keeps it, with the anchor of its words. What only adds or only takes away is kept with a word beside
+ * it, so that there are words to find before it is accepted, and after.
+ */
 export function replacementOf(
   text: string,
   edit: TextEdit,
 ): { readonly change: TextReplacement; readonly anchor: TextAnchor } | undefined {
   let { from, to } = edit;
   let replacement = edit.text;
-  if (text.slice(from, to).trim() === "") {
-    // Something added: it is kept with the word before it, else with the one after.
-    const before = /\S+\s*$/.exec(text.slice(0, from));
-    const after = /^\s*\S+/.exec(text.slice(to));
-    if (before !== null) {
-      replacement = text.slice(before.index, from) + replacement;
-      from = before.index;
-    } else if (after !== null) {
-      replacement += after[0];
-      to += after[0].length;
+  if (BLANK.test(text.slice(from, to)) || BLANK.test(replacement)) {
+    const before = text.slice(0, from);
+    const after = text.slice(to);
+    // A word of the same line first: one across a line break may be changed by an edit of its own.
+    const left = /\S+[^\S\n]*$/.exec(before)?.[0];
+    const right = left === undefined ? /^[^\S\n]*\S+/.exec(after)?.[0] : undefined;
+    const start = left ?? (right === undefined ? /\S+\s*$/.exec(before)?.[0] : undefined);
+    const end = right ?? (start === undefined ? /^\s*\S+/.exec(after)?.[0] : undefined);
+    if (start !== undefined) {
+      from -= start.length;
+      replacement = start + replacement;
+    } else if (end !== undefined) {
+      to += end.length;
+      replacement += end;
     } else return undefined;
   }
   return {
     change: { quote: text.slice(from, to), prefix: "", suffix: "", replacement },
     anchor: anchorOf(text, from, to),
   };
+}
+
+/** Where a place of the text is in the text with these edits in it; a place inside one of them is at its end. */
+export function offsetWith(edits: readonly TextEdit[], offset: number): number {
+  let moved = offset;
+  for (const { from, to, text } of edits) {
+    if (offset >= to && !(from === to && offset === from)) moved += text.length - (to - from);
+    else if (offset > from) return moved - offset + from + text.length;
+  }
+  return moved;
+}
+
+/** Where a place of the text with these edits in it is in the text without them: `[from, to]` of the words it stands for. */
+export function offsetWithout(
+  edits: readonly TextEdit[],
+  offset: number,
+): readonly [from: number, to: number] {
+  let moved = 0;
+  for (const { from, to, text } of [...edits].sort((a, b) => a.from - b.from)) {
+    const start = from + moved;
+    if (offset <= start) break;
+    if (offset < start + text.length) return [from, to];
+    moved += text.length - (to - from);
+  }
+  return [offset - moved, offset - moved];
 }
 
 /** Where the words of a suggestion are, exactly as it says them, or nothing: it is made there and nowhere else. */
