@@ -19,6 +19,8 @@ test("the agent hears of the open file, its revision and the lines selected, nev
     assert.doesNotMatch(JSON.stringify(state), /secret/);
     looking.set({ view: "files", file: { path: "paper.tex", from } });
     assert.equal(looking.state()?.openFile?.selection, "caret at line 1");
+    looking.set({ view: "files", file: { path: "paper.tex", cells: "cell=3,2-7,4" } });
+    assert.match(looking.state()?.openFile?.selection ?? "", /^cells cell=3,2-7,4 /);
     looking.set({ view: "library", ids: ["lib/one"] });
     assert.deepEqual(looking.state()?.selectedIds, ["lib/one"]);
     for (const path of ["gone.tex", "../outside.tex"]) {

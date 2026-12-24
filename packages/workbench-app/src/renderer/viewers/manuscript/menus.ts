@@ -27,6 +27,8 @@ export interface TextActions {
   /** Chooses another one for the object the menu is about. */
   replace(kind: InsertKind): void;
   ask(task: string | undefined): void;
+  /** Whether the project lets the agent put a text in another language (Settings › Writing). */
+  readonly translates: boolean;
   /** Absent when there are no words to comment on. */
   comment: (() => void) | undefined;
   fix(text: string): void;
@@ -39,6 +41,8 @@ export interface TextActions {
   toDefinition?: (() => void) | undefined;
   toUses(label: string): void;
   look(): void;
+  /** Shows what the person wrote before this was put in another language; absent anywhere else. */
+  ownText?: (() => void) | undefined;
   /** Absent when the project does not say what notebook made it. */
   openNotebook?: (() => void) | undefined;
 }
@@ -93,11 +97,12 @@ const insertRow = (insert: (kind: InsertKind) => void): MenuRow => ({
   ],
 });
 
-const asks = (ask: (task: string | undefined) => void): MenuRow =>
+const asks = ({ ask, translates }: Pick<TextActions, "ask" | "translates">): MenuRow =>
   askRow(
     [
       i18n._(msg`Make it clearer`),
-      i18n._(msg`Put it in English`),
+      ...(translates ? [i18n._(msg`Put it in English`)] : []),
+      i18n._(msg`Correct the language`),
       i18n._(msg`Check it against its sources`),
       i18n._(msg`Find evidence in the library`),
       i18n._(msg`Explain it`),
@@ -123,7 +128,10 @@ export function textMenu(
       ? { reason: i18n._(msg`There are no words here to comment on.`) }
       : { run: act.comment }),
   };
-  const rest: readonly MenuRow[] = ["-", copy, comment, asks(act.ask)];
+  const { ownText } = act;
+  const own: readonly MenuRow[] =
+    ownText === undefined ? [] : [{ label: i18n._(msg`Show the text you wrote`), run: ownText }];
+  const rest: readonly MenuRow[] = ["-", copy, comment, ...own, asks(act)];
   if (target.kind === "finding") {
     const { words } = target;
     return {
@@ -215,7 +223,8 @@ export function textMenu(
       formatRow(editor),
       "-",
       comment,
-      asks(act.ask),
+      ...own,
+      asks(act),
     ],
   };
 }
@@ -227,6 +236,7 @@ export const moreRows = (
     save(): void;
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
+    check(): void;
     suggesting: boolean;
     suggest(on: boolean): void;
     bar: boolean;
@@ -247,6 +257,7 @@ export const moreRows = (
   },
   { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
   "-",
+  { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
   {
     label: i18n._(msg`Export`),
     sub: [

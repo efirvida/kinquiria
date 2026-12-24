@@ -4,6 +4,7 @@ import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
 import { VIEWERS } from "../../viewers";
 import type { DocumentHandle, HostApi, ViewerDefinition, ViewerProps } from "../../viewers/types";
+import { type Against, Compare } from "./Compare";
 import { extensionOf } from "./menus";
 
 /** Each viewer is loaded once, the first time a file of its format is shown. */
@@ -35,6 +36,8 @@ export function FileViewer({
   host,
   error,
   goTo,
+  comparing,
+  onCompare,
   ruleSeen,
   onRule,
   onRuleSeen,
@@ -44,6 +47,9 @@ export function FileViewer({
   host: HostApi;
   error: string | undefined;
   goTo: { readonly line: number } | undefined;
+  /** What the text is compared with, in place of its viewer. */
+  comparing: Against | undefined;
+  onCompare(against: Against | undefined): void;
   /** The notice of a rule that could not be followed was read. */
   ruleSeen: boolean;
   onRule(): void;
@@ -55,6 +61,8 @@ export function FileViewer({
   const missing = missingViewer(document);
   const ext = document === undefined ? "" : extensionOf(document.path);
   const opened = viewer && document ? viewer.label(document).toLowerCase() : "";
+  /** The conflict is over, and with it the comparison with the other version. */
+  const answered = () => comparing === "disk" && onCompare(undefined);
   return (
     <>
       <div id="notices">
@@ -75,9 +83,21 @@ export function FileViewer({
                   : t`Your text is still here and has not been saved.`,
               theirs: t`Use the other version`,
               mine: t`Keep mine`,
+              compare: t`Compare`,
             }}
-            onReload={() => void document.reload()}
-            onOverwrite={() => void document.save(document.conflict?.revision)}
+            onReload={() => {
+              answered();
+              void document.reload();
+            }}
+            onOverwrite={() => {
+              answered();
+              void document.save(document.conflict?.revision);
+            }}
+            onCompare={
+              comparing === undefined && document.text !== undefined
+                ? () => onCompare("disk")
+                : undefined
+            }
           />
         )}
         {missing !== undefined && !ruleSeen && (
@@ -119,6 +139,9 @@ export function FileViewer({
         <Suspense fallback={null}>
           <Body key={viewer.id} document={document} host={host} goTo={goTo} />
         </Suspense>
+      )}
+      {document && comparing !== undefined && (
+        <Compare document={document} against={comparing} onBack={() => onCompare(undefined)} />
       )}
     </>
   );

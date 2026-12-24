@@ -4,7 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
-import { FORMAT_IDS, INVARIANT_KINDS } from "@kinquiria/formats";
+import { FORMAT_IDS, INVARIANT_KINDS, TEXT_ENCODINGS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -53,6 +53,7 @@ import {
   str,
   variants,
 } from "./schema.js";
+import { SUBMISSION_EVENTS, SUBMISSION_METHODS } from "./submission-methods.js";
 import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
 import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
@@ -753,6 +754,8 @@ const documentOptional = {
   /** Associations of `project.yaml` that could not apply (a broken glob, a text viewer on binary bytes). */
   problems: array(str()),
   content: documentContent,
+  /** How a text file is written; a save keeps it unless it is given another. */
+  encoding: oneOf(TEXT_ENCODINGS),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
@@ -1303,6 +1306,10 @@ const proposalExtras = {
   asked: str(),
   /** The map a suggested note goes on too. */
   map: nonEmpty(),
+  /** The language the person's words were put into, as a code (ADR-0022): what is replaced is what they wrote. */
+  language: nonEmpty(),
+  /** The model that wrote it. */
+  model: nonEmpty(),
   /** The person's reason, when the decision carries one. */
   reason: str(),
   /** Files that changed since the proposal read them, when it went stale. */
@@ -1671,6 +1678,8 @@ export const SETTING_KEYS = [
   "manuscript.quietSeconds",
   // The language of the project's manuscripts for grammar and spelling (a LanguageTool code); saved in the project (M8b).
   "manuscript.language",
+  // Whether the agent may put the person's text in another language (ADR-0022 decision 6).
+  "manuscript.translate",
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.longTask",
@@ -1893,6 +1902,7 @@ export const METHODS = {
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
   ...REVIEW_METHODS,
+  ...SUBMISSION_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -2835,20 +2845,27 @@ export const METHODS = {
   "files.search": {
     params: object(
       { query: nonEmpty() },
-      { matchCase: bool(), wholeWord: bool(), regex: bool(), limit: int() },
+      // `only`: globs or folders, with commas between (`*.tex, data/`).
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), only: str(), limit: int() },
     ),
     result: object({
       files: array(
-        object({
-          path: nonEmpty(),
-          /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
-          hits: array(object({ line: int(), text: str(), ranges: array(span) })),
-        }),
+        object(
+          {
+            path: nonEmpty(),
+            /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+            hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+          },
+          /** The application writes this file, so a change of it by hand is lost. */
+          { generated: bool() },
+        ),
       ),
       matches: int(),
       truncated: bool(),
     }),
   },
+  /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
+  "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
   /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
   "files.copy": {
     params: object({ path: nonEmpty() }),
@@ -2857,7 +2874,8 @@ export const METHODS = {
   "files.write": {
     params: object(
       { path: nonEmpty(), baseRevision: nonEmpty() },
-      { text: str(), json: anything() },
+      // `encoding`: how to write the text from now on; without it the file keeps its own.
+      { text: str(), json: anything(), encoding: oneOf(TEXT_ENCODINGS) },
     ),
     result: object({ revision: nonEmpty() }),
   },
@@ -3579,7 +3597,8 @@ export const METHODS = {
     params: object(
       { view: nonEmpty() },
       {
-        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        // `cells`: what is selected in a table, as an RFC 7111 fragment.
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace, cells: str() }),
         ids: array(nonEmpty()),
       },
     ),
@@ -3743,6 +3762,7 @@ export const EVENTS = {
   "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
   ...REVIEW_EVENTS,
+  ...SUBMISSION_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs

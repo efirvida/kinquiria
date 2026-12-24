@@ -12,6 +12,8 @@ import {
   placeOnScreen,
   type Suggestion,
   suggestionOf,
+  type Translation,
+  translationsOf,
 } from "./suggestion";
 import type { Comment, Proposal } from "./types";
 import type { Suggesting } from "./useSuggesting";
@@ -90,6 +92,8 @@ export interface Review {
   readonly comments: readonly CommentItem[];
   readonly resolved: readonly CommentItem[];
   readonly people: People;
+  /** The passages put in another language, with what the person wrote. */
+  readonly translations: readonly Translation[];
   /** What waits for the person: every open card. */
   readonly waiting: number;
   readonly current: string | undefined;
@@ -156,6 +160,7 @@ export function useReview(
       })
       .sort((a, b) => (a.at?.from ?? Infinity) - (b.at?.from ?? Infinity) || 0);
   }, [comments, failures, screen]);
+  const translations = useMemo(() => translationsOf(proposals, screen), [proposals, screen]);
   const people = useMemo(
     () =>
       peopleOf(you, [
@@ -265,6 +270,7 @@ export function useReview(
       comments: open,
       resolved: said.filter((item) => item.comment.resolved !== undefined),
       people,
+      translations,
       waiting: undecided.length + blocked.length + open.length,
       current: chosen ?? undecided[0]?.id ?? open[0]?.id,
       busy,
@@ -274,5 +280,17 @@ export function useReview(
       undo,
       ...comment,
     };
-  }, [suggested, said, people, chosen, busy, notKept, data.error, decide, undo, comment]);
+  }, [
+    suggested,
+    said,
+    people,
+    translations,
+    chosen,
+    busy,
+    notKept,
+    data.error,
+    decide,
+    undo,
+    comment,
+  ]);
 }

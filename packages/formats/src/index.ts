@@ -75,6 +75,13 @@ export {
   trimWhitespace,
 } from "./csv-document.js";
 export {
+  decodeText,
+  encodeText,
+  missingIn,
+  TEXT_ENCODINGS,
+  type TextEncoding,
+} from "./encoding.js";
+export {
   candidatesOf,
   delimiterOf,
   FORMAT_IDS,
@@ -89,6 +96,22 @@ export {
   validateContent,
 } from "./formats.js";
 export {
+  abstractOf,
+  argumentsOf,
+  bodyOf,
+  bracedAt,
+  countWords,
+  type DocumentPlace,
+  type EnvironmentSpan,
+  environmentsOf,
+  joinDocument,
+  type LatexDocument,
+  proseOf,
+  type SectionSpan,
+  type Span,
+  sectionsOf,
+} from "./latex-document.js";
+export {
   GRAMMAR_COMMANDS,
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,
@@ -98,8 +121,10 @@ export {
   type InvariantChange,
   type InvariantKind,
   invariantChanges,
+  type Translated,
 } from "./latex-invariants.js";
 export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
+export { declaredLanguage, languageCode } from "./latex-language.js";
 export {
   type CiteUse,
   DEFINITIONS_INPUT,
@@ -122,7 +147,18 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
+export {
+  onlyIn,
+  replaceInText,
+  replacementFor,
+  type SearchHit,
+  searchLines,
+  searchPattern,
+  type TextSearch,
+  withOpenTexts,
+} from "./search.js";
 export {
   anchorOf,
   findPlace,
@@ -131,6 +167,8 @@ export {
   type TextPlace,
 } from "./text-anchor.js";
 export {
+  type ChangedRun,
+  changedRuns,
   changesBetween,
   offsetWith,
   offsetWithout,

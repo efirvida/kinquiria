@@ -49,7 +49,7 @@ export function CsvChart({
     ask: (task) => host.ask(task),
   });
   const live: LiveContributions = {
-    ...useTableLive({ sheet, facts, modes, kind, menus, note }),
+    ...useTableLive({ document, sheet, facts, modes, kind, menus, note }),
     side: <ChartSide choice={choice} columns={columns} tooMany={drawn.tooMany} onChoose={choose} />,
   };
   useContribution(

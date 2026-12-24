@@ -28,14 +28,14 @@ export default function ImageViewer({ document, host }: ViewerProps) {
   );
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (!event.ctrlKey || event.altKey || event.shiftKey || !host.isCurrent()) return;
       if (event.key !== "0" && event.key !== "1") return;
       event.preventDefault();
       setReal(event.key === "1");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [host]);
   if (read?.kind === "image")
     return (
       <div className="media-stage">

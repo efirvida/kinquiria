@@ -1,3 +1,4 @@
+import type { TextEncoding } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
 import type { MenuRow } from "../ui/Menu";
@@ -24,6 +25,8 @@ export interface DocumentHandle {
   readonly revision: string;
   /** The buffer of a text format: the text as the person has it. Absent for bytes, for JSON formats and above the limit. */
   readonly text: string | undefined;
+  /** How the text is written on disk, and how a save will write it. */
+  readonly encoding: TextEncoding;
   readonly dirty: boolean;
   /** The viewer it opens with: the person's choice for this tab, else what the server chose (ADR-0060 §3). */
   readonly viewer: string | undefined;
@@ -33,6 +36,8 @@ export interface DocumentHandle {
   /** Why the last save failed, in words. */
   readonly failure: string | undefined;
   setText(text: string): void;
+  /** Writes the text this way from the next save on. */
+  setEncoding(encoding: TextEncoding): void;
   /** Saves at the base revision, or at `overwrite` when the person chose to keep theirs over a conflict. */
   save(overwrite?: string): Promise<void>;
   /** Reads the file again and drops the buffer. */
@@ -52,6 +57,8 @@ export interface HostRows {
   /** Absent when only one viewer opens the file. */
   readonly openAs: readonly MenuRow[];
   readonly copyPath: MenuRow;
+  /** What differs from another text. */
+  readonly compare: MenuRow;
   readonly show: MenuRow;
 }
 
@@ -113,6 +120,8 @@ export interface OpenDocuments {
 
 /** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
 export interface HostApi {
+  /** The person is in this viewer: with two files side by side, a key of the page acts on one of them. */
+  isCurrent(): boolean;
   /** Adds the viewer's pieces to the host's slots; the returned function takes them away, and a new call replaces them. */
   contribute(contributions: LiveContributions): Dispose;
   request<M extends MethodName>(
@@ -121,6 +130,8 @@ export interface HostApi {
   ): Promise<Methods[M]["result"]>;
   /** Where the caret is, for the status bar's "Ln, Col" (1-based); `undefined` when the viewer has none to show. */
   publishSelection(selection: Caret | undefined): void;
+  /** Which cells are selected in a table, as an RFC 7111 fragment, so that “this” means them to the agent. */
+  publishCells(cells: string | undefined): void;
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. Whether it was asked. */
   ask(task: string | undefined, selection?: string): Promise<boolean>;
   /** Shows a tab of the dock, also when the dock is hidden. */
@@ -131,6 +142,8 @@ export interface HostApi {
   leaveTo(place: Workspace, path: string): void;
   /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
   leaveFor(place: string, go: () => void): void;
+  /** Opens the check before submitting of a manuscript, beside the tab of its file. */
+  openCheck(path: string): void;
   /** Looks for these words in the files of the project. */
   search(words: string): void;
   /** The files that are open, whichever is on screen. */

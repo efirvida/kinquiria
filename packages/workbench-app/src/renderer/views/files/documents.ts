@@ -1,3 +1,4 @@
+import { encodeText, type TextEncoding } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
@@ -28,6 +29,8 @@ interface Entry {
   base: string | undefined;
   /** The person's text. */
   text: string | undefined;
+  /** How the next save writes it; the file has `read.encoding`. */
+  encoding: TextEncoding;
   /** Read with `as: "text"`, so its facts are those of a text and not of what it is. */
   asText: boolean;
   conflict: { revision: string } | undefined;
@@ -39,6 +42,8 @@ interface Entry {
 /** Read as text whatever it is: a notebook, a map or an SVG a person opens as text, or a rule of the project says so. */
 const wantsText = (read: DocumentRead, viewer: string | undefined): boolean =>
   viewer === "text" && textOf(read) === undefined && read.limit === undefined;
+
+const encodingOf = (read: DocumentRead): TextEncoding => read.encoding ?? "utf-8";
 
 /** One path's state: its handle once read, or why it could not be. */
 export interface DocumentState {
@@ -246,7 +251,8 @@ export class DocumentStore {
   }
 
   private isDirty = (entry: Entry): boolean =>
-    entry.text !== undefined && entry.text !== entry.base;
+    entry.text !== undefined &&
+    (entry.text !== entry.base || entry.encoding !== encodingOf(entry.read));
 
   /** Reads the file and replaces the buffer with it; with `keep`, not what the person typed while it was being read. */
   private async load(path: string, keep = false): Promise<void> {
@@ -268,6 +274,7 @@ export class DocumentStore {
         read,
         base: text,
         text,
+        encoding: encodingOf(read),
         asText,
         conflict: undefined,
         saving: false,
@@ -294,12 +301,20 @@ export class DocumentStore {
     this.emit();
   }
 
+  private encode(path: string, encoding: TextEncoding): void {
+    const entry = this.entries.get(path);
+    if (entry?.text === undefined) return;
+    entry.encoding = encoding;
+    this.rebuild(path, entry);
+    this.emit();
+  }
+
   private async save(path: string, overwrite?: string): Promise<void> {
     const entry = this.entries.get(path);
     if (entry === undefined || entry.text === undefined || entry.saving) return;
     // Nothing to write for a clean buffer, unless the person chose to keep it over a file that changed.
     if (overwrite === undefined && !this.isDirty(entry) && entry.conflict === undefined) return;
-    const sent = entry.text;
+    const { text: sent, encoding } = entry;
     entry.saving = true;
     this.rebuild(path, entry);
     this.emit();
@@ -308,11 +323,13 @@ export class DocumentStore {
         path,
         text: sent,
         baseRevision: overwrite ?? entry.read.revision,
+        ...(encoding === encodingOf(entry.read) ? {} : { encoding }),
       });
       entry.read = {
         ...entry.read,
         revision,
-        bytes: new TextEncoder().encode(sent).length,
+        encoding,
+        bytes: encodeText(sent, encoding).length,
         modified: new Date().toISOString(),
       } as DocumentRead;
       entry.base = sent;
@@ -339,11 +356,13 @@ export class DocumentStore {
       revision: entry.read.revision,
       text: entry.text,
       viewer: this.chosen.get(path) ?? entry.read.viewer,
+      encoding: entry.encoding,
       dirty: this.isDirty(entry),
       conflict: entry.conflict,
       saving: entry.saving,
       failure: entry.failure,
       setText: (text) => this.edit(path, text),
+      setEncoding: (encoding) => this.encode(path, encoding),
       save: (overwrite) => this.save(path, overwrite),
       reload: () => this.load(path),
     };

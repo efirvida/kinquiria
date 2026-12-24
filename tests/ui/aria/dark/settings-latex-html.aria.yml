@@ -29,6 +29,8 @@
   - navigation "Settings sections":
     - link "Agent and models":
       - /url: settings-models.html?theme=dark
+    - link "About the project":
+      - /url: settings-project.html?theme=dark
     - link "Library and sources":
       - /url: settings-sources.html?theme=dark
     - link "Notebooks and environments":
@@ -105,9 +107,9 @@
     - button "See the words…"
   - region "Help with the language":
     - heading "Help with the language" [level=2]
-    - paragraph: Let the agent suggest better wording and translate
-    - paragraph: "You accept or reject each change, and it never changes a number, a citation or a formula. The text you ask about goes to the provider you connected: Anthropic."
-    - switch "Let the agent suggest better wording and translate" [checked]
+    - paragraph: Let the agent translate your text
+    - paragraph: You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses.
+    - switch "Let the agent translate your text" [checked]
   - group: Advanced Editor, keyboard, what LaTeX provides
 - contentinfo "Status bar":
   - button "2 running"

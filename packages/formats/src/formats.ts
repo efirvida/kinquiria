@@ -4,6 +4,8 @@
  * same ids to choose a viewer.
  */
 
+import { decodeText } from "./encoding.js";
+
 export const FORMAT_IDS = [
   "text",
   "markdown",
@@ -94,20 +96,9 @@ const extensionOf = (path: string): string => {
 /** How much of a file is looked at to tell text from binary. */
 export const SNIFF_BYTES = 8192;
 
-/**
- * `binary` when the head has a NUL byte or is not UTF-8, `text` otherwise. A multi-byte character
- * cut by the end of the head is not a fault: the head is read as a stream.
- */
-export function sniff(head: Uint8Array): "text" | "binary" {
-  const bytes = head.subarray(0, SNIFF_BYTES);
-  if (bytes.includes(0)) return "binary";
-  try {
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
-    return "text";
-  } catch {
-    return "binary";
-  }
-}
+/** `binary` when the start of the file is not text in any encoding the app reads (`decodeText`), `text` otherwise. */
+export const sniff = (head: Uint8Array): "text" | "binary" =>
+  decodeText(head.subarray(0, SNIFF_BYTES), true) === undefined ? "binary" : "text";
 
 /**
  * The format of a file: the extension first, then the bytes. `head` is the start of the file; a

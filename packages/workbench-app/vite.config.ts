@@ -75,7 +75,11 @@ export default defineConfig({
           // Keep the shared runtime, text pipeline and library workspace independently cacheable.
           groups: [
             // The text editor is loaded when a text file is first opened; its code and its worker stay out of the main chunk.
-            { name: "monaco", test: /node_modules[\\/]monaco-editor[\\/]/ },
+            // The colours of each language are a small file of their own, read when a file of that language is open.
+            {
+              name: "monaco",
+              test: /node_modules[\\/]monaco-editor[\\/](?!esm[\\/]vs[\\/]languages[\\/]definitions[\\/])/,
+            },
             { name: "react", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
             {
               name: "markdown",
@@ -90,6 +94,8 @@ export default defineConfig({
               name: "reference",
               test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:Reference|MergeReference|merge|RemoveReference|useReferenceActions)/,
             },
+            // What reads and writes the files of a project is used by every place: the first one named here would take it in.
+            { name: "formats", test: /packages[\\/](?:formats|core)[\\/]/ },
             // The vocabulary screens (keywords, review queue, taxonomy, the map) are their own chunk, apart from the references.
             {
               name: "vocabulary",

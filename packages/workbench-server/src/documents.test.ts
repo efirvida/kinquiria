@@ -638,3 +638,30 @@ test("a table, a notebook and an SVG open as the text they are; bytes do not", a
     }
     assert.equal((await docs.read({ path: "p.png", as: "text" })).format, "image");
   }));
+
+test("a file is read in the encoding it has and written back in it, unless another is asked for", async () =>
+  withProject(async ({ dir, docs }) => {
+    const save = async (path: string, text: string, encoding?: "utf-8" | "latin1") => {
+      const { revision } = await docs.read({ path });
+      await docs.write({ path, text, baseRevision: revision, ...(encoding && { encoding }) });
+      return readFile(join(dir, path));
+    };
+    await writeFile(join(dir, "old.csv"), Buffer.from("site,n\nEspa\u00f1a,1\n", "latin1"));
+    const read = await docs.read({ path: "old.csv" });
+    assert.equal(read.format, "csv");
+    assert.equal(read.encoding, "latin1");
+    assert.deepEqual(read.content, { text: "site,n\nEspa\u00f1a,1\n" });
+    const kept = await save("old.csv", "site,n\nEspa\u00f1a,2\n");
+    assert.deepEqual(kept, Buffer.from("site,n\nEspa\u00f1a,2\n", "latin1"));
+    const { columns, rows } = await docs.rows({ path: "old.csv", from: 0, count: 5 });
+    assert.deepEqual([columns, rows], [["site", "n"], [["Espa\u00f1a", "2"]]]);
+    // Nothing is written when the encoding has no such character.
+    const refused = await code(save("old.csv", "site,n\n\u03c3,2\n"));
+    assert.ok(refused instanceof MethodError && refused.message.includes("\u03c3"));
+    assert.deepEqual(await readFile(join(dir, "old.csv")), kept);
+    assert.deepEqual(await save("old.csv", "\u03c3\n", "utf-8"), Buffer.from("\u03c3\n"));
+    // The mark that Excel writes is not in the text, and is still there after a save.
+    await writeFile(join(dir, "excel.csv"), "\ufeffa,b\n");
+    assert.deepEqual((await docs.read({ path: "excel.csv" })).content, { text: "a,b\n" });
+    assert.deepEqual(await save("excel.csv", "a,c\n"), Buffer.from("\ufeffa,c\n"));
+  }));

@@ -1,0 +1,47 @@
+import { useLingui } from "@lingui/react/macro";
+import { useMemo, useState } from "react";
+import { useRequest } from "../../bridge/bridge";
+import { baseName, dirName } from "../../ui/paths";
+import { ChooseDialog } from "../notes/ChooseDialog";
+
+/** Chooses one file of the project, by the words of its path. */
+export function PickFile({
+  title,
+  action,
+  without,
+  onPick,
+  onClose,
+}: {
+  title: string;
+  action: string;
+  /** A file that is not offered: the one it is chosen for. */
+  without?: string;
+  onPick(path: string): void;
+  onClose(): void;
+}) {
+  const { t } = useLingui();
+  const [query, setQuery] = useState("");
+  const { data, loading, error } = useRequest("files.find", { query, limit: 50 });
+  const rows = useMemo(
+    () =>
+      (data?.files ?? [])
+        .filter(({ path }) => path !== without)
+        .map(({ path }) => ({ key: path, name: baseName(path), meta: dirName(path) })),
+    [data, without],
+  );
+  return (
+    <ChooseDialog
+      title={title}
+      search={t`Search the files of the project`}
+      action={action}
+      rows={rows}
+      query={query}
+      onQuery={setQuery}
+      loading={loading}
+      failure={error}
+      empty={t`This project has no files yet.`}
+      onPick={({ key }) => onPick(key)}
+      onClose={onClose}
+    />
+  );
+}

@@ -8,43 +8,52 @@ import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { togglePanel, useDockDefault } from "../../ui/panels";
-import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
+import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import type { Caret } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
-import { askRow } from "../../viewers/shared/askRow";
 import type { HostApi, LiveContributions, Workspace } from "../../viewers/types";
+import { CheckDetails } from "./check/CheckDetails";
+import { CheckDialog } from "./check/CheckDialogs";
+import type { Asking } from "./check/CheckPage";
+import { checkedBy, checkTab } from "./check/check-tab";
+import { useChecks } from "./check/useCheck";
 import { FileAgent, useFileAgent } from "./FileAgent";
 import { FileDetails } from "./FileDetails";
+import { FileGroup, tabsPrefix, useOpenFile } from "./FileGroup";
 import { FileTree } from "./FileTree";
-import { FileViewer } from "./FileViewer";
+import { Groups } from "./Groups";
+import {
+  aside,
+  besides,
+  closed,
+  type GroupId,
+  goTo as goToGroup,
+  groupOf,
+  opened,
+  otherGroup,
+  renamed,
+} from "./groups";
 import {
   extensionOf,
-  hostRows,
   type Making,
   placeName,
   placeNamed,
-  placeOf,
-  plainRows,
   type TabActions,
   type TreeActions,
-  tabRows,
-  tasksOf,
   treeRows,
   viewerNow,
   viewersOf,
 } from "./menus";
 import { NameField } from "./NameField";
-import { checkName, checkRename, followRename, type NewKind, reasonOf } from "./newEntry";
-import { OpenFiles, PREFIX } from "./OpenFiles";
+import { checkName, checkRename, type NewKind, reasonOf } from "./newEntry";
 import { useRememberedPlaces } from "./places";
 import { AlwaysAsk, DeleteAsk, LeaveAsk } from "./questions";
 import { NO_SEARCH, SearchFiles, type SearchState } from "./SearchFiles";
 import { baseName, dirName, type Entry } from "./types";
 import { filesUnsaved } from "./unsaved";
 import { useCloseAsk } from "./useCloseAsk";
-import { useFile } from "./useFile";
 import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
@@ -82,12 +91,16 @@ export function FilesShell({
   // files.html and its states draw the dock 380 px wide.
   useDockDefault(380);
   const tree = useFileTree();
-  const { documents, place: files, tabs, setTabs, active, setActive } = session;
-  /** Of these, the ones closing would lose: a file that Analysis has open too keeps its text there. */
-  const losing = useCallback(
-    (paths: readonly string[]) =>
-      documents.dirtyPaths(paths).filter((path) => !documents.openElsewhere(path, files)),
-    [documents, files],
+  const { documents, place: files, layout, now, change } = session;
+  const { current } = layout;
+  // The panels, the status bar and the keys are about the file of the group the person is in.
+  const { tabs, active } = groupOf(layout);
+  /** The file is open in the other group, or in Analysis: closing it in this one loses nothing. */
+  const keptOpen = useCallback(
+    (path: string, group: GroupId) =>
+      otherGroup(now(), group)?.tabs.includes(path) === true ||
+      documents.openElsewhere(path, files),
+    [documents, files, now],
   );
   // `undefined`: the person has not chosen, so the Review is shown when there is something to review, else the Details.
   const [chosenDock, setDockTab] = useState<DockTab>();
@@ -113,25 +126,48 @@ export function FilesShell({
   const [always, setAlways] = useState<string>();
   const [search, setSearch] = useState<SearchState>(NO_SEARCH);
   const [searching, setSearching] = useState(false);
-  const [goTo, setGoTo] = useState<{ path: string; at: { line: number } }>();
-  /** The files whose rule could not be followed, and the person knows. */
-  const [rulesSeen, setRulesSeen] = useState<ReadonlySet<string>>(new Set());
+  const [goTo, setGoTo] = useState<{ path: string; at: { line: number }; group: GroupId }>();
   const [treeFailure, setTreeFailure] = useState<string>();
   const agent = useFileAgent();
   /** The revision of the file the delete question is about, read when it opened: the server deletes a file only at the revision seen. */
   const seen = useRef<Promise<string | undefined>>(undefined);
   const bridge = useBridge();
-  const file = useFile(documents, active);
-  const [caret, setCaret] = useState<Caret & { path: string }>();
+  /** The tab on screen is the check of this manuscript, and not a file. */
+  const checked = checkedBy(active);
+  const subject = checked ?? active;
+  const checkOf = useChecks(layout.groups.flatMap((group) => checkedBy(group.active) ?? []));
+  const check = checked === undefined ? undefined : checkOf(checked);
+  const [checkAsks, setCheckAsks] = useState<{ readonly path: string; readonly asking: Asking }>();
+  const askCheck = (path: string, asking: Asking | undefined) =>
+    setCheckAsks(asking === undefined ? undefined : { path, asking });
+  const [checkSaid, setCheckSaid] = useState("");
+  useEffect(() => {
+    if (checkSaid === "") return;
+    const timer = setTimeout(() => setCheckSaid(""), 4000);
+    return () => clearTimeout(timer);
+  }, [checkSaid]);
+  const {
+    document: doc,
+    viewer,
+    described,
+  } = useOpenFile(documents, checked === undefined ? active : undefined);
+  const [carets, setCarets] = useState<Partial<Record<GroupId, Caret & { path: string }>>>({});
+  const caret = carets[current]?.path === active ? carets[current] : undefined;
+  const [cells, setCells] = useState<Partial<Record<GroupId, string>>>({});
+  const chosenCells = cells[current];
   useLooking(
-    active === undefined
+    subject === undefined
       ? {}
-      : { file: placeIn(active, caret?.path === active ? caret : undefined) },
+      : {
+          file:
+            chosenCells === undefined
+              ? placeIn(subject, caret)
+              : { path: subject, cells: chosenCells },
+        },
   );
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
-  const [live, setLive] = useState<LiveContributions>();
-  const activeRef = useRef(active);
-  activeRef.current = active;
+  const [lives, setLives] = useState<Partial<Record<GroupId, LiveContributions>>>({});
+  const live = lives[current];
   const askAgent = agent.ask;
   // The person asked the agent from a menu: its tab is shown, also when the dock is hidden.
   const askAbout = useCallback(
@@ -143,52 +179,64 @@ export function FilesShell({
     [askAgent],
   );
   /** What a viewer asks of the page around it, as the page is when it asks. */
-  const page = useRef<Pick<HostApi, "openAt" | "leaveTo" | "leaveFor" | "search">>(undefined);
-  const host = useMemo<HostApi>(
-    () => ({
-      files: documents,
-      showDock: (tab) => {
-        setDockTab(tab);
-        togglePanel("dock", false);
-      },
-      openAt: (path, line) => page.current?.openAt(path, line),
-      leaveTo: (place, path) => page.current?.leaveTo(place, path),
-      leaveFor: (place, go) => page.current?.leaveFor(place, go),
-      search: (words) => page.current?.search(words),
-      ask: (task, selection) =>
-        activeRef.current === undefined
-          ? Promise.resolve(false)
-          : askAbout(activeRef.current, task, selection),
-      openInSystem:
-        native === undefined
-          ? undefined
-          : () =>
-              activeRef.current !== undefined &&
-              void native?.request("shell.openPath", { path: activeRef.current }),
-      request: (m, p) => bridge.request(m, p),
-      contribute: (contributions) => {
-        setLive(contributions);
-        return () => setLive((current) => (current === contributions ? undefined : current));
-      },
-      publishSelection: (selection) =>
-        setCaret(
-          selection === undefined || activeRef.current === undefined
+  const page =
+    useRef<Pick<HostApi, "openAt" | "openCheck" | "leaveTo" | "leaveFor" | "search">>(undefined);
+  const hosts = useMemo(() => {
+    const hostOf = (id: GroupId): HostApi => {
+      const path = () => groupOf(now(), id).active;
+      return {
+        files: documents,
+        isCurrent: () => now().current === id,
+        showDock: (tab) => {
+          setDockTab(tab);
+          togglePanel("dock", false);
+        },
+        openAt: (path, line) => page.current?.openAt(path, line),
+        openCheck: (path) => page.current?.openCheck(path),
+        leaveTo: (place, path) => page.current?.leaveTo(place, path),
+        leaveFor: (place, go) => page.current?.leaveFor(place, go),
+        search: (words) => page.current?.search(words),
+        ask: (task, selection) => {
+          const about = path();
+          return about === undefined ? Promise.resolve(false) : askAbout(about, task, selection);
+        },
+        openInSystem:
+          native === undefined
             ? undefined
-            : { path: activeRef.current, ...selection },
-        ),
-    }),
-    [bridge, documents, askAbout],
-  );
+            : () => {
+                const open = path();
+                if (open !== undefined) void native?.request("shell.openPath", { path: open });
+              },
+        request: (m, p) => bridge.request(m, p),
+        contribute: (contributions) => {
+          setLives((all) => ({ ...all, [id]: contributions }));
+          return () =>
+            setLives((all) => (all[id] === contributions ? { ...all, [id]: undefined } : all));
+        },
+        publishCells: (cells) => setCells((all) => ({ ...all, [id]: cells })),
+        publishSelection: (selection) => {
+          const open = path();
+          const at = selection && open !== undefined ? { path: open, ...selection } : undefined;
+          setCarets((all) => ({ ...all, [id]: at }));
+        },
+      };
+    };
+    return { one: hostOf("one"), two: hostOf("two") };
+  }, [bridge, documents, askAbout, now]);
 
   const { refresh } = tree;
   useEvent("files.changed", ({ paths }) => refresh(paths));
 
-  const openPath = useCallback(
-    (path: string) => {
-      setTabs((current) => (current.includes(path) ? current : [...current, path]));
-      setActive(path);
+  const openPath = useCallback((path: string) => change((all) => opened(all, path)), [change]);
+  /** Shows a file on the other side. `down`: chosen from its tab, so the keyboard goes there too. */
+  const openAside = useCallback(
+    (path: string, down?: boolean) => {
+      change((all) => aside(all, path, down));
+      const { id } = groupOf(now());
+      if (down !== undefined)
+        setTimeout(() => document.getElementById(tabId(tabsPrefix(id), path))?.focus());
     },
-    [setTabs, setActive],
+    [change, now],
   );
   const open = useCallback((entry: Entry) => openPath(entry.path), [openPath]);
 
@@ -206,44 +254,38 @@ export function FilesShell({
     return () => window.removeEventListener("kinquiria-file", onFile);
   }, [openPath]);
 
-  // The latest tabs, for a close that finishes after a save.
-  const tabsRef = useRef(tabs);
-  tabsRef.current = tabs;
   const dropTab = useCallback(
-    (path: string) => {
-      const current = tabsRef.current;
-      const index = current.indexOf(path);
-      const remaining = current.filter((candidate) => candidate !== path);
-      if (!documents.openElsewhere(path, files)) documents.close(path);
-      // Several tabs can close in one go, before the next drawing.
-      tabsRef.current = remaining;
-      setTabs(remaining);
-      if (path === activeRef.current) {
-        const next = remaining[Math.min(index, remaining.length - 1)];
-        activeRef.current = next;
-        setActive(next);
-        // The tab that had the focus is gone with the dialog: the next tab takes it, as a person closing by keyboard expects.
-        setTimeout(() => {
-          if (next !== undefined && document.activeElement === document.body)
-            document.getElementById(tabId(PREFIX, next))?.focus();
-        });
-      }
+    (path: string, group: GroupId) => {
+      const wasOpen = groupOf(now(), group).active === path;
+      if (!keptOpen(path, group)) documents.close(path);
+      change((all) => closed(all, group, path));
+      if (!wasOpen) return;
+      // The tab that had the focus is gone with the dialog: the next tab takes it, as a person closing by keyboard expects.
+      const { id, active: next } = groupOf(now());
+      setTimeout(() => {
+        if (next !== undefined && document.activeElement === document.body)
+          document.getElementById(tabId(tabsPrefix(id), next))?.focus();
+      });
     },
-    [documents, files, setTabs, setActive],
+    [documents, keptOpen, change, now],
   );
 
   // A tab with unsaved text asks before it closes; a clean tab closes at once.
   const closeAsk = useCloseAsk();
   const beginAsk = closeAsk.begin;
   const asking = closeAsk.open;
-  const close = useCallback(
-    (path: string) => {
+  /** Closes these tabs of a group, with one question about all of them. */
+  const closeTabs = useCallback(
+    (paths: readonly string[], group: GroupId) => {
       if (asking || unsavedGuard.isLeaving()) return;
-      const dirty = losing([path]);
-      if (dirty.length === 0) dropTab(path);
-      else beginAsk({ documents: filesUnsaved(documents, dirty), proceed: () => dropTab(path) });
+      const drop = () => {
+        for (const path of paths) dropTab(path, group);
+      };
+      const losing = documents.dirtyPaths(paths).filter((path) => !keptOpen(path, group));
+      if (losing.length === 0) drop();
+      else beginAsk({ documents: filesUnsaved(documents, losing), proceed: drop });
     },
-    [asking, documents, losing, dropTab, beginAsk],
+    [asking, documents, keptOpen, dropTab, beginAsk],
   );
 
   // The session reads whether a question about one of these tabs is open.
@@ -254,7 +296,8 @@ export function FilesShell({
     };
   }, [session, asking]);
 
-  // Ctrl+W closes the tab being read, Ctrl+S saves it and Ctrl+Shift+F searches, wherever the focus is in this view.
+  // Ctrl+W closes the tab being read, Ctrl+S saves it, Ctrl+\ shows it on both sides and Ctrl+Shift+F searches, wherever the
+  // focus is in this view.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -266,7 +309,10 @@ export function FilesShell({
       } else if (event.shiftKey || !active) return;
       else if (key === "w") {
         event.preventDefault();
-        close(active);
+        closeTabs([active], current);
+      } else if (key === "\\") {
+        event.preventDefault();
+        openAside(active, false);
       } else if (key === "s") {
         event.preventDefault();
         void documents.state(active).document?.save();
@@ -274,23 +320,12 @@ export function FilesShell({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [active, close, documents]);
-
-  /** Closes several tabs with one question about all of them. */
-  const closeMany = (paths: readonly string[]) => {
-    if (asking || unsavedGuard.isLeaving()) return;
-    const drop = () => {
-      for (const path of paths) dropTab(path);
-    };
-    const dirty = losing(paths);
-    if (dirty.length === 0) drop();
-    else beginAsk({ documents: filesUnsaved(documents, dirty), proceed: drop });
-  };
+  }, [active, current, closeTabs, openAside, documents]);
 
   // The open file is the choice, whenever it changes (a tab, a file opened from elsewhere).
   useEffect(() => {
-    if (active !== undefined) setChosen({ path: active, dir: false });
-  }, [active]);
+    if (subject !== undefined) setChosen({ path: subject, dir: false });
+  }, [subject]);
 
   /** The folder a new entry goes in: the chosen folder, the folder of the chosen file, or the root. */
   const targetDir = (): string =>
@@ -355,9 +390,7 @@ export function FilesShell({
       }
       // The buffers, the tabs and the tree take the new path; the server's announcement of the old one then finds nothing open.
       documents.moved(entry.path, checked.path);
-      const next = followRename(tabsRef.current, activeRef.current, entry.path, checked.path);
-      setTabs(next.tabs);
-      setActive(next.active);
+      change((all) => renamed(all, entry.path, checked.path));
       tree.rename(entry.path, checked.path);
       setChosen({ path: checked.path, dir: entry.kind === "dir" });
       finishRename(checked.path);
@@ -399,7 +432,7 @@ export function FilesShell({
     }
     const index = tree.rows.findIndex((row) => row.entry.path === entry.path);
     const neighbour = tree.rows[index + 1] ?? tree.rows[index - 1];
-    if (tabsRef.current.includes(entry.path)) dropTab(entry.path);
+    for (const { id, tabs } of now().groups) if (tabs.includes(entry.path)) dropTab(entry.path, id);
     setDeleting(undefined);
     setChosen(undefined);
     if (neighbour !== undefined) setFocusTo({ path: neighbour.entry.path });
@@ -423,9 +456,11 @@ export function FilesShell({
       return messageOf(error);
     }
     setAlways(undefined);
-    for (const open of tabsRef.current.filter((tab) => extensionOf(tab) === ext))
+    for (const open of tabs.filter(
+      (tab) => checkedBy(tab) === undefined && extensionOf(tab) === ext,
+    ))
       openAs(open, chosenViewer);
-    setActive(path);
+    openPath(path);
     return undefined;
   };
 
@@ -487,9 +522,19 @@ export function FilesShell({
       if (entry !== undefined) startDelete(entry);
     },
     importPdfs: goImport,
-    close,
-    closeOthers: (path) => closeMany(tabs.filter((other) => other !== path)),
-    closeRight: (path) => closeMany(tabs.slice(tabs.indexOf(path) + 1)),
+    openAside,
+    close: (path) => closeTabs([path], now().current),
+    closeOthers: (path) => {
+      const { id, tabs } = groupOf(now());
+      closeTabs(
+        tabs.filter((other) => other !== path),
+        id,
+      );
+    },
+    closeRight: (path) => {
+      const { id, tabs } = groupOf(now());
+      closeTabs(tabs.slice(tabs.indexOf(path) + 1), id);
+    },
     reveal: (path) => {
       setSearching(false);
       togglePanel("side", false);
@@ -498,15 +543,16 @@ export function FilesShell({
     },
   };
 
-  const doc = file.document;
-  const viewer = doc === undefined ? undefined : viewerFor(doc.format, doc.viewer);
-  const described = viewer && doc ? viewer.describe(doc) : undefined;
+  /** Goes to a line of the file that is open where the person is now. */
+  const goToLine = (path: string, line: number) =>
+    setGoTo({ path, at: { line }, group: now().current });
 
   page.current = {
     openAt: (path, line) => {
       openPath(path);
-      setGoTo({ path, at: { line } });
+      goToLine(path, line);
     },
+    openCheck: (path) => openPath(checkTab(path)),
     leaveTo: actions.leaveTo,
     leaveFor,
     search: (words) => {
@@ -534,12 +580,15 @@ export function FilesShell({
   // "Ln 13, Col 38 · Plain text": where the caret is, when the text has one, and the kind of file.
   const kind = live?.kind?.text ?? described?.kind;
   const at =
-    caret !== undefined && caret.path === active && kind !== undefined
+    caret !== undefined && kind !== undefined
       ? t`Ln ${caret.line}, Col ${caret.column} · ${kind}`
       : kind;
   const kindRows = live?.kind?.rows;
   const status = {
-    items: live?.status ?? [],
+    items: [
+      ...(live?.status ?? []),
+      ...(checkSaid === "" ? [] : [{ text: checkSaid, title: "", said: true }]),
+    ],
     end:
       at === undefined
         ? []
@@ -552,25 +601,6 @@ export function FilesShell({
           ],
   };
   usePublishStatus(status, JSON.stringify([status, live === undefined]));
-
-  const own = active === undefined ? undefined : hostRows(active, actions);
-  const moreRows = (): readonly MenuRow[] => {
-    if (own === undefined || active === undefined) return [];
-    return (
-      live?.menu?.rows(own) ??
-      plainRows(
-        own,
-        [],
-        askRow(tasksOf(active), (task) => askAbout(active, task)),
-      )
-    );
-  };
-  // A script is a text here, which is also run in Analysis (ADR-0073 decision 2).
-  const workspace =
-    active === undefined
-      ? undefined
-      : (viewer?.workspace ?? (/\.py$/i.test(active) ? placeOf(active) : undefined));
-  const place = workspace === undefined ? "" : placeName(workspace);
 
   const newRows = (): readonly MenuRow[] => [
     { label: t`New file…`, icon: "file-plus", run: () => startCreate("file") },
@@ -613,7 +643,6 @@ export function FilesShell({
   };
   const failure = tree.error ?? treeFailure;
   const alwaysChoices = always === undefined ? [] : viewersOf(always, actions.readOf(always));
-  const canSave = doc?.dirty === true && live?.savesItself !== true;
   return (
     <>
       <aside className="sidepanel" aria-label={t`Files side panel`}>
@@ -642,6 +671,7 @@ export function FilesShell({
         </div>
         {searching ? (
           <SearchFiles
+            documents={documents}
             state={search}
             onState={setSearch}
             onOpen={(path, line) => page.current?.openAt(path, line)}
@@ -692,11 +722,12 @@ export function FilesShell({
             {tree.rows.length > 0 ? (
               <FileTree
                 rows={tree.rows}
-                selected={active}
+                selected={subject}
                 focusTo={focusTo}
                 onFocusRow={(entry) => setChosen({ path: entry.path, dir: entry.kind === "dir" })}
                 onToggle={toggle}
                 onOpen={open}
+                onOpenAside={(entry) => openAside(entry.path)}
                 onMenu={({ entry, x, y, opener }) =>
                   setMenu({
                     label: entry.path,
@@ -745,90 +776,26 @@ export function FilesShell({
         ) : (
           <>
             <h1 className="sr-only" id="page-title">
-              {active}
+              {checked === undefined ? active : t`Check before submitting`}
             </h1>
-            <div className="tabbar fx-head">
-              <OpenFiles
-                paths={tabs}
-                active={active}
-                dirty={(path) => documents.state(path).document?.dirty === true}
-                onSelect={setActive}
-                onClose={close}
-                onMenu={({ path, x, y, opener }) =>
-                  setMenu({
-                    label: baseName(path),
-                    rows: tabRows(
-                      path,
-                      { alone: tabs.length === 1, last: tabs.at(-1) === path },
-                      actions,
-                    ),
-                    at: { x, y },
-                    opener,
-                  })
-                }
-              />
-              <div className="tabbar-end">
-                {live?.modes && (
-                  // biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group"
-                  <div className="seg" role="group" aria-label={t`Show as`}>
-                    {live.modes.list.map((mode) => (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        aria-pressed={mode.id === live.modes?.on}
-                        onClick={() => live.modes?.select(mode.id)}
-                      >
-                        {mode.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {workspace !== undefined && placeOf(active) === workspace && (
-                  <button
-                    className="btn btn-sm"
-                    type="button"
-                    onClick={() => actions.leaveTo(workspace, active)}
-                  >
-                    {workspace === "reader" ? t`Open in the reader` : t`Open in ${place}`}
-                  </button>
-                )}
-                {canSave && (
-                  <button
-                    className="btn btn-sm"
-                    type="button"
-                    title={t`Save (Ctrl+S)`}
-                    disabled={doc?.saving}
-                    onClick={() => void doc?.save()}
-                  >
-                    <Trans>Save</Trans>
-                  </button>
-                )}
-                {live?.toolbar}
-                <MenuButton
-                  align="start"
-                  className="btn btn-sm btn-ghost btn-icon"
-                  name={live?.menu?.name ?? t`More for this file`}
-                  title={t`More`}
-                  label={live?.menu?.name ?? t`More for this file`}
-                  rows={moreRows}
-                >
-                  <Icon name="more" />
-                </MenuButton>
-              </div>
-            </div>
-            <TabPanel prefix={PREFIX} id={active} className="tab-fill" focusable={!viewer?.scrolls}>
-              <FileViewer
-                key={active}
-                document={doc}
-                viewer={viewer}
-                host={host}
-                error={file.error}
-                goTo={goTo?.path === active ? goTo.at : undefined}
-                ruleSeen={rulesSeen.has(active)}
-                onRule={() => setAlways(active)}
-                onRuleSeen={() => setRulesSeen(new Set([...rulesSeen, active]))}
-              />
-            </TabPanel>
+            <Groups
+              layout={layout}
+              onEnter={(id) => change((all) => goToGroup(all, id))}
+              render={(group) => (
+                <FileGroup
+                  group={group}
+                  documents={documents}
+                  host={hosts[group.id]}
+                  live={lives[group.id]}
+                  actions={actions}
+                  checks={{ of: checkOf, ask: askCheck, leaveFor, say: setCheckSaid }}
+                  goTo={goTo?.group === group.id ? goTo : undefined}
+                  onSelect={openPath}
+                  onMenu={setMenu}
+                  onAsk={askAbout}
+                />
+              )}
+            />
           </>
         )}
       </main>
@@ -848,11 +815,21 @@ export function FilesShell({
         >
           {dockTab === "agent" ? (
             <FileAgent
-              path={active}
-              line={
-                doc?.read?.format === "latex" && caret?.path === active ? caret?.line : undefined
-              }
+              path={subject}
+              whole={checked === undefined ? undefined : t`Check of ${baseName(checked)}`}
+              line={doc?.read?.format === "latex" ? caret?.line : undefined}
               agent={agent}
+            />
+          ) : check !== undefined ? (
+            <CheckDetails
+              state={check}
+              onAsk={(asking) => askCheck(check.path, asking)}
+              openAt={(path, line) => {
+                // The passage is read beside its finding when the manuscript is open on the other side.
+                change((all) => besides(all, path, check.path));
+                goToLine(path, line);
+              }}
+              leaveFor={leaveFor}
             />
           ) : dockTab === "details" ? (
             <FileDetails document={doc} viewer={viewer} live={live} />
@@ -862,6 +839,13 @@ export function FilesShell({
         </div>
       </aside>
       {closeAsk.dialog}
+      {checkAsks !== undefined && (
+        <CheckDialog
+          asking={checkAsks.asking}
+          state={checkOf(checkAsks.path)}
+          onAsk={(asking) => askCheck(checkAsks.path, asking)}
+        />
+      )}
       {deleting && (
         <DeleteAsk
           name={deleting.entry.name}

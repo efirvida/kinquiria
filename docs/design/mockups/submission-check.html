@@ -16,15 +16,19 @@
 
 <link rel="stylesheet" href="files-shell.css">
 <link rel="stylesheet" href="files-viewers.css">
+<link rel="stylesheet" href="files-manuscript-page.css">
+<link rel="stylesheet" href="note-parts.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
 <script src="palette.js" defer></script>
 </head>
 <!-- Check before submitting (ADR-0023): a list of what to look at, by check. It is a tab beside the manuscript.
      It gives no score and no pass or fail: what is ready to send is the person's decision.
-     #check (default) #rules #list #numbers #references #claims #review #statement   open one section
-     #finding #reference #blind   what is chosen, in Details
-     #first (never run) #running #not-run #choose (rules of a journal) #changed (the text changed since) #menu-more #agent  -->
+     #check (default) #rules #list #numbers #references #claims #review #statement #confirmed   open one section
+     #finding #reference #claim #reviewer #item (a passage to confirm) #missing #asides (set aside, shown again)   what is chosen, in Details
+     #first (never checked) #running #not-run (no rules, no checklist, no review) #changed (the text changed since) #earlier (another check, only read)
+     #choose #write (rules of a journal) #write-list #point (at a passage) #not-apply #aside #misses   its questions
+     #menu-rules #menu-more #agent  -->
 <body>
 <script>Files.chrome();</script>
 <div class="app">

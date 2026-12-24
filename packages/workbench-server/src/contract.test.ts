@@ -597,6 +597,7 @@ test("every method's real response and every emitted event pass the protocol val
         assert.equal(csvDoc.format, "csv");
         await exercise("files.rows", { path: "table.csv", from: 0, count: 10 });
         await exercise("files.copy", { path: "table.csv" });
+        await exercise("files.snapshot", { path: "table.csv" });
         await exercise("files.read2", { path: "plot.png" });
         await exercise("files.read2", { path: "blob.bin" });
         await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });
@@ -1201,10 +1202,12 @@ test("every method's real response and every emitted event pass the protocol val
               (name) =>
                 (!isAgent(name) || name === "references.create") &&
                 !needsKernel(name) &&
-                !name.startsWith("reviews."),
+                !name.startsWith("reviews.") &&
+                // submission.test.ts calls each of them through the same validators.
+                !name.startsWith("submission."),
             )
             .sort(),
-          "every method but the agent's, the kernel's and the reviews' is exercised",
+          "every method but the agent's, the kernel's, the reviews' and the check's is exercised",
         );
         const names = new Set(events.map((e) => e.event));
         for (const name of [
@@ -1227,7 +1230,8 @@ test("every method's real response and every emitted event pass the protocol val
                 !isAgent(name) &&
                 !needsKernel(name) &&
                 !needsProvider(name) &&
-                name !== "review.changed",
+                name !== "review.changed" &&
+                name !== "submission.changed",
             )
             .sort(),
           [...names].sort(),

@@ -2,6 +2,7 @@
  * The agent's door to the project's manuscripts (ADR-0034, amendment of 2026-12-24): read one, and suggest a change that a
  * person accepts or rejects. There is no tool that writes a manuscript, and the general file tools refuse one here.
  */
+import { createHash } from "node:crypto";
 import type { InvariantChange } from "@kinquiria/formats";
 import { opensFileEnding } from "./application-folder-guard.js";
 import { answer, type NotebookExtensionHost, type NotebookTool } from "./notebook-tools.js";
@@ -19,6 +20,8 @@ export interface ManuscriptPort {
     readonly why: string;
     /** Words the person wrote in this conversation; the port refuses any other. */
     readonly asked?: string;
+    /** The language the person's words were put into, as a code. */
+    readonly language?: string;
   }): Promise<{
     readonly proposalId: string;
     readonly blocked: boolean;
@@ -86,7 +89,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_suggest",
       label: "Suggest a change to a manuscript",
       description:
-        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number exactly as it is; a suggestion that changes one is blocked and cannot be accepted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
+        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
       parameters: {
         type: "object",
         properties: {
@@ -122,6 +125,12 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             description:
               "The person's exact words that ask for a citation, reference, label, value, formula or number to change",
           },
+          language: {
+            type: "string",
+            pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+            description:
+              "Only when the person asked to put their text in another language: the code of that language, for example en. Then quote the whole paragraph and give the whole paragraph in replacement, with every citation, label, macro and formula as it is. A number of the text keeps its value, written as that language writes it: 1,5 in Spanish is 1.5 in English, and 1.500 is 1,500. Everything else of a number stays: its digits, its unit, its sign. Their own words are kept beside it. The person can turn translation off for the project; then it is refused.",
+          },
         },
         required: ["path", "quote", "replacement", "why"],
         additionalProperties: false,
@@ -136,6 +145,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             replacement: String(params.replacement),
             why: String(params.why),
             ...(params.asked === undefined ? {} : { asked: String(params.asked) }),
+            ...(params.language === undefined ? {} : { language: String(params.language) }),
           });
           return answer(
             blocked
@@ -160,6 +170,24 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
     },
   ];
 }
+
+/**
+ * A short hash of what the agent is told about suggesting a change, kept with every suggestion (ADR-0022 decision 7): changed
+ * instructions are a new version.
+ */
+export const MANUSCRIPT_PROMPT_VERSION = createHash("sha256")
+  .update(
+    JSON.stringify([
+      MANUSCRIPT_REFUSAL,
+      manuscriptTools({} as ManuscriptPort).map(({ name, description, parameters }) => [
+        name,
+        description,
+        parameters,
+      ]),
+    ]),
+  )
+  .digest("hex")
+  .slice(0, 8);
 
 interface ManuscriptExtensionHost extends NotebookExtensionHost {
   on(

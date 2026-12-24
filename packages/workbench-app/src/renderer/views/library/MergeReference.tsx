@@ -251,7 +251,7 @@ export function SplitDialog({
             disabled={busy}
             onClick={() => void split()}
           >
-            <Trans>Split</Trans>
+            <Trans context="two records">Split</Trans>
           </button>
         </>
       }

@@ -29,6 +29,7 @@ export class BuildSession {
     phase: "still",
     stale: false,
     auto: true,
+    translates: true,
     quietSeconds: 3,
     available: undefined,
     made: 0,
@@ -87,6 +88,7 @@ export class BuildSession {
     this.set({
       available: toolchain === undefined ? this.now.available : toolchain.route !== undefined,
       auto: values["manuscript.autoBuild"]?.value !== false,
+      translates: values["manuscript.translate"]?.value !== false,
       ...(typeof quiet === "number" ? { quietSeconds: quiet } : {}),
     });
     if (toolchain?.route !== undefined && this.now.result.state === "unavailable")

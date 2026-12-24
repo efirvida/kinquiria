@@ -40,6 +40,7 @@ const defaults: Record<string, Value> = {
   "manuscript.autoBuild": true,
   "manuscript.quietSeconds": 3,
   "manuscript.language": DEFAULT_LANGUAGE,
+  "manuscript.translate": true,
   "sources.contactEmail": "",
   "notifications.longTask": true,
   "notifications.longTaskMinutes": 10,
