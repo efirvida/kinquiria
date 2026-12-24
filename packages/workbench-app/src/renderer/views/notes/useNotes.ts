@@ -1,9 +1,10 @@
+import { t } from "@lingui/core/macro";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
 
-export type NoteEntry = Methods["notes.list"]["result"]["notes"][number];
+export type { NoteEntry } from "./note-list";
 type Read = Methods["notes.read"]["result"];
 
 /** The file as the server gave it, as far as this view knows. */
@@ -11,8 +12,6 @@ interface Disk extends Read {
   path: string;
 }
 
-/** Why a save that met a newer file on disk did not happen. */
-const CHANGED = "The file changed on disk after it was opened.";
 
 export type NoteMode = "reading" | "editing";
 
@@ -87,7 +86,7 @@ export function useNotes(enabled = true) {
   const save = useCallback(
     /** Writes the note as shown; nothing when it was written, else why it was not (a conflict or a failure shows too). */
     async (overwrite?: string): Promise<string | undefined> => {
-      if (!disk || busy.current) return "The note was not written.";
+      if (!disk || busy.current) return t`The note was not written.`;
       const sent = text;
       busy.current = true;
       setSaving(true);
@@ -109,7 +108,7 @@ export function useNotes(enabled = true) {
         const refusal = refusalOf(error);
         if (refusal.code === "conflict" && refusal.revision !== undefined) {
           setConflict({ revision: refusal.revision });
-          return CHANGED;
+          return t`The file changed on disk after it was opened.`;
         }
         const reason = messageOf(error);
         setFailure(reason);

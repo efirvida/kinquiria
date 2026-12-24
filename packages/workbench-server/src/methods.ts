@@ -841,9 +841,10 @@ const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
 };
 const mapEmbed = tagged("kind", {
   note: object({ kind: lit("note"), title: str(), excerpt: str() }, { anchor: str() }),
-  image: object({ kind: lit("image") }),
+  // `madeIn`: the notebook whose output the file is, when it was kept from one (ADR-0062 decision 7).
+  image: object({ kind: lit("image") }, { madeIn: nonEmpty() }),
   missing: object({ kind: lit("missing") }),
-  file: object({ kind: lit("file"), mediaType: nonEmpty() }),
+  file: object({ kind: lit("file"), mediaType: nonEmpty() }, { madeIn: nonEmpty() }),
 });
 const mapLink = object(
   { target: nonEmpty(), kind: oneOf(["ref", "claim", "other"]), resolved: bool() },

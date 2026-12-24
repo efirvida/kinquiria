@@ -31,3 +31,8 @@
 .gc-frame text { fill: var(--ink-muted); font-family: var(--font-sans); }
 .gv-cards { position: absolute; inset: 0; pointer-events: none; }
 .gv-card { transform-origin: center; }
+/* The mockup has the colours of four groups; the series has eight. */
+.sw-5 { fill: var(--series-5); stroke: var(--surface); }
+.sw-6 { fill: var(--series-6); stroke: var(--surface); }
+.sw-7 { fill: var(--series-7); stroke: var(--surface); }
+.sw-8 { fill: var(--series-8); stroke: var(--surface); }

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
@@ -13,9 +14,6 @@ interface Disk {
 }
 
 const written = (canvas: Canvas): string => JSON.stringify(canvas);
-
-/** Why a save that met a newer file on disk did not happen. */
-const CHANGED = "The file changed on disk after it was opened.";
 
 /**
  * One open map: its nodes and edges as xyflow holds them, the person's edits on top of the file,
@@ -93,7 +91,7 @@ export function useMapSession(enabled = true) {
   const save = useCallback(
     /** Writes the map as shown; nothing when it was written, else why it was not (a conflict or a failure shows too). */
     async (overwrite?: string): Promise<string | undefined> => {
-      if (!disk || !canvas || busy.current) return "The map was not written.";
+      if (!disk || !canvas || busy.current) return t`The map was not written.`;
       const sent = canvas;
       busy.current = true;
       setSaving(true);
@@ -122,7 +120,7 @@ export function useMapSession(enabled = true) {
         const refusal = refusalOf(error);
         if (refusal.code === "conflict" && refusal.revision !== undefined) {
           setConflict({ revision: refusal.revision });
-          return CHANGED;
+          return t`The file changed on disk after it was opened.`;
         }
         const reason = messageOf(error);
         setFailure(reason);

@@ -25,7 +25,11 @@ type Asked =
  * What a person can do with a note wherever it is shown (note-parts.js `rows`): the rows of its "…" and of its right
  * click, its keys, and their dialogs. The notes list, the map and the reader ask the same.
  */
-export function useNoteActions(onDeleted?: (path: string) => void) {
+export function useNoteActions(
+  onDeleted?: (path: string) => void,
+  /** Runs before a dialog that rewrites the note's file: what the person wrote in it is saved first. */
+  before?: (path: string) => Promise<unknown>,
+) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [asked, setAsked] = useState<Asked>();
@@ -38,7 +42,8 @@ export function useNoteActions(onDeleted?: (path: string) => void) {
       backlinks.length === 0 ? { kind: "delete", note } : { kind: "in-use", note, uses: backlinks },
     );
   };
-  const rename = (note: NoteSubject) => setAsked({ kind: "rename", note });
+  const rename = (note: NoteSubject) =>
+    void Promise.resolve(before?.(note.path)).then(() => setAsked({ kind: "rename", note }));
   const rows = (
     note: NoteSubject,
     { inMap = false, inReader = false }: { inMap?: boolean; inReader?: boolean } = {},

@@ -7,11 +7,13 @@
  */
 import { realpathSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
-import { basename, extname, join, posix as posixPath, relative, sep } from "node:path";
+import { basename, dirname, extname, join, posix as posixPath, relative, sep } from "node:path";
+import { layoutPath } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
+import { readJson } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
 import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
 
@@ -161,9 +163,27 @@ export function createMapService(options: MapServiceOptions) {
       const target = workspacePath(options.projectDir, file);
       if (!(await lstat(target)).isFile()) return { kind: "missing" };
       const extension = extname(target).toLowerCase();
-      if (IMAGE_EXTENSIONS.has(extension)) return { kind: "image" };
-      if (!NOTE_EXTENSIONS.has(extension))
-        return { kind: "file", mediaType: MEDIA_TYPES[extension] ?? "application/octet-stream" };
+      if (!NOTE_EXTENSIONS.has(extension)) {
+        // What was kept from a notebook has its record under the file's name.
+        const record = layoutPath(
+          options.projectDir,
+          "keptOutputRecords",
+          `${basename(target)}.artifact.json`,
+        );
+        const mine = dirname(target) === layoutPath(options.projectDir, "keptOutputs");
+        const kept = (mine ? await readJson(record) : undefined)?.source as
+          | { notebook?: unknown }
+          | undefined;
+        const madeIn =
+          typeof kept?.notebook === "string" && kept.notebook !== "" ? { madeIn: kept.notebook } : {};
+        return IMAGE_EXTENSIONS.has(extension)
+          ? { kind: "image", ...madeIn }
+          : {
+              kind: "file",
+              mediaType: MEDIA_TYPES[extension] ?? "application/octet-stream",
+              ...madeIn,
+            };
+      }
       const head = (await readFile(target)).subarray(0, NOTE_SCAN_BYTES);
       return describeNote(target, new TextDecoder().decode(head));
     } catch {

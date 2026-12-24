@@ -21,6 +21,7 @@ export function Composer({
   about,
   placeholder,
   focus,
+  draft,
 }: {
   /** What the message is about, over the box. */
   about?: ReactNode;
@@ -33,6 +34,8 @@ export function Composer({
   placeholder?: string;
   /** Put the caret in the box; a new object asks again. */
   focus?: object | undefined;
+  /** Words to put in the box, with the caret after them; a new object writes them again. */
+  draft?: { readonly text: string } | undefined;
   reasonId?: string;
   hint?: string;
   /** The agent is busy: sending waits, and Stop is offered. */
@@ -59,6 +62,11 @@ export function Composer({
   useEffect(() => {
     if (focus !== undefined) box.current?.focus();
   }, [focus]);
+  useEffect(() => {
+    if (draft === undefined) return;
+    setText(draft.text);
+    box.current?.focus();
+  }, [draft]);
 
   const send = async () => {
     if (!canSend) return;

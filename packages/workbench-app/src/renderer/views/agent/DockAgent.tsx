@@ -18,14 +18,16 @@ export interface AgentAsk {
 }
 
 /** What the question is about, as a chip over the message box (note-parts.js `agent`). */
-export function ContextChip({ about }: { about: AgentContext }) {
+export function ContextChip({ about }: { about: AgentContext | readonly AgentContext[] }) {
   const { t } = useLingui();
   return (
     <div className="np-context">
-      <span className="chip" title={t`The question is about this`}>
-        <Icon name={about.icon ?? "file-text"} />
-        <span className="trunc">{about.shown}</span>
-      </span>
+      {[about].flat().map(({ icon, shown }) => (
+        <span key={shown} className="chip" title={t`The question is about this`}>
+          <Icon name={icon ?? "file-text"} />
+          <span className="trunc">{shown}</span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -41,6 +43,7 @@ export function DockAgent({
   label,
   placeholder,
   ask,
+  offers = [],
 }: {
   about: AgentContext | undefined;
   /** `about` as the place draws it over the message box. */
@@ -51,10 +54,13 @@ export function DockAgent({
   label?: string;
   placeholder?: string;
   ask?: AgentAsk | undefined;
+  /** Questions a person often asks here; choosing one writes it in the box. */
+  offers?: readonly string[];
 }) {
   const bridge = useBridge();
   const [sessionId, setSessionId] = useState<string>();
   const [error, setError] = useState<string>();
+  const [draft, setDraft] = useState<{ readonly text: string }>();
   const told = (text: string) => (about === undefined ? text : `${about.told}\n\n${text}`);
   const send = useCallback(
     async (text: string) => {
@@ -103,6 +109,20 @@ export function DockAgent({
         {...(label === undefined ? {} : { role: "region", "aria-label": label, tabIndex: 0 })}
       >
         {failure || <p className="muted">{intro}</p>}
+        {offers.length > 0 && (
+          <div className="np-ask">
+            {offers.map((text) => (
+              <button
+                key={text}
+                className="btn btn-sm"
+                type="button"
+                onClick={() => setDraft({ text })}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Composer
         dock
@@ -110,6 +130,7 @@ export function DockAgent({
         working={false}
         onSend={(text) => send(told(text))}
         onStop={() => undefined}
+        draft={draft}
         {...box}
       />
     </>

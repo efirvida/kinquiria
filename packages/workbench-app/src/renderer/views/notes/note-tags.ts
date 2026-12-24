@@ -7,7 +7,7 @@ export interface TagSuggestions {
   /** Tags already used on notes, most used first. */
   readonly used: readonly { label: string; count: number }[];
   readonly keywords: readonly { label: string; count: number }[];
-  readonly themes: readonly { label: string }[];
+  readonly themes: readonly { label: string; includes?: readonly string[] }[];
 }
 
 export type TagKind = "vocabulary" | "free";

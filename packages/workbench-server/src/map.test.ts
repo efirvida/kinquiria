@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { link, mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutRelative } from "@kinquiria/core";
 import { type Canvas, serializeCanvas } from "./json-canvas.js";
 import type { Harness } from "./test-support.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -155,6 +156,8 @@ test("embeds: notes take the first heading or the file name, about 200 character
 test("embeds: an image, a .tex file and a PDF, and anything not in the project is missing", () =>
   withHarness(async (h) => {
     await put(h, "img/plot.PNG", Buffer.from("89504e470d0a1a0a", "hex"));
+    const kept = layoutRelative("keptOutputs", "fit.png");
+    await put(h, kept, Buffer.from("89504e470d0a1a0a", "hex"));
     await put(h, "manuscript/intro.tex", "\\section{x}");
     await put(h, "papers/a.pdf", "%PDF-1.4");
     await put(h, "data/blob.bin", Buffer.from([0, 1]));
@@ -175,8 +178,14 @@ test("embeds: an image, a .tex file and a PDF, and anything not in the project i
           fileNode("link.md"),
           fileNode("/etc/passwd"),
           { type: "file", file: "img/plot.PNG", subpath: "#x" },
+          fileNode(kept),
         ),
       ),
+    );
+    await put(
+      h,
+      layoutRelative("keptOutputRecords", "fit.png.artifact.json"),
+      JSON.stringify({ source: { notebook: "analysis/fit.ipynb" } }),
     );
     const { embeds } = await h.call("map.read", { path: "k.canvas" });
     assert.deepEqual(embeds.n0, { kind: "image" });
@@ -186,6 +195,7 @@ test("embeds: an image, a .tex file and a PDF, and anything not in the project i
     for (const id of ["n4", "n5", "n6", "n7"])
       assert.deepEqual(embeds[id], { kind: "missing" }, id);
     assert.deepEqual(embeds.n8, { kind: "image" });
+    assert.deepEqual(embeds.n9, { kind: "image", madeIn: "analysis/fit.ipynb" });
   }));
 
 test("read refuses a non-canvas, a path outside the project, a symlink, a missing and an invalid file", () =>

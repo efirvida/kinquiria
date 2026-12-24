@@ -152,6 +152,11 @@ export const takePendingFile = (): string | undefined => {
   return path;
 };
 
+/** Asks for a notebook from another place; the workbench, which keeps the open ones, opens it in Analysis. */
+export const goNotebook = (path: string): void => {
+  window.dispatchEvent(new CustomEvent("kinquiria-notebook", { detail: path }));
+};
+
 /** Pending cross-view handoffs are workspace-local, never carried into another project. */
 export const resetProjectNavigation = (): void => {
   importAsked = undefined;
