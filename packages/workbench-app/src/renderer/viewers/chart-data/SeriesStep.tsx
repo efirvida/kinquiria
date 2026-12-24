@@ -1,7 +1,7 @@
 import type { ChartFile, ChartFileSeries, Colour } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
 import { addSeries, changeSeries, removeSeries } from "./chart-edit";
 import { Line, Pick } from "./parts";
@@ -31,6 +31,7 @@ export function SeriesStep({
   onPick,
   onColour,
   onFind,
+  ask,
 }: {
   chart: ChartFile;
   selected: number;
@@ -45,6 +46,8 @@ export function SeriesStep({
   onPick(): void;
   onColour(colour: Colour): void;
   onFind(): void;
+  /** Asks the agent what the series are called. */
+  ask?: ReactNode;
 }) {
   const { t } = useLingui();
   const id = useId();
@@ -243,6 +246,7 @@ export function SeriesStep({
           </section>
         </>
       )}
+      {ask}
     </>
   );
 }

@@ -138,7 +138,7 @@ for (const pair of screens) {
   const placed = PLACE_SCREENS.find(({ screen }) => screen === pair.screen);
   const script = placed?.script !== undefined ? placed.script : pair.screen === "notebook grounded" ? groundedParityScript
     : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : pair.screen === "script ask-moved" ? notebookAgent(ASK_MOVED_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
-  const group = (register: () => void) => (placed?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
+  const group = (register: () => void) => ((placed ?? CHART_SCREENS.find(({ screen }) => screen === pair.screen))?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     // Discover needs sources that answer and an agent: its own app.
     const discoverState = DISCOVER_STATES[pair.screen];

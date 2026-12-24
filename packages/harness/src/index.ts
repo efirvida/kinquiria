@@ -7,6 +7,7 @@ export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export {
   type NestedAnswer,
   type NestedCallOptions,
+  type NestedPicture,
   type NestedRequest,
   nestedAnswerText,
   nestedCallOptions,

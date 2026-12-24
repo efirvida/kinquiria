@@ -9,6 +9,7 @@ import type {
   Found,
   KnownValue,
   Place,
+  ReadingAxis,
 } from "@kinquiria/formats";
 
 /** What a person does to the data of a chart, as changes of its file. Pure. */
@@ -176,3 +177,37 @@ export function plotArea(chart: ChartFile): Area {
 
 export const countPoints = (chart: Pick<Chart, "series">): number =>
   chart.series.reduce((sum, series) => sum + series.points.length, 0);
+
+/**
+ * The chart with what the agent said of it, which a person took. What is on the picture already is not touched: the ends of an axis
+ * are values that still have to be placed, and names are given only to series that have no points.
+ */
+export function takeReading(chart: ChartFile): ChartFile {
+  const { reading } = chart;
+  if (reading === undefined) return chart;
+  const axis = (own: ChartAxis, said: ReadingAxis): ChartAxis => ({
+    label: own.label || said.label,
+    ...(own.known.length > 0
+      ? { scale: own.scale, known: own.known }
+      : {
+          scale: said.scale,
+          known:
+            said.from === "" && said.to === "" ? [] : [{ value: said.from }, { value: said.to }],
+        }),
+  });
+  const unnamed = chart.series.every(({ points }) => points.length === 0);
+  return {
+    ...chart,
+    kind: reading.kind ?? chart.kind,
+    x: axis(chart.x, reading.x),
+    y: axis(chart.y, reading.y),
+    series:
+      unnamed && reading.series.length > 0
+        ? reading.series.map((name, i) => ({
+            ...(chart.series[i] ?? { axis: "y" as const, points: [] }),
+            name,
+          }))
+        : chart.series,
+    reading: { ...reading, state: "used" },
+  };
+}

@@ -56,6 +56,7 @@ export {
   mainColours,
   type Pixels,
 } from "./chart-find.js";
+export { type ChartReading, parseReading, type ReadingAxis } from "./chart-reading.js";
 export {
   type ColumnKind,
   type ColumnProfile,

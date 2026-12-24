@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import {
   type NestedAnswer,
+  type NestedPicture,
   nestedAnswerText,
   nestedCallOptions,
   nestedRequest,
@@ -34,6 +35,7 @@ export type AskModel = (request: {
   readonly thinking: Thinking;
   readonly system: string;
   readonly user: string;
+  readonly picture?: NestedPicture;
   readonly signal: AbortSignal;
 }) => Promise<ModelAnswer>;
 
@@ -42,6 +44,8 @@ interface RegistryModel {
   readonly reasoning?: boolean;
   readonly maxTokens?: number;
   readonly contextWindow?: number;
+  /** What it takes: "text", and "image" when it can see. */
+  readonly input?: readonly string[];
 }
 export interface ModelRegistryLike {
   find(provider: string, id: string): RegistryModel | undefined;
@@ -71,10 +75,13 @@ export const failureWords = (message: string): string =>
     : "The model failed to answer.";
 
 export function modelCaller(registry: ModelRegistryLike): AskModel {
-  return async ({ model: name, thinking, system, user, signal }) => {
+  return async ({ model: name, thinking, system, user, picture, signal }) => {
     const slash = name.indexOf("/");
     const model = registry.find(name.slice(0, slash), name.slice(slash + 1));
     if (model === undefined) throw new Error("This model is not available in this session.");
+    // Pi leaves the picture out for such a model, and it would answer about nothing.
+    if (picture !== undefined && !model.input?.includes("image"))
+      throw new Error("This model cannot see pictures. Choose one that can in Settings.");
     const maxTokens = Math.min(MAX_ANSWER_TOKENS, model.maxTokens || MAX_ANSWER_TOKENS);
     // About four characters to a token. Sending what cannot fit costs time and ends in an obscure failure.
     if (model.contextWindow && (system.length * 2 + user.length) / 4 > model.contextWindow)
@@ -84,7 +91,7 @@ export function modelCaller(registry: ModelRegistryLike): AskModel {
       response = await registry
         .streamSimple(
           model as never,
-          nestedRequest(system, user) as never,
+          nestedRequest(system, user, Date.now(), picture) as never,
           {
             signal,
             maxTokens,

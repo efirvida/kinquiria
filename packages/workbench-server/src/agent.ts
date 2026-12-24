@@ -306,6 +306,7 @@ export function configuredAgent(options: {
       // A session that nobody talks to: it only holds the providers and their models, those of the plugins included.
       const driver = await SdkDriver.create({
         ...sessionOf(options, model, provider.baseUrl, reach),
+        pictures: true,
         extensionFactory: (pi) => {
           pi.on("session_start", (_event, ctx) => {
             registry = ctx.modelRegistry as unknown as ModelRegistryLike;

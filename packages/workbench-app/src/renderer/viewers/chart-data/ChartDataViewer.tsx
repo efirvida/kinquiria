@@ -29,6 +29,7 @@ import { baseName } from "../../ui/paths";
 import { readerHref } from "../../views/reader/target";
 import { useContribution } from "../shared/useContribution";
 import type { ViewerProps } from "../types";
+import { AskReading } from "./AgentReading";
 import { AxesStep } from "./AxesStep";
 import {
   type AxisName,
@@ -435,6 +436,18 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       </button>
     );
   const table = chartTablePath(document.path);
+  const ask = picture && (
+    <AskReading
+      chart={chart}
+      host={host}
+      picture={picture}
+      change={(next) => {
+        change(next);
+        // What it says waits at the head of the first step.
+        go("axes");
+      }}
+    />
+  );
   const panel = (
     <>
       <div className="cd-steps">
@@ -471,9 +484,14 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             proposed={[...chart.x.known, ...chart.y.known].some(
               ({ spread }) => spread !== undefined,
             )}
-            change={change}
+            change={(next) => {
+              change(next);
+              if (next.reading?.state === "used" && chart.reading?.state === "waiting")
+                setPlacing(nextToPlace(next));
+            }}
             place={setPlacing}
             straighten={() => setCorners(chart.corners ?? whole)}
+            ask={ask}
           />
         ) : step === "series" ? (
           <SeriesStep
@@ -493,6 +511,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             onPick={() => setPicking(!picking)}
             onColour={(colour) => change(changeSeries(chart, series, { colour }))}
             onFind={find}
+            ask={ask}
           />
         ) : axes === undefined ? (
           <p className="cd-line-note is-warn">
@@ -520,7 +539,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     </>
   );
   const anotherChart = async () => {
-    const { area: _, corners: __, y2: ___, table: ____, ...rest } = chart;
+    const { area: _, corners: __, y2: ___, table: ____, reading: _____, ...rest } = chart;
     try {
       const { path } = await host.request("charts.create", {
         name: baseName(document.path).replace(/\.chart\.json$/, ""),
@@ -604,6 +623,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     // The panel is drawn again with all that it shows.
     [
       chart,
+      picture,
       step,
       placing,
       picking,

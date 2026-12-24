@@ -1,3 +1,4 @@
+import { modelServer } from "../../../packages/workbench-server/src/test-model-server.ts";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
@@ -190,4 +191,57 @@ test("an image of the project becomes a chart from its menu", async ({ page, app
   await page.getByRole("menuitem", { name: "Extract data…" }).click();
   await expect(page.getByText("No numbers could be read in this picture.")).toBeVisible();
   expect(saved(app, "data/charts/plot.chart.json").picture).toMatchObject({ width: 660, height: 440 });
+});
+
+test("the agent says what a chart shows after a person sees what is sent, and nothing is used until they say so", async ({ page, app }) => {
+  const said = {
+    kind: "points",
+    shows: "Points, with a fitted line",
+    x: { label: "Cycles to failure", scale: "log10", from: "10^3", to: "10^7" },
+    y: { label: "Stress amplitude (MPa)", scale: "linear", from: "100", to: "500" },
+    series: ["Toughened T1", "Baseline"],
+  };
+  const server = await modelServer(() => JSON.stringify(said));
+  try {
+    const none = { label: "", scale: "linear", known: [] };
+    writeChart(app, { x: none, y: none, series: [{ name: "Series 1", axis: "y", points: [] }] });
+    await openApp(page, app, "#/files");
+    await openFiles(page, CHART_PATH);
+    const ask = button(page, "Ask the agent what it shows");
+    await expect(ask, "without a model it says why").toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByText("The agent needs a model.")).toBeVisible();
+
+    await app.call("providers.connect", { id: "ollama", authMethod: "local", baseUrl: server.baseUrl });
+    await app.call("routing.set", { scope: "user", kind: "conversation", model: { provider: "ollama", id: "see", family: "see" } });
+    await page.reload();
+    await openFiles(page, CHART_PATH);
+    await ask.click();
+    const question = page.getByRole("dialog", { name: /^Send this picture to .+\?$/ });
+    await expect(question.getByRole("img", { name: "The picture that would be sent" })).toBeVisible();
+    await expect(question.getByRole("button", { name: "Don’t send" })).toBeFocused();
+    await question.getByRole("button", { name: "Don’t send" }).click();
+    expect(server.asked, "nothing is sent until the person says so").toHaveLength(0);
+
+    await ask.click();
+    await question.getByRole("button", { name: "Send the picture" }).click();
+    const card = page.getByRole("region", { name: "What the agent reads" });
+    await expect(card).toContainText("Cycles to failure, logarithmic, 10^3 to 10^7", { timeout: 20_000 });
+    expect(server.asked).toHaveLength(1);
+    expect(server.asked[0]!.text).toContain("data:image/png;base64,");
+    expect(server.asked[0]!.text, "the paper is not named").not.toContain("Wang");
+    await expect(page.getByLabel("Name and unit").first()).toHaveValue("");
+
+    await card.getByRole("button", { name: "Use it" }).click();
+    await expect(page.getByLabel("Name and unit").first()).toHaveValue("Cycles to failure");
+    await expect(page.getByLabel("Value at x2")).toHaveValue("10^7");
+    await expect(button(page, "Next: series"), "the values still have to be placed").toBeDisabled();
+    for (const [x, y] of [[px(1e3), 380], [px(1e7), 380], [90, py(100)], [90, py(500)]] as const) await click(page, x, y);
+    await button(page, "Next: series").click();
+    await expect(page.getByRole("button", { name: /Baseline none yet/ })).toBeVisible();
+    await page.keyboard.press("Control+s");
+    await expect.poll(() => saved(app).reading?.state).toBe("used");
+    expect(saved(app).reading.by).toBe("see");
+  } finally {
+    await server.close();
+  }
 });

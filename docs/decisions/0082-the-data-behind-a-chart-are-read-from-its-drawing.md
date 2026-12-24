@@ -48,4 +48,6 @@ The first unit is built: points, lines and bars, on linear, logarithmic, date an
 
 - **A printed number says the value and not the place.** The middle of "10³" is not over its mark: on a sample chart, reading it so moved every value by 2.9 % while the table said 0.7 %. Each number is therefore put on the mark of the axis beside it, and a number whose mark is not seen carries a larger uncertainty. The placing of the known values counts in the uncertainty of every point.
 - **Of three known values that do not agree, any can be the wrong one.** The last that was added is the one that is said; from four on, it is the one that the others contradict.
-- Not built yet: the lines drawn in the PDF (decision 5), the agent's reading of the axes, the table in the manuscript, and the kinds of chart beyond points, lines and bars. They are not drawn.
+- The agent's reading is built: with a permission that shows the picture and who gets it, it says the kind, the axes and the names, and a person takes it or not. The ends of an axis that it reads still have to be placed on the picture.
+- A figure drawn with lines, or stored in strips, is framed by the reader as one figure, so that *Extract data…* is there.
+- Not built yet: the lines drawn in the PDF (decision 5), the table in the manuscript, and the kinds of chart beyond points, lines and bars. They are not drawn.

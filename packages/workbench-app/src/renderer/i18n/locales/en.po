@@ -1479,6 +1479,10 @@ msgstr "{found} found"
 msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
 msgstr "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "{from} to {to}"
+msgstr "{from} to {to}"
+
 #: src/renderer/views/discover/found.ts
 msgid "{frontierDropped} works were not followed to the next step."
 msgstr "{frontierDropped} works were not followed to the next step."
@@ -4535,6 +4539,10 @@ msgstr "Ask the agent to fix it"
 msgid "Ask the agent to look for the passages"
 msgstr "Ask the agent to look for the passages"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Ask the agent what it shows"
+msgstr "Ask the agent what it shows"
+
 #: src/renderer/views/agent/Composer.tsx
 msgid "Ask your sources"
 msgstr "Ask your sources"
@@ -6791,6 +6799,10 @@ msgstr "Don’t ask again to run scripts"
 msgid "Don’t save"
 msgstr "Don’t save"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Don’t send"
+msgstr "Don’t send"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "done"
 msgstr "done"
@@ -8657,6 +8669,10 @@ msgstr "History…"
 msgid "Hold messages and sounds"
 msgstr "Hold messages and sounds"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Horizontal"
+msgstr "Horizontal"
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Horizontal axis"
 msgstr "Horizontal axis"
@@ -9345,6 +9361,10 @@ msgstr "It failed."
 msgid "It fails"
 msgstr "It fails"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "It gives no points: they are measured on the picture."
+msgstr "It gives no points: they are measured on the picture."
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
 msgstr "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
@@ -9940,6 +9960,7 @@ msgstr "Keywords of the themes"
 msgid "Keywords of this work"
 msgstr "Keywords of this work"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -12419,6 +12440,7 @@ msgstr "Not marked: {reason}"
 msgid "Not marked. Your reason is kept in its history."
 msgstr "Not marked. Your reason is kept in its history."
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 #: src/renderer/views/setup/SetupItem.tsx
 msgid "Not now"
@@ -14262,6 +14284,10 @@ msgstr "Reading the citation counts"
 msgid "Reading the search index…"
 msgstr "Reading the search index…"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Reading…"
+msgstr "Reading…"
+
 #: src/renderer/views/settings/models.tsx
 msgid "Reads claims, data or a manuscript as a specialist"
 msgstr "Reads claims, data or a manuscript as a specialist"
@@ -15985,6 +16011,14 @@ msgstr "Send message"
 msgid "Send the answers"
 msgstr "Send the answers"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Send the picture"
+msgstr "Send the picture"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Send this picture to {provider}?"
+msgstr "Send this picture to {provider}?"
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Send to review"
 msgstr "Send to review"
@@ -15997,6 +16031,7 @@ msgstr "Sent. If you did not see it, look at your system’s settings."
 msgid "Separator"
 msgstr "Separator"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -17277,6 +17312,10 @@ msgstr "The agent cited a passage that none of its searches returned."
 msgid "The agent could not tell. It needs you."
 msgstr "The agent could not tell. It needs you."
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "The agent did not read it"
+msgstr "The agent did not read it"
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent ended without a search. Its conversation says why."
 msgstr "The agent ended without a search. Its conversation says why."
@@ -17339,6 +17378,14 @@ msgstr "The agent is writing the searches. The works appear here as they come."
 msgid "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 msgstr "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "The agent needs a model, and there is no network. Everything else works."
+msgstr "The agent needs a model, and there is no network. Everything else works."
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "The agent needs a model. Connect one in Settings. Everything else works."
+msgstr "The agent needs a model. Connect one in Settings. Everything else works."
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent needs a question to judge by: search with one first"
 msgstr "The agent needs a question to judge by: search with one first"
@@ -17359,6 +17406,10 @@ msgstr "The agent reads only their abstract."
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them."
 msgstr "The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them."
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "The agent says what kind of chart it is, what the axes read and what each series is called. The points are still measured on this computer. Only this picture is sent, once."
+msgstr "The agent says what kind of chart it is, what the axes read and what each series is called. The points are still measured on this computer. Only this picture is sent, once."
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "The agent stopped unexpectedly."
@@ -18091,6 +18142,10 @@ msgstr "The picture is not on screen yet."
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "The picture of this chart is not there"
 msgstr "The picture of this chart is not there"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "The picture that would be sent"
+msgstr "The picture that would be sent"
 
 #: src/renderer/views/settings/Disk.tsx
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
@@ -19566,6 +19621,10 @@ msgstr "Use as evidence…"
 msgid "Use in a notebook"
 msgstr "Use in a notebook"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Use it"
+msgstr "Use it"
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Use it by default"
 msgstr "Use it by default"
@@ -19712,6 +19771,10 @@ msgstr "version {0}"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr "Version {revision}: the text or its limits changed, {when}"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "Vertical"
+msgstr "Vertical"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -20101,6 +20164,10 @@ msgstr "What the agent looks for…"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent may do on its own. What you run yourself is not limited here."
 msgstr "What the agent may do on its own. What you run yourself is not limited here."
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+msgid "What the agent reads"
+msgstr "What the agent reads"
 
 #: src/renderer/views/settings/Memory.tsx
 msgid "What the agent remembers"

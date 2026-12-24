@@ -75,6 +75,16 @@ const buildSteps = array(
     exit: nullable(int()),
   }),
 );
+const chartAxisReading = object({
+  label: str(),
+  scale: oneOf(["linear", "log10", "log2", "ln", "date", "category"]),
+  from: str(),
+  to: str(),
+});
+const chartReading = object(
+  { shows: str(), x: chartAxisReading, y: chartAxisReading, series: array(str()) },
+  { kind: oneOf(["points", "lines", "bars"]) },
+);
 const foundTool = object(
   {
     name: oneOf(["pdflatex", "xelatex", "lualatex", "latexmk", "tectonic", "bibtex", "biber"]),
@@ -2910,6 +2920,19 @@ export const METHODS = {
   "charts.create": {
     params: object({ chart: anything(), name: nonEmpty() }, { picture: str() }),
     result: object({ path: nonEmpty() }),
+  },
+  /** Who would see a picture that the agent is asked about. `reason`: why it cannot be asked now. */
+  "charts.looker": {
+    params: empty,
+    result: object({}, { provider: nonEmpty(), local: lit(true), reason: nonEmpty() }),
+  },
+  /**
+   * Sends one picture (a PNG as a data URL) to the person's model, which says the kind of chart, what its axes read and what its
+   * series are called; never a value of a point (ADR-0082). Asked only by a person who has seen the picture and who gets it.
+   */
+  "charts.look": {
+    params: object({ picture: nonEmpty() }),
+    result: object({ reading: chartReading, by: nonEmpty() }),
   },
   /**
    * Writes the table of a chart from its saved file, `<name>.csv` beside it. `changed` and nothing written when the table there is

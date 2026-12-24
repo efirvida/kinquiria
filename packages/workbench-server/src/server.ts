@@ -408,7 +408,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
 
-  const charts = createCharts(documents);
   const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
   const descriptorEditor = createDescriptorEditor({
     projectDir: options.projectDir,
@@ -925,6 +924,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         .rows.map(({ qualifiedRef, title }) => ({ ref: qualifiedRef, title })),
     writable: (libraryId) => !library.importTarget(libraryId).readOnly,
   });
+  const charts = createCharts(documents, {
+    agent: agentOptions,
+    routing,
+    providers,
+    spent: application.usage.spent,
+  });
   const submission = createSubmissionService({
     projectDir: options.projectDir,
     now,
@@ -939,6 +944,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     work: () => agent.work(),
     agent: agentOptions,
     routing,
+    spent: application.usage.spent,
     language: grammarLanguage,
     changed: (path) => emit({ event: "submission.changed", data: { path } }),
   });
@@ -1279,6 +1285,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),
+    "charts.looker": () => charts.looker(),
+    "charts.look": (params) => charts.look(params),
     "charts.create": (params) => charts.create(params),
     "charts.table": (params) => charts.table(params),
     "files.create": (params) => documents.create(params),

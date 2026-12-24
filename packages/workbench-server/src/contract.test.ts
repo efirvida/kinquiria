@@ -634,6 +634,7 @@ test("every method's real response and every emitted event pass the protocol val
           },
         })) as { path: string };
         await exercise("charts.table", { path: chart.path });
+        await exercise("charts.looker", {});
         await exercise("files.mkdir", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch/deeper" });
         await exercise("files.delete", { path: "scratch" });
@@ -1222,6 +1223,8 @@ test("every method's real response and every emitted event pass the protocol val
                 (!isAgent(name) || name === "references.create") &&
                 !needsKernel(name) &&
                 !name.startsWith("reviews.") &&
+                // charts.test.ts asks a model that stands in for the person's.
+                name !== "charts.look" &&
                 // submission.test.ts calls each of them through the same validators.
                 !name.startsWith("submission."),
             )

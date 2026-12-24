@@ -1,7 +1,8 @@
 import type { AxisProblem, ChartFile, ChartScale, ReadAxis } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
+import { Suggestion } from "./AgentReading";
 import {
   type AxisName,
   changeAxis,
@@ -28,6 +29,8 @@ export interface AxesProps {
   change(chart: ChartFile): void;
   place(at: { axis: AxisName; index: number } | undefined): void;
   straighten(): void;
+  /** Asks the agent what the chart shows; drawn when nothing is known of it. */
+  ask?: ReactNode;
 }
 
 /** The first step: what kind of chart it is, and what its axes say (chart-data.html #axes). */
@@ -35,8 +38,11 @@ export function AxesStep(props: AxesProps) {
   const { chart, change } = props;
   const { t } = useLingui();
   const nothing = (["x", "y"] as const).every((name) => chart[name].known.length === 0);
+  /** The agent said something that nobody has answered: that comes first. */
+  const waiting = chart.reading?.state === "waiting";
   return (
     <>
+      {waiting && <Suggestion chart={chart} change={change} />}
       <section className="cd-group" aria-label={t`Kind of chart`}>
         <Pick
           label={t`Kind of chart`}
@@ -53,7 +59,7 @@ export function AxesStep(props: AxesProps) {
           </Trans>
         </Line>
       )}
-      {nothing && (
+      {nothing && !waiting && (
         <Line icon="target">
           <Trans>
             No numbers could be read in this picture. Click two places on each axis whose value you
@@ -71,28 +77,33 @@ export function AxesStep(props: AxesProps) {
           </Line>
         </>
       )}
-      <label className="fx-remember">
-        <input
-          type="checkbox"
-          checked={chart.errorBars === true}
-          onChange={({ target }) => change({ ...chart, errorBars: target.checked })}
-        />{" "}
-        {chart.kind === "bars" ? t`The bars have error bars` : t`The points have error bars`}
-      </label>
-      <div className="cd-actions">
-        <button
-          className="btn btn-sm btn-ghost"
-          type="button"
-          onClick={() =>
-            change(chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS))
-          }
-        >
-          {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
-        </button>
-        <button className="btn btn-sm btn-ghost" type="button" onClick={props.straighten}>
-          <Trans>Straighten the picture</Trans>
-        </button>
-      </div>
+      {!waiting && (
+        <>
+          <label className="fx-remember">
+            <input
+              type="checkbox"
+              checked={chart.errorBars === true}
+              onChange={({ target }) => change({ ...chart, errorBars: target.checked })}
+            />{" "}
+            {chart.kind === "bars" ? t`The bars have error bars` : t`The points have error bars`}
+          </label>
+          <div className="cd-actions">
+            <button
+              className="btn btn-sm btn-ghost"
+              type="button"
+              onClick={() =>
+                change(chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS))
+              }
+            >
+              {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
+            </button>
+            <button className="btn btn-sm btn-ghost" type="button" onClick={props.straighten}>
+              <Trans>Straighten the picture</Trans>
+            </button>
+          </div>
+          {nothing && props.ask}
+        </>
+      )}
     </>
   );
 }

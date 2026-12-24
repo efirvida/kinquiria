@@ -15,14 +15,15 @@ import {
   type Span,
   sectionsOf,
 } from "@kinquiria/formats";
-import { childThinking, suggestChange, workspacePath } from "@kinquiria/harness";
+import { suggestChange, workspacePath } from "@kinquiria/harness";
 import {
   checkNumbers,
   checkRequirements,
   claimLikeSentences,
   type SubmissionFinding,
 } from "@kinquiria/writing";
-import { type AgentOptions, chosenOf, routeOf } from "./agent.js";
+import type { AgentOptions } from "./agent.js";
+import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
 import { domainAsync, MethodError } from "./errors.js";
@@ -83,6 +84,7 @@ export interface SubmissionOptions {
   readonly work: () => readonly AgentWork[];
   readonly agent: AgentOptions;
   readonly routing: Pick<ReturnType<typeof createRoutingService>, "get">;
+  readonly spent?: AskOnceOptions["spent"];
   /** The language the manuscript is written in, as Settings says it. */
   readonly language: () => string;
   readonly changed: (path: string) => void;
@@ -584,8 +586,7 @@ export function createSubmissionService(options: SubmissionOptions) {
 
     async look({ path }: Params<"submission.look">): Promise<SubmissionView> {
       return domainAsync(async () => {
-        const { openModels } = options.agent;
-        if (openModels === undefined || options.agent.available?.() === false)
+        if (options.agent.openModels === undefined || options.agent.available?.() === false)
           throw new MethodError("agent_unavailable", "No agent is connected.");
         const text = await read(path);
         const before = store.manuscript(text.path);
@@ -600,27 +601,12 @@ export function createSubmissionService(options: SubmissionOptions) {
         if (asked.length === 0) throw new MethodError("rejected", "every item has an answer");
         if (text.document.text.length > MOST_ASKED_CHARS)
           throw new MethodError("rejected", "the manuscript is too long to be read at once");
-        const route = routeOf(options.routing.get({ scope: "project" }).rows, "reading");
-        const [model] = route === undefined ? [] : chosenOf(route);
         const user = `Checklist:\n${JSON.stringify(asked, null, 1)}\n\nBEGIN MANUSCRIPT\n${text.document.visible}\nEND MANUSCRIPT`;
-        options.agent.guardPrompt?.(user);
-        const models = await openModels();
-        let answered: string | undefined;
-        try {
-          if (model === undefined || !models.reaches(model.provider))
-            throw new MethodError("agent_unavailable", "Choose a model in Settings first.");
-          answered = (
-            await models.ask({
-              model: `${model.provider}/${model.id}`,
-              thinking: childThinking(route?.thinking.value ?? undefined) ?? "medium",
-              system: LOOK_SYSTEM,
-              user,
-              signal: AbortSignal.timeout(5 * 60_000),
-            })
-          ).text;
-        } finally {
-          await models.close();
-        }
+        const { text: answered } = await askOnce(options, "reading", {
+          system: LOOK_SYSTEM,
+          user,
+          timeoutMs: 5 * 60_000,
+        });
         const found = suggestedItems(answered);
         return change(path, (now, record) => {
           const answers = { ...record.items[list.id] };

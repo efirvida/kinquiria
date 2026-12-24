@@ -15,6 +15,7 @@ import {
   readChart,
 } from "./chart-data.js";
 import type { Area, Colour } from "./chart-find.js";
+import { CHART_KINDS, CHART_SCALES, type ChartReading } from "./chart-reading.js";
 
 export const CHART_SUFFIX = ".chart.json";
 export const isChartFile = (path: string): boolean => path.toLowerCase().endsWith(CHART_SUFFIX);
@@ -50,12 +51,15 @@ export interface ChartFile extends Chart {
   readonly series: readonly ChartFileSeries[];
   /** The points have error bars, which are looked for with them. */
   readonly errorBars?: boolean;
+  /** What a model said the chart shows, and what a person did with it. */
+  readonly reading?: ChartReading & {
+    readonly by: string;
+    readonly state: "waiting" | "used" | "refused";
+  };
   /** What the table had when it was last written: another one was changed by hand. */
   readonly table?: string;
 }
 
-const KINDS: readonly ChartKind[] = ["points", "lines", "bars"];
-const SCALES: readonly ChartScale[] = ["linear", "log10", "log2", "ln", "date", "category"];
 const MADE: readonly ChartPoint["made"][] = ["hand", "found", "drawn"];
 
 type Fields = Record<string, unknown>;
@@ -79,7 +83,7 @@ const inProject = (value: unknown): boolean =>
 function axisProblem(value: unknown, at: string): string | undefined {
   if (!isFields(value)) return `${at}: expected an axis`;
   if (!words(value.label)) return `${at}.label: expected text`;
-  if (!SCALES.includes(value.scale as ChartScale)) return `${at}.scale: unknown scale`;
+  if (!CHART_SCALES.includes(value.scale as ChartScale)) return `${at}.scale: unknown scale`;
   if (!Array.isArray(value.known)) return `${at}.known: expected a list`;
   const bad = value.known.findIndex(
     (known) =>
@@ -109,12 +113,27 @@ function seriesProblem(value: unknown, at: string): string | undefined {
   return bad < 0 ? undefined : `${at}.points[${bad}]: expected a point`;
 }
 
+function isReading(value: unknown): boolean {
+  if (!isFields(value) || !Array.isArray(value.series)) return false;
+  return (
+    maybe(value.kind, (kind) => CHART_KINDS.includes(kind as ChartKind)) &&
+    [value.shows, value.by, ...value.series].every(words) &&
+    ["waiting", "used", "refused"].includes(value.state as string) &&
+    [value.x, value.y].every(
+      (axis) =>
+        isFields(axis) &&
+        CHART_SCALES.includes(axis.scale as ChartScale) &&
+        [axis.label, axis.from, axis.to].every(words),
+    )
+  );
+}
+
 /** What is wrong with a chart file, the first thing first. Keys that are not known are left alone. */
 export function validateChart(value: unknown): string[] {
   const problem = (): string | undefined => {
     if (!isFields(value)) return "expected an object";
     if (value.version !== 1) return "version: this application knows version 1";
-    if (!KINDS.includes(value.kind as ChartKind)) return "kind: unknown kind of chart";
+    if (!CHART_KINDS.includes(value.kind as ChartKind)) return "kind: unknown kind of chart";
     const { source, picture, series, area } = value;
     if (!isFields(source) || !words(source.name) || !words(source.work))
       return "source: expected a name and a work";
@@ -141,6 +160,7 @@ export function validateChart(value: unknown): string[] {
       return "area: expected four numbers";
     if (!maybe(value.errorBars, (one) => typeof one === "boolean"))
       return "errorBars: expected yes or no";
+    if (!maybe(value.reading, isReading)) return "reading: expected what a model said";
     if (!maybe(value.table, words)) return "table: expected text";
     if (
       !maybe(
