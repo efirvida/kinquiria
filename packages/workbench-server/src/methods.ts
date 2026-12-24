@@ -3017,6 +3017,7 @@ export const METHODS = {
   "map.suggestions": {
     params: object({ path: nonEmpty() }),
     result: object({
+      path: nonEmpty(),
       cards: array(
         object(
           {

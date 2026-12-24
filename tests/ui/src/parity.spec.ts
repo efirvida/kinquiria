@@ -227,8 +227,7 @@ for (const pair of screens) {
       } else if (placed !== undefined) {
         await placed.open(page, app);
         // A message that comes and goes on its own is not part of the page; on a slow computer it is still there.
-        const passing = page.getByRole("button", { name: "Dismiss toast" });
-        while (await passing.count() > 0) await passing.first().click({ timeout: 2_000 }).catch(() => undefined);
+        await page.addStyleTag({ content: ".workbench > .toasts { display: none; }" });
       } else if (pair.screen.startsWith("Settings")) {
         await driveSettings(page, pair.screen);
       } else if (discoverState !== undefined) {

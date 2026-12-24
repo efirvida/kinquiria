@@ -398,6 +398,8 @@ export function MapCanvas({
               own.push(change as NodeChange<MapNode>);
             else if (change.type === "select")
               suggested.select(change.selected ? proposalOf(change.id) : undefined);
+            else if (change.type === "dimensions" && change.dimensions !== undefined)
+              suggested.measure(change.id, change.dimensions);
           }
           if (own.length > 0) map.onNodesChange(own);
         }}

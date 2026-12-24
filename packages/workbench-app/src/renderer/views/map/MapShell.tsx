@@ -603,7 +603,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                 }}
               />
             )}
-            {loaded && (
+            {loaded && !suggested.waiting && (
               <MapActionsContext.Provider value={actions}>
                 <MapCanvas
                   key={map.path}

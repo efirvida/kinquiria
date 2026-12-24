@@ -92,9 +92,10 @@ export function createMapSuggestions(options: {
       path,
     }: Methods["map.suggestions"]["params"]): Promise<Methods["map.suggestions"]["result"]> {
       const waiting = options.waiting(path);
-      if (waiting.length === 0) return { cards: [] };
+      if (waiting.length === 0) return { path, cards: [] };
       const read = await options.map.read({ path });
       return {
+        path,
         cards: places(read, waiting).map(({ id, card, title, text, why, place, joined }) => ({
           proposalId: id,
           title,

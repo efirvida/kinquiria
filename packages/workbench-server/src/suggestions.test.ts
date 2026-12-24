@@ -286,7 +286,7 @@ test("a card suggested for a map is on it only once the person accepts, joined w
       proposalId: other.proposalId,
       decision: "reject",
     });
-    assert.deepEqual(await call("map.suggestions", { path: map }), { cards: [] });
+    assert.deepEqual(await call("map.suggestions", { path: map }), { path: map, cards: [] });
     assert.equal((await call("map.read", { path: map })).canvas.nodes?.length, 3);
   });
 });
