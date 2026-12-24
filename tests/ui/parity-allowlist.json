@@ -8814,27 +8814,6 @@
   },
   {
     "screen": "notes",
-    "item": "region \"Suggested tag\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
-    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
-  },
-  {
-    "screen": "notes",
-    "item": "button \"Accept\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
-    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
-  },
-  {
-    "screen": "notes",
-    "item": "button \"Reject\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
-    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
-  },
-  {
-    "screen": "notes",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -8874,6 +8853,13 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "notes filter",
+    "item": "checkbox \"s-n curve #\" in main \"Notes\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
+    "reason": "Sample data: a tag that is only like a preferred term of the library, which the test library does not have. notes-tags.spec.ts tests such a tag."
   },
   {
     "screen": "map",
@@ -8923,27 +8909,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
-  },
-  {
-    "screen": "map note",
-    "item": "region \"Suggested tag\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
-    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
-  },
-  {
-    "screen": "map note",
-    "item": "button \"Accept\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
-    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
-  },
-  {
-    "screen": "map note",
-    "item": "button \"Reject\" in complementary \"Dock\" > region \"Details\" > region \"Tags\" > region \"Suggested tag\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
-    "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
   },
   {
     "screen": "files manuscript menu-grammar",

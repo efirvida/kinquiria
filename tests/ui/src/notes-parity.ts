@@ -5,6 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 import { formatNote, type Reference } from "../../../packages/core/dist/reference.js";
 import { buildAnchor } from "../../../packages/library/dist/annotations.js";
+import { NOTE_SUGGESTIONS_FILE, suggestNoteTags } from "../../../packages/harness/dist/index.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, openApp } from "./library-app.ts";
 import { ABSTRACT, SEEDED } from "./library-parity.ts";
@@ -12,7 +13,7 @@ import { pdfOf, place } from "./reader-app.ts";
 
 /**
  * The project notes.html and map.html draw: its notes, its two maps and what they stand for. What the application has no
- * way to hold is left out: a note about a claim, a tag that left the vocabulary, a card the agent suggested, a "Question" card.
+ * way to hold is left out: a note about a claim, a card the agent suggested, a "Question" card.
  */
 const QUOTE = "Stiffness loss accelerated once the load ratio drifted between blocks.";
 const BYTES = pdfOf([["Fatigue tests"], ["Stiffness"], ["3.3 Stiffness evolution", QUOTE]]);
@@ -48,7 +49,8 @@ Is *R* constant across the whole spectrum? If not, the S–N curve at *R* = 0.1 
   },
   {
     title: "Interface failure modes",
-    tags: ["interface failure", "bond-line damage"],
+    // The library no longer has the second one: the note keeps it as a plain tag.
+    tags: ["interface failure", "[[kw:thesis/bond line damage|bond-line damage]]"],
     body: "Adhesive failure at the interface, cohesive failure inside the bond line, and mixed. Batch B2 is almost all interface.",
   },
   {
@@ -61,7 +63,7 @@ Is *R* constant across the whole spectrum? If not, the S–N curve at *R* = 0.1 
   {
     title: "Residuals of batch B2",
     // The mockup has this tag on its note about a claim: so many notes carry it.
-    tags: ["S–N curve", "check-later"],
+    tags: ["S–N curve", "adhesive lots", "check-later"],
     anchored: { type: "cell", anchor: { notebook: "analysis/fatigue-sn-fit.ipynb", cell: "cell-2" } },
     body: "B2 sits below the fitted line at every level. Same machine, different adhesive lot. [[Load ratio drifts between blocks]]",
   },
@@ -113,6 +115,8 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
     mkdirSync(folder, { recursive: true });
     for (const name of readdirSync(folder)) rmSync(join(folder, name), { recursive: true });
   }
+  // Emptied and not removed, for the same reason: the file is watched.
+  put(app, NOTE_SUGGESTIONS_FILE, "");
   await seedLedger(app.fixture.thesisRoot);
   place(app, "papers/okonkwo-2019.pdf", BYTES);
   await app.call("library.attachFile", { libraryId: "thesis", sourceId: "S-0001", path: join(project, "papers/okonkwo-2019.pdf") });
@@ -143,6 +147,8 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
       const at = new Date(Date.now() - (index + 1) * 26 * 3_600_000);
       utimesSync(file, at, at);
     });
+  if (!empty)
+    suggestNoteTags(project, { note: slug("Spectrum loading hypotheses"), tags: [{ label: "interface failure" }], model: "claude-haiku-5-5", ts: "2026-10-13T10:00:00.000Z" });
   const canvas = (value: object) => `${JSON.stringify(value, null, "\t")}\n`;
   put(app, layoutRelative("keptOutputs", "sn-curve.svg"), FIGURE);
   put(app, layoutRelative("keptOutputRecords", "sn-curve.svg.artifact.json"), JSON.stringify({ source: { notebook: "analysis/fatigue-sn-fit.ipynb" } }));
@@ -204,7 +210,8 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
     await page.locator(".note-editor .view-line").first().click();
     await page.keyboard.press("Control+End");
     await page.keyboard.type(" ");
-    appendFileSync(join(app.fixture.projectDir, notePath("Spectrum loading hypotheses")), "\nChecked outside.\n");
+    // Another file, the same words: what was suggested for them stays.
+    appendFileSync(join(app.fixture.projectDir, notePath("Spectrum loading hypotheses")), "\n");
     await expect(page.getByRole("alert").filter({ hasText: "This note changed outside the app" })).toBeVisible({ timeout: 20_000 });
   } },
   "notes new": { hash: "#new", drive: async (page) => {
@@ -217,6 +224,7 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
     await row(page, "Interface failure").focus();
     await page.keyboard.press("Delete");
   } },
+  "notes offer": { hash: "#offer", drive: (page) => noteMenu(page, "Spectrum loading", "Add “block-order” to the vocabulary…") },
   "notes in-use": { hash: "#in-use", drive: async (page) => {
     await noteMenu(page, "Spectrum loading", "Delete…");
     await expect(page.getByRole("dialog", { name: "This note is in use" })).toBeVisible();
