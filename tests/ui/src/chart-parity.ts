@@ -49,7 +49,9 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
   })),
   withModel(
     state("offline", { series: none, x: EMPTY, y: EMPTY }, async (page) => page.getByText("there is no network").waitFor()),
-    (page) => page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false })),
+    async (page) => {
+      await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
+    },
   ),
   state("suggested", {
     series: none,

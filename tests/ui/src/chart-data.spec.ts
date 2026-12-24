@@ -226,7 +226,7 @@ test("into the manuscript: the table goes before the references, says what figur
   await expect(window).toBeHidden();
   await expect(page.locator(".view-lines")).toContainText("read from Figure 5 of Wang and Li 2022");
   await page.keyboard.press("Control+s");
-  const list = await app.call("manuscript.list", {});
+  const list = (await app.call("manuscript.list", {})) as { main?: string; files: { path: string }[] };
   const path = join(app.fixture.projectDir, list.main ?? list.files[0]!.path);
   await expect.poll(() => readFileSync(path, "utf8")).toContain("\\kqtable{R-");
   const text = readFileSync(path, "utf8");
@@ -237,8 +237,8 @@ test("into the manuscript: the table goes before the references, says what figur
   await page.getByRole("tab", { name: /chart\.json/ }).click();
   await page.getByRole("tab", { name: /\.tex/ }).click();
   await expect(window).toBeHidden();
-  const { type, ...kept } = await app.call("manuscript.references", { type: "table" });
-  expect(type === "table" && "tables" in kept && kept.tables.filter((one) => one.estimate !== undefined)).toHaveLength(1);
+  const { tables } = (await app.call("manuscript.references", { type: "table" })) as { tables: { estimate?: object }[] };
+  expect(tables.filter((one) => one.estimate !== undefined)).toHaveLength(1);
 });
 
 test("a table that somebody changed is left as it is until the person says so", async ({ page, app }) => {

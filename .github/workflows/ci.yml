@@ -42,10 +42,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Poppler is optional (ADR-0066 s.9); it is installed here so the tests of that reader run
-      # instead of being skipped (/usr/bin/pdfinfo, pdftotext).
-      - name: Install Poppler
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      # What the tests use of the system, so that they run instead of being skipped: Poppler for its reader, which is
+      # optional (ADR-0066 s.9), and what isolates a command. Ubuntu does not let a program isolate itself unless told.
+      - name: Install Poppler and the sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils bubblewrap socat ripgrep
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Typecheck
         run: pnpm typecheck

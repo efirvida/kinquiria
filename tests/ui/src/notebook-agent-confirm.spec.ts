@@ -42,7 +42,7 @@ const OFFER_EDIT = {
 } as const;
 
 const scriptFor = (
-  offer: typeof OFFER_RUN | typeof OFFER_EDIT,
+  offer: typeof OFFER_RUN | typeof OFFER_EDIT | typeof OFFER_ADD,
   answer: unknown,
   after: string,
 ): AgentScript =>

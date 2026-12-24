@@ -1,4 +1,4 @@
-name: Static mockup UI checks
+name: UI checks
 
 on:
   push:
@@ -32,4 +32,28 @@ jobs:
       - name: Test setup and verify local fixtures
         run: pnpm --filter @kinquiria/ui-tests test
       - name: Check every mockup in both themes
-        run: pnpm test:ui
+        run: pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts
+
+  # The whole application in a browser takes hours of machine: it is run by hand, from the Actions page.
+  application:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install pinned Chromium
+        run: pnpm --filter @kinquiria/ui-tests exec playwright install chromium
+      - name: Check the application in both themes
+        run: pnpm --filter @kinquiria/ui-tests exec playwright test --grep-invert "@real" --shard=${{ matrix.part }}/4

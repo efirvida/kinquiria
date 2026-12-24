@@ -110,7 +110,7 @@ test("a person points at the passage of an item, and the check follows the manus
   await dock(page).getByRole("button", { name: "Show in the text" }).click();
   await expect(statusBar(page).getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 1[0-9]/);
   await app.call("files.rename", { from: "main.tex", to: "paper.tex" });
-  const view = await app.call("submission.get", { path: "paper.tex" });
+  const view = (await app.call("submission.get", { path: "paper.tex" })) as { check?: { sections: { id: string; findings: { kind: string }[] }[] } };
   expect(view.check?.sections.find(({ id }) => id === "list")?.findings.map(({ kind }) => kind)).toEqual(["item_present", "item_na"]);
 });
 
@@ -148,7 +148,7 @@ test("the statement on the use of AI is a draft until the person confirms it, an
   await statement.getByRole("button", { name: "Put it in the manuscript" }).click();
   await expect(viewer(page).or(statusBar(page)).getByText("It is a suggestion in main.tex now").first()).toBeVisible();
   expect(readFileSync(join(app.fixture.projectDir, "main.tex"), "utf8"), "only a suggestion").toBe(text);
-  await button(viewer(page), "main.tex").or(viewer(page).getByRole("tab", { name: "main.tex", exact: true })).first().click();
+  await viewer(page).getByRole("button", { name: "main.tex", exact: true }).or(viewer(page).getByRole("tab", { name: "main.tex", exact: true })).first().click();
   const waiting = dock(page).getByRole("article").filter({ hasText: "edit the language of section 1" });
   await dock(page).getByRole("tab", { name: /^Review/ }).click();
   await waiting.getByRole("button", { name: "Accept" }).click();
