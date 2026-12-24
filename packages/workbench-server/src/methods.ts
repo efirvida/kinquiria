@@ -1204,6 +1204,12 @@ const suggestion = object(proposalShape, {
   lines: object({ before: str(), after: str(), unchanged: int() }, { above: str() }),
 });
 
+/** A file that came with a message. `part`: the agent was given its beginning; `name`: its name only, it is not text. */
+const attached = object(
+  { name: nonEmpty(), given: oneOf(["whole", "part", "name"] as const) },
+  { path: nonEmpty() },
+);
+
 const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
 /**
  * The scope of a grounded Research session (ADR-0029 decision 1), as asked for: the ids of the project's libraries
@@ -1335,11 +1341,27 @@ const looked = object(
 );
 /** Every item of a transcript may carry `ts`, the ISO time it began; items stored before it was recorded have none. */
 const agentItem = tagged("kind", {
-  user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }, { ts: str() }),
+  user_text: object(
+    { kind: lit("user_text"), id: nonEmpty(), text: str() },
+    { ts: str(), files: array(attached) },
+  ),
   agent_text: object(
     { kind: lit("agent_text"), id: nonEmpty(), text: str() },
     /** Grounded sessions only: `text` has each citation as `[n]` (`[?]` when unresolved); `segments` is the structured form. */
-    { segments: array(answerSegment), ts: str() },
+    {
+      segments: array(answerSegment),
+      ts: str(),
+      /**
+       * Where the statements before the character `at` come from, when it is not the project: a database of the web, or the
+       * agent's `own` knowledge; and what it looked for and is `missing`, or names and has `unread`.
+       */
+      origins: array(
+        object(
+          { at: int(), from: oneOf(["web", "own", "missing", "unread"] as const) },
+          { name: nonEmpty() },
+        ),
+      ),
+    },
   ),
   tool: object(
     {
@@ -2391,7 +2413,7 @@ export const METHODS = {
   },
   /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
   "files.find": {
-    params: object({ query: nonEmpty() }, { limit: int() }),
+    params: object({ query: str() }, { limit: int() }),
     /** `truncated`: more files match, or the project has more files than the search looks at. */
     result: object({
       files: array(object({ path: nonEmpty(), name: nonEmpty() })),
@@ -3145,7 +3167,12 @@ export const METHODS = {
   "agent.session.about": {
     params: object(sessionRef),
     result: object({
-      read: array(object({ label: str(), cited: bool() })),
+      read: array(
+        object(
+          { label: str(), cited: bool() },
+          { kind: oneOf(["source", "note", "claim"] as const) },
+        ),
+      ),
       models: array(
         object({ work: oneOf(WORK_KINDS), model: nonEmpty() }, { thinking: sessionThinking }),
       ),
@@ -3174,6 +3201,11 @@ export const METHODS = {
             ref: nonEmpty(),
           }),
         ),
+        /**
+         * What the person attached (ADR-0014 decision 2): a file of the project, by `path`, or one from elsewhere, whose
+         * `text` they chose to give once. `text` is absent when such a file is not text.
+         */
+        files: array(object({ name: nonEmpty() }, { path: nonEmpty(), text: str(), cut: bool() })),
       },
     ),
     result: empty,

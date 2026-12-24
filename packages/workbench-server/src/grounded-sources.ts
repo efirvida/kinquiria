@@ -4,7 +4,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { layoutPath, parseNote } from "@kinquiria/core";
 import { currentTextAssets, readProject, sourceTextHolds } from "@kinquiria/harness";
 import { LibraryCatalog, readLibraryManifest, sourceViews } from "@kinquiria/library";
@@ -24,6 +24,8 @@ export interface GroundedSources {
   /** The project's notes: where they are, how they are named, how many there are. */
   notes(): { readonly dir: string; readonly label: string; readonly count: number };
   readonly workspace: string;
+  /** A source as people name it, "Okonkwo 2019", by the folder of its library. */
+  sourceName?(libraryRoot: string, sourceId: string): string | undefined;
   /** The text asset hash the library holds now for each source (absent: the source has none). */
   textAssets(libraryId: string, sourceIds: readonly string[]): Promise<Map<string, string>>;
   /** Whether the text the library holds now for a source, after its PDF was replaced, still has this passage. */
@@ -39,6 +41,20 @@ export function createGroundedSources(options: {
   const notesDir = layoutPath(options.projectDir, "notes");
   return {
     workspace: options.projectDir,
+    sourceName(libraryRoot, sourceId) {
+      const at = resolve(options.projectDir, libraryRoot);
+      const scope = options.scopes().find(({ root }) => resolve(options.projectDir, root) === at);
+      if (scope === undefined) return undefined;
+      const view = sourceViews(LibraryCatalog.open(scope.root), scope.id).find(
+        (one) => one.sourceId === sourceId,
+      );
+      if (view === undefined) return undefined;
+      // "Okonkwo, A.": the family name is what is cited.
+      const family = view.firstAuthor?.split(",")[0]?.trim();
+      return family === undefined || family === "" || view.year === undefined
+        ? view.title
+        : `${family} ${view.year}`;
+    },
     libraries: () =>
       options.scopes().map((scope) => {
         const views = sourceViews(LibraryCatalog.open(scope.root), scope.id);

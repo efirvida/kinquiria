@@ -163,6 +163,12 @@ function Folds({ session }: { session: Session }): ReactNode {
   const read = about.data?.read ?? [];
   const models = about.data?.models ?? [];
   const found = session.run?.found ?? 0;
+  const items = read.length + found;
+  const readAs = ({ kind, cited }: (typeof read)[number]) => {
+    if (kind === "note") return cited ? t`note, cited` : t`note, not cited`;
+    if (kind === "claim") return cited ? t`claim, cited` : t`claim, not cited`;
+    return cited ? t`cited` : t`read, not cited`;
+  };
   return (
     <>
       {(read.length > 0 || found > 0) && (
@@ -170,10 +176,10 @@ function Folds({ session }: { session: Session }): ReactNode {
           label={t`What it read`}
           end={
             <span className="meta">
-              {read.length > 0 ? (
+              {read.length > 0 && session.grounded !== undefined ? (
                 <Plural value={read.length} one="# passage" other="# passages" />
               ) : (
-                <Plural value={found} one="# item" other="# items" />
+                <Plural value={items} one="# item" other="# items" />
               )}
             </span>
           }
@@ -187,11 +193,11 @@ function Folds({ session }: { session: Session }): ReactNode {
                     <b>{title}</b>
                     {where !== "" && `, ${where}`}
                   </span>
-                  <span className="meta">{one.cited ? t`cited` : t`read, not cited`}</span>
+                  <span className="meta">{readAs(one)}</span>
                 </li>
               );
             })}
-            {read.length === 0 && (
+            {found > 0 && (
               <li>
                 <span className="grow">
                   <b>

@@ -4,6 +4,7 @@ import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
 import { DialogCard } from "./DialogCard";
 import {
@@ -14,6 +15,7 @@ import {
   GroundedText,
 } from "./GroundedAnswer";
 import { type MadeNote, NoteFromAnswer } from "./NoteFromAnswer";
+import { OwnText } from "./OwnText";
 import { RunStateLabel } from "./SessionState";
 import { Suggested } from "./Suggested";
 import type { Answer, AnswerText, Citation, GroundedTurnItem, Item, OpenDialog } from "./types";
@@ -43,6 +45,7 @@ export function UserMessage({ item }: { item: Extract<Item, { kind: "user_text" 
       </div>
       <div className="msg-body">
         <p>{item.text}</p>
+        <AttachedList files={item.files ?? []} />
       </div>
     </div>
   );
@@ -141,9 +144,7 @@ export function AgentTurn({
         grounded !== undefined ? (
           <GroundedText key={piece.id} item={piece} citations={ending?.citations ?? []} />
         ) : (
-          <div className="msg-body" key={piece.id}>
-            <MarkdownText text={piece.text} />
-          </div>
+          <OwnText key={piece.id} item={piece} />
         ),
       );
     } else if (piece.kind === "suggestion") {

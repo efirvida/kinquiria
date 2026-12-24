@@ -587,11 +587,13 @@ test("a permission given for the session is not asked again in it, one for the p
       const answer = (sessionId: string, scope?: "session" | "project") =>
         rig.call("agent.dialog.answer", {
           sessionId,
-          dialogId: (
-            rig.events.filter((e) => e.event === "agent.dialog").at(-1)?.data as {
-              dialogId: string;
-            }
-          ).dialogId,
+          dialogId: String(
+            (
+              rig.events.filter((e) => e.event === "agent.dialog").at(-1)?.data as
+                | { dialogId: string }
+                | undefined
+            )?.dialogId,
+          ),
           answer: scope === undefined ? true : { approved: true, remember: { scope } },
         });
       const first = await rig.call("agent.session.create", { kind: "research" });

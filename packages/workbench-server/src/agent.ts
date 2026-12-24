@@ -35,6 +35,7 @@ import {
   suggestionExtension,
 } from "@kinquiria/harness";
 import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
+import type { Attached } from "./attachments.js";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError, safeMessage } from "./errors.js";
 import {
@@ -58,6 +59,7 @@ import type {
   Methods,
   WorkKind,
 } from "./methods.js";
+import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./origins.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService } from "./providers.js";
 import { type createRoutingService, WORK_LABELS } from "./routing.js";
@@ -529,6 +531,9 @@ interface Session {
   counter: number;
   choice: ModelChoice;
   used: UsedModel[];
+  /** What the agent was given to read, and the databases it asked (origins.ts). */
+  read: ReadItem[];
+  asked: Set<string>;
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
   restored?: boolean;
@@ -560,7 +565,13 @@ export interface AgentService {
     work?: WorkKind;
   }): Promise<{ sessionId: string }>;
   /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
-  prompt(params: Methods["agent.prompt"]["params"] & { shown?: string }): Record<string, never>;
+  /** `text` is all the agent is told; `shown` and `files` are what the conversation shows of it. */
+  prompt(
+    params: Pick<Methods["agent.prompt"]["params"], "sessionId" | "text"> & {
+      shown?: string;
+      files?: readonly Attached[];
+    },
+  ): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
   rename(params: Methods["agent.session.rename"]["params"]): Record<string, never>;
   remove(params: Methods["agent.session.delete"]["params"]): Promise<Record<string, never>>;
@@ -617,6 +628,8 @@ export function createAgentService(options: {
         ...(session.piFile === undefined ? {} : { piSession: session.piFile }),
         ...session.choice,
         used: session.used,
+        read: session.read,
+        asked: [...session.asked],
         items: session.items,
         ...(session.grounded === undefined
           ? {}
@@ -664,6 +677,8 @@ export function createAgentService(options: {
       counter: saved.counter,
       choice: { model: saved.model, thinking: saved.thinking },
       used: [...(saved.used ?? [])],
+      read: [...(saved.read ?? [])],
+      asked: new Set(saved.asked),
       failure: undefined,
       restored: true,
       piFile: saved.piSession,
@@ -960,6 +975,9 @@ export function createAgentService(options: {
           const resolved = resolveText(text.id, session.text.text, session.registry, session.turn);
           if (resolved.text.trim() !== "") session.turn.answered = true;
           session.text = { ...text, text: resolved.text, segments: resolved.segments };
+        } else {
+          const { text: said, origins } = readOrigins(session.text.text, session.asked);
+          session.text = { ...text, text: said, ...(origins.length === 0 ? {} : { origins }) };
         }
         put(session, session.text);
         return;
@@ -967,12 +985,12 @@ export function createAgentService(options: {
       case "tool_start":
         session.text = undefined;
         if (HANDS_OVER.has(event.name) || OFFERS.has(event.name)) return;
+        session.calls.set(event.id, {
+          name: event.name,
+          input: event.input,
+          started: Date.now(),
+        });
         if (session.grounded) {
-          session.calls.set(event.id, {
-            name: event.name,
-            input: event.input,
-            started: Date.now(),
-          });
           // Tool discovery is plumbing, and a call through `capability_call` is drawn by the call it makes (Pi
           // reports that one as its own event, with the inner tool's name): neither draws a row of its own.
           if (PLUMBING_TOOLS.has(event.name)) return;
@@ -999,6 +1017,17 @@ export function createAgentService(options: {
         if (HANDS_OVER.has(event.name)) return;
         if (!event.isError) offer(session, event.result);
         if (OFFERS.has(event.name)) return;
+        if (!session.grounded && !event.isError) {
+          const input = session.calls.get(event.id)?.input;
+          for (const database of databasesOf(event.name, input, event.result))
+            session.asked.add(database);
+          for (const one of readBy(event.name, input, event.result, (root, id) =>
+            sources?.sourceName?.(root, id),
+          ))
+            if (!session.read.some(({ id, kind }) => id === one.id && kind === one.kind))
+              session.read.push(one);
+          session.calls.delete(event.id);
+        }
         if (session.grounded) {
           const call = session.calls.get(event.id);
           session.calls.delete(event.id);
@@ -1089,6 +1118,8 @@ export function createAgentService(options: {
         const before = itemOf(session, `work:${event.id}`);
         const { type: _type, id, input: _input, ...step } = event;
         logCall(session, { work: id, ...step });
+        for (const database of event.isError ? [] : databasesOf(event.tool, event.input))
+          session.asked.add(database);
         if (steps === undefined || before?.kind !== "work" || event.isError) return;
         steps.push(step);
         put(session, { ...before, did: workDone(steps) });
@@ -1244,6 +1275,8 @@ export function createAgentService(options: {
         counter: 0,
         choice: { model, thinking },
         used: [],
+        read: [],
+        asked: new Set(),
         failure: undefined,
         ...(scope === undefined ? {} : { grounded: scope }),
         registry: new HitRegistry(),
@@ -1283,7 +1316,7 @@ export function createAgentService(options: {
       sessions.set(session.id, session);
       return { sessionId: session.id };
     },
-    prompt({ sessionId, text, shown }) {
+    prompt({ sessionId, text, shown, files }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
@@ -1300,7 +1333,12 @@ export function createAgentService(options: {
         session.turn = newTurn(session.counter);
         session.turnItemId = `g${++session.counter}`;
       }
-      put(session, { kind: "user_text", id: `u${++session.counter}`, text: visible });
+      put(session, {
+        kind: "user_text",
+        id: `u${++session.counter}`,
+        text: visible,
+        ...(files === undefined ? {} : { files: [...files] }),
+      });
       session.busy = true;
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) =>
@@ -1413,6 +1451,17 @@ export function createAgentService(options: {
       for (const item of session.items)
         if (item.kind === "grounded_turn")
           for (const found of item.citations) cited.add(found.label);
+      if (session.grounded === undefined) {
+        const answers = session.items
+          .flatMap((item) => (item.kind === "agent_text" ? [item.text] : []))
+          .join("\n");
+        return {
+          read: session.read
+            .map((one) => ({ label: one.label, kind: one.kind, cited: citedIn(one, answers) }))
+            .sort((a, b) => Number(b.cited) - Number(a.cited)),
+          models: session.used,
+        };
+      }
       const labels = [...new Set(session.registry.all().map((hit) => hit.label))];
       return {
         read: labels

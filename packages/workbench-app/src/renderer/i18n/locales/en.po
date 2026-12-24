@@ -1107,10 +1107,6 @@ msgstr "{first} and {second}"
 msgid "{first} et al."
 msgstr "{first} et al."
 
-#: src/renderer/views/agent/AboutSession.tsx
-msgid "{found, plural, one {# item} other {# items}}"
-msgstr "{found, plural, one {# item} other {# items}}"
-
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "{found, plural, one {# passage} other {# passages}}"
 msgstr "{found, plural, one {# passage} other {# passages}}"
@@ -1195,6 +1191,10 @@ msgstr "{inferred} by the agent"
 #: src/renderer/views/agent/work-words.ts
 msgid "{inNotes} from your notes"
 msgstr "{inNotes} from your notes"
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{items, plural, one {# item} other {# items}}"
+msgstr "{items, plural, one {# item} other {# items}}"
 
 #: src/renderer/views/library/Ranking.tsx
 msgid "{key} citations"
@@ -2260,6 +2260,14 @@ msgstr "<0>It cannot remember right now.</0> Its memory did not open. It works, 
 msgid "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
 msgstr "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
 
+#: src/renderer/views/agent/OwnText.tsx
+msgid "<0>Named but not read:</0> {name}"
+msgstr "<0>Named but not read:</0> {name}"
+
+#: src/renderer/views/agent/OwnText.tsx
+msgid "<0>Not found in the project's sources:</0> {name}"
+msgstr "<0>Not found in the project's sources:</0> {name}"
+
 #: src/renderer/views/agent/GroundedAnswer.tsx
 msgid "<0>Not found in the selected sources:</0> {text}"
 msgstr "<0>Not found in the selected sources:</0> {text}"
@@ -2412,6 +2420,14 @@ msgstr "A draft, an independent review, your decision."
 msgid "A file"
 msgstr "A file"
 
+#: src/renderer/views/agent/Attach.tsx
+msgid "A file from this computer"
+msgstr "A file from this computer"
+
+#: src/renderer/views/agent/Attach.tsx
+msgid "A file from this computer…"
+msgstr "A file from this computer…"
+
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
 msgstr "A file name cannot contain /. Create the folder first."
@@ -2419,6 +2435,10 @@ msgstr "A file name cannot contain /. Create the folder first."
 #: src/renderer/viewers/manuscript/references.ts
 msgid "A file of the project"
 msgstr "A file of the project"
+
+#: src/renderer/views/agent/Attach.tsx
+msgid "A file of this project…"
+msgstr "A file of this project…"
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "A file that another program opens is not seen here."
@@ -3828,6 +3848,14 @@ msgstr "at most"
 msgid "at the top level"
 msgstr "at the top level"
 
+#: src/renderer/views/agent/Attach.tsx
+msgid "Attach"
+msgstr "Attach"
+
+#: src/renderer/views/agent/Attach.tsx
+msgid "Attach a file"
+msgstr "Attach a file"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Attach a file…"
 msgstr "Attach a file…"
@@ -3835,6 +3863,10 @@ msgstr "Attach a file…"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Attach…"
 msgstr "Attach…"
+
+#: src/renderer/views/agent/Attach.tsx
+msgid "Attached files"
+msgstr "Attached files"
 
 #: src/renderer/viewers/index.ts
 msgid "Audio"
@@ -4649,6 +4681,14 @@ msgstr "Claim {id}, {words}"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Claim options"
 msgstr "Claim options"
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "claim, cited"
+msgstr "claim, cited"
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "claim, not cited"
+msgstr "claim, not cited"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "claims"
@@ -6997,9 +7037,17 @@ msgstr "From the record"
 msgid "From the record found"
 msgstr "From the record found"
 
+#: src/renderer/views/agent/OwnText.tsx
+msgid "From the web: {name}"
+msgstr "From the web: {name}"
+
 #: src/renderer/views/library/review-queue.ts
 msgid "from their spelling"
 msgstr "from their spelling"
+
+#: src/renderer/views/agent/Attach.tsx
+msgid "From this computer"
+msgstr "From this computer"
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -7030,6 +7078,10 @@ msgstr "Full: every pair counts 1."
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Funders"
 msgstr "Funders"
+
+#: src/renderer/views/agent/OwnText.tsx
+msgid "General knowledge, not from a source"
+msgstr "General knowledge, not from a source"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Get full text"
@@ -10741,6 +10793,10 @@ msgstr "not sure"
 msgid "Not sure: the answer changed when the two words were asked in the other order."
 msgstr "Not sure: the answer changed when the two words were asked in the other order."
 
+#: src/renderer/views/agent/Attach.tsx
+msgid "not text: only its name"
+msgstr "not text: only its name"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Not the agent's reasons, and not the other reports."
 msgstr "Not the agent's reasons, and not the other reports."
@@ -10834,6 +10890,14 @@ msgstr "Note text"
 #: src/renderer/views/notes/NotePage.tsx
 msgid "Note text, Markdown"
 msgstr "Note text, Markdown"
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "note, cited"
+msgstr "note, cited"
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "note, not cited"
+msgstr "note, not cited"
 
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Note…"
@@ -11239,6 +11303,10 @@ msgstr "Only from your sources"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Only in For you"
 msgstr "Only in For you"
+
+#: src/renderer/views/agent/Attach.tsx
+msgid "only its beginning"
+msgstr "only its beginning"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Only me"
@@ -13407,6 +13475,10 @@ msgstr "Search services and their keys"
 msgid "Search settings"
 msgstr "Search settings"
 
+#: src/renderer/views/agent/Attach.tsx
+msgid "Search the files of the project"
+msgstr "Search the files of the project"
+
 #: src/renderer/views/agent/StartPage.tsx
 msgid "Search the literature"
 msgstr "Search the literature"
@@ -14534,6 +14606,10 @@ msgstr "Take {name} off this list"
 msgid "Take off this list. The folder stays."
 msgstr "Take off this list. The folder stays."
 
+#: src/renderer/views/agent/Attach.tsx
+msgid "Take out {name}"
+msgstr "Take out {name}"
+
 #: src/renderer/views/settings/models.tsx
 msgid "Takes data out of papers and files; runs nothing"
 msgstr "Takes data out of papers and files; runs nothing"
@@ -14680,6 +14756,10 @@ msgstr "The agent and Discover search these. Nothing enters your library until y
 #: src/renderer/views/agent/StartPage.tsx
 msgid "The agent asks before it adds, changes or runs anything."
 msgstr "The agent asks before it adds, changes or runs anything."
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "The agent cannot be asked now."
+msgstr "The agent cannot be asked now."
 
 #: src/renderer/ui/Citation.tsx
 msgid "The agent cited a passage that none of its searches returned."
@@ -16100,6 +16180,7 @@ msgstr "This project has a vocabulary of its own from an earlier version"
 msgid "This project has no environment"
 msgstr "This project has no environment"
 
+#: src/renderer/views/agent/Attach.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This project has no files yet."
 msgstr "This project has no files yet."

@@ -16,6 +16,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import type { GroundedHit } from "@kinquiria/harness";
 import type { AgentItem, AgentSession, Methods } from "./methods.js";
+import type { ReadItem } from "./origins.js";
 
 export interface StoredSession {
   readonly id: string;
@@ -34,6 +35,9 @@ export interface StoredSession {
   readonly handleCounter?: number;
   /** Every hit the session's searches returned, so a handle written later still resolves. */
   readonly registry?: readonly GroundedHit[];
+  /** What the agent read, and the databases it asked (origins.ts). */
+  readonly read?: readonly ReadItem[];
+  readonly asked?: readonly string[];
   /** The model and the thinking the person chose for this session, and the models that worked in it. */
   readonly model?: AgentSession["model"];
   readonly thinking?: AgentSession["thinking"];

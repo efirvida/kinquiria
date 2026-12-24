@@ -17,6 +17,7 @@ import {
   applicationFolders,
   createApplicationServices,
 } from "./application.js";
+import { attach } from "./attachments.js";
 import { createCitationsService } from "./citations.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -1219,10 +1220,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.session.delete": (params) => agent.remove(params),
     "agent.session.setModel": (params) => agent.setModel(params),
     "agent.session.about": (params) => agent.about(params),
-    "agent.prompt": ({ mentions = [], about, ...params }) =>
-      agent.prompt({
+    "agent.prompt": async ({ mentions = [], about, files: given = [], ...params }) => {
+      const attached =
+        given.length === 0
+          ? undefined
+          : await attach(given, async (path) => {
+              const read = await files.read({ path });
+              return read.kind === "text" ? { text: read.text, whole: !read.truncated } : undefined;
+            });
+      return agent.prompt({
         ...params,
         shown: params.text,
+        ...(attached === undefined ? {} : { files: attached.shown }),
         text: [
           ...(about === undefined ? [] : [about]),
           params.text,
@@ -1233,8 +1242,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
                   .map(({ name, kind, ref }) => `- @${name}: ${kind} ${ref}`)
                   .join("\n")}`,
               ]),
+          ...(attached === undefined ? [] : [attached.told]),
         ].join("\n\n"),
-      }),
+      });
+    },
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
     "agent.suggestions": (params) => suggestions.list(params),

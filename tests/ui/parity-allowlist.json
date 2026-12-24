@@ -7155,13 +7155,6 @@
   },
   {
     "screen": "agent menu-kinds",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent menu-kinds",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -7176,13 +7169,6 @@
   },
   {
     "screen": "agent",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -7194,34 +7180,6 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "agent repeat",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent about-grounded",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent empty",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"New session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent command",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent command",
@@ -7253,13 +7211,6 @@
   },
   {
     "screen": "agent run",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent run",
     "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
@@ -7285,55 +7236,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
-  },
-  {
-    "screen": "agent menu-options",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent menu-model",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent start",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"New session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent literature",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent about-literature",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent mention",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent unsourced",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent make-note",
@@ -7344,24 +7246,10 @@
   },
   {
     "screen": "agent make-note",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent make-note",
     "item": "combobox \"Tags\" in main \"Agent session\" > region \"Grounded research session\" > region \"Conversation\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0029-grounded-conversation-and-notes-from-answers.md#decision",
     "reason": "The field offers the tags of the vocabulary and those in use as the person writes (ADR-0029 decision 8), so it is a combobox."
-  },
-  {
-    "screen": "agent question",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent question",
@@ -7390,20 +7278,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
-  },
-  {
-    "screen": "agent grounded",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "notebook grounded",
-    "item": "button \"Attach a file\" in complementary \"Dock\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "start",
@@ -7453,13 +7327,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
     "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
-  },
-  {
-    "screen": "start-asks",
-    "item": "button \"Attach a file\" in main \"Start\" > region \"Ask the agent\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: a message to the agent carries text only."
   },
   {
     "screen": "Settings notebooks",
@@ -8174,13 +8041,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
     "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
-  },
-  {
-    "screen": "agent for-you",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent for-you",

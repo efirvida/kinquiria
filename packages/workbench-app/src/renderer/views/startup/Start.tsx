@@ -9,6 +9,7 @@ import { chooseSession } from "../../shell/useForYou";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { shortPath } from "../../ui/paths";
+import { AttachButton, AttachedList, useAttached } from "../agent/Attach";
 import { choicesOf, type Level, ModelSelect } from "../settings/models";
 import { levels } from "../settings/shared";
 import type { Project } from "./controller";
@@ -267,6 +268,7 @@ function Ask() {
   const [text, setText] = useState("");
   const [discipline, setDiscipline] = useState("");
   const [problem, setProblem] = useState<string>();
+  const attached = useAttached();
   const [sending, setSending] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const main = routing.data?.rows.find(({ kind }) => kind === "conversation");
@@ -295,7 +297,11 @@ function Ask() {
     setSending(true);
     try {
       const { sessionId } = await bridge.request("agent.session.create", { kind: "research" });
-      await bridge.request("agent.prompt", { sessionId, text });
+      await bridge.request("agent.prompt", {
+        sessionId,
+        text,
+        ...(attached.files.length === 0 ? {} : { files: [...attached.files] }),
+      });
       chooseSession(sessionId);
       go("agent");
     } catch (failure) {
@@ -350,7 +356,9 @@ function Ask() {
               void send();
             }}
           />
+          <AttachedList files={attached.files} onRemove={attached.remove} />
           <div className="ask-bar">
+            <AttachButton attached={attached} className="btn btn-ghost btn-icon" />
             <label className="sr-only" htmlFor="model">
               <Trans>Model</Trans>
             </label>

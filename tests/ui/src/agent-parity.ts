@@ -7,7 +7,7 @@ import { seedInboxParity } from "./inbox-parity.ts";
 import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
 import { remember } from "./settings-parity.ts";
-import { FIT_FILE, noteText, offered, seedSuggestion } from "./suggestion-seed.ts";
+import { FIT_FILE, noteText, offered, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 type Steps = AgentScript["steps"];
@@ -29,7 +29,7 @@ const searchScript = script(
   event({ type: "tool_start", id: "w", name: "subagent", input: { agent: "scout" } }),
   event({ type: "subagent_start", id: "w" }),
   event({ type: "subagent_end", id: "w", isError: false }),
-  said("I found 64 works and judged 31 so far: 9 relevant, 14 not relevant, 8 unclear. The clearest case is the block-spectrum test of Haverkamp et al. 2018."),
+  said("I found 64 works and judged 31 so far: 9 relevant, 14 not relevant, 8 unclear. The clearest case is the block-spectrum test of Haverkamp et al. 2018.\n{{not read: Haverkamp et al. 2018. Only its title and abstract were seen.}}"),
   end,
 );
 const looked: Steps = [
@@ -43,7 +43,7 @@ const analysisScript = script(
   ...used("t1", "workspace_search", "Searched notes and highlights for “Basquin”: 4 found."),
   ...used("t2", "library_retrieve", "Searched the thesis library: 3 passages. The best is Okonkwo et al. 2019, page 7."),
   ...used("t3", "claim_read", "Read claim C-004 and its checks."),
-  said("The fit follows Basquin's relation as given in Okonkwo et al. 2019, §4.1, eq. (7), the source behind C-004.\n\nFrom Table 3, page 7: `σ′f = 548 MPa` · `b = −0.092` · load ratio `R = 0.1`"),
+  said("The fit follows Basquin's relation as given in Okonkwo et al. 2019, §4.1, eq. (7), the source behind C-004.\n\nFrom Table 3, page 7: `σ′f = 548 MPa` · `b = −0.092` · load ratio `R = 0.1`\n{{not found: the fatigue limit of this laminate. I will not assume one.}}"),
   ...used("t4", "script_write", "Wrote analysis/sn_fit.py, 11 lines."),
   ...offered("P-fit"),
   end,
@@ -64,7 +64,8 @@ const asks = (request: object, answer: string | boolean): AgentScript =>
     ...looked,
     event({ type: "tool_start", id: "w", name: "subagent", input: { agent: "scout" } }),
     event({ type: "subagent_start", id: "w" }),
-    said("Two works give a value and neither is in your library. Values for glass laminates are often quoted between 20 and 30 % of the static strength."),
+    event({ type: "subagent_step", id: "w", tool: "discovery_search", input: { providers: ["openalex"] }, isError: false }),
+    said("Two works give a value and neither is in your library.\n{{web: OpenAlex}}\n\nValues for glass laminates are often quoted between 20 and 30 % of the static strength.\n{{own knowledge}}"),
     { action: "dialog", request, answer } as Steps[number],
     end,
   );
@@ -166,6 +167,19 @@ const STATES: Record<string, State> = {
   "menu-model": pressed("#grounded", model, grounded),
   // The list of what waits and what runs (notify.js), the same on every page.
   "for-you": pressed("#permission", (page) => page.getByRole("button", { name: /^For you/ }).click(), { session: LIMIT, last: [LIMIT, commandScript], busy: true }),
+  attached: {
+    session: FIT,
+    async drive(page) {
+      await press(page, "Attach a file");
+      await page.getByRole("menuitem", { name: "A file of this project…" }).click();
+      const dialog = page.getByRole("dialog", { name: "Attach a file" });
+      await dialog.getByRole("searchbox").fill("table3");
+      await expect(dialog.getByRole("radio")).toHaveCount(1);
+      await dialog.getByRole("button", { name: "Attach", exact: true }).click();
+      await page.getByLabel("A file from this computer", { exact: true }).setInputFiles({ name: "coupons.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from([0x50, 0x4b, 0, 0xff]) });
+      await expect(page.getByRole("button", { name: "Take out coupons.xlsx" })).toBeVisible();
+    },
+  },
   start: { drive: (page) => press(page, "New session") },
   empty: { empty: true },
 };
@@ -197,6 +211,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     seedSuggestion(app, "P-fit", "analysis/sn_fit.py", { type: "create", content: FIT_FILE }, "The fit above.");
     seedSuggestion(app, "P-note", `${NOTES}/no-source-reports-the-fatigue-limit.md`, { type: "create", content: noteText(LIMIT_NOTE, "Found while writing `analysis/sn_fit.py`: 49 sources searched, none gives a value at 10⁷ cycles.", ["fatigue", "gfrp"]) });
     seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);
+    if (name === "attached") writeProjectFile(app, "data/table3.csv", "stress,cycles\n");
     remember(app, REMEMBERED);
     await seedSessions(app);
     if (state.last !== undefined) await ask(app, state.last[0]);
