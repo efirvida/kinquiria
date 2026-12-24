@@ -988,6 +988,15 @@ test("every method's real response and every emitted event pass the protocol val
           fields: { volume: "12", keywords: ["a keyword nobody printed"] },
           clear: ["abstract"],
         });
+        await exercise("library.people.list", {});
+        const [author, other] = readdirSync(join(fixture.thesisRoot, "library/authors"))
+          .sort()
+          .map((name) => name.replace(/\.json$/, ""));
+        await exercise("library.people.decide", {
+          libraryId: "thesis",
+          authorIds: [author ?? "", other ?? ""],
+          decision: "different-people",
+        });
         await exercise("library.rename", { id: "scratch", name: "Scratch 2", confirmed: true });
         await exercise("library.unregister", { id: "scratch" });
         const started = (await exercise("import.folder.start", {

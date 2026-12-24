@@ -887,6 +887,10 @@ msgstr "{count, plural, one {# cambiado en este proyecto} other {# cambiados en 
 msgid "{count, plural, one {# claim} other {# claims}}"
 msgstr "{count, plural, one {# afirmación} other {# afirmaciones}}"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "{count, plural, one {# co-author} other {# co-authors}} in common: {list}."
+msgstr "{count, plural, one {# coautor} other {# coautores}} en común: {list}."
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "{count, plural, one {# connection} other {# connections}}"
 msgstr "{count, plural, one {# conexión} other {# conexiones}}"
@@ -1682,6 +1686,7 @@ msgstr "{readOnly}. Puedes elegir sus palabras clave para este proyecto, pero no
 msgid "{readOnly}. You can choose its themes for this project, but not change them."
 msgstr "{readOnly}. Puedes elegir sus temas para este proyecto, pero no cambiarlos."
 
+#: src/renderer/views/library/review-queue.ts
 #: src/renderer/views/startup/recent.ts
 msgid "{references, plural, one {# reference} other {# references}}"
 msgstr "{references, plural, one {# referencia} other {# referencias}}"
@@ -2056,6 +2061,14 @@ msgstr "{y}, media"
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{z} against {x} and {y}"
 msgstr "{z} frente a {x} y {y}"
+
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "<0/> are one person"
+msgstr "<0/> son una misma persona"
+
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "<0/> is one person in all of them"
+msgstr "<0/> es la misma persona en todas"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "<0/> mean the same"
@@ -5184,6 +5197,10 @@ msgstr "Países de los autores"
 msgid "Country"
 msgstr "País"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "Counts their {references, plural, one {# reference} other {# references}} as one author’s in Bibliometrics. The names stay as printed, and you can undo it."
+msgstr "Cuenta {references, plural, one {su # referencia} other {sus # referencias}} como de un solo autor en Bibliometría. Los nombres quedan como están impresos, y se puede deshacer."
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Coverage"
 msgstr "Cobertura"
@@ -6893,6 +6910,10 @@ msgstr "De cada fuente"
 #: src/renderer/views/startup/Welcome.tsx
 msgid "From first question to scientific work. Human-led. AI-assisted."
 msgstr "De la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "from similar names"
+msgstr "por nombres parecidos"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "from similar words"
@@ -11130,6 +11151,10 @@ msgstr "Solo la menciona"
 msgid "Only mine"
 msgstr "Solo lo mío"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "Only one of them has an ORCID."
+msgstr "Solo uno de los nombres tiene ORCID."
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Only the claim and its evidence"
 msgstr "Solo la afirmación y su evidencia"
@@ -11699,6 +11724,10 @@ msgstr "Vista del PDF"
 #: src/renderer/viewers/manuscript/build.ts
 msgid "PDF up to date"
 msgstr "PDF al día"
+
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "People"
+msgstr "Personas"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Period"
@@ -12993,6 +13022,10 @@ msgstr "Mismas mayúsculas"
 msgid "Same in all projects"
 msgstr "Igual en todos los proyectos"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "Same surname and initial."
+msgstr "Mismo apellido y misma inicial."
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work"
 msgstr "La misma obra"
@@ -14228,7 +14261,7 @@ msgstr "Sugerir temas"
 msgid "Suggest themes…"
 msgstr "Sugerir temas…"
 
-#. placeholder {0}: pairOrigin(item.pair)
+#. placeholder {0}: originOf(item)
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Suggested {0}"
 msgstr "Sugerida {0}"
@@ -15290,9 +15323,17 @@ msgstr "No se ha guardado la regla"
 msgid "The same"
 msgstr "Lo mismo"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "The same affiliation: {affiliation}."
+msgstr "La misma afiliación: {affiliation}."
+
 #: src/renderer/views/library/folder-import.ts
 msgid "The same file is in {name}"
 msgstr "El mismo archivo está en {name}"
+
+#: src/renderer/views/library/review-queue.ts
+msgid "The same name."
+msgstr "El mismo nombre."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "The same reviewers see the open concerns, what changed since and your new answers."
@@ -15426,6 +15467,10 @@ msgstr "Se están leyendo las obras."
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Their sites ask for a sign-in or a robot check. Open the page, then attach the file it gives you."
 msgstr "Sus sitios piden iniciar sesión o un control de robots. Abre la página y adjunta el archivo que te dé."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "Their works give the same ORCID."
+msgstr "Sus trabajos dan el mismo ORCID."
 
 #: src/renderer/ui/ThemeMenu.tsx
 #: src/renderer/views/discover/Builder.tsx

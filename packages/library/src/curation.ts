@@ -350,7 +350,14 @@ export async function decideAuthors(input: {
         provenance: { importId, origin: `decide-authors:${authorIds.join("+")}` },
       } satisfies AuthorDecisionRecord,
     ],
-    { route: "decide-authors", authorIds, decision: input.decision, ts: input.ts },
+    // What it answers is part of it: the same decision taken again after another one is a new one.
+    {
+      route: "decide-authors",
+      authorIds,
+      decision: input.decision,
+      ts: input.ts,
+      after: current?.id ?? null,
+    },
     input.actor,
     input.ts,
     `${input.decision}: ${authorIds.join(" and ")}`,

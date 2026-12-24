@@ -1855,6 +1855,40 @@ export const METHODS = {
       manuscripts: array(nonEmpty()),
     }),
   },
+  /**
+   * The authors that may be one person, in the libraries that can be written to (ADR-0011 decision 5): what waits for a
+   * decision, and what was decided. `authorIds` are the records a decision is about; `names` are as the works print
+   * them. Nothing joins by itself.
+   */
+  "library.people.list": {
+    params: object({}),
+    result: object({
+      proposals: array(
+        object(
+          {
+            id: nonEmpty(),
+            libraryId,
+            authorIds: array(nonEmpty()),
+            names: array(object({ name: str(), references: int(), orcid: bool() })),
+            references: int(),
+            coauthors: array(str()),
+            sameOrcid: bool(),
+            state: oneOf(["pending", "accepted", "rejected"]),
+          },
+          { affiliation: str(), decidedBy: str(), decidedTs: str() },
+        ),
+      ),
+    }),
+  },
+  /** The person's decision; `undecided` takes it back. Bibliometrics counts the authors joined as one. */
+  "library.people.decide": {
+    params: object({
+      libraryId,
+      authorIds: array(nonEmpty()),
+      decision: oneOf(["same-person", "different-people", "undecided"]),
+    }),
+    result: object({ accepted: lit(true) }),
+  },
   /** A reference as a citation: its text (APA), its BibTeX entry, and the key a manuscript cites it by. */
   "library.source.citation": {
     params: object({ qualifiedRef: nonEmpty() }),

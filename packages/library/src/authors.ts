@@ -304,3 +304,80 @@ export function proposeAuthorMerges(
   }
   return proposals.sort((a, b) => byText(a.authorIds[0] as string, b.authorIds[0] as string));
 }
+
+/** What the works say about a group of author records, for the person who decides whether they are one. */
+export interface PeopleEvidence {
+  /** Each printed name, with how many works print it and whether one of its records has an ORCID. */
+  readonly names: readonly { name: string; references: number; orcid: boolean }[];
+  /** The works any of them signs. */
+  readonly references: number;
+  /** The names of the coauthors that sign with two or more of the records. */
+  readonly coauthors: readonly string[];
+  readonly sameOrcid: boolean;
+  /** An affiliation that two or more of the records print. */
+  readonly affiliation?: string;
+}
+
+export function peopleEvidence(
+  state: {
+    readonly authors: readonly AuthorRecord[];
+    readonly authorships: readonly AuthorshipRecord[];
+    readonly versions: readonly { readonly id: string; readonly sourceId: string }[];
+  },
+  authorIds: readonly string[],
+): PeopleEvidence {
+  const wanted = new Set(authorIds);
+  const byId = new Map(state.authors.map((author) => [author.id, author]));
+  const sourceOf = new Map(state.versions.map(({ id, sourceId }) => [id, sourceId]));
+  const signed = state.authorships.filter(({ authorId }) => wanted.has(authorId));
+  const records = authorIds.flatMap((id) => byId.get(id) ?? []);
+  const worksOf = (ids: ReadonlySet<string>) =>
+    new Set(
+      signed.flatMap((item) =>
+        ids.has(item.authorId) ? [sourceOf.get(item.sourceVersionId) ?? item.sourceVersionId] : [],
+      ),
+    ).size;
+  const names = [...new Set(records.map((record) => record.displayName))].map((name) => {
+    const own = records.filter((record) => record.displayName === name);
+    return {
+      name,
+      references: worksOf(new Set(own.map(({ id }) => id))),
+      orcid: own.some(({ orcids }) => orcids.length > 0),
+    };
+  });
+  /** What two or more of the records have, by a key, in the words of the first. */
+  const common = (entries: readonly (readonly [key: string, text: string, record: string])[]) => {
+    const seen = new Map<string, { text: string; records: Set<string> }>();
+    for (const [key, text, record] of entries) {
+      const held = seen.get(key) ?? { text, records: new Set<string>() };
+      held.records.add(record);
+      seen.set(key, held);
+    }
+    return [...seen.values()].filter(({ records: by }) => by.size > 1).map(({ text }) => text);
+  };
+  const signers = new Map<string, string>();
+  for (const item of signed) signers.set(item.sourceVersionId, item.authorId);
+  const coauthors = common(
+    state.authorships.flatMap((item) => {
+      const signer = signers.get(item.sourceVersionId);
+      const name = byId.get(item.authorId)?.displayName;
+      if (signer === undefined || name === undefined || wanted.has(item.authorId)) return [];
+      const { family, initials } = authorNameKey(name);
+      return family === "" ? [] : [[`${family}/${initials[0] ?? ""}`, name, signer] as const];
+    }),
+  ).sort(byText);
+  const affiliation = common(
+    signed.flatMap((item) =>
+      (item.affiliations ?? []).map(({ text }) => [fold(text), text, item.authorId] as const),
+    ),
+  )[0];
+  return {
+    names: names.sort((a, b) => b.references - a.references || byText(a.name, b.name)),
+    references: worksOf(wanted),
+    coauthors,
+    sameOrcid:
+      common(records.flatMap(({ id, orcids }) => orcids.map((o) => [o.value, "", id] as const)))
+        .length > 0,
+    ...(affiliation === undefined ? {} : { affiliation }),
+  };
+}

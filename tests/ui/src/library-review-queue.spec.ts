@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { inferKeywordsInLibrary } from "../../../packages/harness/dist/index.js";
 import { importBibliography } from "./bibliography-seed.ts";
-import { libraryDir, seedInferredParity, seedProposalGroups, seedReviewQueueParity, seedTaxonomyParity } from "./keyword-parity.ts";
+import { libraryDir, seedInferredParity, seedPeople, seedProposalGroups, seedReviewQueueParity, seedTaxonomyParity } from "./keyword-parity.ts";
 import { type LibraryApp, openApp, standInDesktop, test } from "./library-app.ts";
 
 // The review queue (keyword-review.html): one list of what waits for the person, in groups; Review in the dock explains
@@ -54,11 +54,11 @@ test("Review queue: one count, groups that fold, filters in a menu, and Review e
   await seedInferredParity(app);
   await seedTaxonomyParity(app);
   await openApp(page, app, QUEUE);
-  await expect(count(page)).toHaveText("16 to review");
+  await expect(count(page)).toHaveText("17 to review");
   const link = page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Review queue/ });
-  await expect(link).toContainText("16");
-  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Words that mean the same", "New keywords", "New themes", "From an imported vocabulary"]);
-  await expect(rows(page)).toHaveCount(16);
+  await expect(link).toContainText("17");
+  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Words that mean the same", "New keywords", "New themes", "From an imported vocabulary", "People"]);
+  await expect(rows(page)).toHaveCount(17);
   await main(page).locator("details[data-kind=same] > summary").click();
   await expect(main(page).locator("details[data-kind=same] article").first()).toBeHidden();
   await main(page).locator("details[data-kind=same] > summary").click();
@@ -222,4 +222,37 @@ test("Importing a vocabulary: a file that is none is refused in the dialog, and 
   await dialog.getByRole("button", { name: "Choose a file…" }).click();
   await dialog.getByRole("button", { name: "Look for matches" }).click();
   await expect(dialog.getByRole("alert")).toContainText("No subject could be read in this file.");
+});
+
+test("People: two names that may be one person are joined by the person, counted as one in Bibliometrics, and taken apart again", async ({ page, app }) => {
+  await seedPeople(app);
+  await openApp(page, app, QUEUE);
+  const people = item(page, "C. Okonkwo and Chidi Okonkwo");
+  await expect(people).toContainText("from similar names");
+  await expect(people).toContainText("2 and 1 references");
+  await people.click();
+  await expect(people).toBeInViewport();
+  await expect(dock(page).getByRole("heading", { level: 2 })).toHaveText("C. Okonkwo and Chidi Okonkwo are one person");
+  await expect(dock(page)).toContainText("Same surname and initial. 1 co-author in common: Lena Haverkamp.");
+  await dock(page).locator("summary", { hasText: "What accepting does" }).click();
+  await expect(dock(page).getByText(/^Counts their 3 references as one author’s in Bibliometrics/)).toBeVisible();
+  const authors = async () => {
+    const { byAuthor } = (await app.call("library.bibliometrics", { libraryId: "thesis" })) as { byAuthor: { rows: { label?: string; count: number }[] } };
+    return byAuthor.rows.filter(({ label }) => label?.includes("Okonkwo")).map(({ label, count }) => `${label} ${count}`);
+  };
+  expect(await authors()).toHaveLength(3);
+  await accept(page).click();
+  await expect(people).toHaveCount(0);
+  expect(await authors()).toEqual(["Chidi Okonkwo 3"]);
+  // Taken back from the notice, it waits again; rejected, it is not asked again and can be found among the decided ones.
+  await undo(page).click();
+  await expect(people).toBeVisible();
+  await expect.poll(authors).toHaveLength(3);
+  await reject(page).click();
+  await expect(people).toHaveCount(0);
+  await inMenu(page, "More", "Show decided ones");
+  await people.click();
+  await expect(people).toContainText("Rejected");
+  await dock(page).getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(people).not.toContainText("Rejected");
 });

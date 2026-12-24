@@ -11,14 +11,17 @@ export function useReviewQueue(active: boolean) {
   const pairs = useRequest("vocabulary.proposals.list", {});
   const keywords = useRequest("keywords.infer.list", {});
   const themes = useRequest("taxonomy.themes.list", {});
+  const people = useRequest("library.people.list", {});
   const reload = () => {
     pairs.reload();
     keywords.reload();
     themes.reload();
+    people.reload();
   };
   useEvent("vocabulary.proposals.changed", reload);
   useEvent("keywords.changed", keywords.reload);
   useEvent("taxonomy.changed", themes.reload);
+  useEvent("library.changed", people.reload);
   const [picked, setPicked] = useState<string>();
   const [filters, setFilters] = useState<ReadonlySet<QueueFilter>>(new Set());
   const [showDecided, setShowDecided] = useState(false);
@@ -37,10 +40,18 @@ export function useReviewQueue(active: boolean) {
   }, [active, bridge]);
   const items = useMemo(
     () =>
-      pairs.data === undefined || keywords.data === undefined || themes.data === undefined
+      pairs.data === undefined ||
+      keywords.data === undefined ||
+      themes.data === undefined ||
+      people.data === undefined
         ? undefined
-        : queueItems(pairs.data.proposals, keywords.data.proposals, themes.data.proposals),
-    [pairs.data, keywords.data, themes.data],
+        : queueItems(
+            pairs.data.proposals,
+            keywords.data.proposals,
+            themes.data.proposals,
+            people.data.proposals,
+          ),
+    [pairs.data, keywords.data, themes.data, people.data],
   );
   // The one just decided stays in place until the person goes on.
   const shown = useMemo(
@@ -56,7 +67,7 @@ export function useReviewQueue(active: boolean) {
     shown,
     waiting: items?.filter((item) => item.state === "waiting").length,
     current: nextOf(shown, picked),
-    error: failure ?? pairs.error ?? keywords.error ?? themes.error,
+    error: failure ?? pairs.error ?? keywords.error ?? themes.error ?? people.error,
     /** The library the pairs belong to: the project's destination library. */
     libraryId: pairs.data?.libraryId,
     select: setPicked,
@@ -81,4 +92,6 @@ export const libraryOf = (item: QueueItem, queue: ReviewQueue): string | undefin
     ? queue.libraryId
     : item.kind === "keyword"
       ? item.keyword.libraryId
-      : item.theme.libraryId;
+      : item.kind === "person"
+        ? item.people.libraryId
+        : item.theme.libraryId;

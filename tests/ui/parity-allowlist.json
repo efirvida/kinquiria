@@ -6735,20 +6735,6 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"People\" in main \"Review queue\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method proposes that two names are the same person."
-  },
-  {
-    "screen": "keyword review",
-    "item": "heading \"C. Okonkwo and Chidi Okonkwo\" in main \"Review queue\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method proposes that two names are the same person."
-  },
-  {
-    "screen": "keyword review",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
@@ -6914,13 +6900,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
-  },
-  {
-    "screen": "keyword review filters",
-    "item": "menuitemcheckbox \"People\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method proposes that two names are the same person."
   },
   {
     "screen": "files manuscript complete-insert",

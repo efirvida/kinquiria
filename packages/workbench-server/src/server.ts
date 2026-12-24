@@ -66,6 +66,7 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
+import { createPeopleService } from "./people.js";
 import { personActorId } from "./person.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
@@ -254,6 +255,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     writable: library.writableTargets,
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
+  const people = createPeopleService({
+    now,
+    target: library.importTarget,
+    writable: library.writableTargets,
+    changed,
   });
   const discover = createDiscoverService({
     env: providerEnv,
@@ -908,6 +915,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       ]);
       return { claims, maps, manuscripts };
     },
+    "library.people.list": () => people.list(),
+    "library.people.decide": (params) => people.decide(params),
     "library.source.citation": ({ qualifiedRef }) => {
       const { metadata } = library.source({ qualifiedRef });
       const { keys, where } = library.citable();

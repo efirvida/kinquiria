@@ -1,3 +1,4 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -10,9 +11,13 @@ import { keywordOptions } from "./keyword-group-list";
 import {
   countsPhrase,
   joinsTerm,
+  originOf,
+  type PeopleView,
   pairEffect,
-  pairOrigin,
   pairReason,
+  peopleEffect,
+  peoplePhrase,
+  peopleReason,
   QUEUE_KINDS,
   type QueueFilter,
   type QueueItem,
@@ -35,6 +40,7 @@ const KIND_ICON: Record<QueueKind, IconName> = {
   keyword: "tag",
   theme: "list-tree",
   import: "book-open",
+  person: "user",
 };
 
 /** "A and B": the words of a pair. */
@@ -56,6 +62,7 @@ function Words({ words }: { words: readonly string[] }) {
 
 function Title({ item }: { item: QueueItem }) {
   if (item.kind === "same") return <Words words={item.pair.labels} />;
+  if (item.kind === "person") return <Words words={item.people.names.map(({ name }) => name)} />;
   return titleOf(item);
 }
 
@@ -99,6 +106,7 @@ function ThemePlace({ item }: { item: QueueItem & { kind: "theme" } }) {
 function Facts({ item }: { item: QueueItem }) {
   if (item.kind === "same") return countsPhrase(item.pair) ?? null;
   if (item.kind === "theme") return <ThemePlace item={item} />;
+  if (item.kind === "person") return peoplePhrase(item.people);
   if (item.kind === "import") {
     const { term } = subjectOf(item.pair);
     return term === undefined ? (
@@ -132,7 +140,8 @@ function StateLine({ item }: { item: QueueItem }) {
   );
 }
 
-const byAgent = (item: QueueItem) => !("pair" in item) || item.pair.origin === "agent";
+const byAgent = (item: QueueItem) =>
+  item.kind !== "person" && (!("pair" in item) || item.pair.origin === "agent");
 
 /** The library an item belongs to, and why nothing can be decided there. */
 function useLocked(queue: ReviewQueue, path: readonly Location[]) {
@@ -153,6 +162,11 @@ export function useDecisions(queue: ReviewQueue) {
   const { say, fail } = useSay();
   const [busy, setBusy] = useState(false);
 
+  const decidePeople = (
+    { libraryId, authorIds }: PeopleView,
+    decision: Methods["library.people.decide"]["params"]["decision"],
+  ) => bridge.request("library.people.decide", { libraryId, authorIds: [...authorIds], decision });
+
   const undo = async (item: QueueItem) => {
     const id = libraryOf(item, queue);
     const inThis = id === undefined ? {} : { libraryId: id };
@@ -163,6 +177,7 @@ export function useDecisions(queue: ReviewQueue) {
         normalForm: item.keyword.normalForm,
         ...inThis,
       });
+    else if (item.kind === "person") await decidePeople(item.people, "undecided");
     else {
       // A theme that accepting made goes with it.
       const { proposals } = await bridge.request("taxonomy.themes.list", inThis);
@@ -221,6 +236,8 @@ export function useDecisions(queue: ReviewQueue) {
           decision: state === "accepted" ? "accept" : "reject",
           ...inThis,
         });
+      else if (item.kind === "person")
+        await decidePeople(item.people, state === "accepted" ? "same-person" : "different-people");
       else if (state === "accepted") {
         const { name, definition, includes, excludes, parentThemeId } = item.theme;
         await bridge.request("taxonomy.theme.save", {
@@ -288,6 +305,7 @@ export function ReviewQueueMain({
     keyword: t`New keywords`,
     theme: t`New themes`,
     import: t`From an imported vocabulary`,
+    person: t`People`,
   };
   const filter = (key: QueueFilter, label: string): MenuRow => ({
     label,
@@ -500,7 +518,7 @@ function Row({
             <Trans>the agent</Trans>
           </span>
         ) : (
-          "pair" in item && <span>{pairOrigin(item.pair)}</span>
+          <span>{originOf(item)}</span>
         )}
         <span>
           <Facts item={item} />
@@ -636,7 +654,9 @@ export function ReviewQueueDetails({
       ? pairReason(item.pair)
       : item.kind === "theme"
         ? item.theme.definition
-        : undefined;
+        : item.kind === "person"
+          ? peopleReason(item.people)
+          : undefined;
   return (
     <div className="dock-scroll ref-scroll" key={item.id}>
       <section
@@ -653,7 +673,7 @@ export function ReviewQueueDetails({
             </>
           ) : (
             <span className="what">
-              {"pair" in item && <Trans>Suggested {pairOrigin(item.pair)}</Trans>}
+              <Trans>Suggested {originOf(item)}</Trans>
             </span>
           )}
           {(item.kind === "same" || item.kind === "theme") && waits && (
@@ -676,6 +696,16 @@ export function ReviewQueueDetails({
             titleOf(item)
           ) : item.kind === "keyword" ? (
             <Trans>Add “{item.keyword.label}”</Trans>
+          ) : item.kind === "person" ? (
+            item.people.names.length === 1 ? (
+              <Trans>
+                <Title item={item} /> is one person in all of them
+              </Trans>
+            ) : (
+              <Trans>
+                <Title item={item} /> are one person
+              </Trans>
+            )
           ) : (
             <Trans>New theme: {item.theme.name}</Trans>
           )}
@@ -767,6 +797,8 @@ export function ReviewQueueDetails({
         <p className="ref-line">
           {"pair" in item ? (
             pairEffect(item.pair)
+          ) : item.kind === "person" ? (
+            peopleEffect(item.people)
           ) : item.kind === "keyword" ? (
             <Trans>
               Adds the keyword to <SourceNames item={item} />, marked as not printed by its authors.
@@ -846,7 +878,7 @@ export function ReviewQueueDetails({
 /** What the agent read and answered; for a pair, one answer for each order in which the words were asked. */
 function HowChecked({ item }: { item: QueueItem }) {
   const { t } = useLingui();
-  if (!byAgent(item)) return null;
+  if (item.kind === "person" || !byAgent(item)) return null;
   const model =
     "pair" in item
       ? item.pair.model

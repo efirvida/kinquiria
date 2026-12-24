@@ -108,6 +108,20 @@ export async function seedReviewQueueParity(app: LibraryApp): Promise<void> {
   await app.call("vocabulary.concept.bind", { forms: ["delamination", "interlaminar failure"], preferredLabel: "delamination" });
   await app.call("vocabulary.concept.bind", { forms: ["fatigue life", "fatigue life prediction"], preferredLabel: "fatigue life prediction" });
   for (const pair of reviewQueuePairs()) await proposeSameConcept(libraryDir(app), pair);
+  await seedPeople(app);
+}
+
+/** One author printed with two names in three works, and one coauthor in common, whom the person joined before. */
+export async function seedPeople(app: LibraryApp): Promise<void> {
+  const signed = ["Okonkwo, C.", "Okonkwo, C.", "Okonkwo, Chidi"];
+  const bibtex = signed.map((author, index) =>
+    `@article{people-seed-${index},\n  title={People seed ${index + 1}},\n  author={${author} and Haverkamp, Lena},\n  year={2024},\n  doi={10.5555/people-seed.${index + 1}}\n}`).join("\n\n");
+  await writeFile(join(app.fixture.projectDir, "people-seed.bib"), bibtex);
+  await importBibliography(app, "people-seed.bib", "thesis");
+  const { proposals } = (await app.call("library.people.list", {})) as { proposals: { libraryId: string; authorIds: string[]; names: { name: string }[] }[] };
+  for (const { libraryId, authorIds, names } of proposals)
+    if (names.some(({ name }) => name === "Lena Haverkamp"))
+      await app.call("library.people.decide", { libraryId, authorIds, decision: "same-person" });
 }
 
 /** keyword-review.html draws two inferred keywords waiting: a model's grounded keyword for each of two sources without keywords. */
