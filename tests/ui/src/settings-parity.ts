@@ -106,14 +106,12 @@ export async function driveSettings(page: Page, screen: string): Promise<void> {
   }
 }
 
-/** The person's plan for the kinds of work: this project changes Writing and Analysis, two models review. */
+/** The choices settings-models.html draws: the agent has a model, two others review, and the rest work as the agent does. */
 async function seedSettingsModelsParity(app: LibraryApp): Promise<void> {
   const of = (id: string, family: string, provider = "anthropic") => ({ provider, id, family });
-  const [sonnet, opus, haiku] = [of("claude-sonnet", "claude"), of("claude-opus", "claude"), of("claude-haiku", "claude")];
+  const [sonnet, opus] = [of("claude-sonnet", "claude"), of("claude-opus", "claude")];
   await app.call("routing.set", { scope: "user", kind: "conversation", model: sonnet, thinking: "medium" });
-  for (const kind of ["searching", "reading"]) await app.call("routing.set", { scope: "user", kind, model: haiku, thinking: "low" });
   await app.call("routing.set", { scope: "user", kind: "reviewing", models: [opus, of("qwen3", "qwen", "openrouter")], thinking: "high" });
-  for (const kind of ["writing", "analysis"]) await app.call("routing.set", { scope: "project", kind, model: opus });
 }
 
 /**

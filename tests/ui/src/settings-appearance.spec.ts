@@ -149,11 +149,13 @@ test("the title bar's theme menu and this page are one setting", async ({ page, 
 
 test("what is chosen while the server is still answering stays chosen", async ({ page, app }) => {
   let release = () => {};
+  let first = true;
   const held = new Promise<void>((resolve) => { release = resolve; });
   const real = app.server.handle.bind(app.server);
   app.server.handle = async (request) => {
     const answer = await real(request);
-    if (request.method === "settings.get") await held;
+    // Only the first one, which is the interface reading its own look: a browser keeps few connections open.
+    if (request.method === "settings.get" && first) { first = false; await held; }
     return answer;
   };
   await openApp(page, app, "#/settings/appearance");
