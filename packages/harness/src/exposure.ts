@@ -29,7 +29,7 @@ export interface ToolSpec {
   ): Promise<unknown>;
 }
 
-/** The part of Pi's `ExtensionToolContext` `capability_call` uses: nested tool calls (Pi 1.4). */
+/** The part of Pi's `ExtensionToolContext` `capability_call` uses: nested tool calls (Pi 1.11). */
 export interface ToolContext {
   executeTool?(
     name: string,

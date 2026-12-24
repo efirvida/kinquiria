@@ -1,8 +1,8 @@
 # Pi session drivers
 
-`@kinquiria/driver` is the server's transport-independent boundary to Pi 1.4.0.
+`@kinquiria/driver` is the server's transport-independent boundary to Pi 1.11.0.
 It contains no UI, Electron or RPC transport. Its only direct dependency is
-`@earendil-works/pi-coding-agent@1.4.0` (MIT).
+`@earendil-works/pi-coding-agent@1.11.0` (MIT).
 
 ## Create and use a session
 
@@ -76,7 +76,7 @@ cannot stop an extension from logging or deliberately sending a key to a provide
 Presentation-only terminal updates are ignored; unsupported terminal capabilities
 fail explicitly. No terminal renderer or RPC transport is created.
 
-`src/compat.ts` contains the named Pi compatibility seams. In particular Pi 1.4.0
+`src/compat.ts` contains the named Pi compatibility seams. In particular Pi 1.11.0
 does not export `AuthStorage`; the seam resolves its internal module to reuse
 `AuthStorage.inMemory()` without copying credential-storage logic. Upgrading Pi
 requires checking this seam, headless UI capabilities and event conventions.

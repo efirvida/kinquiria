@@ -406,7 +406,7 @@ test("the extension is hooks only: it scopes the call, annotates the result and 
 });
 
 /**
- * Pi 1.4 (`agent-session.js` `_executeNestedToolCall`): a call a tool makes through `ctx.executeTool()` runs through
+ * Pi 1.11 (`agent-session.js` `_executeNestedToolCall`): a call a tool makes through `ctx.executeTool()` runs through
  * the same hooks as a model-issued one: `tool_call` then `tool_result` fire with the INNER tool's name (and a
  * `parentToolCallId`), `tool_call` may mutate or block the very `args` object that runs, and what `tool_result`
  * returns is what `executeTool` hands back to the caller. This replays that pipeline over the extension.

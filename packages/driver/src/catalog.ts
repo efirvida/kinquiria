@@ -28,7 +28,7 @@ interface PiProvider {
   getModels(): readonly { id: string; name: string; contextWindow: number }[];
 }
 
-// Pi 1.4 does not export its provider list from the coding-agent package; resolve the sibling package it ships.
+// Pi 1.11 does not export its provider list from the coding-agent package; resolve the sibling package it ships.
 const allProviders = new URL(
   "../../pi-ai/dist/providers/all.js",
   import.meta.resolve("@earendil-works/pi-coding-agent"),
