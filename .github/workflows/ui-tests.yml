@@ -29,6 +29,8 @@ jobs:
         run: pnpm --filter @kinquiria/workbench-server... exec tsc --build
       - name: Typecheck test setup
         run: pnpm --filter @kinquiria/ui-tests typecheck
+      - name: Let git read the folder, which belongs to another user inside the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Test setup and verify local fixtures
         run: pnpm --filter @kinquiria/ui-tests test
       - name: Check every mockup in both themes

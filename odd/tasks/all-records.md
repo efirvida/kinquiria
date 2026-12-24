@@ -139,6 +139,23 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - [ ] M1b In the same review, how the parts of the application are joined (owner, 2026-12-24): each small piece of an investigation has its own place in it. For every piece (a source, a passage, a note, a search, a value, a claim, a run, a figure, a table, the data behind a chart, an equation, a map, a conversation, a decision of a reviewer): where it is made, where a researcher needs it next, whether it gets there without being copied by hand, whether it says where it came from, and whether what uses it knows when it changes. A map of what is joined and what is not, with the manuscript first: what can go into each part of a paper (introduction, methods, results, discussion, references, supplementary material), and from where.
 - [ ] M2 From it, a proposal: improvements, tools and ways of working, in order of what they give. **The owner sees it before it is built.** Out of scope: direct connections with laboratory instruments.
 
+## Phase N — What the open issues on GitHub still ask (read against the code on 2026-12-24)
+
+Each issue was read criterion by criterion against the code and its tests, without running anything. Check a line again
+before building it. #196, #197 and #223 to #227 were closed that day with their evidence.
+
+- [ ] N1 Notifications and tasks (#205, #206): records of tasks and notices kept by the server; a test that a notice does not move the focus; menus of the system, or a record that says they are not wanted.
+- [ ] N2 Files and Start (#193, #194, #195): image and CSV of a plot made from a table, with its values as a table; renaming a project; the six ways of working; accessibility of the text and Markdown tabs.
+- [ ] N3 Reader (#198): the same highlight twice is one note; "Copy with locator".
+- [ ] N4 Vocabulary and charts (#199, #200, #201, #202, #181): the words a search will use for a selected group; a limit of size and a notice of an old map; a chart with no data says why; tests that count again; accessibility of these pages.
+- [ ] N5 Claims (#203): the person's confirmation as part of the request when a claim is accepted or retracted; a test that the agent cannot accept.
+- [ ] N6 Copying a reference to another library (#209): the server has it, no control calls it.
+- [ ] N7 Command palette, panels and letters (#208, #219, #222): sources that could not be searched; a question for the agent from the palette; nothing lost when a panel is hidden; the letter type as a setting.
+- [ ] N8 Environments and notebooks (#204, #212): the agent proposes a package and the person approves it; what isolates a run asked for by the agent.
+- [ ] N9 Map proposals (#211) and the letter to the editor with the answer to reviewers (#239).
+- [ ] N10 Memory and size of the installer measured (#213, with I2); styles defined twice (#214); the fidelity list closed row by row (#216).
+- [ ] N11 To decide in phase L: #215, #235 (ADR-0083), #241 (ADR-0030 covers most of it), #175, #176, #177, #34 (ADR-0084), #244.
+
 ## Not decided here
 
 - The order between phases C to H after B is a proposal; the owner may change it.
@@ -153,6 +170,8 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - 2026-12-23: the owner asked for a simpler interface before the rest. Every record and mockup was read again (`docs/design/feature-audit/`), the mockups were redrawn, ADR-0073 to ADR-0081 were written, and the application follows them on `work/ux-simplify` (`ux-app.md`). F2, F3, G7, G8, E7, H0 and H2 were out of date here and are corrected; phase J lists what was in no unit.
 - 2026-12-24: J5, J7, B3 and B4 on `work/links`: an audit first (B3 and half of the others were built), then what was missing. The review queue holds the pairs of one library, the destination of the project; suggestions about words made in another library are not seen there.
 - 2026-12-24: C1, C2, C3, C8 and J17 built, and C5 and C6 in part, on `work/agent-trust`. The parity rows that said "not built" for them are gone. Still open from these records: mentions resolved on the server (C4), the mark on an answer that names an item it never read (ADR-0014), the agent's suggested tag on a note in Details (ADR-0030), and the questions of the record-writing tools, which are still in English.
+
+- 2026-12-24: the repository on GitHub brought up to date: front page and guides for researchers, the development container removed, security updates (63 alerts), both checks corrected, and the open issues read against the code (phase N).
 
 ## Reader overhaul (2026-12-24)
 

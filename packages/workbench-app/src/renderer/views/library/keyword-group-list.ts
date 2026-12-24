@@ -242,13 +242,7 @@ export function keywordOptions(
 
 /** The entries of the Filter menu (keywords.html `#kt-filter-menu`). */
 export type KeywordFilter =
-  | "extracted"
-  | "inferred"
-  | "manual"
-  | "loose"
-  | "pending"
-  | "selected"
-  | "cited";
+  "extracted" | "inferred" | "manual" | "loose" | "pending" | "selected" | "cited";
 
 /** What the filters and the search box need to know about a row beyond the row itself. */
 export interface RowFacts {

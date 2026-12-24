@@ -18,9 +18,7 @@ import {
 
 /** What the list shows: a part of the claims, a view the person kept, or what the claims rest on. */
 export type Shown =
-  | { readonly part: ViewId }
-  | { readonly saved: string }
-  | { readonly records: RecordKind };
+  { readonly part: ViewId } | { readonly saved: string } | { readonly records: RecordKind };
 
 const PARTS: Record<ViewId, { icon: IconName; label: ReturnType<typeof msg> }> = {
   all: { icon: "list-checks", label: msg`All claims` },

@@ -46,8 +46,7 @@ export type FeaturePipeline = (
 ) => Promise<{ readonly data: ArrayLike<number>; readonly dims: readonly number[] }>;
 
 export type EmbedderAvailability =
-  | { readonly available: true }
-  | { readonly available: false; readonly reason: string };
+  { readonly available: true } | { readonly available: false; readonly reason: string };
 
 export interface TransformersEmbedderOptions {
   /** Where models are cached: `<cacheDir>/<model id>/...`. */

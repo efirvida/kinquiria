@@ -4,8 +4,7 @@ import { clock } from "./when";
 
 /** What a note is made from: a cell, or one output of a cell. */
 export type NoteSubject =
-  | { kind: "cell" }
-  | { kind: "output"; output: number; what: "figure" | "table" | "output" };
+  { kind: "cell" } | { kind: "output"; output: number; what: "figure" | "table" | "output" };
 
 /** The words of the note dialog for a cell (counted from one) or an output of it; `ranAt` is when the cell ran (ISO), if it is known. */
 export function noteWords(

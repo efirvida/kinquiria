@@ -10,12 +10,7 @@ import { resolve, sep } from "node:path";
 import { type ScoutReport, validateScoutReport } from "@kinquiria/core";
 
 export type RefStatus =
-  | "confirmed"
-  | "mismatch"
-  | "unchecked"
-  | "missing_file"
-  | "out_of_range"
-  | "refused";
+  "confirmed" | "mismatch" | "unchecked" | "missing_file" | "out_of_range" | "refused";
 
 export interface CheckedFinding {
   readonly ref: string;
