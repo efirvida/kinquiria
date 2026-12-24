@@ -21,7 +21,8 @@ export const language: languages.IMonarchLanguage = {
   ignoreCase: true,
   tokenizer: {
     root: [
-      [/@comment\b.*$/, "comment"],
+      // Monarch reads "@name" in a pattern as a part of the grammar, hence the brackets.
+      [/[@]comment\b.*$/, "comment"],
       [/(@[a-z]+)(\s*[{(]\s*)([^\s,{}()="]+)(\s*,)/, ["keyword", "", "type", ""]],
       [/@[a-z]+/, "keyword"],
       [/[a-z][\w-]*(?=\s*=)/, "attribute.name"],

@@ -185,7 +185,8 @@ test("code is written with what an editor of code has: places by name, the words
   await editor(page, "refs.bib").focus();
   // Go to a place by its name.
   await page.keyboard.press("Control+Shift+O");
-  await page.getByRole("combobox").last().pressSequentially("ono");
+  await expect(page.getByRole("option", { name: /karlsson2019/ })).toBeVisible();
+  await page.keyboard.type("ono");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("contentinfo")).toContainText("Ln 5");
 
@@ -202,7 +203,8 @@ test("code is written with what an editor of code has: places by name, the words
   // F1 has the switches, and they hold for the next file.
   await expect(page.locator(".minimap:visible")).toHaveCount(0);
   await page.keyboard.press("F1");
-  await page.getByRole("combobox").last().pressSequentially("small picture");
+  await page.keyboard.type("small picture");
+  await expect(page.getByRole("option", { name: /small picture of the text/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.locator(".minimap:visible")).toHaveCount(1);
   await openFiles(page, "docs/protocol.txt");
