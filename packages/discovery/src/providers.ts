@@ -180,20 +180,34 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
   };
 }
 
-function conjunction(node: QueryNode): QueryNode[] | undefined {
+/** The most simple searches one query may become: what a run asks of one provider (`MAX_REQUESTS_PER_CONNECTOR`). */
+const MAX_ALTERNATIVES = 6;
+
+/**
+ * The alternatives of a query, each an AND of plain terms and phrases: `(a OR b) AND c` is `a AND c`, `b AND c`.
+ * Undefined when a part cannot be said that way (NOT, a field) or when there are more than `MAX_ALTERNATIVES`.
+ */
+function alternatives(node: QueryNode): QueryNode[][] | undefined {
+  if (node.kind === "not") return undefined;
   if (node.kind === "term" || node.kind === "phrase")
-    return node.field === undefined ? [node] : undefined;
-  if (node.kind !== "and") return undefined;
-  const parts: QueryNode[] = [];
+    return node.field === undefined ? [[node]] : undefined;
+  let all: QueryNode[][] = node.kind === "or" ? [] : [[]];
   for (const item of node.items) {
-    const inner = conjunction(item);
+    const inner = alternatives(item);
     if (inner === undefined) return undefined;
-    parts.push(...inner);
+    all =
+      node.kind === "or"
+        ? [...all, ...inner]
+        : all.flatMap((left) => inner.map((right) => [...left, ...right]));
+    if (all.length > MAX_ALTERNATIVES) return undefined;
   }
-  return parts;
+  return all;
 }
 
-/** Crossref: a free-text bibliographic query, so only an AND of plain terms and phrases is expressible. */
+/**
+ * Crossref: a free-text bibliographic query, so one request says only an AND of plain terms and phrases. A query with
+ * OR is asked as several of them (ADR-0074), each for its share of the records; NOT and fields are refused.
+ */
 export function crossref(options: { readonly mailto?: string } = {}): Connector {
   return {
     id: "crossref",
@@ -201,30 +215,30 @@ export function crossref(options: { readonly mailto?: string } = {}): Connector 
     verifiedLive: "2026-10-24",
     minIntervalMs: 100,
     translate(query, search) {
-      const parts = conjunction(query);
-      if (parts === undefined) {
+      const searches = alternatives(query);
+      if (searches === undefined) {
         return {
           status: "unsupported_query",
-          reason: "crossref connector expresses only AND of plain terms and phrases",
+          reason: `crossref connector expresses only AND of plain terms and phrases, or an OR of at most ${MAX_ALTERNATIVES} of them`,
         };
       }
-      const url = new URL("https://api.crossref.org/works");
-      url.searchParams.set(
-        "query.bibliographic",
-        parts
-          .map((part) =>
-            part.kind === "phrase" ? `"${part.value}"` : (part as { value: string }).value,
-          )
-          .join(" "),
-      );
-      url.searchParams.set("rows", String(limitOf(search)));
       const dates = [
         ...(search.yearFrom !== undefined ? [`from-pub-date:${search.yearFrom}`] : []),
         ...(search.yearTo !== undefined ? [`until-pub-date:${search.yearTo}`] : []),
       ];
-      if (dates.length > 0) url.searchParams.set("filter", dates.join(","));
-      if (options.mailto !== undefined) url.searchParams.set("mailto", options.mailto);
-      return { status: "ok", requests: [url.toString()] };
+      const share = Math.ceil(limitOf(search) / searches.length);
+      const requests = searches.map((parts) => {
+        const url = new URL("https://api.crossref.org/works");
+        const words = parts.map((part) =>
+          part.kind === "phrase" ? `"${part.value}"` : (part as { value: string }).value,
+        );
+        url.searchParams.set("query.bibliographic", words.join(" "));
+        url.searchParams.set("rows", String(share));
+        if (dates.length > 0) url.searchParams.set("filter", dates.join(","));
+        if (options.mailto !== undefined) url.searchParams.set("mailto", options.mailto);
+        return url.toString();
+      });
+      return { status: "ok", requests };
     },
     nextPage: (body, request) =>
       nextPageUrl(

@@ -13,6 +13,7 @@ export function DockAgent({
   inBox = false,
   context,
   label,
+  above,
   children,
 }: {
   about?: ReactNode;
@@ -21,6 +22,8 @@ export function DockAgent({
   context: string | undefined;
   /** The name of the conversation's region, where the mockup gives it one before the first message. */
   label?: string;
+  /** What the page says above the conversation, before and after the first message. */
+  above?: ReactNode;
   /** What the tab says before the first message. */
   children: ReactNode;
 }) {
@@ -30,7 +33,7 @@ export function DockAgent({
   if (sessionId !== undefined)
     return (
       <SessionTranscript sessionId={sessionId} about={about} inBox={inBox} context={context}>
-        {null}
+        {above}
       </SessionTranscript>
     );
   const body =
@@ -45,10 +48,14 @@ export function DockAgent({
   return (
     <>
       {label === undefined ? (
-        <div className="dock-scroll">{body}</div>
+        <div className="dock-scroll">
+          {above}
+          {body}
+        </div>
       ) : (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
         <section className="dock-scroll" tabIndex={0} aria-label={label}>
+          {above}
           {body}
         </section>
       )}

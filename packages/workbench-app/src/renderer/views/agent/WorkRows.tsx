@@ -265,11 +265,16 @@ export function TaskLine({
       task
       onCancel={onCancel}
     >
-      <li>
-        {item.state === "running"
-          ? t`Its result comes to this conversation.`
-          : t`Its result is in this conversation.`}
-      </li>
+      {(item.detail?.split(/(?<=\.) (?=\p{Lu})/u) ?? []).map((did) => (
+        <li key={did}>{did}</li>
+      ))}
+      {item.state !== "error" && (
+        <li>
+          {item.state === "running"
+            ? t`Its result comes to this conversation.`
+            : t`Its result is in this conversation.`}
+        </li>
+      )}
     </WorkLine>
   );
 }

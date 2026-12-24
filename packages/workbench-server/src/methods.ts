@@ -1023,6 +1023,8 @@ const discoverRun = object(
   {
     question: str(),
     model: str(),
+    /** The agent session that made the run: its later runs belong to the same search. */
+    sessionId: nonEmpty(),
     /** The DOI checks of the search that made this run; a run an agent recorded has none. */
     doiChecks,
   },
@@ -1050,6 +1052,9 @@ const expansionOptional = {
   seedsDropped: int(),
   frontierDropped: int(),
   doiChecks,
+  libraryId,
+  yearFrom: int(),
+  yearTo: int(),
 };
 const expansionSummary = object(expansionFields, expansionOptional);
 const hiddenWorks = array(
@@ -1184,6 +1189,7 @@ const sessionThinking = oneOf(["off", "minimal", "low", "medium", "high", "xhigh
 const sessionSummary = object(
   {
     id: nonEmpty(),
+    /** `code`: a session kept from before ADR-0077. It is read and written in like any other; none is created. */
     kind: oneOf(["research", "code", "literature"]),
     title: str(),
     state: sessionState,
@@ -1273,10 +1279,14 @@ const agentItem = tagged("kind", {
      */
     { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int() },
   ),
-  /** `ts` is when the work began; `durationMs` is set when it ends (the task row's "1:52"). */
+  /**
+   * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
+   * "1:52"). `detail` says what it did and, when it failed, why ("Read data/coupons.csv. It was stopped."); it grows
+   * while the work goes on, and is absent when there is nothing to say.
+   */
   work: object(
     { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
-    { ts: str(), durationMs: int() },
+    { ts: str(), durationMs: int(), detail: str() },
   ),
   /**
    * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
@@ -2188,7 +2198,7 @@ export const METHODS = {
         depth: int(),
         budget: int(),
       },
-      { searchId: nonEmpty() },
+      { ...years, searchId: nonEmpty() },
     ),
     result: expansionResult,
   },
@@ -2196,7 +2206,11 @@ export const METHODS = {
     params: empty,
     result: object({
       expansions: array(
-        object({ ...expansionFields, candidates: int(), accepted: int() }, expansionOptional),
+        object(
+          /** `undecided`: candidates with no judgment, the agent's or the person's. */
+          { ...expansionFields, candidates: int(), accepted: int(), undecided: int() },
+          expansionOptional,
+        ),
       ),
     }),
   },
@@ -2206,7 +2220,11 @@ export const METHODS = {
     result: object({ accepted: lit(true), action: importedAction }, { sourceId: str() }),
   },
   "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
-  "discover.saved.save": { params: object(savedFields, years), result: object({ id: nonEmpty() }) },
+  "discover.saved.save": {
+    /** `runId`: the results on screen, which the saved search opens with. */
+    params: object(savedFields, { ...years, runId: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
   "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.run": {
     params: object(
@@ -2230,6 +2248,8 @@ export const METHODS = {
         ...years,
         providers: array(providerId),
         concepts: bool(),
+        /** Works to ask of each provider in each query, 1 to 500. */
+        limit: int(),
         /** Most works to screen; 0 or absent screens every work of the run. */
         screenLimit: int(),
         /** What a work must be about / must not be about, in the person's words; at most 1000 characters each. */
@@ -2937,6 +2957,7 @@ export const METHODS = {
   },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
   /**
+   * There is one kind to create: a session writes code when the work needs it (ADR-0077 decision 6).
    * `grounded` makes the session a grounded one: it answers
    * from the scope, retrieves before answering and cites passages (ADR-0029). `{}` is the default scope: every
    * library of the project's path, and the project's notes. Naming `libraries` ticks exactly those (ids of the

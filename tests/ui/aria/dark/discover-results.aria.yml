@@ -1,0 +1,61 @@
+- main "Discover":
+  - region "Search results":
+    - button "New search"
+    - heading "Works that cite your library, and works it cites" [level=1]
+    - paragraph:
+      - button "See and edit the search"
+      - text: · 9 found ·
+      - button "1 source answered"
+    - button "Save" [disabled]
+    - button "More"
+    - group "Show":
+      - button "All 9" [pressed]
+      - button "Relevant 4"
+      - button "Unclear 2"
+      - button "Not assessed 1"
+      - button "Not relevant 2"
+    - button "Add 4 relevant to library…"
+    - region "Works found":
+      - grid "Works found":
+        - rowgroup:
+          - row "Work Relevance Library":
+            - columnheader "Work"
+            - columnheader "Relevance"
+            - columnheader "Library"
+        - rowgroup:
+          - row /Cohesive-zone calibration under spectrum loading in joints \d+ · Int\. J\. Fatigue Relevant suggested by the agent/ [selected]:
+            - gridcell /Cohesive-zone calibration under spectrum loading in joints \d+ · Int\. J\. Fatigue/
+            - gridcell "Relevant suggested by the agent"
+            - gridcell
+          - row /Nonlinear damage accumulation in adhesively bonded T-joints \d+ · Eng\. Struct\. Relevant suggested by the agent/:
+            - gridcell /Nonlinear damage accumulation in adhesively bonded T-joints \d+ · Eng\. Struct\./
+            - gridcell "Relevant suggested by the agent"
+            - gridcell
+          - row /Mode-mixity effects on fatigue delamination in bonded laminates \d+ · Compos\. Part B Relevant you/:
+            - gridcell /Mode-mixity effects on fatigue delamination in bonded laminates \d+ · Compos\. Part B/
+            - gridcell "Relevant you"
+            - gridcell
+          - row /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests \d+ · Fatigue Fract\. Eng\. M\. Relevant suggested by the agent/:
+            - gridcell /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests \d+ · Fatigue Fract\. Eng\. M\./
+            - gridcell "Relevant suggested by the agent"
+            - gridcell
+          - row /Residual strength of bonded repairs after block loading \d+ · Int\. J\. Adhes\. Adhes\. Unclear suggested by the agent/:
+            - gridcell /Residual strength of bonded repairs after block loading \d+ · Int\. J\. Adhes\. Adhes\./
+            - gridcell "Unclear suggested by the agent"
+            - gridcell
+          - row /Machine-learning surrogate for S–N curves of adhesive joints \d+ · Comput\. Mater\. Sci\. Unclear you/:
+            - gridcell /Machine-learning surrogate for S–N curves of adhesive joints \d+ · Comput\. Mater\. Sci\./
+            - gridcell "Unclear you"
+            - gridcell
+          - 'row /Spectrum fatigue testing of single-lap joints: round-robin results \d+ · Exp\. Mech\. Not assessed/':
+            - 'gridcell /Spectrum fatigue testing of single-lap joints: round-robin results \d+ · Exp\. Mech\./'
+            - gridcell "Not assessed"
+            - gridcell
+          - row /Fatigue of bolted composite joints under random loading \d+ · Compos\. Struct\. Not relevant you/:
+            - gridcell /Fatigue of bolted composite joints under random loading \d+ · Compos\. Struct\./
+            - gridcell "Not relevant you"
+            - gridcell
+          - row /Thermal fatigue of solder joints in power electronics \d+ · Microelectron\. Reliab\. Not relevant suggested by the agent/:
+            - gridcell /Thermal fatigue of solder joints in power electronics \d+ · Microelectron\. Reliab\./
+            - gridcell "Not relevant suggested by the agent"
+            - gridcell

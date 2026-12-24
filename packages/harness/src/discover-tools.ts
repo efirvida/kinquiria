@@ -154,12 +154,17 @@ function appliedConstraints(
   queries: DiscoverRunRequest["queries"],
 ): {
   queries: DiscoverRunRequest["queries"];
+  /** What the person asked of each provider, instead of the agent's own number. */
+  limit?: number;
   report?: { applied: Record<string, unknown>; overridden: string[] };
 } {
   const stored = readSessionConstraints(workspace, sessionId);
   if (
     stored === undefined ||
-    (stored.yearFrom === undefined && stored.yearTo === undefined && stored.providers === undefined)
+    (stored.yearFrom === undefined &&
+      stored.yearTo === undefined &&
+      stored.providers === undefined &&
+      stored.limit === undefined)
   )
     return { queries };
   const overridden: string[] = [];
@@ -182,8 +187,10 @@ function appliedConstraints(
   });
   return {
     queries: next,
+    ...(stored.limit === undefined ? {} : { limit: stored.limit }),
     report: {
       applied: {
+        ...(stored.limit === undefined ? {} : { limit: stored.limit }),
         ...(stored.yearFrom === undefined ? {} : { yearFrom: stored.yearFrom }),
         ...(stored.yearTo === undefined ? {} : { yearTo: stored.yearTo }),
         ...(stored.providers === undefined ? {} : { providers: [...stored.providers] }),
@@ -221,6 +228,7 @@ export async function runDiscover(
   // What the person asked of this session wins over what the agent wrote in a query.
   const enforced = appliedConstraints(request.workspace, request.sessionId, request.queries);
   const planned = enforced.queries;
+  const limit = enforced.limit ?? request.limit;
   // Validate every query before the first HTTP call, not after a successful sibling.
   for (const query of planned) {
     parseQuery(query.query);
@@ -239,7 +247,7 @@ export async function runDiscover(
       {
         ...query,
         requestBudget: request.requestBudget,
-        ...(request.limit === undefined ? {} : { limit: request.limit }),
+        ...(limit === undefined ? {} : { limit }),
       },
       { ...context, http },
     );

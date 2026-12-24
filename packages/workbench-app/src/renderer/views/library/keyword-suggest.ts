@@ -128,7 +128,7 @@ function fuzzyDistance(query: string, texts: readonly string[]): number | undefi
  * words start the form's words in any order, then a typo-tolerant match over the form and its variants. Within a
  * group the list's order stands (the fuzzy group goes by fewest mistakes). Items the field already holds are left out.
  */
-export function suggestFor<T extends Suggestable>(
+export function suggestFor<T extends Pick<Suggestable, "form" | "count" | "variants">>(
   items: readonly T[],
   typed: string,
   options: { readonly held: readonly string[]; readonly cap?: number },

@@ -207,6 +207,10 @@ export function SessionView({ session }: { session: Session }) {
         naming
         grounded={grounded !== undefined}
         working={busy}
+        // A programming conversation of before is kept to be read (ADR-0077 decision 6).
+        {...(session.kind === "code"
+          ? { disabled: true, placeholder: t`This conversation can be read, and not continued.` }
+          : {})}
         model={{
           models,
           onChoose: (choice) =>

@@ -17,6 +17,7 @@ import {
   normalizePiEventCompat,
 } from "./compat.js";
 import { sameAnswer } from "./confirm.js";
+import { type Helpers, helpers } from "./helpers.js";
 import type {
   AgentScript,
   DialogAnswer,
@@ -160,6 +161,8 @@ abstract class SessionDriver implements PiDriver {
 
 export class SdkDriver extends SessionDriver {
   private session!: AgentSession;
+  private helpers!: Helpers;
+  private stopping = false;
 
   get sessionFile(): string | undefined {
     return this.session?.sessionManager.getSessionFile();
@@ -213,7 +216,7 @@ export class SdkDriver extends SessionDriver {
       if (other.provider !== model.provider) register(other.provider, other.models, other);
     const extensions = [
       ...new Set(
-        [...(options.extensions ?? []), options.harnessPackage, options.subagentsPackage].filter(
+        [...(options.extensions ?? []), options.harnessPackage].filter(
           (path): path is string => path !== undefined,
         ),
       ),
@@ -221,7 +224,16 @@ export class SdkDriver extends SessionDriver {
     if (extensions.some((path) => /^(npm:|git:|https?:)/.test(path))) {
       throw new Error("Driver extensions must be installed local paths");
     }
+    driver.helpers = helpers({
+      agentDir: options.agentDir,
+      modelRuntime,
+      extensions: options.helperExtensions ?? {},
+      ask: (request, dialog) => driver.ask(request, dialog),
+      emit: (event) => driver.emit(event),
+      assertNoSecrets: (text) => driver.assertNoSecrets(text),
+    });
     const resourceLoader = new DefaultResourceLoader({
+      eventBus: driver.helpers.events,
       cwd: options.cwd,
       agentDir: options.agentDir,
       settingsManager,
@@ -262,7 +274,9 @@ export class SdkDriver extends SessionDriver {
       if (!model) throw new Error("Requested Pi model is not registered");
       await session.setModel(model);
       driver.unsubscribe = session.subscribe((event) => {
-        for (const normalized of normalizePiEventCompat(event)) driver.emit(normalized);
+        // A call to the model that the person's stop cuts can end as an error: it is not one.
+        for (const normalized of normalizePiEventCompat(event))
+          if (!driver.stopping || normalized.type !== "error") driver.emit(normalized);
       });
       await session.bindExtensions({
         uiContext: headlessUiCompat((request, opts) => driver.ask(request, opts)),
@@ -291,14 +305,19 @@ export class SdkDriver extends SessionDriver {
   async abort(): Promise<void> {
     if (this.disposed) return;
     this.cancelDialogs();
-    await this.session.abort();
+    this.stopping = true;
+    try {
+      await Promise.all([this.helpers.stop(), this.session.abort()]);
+    } finally {
+      this.stopping = false;
+    }
   }
 
   async dispose(): Promise<void> {
     if (this.disposed) return;
     this.close();
     this.unsubscribe?.();
-    await this.session.abort();
+    await Promise.all([this.helpers.stop(), this.session.abort()]);
     this.session.dispose();
   }
 }

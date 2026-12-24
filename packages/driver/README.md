@@ -14,10 +14,10 @@ const driver = await SdkDriver.create({
   agentDir: applicationAgentDirectory,
   model: { provider: "configured-provider", id: "configured-model" },
   harnessPackage: installedHarnessDirectory,
-  subagentsPackage: installedSubagentsDirectory,
+  helperExtensions: { analysis: notebookTools }, // tools of the host a helper may name
   extensions: [], // additional installed local packages or extension files
   extensionFactory: workbenchTools,
-  tools: ["read", "subagent"], // explicit allowlist; default: no tools
+  tools: ["read", "delegate"], // explicit allowlist; default: no tools
   onDialog: async (request, signal) => hostDialogs.ask(request, signal),
 });
 const unsubscribe = driver.subscribe((event) => hostTrace.receive(event));
@@ -47,12 +47,20 @@ to the trusted host/extension, not to a driver credential option.
 ## Events and dialogs
 
 One discriminated `DriverEvent` union carries turn start/end, text deltas, tool
-start/end with correlated IDs, visible subagent start/end, handoffs, dialogs and errors.
+start/end with correlated IDs, handed-over work, handoffs, dialogs and errors.
 A turn is a model request plus its tool execution, not the entire multi-turn run.
-Visible `subagent` tool executions produce subagent events; hidden child activity is
-not invented. A cooperating extension can emit a custom Pi message with
+A cooperating extension can emit a custom Pi message with
 `customType: "driver:handoff"` and `details: { id, target }` to report a handoff.
-This convention is not claimed to be a native pi-subagents protocol.
+
+## Helpers
+
+An extension of the session can open more sessions beside it (`src/helpers.ts`). It
+emits a function on the event `kinquiria:helpers` and is given a `HelperHost`. A
+helper starts with nothing of the conversation, with its own instructions and a closed
+list of tools, and shares the models and keys that the session holds in memory. What
+its tools ask goes to `onDialog`. `abort()` and `dispose()` end every helper; the end
+of a helper starts nothing. The extension tells the work with `announce`, which
+becomes `subagent_start`, `subagent_step` and `subagent_end`.
 
 `confirm`, `select`, `input` and `editor` requests reach `onDialog`, and its result
 returns directly to the extension. Undefined means cancellation (false for confirm).
@@ -105,6 +113,6 @@ The same behavioral contract runs against ScriptedDriver and real SDK sessions.
 SDK tests start a loopback OpenAI-compatible SSE server, register a fixture provider
 through the supported extension API, and use fresh system-temp directories removed
 in teardown. No real provider or credentials are used. A fixture package exercises
-manifest-based extension loading. The actual harness/pi-subagents combination,
-real child processes, live-model recording and utility-process hosting remain
+manifest-based extension loading. Helpers are tested with the harness in
+`packages/workbench-server/src/helpers.test.ts`. Live-model recording and utility-process hosting remain
 integration checks; these tests do not claim to prove them.

@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  discoverPlace,
+  goBuild,
   goFile,
+  goNewKeyword,
   HREF,
   mainManuscript,
   parseRoute,
+  resetProjectNavigation,
+  resultsHref,
+  takePendingBuild,
   takePendingFile,
+  takePendingKeyword,
 } from "../src/renderer/route.ts";
 
 test("Documents to review has its own hash route under the Library", () => {
@@ -39,4 +46,47 @@ test("a file handed to Files is taken once", () => {
   goFile("manuscript/main.tex");
   assert.equal(takePendingFile(), "manuscript/main.tex");
   assert.equal(takePendingFile(), undefined);
+});
+
+test("Discover has three ways to start and one page of results, and the old addresses still open", () => {
+  assert.deepEqual(discoverPlace("#/discover"), { page: "question" });
+  assert.deepEqual(discoverPlace("#/discover/options"), { page: "question", options: true });
+  assert.deepEqual(discoverPlace("#/discover/works"), { page: "works" });
+  assert.deepEqual(discoverPlace("#/discover/citations"), { page: "works" });
+  assert.deepEqual(discoverPlace("#/discover/build"), { page: "build" });
+  assert.deepEqual(discoverPlace("#/discover/build-2"), { page: "build", query: 2 });
+  assert.deepEqual(discoverPlace("#/discover/results"), { page: "results" });
+  const shown = { kind: "session", id: "a b/c" } as const;
+  assert.deepEqual(discoverPlace(resultsHref(shown)), { page: "results", shown });
+  for (const hash of ["#/discover/nothing", "#/discover/results/other/1", "#/library"])
+    assert.equal(discoverPlace(hash), undefined, hash);
+  assert.equal(parseRoute(resultsHref(shown)), "discover");
+});
+
+test("what Vocabulary sends to the search builder, and the way back, is taken once and stays in its project", () => {
+  const target = globalThis as { window?: { location: { hash: string } } };
+  const before = target.window;
+  target.window = { location: { hash: "" } };
+  try {
+    const terms = [
+      { name: "Models", kind: "theme", members: ["czm"] },
+      { name: "s-n curve", kind: "keyword" },
+    ] as const;
+    goBuild(terms);
+    assert.equal(target.window.location.hash, "#/discover/build");
+    assert.deepEqual(takePendingBuild(), terms);
+    assert.equal(takePendingBuild(), undefined);
+    goNewKeyword("scarf repair");
+    assert.equal(target.window.location.hash, HREF.keywords);
+    assert.equal(takePendingKeyword(), "scarf repair");
+    assert.equal(takePendingKeyword(), undefined);
+    goBuild(terms);
+    goNewKeyword("x");
+    resetProjectNavigation();
+    assert.equal(takePendingBuild(), undefined);
+    assert.equal(takePendingKeyword(), undefined);
+  } finally {
+    if (before === undefined) delete target.window;
+    else target.window = before;
+  }
 });

@@ -2,6 +2,8 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted design intent (acceptance spike passed 2026-10-25; one sample per case, see below)
+**Amended (2026-12-23):** decision 8 took its planned exit to a runtime of our own. pi-subagents ran each helper as a separate process, which has neither the keys nor the models that the application keeps in memory, so in the application no helper could start. Helpers are now sessions inside the application (`packages/harness/src/delegation/helper-runtime.ts`, `packages/driver/src/helpers.ts`) and the package is no longer used. The blind panel, the budgets, the single repair and the rule on repeats are kept. Decision 2 is replaced by [ADR-0078](0078-seven-roles-and-one-setting-for-each.md). What follows about pi-subagents is the record of the first runtime.
+
 **Implementation (2026-10-25):** Built and tested with fakes:
 
 - **Orchestrator:** its prompt, and the tools `delegate`, `delegate_wait`, `delegate_reply`, `review_panel`, `code_delegate` and `ledger_record_checks`, in `packages/harness/src/delegation/` and `extensions/delegation.js`.

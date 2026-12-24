@@ -2,51 +2,32 @@
 
 A research orchestrator for Pi, with bounded PDF-to-draft services, fresh-context delegation and blind review panels. Research records remain portable and decoupled from Pi sessions. The standalone extraction service also accepts an injected model function. Delegation integration is deterministically tested and has [partial live E2E evidence](../../experiments/orchestrator-e2e/README.md), **not live acceptance**: loading and code-subject handoff passed; panel/judge and live thinking audit remain unverified.
 
-## Delegation installation and configuration
+## Work the agent hands over
 
-Build workspace packages before loading the harness. Install the pinned runtime as a **separate Pi package**, not as a vendored dependency:
-
-```sh
-pi install npm:pi-subagents@0.82.1
-```
-
-In Pi settings, filter that package's model-facing instructional resources, then load this package after it:
-
-```json
-{
-  "packages": [
-    { "source": "npm:pi-subagents@0.82.1", "skills": [], "prompts": [] },
-    "/absolute/path/to/packages/harness"
-  ],
-  "subagents": { "maxThinking": "medium" }
-}
-```
-
-The optional pinned peer declares compatibility without installing it into this repository. Do not fork, vendor or patch pi-subagents or gentle-pi. gentle-pi is **never** a dependency and is never loaded into the research process. The adapter alone speaks the native runtime protocol and hides its tools and notification instructions from the orchestrator model. Without a loaded peer, runtime delegation returns blocked with the install command.
+`delegate` and `review_panel` run inside the application, each piece of work in a session of its own with the models and keys the application holds. There is nothing to install. In Pi alone they answer that the work must be done in the session. gentle-pi is **never** a dependency and is never loaded into the research process.
 
 | Configuration | Default | Meaning |
 | --- | --- | --- |
-| `GS_MAX_THINKING` | `medium` | `low`, `medium` or `high`; launch thinking is capped, and child raises cannot exceed it. Invalid values refuse delegation. Keep the peer's `subagents.maxThinking` at the same ceiling. |
+| `GS_MAX_THINKING` | `medium` | `low`, `medium` or `high`; launch thinking is capped, and child raises cannot exceed it. Invalid values refuse delegation. |
 | `GS_GENTLE_PI` | unset | Absolute installed gentle-pi extension/package path for `code_delegate`'s separate `pi -e` process; absence refuses code delegation. |
 | `GS_CODE_MODEL` | `nan/glm5.3-flash` | Explicit model for the separate code subprocess, without a thinking suffix. |
 | `GS_CODE_THINKING` | `low` | Explicit code subprocess thinking, capped by `GS_MAX_THINKING`; invalid levels refuse before spawn. |
-| `GS_SESSION_KIND` | unset | `code` makes the session a code session: the orchestrator gets a short code-mode prompt, never writes code and delegates it to gentle-pi with `code_delegate` (ADR-0013 decision 17). |
 | `code_delegate.timeoutMs` | 180000 | Per-call deadline, 1–600000 ms; timeout kills the spawned process group on POSIX. |
 
 Always-visible tools (not capability search):
 
 | Tool | Input and result |
 | --- | --- |
-| `delegate` | `posture` scout/reader/analyst/writer/verifier/critic, self-contained `brief`, `thinking` low/medium/high, boolean `background`, optional `model` (in the application, the one of Settings); validated report or run id. Every launch is fresh. |
+| `delegate` | `posture` scout/reader/analyst/writer/reviewer, self-contained `brief`, `thinking` low/medium/high, boolean `background`; validated report or run id. The model is the one of Settings. Every launch is fresh. |
 | `delegate_wait` | `runId`; report, pending state or child's question and request id. For a paused panel, wait on its returned `panelId` after answering the child. |
 | `delegate_reply` | `runId`, `requestId`, `message`; answers only that pending owned child question. |
-| `review_panel` | verifier/critic `posture`, `brief`, `subjects` revision refs, 2–5 `models` (in the application, the reviewers of Settings); parallel blind reviews saved to files, then judge's comparison and paths, bounded to 6000 bytes on completion (roughly 1.5k tokens). Never pass author rationale or parent transcript. |
+| `review_panel` | `brief`, `subjects` revision refs, `lenses`; the reviewers of Settings review in parallel and apart, their reports are saved to files, then the judge's comparison and the paths come back, bounded to 6000 bytes. Never pass author rationale or parent transcript. |
 | `code_delegate` | `repo`, `researchDir`, `brief`, optional `timeoutMs` and `grounding` (`ledgerRoot`, `libraryRoot`, `notesDir`, `proposalsRoot`, relative to `researchDir`). The gentle-pi process also loads the read-only grounding pack (`extensions/grounding.js`: `workspace_search`, `workspace_read`, `library_retrieve`, `ledger_lineage`, `ledger_findings`, `discovery_search`, plus `propose_change`), bound to the research directory, and a grounding brief appended to its system prompt: take equations, parameters and methods from the sources, cite the source and locator, and say "not found in the project's sources" instead of guessing; separate gentle-pi subprocess; exit code, timeout flag, handoff path and changed paths. Canonical git root must be separate from research, neither inside it nor containing it. Changed paths include pre-existing dirty/untracked files and are not authorship proof. A returned handoff path is a requested output, not proof that a failing child wrote it. |
 | `ledger_record_checks` | `workspace`, `ledgerRoot`, 1–160 `checks`; one person-confirmation dialog for the entire batch, then the existing atomic ledger transaction API. No UI/decline means no write. Reviews stay separate. |
 
-Child reports use the peer's native structured-output channel, followed by strict posture validation. The current generic object schema does not guarantee posture conformance; invalid reports remain failures, not silently repaired data. The child thinking configuration is a unique standalone `GS_CHILD_CONFIG` line inside the native task envelope, which may prepend output instructions.
+Each report is checked against the exact schema of its posture; an invalid one is sent back once with what was wrong, and after that it is a failure, not silently repaired data.
 
-Children have least-privilege tool lists and do not delegate. Only reader/analyst/writer/verifier/critic load `raise_thinking`; the tool requires a reason and appends our audit, collected into report `thinkingRaised`. Runtime launch metadata and child assertions are not escalation evidence. These permissions are not an OS sandbox.
+Children have least-privilege tool lists and do not delegate. Reader, analyst, writer and reviewer may use `raise_thinking`; it requires a reason and the session records it in the report's `thinkingRaised`. These permissions are not an OS sandbox.
 
 `/draft` uses writer → blind fidelity panel → judge → person; `/audit-claim` reviews one revision → judge → confirmed checks; `/lit-review` delegates domain work. See [agents](docs/agents.md) and [prompts](docs/prompts.md).
 
@@ -135,7 +116,7 @@ The injected function returns exactly `{"candidates":[{"text":"claim", "page":2,
 
 The shared roadmap is **M0a guarantee contract; M0b dogfood falsification; M1 identity/idempotence + durable integrity; M2 imports/resolution/graph queries, native tables and bounded formula extraction; M3 one calibrated chart-to-table/local-analysis chain; M4 handoff/reuse; M5 demand-driven extensions + remote compute; M6 traceable writing**. Each milestone has run once (see the Roadmap in the root `README.md`); the bounded M0 real-model case and packet-only semantic assessment are now retained separately from deterministic tests. Production human-reference, representative reliability and manual/system utility evaluation remain outstanding.
 
-Bibliographic prompts and scout/verifier postures are planned for M2, including one native-table and one bounded formula-to-LaTeX case; calibrated chart digitization, local computation and method review for M3; portable handoff for M4; additional domain assets/extraction backends/remote providers only on demonstrated demand at M5; traceable writing at M6. Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration are deferred.
+Bibliographic prompts and scout and review postures are planned for M2, including one native-table and one bounded formula-to-LaTeX case; calibrated chart digitization, local computation and method review for M3; portable handoff for M4; additional domain assets/extraction backends/remote providers only on demonstrated demand at M5; traceable writing at M6. Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration are deferred.
 
 ## Extraction and ingestion boundaries
 
@@ -153,11 +134,10 @@ Delegate by task kind (ADR-0012), not estimated difficulty: posture tasks go to 
 | --- | --- |
 | `scout` | Bounded read-only exploration with traceable evidence |
 | `reader` | Data out of papers and files, each value with its quotation; no shell |
-| `analyst` | Bounded calculations and scripts within authorized surfaces and resources |
-| `verifier` | Scoped checks with recorded procedure, context/exposure and limitations |
+| `analyst` | Calculations, scripts and cells in the project's environment; the person allows each change and run |
+| `reviewer` | Evidence, methods and calculations, by dimension, with recorded procedure, exposure and limitations |
 | `writer` | Synthesis without introducing unsupported new claims |
-| `critic` | Domain methodological assessment, distinct from locator checks and reproduction |
-| `judge` | Read-only comparison of panel files; maps agreement/disagreement, no verdict |
+| `judge` | Comparison of the panel's reports; maps agreement/disagreement, no verdict; no tools |
 
 ## Review and execution boundaries
 

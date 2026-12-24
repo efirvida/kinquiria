@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted in part (owner, 2026-12-23): the role exists and there are no code sessions (decisions 1 and 6). The rest is proposed, to be analysed in detail when its turn comes.
-**Implementation:** none.
+**Implementation:** partial (2026-12-23). Built: decision 6 (no code session can be started; old ones can be read) and the role of decision 1, with the limits of *First version*. Not built: decisions 3, 4 and 7.
 **Supersedes** (the code sessions now, the rest when accepted): [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0013](0013-desktop-workbench.md) decision 17 (the code session) and the code part of decision 21; [ADR-0016](0016-ledger-and-code-harness.md) decision 4 and the review receipt of decision 1; [ADR-0026](0026-knowledge-access-for-code-agents.md) where it names gentle-pi; [ADR-0035](0035-agent-session-proposal-cards-not-built.md) for findings of a code session; [ADR-0059](0059-code-session-grounding-chip-says-not-reported.md)
 **Related:** [ADR-0045](0045-acp-driver-for-external-agents.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
 
@@ -49,3 +49,15 @@ What exists, read on 2026-12-23:
 3. Whether it may add a package, or only ask for it (ADR-0061).
 4. Isolation of what it runs (ADR-0042).
 5. Whether a project folder under git gets anything from the application.
+
+## First version
+
+The simplest choice that can be changed later (2026-12-23). None of it changes a decision above.
+
+- **The analyst has the tools of notebooks and scripts and nothing else:** it reads, changes and runs them in the project's environment. It has no shell and installs nothing; a package it lacks is something it reports.
+- **It runs cells itself (point 2),** and the person is asked for each change and each run in the dialogs of the conversation, by the rules of ADR-0052. With nobody to ask, the answer is no.
+- **Equations and sources come in its brief.** It cannot search the library yet (decision 3).
+- **Its results are written in the report's `nextStep`,** with the file or cell that produced them, because the report has no field for values.
+- **`code_delegate` stays,** with `GS_GENTLE_PI`, as decision 7 is only proposed. The code mode of a session (`GS_SESSION_KIND`) is gone with decision 6.
+
+Not measured: the tasks of point 1.

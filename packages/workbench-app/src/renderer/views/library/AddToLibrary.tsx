@@ -1,14 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
-import { createPortal } from "react-dom";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
+import { LibraryChoice } from "./LibraryChoice";
 import { documentTitle, duplicateOf, promotedRef } from "./library-import";
 import { inboxReaderTarget } from "./library-remove";
 import { ConfirmRemove } from "./RemoveReference";
-import { type InboxRow, isReadOnly, isWritable, type Location, nameOf } from "./types";
+import { type InboxRow, type Location, nameOf } from "./types";
 
 /** What an edit, an add or a refusal said about a document. */
 export interface ResultLine {
@@ -107,14 +105,9 @@ export function AddToLibrary({
   const [first] = rows;
   // A document excluded from a library is added back there by default: the same reference returns.
   const back = rows.length === 1 && first !== undefined ? exclusionOf(first)?.libraryId : undefined;
-  const [picked, setPicked] = useState<string | undefined>(
-    path.some((location) => location.id === back && isWritable(location)) ? back : undefined,
-  );
-  const [busy, setBusy] = useState(false);
   const nameIn = libraryNameIn(path);
 
   const add = async (libraryId: string) => {
-    setBusy(true);
     const name = nameIn(libraryId);
     const results: Record<string, ResultLine> = {};
     for (const { id } of rows)
@@ -139,68 +132,24 @@ export function AddToLibrary({
 
   const count = rows.length;
   const title = first === undefined ? "" : documentTitle(first);
-  return createPortal(
-    <Modal
-      id="add-lib"
-      title={t`Add to a library`}
-      header={{
-        icon: <Icon name="library" size="lg" />,
-        note:
-          count === 1 ? (
-            <Trans>
-              Add <b>{title}</b>? It becomes one reference in the library you choose.
-            </Trans>
-          ) : (
-            <Trans>
-              Add <b>{count} documents</b>? Each becomes one reference in the library you choose.
-              The ones to confirm stay here.
-            </Trans>
-          ),
-      }}
+  return (
+    <LibraryChoice
+      path={path}
+      start={back}
+      onAdd={add}
       onCancel={onCancel}
-    >
-      <p className="dialog-note" id="al-targets-label">
-        <Trans>Library</Trans>
-      </p>
-      <div className="choices" role="radiogroup" aria-labelledby="al-targets-label">
-        {path.map((location) => (
-          <label className="choice" key={location.id}>
-            <input
-              type="radio"
-              name="al-target"
-              value={location.id}
-              disabled={!isWritable(location) || busy}
-              checked={picked === location.id}
-              data-autofocus={location === path.find(isWritable) ? "" : undefined}
-              onChange={() => setPicked(location.id)}
-            />
-            <span>
-              <b>{nameOf(location)}</b>
-              {isReadOnly(location) ? (
-                <span className="meta">{t`Read-only: nothing can be added to it.`}</span>
-              ) : (
-                location.status !== "ok" && <span className="meta">{t`Folder not found`}</span>
-              )}
-            </span>
-          </label>
-        ))}
-      </div>
-      <div className="dialog-actions">
-        <button className="btn" type="button" onClick={onCancel}>
-          <Trans>Cancel</Trans>
-        </button>
-        <button
-          className="btn btn-primary"
-          type="button"
-          aria-busy={busy}
-          disabled={picked === undefined || busy}
-          onClick={() => picked !== undefined && void add(picked)}
-        >
-          <Icon name="library" />
-          <Trans>Add to library</Trans>
-        </button>
-      </div>
-    </Modal>,
-    document.body,
+      note={
+        count === 1 ? (
+          <Trans>
+            Add <b>{title}</b>? It becomes one reference in the library you choose.
+          </Trans>
+        ) : (
+          <Trans>
+            Add <b>{count} documents</b>? Each becomes one reference in the library you choose. The
+            ones to confirm stay here.
+          </Trans>
+        )
+      }
+    />
   );
 }

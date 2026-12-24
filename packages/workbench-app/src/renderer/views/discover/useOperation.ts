@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent } from "../../bridge/bridge";
 
-/** The kinds of search that show progress (discover.html `RUNS`): a person's search, a saved search, an expansion. */
+/** The kinds of search that show progress (the kinds): a person's search, a saved search, an expansion. */
 export type OperationKind = "search" | "saved" | "expand";
 /** What a row says (discover.html `STATUS`). */
 export type RowState = "asking" | "done" | "limited" | "unavailable" | "failed" | "cancelled";
@@ -33,9 +33,6 @@ export interface Start {
   readonly sub: string;
   readonly rows: readonly Row[];
 }
-/** The works a person's search asks of each provider. */
-export const ASKED_PER_PROVIDER = 100;
-
 const STATE_OF_STATUS: Readonly<Record<string, RowState>> = {
   ok: "done",
   budget_exhausted: "done",
@@ -103,10 +100,13 @@ export function useOperation() {
     });
   });
   /**
-   * Run `call` under a fresh `searchId`. Resolves `{ value }`, or `{}` when the person cancelled it or it was
+   * Run `call` under a fresh `searchId`. Resolves `{ value }`, or `{ ended }` when the person cancelled it or it was
    * refused as busy (both are shown here, not thrown); any other failure is thrown for the caller to show.
    */
-  const run = async <T>(start: Start, call: (searchId: string) => Promise<T>) => {
+  const run = async <T>(
+    start: Start,
+    call: (searchId: string) => Promise<T>,
+  ): Promise<{ readonly value?: T; readonly ended?: "cancelled" | "refused" }> => {
     const searchId = `ui-${Date.now().toString(36)}-${++counter.current}`;
     current.current = searchId;
     setRefused(undefined);
@@ -114,7 +114,7 @@ export function useOperation() {
     try {
       const value = await call(searchId);
       setOperation(undefined);
-      return { value } as { value?: T };
+      return { value };
     } catch (failure) {
       const { code } = refusalOf(failure);
       if (code === "cancelled") {
@@ -129,12 +129,12 @@ export function useOperation() {
               }
             : now,
         );
-        return {} as { value?: T };
+        return { ended: "cancelled" };
       }
       setOperation(undefined);
       if (code === "busy") {
         setRefused(busyOf(messageOf(failure)));
-        return {} as { value?: T };
+        return { ended: "refused" };
       }
       throw failure;
     }
@@ -145,6 +145,11 @@ export function useOperation() {
     // The call under this id ends with `cancelled`; `run` shows it.
     await bridge.request("discover.cancel", { searchId: id }).catch(() => undefined);
   };
-  return { operation, refused, run, cancel, running: operation?.phase === "running" };
+  /** What a search that is over still says goes when the next one is written. */
+  const clear = () => {
+    setRefused(undefined);
+    setOperation((now) => (now?.phase === "running" ? now : undefined));
+  };
+  return { operation, refused, run, cancel, clear, running: operation?.phase === "running" };
 }
 export type Operations = ReturnType<typeof useOperation>;

@@ -290,7 +290,7 @@ test("a scope names known libraries; code sessions and empty scopes are refused"
         "not_found",
       );
       assert.equal(
-        errorOf(await rig.raw("agent.session.create", { kind: "code", grounded: {} })).code,
+        errorOf(await rig.raw("agent.session.create", { kind: "code" } as never)).code,
         "invalid_params",
       );
       assert.equal(

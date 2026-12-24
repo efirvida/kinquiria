@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   DISCOVERY_PROVIDERS,
   judge,
+  readSessionConstraints,
   recordExpansion,
   recordRun,
   updateSavedSearch,
@@ -124,12 +125,15 @@ test("discover.parse returns the typed query and the query per provider", () =>
 
 test("discover.parse names the providers that cannot express a query instead of approximating it", () =>
   withDiscover(async ({ call }) => {
-    const parsed = await call("discover.parse", { text: "mesh OR wave" });
+    const parsed = await call("discover.parse", { text: "mesh NOT wave" });
     assert.ok(parsed.ok);
-    // Crossref takes an AND of plain terms only.
+    // Crossref takes plain terms only: an OR is several searches (ADR-0074), a NOT cannot be said.
     assert.equal(parsed.formatted.crossref, undefined);
     assert.match(parsed.unsupported?.crossref ?? "", /\S/);
-    assert.equal(parsed.formatted.openalex, "(mesh OR wave)");
+    assert.equal(parsed.formatted.openalex, "(mesh AND NOT wave)");
+    const either = await call("discover.parse", { text: "mesh OR wave" });
+    assert.ok(either.ok);
+    assert.equal(either.unsupported?.crossref, undefined);
   }));
 
 test("discover.parse reports a syntax error as a result, with its position", () =>
@@ -535,8 +539,15 @@ test("discover ask uses the Agent session and sends its prompt; unavailable name
         yearTo: 2024,
         providers: ["openalex"],
         concepts: true,
+        limit: 40,
       });
       assert.match(asked.sessionId, /^s/);
+      assert.equal(readSessionConstraints(context.fixture.projectDir, asked.sessionId)?.limit, 40);
+      for (const limit of [0, 501])
+        assert.equal(
+          errorOf(await context.raw("discover.ask", { question: "Any?", limit })).code,
+          "invalid_params",
+        );
       // A search is its own kind of session, so it is not mixed with the person's conversations.
       const listed = (await context.call("agent.sessions", {})).sessions;
       assert.equal(listed.find((item) => item.id === asked.sessionId)?.kind, "literature");
@@ -579,6 +590,9 @@ test("literature session summaries use only the newest linked agent run and live
           works: [contextWork()],
         })),
       });
+      const { runs } = await context.call("discover.runs", {});
+      assert.equal(runs.find((run) => run.id === earlier.id)?.sessionId, first.sessionId);
+      assert.equal(runs.find((run) => run.id === seed.id)?.sessionId, undefined);
       const secondRun = recordRun(workspace, { ...input, sessionId: second.sessionId });
       recordRun(workspace, { ...input, sessionId: research.sessionId });
       recordRun(workspace, { ...input, origin: "person", sessionId: first.sessionId });
@@ -728,7 +742,26 @@ test("saved searches reject invalid input without records, counters or notificat
       assert.deepEqual(context.events, []);
       assert.equal(context.http.refused, 0);
     }
+    assert.equal(
+      errorOf(await context.raw("discover.saved.save", { ...base, runId: "none" })).code,
+      "not_found",
+    );
     assert.deepEqual(await context.call("discover.saved.save", base), { id: "S-0001" });
+  }));
+
+test("a search saved from its results opens with them", () =>
+  withDiscover(async (context) => {
+    const run = seedRun(context.fixture.projectDir);
+    await context.call("discover.saved.save", {
+      name: "Papers",
+      query: "paper",
+      providers: ["openalex"],
+      runId: run.id,
+    });
+    const [saved] = (await context.call("discover.saved.list", {})).saved;
+    assert.equal(saved?.lastRunId, run.id);
+    assert.equal(saved?.count, run.keys.length);
+    assert.equal(context.http.refused, 0);
   }));
 
 test("Discover finds live DOI and arXiv membership after ordinary file admission", () =>
@@ -917,6 +950,26 @@ test("Discover expands canned OpenAlex seeds into ranked candidates with reached
         requests.map((url) => new URL(url).searchParams.get("filter")?.split(":")[0]),
         ["doi", "openalex", "cites"],
       );
+      const listed = async () => (await context.call("discover.expansions", {})).expansions[0];
+      const before = await listed();
+      assert.deepEqual(
+        [before?.candidates, before?.undecided, before?.libraryId],
+        [2, 2, "thesis"],
+      );
+      const [first] = expanded.candidates;
+      await context.call("discover.judge", { keys: [first?.key ?? ""], verdict: "relevant" });
+      assert.equal((await listed())?.undecided, 1);
+      // Years are the person's: what is outside them was read, and is not listed.
+      const ask = { libraryId: "thesis", direction: "both", depth: 1, budget: 5 } as const;
+      const narrow = await context.call("discover.expand", { ...ask, yearTo: 2023 });
+      assert.deepEqual([narrow.candidates.length, narrow.expansion.yearTo], [0, 2023]);
+      assert.equal(narrow.expansion.used, 3);
+      const crossed = await context.raw("discover.expand", {
+        ...ask,
+        yearFrom: 2024,
+        yearTo: 2020,
+      });
+      assert.equal(errorOf(crossed).code, "invalid_params");
     },
     {
       env: { OPENALEX_API_KEY: FAKE_KEY },

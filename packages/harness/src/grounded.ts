@@ -247,6 +247,9 @@ export const GROUNDED_TOOLS: ReadonlySet<string> = new Set([
 const sameRoot = (workspace: string, given: string, root: string): boolean =>
   resolve(workspace, given) === resolve(root);
 
+/** Work that would run in another session, which knows nothing of this one's scope. */
+const HANDS_OVER: ReadonlySet<string> = new Set(["delegate", "review_panel"]);
+
 /**
  * The scope enforced before a tool runs (`tool_call`). It mutates `input` so the tool searches only the scope, and
  * returns a reason when the call cannot be made inside it. Whatever the agent passed for where to look is replaced.
@@ -256,6 +259,12 @@ export function scopeCall(
   toolName: string,
   input: Record<string, unknown>,
 ): { block: true; reason: string } | undefined {
+  if (HANDS_OVER.has(toolName))
+    return {
+      block: true,
+      reason:
+        "In this session you answer from the selected sources yourself: work handed over would look outside them.",
+    };
   if (!GROUNDED_TOOLS.has(toolName)) return undefined;
   const scope = port.scope();
   const places = scope.libraries.map((l) => `${l.name} (${l.root})`).join("; ");

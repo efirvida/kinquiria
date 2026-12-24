@@ -3,7 +3,7 @@
  *
  * The parent never sees a subagent's full result, only a declaration of what happened and ids to
  * read from files and the ledger. A failure is a report with a reason, never an omission. A scout
- * points at `path:line`; a verifier judges per check dimension and revision, declares how it was
+ * points at `path:line`; a reviewer judges per check dimension and revision, declares how it was
  * separated from the author, and has no field in which a global "verified" could be said. All
  * reports are bounded so they fit the parent's context budget.
  */
@@ -52,7 +52,7 @@ export interface ScoutReport extends SubagentReport {
   readonly findings: readonly ScoutFinding[];
 }
 
-export interface VerifierJudgement {
+export interface ReviewerJudgement {
   readonly subject: { readonly kind: string; readonly id: string; readonly revision: string };
   readonly dimension: (typeof ALL_CHECK_DIMENSIONS)[number];
   readonly outcome: (typeof ALL_CHECK_OUTCOMES)[number];
@@ -65,8 +65,8 @@ export interface ReviewSeparation {
   /** `"unknown"` is an honest answer; leaving it out is not. */
   readonly sameModelFamily: boolean | "unknown";
 }
-export interface VerifierReport extends SubagentReport {
-  readonly judgements: readonly VerifierJudgement[];
+export interface ReviewerReport extends SubagentReport {
+  readonly judgements: readonly ReviewerJudgement[];
   readonly separation: ReviewSeparation;
 }
 
@@ -76,15 +76,9 @@ export interface WriterReport extends SubagentReport {
   readonly introducedNoNewClaims: true;
   readonly ungrounded: readonly string[];
 }
-export interface CriticReport extends SubagentReport {
-  readonly judgements: readonly (VerifierJudgement & {
-    readonly dimension: "methodological-assessment";
-  })[];
-  readonly separation: ReviewSeparation;
-}
 export interface JudgeItem {
-  readonly subject: VerifierJudgement["subject"];
-  readonly dimension: VerifierJudgement["dimension"];
+  readonly subject: ReviewerJudgement["subject"];
+  readonly dimension: ReviewerJudgement["dimension"];
   readonly agreements: readonly string[];
   readonly disagreements: readonly { readonly reviewer: string; readonly position: string }[];
   readonly possibleCorrelatedError: readonly string[];
@@ -146,14 +140,13 @@ const separationSchema = shape({
   contextSeparated: { type: "boolean" },
   sameModelFamily: { enum: [true, false, "unknown"] },
 });
-const judgementSchema = (dimensions: readonly string[]) =>
-  shape({
-    subject: subjectSchema,
-    dimension: { enum: dimensions },
-    outcome: { enum: ALL_CHECK_OUTCOMES },
-    reason: bounded(SUBAGENT_REPORT_LIMITS.maxReasonChars),
-    limitations: array(nonempty),
-  });
+const judgementSchema = shape({
+  subject: subjectSchema,
+  dimension: { enum: ALL_CHECK_DIMENSIONS },
+  outcome: { enum: ALL_CHECK_OUTCOMES },
+  reason: bounded(SUBAGENT_REPORT_LIMITS.maxReasonChars),
+  limitations: array(nonempty),
+});
 const baseProperties = {
   ok: { type: "boolean" },
   artifactIds: idList,
@@ -205,15 +198,8 @@ export const WRITER_REPORT_SCHEMA = reportSchema({
   introducedNoNewClaims: { const: true },
   ungrounded: noteList,
 });
-export const VERIFIER_REPORT_SCHEMA = reportSchema({
-  judgements: array(judgementSchema(ALL_CHECK_DIMENSIONS), SUBAGENT_REPORT_LIMITS.maxJudgements),
-  separation: separationSchema,
-});
-export const CRITIC_REPORT_SCHEMA = reportSchema({
-  judgements: array(
-    judgementSchema(["methodological-assessment"]),
-    SUBAGENT_REPORT_LIMITS.maxJudgements,
-  ),
+export const REVIEWER_REPORT_SCHEMA = reportSchema({
+  judgements: array(judgementSchema, SUBAGENT_REPORT_LIMITS.maxJudgements),
   separation: separationSchema,
 });
 export const JUDGE_REPORT_SCHEMA = reportSchema({
@@ -234,8 +220,7 @@ export const SUBAGENT_REPORT_SCHEMAS = {
   reader: WORKER_REPORT_SCHEMA,
   analyst: WORKER_REPORT_SCHEMA,
   writer: WRITER_REPORT_SCHEMA,
-  verifier: VERIFIER_REPORT_SCHEMA,
-  critic: CRITIC_REPORT_SCHEMA,
+  reviewer: REVIEWER_REPORT_SCHEMA,
   judge: JUDGE_REPORT_SCHEMA,
 };
 
@@ -286,7 +271,7 @@ function base(
   const schema = extraKeys.includes("findings")
     ? SCOUT_REPORT_SCHEMA
     : extraKeys.includes("judgements")
-      ? VERIFIER_REPORT_SCHEMA
+      ? REVIEWER_REPORT_SCHEMA
       : extraKeys.includes("items")
         ? JUDGE_REPORT_SCHEMA
         : WRITER_REPORT_SCHEMA;
@@ -430,19 +415,6 @@ export function validateWriterReport(value: unknown): readonly ValidationProblem
   return problems;
 }
 
-export function validateCriticReport(value: unknown): readonly ValidationProblem[] {
-  const problems = [...validateVerifierReport(value)];
-  if (isObject(value) && Array.isArray(value.judgements))
-    value.judgements.forEach((j, i) => {
-      if (isObject(j) && j.dimension !== "methodological-assessment")
-        problems.push({
-          path: `$.judgements[${i}].dimension`,
-          message: "critic judges methodological-assessment",
-        });
-    });
-  return problems;
-}
-
 export function validateJudgeReport(value: unknown): readonly ValidationProblem[] {
   if (!isObject(value)) return [{ path: "$", message: "report must be an object" }];
   const problems: ValidationProblem[] = [];
@@ -496,8 +468,8 @@ export function validateJudgeReport(value: unknown): readonly ValidationProblem[
   return problems;
 }
 
-/** Validate a verifier's report: judgements per dimension and revision, and the separation in place. */
-export function validateVerifierReport(value: unknown): readonly ValidationProblem[] {
+/** Validate a reviewer's report: judgements per dimension and revision, and the separation in place. */
+export function validateReviewerReport(value: unknown): readonly ValidationProblem[] {
   if (!isObject(value)) return [{ path: "$", message: "report must be an object" }];
   const problems: ValidationProblem[] = [];
   base(value, ["judgements", "separation"], problems);

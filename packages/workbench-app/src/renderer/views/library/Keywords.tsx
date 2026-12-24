@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { goBuild, HREF } from "../../route";
+import { discoverHref, goBuild, takePendingKeyword } from "../../route";
 import type { MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
@@ -132,7 +132,11 @@ export function Keywords({
 }) {
   const { t, i18n } = useLingui();
   const [showVariants, setShowVariants] = useState(false);
-  const [dialog, setDialog] = useState<Dialog>();
+  // A word Discover asked to add opens the dialog with it.
+  const [asked, setAsked] = useState(takePendingKeyword);
+  const [dialog, setDialog] = useState<Dialog | undefined>(
+    asked === undefined ? undefined : "keyword",
+  );
   const body = useRef<HTMLTableSectionElement>(null);
   const filterRows = useFilterRows(list);
   const { loading, readOnly, index } = vocabulary;
@@ -360,7 +364,14 @@ export function Keywords({
         />
       )}
       {dialog === "keyword" && (
-        <NewKeyword libraryId={vocabulary.libraryId} onClose={() => setDialog(undefined)} />
+        <NewKeyword
+          libraryId={vocabulary.libraryId}
+          word={asked}
+          onClose={() => {
+            setDialog(undefined);
+            setAsked(undefined);
+          }}
+        />
       )}
       {dialog === "suggest" && (
         <SuggestKeywords
@@ -467,10 +478,19 @@ function KeywordRow({
 }
 
 /** A keyword a person writes, checked against every keyword and preferred term first. */
-function NewKeyword({ libraryId, onClose }: { libraryId: string | null; onClose(): void }) {
+function NewKeyword({
+  libraryId,
+  word = "",
+  onClose,
+}: {
+  libraryId: string | null;
+  /** The word another page asked to add. */
+  word?: string | undefined;
+  onClose(): void;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const [label, setLabel] = useState("");
+  const [label, setLabel] = useState(word);
   const [check, setCheck] = useState<{ readonly typed: string; readonly result: KeywordCheck }>();
   const [failure, setFailure] = useState<string>();
   const typed = label.trim();
@@ -589,7 +609,7 @@ export function KeywordsDetails({
             <a
               className="btn"
               id="kd-multi-search"
-              href={HREF.discover}
+              href={discoverHref("build")}
               onClick={() => goBuild(picked.map(buildTermOf))}
             >
               <Trans>Search literature with them…</Trans>

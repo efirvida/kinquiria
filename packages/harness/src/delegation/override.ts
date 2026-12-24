@@ -10,14 +10,14 @@ export interface OverrideContext {
 export async function personOverride(
   requested: boolean | undefined,
   ctx: OverrideContext,
-  posture: string,
+  work: string,
   brief: string,
 ): Promise<boolean> {
   if (requested !== true || !ctx.hasUI || ctx.ui === undefined) return false;
   const preview = brief.length > 300 ? `${brief.slice(0, 300)}…` : brief;
   return ctx.ui.confirm(
-    "Relaunch an identical task?",
-    `The ${posture} task below already ran in this session. Relaunching costs another run.\n\n${preview}`,
+    "Repeat the same task?",
+    `The ${work} task below already ran in this session. Repeating it costs another run.\n\n${preview}`,
   );
 }
 

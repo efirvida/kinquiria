@@ -20,7 +20,7 @@ import { fakeLatexmk, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
 import { openVocabularyPage, seedVocabulary, VOCABULARY_SCREENS, vocabularyState } from "./vocabulary-parity.ts";
 import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
-import { DISCOVER_STATES, type DiscoverState, driveDiscoverParity, seedDiscover, startDiscoverParityApp } from "./discover-parity.ts";
+import { DISCOVER_STATES, openDiscoverParity, seedDiscoverParity, seedDiscoverVocabulary, startDiscoverApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 
 /**
@@ -53,16 +53,8 @@ const screens = [
   ...VOCABULARY_SCREENS,
   // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
   ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
-  { screen: "discover", mockup: "discover.html", route: "#/discover" },
-  // A search in progress, its cancelled and busy states, the session criteria and the run's Details (discover.html, T13/T14).
-  { screen: "discover progress", mockup: "discover.html", route: "#/discover/build", mockupHash: "#progress" },
-  { screen: "discover progress saved", mockup: "discover.html", route: "#/discover", mockupHash: "#progress-saved" },
-  { screen: "discover progress expand", mockup: "discover.html", route: "#/discover/sources", mockupHash: "#progress-expand" },
-  { screen: "discover cancelled", mockup: "discover.html", route: "#/discover/build", mockupHash: "#cancelled" },
-  { screen: "discover cancelled expand", mockup: "discover.html", route: "#/discover/sources", mockupHash: "#cancelled-expand" },
-  { screen: "discover busy", mockup: "discover.html", route: "#/discover/build", mockupHash: "#busy" },
-  { screen: "discover criteria", mockup: "discover.html", route: "#/discover", mockupHash: "#criteria" },
-  { screen: "discover details", mockup: "discover.html", route: "#/discover", mockupHash: "#details" },
+  // Discover (discover-search.html, ADR-0074): the results, the new search and the builder, in every state the mockup reaches.
+  ...Object.entries(DISCOVER_STATES).map(([screen, { route, hash }]) => ({ screen, mockup: "discover-search.html", route, mockupHash: hash })),
   // The manuscript inside Files (files-manuscript.html): manuscript-parity.ts has the states and how a person reaches them.
   ...MANUSCRIPT_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   { screen: "map", mockup: "map.html", route: "#/map" },
@@ -115,7 +107,7 @@ const extraApps: { close(): Promise<void>; release?(): void }[] = [];
 test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.release?.(); await app.close(); } });
 
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
-const INBOX_PANEL = ["discover", "reader"];
+const INBOX_PANEL = ["reader"];
 
 test("Literature parity seed matches the manager path and import preview", async ({ app }) => {
   await seedLiteratureParity(app, { includeImport: true });
@@ -146,19 +138,20 @@ for (const pair of screens) {
   const group = (register: () => void) => (placed?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     let readerRoute: string | undefined;
-    // The discover states of a search in progress need providers that answer when the test says: their own app, with the discover.html project's data.
-    const discoverState = pair.screen in DISCOVER_STATES ? (pair.screen as DiscoverState) : undefined;
+    // Discover needs sources that answer and an agent: its own app.
+    const discoverState = DISCOVER_STATES[pair.screen];
     const library = libraryState(pair.screen);
     const vocabulary = vocabularyState(pair.screen);
     // The pages of the Library draw the same side panel, and their states share the allowances of the page.
     const ofLibrary = library ?? vocabulary;
     const sources = library?.sources;
-    const app = sources !== undefined ? await startWithSources(sources) : discoverState === undefined ? shared : await startDiscoverParityApp();
+    const app = sources !== undefined ? await startWithSources(sources) : discoverState === undefined ? shared : await startDiscoverApp();
     if (sources !== undefined) extraApps.push({ close: () => app.close(), release: () => {} });
     if (discoverState !== undefined) {
-      extraApps.push(app as unknown as { close(): Promise<void>; release(): void });
-      seedDiscover(app, undefined, true);
-      await seedPanelCounts(app);
+      extraApps.push({ close: () => app.close() });
+      if (discoverState.route.endsWith("build")) await seedDiscoverVocabulary(app);
+      else await seedPanelCounts(app);
+      await seedDiscoverParity(app);
       await seedInboxParity(app);
     }
     // The vocabulary fixture imports hundreds of sources through the server before the page opens: about 2 minutes on a loaded machine, as long as the default timeout.
@@ -194,7 +187,7 @@ for (const pair of screens) {
     }
     if (library?.page === "library") await seedReference(app);
     // Every Library mockup draws the same side panel, with a count on Review queue and on Taxonomy.
-    if (library !== undefined || ["discover", "reader"].includes(pair.screen)) await seedPanelCounts(app);
+    if (library !== undefined || pair.screen === "reader") await seedPanelCounts(app);
     const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
     const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: Number(process.env.PARITY_HEIGHT ?? 900) }, reducedMotion: "reduce", serviceWorkers: "block" });
@@ -207,8 +200,6 @@ for (const pair of screens) {
       await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}${"mockupHash" in pair ? pair.mockupHash : ""}`, { waitUntil: "networkidle" });
       // reader.html is read on its Annotations tab, where the open note's row is (the app's driver below opens that tab).
       if (pair.screen === "reader") await mockup.evaluate(() => { location.hash = "#annotations"; });
-      // The per-provider table is in stage 2, which #details leaves closed: a person opens it, in the app and in the mockup.
-      if (pair.screen === "discover details") await mockup.locator("#run-details .rd-list > li").nth(1).locator("summary").click();
       await mockup.evaluate(() => document.fonts.ready);
       await placed?.mock?.(mockup);
       const seen = await watch(page, app.origin);
@@ -225,7 +216,7 @@ for (const pair of screens) {
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
       if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
-      if (ofLibrary !== undefined || placed !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (ofLibrary !== undefined || placed !== undefined || discoverState !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
       if (vocabulary !== undefined) {
@@ -294,10 +285,8 @@ for (const pair of screens) {
         await placed.open(page, app);
       } else if (pair.screen.startsWith("Settings")) {
         await driveSettings(page, pair.screen);
-      } else if (pair.screen === "discover") {
-        await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
       } else if (discoverState !== undefined) {
-        await driveDiscoverParity(page, app, discoverState);
+        await openDiscoverParity(page, mockup, discoverState);
       }
       await page.evaluate(() => document.fonts.ready);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
@@ -326,14 +315,14 @@ for (const pair of screens) {
       // The states of Settings take the allowances of their page at rest, and their own beside them.
       const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (ofLibrary?.page ?? placed?.page ?? pair.screen);
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = ofLibrary?.state !== undefined || placed !== undefined || /^(notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = ofLibrary?.state !== undefined || placed !== undefined || /^(discover|notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => (ofLibrary ?? placed) !== undefined && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
+      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => ((ofLibrary ?? placed) !== undefined || discoverState !== undefined) && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
       expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);

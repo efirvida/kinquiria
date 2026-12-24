@@ -305,7 +305,16 @@ test("words that merely contain a hidden name stay readable", () =>
   ));
 
 test("no payload names a worker, a posture or the harness", () => {
-  const agents = ["scout", "reader", "analyst", "verifier", "critic", "judge", "writer", "planner"];
+  const agents = ["scout", "reader", "analyst", "reviewer", "critic", "judge", "writer", "planner"];
+  const works = [
+    "searching",
+    "reading",
+    "analysis",
+    "reviewing",
+    "reviewing",
+    "judging",
+    "writing",
+  ];
   const script: AgentScript = {
     version: 1,
     steps: [
@@ -317,18 +326,31 @@ test("no payload names a worker, a posture or the harness", () => {
           event: {
             type: "tool_start" as const,
             id: `w${index}`,
-            name: "subagent",
-            input: { agent },
+            name: "delegate",
+            input: { posture: agent },
           },
         },
-        { action: "event" as const, event: { type: "subagent_start" as const, id: `w${index}` } },
+        {
+          action: "event" as const,
+          event: {
+            type: "subagent_start" as const,
+            id: `w${index}`,
+            ...(works[index] === undefined ? {} : { work: works[index] }),
+          },
+        },
         {
           action: "event" as const,
           event: { type: "handoff" as const, id: `w${index}`, target: `gentle-pi/${agent}` },
         },
         {
           action: "event" as const,
-          event: { type: "subagent_end" as const, id: `w${index}`, isError: index % 2 === 1 },
+          event: {
+            type: "subagent_end" as const,
+            id: `w${index}`,
+            ...(index % 2 === 1
+              ? { isError: true, reason: `the ${agent} posture failed` }
+              : { isError: false }),
+          },
         },
       ]),
       {
