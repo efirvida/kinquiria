@@ -1,5 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import type { Session } from "./types";
 
@@ -56,4 +56,10 @@ export function useModels(chosen: {
         : { model, thinking: chosen.thinking ?? row?.thinking.value ?? "medium" },
     nameOf: (id) => all.find((one) => one.id === id)?.name ?? id,
   };
+}
+
+/** Before its first message a dock has no session yet: the model chosen there goes with the session it starts. */
+export function useFirstChoice() {
+  const [choice, onChoose] = useState<ModelChoice>();
+  return { choice, control: { models: useModels(choice ?? {}), onChoose } };
 }

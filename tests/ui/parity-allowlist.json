@@ -2352,13 +2352,6 @@
     "reason": "Not built: the server reads and writes text as UTF-8 only."
   },
   {
-    "screen": "files text agent",
-    "item": "combobox \"Thinking level\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-21",
-    "reason": "Not built: a thinking level for one message; the application owns the routing of models."
-  },
-  {
     "screen": "files tree-menu",
     "item": "menuitem \"Open to the side Ctrl+Enter\" in menu \"data/batch-notes.txt\" {} icons=[]",
     "kind": "missing",
@@ -4051,13 +4044,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript agent",
-    "item": "combobox \"Thinking level\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-21",
-    "reason": "Not built: a thinking level for one message; the application owns the routing of models."
   },
   {
     "screen": "files manuscript agent",

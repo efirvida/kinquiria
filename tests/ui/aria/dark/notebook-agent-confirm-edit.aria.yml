@@ -25,23 +25,17 @@
   - heading "Agent" [level=2]
   - button "New session"
   - button "Choose the kind of session"
-  - text: Research 0
-  - listbox "Research sessions"
-  - text: Literature searches 0
-  - listbox "Literature searches"
-  - text: Code 1
-  - listbox "Code sessions":
-    - option /Run the bootstrap \d+ d Needs you/ [selected]
-  - text: The dock's Agent tab follows the session you open here.
+  - group:
+    - text: Research 1
+    - listbox "Research sessions":
+      - option /Run the bootstrap Oct \d+ Waiting for you/ [selected]
 - main "Agent session":
-  - region "Code session":
+  - region "Research session":
     - heading "Run the bootstrap" [level=1]
-    - text: ""
-    - 'button "Grounding · Project knowledge: not reported"'
-    - button "Session options" [disabled]
-    - text: "Repository: not yet available Branch: not yet available Environment not yet available Needs you"
-    - paragraph: The agent writes and tests the code, grounded in the project's sources and notes.
-    - log "Conversation":
+    - paragraph: Research session
+    - button "About this session"
+    - button "Session options"
+    - region "Conversation":
       - text: You
       - time: /\d+:\d+/
       - paragraph: Run the bootstrap
@@ -63,16 +57,9 @@
         - button "Deny"
         - button "Allow"
     - text: Message the agent
-    - textbox "Message the agent"
-    - text: Agent · no model chosen Model
-    - combobox "Model" [disabled]:
-      - option "No model chosen" [disabled] [selected]
-    - text: Thinking level
-    - combobox "Thinking level" [disabled]:
-      - 'option "Thinking: not available" [disabled] [selected]'
-    - button "Attach a file" [disabled]
-    - button "Stop"
+    - textbox "Message the agent":
+      - /placeholder: Message the agent. Type @ to name a source, a note, a claim or a file.
+    - button "No model chosen" [disabled]
     - button "Send message" [disabled]
-    - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project

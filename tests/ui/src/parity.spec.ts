@@ -162,6 +162,8 @@ for (const pair of screens) {
     await placed?.seed(app);
     const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
     if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
+    // The dock of Files draws the model that answers.
+    if (/^files (text|manuscript) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (ofLibrary !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen.startsWith("Settings")) await seedSettingsParity(app, pair.screen);

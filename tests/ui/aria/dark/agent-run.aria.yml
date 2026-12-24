@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,14 +12,12 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -27,49 +25,31 @@
   - heading "Agent" [level=2]
   - button "New session"
   - button "Choose the kind of session"
-  - text: Research 1
-  - listbox "Research sessions":
-    - option /What does the thesis library say about mesh refinement\? \d+ (min|h|d) Idle/ [selected]
-  - text: Literature searches 0
-  - listbox "Literature searches"
-  - text: Code 0
-  - listbox "Code sessions"
-  - text: The dock's Agent tab follows the session you open here.
+  - group:
+    - text: Research 1
+    - listbox "Research sessions":
+      - option /What does the thesis library say about mesh refinement\? Oct \d+/ [selected]
 - main "Agent session":
   - region "Research session":
     - heading "What does the thesis library say about mesh refinement?" [level=1]
-    - text: ""
-    - button "Writes need you"
-    - button "Session options" [disabled]
-    - text: "/Library: not yet available Started \\d+:\\d+ Environment not yet available Idle/"
-    - paragraph: The agent plans first and asks before it imports, edits or runs anything.
-    - log "Conversation":
+    - paragraph: Research session
+    - button "About this session"
+    - button "Session options"
+    - region "Conversation":
       - text: You
-      - time: 10:00
+      - time: /\d+:\d+/
       - paragraph: What does the thesis library say about mesh refinement?
       - text: Agent
-      - time: 10:00
+      - time: /\d+:\d+/
       - paragraph: Let me look in the thesis library.
-      - group:
-        - code: library_retrieve
-        - text: · 3 passages from 2 sources Done
-      - group: Literature search 0:00
+      - group: Looked in your library 1 step
+      - group: /Searched the literature 0:\d+/
       - paragraph: "Done: both sources agree that refinement near the wake improves accuracy."
+      - status: "Allowed: Add papers"
     - text: Message the agent
-    - textbox "Message the agent"
-    - text: Agent · no model chosen Model
-    - combobox "Model" [disabled]:
-      - option "No model chosen" [disabled] [selected]
-    - text: Thinking level
-    - combobox "Thinking level" [disabled]:
-      - 'option "Thinking: not available" [disabled] [selected]'
-    - button "Attach a file" [disabled]
+    - textbox "Message the agent":
+      - /placeholder: Message the agent. Type @ to name a source, a note, a claim or a file.
+    - button "No model chosen"
     - button "Send message"
-    - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "1 session · 0 running"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project

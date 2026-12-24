@@ -29,7 +29,7 @@
   - paragraph: No agent is connected.
   - paragraph:
     - link "Connect a provider to use the agent":
-      - /url: "#/settings/providers"
+      - /url: "#/settings/models/connect"
   - text: Message the agent
   - textbox "Message the agent" [disabled]
   - button "Send message" [disabled]

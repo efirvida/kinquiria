@@ -94,6 +94,7 @@ export function SessionTranscript({
   about,
   inBox = false,
   placeholder,
+  thinking = false,
   focus,
   context,
   label,
@@ -108,6 +109,8 @@ export function SessionTranscript({
   inBox?: boolean;
   /** The words of the empty box, and when to put the caret in it (see `Composer`). */
   placeholder?: string;
+  /** The dock also draws how long the model thinks. */
+  thinking?: boolean;
   focus?: object | undefined;
   /** What the next message is about, as the agent is told; the conversation does not show it. */
   context?: string | undefined;
@@ -148,6 +151,7 @@ export function SessionTranscript({
     }
   };
   const grounded = session?.grounded !== undefined;
+  const models = useModels(session ?? {});
   const send: Send = (text, mentions = [], about = context) =>
     attempt(() =>
       bridge.request("agent.prompt", {
@@ -215,7 +219,20 @@ export function SessionTranscript({
         <GroundedDockBox session={session} inside={about} focus={focus} send={send} />
       ) : (
         <Composer
-          {...(inBox ? { place: "plain", inside: about } : { place: "dock", about })}
+          {...(inBox
+            ? { place: "plain", inside: about }
+            : {
+                place: "dock",
+                about,
+                thinking,
+                model: {
+                  models,
+                  onChoose: (choice) =>
+                    void attempt(() =>
+                      bridge.request("agent.session.setModel", { sessionId, ...choice }),
+                    ).then(sessions.reload),
+                },
+              })}
           {...(placeholder === undefined ? {} : { placeholder })}
           focus={focus}
           disabled={!session}

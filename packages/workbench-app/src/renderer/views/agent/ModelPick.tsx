@@ -18,7 +18,7 @@ export function useThinkingWords(): (level: Thinking) => string {
     })[level];
 }
 
-const LEVELS: readonly Thinking[] = ["off", "low", "medium", "high"];
+export const LEVELS: readonly Thinking[] = ["off", "low", "medium", "high"];
 
 /** "Sonnet 5.5 · low": the model that answers and how long it thinks, to change for this session. */
 export function ModelPick({

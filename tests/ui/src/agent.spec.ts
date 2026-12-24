@@ -168,13 +168,13 @@ test.describe("with a scripted agent", () => {
     await expect(page.getByRole("complementary", { name: "Dock" })).toHaveCount(0);
   });
 
-  test("New session opens a page to begin from; the menu beside it offers only the person's sources", async ({ page, app }) => {
+  test("New session opens a page to begin from; the menu beside it offers only the person's sources, and a review", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
     // With no session yet the page is the one of a new session, and the list says what it will hold.
     await expect(page.getByRole("heading", { level: 1, name: "What do you want to find out?" })).toBeVisible();
     await expect(page.getByText("Your conversations with the agent are listed here.")).toBeVisible();
     await page.getByRole("button", { name: "Choose the kind of session" }).click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Research session", "Only from my sources"]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Research session", "Only from my sources", "Have something reviewed…"]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     // An example fills the box and sends nothing.

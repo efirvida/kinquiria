@@ -3913,6 +3913,7 @@ msgstr "Choose a column for {what}"
 msgid "Choose a model"
 msgstr "Choose a model"
 
+#: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "Choose a model first."
 msgstr "Choose a model first."
@@ -8692,10 +8693,6 @@ msgstr "No claims yet"
 msgid "No command matches."
 msgstr "No command matches."
 
-#: src/renderer/views/agent/Composer.tsx
-msgid "No conversation model is chosen in Settings, Models."
-msgstr "No conversation model is chosen in Settings, Models."
-
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "No counts in this selection."
 msgstr "No counts in this selection."
@@ -12973,10 +12970,6 @@ msgstr "The console"
 msgid "The conversation is deleted. What it changed in the project stays."
 msgstr "The conversation is deleted. What it changed in the project stays."
 
-#: src/renderer/views/agent/Composer.tsx
-msgid "The conversation model is chosen in Settings, Models."
-msgstr "The conversation model is chosen in Settings, Models."
-
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "the design answers the question only in part"
 msgstr "the design answers the question only in part"
@@ -13743,9 +13736,14 @@ msgstr "Thinking"
 msgid "Thinking for {task}"
 msgstr "Thinking for {task}"
 
+#: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/startup/Start.tsx
 msgid "Thinking level"
 msgstr "Thinking level"
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Thinking: {how}"
+msgstr "Thinking: {how}"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Thinking: extra high"

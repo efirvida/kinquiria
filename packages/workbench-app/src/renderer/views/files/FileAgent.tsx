@@ -4,9 +4,9 @@ import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "../agent/Composer";
 import { SessionTranscript } from "../agent/SessionTranscript";
+import { type ModelChoice, useFirstChoice } from "../agent/useModels";
 import { baseName } from "./types";
 
-/** The words of the message: what it is about, then what the person asked. */
 /** What the agent is told a message is about. */
 const contextOf = (path: string, selection: string | undefined, line?: number): string =>
   selection === undefined || selection.trim() === ""
@@ -28,11 +28,20 @@ export function useFileAgent() {
   known.current = sessions;
 
   const send = useCallback(
-    async (path: string, text: string, selection?: string, line?: number): Promise<boolean> => {
+    async (
+      path: string,
+      text: string,
+      selection?: string,
+      line?: number,
+      choice?: ModelChoice,
+    ): Promise<boolean> => {
       try {
         let sessionId = known.current[path];
         if (sessionId === undefined) {
-          const created = await bridge.request("agent.session.create", { kind: "research" });
+          const created = await bridge.request("agent.session.create", {
+            kind: "research",
+            ...choice,
+          });
           sessionId = created.sessionId;
           const mine = sessionId;
           setSessions((current) => ({ ...current, [path]: mine }));
@@ -75,6 +84,7 @@ export function FileAgent({
   agent: ReturnType<typeof useFileAgent>;
 }) {
   const { t } = useLingui();
+  const { choice, control } = useFirstChoice();
   const part = agent.part?.path === path ? agent.part?.text : undefined;
   const name = path === undefined ? undefined : baseName(path);
   const whole = line === undefined ? name : t`${name}, line ${line}`;
@@ -101,6 +111,7 @@ export function FileAgent({
         sessionId={sessionId}
         about={about}
         placeholder={placeholder}
+        thinking
         focus={agent.focus}
         context={contextOf(path, part, line)}
       >
@@ -130,10 +141,12 @@ export function FileAgent({
         place="dock"
         about={about}
         placeholder={placeholder}
+        thinking
         focus={agent.focus}
         disabled={path === undefined}
+        model={control}
         onSend={(text) =>
-          path === undefined ? Promise.resolve(false) : agent.send(path, text, part, line)
+          path === undefined ? Promise.resolve(false) : agent.send(path, text, part, line, choice)
         }
       />
     </>

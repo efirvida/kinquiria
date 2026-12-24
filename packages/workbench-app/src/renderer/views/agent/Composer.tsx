@@ -1,8 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { ModelPick } from "./ModelPick";
+import { LEVELS, ModelPick, useThinkingWords } from "./ModelPick";
 import type { Mention } from "./types";
 import { type MentionRow, useMentions } from "./useMentions";
 import type { ModelChoice, Models } from "./useModels";
@@ -13,11 +12,21 @@ export interface ModelControl {
   onChoose(choice: ModelChoice): void;
 }
 
-/** A dock whose mockup still draws the list of models under its box: it says which one answers. */
-function ModelSelect({ id }: { id: string }) {
+/** The list of models under the box of a dock: which one answers this conversation. */
+function ModelSelect({
+  id,
+  control,
+  disabled,
+}: {
+  id: string;
+  control: ModelControl;
+  /** Why it cannot be changed now. */
+  disabled: string | undefined;
+}) {
   const { t } = useLingui();
-  const routing = useRequest("routing.get", { scope: "project" });
-  const model = routing.data?.rows.find((row) => row.kind === "conversation")?.model.value;
+  const { all, now, nameOf } = control.models;
+  const keyOf = (model: { provider: string; id: string }) => `${model.provider}/${model.id}`;
+  const value = now === undefined ? "" : keyOf(now.model);
   return (
     <>
       <label className="sr-only" htmlFor={id}>
@@ -26,14 +35,73 @@ function ModelSelect({ id }: { id: string }) {
       <select
         className="select"
         id={id}
-        title={
-          model
-            ? t`The conversation model is chosen in Settings, Models.`
-            : t`No conversation model is chosen in Settings, Models.`
-        }
-        disabled
+        value={value}
+        title={disabled}
+        disabled={disabled !== undefined}
+        onChange={(event) => {
+          const chosen = all.find((model) => keyOf(model) === event.target.value);
+          if (chosen === undefined) return;
+          const { provider, id: model, family } = chosen;
+          control.onChoose({
+            model: { provider, id: model, family },
+            thinking: now?.thinking ?? "medium",
+          });
+        }}
       >
-        <option>{model ? model.id : t`No model chosen`}</option>
+        {!all.some((model) => keyOf(model) === value) && (
+          <option value={value}>
+            {now === undefined ? t`No model chosen` : nameOf(now.model.id)}
+          </option>
+        )}
+        {all.map((model) => (
+          <option key={keyOf(model)} value={keyOf(model)}>
+            {model.label}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** How long that model thinks, where the dock's page draws it (files-shell.js). */
+function ThinkingSelect({
+  id,
+  control,
+  disabled,
+}: {
+  id: string;
+  control: ModelControl;
+  disabled: string | undefined;
+}) {
+  const { t } = useLingui();
+  const words = useThinkingWords();
+  const { now } = control.models;
+  const value = now?.thinking ?? "medium";
+  const why = disabled ?? (now === undefined ? t`Choose a model first.` : undefined);
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {t`Thinking level`}
+      </label>
+      <select
+        className="select"
+        id={id}
+        value={value}
+        title={why}
+        disabled={why !== undefined}
+        onChange={(event) => {
+          const thinking = event.target.value as ModelChoice["thinking"];
+          if (now !== undefined) control.onChoose({ model: now.model, thinking });
+        }}
+      >
+        {(LEVELS.includes(value) ? LEVELS : [...LEVELS, value]).map((level) => {
+          const how = words(level);
+          return (
+            <option key={level} value={level}>
+              {t`Thinking: ${how}`}
+            </option>
+          );
+        })}
       </select>
     </>
   );
@@ -57,6 +125,7 @@ export function Composer({
   label,
   placeholder,
   model,
+  thinking = false,
   naming = false,
   draft,
   focus,
@@ -76,6 +145,8 @@ export function Composer({
   label?: string;
   placeholder?: string;
   model?: ModelControl;
+  /** A dock that also draws how long the model thinks. */
+  thinking?: boolean;
   /** "@" opens the list of what can be named. */
   naming?: boolean;
   /** Words another control puts in the box; a new object each time. */
@@ -98,6 +169,8 @@ export function Composer({
   const open = rows.length > 0;
   const chosen = Math.min(at, rows.length - 1);
   const ready = !disabled && !working && !sending;
+  /** Why the model cannot be changed now. */
+  const fixed = disabled || working ? t`It can be changed when the agent has finished.` : undefined;
 
   useEffect(() => {
     if (focus !== undefined) box.current?.focus();
@@ -228,17 +301,17 @@ export function Composer({
           onKeyDown={onKeyDown}
         />
         <div className="composer-bar">
-          {model !== undefined ? (
-            <ModelPick
-              models={model.models}
-              disabled={
-                disabled || working ? t`It can be changed when the agent has finished.` : undefined
-              }
-              onChoose={model.onChoose}
-            />
-          ) : (
-            place === "dock" && <ModelSelect id={`${id}-model`} />
-          )}
+          {model !== undefined &&
+            (place === "dock" && !grounded ? (
+              <>
+                <ModelSelect id={`${id}-model`} control={model} disabled={fixed} />
+                {thinking && (
+                  <ThinkingSelect id={`${id}-thinking`} control={model} disabled={fixed} />
+                )}
+              </>
+            ) : (
+              <ModelPick models={model.models} disabled={fixed} onChoose={model.onChoose} />
+            ))}
           <button
             className="btn btn-sm btn-primary btn-icon send"
             type="button"
@@ -251,7 +324,7 @@ export function Composer({
           </button>
         </div>
       </div>
-      {place === "dock" && about === undefined && model === undefined && (
+      {place === "dock" && about === undefined && !grounded && (
         <p className="composer-hint">{t`Enter to send · Shift+Enter for a new line`}</p>
       )}
     </>

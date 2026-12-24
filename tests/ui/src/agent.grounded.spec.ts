@@ -51,7 +51,7 @@ test.describe("a grounded session: scope, citations, notes", () => {
     await openApp(page, app, "#/agent");
     await page.getByRole("button", { name: "Choose the kind of session", exact: true }).click();
     const menu = page.getByRole("menu", { name: "New session", exact: true });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Research session", "Only from my sources"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Research session", "Only from my sources", "Have something reviewed…"]);
     await menu.getByRole("menuitem", { name: "Only from my sources", exact: true }).click();
 
     const fresh = page.getByRole("region", { name: "New session", exact: true });
