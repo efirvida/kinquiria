@@ -3,6 +3,7 @@
 **Date:** 2026-10-15
 **Status:** Accepted (design intent only; tools and quality untested here)
 **Implementation (2026-10-24):** Partial: Poppler PDF text in `packages/harness/src/pdf.ts` and `packages/harness/src/acquire-tools.ts`; HTML and JATS text in `packages/library/src/text.ts`. Tables, charts and formulas are experiments (M2b, M3), not packages.
+**Amended (2026-12-24):** printed tables and equations are read in the reader; see the amendment at the end. Charts are ADR-0082's.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md); [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0003](0003-incremental-validation-roadmap.md)
 
@@ -104,3 +105,18 @@ The escalation policy is accepted design intent; backend selection, quality and 
 ## Compliance
 
 Covers extraction-task S1–S3 and authorization/sequence S5 in the [task specification](../../odd/tasks/extraction-and-bibliographic-identity.md). Preserves [ADR-0001](0001-scoped-versioned-checks.md)'s four check dimensions and [ADR-0002](0002-recoverable-portable-ledger.md)'s revision/recovery intent. Complements architecture's capability, extraction, execution and roadmap design; [ADR-0005](0005-canonical-bibliographic-ingestion.md) governs bibliographic admission, not Markdown conversion.
+
+## Amendment: a printed table becomes a CSV, an equation becomes LaTeX (2026-12-24)
+
+The owner asked that an equation that is noted be in LaTeX, "since everything here is based on LaTeX", by rules when that is possible and by a model when it is not; and that tables become CSV files, to analyse them. This is what was built, and it chooses among the candidates above.
+
+1. **Read from the PDF's own signs, on this computer.** No candidate of the lists above was adopted. The reader already has PDF.js, which gives each sign with its place, size and font, and each rule that is drawn. From those the structure is worked out: rows, columns and head of a table; fractions, roots, limits, scripts, accents and delimiters of an equation. It needs no weights and no Python, and it takes milliseconds.
+2. **Nothing is guessed.** What is not understood is refused, with the reason in words: it has several lines, a sign that the PDF does not name, a part outside the box, or no text at all. Wrong LaTeX that looks right is worse than none.
+3. **The agent reads it only when it is asked**, and only what the rules could not. The person sees the exact picture and to whom it goes before it is sent, once (as ADR-0082 does). What it answers is marked as read by the agent.
+4. **A numbered equation is found on its page** by its number at the edge of the column, so it is chosen like a figure. One without a number is marked by hand.
+5. **A note on an equation has its LaTeX in its words**, as `$$…$$`, drawn beside the picture of the page to compare them. Notes draw `$$…$$`; a single dollar sign in a note stays a dollar sign.
+6. **A table is kept twice**, in `data/tables/`: a `.csv` with the numbers as programs read them (thousands separators out, `×10^8` as `e8`), and a `.table.json` with the cells as printed, each correction beside its printed value, the caption, and the source (file, hash, page, box). An empty cell stays empty. Units are not converted.
+
+**Tried on** four real papers (articles of two publishers, a thesis, a long report): ten tables of ten were read right. Of the numbered equations, most of one line were read right (59 of 72 in the thesis); the rest were refused. Wrong readings that were seen while comparing by eye were corrected or are now refused; that is not a measured accuracy. A real model has not been tried on them.
+
+**Not built:** equations of several lines and matrices by rules; merged cells recorded as merged; reading a table that goes on over two pages; the LaTeX of an extracted equation kept in a file of its own (it is copied, or lives in a note).

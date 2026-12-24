@@ -459,3 +459,7 @@ export function reanchor(
     return { state: "needs-review", page: nearest, reason: "far-from-old-position", matches };
   return { state: "moved", page: nearest, samePage: nearest === anchor.page };
 }
+
+/** The words of a note without its displayed equations, for where only words are drawn: a name, a line of a list. */
+export const withoutEquations = (text: string): string =>
+  text.replace(/\$\$[\s\S]+?\$\$/g, " ").trim();

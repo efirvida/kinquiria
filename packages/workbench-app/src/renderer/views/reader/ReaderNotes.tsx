@@ -1,4 +1,4 @@
-import type { Placement } from "@kinquiria/library/annotations";
+import { type Placement, withoutEquations } from "@kinquiria/library/annotations";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -142,7 +142,7 @@ export function ReaderNotes({
             const placed = placements.get(item.id);
             const state = placeState(item, placed);
             const noted = item.text.trim() !== "";
-            const words = noted ? item.text : (quoteIn(item) ?? "");
+            const words = noted ? withoutEquations(item.text) : (quoteIn(item) ?? "");
             const picture = pictureOf(item);
             const open = openId !== undefined && [item.id, also?.id].includes(openId);
             const name = excerpt(words === "" ? placeName(item) : words, 60);

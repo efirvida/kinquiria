@@ -18,6 +18,7 @@ import {
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
+import { readPrinted } from "./printed.js";
 import { READER_INBOX_PATH, READER_MAX_CHUNK } from "./reader-methods.js";
 import { createReaderObjects, type StoredStructure } from "./reader-objects.js";
 import { readRange } from "./stream.js";
@@ -255,7 +256,17 @@ export function createReaderService(
     );
   }
 
+  async function extract(params: Methods["reader.extract"]["params"]) {
+    const { handle, as, ...box } = params;
+    const entry = handles.get(handle);
+    if (entry === undefined)
+      throw new MethodError("not_found", "the PDF is not open (open it again)");
+    if (box.width <= 0 || box.height <= 0) throw new InvalidParams("params: expected a box");
+    return readPrinted(await readFile(entry.target), box, as);
+  }
+
   return {
+    extract: (params: Methods["reader.extract"]["params"]) => domainAsync(() => extract(params)),
     objects: (params: Methods["reader.objects"]["params"]) => domainAsync(() => objectsOf(params)),
     open: (params: Methods["reader.open"]["params"]) => domainAsync(() => openPdf(params)),
     read: (params: Methods["reader.read"]["params"]) => domainAsync(() => readChunk(params)),

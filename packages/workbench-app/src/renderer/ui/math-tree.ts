@@ -85,6 +85,37 @@ const ATTRIBUTES = new Set([
   "xmlns",
 ]);
 
+/** Where the letters of a style begin in Unicode: capitals, small letters, digits, and the Greek capitals and small letters. */
+const STYLES: Readonly<Record<string, readonly (number | undefined)[]>> = {
+  bold: [0x1d400, 0x1d41a, 0x1d7ce, 0x1d6a8, 0x1d6c2],
+  "bold-italic": [0x1d468, 0x1d482, 0x1d7ce, 0x1d71c, 0x1d736],
+  "sans-serif": [0x1d5a0, 0x1d5ba, 0x1d7e2],
+  "bold-sans-serif": [0x1d5d4, 0x1d5ee, 0x1d7ec, 0x1d756, 0x1d770],
+  "sans-serif-italic": [0x1d608, 0x1d622],
+  monospace: [0x1d670, 0x1d68a, 0x1d7f6],
+};
+/**
+ * The letters of a style as the characters Unicode has for them. Browsers draw only `mathvariant="normal"` (MathML Core): a bold
+ * vector would be drawn as the scalar of the same letter.
+ */
+function inStyle(text: string, style: string | undefined): string {
+  const [capital, small, digit, greekCapital, greekSmall] = STYLES[style ?? ""] ?? [];
+  if (capital === undefined || small === undefined) return text;
+  return [...text]
+    .map((char) => {
+      const code = char.codePointAt(0) ?? 0;
+      const from = (start: number, base: number | undefined) =>
+        base === undefined ? char : String.fromCodePoint(base + code - start);
+      if (code >= 0x41 && code <= 0x5a) return from(0x41, capital);
+      if (code >= 0x61 && code <= 0x7a) return from(0x61, small);
+      if (code >= 0x30 && code <= 0x39) return from(0x30, digit);
+      if (code >= 0x391 && code <= 0x3a9) return from(0x391, greekCapital);
+      if (code >= 0x3b1 && code <= 0x3c9) return from(0x3b1, greekSmall);
+      return char;
+    })
+    .join("");
+}
+
 const TEXT = 3;
 const ELEMENT = 1;
 
@@ -105,7 +136,7 @@ function convert(node: MathSource): MathTree | undefined {
   const children: (MathTree | string)[] = [];
   for (const child of Array.from(node.childNodes ?? [])) {
     if (child.nodeType === TEXT) {
-      if (child.textContent) children.push(child.textContent);
+      if (child.textContent) children.push(inStyle(child.textContent, attrs.mathvariant));
     } else if (child.nodeType === ELEMENT) {
       // The TeX source KaTeX keeps beside the rendering is not drawn.
       if (child.localName === "annotation") continue;

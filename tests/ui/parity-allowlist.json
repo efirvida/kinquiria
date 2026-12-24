@@ -1,19 +1,5 @@
 [
   {
-    "screen": "reader figure menu",
-    "item": "separator \"\" in menu \"More for this figure\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#amendment-a-quick-reader-its-contents-in-sight-and-figures-that-are-not-text-2026-12-24",
-    "reason": "Not built: taking the data of a table, a figure or an equation out of a page (Extract…)."
-  },
-  {
-    "screen": "reader figure menu",
-    "item": "menuitem \"Extract table…\" in menu \"More for this figure\" {} icons=[\"i-table\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#amendment-a-quick-reader-its-contents-in-sight-and-figures-that-are-not-text-2026-12-24",
-    "reason": "Not built: taking the data of a table, a figure or an equation out of a page (Extract…)."
-  },
-  {
     "screen": "reader figure note",
     "item": "button \"Life to failure was defined\" in main \"Reader\" > region \"Pages\" {} icons=[]",
     "kind": "extra",

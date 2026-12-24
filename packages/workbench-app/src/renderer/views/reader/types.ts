@@ -32,6 +32,8 @@ export interface Found {
 }
 
 /** A heading the reader found in the text, with its height on the page: the contents of a PDF that brings no bookmarks. */
+/** What was read in a box of a page. */
+export type Printed = Methods["reader.extract"]["result"];
 export type Heading = Methods["reader.objects"]["result"]["headings"][number];
 
 /**

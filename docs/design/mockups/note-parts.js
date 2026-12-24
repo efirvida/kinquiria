@@ -64,7 +64,7 @@
     scrim.innerHTML = '<div class="dialog np-dialog' + (wide ? ' is-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="np-title">'
       + '<button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">' + ic('x') + '</button>'
       + '<h2 class="dialog-title" id="np-title">' + title + '</h2><div class="np-body">' + body + '</div>'
-      + (actions.length ? '<div class="dialog-actions">' + actions.map((a, i) => '<button class="btn' + (a.kind ? ' btn-' + a.kind : '') + '" type="button" data-i="' + i + '">' + a.label + '</button>').join('') + '</div>' : '') + '</div>';
+      + (actions.length ? '<div class="dialog-actions">' + actions.map((a, i) => '<button class="btn' + (a.kind ? ' btn-' + a.kind : '') + '" type="button" data-i="' + i + '"' + (a.disabled ? ' disabled' : '') + '>' + a.label + '</button>').join('') + '</div>' : '') + '</div>';
     document.body.append(scrim);
     const root = scrim.firstElementChild;
     const modal = SharedUI.modal({ root: scrim, layers: [scrim], onClose: () => {

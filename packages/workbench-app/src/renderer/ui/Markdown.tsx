@@ -30,8 +30,11 @@ export function MarkdownText({
   wikilinks?: boolean;
   /** Draw a link `#cite:<n>` (or `#cite:?`) as the caller's citation: an answer's numbered passages. */
   cite?(n: number | undefined): ReactNode;
-  /** Draw `$…$` and `$$…$$` as equations (a notebook's Markdown); off, a dollar sign is only a dollar sign. */
-  math?: boolean;
+  /**
+   * Draw `$…$` and `$$…$$` as equations (a notebook's Markdown), or only `$$…$$` (`displayed`: a note, where a dollar sign is
+   * usually money); off, a dollar sign is only a dollar sign.
+   */
+  math?: boolean | "displayed";
   /** Draw no `.md` wrapper: the caller's own stylesheet styles the elements (a note's `.note` in Maps and notes). */
   plain?: boolean;
   /** Draw a `[[Target]]` as the caller's element in place of the chip (implies `wikilinks`). */
@@ -44,7 +47,11 @@ export function MarkdownText({
   const body = (
     <>
       <Markdown
-        remarkPlugins={math ? [remarkGfm, remarkMath] : [remarkGfm]}
+        remarkPlugins={
+          math
+            ? [remarkGfm, [remarkMath, { singleDollarTextMath: math !== "displayed" }]]
+            : [remarkGfm]
+        }
         components={{
           ...(math
             ? {
@@ -60,7 +67,8 @@ export function MarkdownText({
                   const cls = className ?? "";
                   const src = String(children).replace(/\n$/, "");
                   if (cls.includes("math-display")) return <Equation src={src} display />;
-                  if (cls.includes("math-inline")) return <Equation src={src} />;
+                  if (cls.includes("math-inline"))
+                    return <Equation src={src} display={math === "displayed"} />;
                   return <code className={className}>{children}</code>;
                 },
               }

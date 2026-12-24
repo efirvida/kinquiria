@@ -9,16 +9,25 @@ export const PDF = join(import.meta.dirname, "../fixtures/reader/okonkwo-2019.pd
 
 /** A small PDF with these lines of text on each page; a page without lines is a grey box, as a scan would be. */
 export function pdfOf(pages: readonly (readonly string[])[]): Buffer {
-  const escaped = (line: string) => line.replace(/[\\()]/g, "\\$&");
+  return pdfDrawn(
+    pages.map((lines) =>
+      lines.length === 0
+        ? "0.8 g 100 500 400 150 re f\n"
+        : `BT /F1 14 Tf 72 720 Td 18 TL ${lines.map((line) => `(${escaped(line)}) Tj T*`).join(" ")} ET\n`,
+    ),
+  );
+}
+const escaped = (line: string) => line.replace(/[\\()]/g, "\\$&");
+/** Words at a place of the page, as a content stream writes them. */
+export const wordsAt = (x: number, y: number, words: string, size = 11) => `BT /F1 ${size} Tf ${x} ${y} Td (${escaped(words)}) Tj ET\n`;
+
+/** A small PDF with these content streams, one for each page. */
+export function pdfDrawn(pages: readonly string[]): Buffer {
   const bodies = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, at) => `${4 + at * 2} 0 R`).join(" ")}] >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    ...pages.flatMap((lines, at) => {
-      const stream =
-        lines.length === 0
-          ? "0.8 g 100 500 400 150 re f\n"
-          : `BT /F1 14 Tf 72 720 Td 18 TL ${lines.map((line) => `(${escaped(line)}) Tj T*`).join(" ")} ET\n`;
+    ...pages.flatMap((stream, at) => {
       return [
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + at * 2} 0 R >>`,
         `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,

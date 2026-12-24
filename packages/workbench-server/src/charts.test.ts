@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { type ChartFile, parseChart } from "@kinquiria/formats";
 import type { AgentOptions } from "./agent.js";
-import { type ChartsOptions, chartStem, createCharts } from "./charts.js";
+import { createCharts } from "./charts.js";
 import { createDocumentService } from "./documents.js";
 import { InvalidParams, MethodError } from "./errors.js";
+import { fileStem } from "./free-name.js";
+import { createPictureAsk, type PictureAskOptions } from "./picture-ask.js";
 import { validateResult } from "./protocol.js";
 
 const PNG =
@@ -39,7 +41,7 @@ const chart: ChartFile = {
 type Ask = Awaited<ReturnType<NonNullable<AgentOptions["openModels"]>>>["ask"];
 /** The person's model, which answers this. */
 const model = { provider: "own", id: "see", family: "see" };
-const answering = (ask: Ask): ChartsOptions => ({
+const answering = (ask: Ask): PictureAskOptions => ({
   agent: {
     createDriver: () => assert.fail("no conversation is needed"),
     openModels: async () => ({ ask, reaches: () => true, close: async () => undefined }),
@@ -77,7 +79,7 @@ async function withCharts(
       docs,
       charts: createCharts(
         docs,
-        answering(() => assert.fail("no model is asked")),
+        createPictureAsk(answering(() => assert.fail("no model is asked"))),
       ),
     });
   } finally {
@@ -86,10 +88,10 @@ async function withCharts(
 }
 
 test("a name for files from any title", () => {
-  assert.equal(chartStem("Wang and Li 2022, Figure 5"), "wang-and-li-2022-figure-5");
-  assert.equal(chartStem("Ñandú / ../../etc"), "nandu-etc");
-  assert.equal(chartStem("图 5"), "5");
-  assert.equal(chartStem("…"), "chart");
+  assert.equal(fileStem("Wang and Li 2022, Figure 5", "chart"), "wang-and-li-2022-figure-5");
+  assert.equal(fileStem("Ñandú / ../../etc", "chart"), "nandu-etc");
+  assert.equal(fileStem("图 5", "chart"), "5");
+  assert.equal(fileStem("…", "chart"), "chart");
 });
 
 test("a chart is made with its picture under the first free name, and never over a table that is there", async () => {
@@ -205,8 +207,9 @@ test("a model is asked with the picture alone, and what it says of points is not
       asked.push(request);
       return { text: answer, tokens: 1 };
     });
-    const charts = createCharts(docs, options);
-    assert.deepEqual(charts.looker(), { provider: "My server", local: true });
+    const pictures = createPictureAsk(options);
+    const charts = createCharts(docs, pictures);
+    assert.deepEqual(pictures.looker(), { provider: "My server", local: true });
     const out = await charts.look({ picture: PNG });
     assert.deepEqual(validateResult("charts.look", out), []);
     const { points: _, ...kept } = said;
@@ -215,7 +218,7 @@ test("a model is asked with the picture alone, and what it says of points is not
     answer = "I cannot see a chart.";
     await assert.rejects(charts.look({ picture: PNG }), /could be read/);
     await assert.rejects(charts.look({ picture: "data:text/plain;base64,aGk=" }), InvalidParams);
-    const none = createCharts(docs, {
+    const none = createPictureAsk({
       ...options,
       agent: { createDriver: options.agent.createDriver },
     });

@@ -1,10 +1,10 @@
-import { copyFileSync, createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, createWriteStream, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
-import { dock, more, noteCount, notes, notesOnDisk, PDF, pageText, place, select, tool, zoom } from "./reader-app.ts";
+import { dock, more, noteCount, notes, notesOnDisk, PDF, pageText, pdfDrawn, place, select, tool, wordsAt, zoom } from "./reader-app.ts";
 
 /**
  * The PDF reader (ADR-0056, docs/design/mockups/reader.html): open a PDF over the bridge, its text layer, zoom,
@@ -727,6 +727,74 @@ test("reader: the Figure tool frames what is on the page, draws a box where noth
   await expect(tool(page, "Figure")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "true");
+});
+
+/** A page with a table between rules and an equation with its number, as a journal prints them. */
+const TABLE_ROWS = [["Adhesive", "Mean life", "Ratio"], ["Baseline", "1,677", "1.00"], ["Toughened T1", "2,314", "1.38"], ["Toughened T2", "1,989", "1.19"]];
+const PRINTED = pdfDrawn([
+  [
+    // Lines as wide as the column: the number of an equation ends where they do.
+    ...[748, 734, 720, 660, 646].map((y) => wordsAt(72, y, "The energy of the joint follows from its mass, and the life of each adhesive is in the table.")),
+    wordsAt(250, 690, "E = m"), wordsAt(279, 690, "c"), wordsAt(285, 695, "2", 7), wordsAt(490.2, 690, "(1)"),
+    ...[600, 584, 536].map((y) => `0.6 w 100 ${y} m 380 ${y} l S\n`),
+    ...TABLE_ROWS.flatMap((cells, row) => cells.map((cell, column) => wordsAt([104, 220, 320][column]!, 588 - row * 15, cell))),
+  ].join(""),
+]);
+
+test("reader: a note on an equation has its LaTeX, read from the page and drawn beside it", async ({ page, app }) => {
+  place(app, "papers/printed.pdf", PRINTED);
+  await start(page, app, "printed.pdf");
+  await page.locator(".rd-page > .rd-region").first().click();
+  await figureBar(page, "Equation 1").getByRole("button", { name: "Note" }).click();
+  const panel = editorOf(page);
+  const words = panel.getByRole("textbox", { name: "Note", exact: true });
+  await expect(words).toHaveValue("$$\\mathrm{E}=\\mathrm{mc}^{2}$$\n");
+  await expect(panel.locator(".rd-math math")).toBeVisible();
+  // What is typed over it is what is drawn; words can follow it.
+  await words.fill("$$E=\\gamma mc^2$$\nOnly at rest, and it costs $5 or $6.");
+  await expect(panel.locator(".rd-math math")).toContainText("γ");
+  await panel.getByRole("button", { name: "Save note" }).click();
+  await noteCount(page, 1);
+  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain("$$E=\\gamma mc^2$$");
+  const row = notes(page).getByRole("listitem");
+  await expect(row).toContainText("Only at rest");
+  await expect(row).not.toContainText("gamma");
+  await row.click();
+  await expect(cardOf(page).locator("math")).toHaveCount(1);
+  await expect(cardOf(page)).toContainText("$5 or $6");
+});
+
+test("reader: a table is read from the page, corrected and kept as a CSV beside what was printed", async ({ page, app }) => {
+  place(app, "papers/printed.pdf", PRINTED);
+  await start(page, app, "printed.pdf");
+  await expect(pageText(page, 1)).toContainText("energy");
+  await tool(page, "Figure").click();
+  const at = await onPage(page);
+  await page.mouse.move(...at(95, 188));
+  await page.mouse.down();
+  await page.mouse.move(...at(390, 262), { steps: 8 });
+  await page.mouse.up();
+  await figureBar(page, "Marked area").getByRole("button", { name: "More for this figure" }).click();
+  await expect(page.getByRole("menuitem", { name: /^Extract/ })).toHaveText(["Extract data…", "Extract table…", "Extract equation…"]);
+  await page.getByRole("menuitem", { name: "Extract table…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Marked area" });
+  await expect(dialog.getByRole("row")).toHaveCount(4);
+  await expect(dialog.getByRole("textbox", { name: "Head, column 2" })).toHaveValue("Mean life");
+  const life = dialog.getByRole("textbox", { name: "Toughened T1, column 2" });
+  await life.fill("2,341");
+  await expect(life).toHaveAttribute("title", "Printed: 2,314");
+  await expect(dialog).toContainText("You changed 1 value.");
+  // Enter goes down the column and saves nothing.
+  await life.press("Enter");
+  await expect(dialog.getByRole("textbox", { name: "Toughened T2, column 2" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Save as CSV" }).click();
+  await expect(page).toHaveURL(/#\/files/);
+  const [csv] = readdirSync(join(app.fixture.projectDir, "data/tables")).filter((name) => name.endsWith(".csv"));
+  const kept = join(app.fixture.projectDir, "data/tables", csv!);
+  expect(readFileSync(kept, "utf8").trim().split("\n")).toEqual(["Adhesive,Mean life,Ratio", "Baseline,1677,1.00", "Toughened T1,2341,1.38", "Toughened T2,1989,1.19"]);
+  const record = JSON.parse(readFileSync(kept.replace(/csv$/, "table.json"), "utf8"));
+  expect(record.printed[2]).toEqual(["Toughened T1", "2,314", "1.38"]);
+  expect(record.source).toMatchObject({ page: 1, path: "papers/printed.pdf" });
 });
 
 test("reader: Highlight and Note are for text and go over a figure", async ({ page, app }) => {

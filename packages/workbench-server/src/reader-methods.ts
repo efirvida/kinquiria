@@ -7,6 +7,10 @@ import { array, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
  */
 const where = { qualifiedRef: nonEmpty(), path: nonEmpty(), byteHash: nonEmpty() };
 
+/** The cells of a table, every row with as many; the first `headRows` are the heads. */
+const printedTable = object({ rows: array(array(str())), headRows: int() }, { caption: str() });
+const readAs = oneOf(["table", "equation"] as const);
+
 export const READER_METHODS = {
   "reader.open": {
     params: object({}, where),
@@ -46,6 +50,40 @@ export const READER_METHODS = {
       engine: str(),
       degraded: array(str()),
     }),
+  },
+  /**
+   * Reads what is printed in a box of a page (points at scale 1): the cells of a table, or the LaTeX of an equation. No model is
+   * asked. What is not understood is not guessed: `unread` says why (`empty`: no text there, a scan or a picture; `sign`: one the
+   * font does not name; `lines`: several lines or a matrix; `cut`: a part of it is outside the box).
+   */
+  "reader.extract": {
+    params: object({
+      handle: nonEmpty(),
+      page: int(),
+      x: num(),
+      y: num(),
+      width: num(),
+      height: num(),
+      as: readAs,
+    }),
+    result: object(
+      {},
+      {
+        table: printedTable,
+        latex: nonEmpty(),
+        label: str(),
+        unread: oneOf(["empty", "sign", "lines", "cut"] as const),
+        sign: str(),
+      },
+    ),
+  },
+  /**
+   * Sends the picture of a table or of an equation (a PNG as a data URL) to the person's model, which copies what is printed. Asked
+   * only by a person who has seen the picture and who gets it (`pictures.looker`).
+   */
+  "reader.transcribe": {
+    params: object({ picture: nonEmpty(), as: readAs }),
+    result: object({ by: nonEmpty() }, { table: printedTable, latex: nonEmpty() }),
   },
 } as const;
 

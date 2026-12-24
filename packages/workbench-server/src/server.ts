@@ -78,6 +78,8 @@ import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { createPeopleService } from "./people.js";
 import { personActorId } from "./person.js";
+import { createPictureAsk } from "./picture-ask.js";
+import { createPrinted } from "./printed.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
@@ -924,12 +926,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         .rows.map(({ qualifiedRef, title }) => ({ ref: qualifiedRef, title })),
     writable: (libraryId) => !library.importTarget(libraryId).readOnly,
   });
-  const charts = createCharts(documents, {
+  const pictures = createPictureAsk({
     agent: agentOptions,
     routing,
     providers,
     spent: application.usage.spent,
   });
+  const charts = createCharts(documents, pictures);
+  const printed = createPrinted(documents, pictures);
   const submission = createSubmissionService({
     projectDir: options.projectDir,
     now,
@@ -1285,7 +1289,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),
-    "charts.looker": () => charts.looker(),
+    "pictures.looker": () => pictures.looker(),
     "charts.look": (params) => charts.look(params),
     "charts.create": (params) => charts.create(params),
     "charts.table": (params) => charts.table(params),
@@ -1304,6 +1308,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "reader.open": (params) => reader.open(params),
     "reader.read": (params) => reader.read(params),
     "reader.objects": (params) => reader.objects(params),
+    "reader.extract": (params) => reader.extract(params),
+    "reader.transcribe": (params) => printed.transcribe(params),
+    "tables.create": (params) => printed.create(params),
     "notes.list": () => domainAsync(() => notes.list()),
     "notes.read": (params) => domainAsync(() => notes.read(params.path)),
     "notes.write": (params) => domainAsync(() => notes.write(params)),

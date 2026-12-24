@@ -28,6 +28,7 @@ export function NoteBody({
   return (
     <MarkdownText
       plain
+      math="displayed"
       text={text}
       wikilink={(target) => {
         const claim = CLAIM.test(target) ? claims.get(target.toUpperCase()) : undefined;

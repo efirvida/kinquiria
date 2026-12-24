@@ -44,6 +44,9 @@
 
 /* The question's title sits against its note: the app's shared `.modal .dialog-title` margin (workbench.css) would add 2px. */
 .modal.close-ask .dialog-title { margin-bottom: 0; }
+/* The picture a question is about, as it would be sent (chart-data.css `cd-shot`, reader-page.css `rd-shot`). */
+.ask-shot { display: grid; place-items: center; margin-top: var(--s-3); }
+.ask-shot img { max-width: 100%; max-height: 40vh; border: 1px solid var(--border); border-radius: var(--radius-control); }
 /* The chart of a table: what the mockup writes in the element itself. */
 .ch > .fx-empty { margin: auto; }
 .ch-tip { white-space: pre-line; }

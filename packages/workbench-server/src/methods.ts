@@ -2922,7 +2922,7 @@ export const METHODS = {
     result: object({ path: nonEmpty() }),
   },
   /** Who would see a picture that the agent is asked about. `reason`: why it cannot be asked now. */
-  "charts.looker": {
+  "pictures.looker": {
     params: empty,
     result: object({}, { provider: nonEmpty(), local: lit(true), reason: nonEmpty() }),
   },
@@ -2941,6 +2941,14 @@ export const METHODS = {
   "charts.table": {
     params: object({ path: nonEmpty() }, { replace: lit(true) }),
     result: object({ path: nonEmpty(), rows: int() }, { changed: lit(true) }),
+  },
+  /**
+   * Keeps a table that was read from a page: its CSV in `data/tables/`, and beside it (`.table.json`) the cells as they are printed,
+   * what the person changed and where it is from (ADR-0004, amendment of 2026-12-24). A name that is taken gets a number.
+   */
+  "tables.create": {
+    params: object({ table: anything(), name: nonEmpty() }),
+    result: object({ path: nonEmpty(), printed: nonEmpty() }),
   },
   "files.create": {
     params: object({ path: nonEmpty() }, { text: str(), json: anything() }),

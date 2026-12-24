@@ -491,6 +491,11 @@ msgstr "{0, plural, one {The report} =2 {The two reports} =3 {The three reports}
 msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 msgstr "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 
+#. placeholder {0}: changed.length
+#: src/renderer/views/reader/Printed.tsx
+msgid "{0, plural, one {You changed # value.} other {You changed # values.}} The printed values are kept beside yours."
+msgstr "{0, plural, one {You changed # value.} other {You changed # values.}} The printed values are kept beside yours."
+
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} · {count, plural, one {# work} other {# works}}"
@@ -920,6 +925,12 @@ msgstr "{0} works: {1} from the title only, {2} with the abstract"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{0}, {1, plural, one {# work} other {# works}}, group {group}"
 msgstr "{0}, {1, plural, one {# work} other {# works}}, group {group}"
+
+#. placeholder {0}: cells[0]
+#. placeholder {1}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "{0}, column {1}"
+msgstr "{0}, column {1}"
 
 #. placeholder {0}: baseName(file)
 #. placeholder {0}: baseName(path)
@@ -4539,6 +4550,10 @@ msgstr "Ask the agent to fix it"
 msgid "Ask the agent to look for the passages"
 msgstr "Ask the agent to look for the passages"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Ask the agent to read it"
+msgstr "Ask the agent to read it"
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Ask the agent what it shows"
 msgstr "Ask the agent what it shows"
@@ -6188,6 +6203,10 @@ msgstr "Copy citation"
 msgid "Copy DOI"
 msgstr "Copy DOI"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Copy LaTeX"
+msgstr "Copy LaTeX"
+
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Copy link"
 msgstr "Copy link"
@@ -6799,7 +6818,7 @@ msgstr "Don’t ask again to run scripts"
 msgid "Don’t save"
 msgstr "Don’t save"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Don’t send"
 msgstr "Don’t send"
 
@@ -7232,6 +7251,10 @@ msgstr "Environments side panel"
 msgid "Equation"
 msgstr "Equation"
 
+#: src/renderer/views/reader/useFigureName.ts
+msgid "Equation {printed}"
+msgstr "Equation {printed}"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Equation, {place}line {line}"
 msgstr "Equation, {place}line {line}"
@@ -7463,6 +7486,14 @@ msgstr "Extra high"
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Extract data…"
 msgstr "Extract data…"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Extract equation…"
+msgstr "Extract equation…"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Extract table…"
+msgstr "Extract table…"
 
 #: src/renderer/viewers/index.ts
 msgid "Facts about the file"
@@ -8518,6 +8549,11 @@ msgstr "Have it reviewed…"
 msgid "Have something reviewed…"
 msgstr "Have something reviewed…"
 
+#. placeholder {0}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "Head, column {0}"
+msgstr "Head, column {0}"
+
 #: src/renderer/views/notebook/words.ts
 msgid "heading"
 msgstr "heading"
@@ -9321,6 +9357,7 @@ msgid "It connects to {reached}."
 msgstr "It connects to {reached}."
 
 #: src/renderer/views/library/useReferenceActions.tsx
+#: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
 msgstr "It could not be copied."
 
@@ -9621,6 +9658,22 @@ msgstr "Its file is missing"
 #: src/renderer/views/settings/Project.tsx
 msgid "Its folder keeps its own name."
 msgstr "Its folder keeps its own name."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: a part of it seems to be outside the box."
+msgstr "Its LaTeX could not be read here: a part of it seems to be outside the box."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: it has a sign that the PDF does not name."
+msgstr "Its LaTeX could not be read here: it has a sign that the PDF does not name."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: it has several lines."
+msgstr "Its LaTeX could not be read here: it has several lines."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Its LaTeX could not be read here: this part of the page has no text."
+msgstr "Its LaTeX could not be read here: this part of the page has no text."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Its name in LaTeX, as elsarticle-num."
@@ -12075,6 +12128,14 @@ msgstr "No statement was found on “{0}”"
 msgid "No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject."
 msgstr "No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject."
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "No table could be read here: its columns could not be told apart."
+msgstr "No table could be read here: its columns could not be told apart."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "No table could be read here: this part of the page has no text."
+msgstr "No table could be read here: this part of the page has no text."
+
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "No tag"
 msgstr "No tag"
@@ -13032,6 +13093,14 @@ msgstr "On disk"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "On the desktop"
 msgstr "On the desktop"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "On the page"
+msgstr "On the page"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "On the page · p. {page}"
+msgstr "On the page · p. {page}"
 
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
@@ -14041,6 +14110,10 @@ msgstr "Printed as {0}"
 msgid "Printed by the authors in their keywords"
 msgstr "Printed by the authors in their keywords"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Printed: {value}"
+msgstr "Printed: {value}"
+
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Problem in {where}"
 msgstr "Problem in {where}"
@@ -14189,6 +14262,14 @@ msgstr "Read by"
 msgid "Read by the agent"
 msgstr "Read by the agent"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read by the agent. Compare each sign with the page."
+msgstr "Read by the agent. Compare each sign with the page."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read by the agent. Compare each value with the page."
+msgstr "Read by the agent. Compare each value with the page."
+
 #: src/renderer/viewers/chart-data/DataStep.tsx
 msgid "Read from a picture, not the authors’ numbers. ± comes from the pixel, the axes and the size of the marks."
 msgstr "Read from a picture, not the authors’ numbers. ± comes from the pixel, the axes and the size of the marks."
@@ -14196,6 +14277,14 @@ msgstr "Read from a picture, not the authors’ numbers. ± comes from the pixel
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Read from the numbers printed beside the axes. Look at the marks, and correct what is wrong."
 msgstr "Read from the numbers printed beside the axes. Look at the marks, and correct what is wrong."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read from the signs of the PDF. Compare it with the page, and type over it to correct it."
+msgstr "Read from the signs of the PDF. Compare it with the page, and type over it to correct it."
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept beside it. The CSV writes numbers as programs read them. A cell that is empty on the page stays empty."
+msgstr "Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept beside it. The CSV writes numbers as programs read them. A cell that is empty on the page stays empty."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
@@ -14284,7 +14373,7 @@ msgstr "Reading the citation counts"
 msgid "Reading the search index…"
 msgstr "Reading the search index…"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Reading…"
 msgstr "Reading…"
 
@@ -15079,6 +15168,10 @@ msgstr "Row above"
 msgid "Row below"
 msgstr "Row below"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Row name"
+msgstr "Row name"
+
 #: src/renderer/viewers/csv/Grid.tsx
 msgid "Row number"
 msgstr "Row number"
@@ -15444,6 +15537,7 @@ msgid "Save as a map you can edit…"
 msgstr "Save as a map you can edit…"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/views/reader/Printed.tsx
 msgid "Save as CSV"
 msgstr "Save as CSV"
 
@@ -16011,11 +16105,11 @@ msgstr "Send message"
 msgid "Send the answers"
 msgstr "Send the answers"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Send the picture"
 msgstr "Send the picture"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "Send this picture to {provider}?"
 msgstr "Send this picture to {provider}?"
 
@@ -17308,11 +17402,16 @@ msgstr "The agent cannot be asked now."
 msgid "The agent cited a passage that none of its searches returned."
 msgstr "The agent cited a passage that none of its searches returned."
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "The agent copies what is printed in it. Only this picture is sent, once. Compare what it reads with the page."
+msgstr "The agent copies what is printed in it. Only this picture is sent, once. Compare what it reads with the page."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent could not tell. It needs you."
 msgstr "The agent could not tell. It needs you."
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/views/reader/Printed.tsx
 msgid "The agent did not read it"
 msgstr "The agent did not read it"
 
@@ -17378,11 +17477,11 @@ msgstr "The agent is writing the searches. The works appear here as they come."
 msgid "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 msgstr "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "The agent needs a model, and there is no network. Everything else works."
 msgstr "The agent needs a model, and there is no network. Everything else works."
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "The agent needs a model. Connect one in Settings. Everything else works."
 msgstr "The agent needs a model. Connect one in Settings. Everything else works."
 
@@ -18143,7 +18242,7 @@ msgstr "The picture is not on screen yet."
 msgid "The picture of this chart is not there"
 msgstr "The picture of this chart is not there"
 
-#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/ui/AskPicture.tsx
 msgid "The picture that would be sent"
 msgstr "The picture that would be sent"
 
@@ -20212,6 +20311,10 @@ msgstr "What waits, what runs and what happened"
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "What was asked for"
 msgstr "What was asked for"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "What was read"
+msgstr "What was read"
 
 #. placeholder {0}: Math.min(done + 1, total)
 #: src/renderer/views/library/FolderImport.tsx
