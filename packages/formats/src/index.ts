@@ -79,6 +79,7 @@ export {
   type InvariantChange,
   type InvariantKind,
   invariantChanges,
+  type Translated,
 } from "./latex-invariants.js";
 export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
 export {
