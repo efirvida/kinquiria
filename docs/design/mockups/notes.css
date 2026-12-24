@@ -13,6 +13,7 @@ body { overflow: hidden; }
 .notes-filter-panel .select { display: block; }
 .notes-filter-panel .btn { display: flex; margin: var(--s-3) 0 0 -8px; }
 .notes-tag-option { display: flex; align-items: center; gap: var(--s-2); min-height: 26px; font-size: var(--text-md); cursor: pointer; }
+.notes-tag-own { margin: var(--s-2) 0 2px; color: var(--ink-muted); font-size: var(--text-sm); }
 .notes-tag-option .tnum { margin-left: auto; }
 .notes-tag-option input { accent-color: var(--primary); margin: 0; }
 .notes-show-panel .seg { margin-bottom: var(--s-2); }
