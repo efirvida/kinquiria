@@ -255,26 +255,37 @@ async function sourceInput(
   };
 }
 
-/** The text of one source as the application reads it, with its hash; undefined when it has none. */
-export async function sourceText(
+export interface SourceText {
+  readonly text: string;
+  readonly textHash: string;
+  readonly abstractOnly: boolean;
+}
+/** The texts of some sources as the application reads them, by id; one that has none is absent. */
+export async function sourceTexts(
   root: string,
-  sourceId: string,
-): Promise<{ text: string; textHash: string; abstractOnly: boolean } | undefined> {
+  sourceIds: readonly string[],
+  options: { readonly abstracts?: boolean } = {},
+): Promise<Map<string, SourceText>> {
   const { state } = loadCatalogState(root);
+  const found = new Map<string, SourceText>();
   const restore = registerPdfExtractor();
   try {
-    const versions = state.versions.filter((version) => version.sourceId === sourceId);
-    const input = await sourceInput(root, state, sourceId, versions);
-    return input?.extracted === undefined
-      ? undefined
-      : {
+    for (const sourceId of new Set(sourceIds)) {
+      const versions = state.versions.filter((version) => version.sourceId === sourceId);
+      // Without its assets a source has only its abstract.
+      const seen = options.abstracts ? { ...state, assets: [] } : state;
+      const input = await sourceInput(root, seen, sourceId, versions);
+      if (input?.extracted !== undefined)
+        found.set(sourceId, {
           text: input.extracted.text,
           textHash: input.extracted.textHash,
           abstractOnly: input.abstractOnly === true,
-        };
+        });
+    }
   } finally {
     restore();
   }
+  return found;
 }
 
 /** The inputs for the whole library, each source as {@link sourceInput} reads it. */

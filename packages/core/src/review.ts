@@ -692,7 +692,7 @@ export interface OutcomeConcern extends Concern {
   /** The round it was last looked at in. */
   readonly round: number;
   readonly answer?: AuthorAnswer;
-  readonly judgments: readonly (Judgment & { readonly from: string })[];
+  readonly judgments: readonly (Omit<Judgment, "concern"> & { readonly from: string })[];
 }
 /** An editor's letter as data: what each one holds and why. It has no place for a score, a vote, an accept or a reject. */
 export interface ReviewOutcome {
@@ -736,7 +736,7 @@ export function composeOutcome(review: Review): ReviewOutcome {
       judgments: done(round.judgments).flatMap((one) =>
         one.content.judgments
           .filter((judgment) => judgment.concern === concern.id)
-          .map((judgment) => ({ ...judgment, from: one.from })),
+          .map(({ concern: _same, ...judgment }) => ({ ...judgment, from: one.from })),
       ),
     };
   });

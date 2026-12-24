@@ -19,11 +19,12 @@ import type {
   PiDriver,
   SdkDriverOptions,
 } from "@kinquiria/driver";
-import type { WorkRoute } from "@kinquiria/harness";
+import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
+  modelCaller,
   type NotebookPermissions,
   type NotebookPort,
   notebookExtension,
@@ -69,6 +70,14 @@ export interface AgentOptions {
     /** A grounded session's scope and handle counter (ADR-0029): the driver offers the project's own retrieval tools over it and nothing wider. */
     grounded?: GroundedPort,
   ): PiDriver | Promise<PiDriver>;
+  /** The person's models without a conversation, for work that reads only what it is given (ADR-0079). */
+  openModels?(): Promise<OpenModels>;
+}
+export interface OpenModels {
+  readonly ask: AskModel;
+  /** Whether a provider is connected in this session. */
+  reaches(provider: string): boolean;
+  close(): Promise<void>;
 }
 
 /** A task of its own kind of work follows that route; with no model chosen there it uses the conversation's. */
@@ -83,7 +92,7 @@ export function routeOf<R extends { kind: string; model: { value: unknown } }>(
 type Rows = ReturnType<ReturnType<typeof createRoutingService>["get"]>["rows"];
 const rowOf = (rows: Rows, kind: WorkKind): Rows[number] =>
   rows.find((row) => row.kind === kind) as Rows[number];
-const chosenOf = (row: Rows[number]) =>
+export const chosenOf = (row: Rows[number]) =>
   row.models.value.length > 0
     ? row.models.value
     : row.model.value === null
@@ -204,22 +213,13 @@ export function configuredAgent(options: {
           : undefined;
       });
       return SdkDriver.create({
-        cwd: options.projectDir,
-        agentDir: join(options.dataDir, "pi"),
-        model,
+        ...sessionOf(options, model, provider.baseUrl, reach),
         harnessPackage,
         subagentsPackage,
-        extensions: [...options.plugins()],
         thinkingLevel:
           route.thinking.value ??
           rowOf(options.routing.get({ scope: "project" }).rows, "conversation").thinking.value ??
           "medium",
-        // The account sign-in file serves the providers that use one; the host's API keys serve the others and
-        // are never written to that file.
-        ...(reach.subscription ? { subscription: { authPath: options.subscriptionsPath } } : {}),
-        credentials: reach.credentials,
-        ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
-        otherEndpoints: reach.endpoints,
         ...(session ? { session } : {}),
         ...(options.notebookPort === undefined && grounded === undefined
           ? {}
@@ -234,8 +234,58 @@ export function configuredAgent(options: {
         onDialog,
       });
     },
+    async openModels() {
+      const model = routeOf(options.routing.get({ scope: "project" }).rows)?.model.value;
+      if (!model) throw new Error("Choose a conversation model in Settings.");
+      const provider = options.providers.configured(model.provider);
+      if (!provider) throw new Error("Connect the routed provider first.");
+      const { SdkDriver } = await import("@kinquiria/driver");
+      const reach = reachable(options, model.provider);
+      let registry: ModelRegistryLike | undefined;
+      // A session that nobody talks to: it only holds the providers and their models, those of the plugins included.
+      const driver = await SdkDriver.create({
+        ...sessionOf(options, model, provider.baseUrl, reach),
+        extensionFactory: (pi) => {
+          pi.on("session_start", (_event, ctx) => {
+            registry = ctx.modelRegistry as unknown as ModelRegistryLike;
+          });
+        },
+        onDialog: async () => undefined,
+      });
+      if (registry === undefined) {
+        await driver.dispose();
+        throw new Error("The models of this session cannot be reached.");
+      }
+      return {
+        ask: modelCaller(registry),
+        reaches: (id) => reach.providers.has(id),
+        close: () => driver.dispose(),
+      };
+    },
   };
 }
+
+/** What every session of the application's agent opens with: where it works, its model and the providers it reaches. */
+const sessionOf = (
+  options: Pick<
+    Parameters<typeof configuredAgent>[0],
+    "projectDir" | "dataDir" | "plugins" | "subscriptionsPath"
+  >,
+  model: SdkDriverOptions["model"],
+  baseUrl: string | undefined,
+  reach: ReturnType<typeof reachable>,
+) => ({
+  cwd: options.projectDir,
+  agentDir: join(options.dataDir, "pi"),
+  model,
+  extensions: [...options.plugins()],
+  // The account sign-in file serves the providers that use one; the host's API keys serve the others and
+  // are never written to that file.
+  ...(reach.subscription ? { subscription: { authPath: options.subscriptionsPath } } : {}),
+  credentials: reach.credentials,
+  ...(baseUrl ? { endpoint: { baseUrl } } : {}),
+  otherEndpoints: reach.endpoints,
+});
 
 /**
  * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this

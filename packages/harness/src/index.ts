@@ -285,7 +285,8 @@ export {
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,
-  sourceText,
+  type SourceText,
+  sourceTexts,
 } from "./retrieval-service.js";
 export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";

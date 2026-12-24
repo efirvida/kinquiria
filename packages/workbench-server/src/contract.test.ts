@@ -22,11 +22,13 @@ import { EVENTS, METHODS } from "./methods.js";
 import type { Kernel } from "./notebook.js";
 import {
   type MethodName,
+  type Methods,
   PROTOCOL_VERSION,
   validateEvent,
   validateParams,
   validateResult,
 } from "./protocol.js";
+import { standInModels } from "./review-test-models.js";
 import { createWorkbenchServer } from "./server.js";
 import { serveFakeRelease } from "./tectonic-fake.js";
 import { errorOf, fakeEmbedding, importFolderPdfs, NOW, withHarness } from "./test-support.js";
@@ -954,10 +956,13 @@ test("every method's real response and every emitted event pass the protocol val
           [...seen].sort(),
           Object.keys(METHODS)
             .filter(
-              (name) => (!isAgent(name) || name === "references.create") && !needsKernel(name),
+              (name) =>
+                (!isAgent(name) || name === "references.create") &&
+                !needsKernel(name) &&
+                !name.startsWith("reviews."),
             )
             .sort(),
-          "every method but the agent's and the kernel's is exercised",
+          "every method but the agent's, the kernel's and the reviews' is exercised",
         );
         const names = new Set(events.map((e) => e.event));
         for (const name of [
@@ -975,7 +980,13 @@ test("every method's real response and every emitted event pass the protocol val
           assert.ok(names.has(name), `event ${name} emitted`);
         assert.deepEqual(
           Object.keys(EVENTS)
-            .filter((name) => !isAgent(name) && !needsKernel(name) && !needsProvider(name))
+            .filter(
+              (name) =>
+                !isAgent(name) &&
+                !needsKernel(name) &&
+                !needsProvider(name) &&
+                name !== "review.changed",
+            )
             .sort(),
           [...names].sort(),
         );
@@ -1231,6 +1242,94 @@ test("every notebook method's real response and every notebook event pass the pr
       for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
     },
   ));
+
+test("every review method's real response and its event pass the protocol validators", async () => {
+  const models = standInModels("exceeds the baseline");
+  await withHarness(
+    async ({ call, fixture, events }) => {
+      await seedLedger(fixture.thesisRoot);
+      const seen = new Set<string>();
+      const exercise = <M extends MethodName>(method: M, params: Methods[M]["params"]) => {
+        seen.add(method);
+        return call(method, params);
+      };
+      const settled = async (id: string) => {
+        let review = await call("reviews.get", { id });
+        for (let i = 0; i < 400 && review.running; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          review = await call("reviews.get", { id });
+        }
+        return review;
+      };
+      const model = { provider: "p", id: "m", family: "f" };
+      await call("routing.set", { scope: "user", kind: "conversation", model });
+      const subject = { kind: "manuscript", id: "manuscript/main.tex" } as const;
+      const unused = await exercise("reviews.create", { subject, level: "second_look" });
+      await exercise("reviews.discard", { id: unused.id });
+
+      // Two people and a model on a panel: a person hands in one report and is left out of the next step.
+      const claim = { kind: "claim", id: "C-004" } as const;
+      const { id } = await exercise("reviews.create", { subject: claim, level: "panel" });
+      const proposed = await exercise("reviews.propose", { id });
+      const profile = { knows: "x", asks: ["x"], reads: [] };
+      const person = (name: string) => ({
+        ...profile,
+        name,
+        by: { kind: "person" as const, name },
+      });
+      await exercise("reviews.edit", {
+        id,
+        reviewers: [...proposed.reviewers.slice(0, 1), person("Ana"), person("Luis")],
+      });
+      await exercise("reviews.start", { id });
+      const holds = { holds: "yes" as const, text: "x" };
+      await exercise("reviews.report", {
+        id,
+        reviewer: "r4",
+        report: {
+          claimed: "x",
+          design: holds,
+          analysis: holds,
+          otherExplanations: "x",
+          missing: "x",
+          needed: "x",
+          concerns: [],
+          cannotJudge: [],
+        },
+      });
+      await settled(id);
+      await exercise("reviews.skip", { id, reviewer: "r5" });
+      await exercise("reviews.text", { id, item: "i1" });
+      await exercise("reviews.answers.draft", { id, concern: "r1-1" });
+      const answers = [{ concern: "r1-1", text: "x", accepted: false }];
+      await exercise("reviews.answers.save", { id, answers });
+      await exercise("reviews.answers.send", { id, answers });
+      await exercise("reviews.secondReport", {
+        id,
+        reviewer: "r4",
+        report: { decisions: [{ concern: "r1-1", stance: "resolved", reason: "x" }] },
+      });
+      assert.equal((await settled(id)).step, "finished");
+      await exercise("reviews.get", { id });
+      await exercise("reviews.record", { id });
+      await exercise("reviews.list", {});
+
+      // These three answer with a refusal here; reviews.test.ts follows them to their end.
+      for (const method of ["reviews.cancel", "reviews.resume", "reviews.revise"] as const) {
+        seen.add(method);
+        await assert.rejects(call(method, { id }), /rejected/);
+      }
+      const ours = (name: string) => name.startsWith("reviews.");
+      assert.deepEqual(
+        [...seen].sort(),
+        Object.keys(METHODS).filter(ours).sort(),
+        "every review method is exercised",
+      );
+      assert.ok(events.some((one) => one.event === "review.changed"));
+    },
+    { agent: models.agent },
+  );
+});
 
 test("every script and console method's real response and every console event pass the protocol validators", () =>
   withKernelServer(
