@@ -5,6 +5,7 @@ import {
   BackgroundVariant,
   ConnectionMode,
   MiniMap,
+  type NodeChange,
   ReactFlow,
   useReactFlow,
 } from "@xyflow/react";
@@ -14,6 +15,7 @@ import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { facing, type MapEdge, type MapNode, spreadEnds } from "./canvas";
 import { EDGE_TYPES, NODE_TYPES, useActions } from "./nodes";
 import type { useMap } from "./useMap";
+import { isSuggested, proposalOf, type SuggestedNode, type Suggestions } from "./useSuggested";
 
 /** What a click on the canvas does: select, put a text card down, or join two cards. */
 export type Tool = "select" | "text" | "connect";
@@ -25,12 +27,15 @@ const FIT = {
   maxZoom: 1.25,
 } as const;
 
+/** What the canvas draws: the cards of the map, and those the agent suggests for it. */
+type Drawn = MapNode | SuggestedNode;
+
 /** The arrowheads of the lines, in the colours of map.html; a line names the one it wants. */
 function Arrowheads() {
   return (
     <svg className="map-defs" aria-hidden="true">
       <defs>
-        {(["ah", "ah-sel"] as const).map((id) => (
+        {(["ah", "ah-sel", "ah-agent"] as const).map((id) => (
           <marker
             key={id}
             id={id}
@@ -66,6 +71,7 @@ export function MapCanvas({
   onNewText,
   minimap,
   onMinimap,
+  suggested,
 }: {
   name: string;
   map: ReturnType<typeof useMap>;
@@ -84,9 +90,11 @@ export function MapCanvas({
   onNewText(at: Point): void;
   minimap: boolean;
   onMinimap(open: boolean): void;
+  /** The cards the agent suggests: drawn with the map's, and apart from them. */
+  suggested: Suggestions;
 }) {
   const { t } = useLingui();
-  const flow = useReactFlow<MapNode, MapEdge>();
+  const flow = useReactFlow<Drawn, MapEdge>();
   const { cards, edit, editing } = useActions();
   const [zoom, setZoom] = useState(100);
   const [menu, setMenu] = useState<{
@@ -124,25 +132,51 @@ export function MapCanvas({
       }),
     [map.nodes, cards, t],
   );
+  const drawn = useMemo(
+    (): Drawn[] => [
+      ...nodes,
+      ...suggested.nodes.map((node): SuggestedNode => {
+        const { title } = node.data.suggested;
+        return {
+          ...node,
+          ariaRole: "article",
+          ariaLabel: t`Suggested by the agent: ${title}`,
+          domAttributes: node.selected ? { "aria-current": true } : {},
+        };
+      }),
+    ],
+    [nodes, suggested.nodes, t],
+  );
   const edges = useMemo(() => {
-    const byId = new Map(map.nodes.map((node) => [node.id, node]));
-    const lines = map.edges.map((edge) => facing(edge, byId));
+    const byId = new Map<string, Drawn>(
+      [...map.nodes, ...suggested.nodes].map((node) => [node.id, node]),
+    );
+    const titles = new Map(
+      suggested.nodes.map(({ id, data }) => [id, data.suggested.title] as const),
+    );
+    const nameOf = (id: string) => titles.get(id) ?? cards.nameOf(id);
+    // A card taken off the map, and not yet out of its file, takes the line to it along.
+    const lines = [...map.edges, ...suggested.edges.filter(({ target }) => byId.has(target))].map(
+      (edge) => facing(edge, byId),
+    );
     const ends = spreadEnds(lines, byId);
     return lines.map((edge): MapEdge => {
       const label = typeof edge.data?.edge.label === "string" ? edge.data.edge.label : "";
-      const line = t`Line from ${cards.nameOf(edge.source)} to ${cards.nameOf(edge.target)}`;
-      const head = edge.selected ? "ah-sel" : "ah";
+      const line = t`Line from ${nameOf(edge.source)} to ${nameOf(edge.target)}`;
+      const agent = edge.data?.agent === true;
+      const head = agent ? "ah-agent" : edge.selected ? "ah-sel" : "ah";
       return {
         ...edge,
         ...(edge.data === undefined ? {} : { data: { ...edge.data, ends: ends.get(edge.id) } }),
         type: "default",
         zIndex: 1,
+        ...(agent ? { className: "is-agent" } : {}),
         ariaLabel: label === "" ? line : `${line}: ${label}`,
         ...(edge.data?.edge.toEnd !== "none" ? { markerEnd: head } : {}),
         ...(edge.data?.edge.fromEnd === "arrow" ? { markerStart: head } : {}),
       };
     });
-  }, [map.nodes, map.edges, cards, t]);
+  }, [map.nodes, map.edges, suggested.nodes, suggested.edges, cards, t]);
 
   const focusCanvas = () => canvas.current?.focus();
   const nodeOf = (target: EventTarget | null) =>
@@ -151,10 +185,30 @@ export function MapCanvas({
     (target as Element | null)?.closest<HTMLElement>("[data-edge]")?.dataset.edge ??
     (target as Element | null)?.closest<HTMLElement>(".react-flow__edge")?.dataset.id;
 
+  const pickSuggested = (id: string) => {
+    map.select(undefined);
+    suggested.select(proposalOf(id));
+  };
   const openMenu = (at: MenuPoint, target: EventTarget | null) => {
     const card = nodeOf(target);
     const line = lineOf(target);
     const id = card?.dataset.id;
+    if (id !== undefined && isSuggested(id)) {
+      pickSuggested(id);
+      const decide = (decision: "accept" | "reject") => () =>
+        void suggested.decide(proposalOf(id), decision);
+      setMenu({
+        label: t`Card`,
+        rows: [
+          { label: t`Accept`, icon: "check", run: decide("accept") },
+          { label: t`Reject`, icon: "x", run: decide("reject") },
+        ],
+        at,
+        returnTo: card,
+      });
+      return;
+    }
+    if (isSuggested(line)) return;
     if (id !== undefined) {
       map.select(id);
       setMenu({ label: t`Card`, rows: cardRows(id), at, returnTo: card });
@@ -197,6 +251,12 @@ export function MapCanvas({
       event.preventDefault();
       event.stopPropagation();
     };
+    if (element !== null && isSuggested(element.dataset.id)) {
+      // It is not a card of the map: its keys show it, and nothing of the map is copied or removed by them.
+      if (event.key === "Enter" || event.key === " ") pickSuggested(element.dataset.id ?? "");
+      if (["Enter", " ", "Delete", "Backspace"].includes(event.key)) return done();
+      if (event.ctrlKey || event.metaKey) return;
+    }
     if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
       done();
       const box = (
@@ -314,7 +374,7 @@ export function MapCanvas({
   return (
     <>
       <Arrowheads />
-      <ReactFlow<MapNode, MapEdge>
+      <ReactFlow<Drawn, MapEdge>
         // A selected group stays behind the cards it holds and the words of their lines.
         elevateNodesOnSelect={false}
         ref={canvas}
@@ -327,14 +387,25 @@ export function MapCanvas({
         onPointerMove={(event) => {
           pointer.current = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
         }}
-        nodes={nodes}
+        nodes={drawn}
         edges={edges}
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
-        onNodesChange={map.onNodesChange}
+        onNodesChange={(changes) => {
+          const own: NodeChange<MapNode>[] = [];
+          for (const change of changes) {
+            if (!("id" in change) || !isSuggested(change.id))
+              own.push(change as NodeChange<MapNode>);
+            else if (change.type === "select")
+              suggested.select(change.selected ? proposalOf(change.id) : undefined);
+          }
+          if (own.length > 0) map.onNodesChange(own);
+        }}
         onEdgesChange={map.onEdgesChange}
         onConnect={map.connect}
-        onEdgeDoubleClick={(_, edge) => edit(edge.id)}
+        onEdgeDoubleClick={(_, edge) => {
+          if (!isSuggested(edge.id)) edit(edge.id);
+        }}
         onMoveStart={() => setMenu(undefined)}
         onPaneClick={(event) => {
           setMenu(undefined);
@@ -347,7 +418,7 @@ export function MapCanvas({
           }
         }}
         onNodeClick={(event, node) => {
-          if (tool === "connect") joinTo(node.id);
+          if (tool === "connect" && !isSuggested(node.id)) joinTo(node.id);
           const element = nodeOf(event.target);
           if (element !== null && !element.contains(document.activeElement)) element.focus();
         }}
@@ -414,7 +485,14 @@ export function MapCanvas({
           >
             <Icon name="map" />
           </button>
-          {minimap && <MiniMap pannable zoomable ariaLabel={t`Small map of the whole canvas`} />}
+          {minimap && (
+            <MiniMap
+              pannable
+              zoomable
+              nodeClassName={(node) => (isSuggested(node.id) ? "mm-node is-agent" : "")}
+              ariaLabel={t`Small map of the whole canvas`}
+            />
+          )}
         </div>
       </ReactFlow>
       {menu !== undefined && (

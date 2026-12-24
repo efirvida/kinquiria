@@ -22,6 +22,7 @@ import type { EntityKind } from "@kinquiria/core";
 import type { CapabilityEntry } from "./manifests.js";
 import {
   allowNotebookChange,
+  askUntilSettled,
   type ConfirmAnswer,
   capped,
   type NotebookConfirmUi,
@@ -110,6 +111,9 @@ export const answer = (details: unknown): ToolAnswer => ({
   content: [{ type: "text", text: JSON.stringify(details) }],
   details,
 });
+
+const conflict = (revision: string): ToolAnswer =>
+  answer({ status: "conflict", problem: "the file changed since it was read", revision });
 
 export const UNAVAILABLE =
   "Unavailable: this session has no notebook port, so notebooks and scripts are unreachable here. Nothing was read or run.";
@@ -250,36 +254,46 @@ export function notebookTools(
         if (typeof params.source !== "string")
           return answer({ status: "invalid", problem: "source must be a string" });
         const notebookPath = String(params.path);
-        const current = cellAt(await port.read(notebookPath), addressed.address);
-        if (current === undefined)
+        const source = params.source;
+        const notebook = await port.read(notebookPath);
+        const cell = cellAt(notebook, addressed.address);
+        if (cell === undefined)
           return answer({
             status: "invalid",
             problem: `${describeAddress(addressed.address)} does not exist in ${notebookPath}`,
           });
-        const allowed = await allowNotebookChange({
-          kind: "edit",
-          notebook: notebookPath,
-          title: `Edit ${describeAddress(addressed.address)} of ${notebookPath}?`,
-          message: [
-            "Before:",
-            capped(current.source),
-            "",
-            "After:",
-            capped(String(params.source)),
-          ].join("\n"),
-          cell: {
-            name: placeOf(current),
-            before: current.source,
-            after: String(params.source),
+        if (notebook.revision !== params.baseRevision) return conflict(notebook.revision);
+        const settled = await askUntilSettled(
+          { revision: notebook.revision, cell },
+          (state, moved) =>
+            allowNotebookChange({
+              kind: "edit",
+              notebook: notebookPath,
+              title: `Edit ${describeAddress(addressed.address)} of ${notebookPath}?`,
+              message: ["Before:", capped(cell.source), "", "After:", capped(source)].join("\n"),
+              cell: { name: placeOf(state.cell), before: cell.source, after: source },
+              moved,
+              ui: context?.ui,
+              permissions: options.permissions,
+            }),
+          async (asked) => {
+            const now = await port.read(notebookPath);
+            const same = cellAt(now, addressed.address);
+            // Someone wrote in this very cell: the change was made from other words.
+            return same?.source !== cell.source
+              ? undefined
+              : {
+                  state: { revision: now.revision, cell: same },
+                  moved: now.revision !== asked.revision,
+                };
           },
-          ui: context?.ui,
-          permissions: options.permissions,
-        });
-        if (!allowed) return answer({ status: "declined" });
+        );
+        if (settled.status === "declined") return answer({ status: "declined" });
+        if (settled.status === "moved") return conflict((await port.read(notebookPath)).revision);
         const saved = await port.save({
-          path: String(params.path),
-          baseRevision: String(params.baseRevision),
-          cells: [{ address: addressed.address, source: String(params.source) }],
+          path: notebookPath,
+          baseRevision: settled.state.revision,
+          cells: [{ address: addressed.address, source }],
         });
         return answer({ status: "saved", revision: saved.revision });
       },
@@ -336,29 +350,52 @@ export function notebookTools(
         const notebookPath = String(params.path);
         const notebook = await port.read(notebookPath);
         const after = hasAfter && "address" in named ? named.address : undefined;
-        if (after !== undefined && cellAt(notebook, after) === undefined)
+        const source = params.source;
+        /** The place the new cell will have: the card names it as any cell ("cell 6"). Nothing when `after` is gone. */
+        const placeIn = (read: NotebookRead) => {
+          if (after === undefined) return read.cells.length;
+          const index = cellAt(read, after)?.index;
+          return index === undefined ? undefined : index + 1;
+        };
+        const place = placeIn(notebook);
+        if (place === undefined || (after !== undefined && cellAt(notebook, after) === undefined))
           return answer({
             status: "invalid",
-            problem: `${describeAddress(after)} does not exist in ${notebookPath}`,
+            problem: `${after === undefined ? "the cell" : describeAddress(after)} does not exist in ${notebookPath}`,
           });
+        if (notebook.revision !== params.baseRevision) return conflict(notebook.revision);
         const where = after === undefined ? "at the end" : `after ${describeAddress(after)}`;
-        // The place the cell will have: the card names it as any cell ("cell 6") and shows it as all additions.
-        const afterIndex = after === undefined ? undefined : cellAt(notebook, after)?.index;
-        const place = afterIndex === undefined ? notebook.cells.length : afterIndex + 1;
-        const allowed = await allowNotebookChange({
-          kind: "edit",
-          notebook: notebookPath,
-          title: `Add a ${type} cell ${where} of ${notebookPath}?`,
-          message: ["New cell:", capped(String(params.source))].join("\n"),
-          cell: { name: `cell ${place + 1}`, before: "", after: String(params.source) },
-          ui: context?.ui,
-          permissions: options.permissions,
-        });
-        if (!allowed) return answer({ status: "declined" });
+        const settled = await askUntilSettled(
+          { revision: notebook.revision, place },
+          (state, moved) =>
+            allowNotebookChange({
+              kind: "edit",
+              notebook: notebookPath,
+              title: `Add a ${type} cell ${where} of ${notebookPath}?`,
+              message: ["New cell:", capped(source)].join("\n"),
+              // Shown as all additions.
+              cell: { name: `cell ${state.place + 1}`, before: "", after: source },
+              moved,
+              ui: context?.ui,
+              permissions: options.permissions,
+            }),
+          async (asked) => {
+            const now = await port.read(notebookPath);
+            const next = placeIn(now);
+            return next === undefined
+              ? undefined
+              : {
+                  state: { revision: now.revision, place: next },
+                  moved: now.revision !== asked.revision,
+                };
+          },
+        );
+        if (settled.status === "declined") return answer({ status: "declined" });
+        if (settled.status === "moved") return conflict((await port.read(notebookPath)).revision);
         const inserted = await port.insertCell({
           path: notebookPath,
-          baseRevision: String(params.baseRevision),
-          source: String(params.source),
+          baseRevision: settled.state.revision,
+          source,
           type,
           ...(after === undefined ? {} : { after }),
         });
@@ -403,16 +440,29 @@ export function notebookTools(
           });
         // Nothing would run without a kernel, so there is nothing to ask about: the port says why.
         if (notebook.kernel.available) {
-          const allowed = await allowNotebookChange({
-            kind: "run",
-            notebook: notebookPath,
-            title: `Run ${describeAddress(addressed.address)} of ${notebookPath}?`,
-            message: capped(cell.source),
-            cell: { name: placeOf(cell), after: cell.source },
-            ui: context?.ui,
-            permissions: options.permissions,
-          });
-          if (!allowed) return answer({ status: "declined" });
+          const settled = await askUntilSettled(
+            cell,
+            (asked, moved) =>
+              allowNotebookChange({
+                kind: "run",
+                notebook: notebookPath,
+                title: `Run ${describeAddress(addressed.address)} of ${notebookPath}?`,
+                message: capped(asked.source),
+                cell: { name: placeOf(asked), after: asked.source },
+                moved,
+                ui: context?.ui,
+                permissions: options.permissions,
+              }),
+            async (asked) => {
+              const now = cellAt(await port.read(notebookPath), addressed.address);
+              return now === undefined
+                ? undefined
+                : { state: now, moved: now.source !== asked.source };
+            },
+          );
+          if (settled.status === "declined") return answer({ status: "declined" });
+          if (settled.status === "moved")
+            return answer({ status: "invalid", problem: "the cell is no longer in the notebook" });
         }
         const run = await port.run({ path: String(params.path), ...addressed.address });
         return answer(run);

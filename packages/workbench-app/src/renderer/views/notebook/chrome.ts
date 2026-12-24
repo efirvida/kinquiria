@@ -8,6 +8,13 @@ export function isAgentCell(cell: NbCell): boolean {
   );
 }
 
+/** The session in which the agent wrote the cell, if it was recorded (ADR-0033). */
+export function agentWroteIn(cell: NbCell): string | undefined {
+  const mark = (cell.metadata as Readonly<Record<string, unknown>>).kinquiria;
+  const session = isAgentCell(cell) ? (mark as { session?: unknown }).session : undefined;
+  return typeof session === "string" ? session : undefined;
+}
+
 /** When the agent wrote the cell (ISO), if it was recorded. */
 export function agentWroteAt(cell: NbCell): string | undefined {
   const mark = (cell.metadata as Readonly<Record<string, unknown>>).kinquiria;

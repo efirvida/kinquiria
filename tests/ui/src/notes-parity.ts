@@ -10,6 +10,7 @@ import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-
 import { type LibraryApp, openApp } from "./library-app.ts";
 import { ABSTRACT, SEEDED } from "./library-parity.ts";
 import { pdfOf, place } from "./reader-app.ts";
+import { noteText, seedSuggestion } from "./suggestion-seed.ts";
 
 /**
  * The project notes.html and map.html draw: its notes, its two maps and what they stand for. What the application has no
@@ -19,6 +20,8 @@ const QUOTE = "Stiffness loss accelerated once the load ratio drifted between bl
 const BYTES = pdfOf([["Fatigue tests"], ["Stiffness"], ["3.3 Stiffness evolution", QUOTE]]);
 const HASH = `sha256:${createHash("sha256").update(BYTES).digest("hex")}`;
 const REF = "thesis:S-0001";
+/** What the suggested card of the map is based on. */
+const OTHER = "thesis:S-0002";
 const { asset, selectors, rects } = buildAnchor({ asset: HASH, page: 3, rects: [[72, 74, 400, 16]], quote: { pageText: QUOTE, start: 0, end: QUOTE.length } });
 const PASSAGE = { target: { source: REF }, locator: { assetId: asset, selectors }, rects };
 export const MAP = "Why bonded joints fail early";
@@ -159,6 +162,22 @@ export async function seedNotes(app: LibraryApp, { empty = false } = {}): Promis
   put(app, layoutRelative("keptOutputRecords", "sn-curve.svg.artifact.json"), JSON.stringify({ source: { notebook: "analysis/fatigue-sn-fit.ipynb" } }));
   put(app, `maps/${MAP}.canvas`, canvas(empty ? SECOND : CANVAS));
   put(app, "maps/Test programme B3.canvas", canvas(SECOND));
+  if (!empty) await seedMapSuggestion(app);
+}
+
+/** The card the agent suggests on the map, waiting for the person. */
+async function seedMapSuggestion(app: LibraryApp): Promise<void> {
+  await app.call("library.source.edit", { qualifiedRef: OTHER, fields: { title: "Cycle-block tests of bonded joints", authors: ["Haverkamp, J."], year: "2018" } });
+  const title = "Rainflow counting discards block order";
+  seedSuggestion(
+    app,
+    "P-map-card",
+    notePath(title),
+    { type: "create", content: noteText(title, "Haverkamp 2018, §4: cycle-block tests keep the sequence.", []) },
+    "It answers the question of this map: if counting drops the order of the blocks, it cannot see the damage the order causes.",
+    undefined,
+    { map: `maps/${MAP}.canvas`, to: "q", reference: OTHER, page: 4 },
+  );
 }
 
 const main = (page: Page) => page.getByRole("main");
@@ -239,6 +258,10 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
     await expect(page.getByRole("dialog", { name: "This note is in use" })).toBeVisible();
   } },
   map: { hash: "", drive: pick("q") },
+  "map suggestion": { hash: "#suggestion", drive: async (page) => {
+    await page.getByRole("article", { name: /^Suggested by the agent/ }).click({ position: { x: 20, y: 20 } });
+    await expect(page.getByRole("region", { name: "Suggested card" }).getByRole("link", { name: "Haverkamp 2018 · p. 4" })).toBeVisible();
+  } },
   "map note": { hash: "#note=spectrum", drive: async (page) => {
     await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /Spectrum loading/ }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Spectrum loading hypotheses" })).toBeVisible();
@@ -274,7 +297,7 @@ export async function openNotesState(page: Page, app: LibraryApp, screen: string
   if (state === undefined) throw new Error(`no such state: ${screen}`);
   await seedNotes(app, { empty: state.empty ?? false });
   await openApp(page, app, isMap(screen) ? `#/map?${new URLSearchParams({ path: `maps/${MAP}.canvas` })}` : "#/notes");
-  if (isMap(screen)) await expect(page.locator(".react-flow__node")).toHaveCount(CANVAS.nodes.length, { timeout: 20_000 });
+  if (isMap(screen)) await expect(page.locator(".react-flow__node")).toHaveCount(CANVAS.nodes.length + 1, { timeout: 20_000 });
   else if (state.empty) await expect(page.getByRole("heading", { name: "No notes yet" })).toBeVisible({ timeout: 20_000 });
   else await expect(row(page, "Spectrum loading")).toBeVisible({ timeout: 20_000 });
   await state.drive?.(page, app);

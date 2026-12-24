@@ -136,6 +136,9 @@
   if (isScript) {
     ASK.ask = ['Run fit_sn.py?', 'It runs in the console, in fatigue-fe, with your own permissions.', '<div class="diff" role="group" aria-label="What would run">fit_sn.py, 21 lines</div>', 'run', 'Allowed. fit_sn.py is running.'];
     ASK['ask-edit'] = ['Change line 13 of fit_sn.py?', 'One line changes. Nothing runs.', '<div class="diff" role="group" aria-label="The change"><span class="gutter" aria-hidden="true">−</span>b, logA = np.polyfit(logN, logS, 1)\n<span class="gutter" aria-hidden="true">+</span><ins class="tc by-agent">(b, logA), cov = np.polyfit(logN, logS, 1, cov=True)</ins></div>', 'change', 'Allowed. Line 13 has changed; undo it with Ctrl+Z.'];
+    // The file was saved while the person was answering: the question comes again, about the file as it is now.
+    ASK['ask-moved'] = [...ASK['ask-edit']];
+    ASK['ask-moved'][2] = `<p class="gap">${icon('alert')}<span>The file changed since you were asked. This is how it is now.</span></p>${ASK['ask-edit'][2]}`;
   }
   const drawAgent = (ask) => {
     if (!agent) return;
@@ -326,6 +329,7 @@
   Object.assign(acts, {
     agent: tab('panel-agent'), results: tab('panel-results'),
     ask() { drawAgent('ask'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-edit'() { drawAgent('ask-edit'); showTab('panel-agent'); if (acts.show) acts.show(); },
+    ...(isScript ? { 'ask-moved'() { drawAgent('ask-moved'); showTab('panel-agent'); if (acts.show) acts.show(); } } : {}),
     variables() { showTab('panel-results'); vars.show('coupons'); },
     jobs() { drawJobs(); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },
     ...(window.AnalysisActs || {}),

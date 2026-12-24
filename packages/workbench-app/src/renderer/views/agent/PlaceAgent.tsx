@@ -48,7 +48,7 @@ export function PlaceAgent({
               about={about}
               draft={draft}
               busy={busy}
-              onSend={(text) => send(text, [], subject)}
+              onSend={(text) => send(text, {}, subject)}
             />
           ) : (
             <GroundedDockBox
@@ -75,9 +75,7 @@ export function PlaceAgent({
                 )
               }
               focus={focus}
-              send={(text, mentions) =>
-                send(text, mentions, without === subject ? undefined : subject)
-              }
+              send={(text, extras) => send(text, extras, without === subject ? undefined : subject)}
             />
           )
         }

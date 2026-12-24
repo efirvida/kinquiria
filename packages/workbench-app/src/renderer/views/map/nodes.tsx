@@ -26,6 +26,7 @@ import {
   splitWikilinks,
 } from "./canvas";
 import { type MapCards, useReferenceLine } from "./useCards";
+import type { SuggestedNode, Suggestions } from "./useSuggested";
 
 /** What the cards and the lines ask of the page. */
 export interface MapActions {
@@ -37,6 +38,8 @@ export interface MapActions {
   edit(id: string | undefined): void;
   /** The card a line is being drawn from, with the Connect tool. */
   readonly from: string | undefined;
+  /** The cards the agent suggests, and what the person does with one. */
+  readonly suggested: Pick<Suggestions, "decide" | "busy">;
 }
 export const MapActionsContext = createContext<MapActions | null>(null);
 export function useActions(): MapActions {
@@ -338,6 +341,12 @@ function CardNode({ id, data, selected }: NodeProps<MapNode>) {
         <div className="nd-head">
           <Icon name={icon} />
           {label}
+          {note?.by === "agent" && note.origin === "free" && (
+            <span className="nd-tag nd-agent-tag">
+              <Icon name="sparkle" />
+              <Trans>agent</Trans>
+            </span>
+          )}
           {colour !== undefined && (
             <span className="nd-tag">
               {preset ? t`Colour ${colour}` : t`Custom colour ${colour}`}
@@ -385,7 +394,53 @@ function GroupNode({ id, data, selected }: NodeProps<MapNode>) {
   );
 }
 
+/** Accept and Reject, for a suggested card on the canvas and in Details; the canvas's has the mark. */
+export function Decide({ proposalId, mark = false }: { proposalId: string; mark?: boolean }) {
+  const { decide, busy } = useActions().suggested;
+  return (
+    <>
+      <button
+        className="btn btn-sm btn-primary"
+        type="button"
+        disabled={busy}
+        onClick={() => void decide(proposalId, "accept")}
+      >
+        {mark && <Icon name="check" />}
+        <Trans>Accept</Trans>
+      </button>
+      <button
+        className="btn btn-sm"
+        type="button"
+        disabled={busy}
+        onClick={() => void decide(proposalId, "reject")}
+      >
+        <Trans>Reject</Trans>
+      </button>
+    </>
+  );
+}
+
+function SuggestedCardNode({ data: { suggested }, selected }: NodeProps<SuggestedNode>) {
+  return (
+    <>
+      <div className={`nd is-proposed${selected ? " is-selected" : ""}`} data-kind="proposal">
+        <div className="nd-head">
+          <Icon name="sparkle" />
+          <Trans>Suggested</Trans>
+        </div>
+        <h3>{suggested.title}</h3>
+        {suggested.text !== "" && <p>{plain(suggested.text)}</p>}
+        <div className="nd-actions nodrag nopan">
+          <Decide proposalId={suggested.proposalId} mark />
+        </div>
+      </div>
+      <Handles />
+    </>
+  );
+}
+
 export const NODE_TYPES = {
+  suggested: SuggestedCardNode,
   text: CardNode,
   file: CardNode,
   link: CardNode,
@@ -421,7 +476,7 @@ function LineEdge(props: EdgeProps<MapEdge>) {
     targetY: props.targetY + end.y,
   });
   const label = (data?.edge.label as string | undefined) ?? "";
-  const className = `edge-label${selected ? " is-selected" : ""}`;
+  const className = `edge-label${selected ? " is-selected" : ""}${data?.agent === true ? " is-agent" : ""}`;
   return (
     <>
       <BaseEdge

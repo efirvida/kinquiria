@@ -52,7 +52,7 @@ export const OKONKWO = hit({
   label: "Okonkwo et al. 2019 · p. 7 · §4.1",
   page: 7,
   section: "4.1",
-  quote: "…Table 3 gives σ′f = 548 MPa and b = −0.092 for the quasi-isotropic laminate at R = 0.1…",
+  quote: "…Table 3 (Basquin) gives σ′f = 548 MPa and b = −0.092 for the quasi-isotropic laminate at R = 0.1…",
 });
 export const REYES = hit({
   n: 2,

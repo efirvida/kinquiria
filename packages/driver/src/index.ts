@@ -1,6 +1,6 @@
 export { AcpDriver, type AcpDriverOptions, AcpError } from "./acp.js";
 export { headlessUiCompat } from "./compat.js";
-export { confirmDecision, rememberOffer } from "./confirm.js";
+export { confirmDecision, permissionOffer, rememberOffer } from "./confirm.js";
 export { ScriptedDriver, SdkDriver } from "./drivers.js";
 export * from "./packages.js";
 export * from "./plugins.js";

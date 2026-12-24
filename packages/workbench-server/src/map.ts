@@ -2,8 +2,8 @@
  * The Map view's server side (ADR-0013 decisions 4, 8 and 20; #184): maps are JSON Canvas 1.0
  * files (`*.canvas`) in the project. This reads them with the notes their `file` nodes point at,
  * and saves a person's edit. Every path is confined to the project by the harness's
- * `workspacePath`. Revisions are the `sha256:…` of the file's bytes, as for the manuscript. Agent
- * proposals for map nodes are not built here.
+ * `workspacePath`. Revisions are the `sha256:…` of the file's bytes, as for the manuscript. The cards
+ * the agent suggests are in `map-suggestions.ts`.
  */
 import { realpathSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";

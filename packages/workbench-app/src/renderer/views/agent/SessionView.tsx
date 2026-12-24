@@ -13,7 +13,7 @@ import { scopeWords } from "./citation-words";
 import { answeredWords } from "./DialogRemember";
 import { setUpReview } from "./review/review-model";
 import { useSubjects } from "./review/useSubjects";
-import { type Answer, isBusy, type OpenDialog, type Session } from "./types";
+import { type Answer, isBusy, type MessageExtras, type OpenDialog, type Session } from "./types";
 import { useConversation } from "./useConversation";
 import { useModels } from "./useModels";
 import { clock } from "./when";
@@ -42,14 +42,9 @@ export function SessionView({ session }: { session: Session }) {
       return false;
     }
   };
-  const send = (
-    text: string,
-    mentions: Parameters<Parameters<typeof Composer>[0]["onSend"]>[1],
-  ) => {
+  const send = (text: string, extras: MessageExtras) => {
     setSaid([]);
-    return attempt(() =>
-      bridge.request("agent.prompt", { sessionId, text, mentions: [...mentions] }),
-    );
+    return attempt(() => bridge.request("agent.prompt", { sessionId, text, ...extras }));
   };
   const answer = (dialog: OpenDialog, given: Answer) =>
     void attempt(async () => {
@@ -154,7 +149,7 @@ export function SessionView({ session }: { session: Session }) {
             : {
                 sessionId,
                 onLook: () =>
-                  void send(t`Look in my sources and answer my last question from them.`, []),
+                  void send(t`Look in my sources and answer my last question from them.`, {}),
               }
         }
         after={

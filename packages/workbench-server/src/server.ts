@@ -2,7 +2,7 @@ import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
+import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
   currentThemes,
   LIBRARY_REGISTRY_ENV,
@@ -18,6 +18,7 @@ import {
   applicationFolders,
   createApplicationServices,
 } from "./application.js";
+import { attach } from "./attachments.js";
 import { createCitationsService } from "./citations.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -56,6 +57,8 @@ import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
+import { createMapSuggestions } from "./map-suggestions.js";
+import { createMemoryService } from "./memory.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import {
   createNotebookService,
@@ -84,6 +87,7 @@ import {
 import { createReferencesService } from "./references.js";
 import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
+import { createSuggestionsService } from "./suggestions.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -96,6 +100,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   /** Test seam: the places that can refer to a keyword (default: the harness's, which is none today, ADR-0039). */
   citationScanners?: readonly CitationScanner[];
   now?: () => Date;
+  /** Where the agent's memory is (default: Engram on this computer). A test gives its own, never the person's. */
+  memory?: MemoryOptions;
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
   /** Keep agent conversations under the project's sessions folder (the layout names it) so they survive a restart. The app sets it. */
@@ -391,12 +397,33 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return launcher === undefined ? undefined : { command: launcher, args: [] };
     },
   });
+  // Each needs the other: a card waits as a suggestion, and an accepted one is put on its map.
+  const mapSuggestions = createMapSuggestions({
+    map: { read: (params) => map.read(params), save: (params) => map.save(params) },
+    waiting: (path) => suggestions.cardsFor(path),
+  });
+  const suggestions = createSuggestionsService({
+    projectDir: options.projectDir,
+    maps: mapSuggestions,
+    ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
+    now,
+    documents,
+    person: personActorId,
+    usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
+    takenNotes: () => notes.takenNames(),
+    bind: (labels) => noteTags.bind(labels),
+    changed: (path) => {
+      emit({ event: "suggestions.changed", data: { path } });
+      if (path.toLowerCase().endsWith(".tex"))
+        emit({ event: "manuscript.review.changed", data: { path } });
+    },
+  });
   const manuscript = createManuscriptService({
+    suggestions,
     managed: tectonic,
     documents,
     projectDir: options.projectDir,
     scanner,
-    ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     env: options.env ?? process.env,
     storedEngine: () => {
@@ -711,8 +738,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       projectDir: options.projectDir,
       // The agent's own Pi environment is configuration.
       dataDir: configDir,
-      notebookPort: createNotebookPort(notebook),
+      notebookPort: (conversation) => createNotebookPort(notebook, conversation),
       manuscriptPort: manuscript.portFor,
+      suggestionPort: suggestions.portFor,
       scriptPort: createScriptPort(scripts, documents, sessions.info),
       notebookPermissions,
     });
@@ -721,10 +749,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     sources:
       options.groundedSources ??
       createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
+    sites: notebookPermissions,
     ...(options.keepSessions ? { sessionsDir: layoutPath(options.projectDir, "sessions") } : {}),
     agent: agentOptions,
     now,
     emit,
+  });
+  const memory = createMemoryService({
+    projectDir: options.projectDir,
+    now,
+    takenNotes: () => notes.takenNames(),
+    ...(options.memory === undefined ? {} : { store: options.memory }),
+    async noted(path) {
+      const { revision } = await notes.read(path);
+      documents.announce(path, revision);
+    },
+    changed: () => emit({ event: "agent.memory.changed", data: {} }),
   });
   // Read by the harness extension at each message, in this process.
   const looking = createLooking(options.projectDir);
@@ -1166,6 +1206,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await grammar.stop();
       return application.table["manuscript.ltex.remove"]();
     },
+    "map.suggestions": (params) => mapSuggestions.list(params),
+    "agent.memory.list": () => memory.list(),
+    "agent.memory.edit": (params) => memory.edit(params),
+    "agent.memory.delete": (params) => memory.delete(params),
+    "agent.memory.note": (params) => memory.note(params),
     "manuscript.grammar.check": (params) => grammar.check(params),
     "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
     "manuscript.grammar.words": () => grammar.words(),
@@ -1249,10 +1294,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.session.delete": (params) => agent.remove(params),
     "agent.session.setModel": (params) => agent.setModel(params),
     "agent.session.about": (params) => agent.about(params),
-    "agent.prompt": ({ mentions = [], about, ...params }) =>
-      agent.prompt({
+    "agent.prompt": async ({ mentions = [], about, files: given = [], ...params }) => {
+      const attached =
+        given.length === 0
+          ? undefined
+          : await attach(given, async (path) => {
+              const read = await files.read({ path });
+              return read.kind === "text" ? { text: read.text, whole: !read.truncated } : undefined;
+            });
+      return agent.prompt({
         ...params,
         shown: params.text,
+        ...(attached === undefined ? {} : { files: attached.shown }),
         text: [
           ...(about === undefined ? [] : [about]),
           params.text,
@@ -1263,10 +1316,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
                   .map(({ name, kind, ref }) => `- @${name}: ${kind} ${ref}`)
                   .join("\n")}`,
               ]),
+          ...(attached === undefined ? [] : [attached.told]),
         ].join("\n\n"),
-      }),
+      });
+    },
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
+    "agent.suggestions": (params) => suggestions.list(params),
+    "agent.suggestion.decide": (params) => suggestions.decide(params),
     "agent.transcript": (params) => agent.transcript(params),
   };
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).

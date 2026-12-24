@@ -409,10 +409,9 @@ test("a grounded turn: plain-words trace, numbered citations with the stored quo
         tool.summary,
         new RegExp(`^Looked in Library ‘Thesis’ for “${QUERY}” · \\d+ passages?$`),
       );
-      assert.match(
-        tool.detail ?? "",
-        /passages? from \d+ sources? in Library ‘Thesis’.*They were found, not checked against any claim\.$/,
-      );
+      assert.equal(tool.looked?.library, "Thesis");
+      assert.equal(tool.looked?.query, QUERY);
+      assert.deepEqual(tool.looked?.found?.libraries, ["Thesis"]);
       assert.equal(typeof tool.ms, "number");
 
       const notesTool = items[2];

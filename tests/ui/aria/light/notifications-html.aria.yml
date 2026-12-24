@@ -113,7 +113,7 @@
       - heading "The agent is waiting 1" [level=3]
       - list:
         - listitem:
-          - link "May the agent download from data.mendeley.com?":
+          - link "May the agent connect to data.mendeley.com?":
             - /url: agent.html#permission
           - text: 4 min
           - paragraph: Fatigue limit, GFRP laminate

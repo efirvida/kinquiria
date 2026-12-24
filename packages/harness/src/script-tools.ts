@@ -5,6 +5,7 @@
  */
 import {
   allowNotebookChange,
+  askUntilSettled,
   capped,
   type NotebookConfirmUi,
   type ScriptLines,
@@ -69,6 +70,19 @@ function rangeOf(
   return { from, to };
 }
 
+/** Where a block of lines is now: at its old place, or the only other place that has it. */
+function placeOfBlock(
+  lines: readonly string[],
+  block: readonly string[],
+  from: number,
+): ScriptRange | undefined {
+  const is = (start: number) => block.every((text, at) => lines[start - 1 + at] === text);
+  const range = (start: number) => ({ from: start, to: start + block.length - 1 });
+  if (is(from)) return range(from);
+  const found = lines.map((_, at) => at + 1).filter(is);
+  return found.length === 1 && found[0] !== undefined ? range(found[0]) : undefined;
+}
+
 export function scriptTools(
   port: ScriptPort | undefined,
   options: NotebookToolOptions = {},
@@ -84,6 +98,7 @@ export function scriptTools(
       readonly before?: string;
       readonly after: string;
       readonly script: ScriptLines;
+      readonly moved: boolean;
     },
   ) =>
     allowNotebookChange({
@@ -97,6 +112,7 @@ export function scriptTools(
         after: change.after,
       },
       script: change.script,
+      moved: change.moved,
       ui: context?.ui as NotebookConfirmUi | undefined,
       permissions: options.permissions,
     });
@@ -161,30 +177,50 @@ export function scriptTools(
             status: "invalid",
             problem: range?.problem ?? "from is required: the first line to replace",
           });
-        if (script.revision !== params.baseRevision)
-          return answer({
-            status: "conflict",
-            problem: "the file changed since it was read",
-            revision: script.revision,
-          });
-        const before = lines.slice(range.from - 1, range.to).join("\n");
+        const conflict = (revision: string) =>
+          answer({ status: "conflict", problem: "the file changed since it was read", revision });
+        if (script.revision !== params.baseRevision) return conflict(script.revision);
         const source = params.source.replace(/\n$/, "");
         const fresh = params.source === "" ? [] : source.split("\n");
-        const allowed = await ask(context, {
-          kind: "edit",
-          path: file,
-          title: `Change ${placeOf(range)} of ${nameOf(file)}?`,
-          message: ["Before:", capped(before), "", "After:", capped(source)].join("\n"),
-          name: placeOf(range),
-          before,
-          after: source,
-          script: { ...range, lines: lines.length },
-        });
-        if (!allowed) return answer({ status: "declined" });
+        const before = lines.slice(range.from - 1, range.to).join("\n");
+        const settled = await askUntilSettled(
+          { script, lines, range },
+          (state, moved) =>
+            ask(context, {
+              kind: "edit",
+              path: file,
+              title: `Change ${placeOf(state.range)} of ${nameOf(file)}?`,
+              message: ["Before:", capped(before), "", "After:", capped(source)].join("\n"),
+              name: placeOf(state.range),
+              before,
+              after: source,
+              script: { ...state.range, lines: state.lines.length },
+              moved,
+            }),
+          async (asked) => {
+            const now = await port.read(file);
+            const text = now.text.split("\n");
+            // The same lines, wherever they are now; gone or there twice, only the agent can say which it meant.
+            const place = placeOfBlock(text, before.split("\n"), asked.range.from);
+            return place === undefined
+              ? undefined
+              : {
+                  state: { script: now, lines: text, range: place },
+                  moved: now.revision !== asked.script.revision,
+                };
+          },
+        );
+        if (settled.status === "declined") return answer({ status: "declined" });
+        if (settled.status === "moved") return conflict((await port.read(file)).revision);
+        const { state } = settled;
         const saved = await port.save({
           path: file,
-          text: [...lines.slice(0, range.from - 1), ...fresh, ...lines.slice(range.to)].join("\n"),
-          baseRevision: script.revision,
+          text: [
+            ...state.lines.slice(0, state.range.from - 1),
+            ...fresh,
+            ...state.lines.slice(state.range.to),
+          ].join("\n"),
+          baseRevision: state.script.revision,
         });
         return answer({ status: "saved", revision: saved.revision });
       },
@@ -207,27 +243,46 @@ export function scriptTools(
       execute: async (params, context) => {
         if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
         const file = String(params.path);
-        const script = await port.read(file);
-        const lines = script.text.replace(/\n$/, "").split("\n");
-        const range = rangeOf(params, lines.length);
+        const at = async () => {
+          const { text } = await port.read(file);
+          const lines = text.replace(/\n$/, "").split("\n");
+          const range = rangeOf(params, lines.length);
+          const code =
+            range === undefined || "problem" in range
+              ? text
+              : lines.slice(range.from - 1, range.to).join("\n");
+          return { range, code, count: lines.length };
+        };
+        const first = await at();
+        const { range } = first;
         if (range !== undefined && "problem" in range)
           return answer({ status: "invalid", problem: range.problem });
         // Nothing would run without a kernel, so there is nothing to ask about.
         const reason = port.unavailable();
         if (reason !== undefined) return answer({ status: "kernel_unavailable", reason });
-        const code =
-          range === undefined ? script.text : lines.slice(range.from - 1, range.to).join("\n");
         const what = range === undefined ? nameOf(file) : `${placeOf(range)} of ${nameOf(file)}`;
-        const allowed = await ask(context, {
-          kind: "run",
-          path: file,
-          title: `Run ${what}?`,
-          message: capped(code),
-          name: range === undefined ? nameOf(file) : placeOf(range),
-          after: code,
-          script: { ...(range ?? {}), lines: lines.length },
-        });
-        if (!allowed) return answer({ status: "declined" });
+        const settled = await askUntilSettled(
+          first,
+          ({ code, count }, moved) =>
+            ask(context, {
+              kind: "run",
+              path: file,
+              title: `Run ${what}?`,
+              message: capped(code),
+              name: range === undefined ? nameOf(file) : placeOf(range),
+              after: code,
+              script: { ...(range ?? {}), lines: count },
+              moved,
+            }),
+          async (asked) => {
+            const now = await at();
+            if (now.range !== undefined && "problem" in now.range) return undefined;
+            return { state: now, moved: now.code !== asked.code };
+          },
+        );
+        if (settled.status === "moved")
+          return answer({ status: "conflict", problem: "those lines are no longer in the file" });
+        if (settled.status === "declined") return answer({ status: "declined" });
         return answer(
           await port.run({ path: file, ...(range === undefined ? {} : { lines: range }) }),
         );

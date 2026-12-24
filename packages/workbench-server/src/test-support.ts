@@ -3,10 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
+import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent.js";
 import type { WorkbenchServer } from "./dispatch.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
+import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import type { PythonKernelRequest } from "./kernel.js";
 import type { PackagePort } from "./plugins.js";
@@ -146,6 +147,8 @@ export async function withHarness(
     browser?: BrowserSession;
     embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
     agent?: AgentOptions;
+    /** What the agent remembers; nothing by default, and never the person's. */
+    memory?: MemoryOptions;
     citationScanners?: readonly CitationScanner[];
     pythonKernel?: PythonKernelRequest;
     /** The server's environment; default none. `PATH` is where the build looks for latexmk and Tectonic. */
@@ -158,6 +161,7 @@ export async function withHarness(
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     env: options.env ?? {},
+    memory: options.memory ?? fakeEngram(),
     ...(options.citationScanners === undefined
       ? {}
       : { citationScanners: options.citationScanners }),

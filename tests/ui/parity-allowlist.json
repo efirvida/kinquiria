@@ -2654,13 +2654,6 @@
   },
   {
     "screen": "notebook",
-    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a cell says that the agent wrote it, not in which session."
-  },
-  {
-    "screen": "notebook",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
@@ -2724,13 +2717,6 @@
   },
   {
     "screen": "notebook ask",
-    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a cell says that the agent wrote it, not in which session."
-  },
-  {
-    "screen": "notebook ask",
     "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
@@ -2742,13 +2728,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
     "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
-  },
-  {
-    "screen": "notebook ask-edit",
-    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a cell says that the agent wrote it, not in which session."
   },
   {
     "screen": "notebook ask-edit",
@@ -7092,13 +7071,6 @@
   },
   {
     "screen": "agent menu-kinds",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent menu-kinds",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -7113,97 +7085,6 @@
   },
   {
     "screen": "agent",
-    "item": "region \"Analysis session\" in main \"Agent session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Basquin S–N fit\" in main \"Agent session\" > region \"Analysis session\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"About this session\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Session options\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Conversation\" in main \"Agent session\" > region \"Analysis session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Add analysis/sn_fit.py?\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Add analysis/sn_fit.py?\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Accept\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Reject\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "textbox \"Message the agent\" in main \"Agent session\" > region \"Analysis session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Analysis session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Sonnet #.# · low\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Send message\" in main \"Agent session\" > region \"Analysis session\" {} icons=[\"i-arrow-up\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -7215,97 +7096,6 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Research session\" in main \"Agent session\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Basquin S–N fit\" in main \"Agent session\" > region \"Research session\" {\"level\":1} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"About this session\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Session options\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Conversation\" in main \"Agent session\" > region \"Research session\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "textbox \"Message the agent\" in main \"Agent session\" > region \"Research session\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent repeat",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent about-grounded",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent empty",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"New session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent command",
-    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
-  },
-  {
-    "screen": "agent command",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent command",
@@ -7334,55 +7124,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
-  },
-  {
-    "screen": "agent menu-options",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent menu-model",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent start",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"New session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent literature",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent about-literature",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent mention",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent unsourced",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent make-note",
@@ -7393,24 +7134,10 @@
   },
   {
     "screen": "agent make-note",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent make-note",
     "item": "combobox \"Tags\" in main \"Agent session\" > region \"Grounded research session\" > region \"Conversation\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0029-grounded-conversation-and-notes-from-answers.md#decision",
     "reason": "The field offers the tags of the vocabulary and those in use as the person writes (ADR-0029 decision 8), so it is a combobox."
-  },
-  {
-    "screen": "agent question",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent question",
@@ -7439,20 +7166,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
-  },
-  {
-    "screen": "agent grounded",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "notebook grounded",
-    "item": "button \"Attach a file\" in complementary \"Dock\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "start",
@@ -7502,13 +7215,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
     "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
-  },
-  {
-    "screen": "start-asks",
-    "item": "button \"Attach a file\" in main \"Start\" > region \"Ask the agent\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: a message to the agent carries text only."
   },
   {
     "screen": "Settings notebooks",
@@ -8216,20 +7922,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
     "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
-  },
-  {
-    "screen": "agent for-you",
-    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
-  },
-  {
-    "screen": "agent for-you",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
   },
   {
     "screen": "agent for-you",
@@ -9518,5 +9210,47 @@
     "kind": "missing",
     "adr": "docs/decisions/0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md#amendment-the-owner-2026-11-04-private-and-public-notes-and-who-answers-for-one",
     "reason": "Not built: the part of unit J9 that joins the notes and the agent's memory."
+  },
+  {
+    "screen": "script ask-moved",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "script ask-moved",
+    "item": "button \"Send\" in complementary \"Dock\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
   }
 ]

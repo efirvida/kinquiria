@@ -26,6 +26,7 @@ import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
 import { claimStates, LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
+import { MEMORY_METHODS } from "./memory-methods.js";
 import { PROJECT_METHODS, projectSession, startupReadiness } from "./methods/project.js";
 import {
   bindPreparedReadSchemas,
@@ -57,6 +58,7 @@ import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
 import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
 import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
+import { WORK_DONE } from "./work-trace.js";
 
 export const PROTOCOL_VERSION = 1;
 
@@ -1153,41 +1155,61 @@ const manuscriptComment = object(
   },
   { ...byYou, resolved: object(saidBy, byYou) },
 );
-const manuscriptProposal = object(
-  {
-    id: nonEmpty(),
-    path: nonEmpty(),
-    status: proposalStatus,
-    /** True when something the proposal read has changed since: always so for a stale one. */
-    inputsChanged: bool(),
-    ts: str(),
-    /** Who suggests it: the agent, or a person by name. */
-    by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
-    change: proposalChange,
-  },
-  {
-    rationale: str(),
-    /** Where its words are; absent in a record made before suggestions had a place of their own. */
-    anchor: textAnchor,
-    /**
-     * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
-     * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
-     */
-    invariants: array(
-      object({
-        kind: oneOf(INVARIANT_KINDS),
-        change: oneOf(["added", "removed"]),
-        item: str(),
-      }),
-    ),
-    blocked: lit(true),
-    /** The person's words that asked for that change. */
-    asked: str(),
-    /** The person's reason, when the decision carries one. */
-    reason: str(),
-    /** Files that changed since the proposal read them, when it went stale. */
-    changed: array(object({ path: nonEmpty(), recorded: str(), current: str() })),
-  },
+const proposalShape = {
+  id: nonEmpty(),
+  path: nonEmpty(),
+  status: proposalStatus,
+  /** True when something the proposal read has changed since: always so for a stale one. */
+  inputsChanged: bool(),
+  ts: str(),
+  /** Who suggests it: the agent, or a person by name. */
+  by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
+  change: proposalChange,
+};
+const proposalExtras = {
+  rationale: str(),
+  /** Where its words are; absent in a record made before suggestions had a place of their own. */
+  anchor: textAnchor,
+  /**
+   * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
+   * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
+   */
+  invariants: array(
+    object({
+      kind: oneOf(INVARIANT_KINDS),
+      change: oneOf(["added", "removed"]),
+      item: str(),
+    }),
+  ),
+  blocked: lit(true),
+  /** The person's words that asked for that change. */
+  asked: str(),
+  /** The map a suggested note goes on too. */
+  map: nonEmpty(),
+  /** The person's reason, when the decision carries one. */
+  reason: str(),
+  /** Files that changed since the proposal read them, when it went stale. */
+  changed: array(object({ path: nonEmpty(), recorded: str(), current: str() })),
+};
+const manuscriptProposal = object(proposalShape, proposalExtras);
+/** A suggestion as the conversation draws it (ADR-0035): on any file, with what its card says besides the change. */
+const suggestion = object(proposalShape, {
+  ...proposalExtras,
+  /** A new note: what it says, without the front matter of its file. */
+  note: object({
+    title: str(),
+    text: str(),
+    /** `used`: a note of the project has the tag already. */
+    tags: array(object({ name: str(), used: bool() })),
+  }),
+  /** A change that waits, in whole lines with the one above, and how many other lines the file has. */
+  lines: object({ before: str(), after: str(), unchanged: int() }, { above: str() }),
+});
+
+/** A file that came with a message. `part`: the agent was given its beginning; `name`: its name only, it is not text. */
+const attached = object(
+  { name: nonEmpty(), given: oneOf(["whole", "part", "name"] as const) },
+  { path: nonEmpty() },
 );
 
 const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
@@ -1304,13 +1326,44 @@ const citation = object(
     notePath: str(),
   },
 );
+/** A search of the person's sources, as the page says it: where, for what, and what it found once it ended. */
+const looked = object(
+  { query: str() },
+  {
+    library: nonEmpty(),
+    notes: bool(),
+    found: object({
+      passages: int(),
+      sources: int(),
+      libraries: array(str()),
+      inNotes: int(),
+      meaning: bool(),
+    }),
+  },
+);
 /** Every item of a transcript may carry `ts`, the ISO time it began; items stored before it was recorded have none. */
 const agentItem = tagged("kind", {
-  user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }, { ts: str() }),
+  user_text: object(
+    { kind: lit("user_text"), id: nonEmpty(), text: str() },
+    { ts: str(), files: array(attached) },
+  ),
   agent_text: object(
     { kind: lit("agent_text"), id: nonEmpty(), text: str() },
     /** Grounded sessions only: `text` has each citation as `[n]` (`[?]` when unresolved); `segments` is the structured form. */
-    { segments: array(answerSegment), ts: str() },
+    {
+      segments: array(answerSegment),
+      ts: str(),
+      /**
+       * Where the statements before the character `at` come from, when it is not the project: a database of the web, or the
+       * agent's `own` knowledge; and what it looked for and is `missing`, or names and has `unread`.
+       */
+      origins: array(
+        object(
+          { at: int(), from: oneOf(["web", "own", "missing", "unread"] as const) },
+          { name: nonEmpty() },
+        ),
+      ),
+    },
   ),
   tool: object(
     {
@@ -1323,9 +1376,10 @@ const agentItem = tagged("kind", {
     /**
      * Grounded sessions only, where this item is plain words (ADR-0029 decision 11): `tool` is the work ("Searched
      * your libraries"), `summary` the whole line of the mockup ("Searched your libraries for “q” · 5 passages"),
-     * `detail` the sentence under it, `ms` how long it took. No tool identifier, query syntax or handle in any.
+     * `looked` what a search asked and found, `ms` how long it took. `detail`: a sentence in English, in conversations
+     * kept before 2026-12-24. No tool identifier, query syntax or handle in any.
      */
-    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int() },
+    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int(), looked },
   ),
   /**
    * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
@@ -1334,7 +1388,22 @@ const agentItem = tagged("kind", {
    */
   work: object(
     { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
-    { ts: str(), durationMs: int(), detail: str() },
+    /**
+     * `did`: what the work did, by kind, with the files it read when they are few. `reason`: why it failed.
+     * `detail`: the same in English, in conversations kept before 2026-12-24.
+     */
+    {
+      ts: str(),
+      durationMs: int(),
+      did: array(object({ kind: oneOf(WORK_DONE), count: int() }, { places: array(str()) })),
+      reason: str(),
+      detail: str(),
+    },
+  ),
+  /** Something the agent offers to accept or reject; `agent.suggestions` says what it is and how it stands. */
+  suggestion: object(
+    { kind: lit("suggestion"), id: nonEmpty(), proposalId: nonEmpty() },
+    { ts: str() },
   ),
   /**
    * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
@@ -1363,12 +1432,30 @@ const agentItem = tagged("kind", {
 const rememberOffer = object(
   { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
   // `script`: `notebook` is a script's path (ADR-0073); how many lines it has, and which this is about.
-  { before: str(), script: object({ lines: int() }, { from: int(), to: int() }) },
+  // `leftOut`: lines too many to show. `moved`: the file changed since the same question was asked (ADR-0046).
+  {
+    before: str(),
+    script: object({ lines: int() }, { from: int(), to: int() }),
+    leftOut: int(),
+    moved: bool(),
+  },
 );
+/** What a permission is about: the card says it in the person's language and asks about the next time (ADR-0052). */
+const permission = tagged("kind", {
+  command: object({
+    kind: lit("command"),
+    command: nonEmpty(),
+    seconds: num(),
+    reads: array(str()),
+    writes: array(str()),
+    sites: array(str()),
+  }),
+  site: object({ kind: lit("site"), site: nonEmpty() }),
+});
 const dialogRequest = tagged("kind", {
   confirm: object(
     { kind: lit("confirm"), title: str(), message: str() },
-    { remember: rememberOffer },
+    { remember: rememberOffer, permission },
   ),
   select: object({ kind: lit("select"), title: str(), options: array(str()) }),
   input: object({ kind: lit("input"), title: str() }, { placeholder: str() }),
@@ -1377,7 +1464,8 @@ const dialogRequest = tagged("kind", {
 /** The answer to a confirmation that offered "Don't ask again": approval, and the scope when it was ticked. */
 const confirmDecision = object(
   { approved: bool() },
-  { remember: object({ scope: oneOf(["notebook", "project", "everywhere"]) }) },
+  // `session`: only for a permission; until the conversation is closed.
+  { remember: object({ scope: oneOf(["session", "notebook", "project", "everywhere"]) }) },
 );
 const dialogAnswer: Schema<string | boolean | null | Infer<typeof confirmDecision>> = {
   check: (value, path, problems) => {
@@ -1661,6 +1749,7 @@ export const METHODS = {
   ...VOCABULARY_TAXONOMY_METHODS,
   ...READER_METHODS,
   ...GRAMMAR_METHODS,
+  ...MEMORY_METHODS,
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
@@ -2347,7 +2436,7 @@ export const METHODS = {
   },
   /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
   "files.find": {
-    params: object({ query: nonEmpty() }, { limit: int() }),
+    params: object({ query: str() }, { limit: int() }),
     /** `truncated`: more files match, or the project has more files than the search looks at. */
     result: object({
       files: array(object({ path: nonEmpty(), name: nonEmpty() })),
@@ -2750,6 +2839,29 @@ export const METHODS = {
       links: record(array(mapLink)),
     }),
   },
+  // The cards the agent suggests for the map, each where it is drawn; `agent.suggestion.decide` decides one.
+  "map.suggestions": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      cards: array(
+        object(
+          {
+            proposalId: nonEmpty(),
+            title: nonEmpty(),
+            text: str(),
+            place: object({ x: num(), y: num(), width: num(), height: num() }),
+          },
+          {
+            why: str(),
+            to: nonEmpty(),
+            label: nonEmpty(),
+            reference: nonEmpty(),
+            page: int(),
+          },
+        ),
+      ),
+    }),
+  },
   "map.save": {
     params: object({ path: nonEmpty(), canvas, baseRevision: nonEmpty() }),
     result: object({ revision }),
@@ -3053,11 +3165,11 @@ export const METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
+            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site"]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
-          { notebook: nonEmpty() },
+          { notebook: nonEmpty(), site: nonEmpty() },
         ),
       ),
     }),
@@ -3065,10 +3177,10 @@ export const METHODS = {
   "notebook.permissions.forget": {
     params: object(
       {
-        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
+        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site"]),
         scope: oneOf(["notebook", "project", "everywhere"]),
       },
-      { notebook: nonEmpty() },
+      { notebook: nonEmpty(), site: nonEmpty() },
     ),
     result: object({ forgotten: bool() }),
   },
@@ -3124,7 +3236,12 @@ export const METHODS = {
   "agent.session.about": {
     params: object(sessionRef),
     result: object({
-      read: array(object({ label: str(), cited: bool() })),
+      read: array(
+        object(
+          { label: str(), cited: bool() },
+          { kind: oneOf(["source", "note", "claim"] as const) },
+        ),
+      ),
       models: array(
         object({ work: oneOf(WORK_KINDS), model: nonEmpty() }, { thinking: sessionThinking }),
       ),
@@ -3153,6 +3270,11 @@ export const METHODS = {
             ref: nonEmpty(),
           }),
         ),
+        /**
+         * What the person attached (ADR-0014 decision 2): a file of the project, by `path`, or one from elsewhere, whose
+         * `text` they chose to give once. `text` is absent when such a file is not text.
+         */
+        files: array(object({ name: nonEmpty() }, { path: nonEmpty(), text: str(), cut: bool() })),
       },
     ),
     result: empty,
@@ -3161,6 +3283,19 @@ export const METHODS = {
   "agent.dialog.answer": {
     params: object({ ...sessionRef, dialogId: nonEmpty(), answer: dialogAnswer }),
     result: empty,
+  },
+  /** The suggestions a conversation names, as they stand now. One that is not there any more is left out. */
+  "agent.suggestions": {
+    params: object({ ids: array(nonEmpty()) }),
+    result: object({ suggestions: array(suggestion) }),
+  },
+  /** The person's decision. `stale`: what it was made on changed, so nothing was written. */
+  "agent.suggestion.decide": {
+    params: object(
+      { proposalId: nonEmpty(), decision: oneOf(["accept", "reject"]) },
+      { confirmed: bool() },
+    ),
+    result: object({ status: proposalStatus }),
   },
   "agent.transcript": {
     params: object(sessionRef),
@@ -3175,6 +3310,8 @@ bindPreparedReadSchemas((method) => METHODS[method]);
 
 export const EVENTS = {
   "project.preparing": preparationProgress,
+  // What the agent remembers was corrected or deleted by the person.
+  "agent.memory.changed": object({}),
   "keywords.changed": object({}),
   "vocabulary.changed": object({}),
   "vocabulary.proposals.changed": object({}),
@@ -3210,6 +3347,8 @@ export const EVENTS = {
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   /** A comment or a suggestion on this manuscript was made, changed or decided: read them again. */
   "manuscript.review.changed": object({ path: nonEmpty() }),
+  /** A suggestion on this file was made or decided. */
+  "suggestions.changed": object({ path: nonEmpty() }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */

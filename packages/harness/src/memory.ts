@@ -18,12 +18,16 @@ export const MEMORY_TYPES = [
 ] as const;
 export type MemoryType = (typeof MEMORY_TYPES)[number];
 
+/** The type of a memory the person wrote over: no agent saves with it, so whose words they are is never lost. */
+export const PERSON_MEMORY = "person";
+
 export const MEMORY_LIMITS = Object.freeze({
   defaultHits: 5,
   maxHits: 20,
   hitChars: 500,
   titleChars: 120,
   contentChars: 2000,
+  maxListed: 1000,
   timeoutMs: 2000,
 });
 
@@ -157,6 +161,53 @@ export class EngramMemory {
       .slice(0, capped);
     return { status: "ok", hits: hits.map((raw) => this.#hit(raw as Record<string, unknown>)) };
   }
+
+  /** All that is remembered of the project, the newest first, for the person to look over. */
+  async list(): Promise<MemoryResult<{ memories: MemoryHit[] }>> {
+    const params = new URLSearchParams({
+      project: this.project,
+      limit: String(MEMORY_LIMITS.maxListed),
+    });
+    const answer = await this.#call("GET", `/observations?${params}`);
+    if (!("ok" in answer)) return answer;
+    if (!Array.isArray(answer.value))
+      return { status: "unavailable", reason: "Engram returned an unexpected list" };
+    const mine = answer.value.filter((raw) => object(raw) && raw.project === this.project);
+    return {
+      status: "ok",
+      memories: mine.map((raw) => ({
+        ...this.#hit(raw as Record<string, unknown>),
+        content: String((raw as Record<string, unknown>).content ?? ""),
+      })),
+    };
+  }
+
+  /**
+   * The person's correction. It becomes theirs (`PERSON_MEMORY`) and leaves its topic, so that an agent that saves on the
+   * same subject later adds a memory of its own and never writes over the person's words.
+   */
+  async correct(
+    id: number,
+    words: { readonly title: string; readonly content: string },
+  ): Promise<MemoryResult<object>> {
+    const answer = await this.#call("PATCH", this.#one(id), {
+      title: words.title.trim().slice(0, MEMORY_LIMITS.titleChars),
+      content: words.content.trim().slice(0, MEMORY_LIMITS.contentChars),
+      type: PERSON_MEMORY,
+      topic_key: "",
+    });
+    return "ok" in answer ? { status: "ok" } : answer;
+  }
+
+  /** Removes a memory for good, because the person asked: nothing of it stays in the store. */
+  async forget(id: number): Promise<MemoryResult<object>> {
+    const answer = await this.#call("DELETE", `${this.#one(id)}&hard=true`);
+    return "ok" in answer ? { status: "ok" } : answer;
+  }
+
+  /** Engram refuses the change when the memory is another project's. */
+  #one = (id: number): string =>
+    `/observations/${Math.trunc(id)}?expected_project=${encodeURIComponent(this.project)}`;
 
   async get(id: number): Promise<MemoryResult<{ memory: MemoryHit & { content: string } }>> {
     if (!Number.isInteger(id) || id < 1)

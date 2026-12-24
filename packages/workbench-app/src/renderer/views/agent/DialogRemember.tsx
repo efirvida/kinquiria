@@ -1,11 +1,12 @@
 import { plural, t as say } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Fragment, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
+import { LineDiff } from "../../ui/Diff";
+import { changeRows, codeRows } from "../../ui/diff-rows";
+import { Icon } from "../../ui/Icon";
 import {
   cellNumber,
-  changeRows,
-  codeRows,
   decision,
   documentOf,
   type Offer,
@@ -118,46 +119,24 @@ export function DialogRemember({
         {questionOf(offer)}
       </h3>
       <p className="dialog-note">{noteOf(offer, environment, changed)}</p>
-      {/* biome-ignore lint/a11y/useSemanticElements: the mockup's markup is a div with role="group" */}
-      <div
-        className="diff"
-        role="group"
-        aria-label={
+      {offer.moved === true && (
+        <p className="gap">
+          <Icon name="alert" />
+          <span>
+            <Trans>The file changed since you were asked. This is how it is now.</Trans>
+          </span>
+        </p>
+      )}
+      <LineDiff
+        rows={file === undefined ? rows : []}
+        gutter={!run}
+        cut={file === undefined ? (offer.leftOut ?? 0) : 0}
+        label={
           file !== undefined ? t`What would run` : run ? t`The code that would run` : t`The change`
         }
       >
         {file !== undefined && `${name}, ${plural(count, { one: "# line", other: "# lines" })}`}
-        {(file === undefined ? rows : []).map((row, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: rows are a fixed rendering of the request
-          <span className="ctx" key={index}>
-            {!run && (
-              <span className="gutter" aria-hidden="true">
-                {row.sign === " " ? "" : row.sign === "-" ? "−" : row.sign}
-              </span>
-            )}
-            {row.parts.map((part, at) => {
-              const key = `${index}-${at}`;
-              if (part.mark !== true)
-                return row.sign === " " && part.text.trimStart().startsWith("#") ? (
-                  <span className="c" key={key}>
-                    {part.text}
-                  </span>
-                ) : (
-                  <Fragment key={key}>{part.text}</Fragment>
-                );
-              return row.sign === "-" ? (
-                <del className="tc by-agent" key={key}>
-                  {part.text}
-                </del>
-              ) : (
-                <ins className="tc by-agent" key={key}>
-                  {part.text}
-                </ins>
-              );
-            })}
-          </span>
-        ))}
-      </div>
+      </LineDiff>
       <div className="ask-row">
         <label className="ask-remember">
           <input

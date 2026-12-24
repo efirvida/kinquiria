@@ -10,6 +10,7 @@ import type { HelperHost as DriverHost } from "@kinquiria/driver";
 import type { HelperHost } from "@kinquiria/harness";
 import { type Asked, modelServer, type Said } from "./test-model-server.js";
 import { withHarness } from "./test-support.js";
+import type { WorkDone } from "./work-trace.js";
 
 /** The harness asks what the driver gives: each package states the contract, and the two must be one. */
 const _oneContract = (host: DriverHost): HelperHost => host;
@@ -40,7 +41,9 @@ async function inSession(
       sessionId: string;
       say(text: string): Promise<void>;
       until(done: () => boolean | Promise<boolean>): Promise<void>;
-      work(): Promise<{ label: string; state: string; detail?: string }[]>;
+      work(): Promise<
+        { label: string; state: string; did?: readonly WorkDone[]; reason?: string }[]
+      >;
       state(): Promise<string>;
     },
   ) => Promise<void>,
@@ -150,8 +153,8 @@ test("a task handed over runs with its own model, reads a file and brings back i
       const [row, ...others] = await work();
       assert.equal(others.length, 0);
       assert.deepEqual(
-        [row?.label, row?.state, row?.detail],
-        ["Reading", "done", "Read data/coupons.csv."],
+        [row?.label, row?.state, row?.did],
+        ["Reading", "done", [{ kind: "read", count: 1, places: ["data/coupons.csv"] }]],
       );
     },
   );
@@ -195,7 +198,7 @@ test("the person stops the agent: the task it handed over stops too, and the one
       const stopped = async (at: number) => {
         await until(async () => (await work())[at]?.state === "error");
         const row = (await work())[at];
-        assert.equal(row?.detail, "It was stopped.");
+        assert.equal(row?.reason, "It was stopped.");
       };
       await call("agent.prompt", { sessionId, text: "Go." });
       await until(() => of(asked, "read").length === 1);
@@ -246,7 +249,7 @@ test("a model that fails is said in words, without what the provider wrote", asy
       assert.match(back(asked), /The model failed to answer/);
       assert.doesNotMatch(back(asked), /secret-looking/);
       const [row] = await work();
-      assert.deepEqual([row?.state, row?.detail], ["error", "The model failed to answer."]);
+      assert.deepEqual([row?.state, row?.reason], ["error", "The model failed to answer."]);
     },
   );
 });
@@ -371,7 +374,9 @@ test("a text cannot widen the tools of a task, nor can an answer, nor a path lea
       assert.match(results[8] ?? "", /belongs to the application/);
       assert.ok(!readdirSync(join(fixture.projectDir, "data")).includes("ran"));
       assert.ok(own.every((one) => one.tools.length === (own[0] as Asked).tools.length));
-      assert.equal((await work())[0]?.detail, "Read data/orders.txt.");
+      assert.deepEqual((await work())[0]?.did, [
+        { kind: "read", count: 1, places: ["data/orders.txt"] },
+      ]);
     },
   );
 });
@@ -437,7 +442,7 @@ test("a search has the project's reading tools and the online search, and nothin
     async ({ asked, say, work }) => {
       await say("Find.");
       assert.deepEqual(
-        (await work()).map((one) => [one.label, one.state, one.detail]),
+        (await work()).map((one) => [one.label, one.state, one.reason]),
         [["Searching", "done", undefined]],
       );
       const tools = of(asked, "search")[0]?.tools ?? [];
@@ -544,7 +549,7 @@ test("work whose model cannot be reached is shown as not done, with why; none ta
       await say("Search.");
       const [row] = await work();
       assert.deepEqual([row?.label, row?.state], ["Searching", "error"]);
-      assert.match(row?.detail ?? "", /gpt-x, cannot be used in this session: connect openai/);
+      assert.match(row?.reason ?? "", /gpt-x, cannot be used in this session: connect openai/);
       assert.ok(asked.every((one) => one.model === "talk"));
     },
   );

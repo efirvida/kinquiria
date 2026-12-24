@@ -41,6 +41,18 @@ export interface ProposalAnchor {
   readonly start: number;
 }
 
+/** The card a suggested note becomes: on which map, joined to which card, and what it rests on (ADR-0033). */
+export interface ProposalCard {
+  /** Project path of the map. */
+  readonly map: string;
+  /** The id of the card it is joined to, and the words on the line. */
+  readonly to?: string;
+  readonly label?: string;
+  /** The reference it is based on, `<library>:<source>`, and the page. */
+  readonly reference?: string;
+  readonly page?: number;
+}
+
 export interface ProposalRecord {
   readonly schemaVersion: 1;
   readonly kind: "proposal";
@@ -57,6 +69,8 @@ export interface ProposalRecord {
   readonly anchor?: ProposalAnchor;
   /** The person's own words that asked for a change a rewording may not make (a number, a citation). */
   readonly asked?: string;
+  /** The note goes on a map too. */
+  readonly card?: ProposalCard;
 }
 
 export interface ProposalDecisionRecord {
@@ -187,6 +201,14 @@ export function validateProposal(value: unknown): readonly ValidationProblem[] {
 
   if (value.rationale !== undefined) text(value.rationale, "$.rationale", problems);
   if (value.asked !== undefined) text(value.asked, "$.asked", problems, false);
+  if (value.card !== undefined) {
+    const card = isObject(value.card) ? value.card : {};
+    text(card.map, "$.card.map", problems);
+    for (const key of ["to", "label", "reference"] as const)
+      if (card[key] !== undefined) text(card[key], `$.card.${key}`, problems);
+    if (card.page !== undefined && (!Number.isInteger(card.page) || (card.page as number) < 1))
+      problems.push({ path: "$.card.page", message: "must be a page number" });
+  }
   if (value.anchor !== undefined) {
     const anchor = isObject(value.anchor) ? value.anchor : {};
     text(anchor.exact, "$.anchor.exact", problems, false);

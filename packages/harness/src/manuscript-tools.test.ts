@@ -33,8 +33,11 @@ test("a suggestion says whether it waits, is blocked, or could not be made", asy
   const changes = [{ kind: "number" as const, change: "removed" as const, item: "12" }];
   const said = async (suggest: ManuscriptPort["suggest"]) =>
     (await call("manuscript_suggest", params, suggest)).status;
-  assert.equal(await said(async () => ({ blocked: false, changes: [] })), "waiting");
-  assert.equal(await said(async () => ({ blocked: true, changes })), "blocked");
+  assert.equal(
+    await said(async () => ({ proposalId: "P-1", blocked: false, changes: [] })),
+    "waiting",
+  );
+  assert.equal(await said(async () => ({ proposalId: "P-1", blocked: true, changes })), "blocked");
   assert.equal(await said(async () => Promise.reject(new Error("not found"))), "refused");
 });
 

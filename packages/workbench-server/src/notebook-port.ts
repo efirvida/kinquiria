@@ -69,7 +69,13 @@ export function textOfOutputs(outputs: readonly NbOutput[], limit = 4000): strin
     : `${joined.slice(0, limit)}\n[output cut at ${limit} characters]`;
 }
 
-export function createNotebookPort(service: Service): NotebookPort {
+/** The conversation a cell was written in, and how many messages of the person it had by then: the turn that wrote it. */
+export interface WrittenIn {
+  readonly id: string;
+  said(): readonly string[];
+}
+
+export function createNotebookPort(service: Service, writtenIn?: WrittenIn): NotebookPort {
   /**
    * The run's outputs and its record go into the cell, as the view does for a run it started (ADR-0051).
    * The file is read again and saved under the revision just read; a conflict is tried once more.
@@ -157,7 +163,15 @@ export function createNotebookPort(service: Service): NotebookPort {
         const taken = new Set(cells.map((cell) => cell.id).filter((id) => id !== undefined));
         // nbformat 4.5 gave every cell an id; an older file's cells have none and a new one must not either.
         const id = (current.notebook.nbformat_minor ?? 0) >= 5 ? newCellId(taken) : undefined;
-        const mark = { kinquiria: { origin: "agent", at: new Date().toISOString() } };
+        const mark = {
+          kinquiria: {
+            origin: "agent",
+            at: new Date().toISOString(),
+            ...(writtenIn === undefined
+              ? {}
+              : { session: writtenIn.id, turn: writtenIn.said().length }),
+          },
+        };
         const fresh: NbCell =
           input.type === "code"
             ? {

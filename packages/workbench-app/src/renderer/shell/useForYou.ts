@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
 import { goFile, HREF, reviewHref, settingsAt, useRoute } from "../route";
 import type { IconName } from "../ui/Icon";
+import { permissionWords } from "../views/agent/permission-words";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { NoticeKind } from "./announce";
 
@@ -180,11 +181,13 @@ export function useForYou(): ForYou {
     return open.map(({ dialogId, request }) => ({
       ...base,
       key: dialogId,
-      title: request.title,
+      title: request.kind === "confirm" ? permissionWords(request).title : request.title,
       meta: session.title,
-      // A question that shows code or offers "Don't ask again" is read where it is asked.
+      // A question that shows code or a command is read where it is asked.
       answer:
-        request.kind === "confirm" && request.remember === undefined
+        request.kind === "confirm" &&
+        request.remember === undefined &&
+        request.permission?.kind !== "command"
           ? (allow: boolean) =>
               act(
                 bridge.request("agent.dialog.answer", {

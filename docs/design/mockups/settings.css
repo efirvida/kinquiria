@@ -289,3 +289,4 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .tbl .over .btn { padding: 0 var(--s-1); }
 .adv-body > [data-only]:not([hidden]) { display: grid; gap: var(--s-3); justify-items: stretch; }
 .memory-off:not([hidden]) ~ * { display: none; }
+.set-dialog .textarea { width: 100%; }

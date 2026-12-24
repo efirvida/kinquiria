@@ -22,6 +22,8 @@ export interface EdgeData extends Record<string, unknown> {
   edge: CanvasEdge;
   /** How far from the middle of its side each end is drawn; only for what is on screen. */
   ends?: { readonly from: number; readonly to: number } | undefined;
+  /** The line of a card the agent suggests; it is not in the file. */
+  agent?: boolean;
 }
 export type MapNode = Node<NodeData, CanvasNode["type"]>;
 export type MapEdge = Edge<EdgeData>;
@@ -199,7 +201,7 @@ export function newCard(id: string, card: NewCard, at: { x: number; y: number })
 }
 
 /** The sides a line with no sides of its own is drawn between now: those that face each other, wherever its cards were moved. */
-export function facing(edge: MapEdge, nodes: ReadonlyMap<string, MapNode>): MapEdge {
+export function facing(edge: MapEdge, nodes: ReadonlyMap<string, Placed>): MapEdge {
   const own = edge.data?.edge;
   if (own === undefined || (isSide(own.fromSide) && isSide(own.toSide))) return edge;
   const [from, to] = [nodes.get(edge.source), nodes.get(edge.target)];
@@ -212,10 +214,14 @@ export function facing(edge: MapEdge, nodes: ReadonlyMap<string, MapNode>): MapE
   };
 }
 
-const boxOf = (node: MapNode): Box => ({
+/** A card on the canvas, of the map or suggested for it: where it is and how large. */
+type Placed = Pick<MapNode, "id" | "position" | "width" | "height"> & {
+  readonly data: Partial<Pick<NodeData, "node">> & Record<string, unknown>;
+};
+const boxOf = (node: Placed): Box => ({
   ...node.position,
-  width: node.width ?? node.data.node.width,
-  height: node.height ?? node.data.node.height,
+  width: node.width ?? node.data.node?.width ?? 0,
+  height: node.height ?? node.data.node?.height ?? 0,
 });
 
 /**
@@ -224,7 +230,7 @@ const boxOf = (node: MapNode): Box => ({
  */
 export function spreadEnds(
   edges: readonly MapEdge[],
-  nodes: ReadonlyMap<string, MapNode>,
+  nodes: ReadonlyMap<string, Placed>,
 ): ReadonlyMap<string, { readonly from: number; readonly to: number }> {
   const out = new Map(edges.map(({ id }) => [id, { from: 0, to: 0 }]));
   const sides = new Map<string, { id: string; end: "from" | "to"; at: number; length: number }[]>();

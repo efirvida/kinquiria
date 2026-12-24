@@ -11,7 +11,7 @@ import { setUpReview } from "./review/review-model";
 import { SessionList } from "./SessionList";
 import { SessionView } from "./SessionView";
 import { StartPage } from "./StartPage";
-import type { Mention } from "./types";
+import type { MessageExtras } from "./types";
 import { Unavailable } from "./Unavailable";
 import type { ModelChoice } from "./useModels";
 
@@ -52,7 +52,7 @@ export function AgentShell() {
   }, []);
   const start = async (
     text: string,
-    mentions: readonly Mention[],
+    extras: MessageExtras,
     choice: ModelChoice | undefined,
   ): Promise<boolean> => {
     try {
@@ -61,7 +61,7 @@ export function AgentShell() {
         ...choice,
         ...(fresh?.onlyMySources === true ? { grounded: {} } : {}),
       });
-      await bridge.request("agent.prompt", { sessionId, text, mentions: [...mentions] });
+      await bridge.request("agent.prompt", { sessionId, text, ...extras });
       sessions.reload();
       chooseSession(sessionId);
       return true;

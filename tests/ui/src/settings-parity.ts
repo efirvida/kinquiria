@@ -13,12 +13,18 @@ interface SettingsState {
   readonly mockupHash?: string;
   readonly folds?: readonly string[];
   readonly press?: string | RegExp;
+  /** An item of the menu the press opened. */
+  readonly item?: string;
 }
 export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models", mockup: "settings-models.html", route: "#/settings/models" },
   { screen: "Settings models none", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#none" },
   { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
   { screen: "Settings models advanced", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&plugins", folds: ["adv", "kinds", "plugins"] },
+  { screen: "Settings models memory", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory", folds: ["adv", "memory"] },
+  { screen: "Settings models memory edit", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-memory&memory", folds: ["adv", "memory"], press: /^More for Batch B2/, item: "Edit…" },
+  { screen: "Settings models memory delete", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-forget&memory", folds: ["adv", "memory"], press: "Delete all…" },
+  { screen: "Settings models memory off", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-off", folds: ["adv", "memory"] },
   { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
   { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#plugins&dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
   { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
@@ -40,9 +46,17 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings about", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#more-tools&licences", folds: ["adv", "more-tools", "licences"] },
 ];
 
+/** Puts reminders in what the agent remembers. */
+export function remember(app: LibraryApp, titles: readonly string[]): void {
+  titles.forEach((title, at) => app.memory.observations.push({ id: at + 1, type: at === 2 ? "person" : "preference", title, content: title, updated_at: "2026-10-23 09:00:00" }));
+}
+
 /** What the page of a state needs to show what its mockup shows. */
 export async function seedSettingsParity(app: LibraryApp, screen: string): Promise<void> {
   if (screen.startsWith("Settings models")) {
+    const kept = ["Prefers Basquin parameters in MPa and cycles, not normalised", "Batch B2 was cured at 60 °C; do not pool it with B1", "The journal is Composite Structures; British spelling"];
+    remember(app, Array.from({ length: 12 }, (_, at) => kept[at] ?? `Reminder ${at + 1}`));
+    app.memory.running = !screen.endsWith("memory off");
     if (screen.endsWith("none")) {
       for (const id of ["anthropic", "openrouter", "ollama"]) await app.call("providers.disconnect", { id });
       await rm(join(binOf(app), "claude"), { force: true });
@@ -79,7 +93,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
       return answer;
     };
     const grant = (answers: readonly object[]) => JSON.stringify({ grants: answers.map((answer) => ({ ...answer, grantedAt: "2026-10-22T10:00:00.000Z" })) });
-    await writeFile(layoutPath(app.fixture.projectDir, "notebookPermissions"), grant([{ kind: "run", scope: "notebook", notebook: "analysis/fatigue-sn-fit.ipynb" }, { kind: "edit", scope: "project" }]));
+    await writeFile(layoutPath(app.fixture.projectDir, "notebookPermissions"), grant([{ kind: "run", scope: "notebook", notebook: "analysis/fatigue-sn-fit.ipynb" }, { kind: "edit", scope: "project" }, { kind: "site", scope: "project", site: "data.mendeley.com" }]));
     await app.call("settings.set", { scope: "user", key: "files.openWithoutAsking", value: "analysis" });
     await writeFile(join(dirname(app.fixture.registry), "notebook-permissions.json"), grant([{ kind: "run", scope: "everywhere" }]));
   }
@@ -98,6 +112,7 @@ export async function driveSettings(page: Page, screen: string): Promise<void> {
   const last = state?.folds?.at(-1);
   if (last !== undefined) await page.locator(`details#${last}`).evaluate((element) => element.scrollIntoView({ block: "start" }));
   if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
+  if (state?.item !== undefined) await page.getByRole("menuitem", { name: state.item }).click();
   if (screen === "Settings models find") {
     // The mockup shows what a search found.
     const dialog = page.getByRole("dialog", { name: "Find plugins" });
