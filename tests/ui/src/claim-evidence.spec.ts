@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { seedPassages } from "./ledger-parity.ts";
+import { seedPassages, seedResults } from "./ledger-parity.ts";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
 import { dock, pageText, pdfOf, place, select, tool } from "./reader-app.ts";
 
@@ -19,7 +19,7 @@ const admitted = (app: LibraryApp) => {
 const serious = async (page: Page) =>
   (await new AxeBuilder({ page }).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 /** Chooses one of the passages or the notes in the window of a claim. */
-async function choose(page: Page, kind: "passage" | "note", words: string): Promise<void> {
+async function choose(page: Page, kind: "passage" | "note" | "result", words: string): Promise<void> {
   await page.getByRole("button", { name: `From a ${kind}…` }).click();
   const picker = dialog(page, `Add a ${kind}`);
   await picker.getByRole("searchbox").fill(words);
@@ -71,6 +71,31 @@ test("a claim is written with a passage, the passage is found, and the person ac
   await expect(edit).toBeHidden();
   await expect(evidence(page).getByRole("heading", { name: "Against 1" })).toBeVisible();
   await expect(evidence(page).getByRole("heading", { name: "For 1" })).toBeVisible();
+  expect(seen.errors).toEqual([]);
+});
+
+test("a result of the person is evidence of a claim, is accepted with it, and leads to where it came from", async ({ page, app }) => {
+  await seedResults(app);
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/ledger");
+  await page.getByRole("main").getByRole("button", { name: "New claim" }).click();
+  const claim = dialog(page, "New claim");
+  await claim.getByRole("textbox", { name: "What do you claim?" }).fill(CLAIM);
+  await claim.getByRole("button", { name: "From a result…" }).click();
+  const picker = dialog(page, "Add a result");
+  const name = "Fatigue life of the coupons";
+  expect(await serious(page)).toEqual([]);
+  await picker.getByRole("radio", { name }).check();
+  await picker.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await claim.getByRole("button", { name: "Save as a draft" }).click();
+  await expect(claim).toBeHidden();
+  await expect(evidence(page).getByRole("heading", { name: "For 1" })).toBeVisible();
+  await expect(evidence(page)).toContainText(name);
+  await accept(page).click();
+  await expect(dock(page).getByRole("region", { name: "Draft" })).toBeHidden();
+  expect(admitted(app)).toHaveLength(1);
+  await expect(evidence(page).getByRole("link", { name })).toHaveAttribute("href", /^#\//);
   expect(seen.errors).toEqual([]);
 });
 
