@@ -387,6 +387,15 @@ test("reader: a library reference opens from Open PDF and from a double click, a
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   await noteCount(page, 1);
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
+
+  // Open in Library: that reference, selected, with its Complete and History one step away.
+  await page.getByRole("button", { name: "More for this reference" }).click();
+  await page.getByRole("menuitem", { name: "Open in Library" }).click();
+  await expect(page).toHaveURL(/#\/library$/);
+  await expect(line).toHaveAttribute("aria-selected", "true");
+  await line.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Complete this reference" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "History…" })).toBeVisible();
 });
 
 test("reader: a page with no text layer and a file that is not there say so in words", async ({ page, app }) => {
