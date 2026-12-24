@@ -24,7 +24,8 @@ import { resolveProjectLibraryPath } from "./project-libraries.js";
 import { retrieveFromLibraryIndexed } from "./retrieval-service.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
-function confined(workspace: string, path: string, reading = false): string {
+/** The root of a library as it is read or written: inside what the project may use, with no symlink under it. */
+export function confinedLibraryRoot(workspace: string, path: string, reading = false): string {
   const root = workspacePath(workspace, path);
   assertLedgerTree(workspace, root, { reading });
   return root;
@@ -42,7 +43,8 @@ function registryPath(workspace: string, path?: string): string {
       ? resolve(shared)
       : workspacePath(workspace, wanted);
   // Inspect metadata first; never traverse a registry-supplied root before checking containment.
-  for (const entry of readLibraryRegistry(registry)) confined(workspace, entry.root, true);
+  for (const entry of readLibraryRegistry(registry))
+    confinedLibraryRoot(workspace, entry.root, true);
   return registry;
 }
 export function listLibrariesTool(request: { workspace: string; registry?: string }) {
@@ -52,7 +54,7 @@ export function createLibraryTool(
   request: { workspace: string; libraryRoot: string; id: string; name: string },
   context: Pick<WriteContext, "now">,
 ) {
-  const root = confined(request.workspace, request.libraryRoot);
+  const root = confinedLibraryRoot(request.workspace, request.libraryRoot);
   const manifest = createLibrary({
     root,
     id: request.id,
@@ -66,7 +68,7 @@ export function registerLibraryTool(request: {
   libraryRoot: string;
   registry?: string;
 }) {
-  const root = confined(request.workspace, request.libraryRoot);
+  const root = confinedLibraryRoot(request.workspace, request.libraryRoot);
   const registry = registryPath(request.workspace, request.registry);
   registerLibrary({ root, registry });
   return { status: "registered" as const, actor: WRITE_ACTOR };
@@ -80,7 +82,7 @@ export async function renameLibraryTool(
     throw new Error(
       "renaming a library needs a person to confirm it; this session has no interactive user",
     );
-  const root = confined(request.workspace, request.libraryRoot);
+  const root = confinedLibraryRoot(request.workspace, request.libraryRoot);
   if (
     !(await context.ui.confirm(
       "Rename library?",
@@ -89,7 +91,7 @@ export async function renameLibraryTool(
   )
     return { status: "declined" as const, actor: WRITE_ACTOR };
   // Recheck paths after the asynchronous human gate, before writing.
-  confined(request.workspace, root);
+  confinedLibraryRoot(request.workspace, root);
   return {
     status: "renamed" as const,
     manifest: renameLibrary({ root, name: request.name }),
@@ -103,7 +105,7 @@ interface AcrossRequest {
 function checkedLibraries(request: AcrossRequest): readonly LibraryLocation[] {
   // Validate all boundaries before any catalog reads, even for entries reported as missing.
   const roots = request.libraries.map((x) =>
-    x.root === undefined ? undefined : confined(request.workspace, x.root, true),
+    x.root === undefined ? undefined : confinedLibraryRoot(request.workspace, x.root, true),
   );
   return request.libraries.map((library, index) => {
     const root = roots[index];
@@ -128,7 +130,7 @@ export async function searchAcrossLibrariesTool(request: {
   libraries?: readonly string[];
 }) {
   const registry = registryPath(request.workspace, request.registry);
-  const projectDir = confined(request.workspace, request.projectDir);
+  const projectDir = confinedLibraryRoot(request.workspace, request.projectDir);
   const path = resolveProjectLibraryPath({ projectDir, registry });
   const wanted = request.libraries;
   const libraries =
@@ -310,7 +312,7 @@ export function querySourcesTool(request: {
   let libraries: { id: string; root: string }[];
   const problems: string[] = [];
   if (request.libraryRoot !== undefined) {
-    const root = confined(request.workspace, request.libraryRoot);
+    const root = confinedLibraryRoot(request.workspace, request.libraryRoot);
     libraries = [{ id: readLibraryManifest(root)?.id ?? "library", root }];
   } else {
     const registry = registryPath(request.workspace, request.registry);
@@ -319,7 +321,11 @@ export function querySourcesTool(request: {
     for (const library of all)
       if (library.root === undefined || library.status === "missing")
         problems.push(`${library.id}: ${library.status}`);
-      else libraries.push({ id: library.id, root: confined(request.workspace, library.root) });
+      else
+        libraries.push({
+          id: library.id,
+          root: confinedLibraryRoot(request.workspace, library.root),
+        });
   }
   const store = memorySourceStore(
     libraries.map((library) => ({ id: library.id, catalog: LibraryCatalog.open(library.root) })),
