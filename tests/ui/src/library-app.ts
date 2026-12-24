@@ -377,6 +377,49 @@ export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR
   return run;
 }
 
+/**
+ * The desktop preload's bridge (packages/workbench-app/src/renderer/transport.ts): the same `request`
+ * and `subscribe`, with the system's dialogs answering what `answers` says for each. The browser build has no chooser,
+ * so this stands in for Electron only; every other method still reaches the real server over /rpc.
+ */
+export async function standInDesktop(page: Page, answers: Record<string, string | null>): Promise<void> {
+  await page.addInitScript(
+    ({ token, answers }) => {
+      sessionStorage.setItem("workbench.token", token);
+      let counter = 0;
+      const listeners = new Set<(event: unknown) => void>();
+      let source: EventSource | undefined;
+      (window as unknown as { workbench: unknown }).workbench = {
+        async request(method: string, params: unknown) {
+          if (method in answers) return answers[method];
+          const response = await fetch("/rpc", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ id: `d${++counter}`, method, params }),
+          });
+          const message = await response.json();
+          if (message.ok) return message.result;
+          throw message.error;
+        },
+        subscribe(listener: (event: unknown) => void) {
+          listeners.add(listener);
+          if (!source) {
+            source = new EventSource(`/events?token=${encodeURIComponent(token)}`);
+            source.onmessage = (message: MessageEvent<string>) => {
+              const event: unknown = JSON.parse(message.data);
+              for (const each of [...listeners]) each(event);
+            };
+          }
+          return () => {
+            listeners.delete(listener);
+          };
+        },
+      };
+    },
+    { token, answers },
+  );
+}
+
 export interface Watch {
   errors: string[];
   forbidden: string[];

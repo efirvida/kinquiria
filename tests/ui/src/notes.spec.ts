@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
@@ -315,6 +315,18 @@ test("a note renamed takes its links with it; one in use is not deleted; one tha
   await expect(used.getByRole("listitem")).toHaveCount(2);
   await used.getByRole("button", { name: "Close" }).last().click();
   expect(existsSync(file(app, SPECTRUM))).toBe(true);
+
+  // A manuscript that names the note by its id keeps it too.
+  const id = /^id: (R-[0-9a-f]{8})$/m.exec(read(app, INTERFACE))?.[1] ?? "";
+  expect(id).not.toBe("");
+  mkdirSync(join(app.fixture.projectDir, "manuscript"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "manuscript/main.tex"), `\\documentclass{article}\nAs seen before \\kqcite{${id}}.\n`);
+  await row(page, INTERFACE).click({ button: "right" });
+  await item(page, /^Delete…/).click();
+  await expect(used.getByRole("listitem")).toHaveText(/main\.tex/);
+  await used.getByRole("button", { name: "Close" }).last().click();
+  expect(existsSync(file(app, INTERFACE))).toBe(true);
+  writeFileSync(join(app.fixture.projectDir, "manuscript/main.tex"), "\\documentclass{article}\n");
 
   await row(page, INTERFACE).click();
   await dock(page).getByRole("button", { name: "Note actions" }).click();

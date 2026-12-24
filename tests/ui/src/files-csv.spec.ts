@@ -351,6 +351,35 @@ test("a table above the edit limit has every row: ordered, filtered, searched an
   expect(readFileSync(file, "utf8")).toBe(text);
 });
 
+test("a table opens in a new notebook that reads it; the answer to leave Files is remembered, and forgotten in Settings", async ({ page, app }) => {
+  await openSheet(page, app);
+  const openIn = async (what: string) => {
+    await fileTab(page, "table.csv").click({ button: "right" });
+    await choose(page, "Open in", what);
+  };
+  const ask = page.getByRole("alertdialog", { name: "Open in Analysis?" });
+  await openIn("A notebook");
+  await ask.getByRole("checkbox", { name: "Remember my choice" }).check();
+  await ask.getByRole("button", { name: "Open in Analysis" }).click();
+  await expect(page).toHaveURL(/#\/notebook/);
+  await expect(page.getByRole("main")).toContainText('pd.read_csv("data/table.csv")');
+
+  // Asked no more.
+  await openApp(page, app, "#/files");
+  await openFiles(page, "data/table.csv");
+  await openIn("A new script");
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText('read_csv("data/table.csv")');
+
+  await openApp(page, app, "#/settings/permissions");
+  await page.getByRole("button", { name: /^Forget: .*Analysis/ }).click();
+  await expect(page.getByRole("button", { name: /^Forget: .*Analysis/ })).toHaveCount(0);
+  await openApp(page, app, "#/files");
+  await openFiles(page, "data/table.csv");
+  await openIn("A notebook");
+  await expect(ask).toBeVisible();
+});
+
 test("the table runs with no inline script or handler refused by the page's policy", async ({ page, app }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __violations: string[] };

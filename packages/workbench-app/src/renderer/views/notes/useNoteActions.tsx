@@ -39,7 +39,6 @@ export function useNoteActions(
   const close = () => setAsked(undefined);
 
   const remove = async (note: NoteSubject) => {
-    if (note.uses === 0) return setAsked({ kind: "delete", note });
     const { backlinks } = await bridge.request("notes.read", { path: note.path });
     setAsked(
       backlinks.length === 0 ? { kind: "delete", note } : { kind: "in-use", note, uses: backlinks },

@@ -32,4 +32,4 @@ The Taxonomy view showed a version select (v3 · current, v2, v1), a diff betwee
 Complies with D7 and ADR-0005 (plain append-only files; old lines are kept and read) and with ADR-0011 (only a person confirms). Supersedes part of ADR-0030 decision 10 and amends ADR-0013, ADR-0017, ADR-0038 and ADR-0039 as stated above.
 
 
-**Implementation:** `harness/src/vocabulary-taxonomy.ts`; `vocabulary-taxonomy.test.ts` (no version or unstable keys; legacy `overridden` read as confirmed); `views/library/TaxonomyHistory.tsx`.
+**Implementation:** `harness/src/vocabulary-taxonomy.ts`; `vocabulary-taxonomy.test.ts` (no version or unstable keys; legacy `overridden` read as confirmed); `views/library/TaxonomyHistory.tsx`. *(2026-12-24)* Decision 6: *Save as a map you can edit…* writes the vocabulary map as a `.canvas` file with the positions seen (`views/library/vocabulary-map-canvas.ts`).

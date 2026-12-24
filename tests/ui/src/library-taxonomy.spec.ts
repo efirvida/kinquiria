@@ -1,8 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { recordExpansion } from "../../../packages/harness/dist/index.js";
 import { importBibliography } from "./bibliography-seed.ts";
-import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { type LibraryApp, openApp, seedDiscover, test } from "./library-app.ts";
 
 // Taxonomy (taxonomy.html) and the page of a theme (taxonomy-theme.html): the themes of one library as a tree, what a
 // theme includes and excludes, and the references that wait for a person or that a person confirmed.
@@ -200,6 +201,16 @@ test("Taxonomy: a reference is confirmed, moved and added by hand, and the histo
 
 test("Taxonomy: the page of a theme lists its references and its coverage; a theme and its keywords join the project", async ({ page, app }) => {
   await seed(app);
+  await save(app, { id: "loading-and-spectra.variable-amplitude", label: "Variable amplitude", parentId: "loading-and-spectra", definition: "Amplitude changes during the test.", includes: ["variable amplitude", "ageing"], excludes: ["constant amplitude"] });
+  const { keys } = seedDiscover(app);
+  const doi = (n: number) => `10.5555/taxonomy-journey.${n}`;
+  recordExpansion(app.fixture.projectDir, {
+    ts: "2026-12-24T10:00:00.000Z", libraryId: "thesis", direction: "backward", depth: 1, budget: 50, used: 7, seeds: 7,
+    candidates: [
+      { key: keys[0]!, citedBy: 3, cites: 0, depth: 1, citedByDois: [doi(1), doi(2), doi(3)] },
+      { key: keys[1]!, citedBy: 1, cites: 0, depth: 1, citedByDois: [doi(1)] },
+    ],
+  });
   await open(page, app);
   await row(page, "Joints").hover();
   await row(page, "Joints").getByRole("button", { name: "Add Joints to the project" }).click();
@@ -216,6 +227,9 @@ test("Taxonomy: the page of a theme lists its references and its coverage; a the
   await expect(place.getByRole("button", { name: /^Confirm Taxonomy journey source/ })).toHaveCount(5);
   await place.getByRole("tab", { name: /^Coverage/ }).click();
   await expect(place).toContainText("About this library, not about the field.");
+  // What the last walk of references says is missing, and the keyword with the fewest references.
+  await expect(place).toContainText("1 work is cited here but is not in the library");
+  await expect(place).toContainText("Only 2 references about ageing");
   await place.getByRole("link", { name: /Taxonomy/ }).first().click();
   await expect(confirmed(page, "Variable amplitude")).toHaveText("1");
 });

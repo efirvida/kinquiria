@@ -1,6 +1,9 @@
+import { writeFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { importBibliography } from "./bibliography-seed.ts";
 import { checkCss, volatileText } from "./checks.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, openApp, rendererDir, test, type Watch, watch } from "./library-app.ts";
@@ -193,6 +196,21 @@ test("the filters narrow the table together, are counted, and are cleared at onc
   await expect(page.getByText("No reference matches your search and filters.")).toBeVisible();
   await page.getByRole("button", { name: "Clear them" }).click();
   await expect(rows).toHaveCount(19);
+});
+
+test("a preferred term filters the references by all its variants", async ({ page, app }) => {
+  const entry = (n: number, words: string) => `@article{term-${n},\n  title={Term source ${n}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/term-filter.${n}},\n  keywords={${words}}\n}`;
+  writeFileSync(join(app.fixture.projectDir, "terms.bib"), [entry(1, "FEM"), entry(2, "finite element method"), entry(3, "creep")].join("\n\n"));
+  await importBibliography(app, "terms.bib", "thesis");
+  await app.call("vocabulary.concept.bind", { forms: ["fem", "finite element method"], preferredLabel: "finite element method" });
+  await openApp(page, app);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const chosen = page.getByRole("dialog", { name: "Filters" }).getByRole("combobox", { name: "Keyword" });
+  await chosen.selectOption({ label: "finite element method · Thesis" });
+  const rows = page.getByRole("grid", { name: /^References in/ }).getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.filter({ hasText: "Term source 1" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "Term source 2" })).toHaveCount(1);
 });
 
 test("a heading orders the table, the menu chooses the columns, and they stay after a reload", async ({ page, app }) => {

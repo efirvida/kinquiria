@@ -259,8 +259,8 @@ function Coverage({
           atLeast: OFTEN,
         },
   ).data;
-  // The one of its own keywords with the fewest references, when they are few.
-  const [thin] = theme.includeForms
+  // The one of its own keywords with the fewest references, when they are few; not before the references are read.
+  const [thin] = (vocabulary.index === undefined ? [] : theme.includeForms)
     .flatMap(({ entry }) => rowOfEntry(vocabulary.rows, entry) ?? [])
     .filter((row) => row.sources.size <= FEW)
     .sort((a, b) => a.sources.size - b.sources.size);

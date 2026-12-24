@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 import { inferKeywordsInLibrary } from "../../../packages/harness/dist/index.js";
 import { importBibliography } from "./bibliography-seed.ts";
 import { libraryDir, seedInferredParity, seedProposalGroups, seedReviewQueueParity, seedTaxonomyParity } from "./keyword-parity.ts";
-import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { type LibraryApp, openApp, standInDesktop, test } from "./library-app.ts";
 
 // The review queue (keyword-review.html): one list of what waits for the person, in groups; Review in the dock explains
 // one suggestion and decides it. Only the person decides, and every decision can be undone.
@@ -54,11 +54,11 @@ test("Review queue: one count, groups that fold, filters in a menu, and Review e
   await seedInferredParity(app);
   await seedTaxonomyParity(app);
   await openApp(page, app, QUEUE);
-  await expect(count(page)).toHaveText("14 to review");
+  await expect(count(page)).toHaveText("16 to review");
   const link = page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Review queue/ });
-  await expect(link).toContainText("14");
-  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Words that mean the same", "New keywords", "New themes"]);
-  await expect(rows(page)).toHaveCount(14);
+  await expect(link).toContainText("16");
+  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Words that mean the same", "New keywords", "New themes", "From an imported vocabulary"]);
+  await expect(rows(page)).toHaveCount(16);
   await main(page).locator("details[data-kind=same] > summary").click();
   await expect(main(page).locator("details[data-kind=same] article").first()).toBeHidden();
   await main(page).locator("details[data-kind=same] > summary").click();
@@ -169,4 +169,57 @@ test("Review queue: with no model connected, asking the agent says so in words a
   await inMenu(page, "More", "Ask the agent for words that mean the same");
   await expect(page.getByRole("alert").filter({ hasText: "Settings › Models" })).toBeVisible();
   expect(await concepts(app)).toEqual([]);
+});
+
+test("Review queue: a vocabulary the person chose is matched with the keywords; its subject is accepted, and Undo takes it back", async ({ page, app }) => {
+  await seedProposalGroups(app);
+  const file = join(app.fixture.projectDir, "msc.ttl");
+  await writeFile(file, `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+<urn:msc> a skos:ConceptScheme ; skos:prefLabel "MSC2020"@en .
+<urn:1> a skos:Concept ; skos:notation "74A45" ; skos:prefLabel "Cycle counting"@en ; skos:altLabel "Rainflow counting"@en .
+<urn:2> a skos:Concept ; skos:prefLabel "Stochastic calculus"@en .
+`);
+  await standInDesktop(page, { "dialog.chooseVocabulary": file });
+  await openApp(page, app, "#/library/keywords");
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Import a vocabulary…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import a vocabulary" });
+  await expect(dialog.getByRole("button", { name: "Look for matches" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Choose a file…" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("msc.ttl");
+  await dialog.getByRole("button", { name: "Look for matches" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#vt-say")).toContainText("MSC2020: 2 subjects read, 1 suggestion. They wait in the review queue.");
+  expect(await concepts(app)).toEqual([]);
+  await page.locator("#vt-say").getByRole("link", { name: "review queue" }).click();
+
+  const group = main(page).locator("details[data-kind=import]");
+  await expect(group.getByRole("heading", { level: 2 })).toHaveText("From an imported vocabulary");
+  await expect(group.getByRole("article")).toContainText("as a new preferred term");
+  await group.getByRole("article").click();
+  await expect(dock(page)).toContainText("Suggested from MSC2020");
+  await expect(dock(page)).toContainText("Subject 74A45. “rainflow counting” is another name of it");
+  await accept(page).click();
+  await expect(group).toHaveCount(0);
+  expect((await concepts(app)).map(({ preferredLabel, forms }) => ({ preferredLabel, forms }))).toEqual([{ preferredLabel: "Cycle counting", forms: ["cycle counting", "rainflow counting"] }]);
+  await undo(page).click();
+  await expect(group.getByRole("article")).toHaveCount(1);
+  expect(await concepts(app)).toEqual([]);
+});
+
+test("Importing a vocabulary: a file that is none is refused in the dialog, and a browser says it needs the desktop app", async ({ page, app }) => {
+  const file = join(app.fixture.projectDir, "data.csv");
+  await writeFile(file, "x,y\n1,2\n");
+  await openApp(page, app, QUEUE);
+  await inMenu(page, "More", "Import a vocabulary…");
+  const dialog = page.getByRole("dialog", { name: "Import a vocabulary" });
+  await dialog.getByRole("button", { name: "Choose a file…" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Choosing a file needs the desktop app");
+  await standInDesktop(page, { "dialog.chooseVocabulary": file });
+  await page.goto("about:blank");
+  await openApp(page, app, "#/library/taxonomy");
+  await inMenu(page, "More", "Import a vocabulary…");
+  await dialog.getByRole("button", { name: "Choose a file…" }).click();
+  await dialog.getByRole("button", { name: "Look for matches" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No subject could be read in this file.");
 });

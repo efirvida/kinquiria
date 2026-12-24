@@ -2359,20 +2359,6 @@
     "reason": "The browser build has no system to hand the file to; the row says that only the desktop application can."
   },
   {
-    "screen": "files media leave-map",
-    "item": "checkbox \"Remember my choice\" in page {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#4b-only-the-person-changes-workspace",
-    "reason": "Not built: a remembered choice of workspace, and its list in Settings."
-  },
-  {
-    "screen": "files media leave-notebook",
-    "item": "checkbox \"Remember my choice\" in page {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#4b-only-the-person-changes-workspace",
-    "reason": "Not built: a remembered choice of workspace, and its list in Settings."
-  },
-  {
     "screen": "library",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
@@ -7057,27 +7043,6 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"From an imported vocabulary\" in main \"Review queue\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
-  },
-  {
-    "screen": "keyword review",
-    "item": "heading \"Anelastic fracture and damage\" in main \"Review queue\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
-  },
-  {
-    "screen": "keyword review",
-    "item": "heading \"Fatigue and fracture mechanics\" in main \"Review queue\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
-  },
-  {
-    "screen": "keyword review",
     "item": "heading \"People\" in main \"Review queue\" {\"level\":2} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
@@ -7257,13 +7222,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The pair of the parity project joins a preferred term that is already there, so its name is not asked; the same choice is drawn for the pair of the page at rest."
-  },
-  {
-    "screen": "keyword review filters",
-    "item": "menuitemcheckbox \"From an imported vocabulary\" in menu \"Filters\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: no method imports a vocabulary (MSC, OpenAlex), so nothing of one waits for review."
   },
   {
     "screen": "keyword review filters",
@@ -8216,13 +8174,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
-  },
-  {
-    "screen": "Settings permissions",
-    "item": "button \"Forget: go to Analysis to open a notebook\" in main \"Settings\" > region \"Answers you asked to remember\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the question about going to Analysis is not remembered, so there is no answer to forget."
   },
   {
     "screen": "Settings permissions",
