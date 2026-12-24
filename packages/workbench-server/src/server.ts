@@ -1514,7 +1514,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.citationCounts.preview": (params) => citationCounts.preview(params),
     "library.citationCounts.start": (params) => citationCounts.start(params),
     "library.citationCounts.cancel": (params) => citationCounts.cancel(params),
-    "agent.status": () => agent.status(),
+    "agent.status": async () => {
+      // A plugin's provider exists once the plugin is loaded, seconds after the project opens: not yet is not "none".
+      if (!agent.status().available) await application.connected;
+      return agent.status();
+    },
     "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),

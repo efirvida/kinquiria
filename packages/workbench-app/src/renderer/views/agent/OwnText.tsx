@@ -1,7 +1,8 @@
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
-import { MarkdownText } from "../../ui/Markdown";
+import { CITE_PREFIX, MarkdownText } from "../../ui/Markdown";
+import { sourceHref } from "./passage-href";
 import type { AnswerText } from "./types";
 
 type Origin = NonNullable<AnswerText["origins"]>[number];
@@ -41,6 +42,18 @@ function OriginLine({ origin }: { origin: Origin }) {
   );
 }
 
+/** The text between two places, with each source it names as the link `cite` draws. */
+function withCites(item: AnswerText, from: number, to: number): string {
+  let text = "";
+  let at = from;
+  item.cites?.forEach((found, n) => {
+    if (found.at < from || found.end > to) return;
+    text += `${item.text.slice(at, found.at)}[c](${CITE_PREFIX}${n})`;
+    at = found.end;
+  });
+  return text + item.text.slice(at, to);
+}
+
 /**
  * What the agent says in a session that is not tied to chosen sources. Under a paragraph that does not rest on the
  * project, the page says where it comes from (ADR-0035).
@@ -57,10 +70,22 @@ export function OwnText({ item }: { item: AnswerText }) {
       );
     body = [];
   };
+  const cite = (n: number | undefined): ReactNode => {
+    const found = n === undefined ? undefined : item.cites?.[n];
+    if (found === undefined) return null;
+    const name = item.text.slice(found.at, found.end);
+    return found.ref === undefined ? (
+      name
+    ) : (
+      <a className="cite" href={sourceHref(found.ref, found.page, found.quote)} title={found.quote}>
+        {name}
+      </a>
+    );
+  };
   let from = 0;
   const say = (to: number) => {
-    const text = item.text.slice(from, to).trim();
-    if (text !== "") body.push(<MarkdownText key={from} text={text} />);
+    const text = withCites(item, from, to).trim();
+    if (text !== "") body.push(<MarkdownText key={from} text={text} cite={cite} />);
     from = to;
   };
   for (const origin of item.origins ?? []) {

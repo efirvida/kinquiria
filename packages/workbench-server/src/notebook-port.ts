@@ -42,13 +42,20 @@ function newCellId(taken: ReadonlySet<string>): string {
   }
 }
 
+/** How much of one cell's results a reading gives; the whole notebook's reading stays short enough to read. */
+const SHOWN_RESULT = 1500;
+
 const cellView = (cell: NbCell, index: number): NotebookCellView => ({
   index,
   ...(cell.id === undefined ? {} : { id: cell.id }),
   type: cell.cell_type,
   source: sourceText(cell),
   ...(cell.cell_type === "code"
-    ? { executionCount: cell.execution_count, outputs: cell.outputs.length }
+    ? {
+        executionCount: cell.execution_count,
+        outputs: cell.outputs.length,
+        ...(cell.outputs.length === 0 ? {} : { result: textOfOutputs(cell.outputs, SHOWN_RESULT) }),
+      }
     : {}),
 });
 

@@ -10830,6 +10830,7 @@ msgstr ""
 msgid "Manage libraries…"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "manuscript"
 msgstr ""
@@ -12763,6 +12764,10 @@ msgstr ""
 
 #: src/renderer/viewers/index.ts
 msgid "Notebook, read only"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "notebooks"
 msgstr ""
 
 #: src/renderer/views/analysis/SidePanel.tsx
@@ -15707,6 +15712,10 @@ msgstr ""
 
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Script"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "scripts"
 msgstr ""
 
 #: src/renderer/views/analysis/SidePanel.tsx

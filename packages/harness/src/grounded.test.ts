@@ -16,8 +16,10 @@ import {
 import {
   annotateResult,
   authorsYear,
+  citedExtension,
   GAP_MARKER,
   type GroundedExtensionHost,
+  type GroundedHit,
   type GroundedPort,
   groundedExtension,
   HANDLE,
@@ -486,4 +488,39 @@ test("a call made through capability_call is scoped and shaped like the direct c
   });
   assert.equal(noNotes.isError, true);
   assert.equal(executed, false);
+});
+
+test("a session not tied to chosen sources keeps every hit, with handles, and the model reads only what it can use", async () => {
+  const library = await seed("thesis");
+  const hooks: Record<string, (event: never) => unknown> = {};
+  citedExtension(port({ workspace: dir, libraries: [library] }))({
+    on: (name: string, handler: (event: never) => unknown) => {
+      hooks[name] = handler;
+    },
+  } as unknown as GroundedExtensionHost);
+  assert.deepEqual(Object.keys(hooks), ["tool_result"]);
+  const details = await retrieve(library, "Basquin exponent");
+  const hits = (details as { hits: Record<string, unknown>[] }).hits.map((hit) => ({
+    ...hit,
+    regions: [{ page: 4, x: 1, y: 1, width: 1, height: 1 }],
+  }));
+  const out = (
+    hooks.tool_result as (e: unknown) => {
+      content: { text: string }[];
+      details: { hits: GroundedHit[] };
+    }
+  )({
+    toolName: "library_retrieve",
+    input: { libraryRoot: library.root },
+    isError: false,
+    details: { ...(details as object), hits },
+    content: [],
+  });
+  assert.equal(out.details.hits.length, hits.length);
+  assert.ok(out.details.hits.every(({ handle, block }) => handle !== undefined && block));
+  assert.equal(out.details.hits[0]?.page, 4, "the page comes from where the PDF drew it");
+  const read = JSON.parse(out.content[0]?.text ?? "{}").hits[0];
+  assert.deepEqual([read.handle, read.page], [out.details.hits[0]?.handle, 4]);
+  assert.equal(read.regions, undefined);
+  assert.equal(read.score, undefined);
 });

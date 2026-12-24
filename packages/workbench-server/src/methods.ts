@@ -1512,6 +1512,10 @@ const agentItem = tagged("kind", {
     {
       segments: array(answerSegment),
       ts: str(),
+      /** The sources named in `text`, in order: the characters `at` to `end` open `ref` at the page of the passage. */
+      cites: array(
+        object({ at: int(), end: int(), quote: str() }, { ref: nonEmpty(), page: int() }),
+      ),
       /**
        * Where the statements before the character `at` come from, when it is not the project: a database of the web, or the
        * agent's `own` knowledge; and what it looked for and is `missing`, or names and has `unread`.

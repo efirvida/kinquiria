@@ -21,6 +21,7 @@ import type {
 } from "@kinquiria/driver";
 import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
+  citedExtension,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -40,6 +41,7 @@ import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError, safeMessage } from "./errors.js";
 import {
   HitRegistry,
+  nameSources,
   newTurn,
   type Places,
   plainWords,
@@ -100,6 +102,8 @@ export interface ConversationFacts {
   said(): readonly string[];
   /** The model that answers in it, `provider/id`. */
   model(): string | undefined;
+  /** The project's libraries, for the passages it finds to be named and opened from its answers. */
+  readonly cites?: GroundedPort | undefined;
 }
 
 type Thinking = NonNullable<AgentSession["thinking"]>;
@@ -284,6 +288,7 @@ export function configuredAgent(options: {
                   ? {
                       manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
+                      cites: conversation.cites,
                     }
                   : {}),
               }),
@@ -358,14 +363,16 @@ function piExtension(ports: {
   scripts?: ScriptPort | undefined;
   permissions?: NotebookPermissions | undefined;
   grounded?: GroundedPort | undefined;
+  cites?: GroundedPort | undefined;
   manuscript?: ManuscriptPort | undefined;
   suggestions?: SuggestionPort | undefined;
 }): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  const { notebook, scripts, permissions, grounded, manuscript, suggestions } = ports;
+  const { notebook, scripts, permissions, grounded, cites, manuscript, suggestions } = ports;
   const parts = [
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
     grounded && groundedExtension(grounded),
+    cites && citedExtension(cites),
     manuscript && manuscriptExtension(manuscript),
     suggestions && suggestionExtension(suggestions),
   ];
@@ -782,6 +789,13 @@ export function createAgentService(options: {
     id: session.id,
     said: () => saidIn(session),
     model: () => options.agent?.routed?.("conversation", session.choice)?.model,
+    cites:
+      session.grounded || !sources
+        ? undefined
+        : {
+            scope: () => ({ workspace: sources.workspace, libraries: sources.libraries() }),
+            handle: () => ++session.handleCounter,
+          },
   });
   const portOf = (session: Session): GroundedPort | undefined =>
     session.grounded && sources
@@ -996,8 +1010,14 @@ export function createAgentService(options: {
           if (resolved.text.trim() !== "") session.turn.answered = true;
           session.text = { ...text, text: resolved.text, segments: resolved.segments };
         } else {
-          const { text: said, origins } = readOrigins(session.text.text, session.asked);
-          session.text = { ...text, text: said, ...(origins.length === 0 ? {} : { origins }) };
+          const said = readOrigins(session.text.text, session.asked);
+          const named = nameSources(said.text, session.registry, said.origins);
+          session.text = {
+            ...text,
+            text: named.text,
+            ...(named.marks.length === 0 ? {} : { origins: named.marks }),
+            ...(named.cites.length === 0 ? {} : { cites: named.cites }),
+          };
         }
         put(session, session.text);
         return;
@@ -1005,6 +1025,8 @@ export function createAgentService(options: {
       case "tool_start":
         session.text = undefined;
         if (HANDS_OVER.has(event.name) || OFFERS.has(event.name)) return;
+        // Looking for a tool is no work of the project.
+        if (!session.grounded && event.name === "capability_search") return;
         session.calls.set(event.id, {
           name: event.name,
           input: event.input,
@@ -1037,8 +1059,11 @@ export function createAgentService(options: {
         if (HANDS_OVER.has(event.name)) return;
         if (!event.isError) offer(session, event.result);
         if (OFFERS.has(event.name)) return;
+        if (!session.grounded && event.name === "capability_search") return;
         if (!session.grounded && !event.isError) {
           const input = session.calls.get(event.id)?.input;
+          if (RETRIEVAL_TOOLS.has(event.name))
+            for (const hit of searchOutcome(event.result)?.hits ?? []) session.registry.add(hit);
           for (const database of databasesOf(event.name, input, event.result))
             session.asked.add(database);
           for (const one of readBy(event.name, input, event.result, (root, id) =>

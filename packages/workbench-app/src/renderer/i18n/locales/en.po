@@ -10830,6 +10830,7 @@ msgstr "Manage environments…"
 msgid "Manage libraries…"
 msgstr "Manage libraries…"
 
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "manuscript"
 msgstr "manuscript"
@@ -12764,6 +12765,10 @@ msgstr "Notebook actions"
 #: src/renderer/viewers/index.ts
 msgid "Notebook, read only"
 msgstr "Notebook, read only"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "notebooks"
+msgstr "notebooks"
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Notebooks"
@@ -15708,6 +15713,10 @@ msgstr "science and statistics"
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Script"
 msgstr "Script"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "scripts"
+msgstr "scripts"
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Scripts"

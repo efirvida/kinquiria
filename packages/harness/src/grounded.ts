@@ -93,6 +93,10 @@ export interface GroundedHit {
   readonly by?: "person" | "agent";
 }
 
+/** How an answer names what it rests on in a session that is not tied to chosen sources. */
+const CITE_OPEN =
+  "To name the source of a statement, write the hit's handle (for example [[h:3]]) right after the statement, copied exactly: the person sees there a link with the authors, the year and the page. A handle shows where text is, not that it supports your statement.";
+
 const CITE_HOW =
   "Write a hit's handle (for example [[h:3]]) right after the statement it supports, copied exactly. A handle shows where text is, not that it supports your statement. weak: true is a lead, not support. No hits: write the not-found line, do not answer from memory.";
 
@@ -103,6 +107,14 @@ const pageOf = (locator: Locator | undefined): number | undefined => {
     if (found?.[1] !== undefined) return Number(found[1]);
   }
   return undefined;
+};
+
+/** The page a hit is on: what its locator says, or where the reader of the PDF drew its first line. */
+const pageOfHit = (hit: { locator: Locator; regions?: unknown }): number | undefined => {
+  const said = pageOf(hit.locator);
+  if (said !== undefined) return said;
+  const first: unknown = Array.isArray(hit.regions) ? hit.regions[0] : undefined;
+  return isRecord(first) && Number.isInteger(first.page) ? Number(first.page) : undefined;
 };
 
 const surname = (name: string): string => {
@@ -211,10 +223,11 @@ function passageOf(
     weak?: boolean;
     signals?: readonly string[];
     degraded?: string;
+    regions?: unknown;
   },
   view: SourceView | undefined,
 ): Omit<GroundedHit, "handle"> {
-  const page = pageOf(hit.locator);
+  const page = pageOfHit(hit);
   return {
     kind: "passage",
     label: passageLabel({
@@ -350,6 +363,8 @@ export function annotateResult(
   toolName: string,
   input: Record<string, unknown>,
   details: unknown,
+  /** The session is not tied to chosen sources: every hit stays, and it is only told how to name them. */
+  open = false,
 ): Record<string, unknown> | undefined {
   if (!GROUNDED_TOOLS.has(toolName) || !isRecord(details) || !Array.isArray(details.hits))
     return undefined;
@@ -418,11 +433,12 @@ export function annotateResult(
       pool.push({ key: `${library.id}/${raw.sourceId}`, hit, raw });
     }
   }
-  const hits = limited(pool).map(({ hit, raw }) => {
+  const hits = (open ? pool : limited(pool)).map(({ hit, raw }) => {
     const { matched: _matched, ...plain } = hit as typeof hit & { matched?: number };
     const handle = `[[${plain.kind === "note" ? "n" : "h"}:${port.handle()}]]`;
     return { ...raw, ...plain, handle };
   });
+  if (open) return { ...details, hits, cite: CITE_OPEN };
   return {
     ...details,
     status: hits.length > 0 ? "ok" : "no_evidence",
@@ -430,6 +446,14 @@ export function annotateResult(
     scoped: searched,
     cite: CITE_HOW,
   };
+}
+
+interface ResultEvent {
+  toolName: string;
+  input: Record<string, unknown>;
+  content: { type: string; text?: string }[];
+  details?: unknown;
+  isError: boolean;
 }
 
 /** The part of Pi's extension API this module uses, stated structurally (harness keeps Pi's types out of its source). */
@@ -443,13 +467,9 @@ export interface GroundedExtensionHost {
   ): void;
   on(
     event: "tool_result",
-    handler: (event: {
-      toolName: string;
-      input: Record<string, unknown>;
-      content: { type: string; text?: string }[];
-      details?: unknown;
-      isError: boolean;
-    }) => { content: { type: "text"; text: string }[]; details: unknown } | undefined,
+    handler: (
+      event: ResultEvent,
+    ) => { content: { type: "text"; text: string }[]; details: unknown } | undefined,
   ): void;
   on(
     event: "before_agent_start",
@@ -469,25 +489,60 @@ export function groundedBrief(scope: GroundedScope): string {
   return `${GROUNDED_BRIEF}\nSources you answer from now: ${places.length > 0 ? places.join("; ") : "none"}.`;
 }
 
+/** What only the application needs of a hit: where it is drawn on the page, its place in the index, its scores. */
+const FOR_THE_HOST: ReadonlySet<string> = new Set([
+  "regions",
+  "chunkId",
+  "block",
+  "extractor",
+  "score",
+  "lexicalScore",
+  "libraryId",
+  "qualifiedRef",
+]);
+/** The result as the model reads it: without what it cannot use, which was half of every search. */
+const forModel = (result: Record<string, unknown>): string =>
+  JSON.stringify({
+    ...result,
+    hits: (result.hits as Record<string, unknown>[]).map((hit) =>
+      Object.fromEntries(Object.entries(hit).filter(([key]) => !FOR_THE_HOST.has(key))),
+    ),
+  });
+
+/** Gives the hits of a search their handles: the host keeps them whole, the model reads what it can use. */
+function withHandles(port: GroundedPort, event: ResultEvent, open: boolean) {
+  if (event.isError || !GROUNDED_TOOLS.has(event.toolName)) return undefined;
+  let details: unknown = event.details;
+  if (!isRecord(details) || !Array.isArray(details.hits)) {
+    try {
+      details = JSON.parse(textOf(event.content));
+    } catch {
+      return undefined;
+    }
+  }
+  const annotated = annotateResult(port, event.toolName, event.input, details, open);
+  return annotated === undefined
+    ? undefined
+    : { content: [{ type: "text" as const, text: forModel(annotated) }], details: annotated };
+}
+
+/**
+ * A session that is not tied to chosen sources: what it finds in the project's libraries gets handles, so that the
+ * page can say "Okonkwo et al. 2019, p. 7" and open it there (ADR-0029, amendment of 2026-12-24).
+ */
+export function citedExtension(port: GroundedPort): (pi: GroundedExtensionHost) => void {
+  return (pi) => {
+    pi.on("tool_result", (event) =>
+      event.toolName === "workspace_search" ? undefined : withHandles(port, event, true),
+    );
+  };
+}
+
 /** The grounded session's scope and handles as a Pi extension factory: hooks only, no tool of its own. */
 export function groundedExtension(port: GroundedPort): (pi: GroundedExtensionHost) => void {
   return (pi) => {
     pi.on("tool_call", (event) => scopeCall(port, event.toolName, event.input));
-    pi.on("tool_result", (event) => {
-      if (event.isError || !GROUNDED_TOOLS.has(event.toolName)) return undefined;
-      let details: unknown = event.details;
-      if (!isRecord(details) || !Array.isArray(details.hits)) {
-        try {
-          details = JSON.parse(textOf(event.content));
-        } catch {
-          return undefined;
-        }
-      }
-      const annotated = annotateResult(port, event.toolName, event.input, details);
-      return annotated === undefined
-        ? undefined
-        : { content: [{ type: "text", text: JSON.stringify(annotated) }], details: annotated };
-    });
+    pi.on("tool_result", (event) => withHandles(port, event, false));
     // The brief joins the system prompt and the turn as a message: a provider bridge may forward only one of them.
     pi.on("before_agent_start", (event) => {
       const brief = groundedBrief(port.scope());

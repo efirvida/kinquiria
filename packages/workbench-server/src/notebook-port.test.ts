@@ -89,6 +89,12 @@ describe("the notebook port", () => {
     assert.equal(read.cells[1]?.id, undefined, "a cell without an nbformat id has none");
     assert.equal(read.cells[1]?.index, 1);
     assert.equal(read.cells[0]?.outputs, 1);
+    assert.equal(
+      typeof read.cells[0]?.result,
+      "string",
+      "what it printed is read, not only counted",
+    );
+    assert.equal(read.cells[1]?.result, undefined);
     assert.equal(read.cells[2]?.type, "markdown");
     assert.equal(read.kernel.available, true);
   });

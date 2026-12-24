@@ -343,6 +343,8 @@ export function createApplicationServices(
     subscriptionsPath,
     plugins,
     providers,
+    /** The plugins are loaded and the accounts found on this computer are connected. */
+    connected,
     embeddings,
     embeddingSupport,
     tectonic,
