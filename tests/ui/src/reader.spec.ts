@@ -389,6 +389,7 @@ test("reader: a library reference opens from Open PDF and from a double click, a
   await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
 
   // Open in Library: that reference, selected, with its Complete and History one step away.
+  await dock(page).getByRole("tab", { name: "Details" }).click();
   await page.getByRole("button", { name: "More for this reference" }).click();
   await page.getByRole("menuitem", { name: "Open in Library" }).click();
   await expect(page).toHaveURL(/#\/library$/);

@@ -513,7 +513,7 @@ export const GraphView = forwardRef<
   };
 
   const drawFrame = ({ group, label, box }: { group: number; label: string; box: Box }) => (
-    <g key={group} className="gc-frame" style={{ "--c": colourOf(group) } as CSSProperties}>
+    <g key={group} className="gc-frame" style={{ color: colourOf(group) }}>
       <rect x={box.x1} y={box.y1} width={box.x2 - box.x1} height={box.y2 - box.y1} rx={10} />
       <text x={(box.x1 + box.x2) / 2} y={box.y1 - 6} textAnchor="middle" fontSize={13}>
         {label}

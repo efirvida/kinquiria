@@ -27,7 +27,7 @@
   background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); box-shadow: var(--shadow-float);
 }
 /* A group's frame: its colour at 8%, its name over it. */
-.gc-frame rect { fill: var(--c); fill-opacity: .08; stroke: var(--c); stroke-opacity: .35; stroke-width: 1; }
+.gc-frame rect { fill: currentColor; fill-opacity: .08; stroke: currentColor; stroke-opacity: .35; stroke-width: 1; }
 .gc-frame text { fill: var(--ink-muted); font-family: var(--font-sans); }
 .gv-cards { position: absolute; inset: 0; pointer-events: none; }
 .gv-card { transform-origin: center; }
