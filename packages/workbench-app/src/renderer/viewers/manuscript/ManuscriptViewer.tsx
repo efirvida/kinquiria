@@ -636,7 +636,14 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     const written = composing && findPlace(screen.base, composing.anchor);
     const words = written && placeOnScreen(screen, written.from, written.to);
     return [
-      ...(suggesting.on ? ownMarks(screen, people.colour({ by: "", byYou: true })) : []),
+      ...(suggesting.on
+        ? ownMarks(
+            screen,
+            people.colour({ by: "", byYou: true }),
+            suggestions.find(({ id, proposal }) => id === chosen && proposal.by.byYou)?.suggestion
+              .at,
+          )
+        : []),
       ...suggestionMarks(suggestions, people, chosen, suggesting.on),
       ...commentMarks(comments, people, chosen),
       ...(words === undefined ? [] : [{ from: words.from, to: words.to, className: "sel" }]),

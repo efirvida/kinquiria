@@ -58,16 +58,23 @@ export const suggestionMarks = (
   });
 
 /** While the person suggests, their words are in the text: they are underlined, and what they take away is struck out before them. */
-export const ownMarks = ({ base, shown, edits }: OnScreen, colour: string): EditorMark[] => {
+export const ownMarks = (
+  { base, shown, edits }: OnScreen,
+  colour: string,
+  /** The place of the current one, which is ringed. */
+  current?: Omit<Place, "line">,
+): EditorMark[] => {
   let moved = 0;
   return edits.map(({ from, to, text }) => {
     const { start, removed, added } = differenceOf(base.slice(from, to), text);
     const at = from + moved + start;
     moved += text.length - (to - from);
+    const end = Math.min(shown.length, at + added.length);
+    const ring = current !== undefined && at <= current.to && end >= current.from;
     return {
       from: at,
-      to: Math.min(shown.length, at + added.length),
-      className: `ms-ins tc ${colour}`,
+      to: end,
+      className: `ms-ins tc ${colour}${ring ? " is-anchor" : ""}`,
       ...(removed.trim() === "" ? {} : { before: gone(removed, colour) }),
     };
   });
