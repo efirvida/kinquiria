@@ -1,3 +1,4 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../../bridge/bridge";
 import type { CheckView, SectionId } from "./words";
@@ -32,86 +33,113 @@ type Action =
   | "submission.item"
   | "submission.statement";
 
-/** The check of a manuscript: what the server says of it, what is being done, and the place of the person in it. */
-export function useCheck(path: string | undefined) {
-  const bridge = useBridge();
-  const [views, setViews] = useState<Readonly<Record<string, CheckView>>>({});
-  const [failure, setFailure] = useState<{ path: string; reason: string }>();
-  const [busy, setBusy] = useState<Readonly<Record<string, Action>>>({});
-  const [places, setPlaces] = useState<Readonly<Record<string, Place>>>({});
-  const place = (path === undefined ? undefined : places[path]) ?? NEW;
-  const { earlier } = place;
-  /** Only the last question to the server is shown. */
-  const asked = useRef(0);
-
-  const read = useCallback(async () => {
-    if (path === undefined) return;
-    const mine = ++asked.current;
-    try {
-      const view = await bridge.request("submission.get", {
-        path,
-        ...(earlier === undefined ? {} : { check: earlier }),
-      });
-      if (mine !== asked.current) return;
-      setViews((current) => ({ ...current, [path]: view }));
-      setFailure(undefined);
-    } catch (error) {
-      if (mine === asked.current) setFailure({ path, reason: messageOf(error) });
-    }
-  }, [bridge, path, earlier]);
-  useEffect(() => void read(), [read]);
-  // The text may have changed, and so what is said of the check and of the statement.
-  useEvent("files.changed", () => void read());
-  useEvent("submission.changed", () => void read());
-  useEvent("manuscript.review.changed", () => void read());
-
-  const update = useCallback(
-    (change: Place) => {
-      if (path !== undefined)
-        setPlaces((current) => ({ ...current, [path]: { ...current[path], ...change } }));
-    },
-    [path],
-  );
-
+/** The check of a manuscript, as its tab shows it and as the Details explain it. */
+export interface CheckState {
+  readonly path: string;
+  readonly view: CheckView | undefined;
+  readonly failure: string | undefined;
+  fail(reason: string): void;
+  /** What is being done with it. */
+  readonly busy: Action | undefined;
+  readonly place: Place;
+  update(change: Place): void;
   /** Does one thing with the check; whether it could be done. */
-  const act = useCallback(
-    async <M extends Action>(
-      method: M,
-      params: Omit<Parameters<typeof bridge.request<M>>[1], "path">,
-    ): Promise<boolean> => {
-      if (path === undefined) return false;
-      const before = views[path];
-      setBusy((current) => ({ ...current, [path]: method }));
+  act<M extends Action>(method: M, params: Omit<Methods[M]["params"], "path">): Promise<boolean>;
+}
+
+type ByPath<T> = Readonly<Record<string, T | undefined>>;
+
+/**
+ * The checks of the manuscripts: what the server says of each, what is being done, and the place of the person in it. Each
+ * belongs to its tab, so the same check on both sides is one. `shown`: those on screen, which are kept up to date.
+ */
+export function useChecks(shown: readonly string[]): (path: string) => CheckState {
+  const bridge = useBridge();
+  const [views, setViews] = useState<ByPath<CheckView>>({});
+  const [failures, setFailures] = useState<ByPath<string>>({});
+  const [busy, setBusy] = useState<ByPath<Action>>({});
+  const [places, setPlaces] = useState<ByPath<Place>>({});
+  /** Only the last question to the server about each one is shown. */
+  const asked = useRef<Record<string, number>>({});
+  const next = useCallback((path: string): number => {
+    asked.current[path] = (asked.current[path] ?? 0) + 1;
+    return asked.current[path];
+  }, []);
+
+  const read = useCallback(
+    async (path: string, earlier: string | undefined) => {
+      const mine = next(path);
+      const put =
+        <T>(value: T) =>
+        (current: ByPath<T>) =>
+          mine === asked.current[path] ? { ...current, [path]: value } : current;
       try {
-        const view = (await bridge.request(method, { ...params, path } as never)) as CheckView;
-        asked.current++;
-        setViews((current) => ({ ...current, [path]: view }));
-        setPlaces((current) => {
-          const now = current[path] ?? NEW;
-          const picked = sameItem(before, view, now.picked);
-          return picked === now.picked ? current : { ...current, [path]: { ...now, picked } };
+        const view = await bridge.request("submission.get", {
+          path,
+          ...(earlier === undefined ? {} : { check: earlier }),
         });
-        setFailure(undefined);
-        return true;
+        setViews(put<CheckView | undefined>(view));
+        setFailures(put<string | undefined>(undefined));
       } catch (error) {
-        setFailure({ path, reason: messageOf(error) });
-        return false;
-      } finally {
-        setBusy(({ [path]: _done, ...current }) => current);
+        setFailures(put<string | undefined>(messageOf(error)));
       }
     },
-    [bridge, path, views],
+    [bridge, next],
   );
+  // Each is read when it comes on screen and when another of its checks is asked for; not when the one beside it changes.
+  const wanted = JSON.stringify(
+    [...new Set(shown)].map((path) => [path, places[path]?.earlier ?? null]),
+  );
+  const had = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const now = (JSON.parse(wanted) as [string, string | null][]).map(
+      ([path, earlier]) => [JSON.stringify([path, earlier]), path, earlier ?? undefined] as const,
+    );
+    for (const [key, path, earlier] of now) if (!had.current.has(key)) void read(path, earlier);
+    had.current = new Set(now.map(([key]) => key));
+  }, [wanted, read]);
+  // The text may have changed, and so what is said of the check and of the statement.
+  const again = () => {
+    for (const path of new Set(shown)) void read(path, places[path]?.earlier);
+  };
+  useEvent("files.changed", again);
+  useEvent("submission.changed", again);
+  useEvent("manuscript.review.changed", again);
 
-  return {
-    path,
-    view: path === undefined ? undefined : views[path],
-    failure: failure?.path === path ? failure?.reason : undefined,
-    fail: (reason: string) => path !== undefined && setFailure({ path, reason }),
-    busy: path === undefined ? undefined : busy[path],
-    place,
-    update,
-    act,
+  return (path) => {
+    const put =
+      <T>(value: T) =>
+      (current: ByPath<T>) => ({ ...current, [path]: value });
+    return {
+      path,
+      view: views[path],
+      failure: failures[path],
+      fail: (reason) => setFailures(put<string | undefined>(reason)),
+      busy: busy[path],
+      place: places[path] ?? NEW,
+      update: (change) =>
+        setPlaces((current) => ({ ...current, [path]: { ...current[path], ...change } })),
+      act: async (method, params) => {
+        const before = views[path];
+        setBusy(put<Action | undefined>(method));
+        try {
+          const view = (await bridge.request(method, { ...params, path } as never)) as CheckView;
+          next(path);
+          setViews(put<CheckView | undefined>(view));
+          setPlaces((current) => {
+            const now = current[path] ?? NEW;
+            const picked = sameItem(before, view, now.picked);
+            return picked === now.picked ? current : { ...current, [path]: { ...now, picked } };
+          });
+          setFailures(put<string | undefined>(undefined));
+          return true;
+        } catch (error) {
+          setFailures(put<string | undefined>(messageOf(error)));
+          return false;
+        } finally {
+          setBusy(put<Action | undefined>(undefined));
+        }
+      },
+    };
   };
 }
-export type CheckState = ReturnType<typeof useCheck>;

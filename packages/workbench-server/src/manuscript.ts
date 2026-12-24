@@ -12,7 +12,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
-import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
+import { decodeText, hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
 import {
   isBlocked,
   MANUSCRIPT_PROMPT_VERSION,
@@ -221,11 +221,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   }
 
   const decode = (bytes: Buffer, cut = false): string => {
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: cut });
-    } catch {
-      throw new MethodError("rejected", "not UTF-8 text");
-    }
+    const read = decodeText(bytes, cut);
+    if (read === undefined) throw new MethodError("rejected", "not a text file");
+    return read.text;
   };
 
   const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
@@ -287,7 +285,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
-        const bytes = Buffer.from(params.text, "utf8");
+        const bytes = await documents.bytesFor(target, params.text, MAX_TEX_BYTES);
         return documents.commit({
           rel,
           target,

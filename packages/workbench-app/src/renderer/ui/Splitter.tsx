@@ -1,4 +1,5 @@
-import { type KeyboardEvent, type PointerEvent, useEffect } from "react";
+import { useEffect } from "react";
+import { Divider } from "./Divider";
 import {
   LIMITS,
   type PanelId,
@@ -24,47 +25,19 @@ export function Splitter({ panel }: { panel: PanelId }) {
 
   useEffect(() => startPanels(), []);
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const start = event.clientX;
-    const origin = hidden ? min : width;
-    const sign = panel === "side" ? 1 : -1;
-    const move = (at: globalThis.PointerEvent) =>
-      resizePanel(panel, origin + sign * (at.clientX - start));
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const grow = panel === "side" ? "ArrowRight" : "ArrowLeft";
-    const shrink = panel === "side" ? "ArrowLeft" : "ArrowRight";
-    if (event.key === grow) resizePanel(panel, width + STEP);
-    else if (event.key === shrink) resizePanel(panel, width - STEP);
-    else if (event.key === "Home") resizePanel(panel, min);
-    else if (event.key === "End") resizePanel(panel, max);
-    else if (event.key === "Enter") togglePanel(panel);
-    else return;
-    event.preventDefault();
-  };
-
   return (
-    // biome-ignore lint/a11y/useSemanticElements: an <hr> cannot take focus or the arrow keys the way a splitter must
-    <div
+    <Divider
       className={`splitter splitter-${panel}${hidden ? " is-collapsed" : ""}`}
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={`${LABEL[panel]} width. Arrows resize, Enter hides or shows.`}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuenow={hidden ? 0 : width}
-      tabIndex={0}
-      onPointerDown={onPointerDown}
-      onKeyDown={onKeyDown}
-      onDoubleClick={() => resetPanel(panel)}
+      label={`${LABEL[panel]} width. Arrows resize, Enter hides or shows.`}
+      value={hidden ? min : width}
+      now={hidden ? 0 : width}
+      min={min}
+      max={max}
+      step={STEP}
+      towards={panel === "side" ? 1 : -1}
+      onChange={(value) => resizePanel(panel, value)}
+      onEnter={() => togglePanel(panel)}
+      onReset={() => resetPanel(panel)}
     />
   );
 }

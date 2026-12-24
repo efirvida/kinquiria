@@ -293,3 +293,20 @@ describe("one buffer for Files and Analysis (ADR-0073 decision 2)", () => {
     assert.equal(await store.saved("gone.py"), false);
   });
 });
+
+describe("how the text is written", () => {
+  it("another encoding is a change to save, and going back to the first is none", async () => {
+    const server = project({ "a.txt": "one" });
+    const store = new DocumentStore(server.port);
+    await store.open("a.txt");
+    store.state("a.txt").document?.setEncoding("latin1");
+    assert.equal(store.state("a.txt").document?.dirty, true);
+    store.state("a.txt").document?.setEncoding("utf-8");
+    assert.equal(store.state("a.txt").document?.dirty, false);
+    store.state("a.txt").document?.setEncoding("latin1");
+    await store.state("a.txt").document?.save();
+    assert.equal(server.calls.at(-1)?.params.encoding, "latin1");
+    assert.equal(store.state("a.txt").document?.dirty, false);
+    assert.equal(store.state("a.txt").document?.encoding, "latin1");
+  });
+});

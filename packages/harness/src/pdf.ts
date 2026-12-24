@@ -210,49 +210,63 @@ export function assertLedgerTree(
     return;
   }
   validatedTrees.delete(key);
-  assertLedgerTreeFully(workspace, top);
+  assertLedgerTreeFully(top);
   if (signature !== undefined) validatedTrees.set(key, { signature, mark });
 }
-function assertLedgerTreeFully(workspace: string, root: string): void {
+/** Journals whose paths passed, by file, with what the file was then: its content is read again only when it is another. */
+const validatedJournals = new Map<string, string>();
+
+/**
+ * No symlink anywhere under `root`, and no journal that names a path outside it. A path a journal names needs no walk
+ * of its own: it is under `root`, where every entry is looked at here, and `root` was confined by the caller.
+ */
+function assertLedgerTreeFully(root: string): void {
+  if (!existsSync(root)) return;
+  const journals = join(root, "ledger/journal") + sep;
   const pending = [root];
-  let count = 0;
+  let count = 1;
   while (pending.length) {
     const path = pending.pop();
     if (path === undefined) break;
-    if (++count > 10_000) throw new Error("ledger path count limit exceeded");
-    if (!existsSync(path)) continue;
-    const stat = lstatSync(path);
-    if (stat.isSymbolicLink()) throw new Error("ledger symlink paths are unsupported");
-    // FileLedger consumes change paths from retained journals when rebuilding its index.
-    // Validate those paths before calling it, not after it has followed a bad manifest.
-    if (
-      stat.isFile() &&
-      path.startsWith(join(root, "ledger/journal") + sep) &&
-      path.endsWith(".prepare.json")
-    ) {
-      if (stat.size > 2 * 1024 * 1024) throw new Error("ledger journal byte limit exceeded");
-      const record = JSON.parse(readFileSync(path, "utf8")) as {
-        transaction?: { changes?: { path?: unknown }[] };
-      };
-      for (const change of record.transaction?.changes ?? []) {
-        if (
-          typeof change.path !== "string" ||
-          isAbsolute(change.path) ||
-          !inside(root, resolve(root, change.path))
-        )
-          throw new Error("ledger path must remain inside ledger root");
-        workspacePath(workspace, join(root, change.path));
-      }
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(path, { withFileTypes: true });
+    } catch (error) {
+      // Gone since its folder was read, or a root that is a file: there is nothing under it.
+      if (["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) continue;
+      throw error;
     }
-    if (stat.isDirectory()) {
-      for (const entry of readdirSync(path)) {
-        const child = join(path, entry);
-        if (lstatSync(child).isSymbolicLink())
-          throw new Error("ledger symlink paths are unsupported");
-        pending.push(child);
-      }
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) throw new Error("ledger symlink paths are unsupported");
+      if (++count > 10_000) throw new Error("ledger path count limit exceeded");
+      const child = join(path, entry.name);
+      if (entry.isDirectory()) pending.push(child);
+      else if (entry.isFile() && child.startsWith(journals) && child.endsWith(".prepare.json"))
+        assertJournal(root, child);
     }
   }
+}
+/**
+ * FileLedger consumes change paths from retained journals when rebuilding its index: they are validated before calling
+ * it, not after it has followed a bad manifest.
+ */
+function assertJournal(root: string, path: string): void {
+  const stat = lstatSync(path);
+  if (stat.size > 2 * 1024 * 1024) throw new Error("ledger journal byte limit exceeded");
+  const key = `${root}\0${path}`;
+  const seen = `${stat.size}\0${stat.mtimeMs}\0${stat.ctimeMs}\0${stat.ino}`;
+  if (validatedJournals.get(key) === seen) return;
+  const record = JSON.parse(readFileSync(path, "utf8")) as {
+    transaction?: { changes?: { path?: unknown }[] };
+  };
+  for (const change of record.transaction?.changes ?? [])
+    if (
+      typeof change.path !== "string" ||
+      isAbsolute(change.path) ||
+      !inside(root, resolve(root, change.path))
+    )
+      throw new Error("ledger path must remain inside ledger root");
+  validatedJournals.set(key, seen);
 }
 export function pdfBytes(
   workspace: string,

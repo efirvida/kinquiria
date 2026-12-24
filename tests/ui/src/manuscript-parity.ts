@@ -502,6 +502,11 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     ] as const
   ).map(([kind, label]) => state(`insert-${kind}`, async (page) => (await caret(page, 24), await insertBy(page, label)))),
   ...(["built", "waiting", "building", "failed", "timeout", "unresolved", "notes", "off", "conflict", "unavailable", "log"] as const).map(build),
+  state("compare", async (page, app) => {
+    await driveBuild(page, app, "conflict");
+    await page.getByRole("button", { name: "Compare", exact: true }).click();
+    await page.getByRole("region", { name: "Compared with the other version" }).getByText("1 difference").waitFor();
+  }),
   state("writing", async (page) => statusBar(page).getByRole("button", { name: /in spelling and grammar$/ }).click()),
   ...(["clean", "checking", "missing", "stopped"] as const).map((name) =>
     state(`writing-${name}`, nothing, { seed: { grammar: name } }),

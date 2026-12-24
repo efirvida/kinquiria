@@ -4,7 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
-import { FORMAT_IDS, INVARIANT_KINDS } from "@kinquiria/formats";
+import { FORMAT_IDS, INVARIANT_KINDS, TEXT_ENCODINGS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -704,6 +704,8 @@ const documentOptional = {
   /** Associations of `project.yaml` that could not apply (a broken glob, a text viewer on binary bytes). */
   problems: array(str()),
   content: documentContent,
+  /** How a text file is written; a save keeps it unless it is given another. */
+  encoding: oneOf(TEXT_ENCODINGS),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
@@ -2695,20 +2697,27 @@ export const METHODS = {
   "files.search": {
     params: object(
       { query: nonEmpty() },
-      { matchCase: bool(), wholeWord: bool(), regex: bool(), limit: int() },
+      // `only`: globs or folders, with commas between (`*.tex, data/`).
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), only: str(), limit: int() },
     ),
     result: object({
       files: array(
-        object({
-          path: nonEmpty(),
-          /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
-          hits: array(object({ line: int(), text: str(), ranges: array(span) })),
-        }),
+        object(
+          {
+            path: nonEmpty(),
+            /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+            hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+          },
+          /** The application writes this file, so a change of it by hand is lost. */
+          { generated: bool() },
+        ),
       ),
       matches: int(),
       truncated: bool(),
     }),
   },
+  /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
+  "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
   /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
   "files.copy": {
     params: object({ path: nonEmpty() }),
@@ -2717,7 +2726,8 @@ export const METHODS = {
   "files.write": {
     params: object(
       { path: nonEmpty(), baseRevision: nonEmpty() },
-      { text: str(), json: anything() },
+      // `encoding`: how to write the text from now on; without it the file keeps its own.
+      { text: str(), json: anything(), encoding: oneOf(TEXT_ENCODINGS) },
     ),
     result: object({ revision: nonEmpty() }),
   },
@@ -3439,7 +3449,8 @@ export const METHODS = {
     params: object(
       { view: nonEmpty() },
       {
-        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        // `cells`: what is selected in a table, as an RFC 7111 fragment.
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace, cells: str() }),
         ids: array(nonEmpty()),
       },
     ),

@@ -28,7 +28,11 @@ export function createLooking(projectDir: string) {
           openFile = {
             path: file.path,
             revision,
-            ...(file.from === undefined ? {} : { selection: words(file.from, file.to) }),
+            ...(file.cells !== undefined
+              ? { selection: `cells ${file.cells} (RFC 7111; row 1 is the header)` }
+              : file.from === undefined
+                ? {}
+                : { selection: words(file.from, file.to) }),
           };
         } catch {
           // Deleted or moved since the page said it.

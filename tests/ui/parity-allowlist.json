@@ -2184,46 +2184,11 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
-    "screen": "files table conflict",
-    "item": "button \"Compare\" in main \"File viewer\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: a comparison of the two versions of a file that changed outside."
-  },
-  {
-    "screen": "files text conflict",
-    "item": "button \"Compare\" in main \"File viewer\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: a comparison of the two versions of a file that changed outside."
-  },
-  {
     "screen": "files text menu-text",
     "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Text\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
     "reason": "Not built: comments on a text file."
-  },
-  {
-    "screen": "files text menu-status",
-    "item": "menuitem \"Encoding\" in menu \"This file\" {\"expanded\":false} icons=[\"i-chevron-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: the server reads and writes text as UTF-8 only."
-  },
-  {
-    "screen": "files tree-menu",
-    "item": "menuitem \"Open to the side Ctrl+Enter\" in menu \"data/batch-notes.txt\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#4-the-viewer-contract-and-the-document-host",
-    "reason": "Not built: two files side by side."
-  },
-  {
-    "screen": "files tab-menu",
-    "item": "menuitem \"Split\" in menu \"batch-notes.txt\" {\"expanded\":false} icons=[\"i-chevron-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#4-the-viewer-contract-and-the-document-host",
-    "reason": "Not built: two files side by side."
   },
   {
     "screen": "files media delete",
@@ -4135,13 +4100,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript conflict",
-    "item": "button \"Compare\" in main \"File viewer\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#5-one-buffer-per-tab-shared-by-every-mode",
-    "reason": "Not built: a comparison of the two versions of a file that changed outside."
   },
   {
     "screen": "files manuscript conflict",
@@ -7721,13 +7679,6 @@
     "reason": "Not built: neither choice is a setting that something reads."
   },
   {
-    "screen": "Settings latex",
-    "item": "switch \"Let the agent suggest better wording\" in main \"Settings\" > region \"Help with the language\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-6",
-    "reason": "Not built: only translation can be turned off in a project. A better wording comes through the same door as any other change to a manuscript, so there is nothing that turns it off alone."
-  },
-  {
     "screen": "Settings permissions",
     "item": "switch \"Require a review of calculations\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
     "kind": "missing",
@@ -9399,5 +9350,208 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "files table compare",
+    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
+    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files table compare",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files text split",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files text compare",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files table compare",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files text split",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files text compare",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files table compare",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files text split",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files text compare",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
+    "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
+    "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "files table compare",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files text split-down",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files text split",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files text compare",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript compare",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   }
 ]

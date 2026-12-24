@@ -35,6 +35,7 @@ export function LineDiff({
   label,
   gutter = true,
   cut = 0,
+  by = "by-agent",
   children,
 }: {
   rows: readonly DiffRow[];
@@ -42,6 +43,8 @@ export function LineDiff({
   /** Draw the signs of a change; code has none. */
   gutter?: boolean;
   cut?: number;
+  /** The colour of who changes it. */
+  by?: string;
   /** Words that stand for the rows. */
   children?: ReactNode;
 }) {
@@ -56,7 +59,8 @@ export function LineDiff({
         {children}
         {shown.map((row, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: rows are a fixed rendering of the change
-          <span className="ctx" key={index}>
+          <span className={`ctx${row.sign === " " ? "" : " is-changed"}`} key={index}>
+            {row.line !== undefined && <span className="ln">{row.line}</span>}
             {gutter && (
               <span className="gutter" aria-hidden="true">
                 {row.sign === " " ? "" : row.sign === "-" ? "−" : row.sign}
@@ -73,11 +77,11 @@ export function LineDiff({
                   <Fragment key={key}>{part.text}</Fragment>
                 );
               return row.sign === "-" ? (
-                <del className="tc by-agent" key={key}>
+                <del className={`tc ${by}`} key={key}>
                   {part.text}
                 </del>
               ) : (
-                <ins className="tc by-agent" key={key}>
+                <ins className={`tc ${by}`} key={key}>
                   {part.text}
                 </ins>
               );

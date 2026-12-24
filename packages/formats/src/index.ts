@@ -40,6 +40,13 @@ export {
   trimWhitespace,
 } from "./csv-document.js";
 export {
+  decodeText,
+  encodeText,
+  missingIn,
+  TEXT_ENCODINGS,
+  type TextEncoding,
+} from "./encoding.js";
+export {
   candidatesOf,
   delimiterOf,
   FORMAT_IDS,
@@ -106,6 +113,16 @@ export {
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
 export {
+  onlyIn,
+  replaceInText,
+  replacementFor,
+  type SearchHit,
+  searchLines,
+  searchPattern,
+  type TextSearch,
+  withOpenTexts,
+} from "./search.js";
+export {
   anchorOf,
   findPlace,
   placesIn,
@@ -113,6 +130,8 @@ export {
   type TextPlace,
 } from "./text-anchor.js";
 export {
+  type ChangedRun,
+  changedRuns,
   changesBetween,
   offsetWith,
   offsetWithout,

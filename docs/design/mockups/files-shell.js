@@ -10,6 +10,8 @@
      Files.ask({...})               the application's question: one corner Close, and the answers.
      Files.leave(place, href)       before going to another place, with "Remember my choice" (ADR-0060 4b).
      Files.say(text)                what an action of the mockup would have done, in the status bar.
+     Files.compare(main, {...})     another text beside the open one: what differs, in place of the viewer.
+     Files.split(main, {...})       a second file beside the open one.
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
 (() => {
   const ICONS = {
@@ -315,15 +317,19 @@
 
     /* Search in every text file of the project; its answers take the place of the tree. */
     const box = $('#fx-search', aside);
+    const asked = { replace: false, only: false };
     function search(value = 'interface') {
       box.hidden = false; $('.panel-body', aside).hidden = true; const o = $('.fx-outline', aside); if (o) o.hidden = true;
       box.innerHTML = `<div class="fx-search-row"><input class="input" type="search" aria-label="Search in files" value="${esc(value)}" placeholder="Search in files"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Search options" title="Options">${icon('filter')}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-search-x" aria-label="Back to the files" title="Back to the files (Esc)">${icon('x')}</button></div>
-        <p class="meta" role="status">7 matches in 3 files</p>
-        ${[['main.tex', [['17', 'Failure initiated at the adhesive <mark>interface</mark> in 41 of…']]], ['sections/results.tex', [['8', 'the crack followed the <mark>interface</mark> in batch B2'], ['23', 'cohesive, not <mark>interface</mark>, failure']]], ['data/coupons.csv', [['2', 'BJ-B2-07,B2,61.5,0.1,0,<mark>interface</mark>']]]].map(([f, hits]) => `<h3 class="fx-hit-file">${icon(f.endsWith('csv') ? 'table' : 'file-code')}${f}</h3><ul>${hits.map(([n, t]) => `<li><button class="fx-hit" type="button"><span class="ln">${n}</span><span class="trunc">${t}</span></button></li>`).join('')}</ul>`).join('')}`;
+        ${asked.replace ? '<div class="fx-search-row"><input class="input" type="text" aria-label="Replace with" placeholder="Replace with" value="interphase"><button class="btn btn-sm" type="button" id="fx-replace">Replace</button></div>' : ''}
+        ${asked.only ? '<div class="fx-search-row"><input class="input" type="text" aria-label="Only in these files" placeholder="*.tex, data/" value="*.tex, data/"></div>' : ''}
+        <p class="meta" role="status">${asked.replace ? '4 of 4 matches chosen, in 3 files' : '7 matches in 3 files'}</p>
+        ${[['main.tex', [['17', 'Failure initiated at the adhesive <mark>interface</mark> in 41 of…']]], ['sections/results.tex', [['8', 'the crack followed the <mark>interface</mark> in batch B2'], ['23', 'cohesive, not <mark>interface</mark>, failure']]], ['data/coupons.csv', [['2', 'BJ-B2-07,B2,61.5,0.1,0,<mark>interface</mark>']]]].map(([f, hits]) => `<h3 class="fx-hit-file">${asked.replace ? `<input type="checkbox" checked aria-label="Replace in ${f}">` : ''}${icon(f.endsWith('csv') ? 'table' : 'file-code')}${f}</h3><ul>${hits.map(([n, t]) => `<li>${asked.replace ? `<input type="checkbox" checked aria-label="Replace in line ${n} of ${f}">` : ''}<button class="fx-hit" type="button"><span class="ln">${n}</span><span class="trunc">${asked.replace ? t.replace(/^.{2,}(.{8}<mark>)/, '…$1').replace(/<mark>(.*?)<\/mark>/g, '<del class="tc by-1">$1</del><ins class="tc by-1">interphase</ins>') : t}</span></button></li>`).join('')}</ul>`).join('')}`;
       const back = () => { box.hidden = true; $('.panel-body', aside).hidden = false; if (o) o.hidden = false; $('#fx-side-more').focus(); };
       $('#fx-search-x').addEventListener('click', back);
       box.onkeydown = (event) => { if (event.key === 'Escape') back(); };
-      popup($('[aria-label="Search options"]', box), [{ label: 'Match case', checked: false }, { label: 'Whole words', checked: false }, { label: 'Regular expression', checked: false }, '-', { label: 'Replace in files…' }, { label: 'Only some files…' }], 'Search options');
+      popup($('[aria-label="Search options"]', box), [{ label: 'Match case', checked: false }, { label: 'Whole words', checked: false }, { label: 'Regular expression', checked: false }, '-', { label: 'Replace in files…', checked: asked.replace, run: () => { asked.replace = !asked.replace; search(); } }, { label: 'Only some files…', checked: asked.only, run: () => { asked.only = !asked.only; search(); } }], 'Search options');
+      const go = $('#fx-replace', box); if (go) go.addEventListener('click', () => { const s = $('[role="status"]', box); s.innerHTML = '4 replaced in 3 files <button class="btn btn-sm btn-ghost" type="button">Undo</button>'; $$('.fx-hit-file, ul', box).forEach((n) => { n.hidden = true; }); });
       $('input', box).focus();
     }
     document.addEventListener('keydown', (event) => { if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'f') { event.preventDefault(); search(); } });
@@ -333,7 +339,7 @@
     SHARED.rename = () => rename(open); SHARED['rename-refused'] = () => rename('data/coupons.csv', 'spectrum-blocks.csv');
     SHARED['tree-menu'] = () => { const r = rowOf(open); contextAt(r, rowsFor(open), open); };
     SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
-    SHARED['search-files'] = () => search(); SHARED.leave = () => leave('Analysis', 'notebook.html');
+    SHARED['search-files'] = () => { Object.assign(asked, { replace: false, only: false }); search(); }; SHARED['replace-files'] = () => { Object.assign(asked, { replace: true, only: true }); search(); }; SHARED.leave = () => leave('Analysis', 'notebook.html');
   }
   const SHARED = {};
 
@@ -392,8 +398,40 @@
     all.forEach((t) => { if (!SHARED[t.dataset.tab]) SHARED[t.dataset.tab] = () => select(t.dataset.tab); });
   }
 
+  /* Compare: the open text and another one, in place of the viewer until the person goes back. One block for each place that
+     differs, with three lines around it; what the other text has goes into the open one with its button. */
+  function compare(main, { other, places }) {
+    const old = $('.fx-compare', main); if (old) old.remove();
+    const row = ([sign, line, html]) => `<span class="ctx${sign === ' ' ? '' : ' is-changed'}"><span class="ln">${line}</span><span class="gutter" aria-hidden="true">${sign === '-' ? '\u2212' : sign === '+' ? '+' : ''}</span>${html}</span>`;
+    const view = el(`<section class="fx-compare" aria-label="Compared with ${esc(other)}">
+      <div class="fx-compare-head"><p>Compared with <b>${esc(other)}</b> <span class="meta">${places.length} ${places.length === 1 ? 'difference' : 'differences'}</span></p><button class="btn btn-sm" type="button" data-back>Back to the file</button></div>
+      <p class="meta"><span class="gutter" aria-hidden="true">\u2212</span> the other text <span class="gutter" aria-hidden="true">+</span> the text you have open</p>
+      ${places.map((p) => `<div class="fx-place"><div class="fx-place-head"><h3>Line ${p.line}</h3><button class="btn btn-sm btn-ghost" type="button" aria-label="Use the other text at line ${p.line}">Use the other text</button></div><div class="diff" role="group" aria-label="Line ${p.line}">${p.rows.map(row).join('')}</div></div>`).join('')}
+    </section>`);
+    const button = $('[data-compare]', main); if (button) button.hidden = true;
+    main.classList.add('is-comparing'); main.append(view);
+    $('[data-back]', view).addEventListener('click', () => { view.remove(); main.classList.remove('is-comparing'); if (button) button.hidden = false; });
+  }
+
+  /* Two files side by side: the open one stays in its group, the other opens in a second group with tabs of its own. The side
+     panel, the dock and the status bar are about the group the person is in; a group without files goes away. */
+  function split(main, { name, path, tools, body, down }) {
+    unsplit(main);
+    const kept = [...main.children].filter((c) => c.id !== 'page-title');
+    const box = el(`<div class="fx-groups is-split${down ? ' is-down' : ''}"><div class="fx-group" role="region" aria-label="${down ? 'Files above' : 'Files on the left'}"></div><div class="fx-divider" role="separator" tabindex="0" aria-orientation="${down ? 'horizontal' : 'vertical'}" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Room for each side. Arrows resize."></div><div class="fx-group is-current" role="region" aria-label="${down ? 'Files below' : 'Files on the right'}"><div class="tabbar fx-head"><div class="fx-tabs" role="tablist" aria-label="Open files"><button class="tab" role="tab" aria-selected="true" type="button" data-name="${name}" title="${path}">${icon('file-text')}<span class="trunc">${name}</span> <span class="tab-close" role="img" aria-label="Close ${name}">${icon('x', 'i-sm')}</span></button></div><div class="tabbar-end">${tools}<button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="More for this file" title="More">${icon('more')}</button></div></div>${body}</div></div>`);
+    box.firstElementChild.append(...kept); main.append(box); $('#page-title').textContent = path;
+    popup($('.fx-group:last-child [aria-label="More for this file"]', box), [{ label: 'Copy path', key: 'Ctrl+Alt+C' }], 'More for this file');
+    $$('.fx-group', box).forEach((g) => g.addEventListener('pointerdown', () => $$('.fx-group', box).forEach((o) => o.classList.toggle('is-current', o === g))));
+    $('.fx-group:last-child .tab-close', box).addEventListener('click', () => unsplit(main));
+  }
+  function unsplit(main) {
+    const box = $('.fx-groups', main);
+    if (box) { main.append(...box.firstElementChild.children); box.remove(); }
+  }
+
   function states(own, before) {
     const run = () => {
+      unsplit($('.main')); $$('.fx-compare').forEach((v) => v.remove()); $$('.is-comparing').forEach((m) => m.classList.remove('is-comparing'));
       const key = location.hash.slice(1), fn = own[key] || SHARED[key];
       if (before) before(key);
       document.documentElement.dataset.state = fn ? key : Object.keys(own)[0] || '';
@@ -403,5 +441,5 @@
     if (document.readyState === 'complete') run(); else addEventListener('load', run);
   }
 
-  window.Files = { icon, el, esc, chrome, side, tabs, dock, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
+  window.Files = { split, icon, el, esc, chrome, side, tabs, dock, compare, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
 })();

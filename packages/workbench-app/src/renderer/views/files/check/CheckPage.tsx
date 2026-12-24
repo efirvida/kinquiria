@@ -42,10 +42,16 @@ const firstOpen = (check: Check | undefined): SectionId | "none" =>
     findings.some(({ state, aside }) => state === "look" && aside === undefined),
   )?.id ?? "none";
 
-/** The "…" of the check (submission-check.html #menu-more). */
-export function useCheckMenu(state: CheckState, ask: (asking: Asking) => void) {
+/** What a check adds to the row of its tab: checking again, and its "…" (submission-check.html #menu-more). */
+export function CheckActions({
+  state,
+  onAsk: ask,
+}: {
+  state: CheckState;
+  onAsk(asking: Asking): void;
+}) {
   const { t } = useLingui();
-  return (): readonly MenuRow[] => {
+  const rows = (): readonly MenuRow[] => {
     const { view, place, update } = state;
     const check = view?.check;
     const none = t`Nothing was checked yet.`;
@@ -92,18 +98,44 @@ export function useCheckMenu(state: CheckState, ask: (asking: Asking) => void) {
       { label: t`What each check can miss`, run: () => ask({ kind: "misses" }) },
     ];
   };
+  return (
+    <>
+      {state.view?.check !== undefined && (
+        <button
+          className="btn btn-sm"
+          type="button"
+          disabled={state.busy !== undefined}
+          onClick={() => {
+            state.update({ earlier: undefined, picked: undefined });
+            void state.act("submission.check", {});
+          }}
+        >
+          <Icon name="refresh" />
+          <Trans>Check again</Trans>
+        </button>
+      )}
+      <MenuButton
+        align="start"
+        className="btn btn-sm btn-ghost btn-icon"
+        name={t`More for this check`}
+        title={t`More`}
+        label={t`More for this check`}
+        rows={rows}
+      >
+        <Icon name="more" />
+      </MenuButton>
+    </>
+  );
 }
 
 /** The page of a check (ADR-0023, submission-check.html): a list of what to look at, by section, with no score. */
 export function CheckPage({
-  path,
   state,
   leaveFor,
   onAsk,
   onPick,
   onSay,
 }: {
-  path: string;
   state: CheckState;
   leaveFor: HostApi["leaveFor"];
   onAsk(asking: Asking): void;
@@ -113,7 +145,7 @@ export function CheckPage({
 }) {
   const { t } = useLingui();
   const { view, failure, busy, place, update, act } = state;
-  const name = baseName(view?.path ?? path);
+  const name = baseName(view?.path ?? state.path);
   const said = failure !== undefined && (
     <p className="notice is-error" role="alert">
       <Icon name="alert" />

@@ -1,11 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import { delimiterName, eolOf } from "../index";
-import type { LiveContributions } from "../types";
+import { delimiterName, encodingName, eolOf } from "../index";
+import { encodingRow } from "../shared/encodingRow";
+import type { DocumentHandle, LiveContributions } from "../types";
 import type { useSheetMenus } from "./sheetMenus";
 import type { Sheet } from "./useSheet";
 
 /** What the table says and offers around itself, whether its rows or its chart are on screen. */
 export function useTableLive({
+  document,
   sheet: { edit, rows, columns },
   facts,
   modes,
@@ -13,6 +15,7 @@ export function useTableLive({
   menus,
   note,
 }: {
+  document: DocumentHandle;
   sheet: Sheet;
   facts: Pick<LiveContributions, "size" | "facts">;
   modes: LiveContributions["modes"];
@@ -26,11 +29,15 @@ export function useTableLive({
   return {
     modes,
     ...facts,
-    ...(edit && { text: ["UTF-8", delimiterName(edit.delimiter), eolOf(edit.text)].join(", ") }),
+    ...(edit && {
+      text: [encodingName(document.encoding), delimiterName(edit.delimiter), eolOf(edit.text)].join(
+        ", ",
+      ),
+    }),
     kind: {
       text: `${rows.length} × ${columns.length} · ${kind}`,
       title: t`Kind of file`,
-      rows: menus.kind,
+      rows: () => [...(edit ? [encodingRow(document)] : []), ...menus.kind()],
     },
     menu: {
       name: t`More for this table`,

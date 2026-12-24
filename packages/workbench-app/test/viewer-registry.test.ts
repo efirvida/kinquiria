@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, it } from "node:test";
-import { FORMAT_IDS } from "../../formats/src/formats.ts";
+import { FORMAT_IDS } from "@kinquiria/formats";
 import { VIEWERS, viewerFor, viewersFor } from "../src/renderer/viewers/index.ts";
 
 const root = resolve(import.meta.dirname, "../src/renderer");

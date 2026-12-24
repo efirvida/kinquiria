@@ -10,11 +10,10 @@ import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
-import { mediaTypeOf } from "@kinquiria/formats";
+import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE, workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
-import { searchLines, searchPattern } from "./file-search.js";
 import type { Methods } from "./methods.js";
 
 export const WATCH_DEBOUNCE_MS = 200;
@@ -83,7 +82,10 @@ interface GitStatus {
 
 const run = promisify(execFile);
 
-async function git(cwd: string, args: readonly string[]): Promise<string | undefined> {
+const git = async (cwd: string, args: readonly string[]): Promise<string | undefined> =>
+  (await gitBytes(cwd, args))?.toString("utf8");
+
+async function gitBytes(cwd: string, args: readonly string[]): Promise<Buffer | undefined> {
   const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" };
   for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[name];
   try {
@@ -92,6 +94,7 @@ async function git(cwd: string, args: readonly string[]): Promise<string | undef
       env,
       timeout: GIT_TIMEOUT_MS,
       maxBuffer: 32 * 1024 * 1024,
+      encoding: "buffer",
     });
     return stdout;
   } catch {
@@ -226,6 +229,16 @@ export function createFilesService(options: FilesServiceOptions) {
    * Every file the tree would list, nearest folders first, so a file at the top comes before its namesake in a deep one.
    * `undefined` at the end says that the project has more entries than a search looks at.
    */
+  /** The text of a file in the last snapshot; nothing when it is not in one, or is not text. */
+  async function snapshot({
+    path,
+  }: Methods["files.snapshot"]["params"]): Promise<Methods["files.snapshot"]["result"]> {
+    const { root, target } = confine(path);
+    const bytes = await gitBytes(root, ["show", `HEAD:./${relative(root, target)}`]);
+    const text = bytes === undefined ? undefined : decodeText(bytes)?.text;
+    return text === undefined ? {} : { text };
+  }
+
   async function* everyFile(
     root: string,
   ): AsyncGenerator<{ path: string; name: string } | undefined> {
@@ -267,7 +280,14 @@ export function createFilesService(options: FilesServiceOptions) {
   async function search(
     params: Methods["files.search"]["params"],
   ): Promise<Methods["files.search"]["result"]> {
-    const pattern = searchPattern(params);
+    let pattern: RegExp;
+    try {
+      pattern = searchPattern(params);
+    } catch {
+      throw new InvalidParams("query: not a valid regular expression");
+    }
+    const wanted = onlyIn(params.only ?? "");
+    if (wanted === undefined) throw new InvalidParams("only: not a list of files");
     const limit = Math.max(1, Math.min(params.limit ?? 500, 2000));
     return domainAsync(async () => {
       const { root } = confine(".");
@@ -275,6 +295,7 @@ export function createFilesService(options: FilesServiceOptions) {
       let matches = 0;
       for await (const file of everyFile(root)) {
         if (file === undefined) return { files, matches, truncated: true };
+        if (!wanted(file.path)) continue;
         // What a name already says is bytes is not read at all.
         const type = mediaTypeOf(file.path);
         if (
@@ -286,13 +307,22 @@ export function createFilesService(options: FilesServiceOptions) {
         const stat = await lstat(target).catch(() => undefined);
         if (stat === undefined || stat.size > MAX_SEARCH_BYTES) continue;
         const text = await readFile(target).then(
-          (bytes) => decode(bytes, false),
+          (bytes) => decodeText(bytes)?.text,
           () => undefined,
         );
         if (text === undefined) continue;
         const hits = searchLines(text, pattern, limit - matches);
         if (hits.length === 0) continue;
-        files.push({ path: file.path, hits });
+        const generated = await isGenerated(root, file.path, target);
+        files.push({
+          path: file.path,
+          hits: hits.map(({ line, text, ranges }) => ({
+            line,
+            text,
+            ranges: ranges.map(([from, to]): [number, number] => [from, to]),
+          })),
+          ...(generated ? { generated } : {}),
+        });
         matches += hits.reduce((sum, hit) => sum + hit.ranges.length, 0);
         if (matches >= limit) return { files, matches, truncated: true };
       }
@@ -308,16 +338,6 @@ export function createFilesService(options: FilesServiceOptions) {
       return buffer.subarray(0, bytesRead);
     } finally {
       await handle.close();
-    }
-  }
-
-  /** UTF-8 text, or `undefined` when the bytes are not. A cut inside a character is not an error. */
-  function decode(bytes: Buffer, cut: boolean): string | undefined {
-    if (bytes.includes(0)) return undefined;
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: cut });
-    } catch {
-      return undefined;
     }
   }
 
@@ -364,7 +384,7 @@ export function createFilesService(options: FilesServiceOptions) {
         if (ext === ".pdf") return { kind: "pdf", bytes, byteHash: await hashFile(target) };
 
         const truncated = bytes > limit;
-        const text = decode(await readHead(target, limit), truncated);
+        const text = decodeText(await readHead(target, limit), truncated)?.text;
         if (text === undefined) return binary(BINARY_TYPES[ext]);
         return { kind: "text", text, truncated };
       }),
@@ -421,6 +441,7 @@ export function createFilesService(options: FilesServiceOptions) {
   return {
     tree,
     find,
+    snapshot,
     search,
     read,
     get watch(): WatchState {

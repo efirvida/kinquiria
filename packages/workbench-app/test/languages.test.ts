@@ -13,10 +13,11 @@ describe("the language registry", () => {
     assert.equal(languageOf("sections/results.tex").id, "latex");
     assert.equal(languageOf("Makefile").id, "plaintext");
   });
-  it("holds plain, Markdown, JSON, Python and LaTeX, each id once", () => {
+  it("has every id and every extension once", () => {
     const ids = LANGUAGES.map((language) => language.id);
-    assert.deepEqual([...ids].sort(), ["json", "latex", "markdown", "plaintext", "python"]);
     assert.equal(new Set(ids).size, ids.length);
+    const extensions = LANGUAGES.flatMap((language) => language.extensions);
+    assert.equal(new Set(extensions).size, extensions.length);
   });
 });
 

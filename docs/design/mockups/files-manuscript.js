@@ -34,9 +34,11 @@
     const note = $('#pdf-note'); note.hidden = !(typeof b.old === 'string'); if (typeof b.old === 'string') note.innerHTML = `${icon(b.cls === '' ? 'clock' : b.ico)}<p>${b.old}</p>`;
     $('#pdf-pages').hidden = !!b.none; $('.ms-page').hidden = !!b.none; const none = $('#pdf-none'); none.hidden = !b.none;
     if (b.none) none.innerHTML = `${icon(b.ico)}<h2>${b.none[0]}</h2><p>${b.none[1]}</p>${b.none[2] ? `<a class="btn btn-primary" href="settings-latex.html#none">${b.none[2]}</a>` : ''}`;
-    if (name === 'conflict') $('#notices').innerHTML = `<section class="notice is-warn conflict" role="alert" aria-labelledby="conflict-title">${icon('alert')}<div class="conflict-body"><h2 class="conflict-title" id="conflict-title">The file changed outside the application</h2><p>Your text is still here and has not been saved.</p><div class="card-actions"><button class="btn btn-sm" type="button" data-settle>Use the other version</button><button class="btn btn-sm" type="button" data-settle>Keep mine</button><button class="btn btn-sm btn-ghost" type="button">Compare</button></div></div></section>`;
+    if (name === 'conflict') $('#notices').innerHTML = `<section class="notice is-warn conflict" role="alert" aria-labelledby="conflict-title">${icon('alert')}<div class="conflict-body"><h2 class="conflict-title" id="conflict-title">The file changed outside the application</h2><p>Your text is still here and has not been saved.</p><div class="card-actions"><button class="btn btn-sm" type="button" data-settle>Use the other version</button><button class="btn btn-sm" type="button" data-settle>Keep mine</button><button class="btn btn-sm btn-ghost" type="button" data-compare>Compare</button></div></div></section>`;
   }
-  $('#notices').addEventListener('click', (event) => { if (event.target.closest('[data-settle], [data-close]')) { $('#notices').innerHTML = ''; if (state === 'conflict') setBuild('built'); } });
+  const words = (n) => esc($(`.code-line[data-ln="${n}"] .lc`).textContent), same = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => [' ', from + i, words(from + i)]);
+  const theirs = () => Files.compare($('.main'), { other: 'the other version', places: [{ line: 15, rows: [...same(12, 14), ['-', 15, words(15)], ['+', 15, `${words(15)}<ins class="tc by-1"> </ins>`], ...same(16, 18)] }] });
+  $('#notices').addEventListener('click', (event) => { if (event.target.closest('[data-compare]')) return theirs(); if (event.target.closest('[data-settle], [data-close]')) { $('#notices').innerHTML = ''; if (state === 'conflict') setBuild('built'); } });
   const buildNow = () => { setBuild('building'); say('Building main.pdf'); setTimeout(() => setBuild('built'), 1500); };
   popup(button, () => state === 'unavailable'
     ? [{ label: 'Set up LaTeX…', icon: 'hammer', href: 'settings-latex.html#none' }, { label: 'Show the PDF', checked: view.pdf, run: togglePdf }]
@@ -312,6 +314,7 @@
   Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
   Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
   Object.assign(own, {
+    compare: () => { setBuild('conflict'); theirs(); },
     log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
     'no-bar': () => showBar(false),
