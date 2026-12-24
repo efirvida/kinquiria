@@ -157,7 +157,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; now?: () => Date; savedWatch?: Parameters<typeof createWorkbenchServer>[0]["savedWatch"]; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -219,7 +219,8 @@ export async function startLibraryApp(
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
-    now: () => NOW,
+    now: options.now ?? (() => NOW),
+    ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
     env: { PATH: join(dir, "bin"), ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}) },
     credentialsPath,
     packages,

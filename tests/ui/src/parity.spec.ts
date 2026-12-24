@@ -150,7 +150,7 @@ for (const pair of screens) {
       extraApps.push({ close: () => app.close() });
       if (discoverState.route.endsWith("build")) await seedDiscoverVocabulary(app);
       else await seedPanelCounts(app);
-      await seedDiscoverParity(app);
+      await seedDiscoverParity(app, pair.screen === "discover new");
       await seedInboxParity(app);
     }
     // The vocabulary fixture imports hundreds of sources through the server before the page opens: about 2 minutes on a loaded machine, as long as the default timeout.

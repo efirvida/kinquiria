@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { usePerLibrary } from "../../bridge/usePerLibrary";
 import {
@@ -447,6 +447,20 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   const savedAs = savedRead.data?.saved.find(
     (item) => item.id === saved?.id || shownRuns.some((run) => run.id === item.lastRunId),
   );
+  // The new works of a saved search are no news once the person leaves its list; they stay marked until it runs again.
+  const unread = useRef(new Set<string>());
+  if (savedAs !== undefined && !isLive)
+    if ((savedAs.newCount ?? 0) > 0) unread.current.add(savedAs.id);
+    else unread.current.delete(savedAs.id);
+  const onPage = savedAs?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: leaving the list of this search is the reason
+  useEffect(
+    () => () => {
+      if (onPage !== undefined && unread.current.delete(onPage))
+        bridge.request("discover.saved.seen", { id: onPage }).catch(() => undefined);
+    },
+    [onPage],
+  );
   const { expansion, citations } = shown;
   const title = isLive
     ? live.title
@@ -654,12 +668,14 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     shown.reload();
     again();
   };
-  const save = async (name: string) => {
+  const save = async (name: string, weekly: boolean) => {
     const [first] = queries;
     if (first === undefined || newest === undefined) return false;
     try {
       await bridge.request("discover.saved.save", {
+        ...(savedAs === undefined ? {} : { id: savedAs.id }),
         name,
+        weekly,
         // The searches of an agent are one when they are saved: what any of them finds.
         query:
           queries.length === 1
@@ -750,7 +766,16 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
           selected={work?.key}
           nameOf={nameOfSource}
           more={more}
-          saveName={title.length > 80 ? `${title.slice(0, 79)}…` : title}
+          saveName={savedAs?.name ?? (title.length > 80 ? `${title.slice(0, 79)}…` : title)}
+          watch={
+            savedAs && {
+              weekly: savedAs.weekly === true,
+              checkedAt: savedAs.checkedAt,
+              failure: savedAs.failure,
+              since: savedAs.newSince,
+              keys: new Set(savedAs.newKeys),
+            }
+          }
           cannotSave={
             linked !== undefined
               ? t`Only a search made of words can be saved. This one is kept in Your last searches.`

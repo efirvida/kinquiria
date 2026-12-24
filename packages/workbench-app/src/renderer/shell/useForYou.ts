@@ -3,7 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
-import { goFile, goReference, HREF, reviewHref, settingsAt, useRoute } from "../route";
+import { goFile, goReference, HREF, resultsHref, reviewHref, settingsAt, useRoute } from "../route";
 import type { IconName } from "../ui/Icon";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { NoticeKind } from "./announce";
@@ -130,6 +130,8 @@ export function useForYou(): ForYou {
   const documents = useRequest("imports.list", {});
   const keywords = useRequest("vocabulary.proposals.list", {});
   const retractions = useRequest("library.retractions.list", {});
+  const searches = useRequest("discover.saved.list", {});
+  useEvent("discover.changed", searches.reload);
   const environments = useRequest("environments.status", {});
   useEvent("environments.changed", environments.reload);
   // An import and a decision reach these lists as a library or vocabulary change.
@@ -253,6 +255,37 @@ export function useForYou(): ForYou {
       open: () => goReference(qualifiedRef, true),
       since: latest([asOf]),
     });
+
+  // The searches that are looked for every week (ADR-0074 decision 7): what they found, and a look that was not complete.
+  const watched = (searches.data?.saved ?? []).filter((search) => search.weekly === true);
+  for (const { id, name, newCount = 0, checkedAt } of watched)
+    if (newCount > 0)
+      decide.push({
+        key: `new works ${id}`,
+        agent: false,
+        icon: "bookmark",
+        title: t`${plural(newCount, { one: "# new work", other: "# new works" })}`,
+        meta: name,
+        href: resultsHref({ kind: "saved", id }),
+        since: latest(checkedAt === undefined ? [] : [checkedAt]),
+      });
+  const unanswered = watched.flatMap(({ id, name, failure }): ForYouItem[] =>
+    failure === undefined
+      ? []
+      : [
+          {
+            key: `watch ${id} ${failure.at}`,
+            agent: false,
+            icon: "alert",
+            title: t`Looking for new works was not complete`,
+            meta: t`${name}: some sources did not answer. It is tried again the next day.`,
+            href: resultsHref({ kind: "saved", id }),
+            failed: true,
+            since: latest([failure.at]),
+            kind: "failed",
+          },
+        ],
+  );
 
   const panel = reviews.data?.reviews ?? [];
   for (const review of panel.filter(({ step }) => step === "answers")) {
@@ -427,7 +460,7 @@ export function useForYou(): ForYou {
         kind: "agent_done",
       };
     });
-  const ended = [...endedReviews, ...endedWork, ...endedTasks];
+  const ended = [...unanswered, ...endedReviews, ...endedWork, ...endedTasks];
   const settings = useRequest("settings.get", { scope: "project" });
   // biome-ignore lint/correctness/useExhaustiveDependencies: the page of the settings is left by a change of route.
   useEffect(settings.reload, [route]);
@@ -436,7 +469,7 @@ export function useForYou(): ForYou {
 
   const waiting = ask.length + decide.length;
   const ready =
-    [agent, tasks, suggestions, documents, keywords].every(({ loading }) => !loading) &&
+    [agent, tasks, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
     (agent.data?.available !== true || sessions.data !== undefined);
   return {
     ask,

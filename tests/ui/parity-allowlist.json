@@ -8498,13 +8498,6 @@
     "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
   },
   {
-    "screen": "discover save",
-    "item": "checkbox \"Look for new works every week\" in menu \"Save this search\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-7",
-    "reason": "Not built: no server method watches a saved search every week."
-  },
-  {
     "screen": "discover build",
     "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",

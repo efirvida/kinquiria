@@ -32,7 +32,7 @@ const stoppable: AgentScript = {
 };
 
 /** The Agent view reads its own families and the models one can choose; the shell reads the lists of "For you". Never the files. */
-const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\.|^(settings\.get|providers\.list|environments\.status|imports\.list|manuscript\.proposals|manuscript\.list|ledger\.claims|reviews\.list)$/;
+const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\.|^(settings\.get|providers\.list|environments\.status|imports\.list|manuscript\.proposals|manuscript\.list|ledger\.claims|reviews\.list|library\.retractions\.list|discover\.saved\.list)$/;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {
@@ -176,7 +176,10 @@ test.describe("with no agent", () => {
       "app.info",
       "environments.status",
       "imports.list",
+      "library.retractions.list",
       "manuscript.proposals",
+      // The saved searches come with the project's metadata, which every page shares.
+      "project.prepare",
       "reviews.list",
       "settings.get",
       "tasks.list",

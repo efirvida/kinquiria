@@ -11,4 +11,4 @@ export const HOST_ONLY: ReadonlySet<string> = new Set([
 ]);
 
 /** What the frame around every view asks: its "For you" list (shell/useForYou.ts) and the conversation beside the page. Not the view's own requests. */
-export const OF_THE_FRAME: ReadonlySet<string> = new Set(["agent.status", "manuscript.proposals", "imports.list", "environments.status", "reviews.list", "agent.sessions", "providers.list"]);
+export const OF_THE_FRAME: ReadonlySet<string> = new Set(["agent.status", "manuscript.proposals", "imports.list", "environments.status", "reviews.list", "agent.sessions", "providers.list", "library.retractions.list", "discover.saved.list"]);
