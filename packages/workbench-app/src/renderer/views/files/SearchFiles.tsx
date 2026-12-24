@@ -31,10 +31,18 @@ export const NO_SEARCH: SearchState = {
   regex: false,
 };
 
+/** How much of the line is kept before the first change: what is replaced has to be in view in a narrow column. */
+const LEAD = 8;
+
 /** The line of an answer with what was found marked in it, or as it will be once `put` takes its place. */
 function marked({ text, ranges }: SearchHit, put?: (match: string) => string): ReactNode[] {
   const parts: ReactNode[] = [];
   let at = 0;
+  const first = ranges[0]?.[0] ?? 0;
+  if (put !== undefined && first > LEAD + 1) {
+    parts.push("…");
+    at = first - LEAD;
+  }
   for (const [from, to] of ranges) {
     const match = text.slice(from, to);
     parts.push(

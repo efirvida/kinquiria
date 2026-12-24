@@ -2058,6 +2058,20 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
+    "screen": "files replace-files",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
+    "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "files replace-files",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
+    "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
+  },
+  {
     "screen": "files tab-menu",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
@@ -4263,13 +4277,6 @@
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
   },
   {
-    "screen": "files manuscript compare",
-    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
-    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
     "screen": "files manuscript conflict",
     "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
     "kind": "missing",
@@ -4277,21 +4284,7 @@
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
   },
   {
-    "screen": "files manuscript compare",
-    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
-    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
     "screen": "files manuscript conflict",
-    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
-    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript compare",
     "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",

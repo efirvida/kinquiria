@@ -430,6 +430,7 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await choose(page, "Split", "Down");
     await fileTab(page, "protocol.md").first().click();
     await page.keyboard.press("Control+w");
+    await fileTab(page, "batch-notes.txt").click();
     await page.getByRole("textbox", { name: "protocol.md as a page" }).click();
   }),
   text(
