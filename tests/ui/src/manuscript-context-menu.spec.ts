@@ -12,7 +12,7 @@ import { startServer } from "./server.ts";
  */
 const NOT_BUILT = [
   "Show in the PDF", "Look at it here", "Rename the label…", "Claims that rest on it", "Take the newest value", "Ignore it here",
-  "Note, cell or link…", "Link to a claim…", "Tidy the LaTeX", "Visual editor", "Check before submitting…",
+  "Note, cell or link…", "Link to a claim…", "Tidy the LaTeX", "Visual editor",
   "One .tex for the journal…", "Word document…", "Original page colours",
 ];
 
