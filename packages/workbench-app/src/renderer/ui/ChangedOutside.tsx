@@ -1,14 +1,18 @@
 import { Trans } from "@lingui/react/macro";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { Icon } from "./Icon";
 
-/** Asks which text stays when a document with text that is not saved was changed by another program (notes.html #conflict). */
+/**
+ * Asks which text stays when a document with text that is not saved was changed by another program (notes.html #conflict).
+ * `children` is what differs, for a text short enough to show it (settings-project.html #conflict).
+ */
 export function ChangedOutside({
   title,
   body,
   busy,
   onMine,
   onOther,
+  children,
 }: {
   title: string;
   body: string;
@@ -16,6 +20,7 @@ export function ChangedOutside({
   busy: boolean;
   onMine(): void;
   onOther(): void;
+  children?: ReactNode;
 }) {
   const id = useId();
   return (
@@ -24,6 +29,7 @@ export function ChangedOutside({
       <div>
         <h2 id={id}>{title}</h2>
         <p>{body}</p>
+        {children}
         <div className="ref-actions">
           <button className="btn btn-sm btn-primary" type="button" disabled={busy} onClick={onMine}>
             <Trans>Keep mine</Trans>

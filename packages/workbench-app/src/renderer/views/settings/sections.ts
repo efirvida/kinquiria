@@ -13,6 +13,8 @@ export interface SettingsSection {
   readonly found: readonly (readonly [MessageDescriptor, string])[];
   /** No project can have its own value of anything here. */
   readonly computer?: boolean;
+  /** Each project has its own, and there is none for all of them. */
+  readonly project?: boolean;
 }
 
 /** The pages of Settings and what the search knows of each (settings-nav.js). Only what the pages have is listed. */
@@ -25,10 +27,24 @@ export const SECTIONS: readonly SettingsSection[] = [
       [msg`Model providers`, "providers"],
       [msg`Connect a provider`, "connect"],
       [msg`Model and thinking`, "model"],
+      [msg`Usage and cost this month`, "usage"],
       [msg`Model for each kind of work`, "kinds"],
       [msg`Highest thinking level`, "ceiling"],
       [msg`Models of reviewers and judges`, "reviewers"],
       [msg`Provider plugins`, "plugins"],
+    ],
+  },
+  {
+    page: "settings-project",
+    name: msg`About the project`,
+    icon: "folder",
+    project: true,
+    found: [
+      [msg`Title and description of the project`, "about"],
+      [msg`Rules for the agent`, "rules"],
+      [msg`What each library is for`, "libraries"],
+      [msg`Languages of the project`, "details"],
+      [msg`Citation style`, "details"],
     ],
   },
   {
@@ -53,6 +69,7 @@ export const SECTIONS: readonly SettingsSection[] = [
       [msg({ message: "pixi" }), "environments"],
       [msg`Stop an idle kernel`, "limits"],
       [msg`Time limit for a cell`, "limits"],
+      [msg`Mirror for the packages`, "mirror"],
     ],
   },
   {
@@ -110,11 +127,16 @@ export const SECTIONS: readonly SettingsSection[] = [
     found: [
       [msg`Version`, "version"],
       [msg`Installed tools`, "tools"],
+      [msg`Disk use`, "disk"],
       [msg`Licences`, "licences"],
     ],
   },
 ];
 
+/** What there is to set: with no project open, nothing of one. */
+export const sectionsOf = (closed: boolean): readonly SettingsSection[] =>
+  closed ? SECTIONS.filter(({ project }) => project !== true) : SECTIONS;
+
 /** The section a route shows; `#/settings` alone is the first. */
-export const sectionOf = (route: Route): SettingsSection =>
-  SECTIONS.find(({ page }) => page === route) ?? (SECTIONS[0] as SettingsSection);
+export const sectionOf = (route: Route, closed: boolean): SettingsSection =>
+  sectionsOf(closed).find(({ page }) => page === route) ?? (SECTIONS[0] as SettingsSection);

@@ -144,3 +144,7 @@ Written by the agent from the owner's message; the substitution of LTeX+ for the
 ## Amendment of 2026-12-23: pixi
 
 The owner decided that the application downloads pixi after the person confirms ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), amendment of the same date). Settlement 10 stands again, and the correction of 2026-12-08 no longer applies.
+
+## Amendment of 2026-12-24: no setting for the LaTeX tool
+
+`tools.texEngine` (Tectonic or TeX Live) is removed. Nothing read it since the second amendment of 2026-12-07: the application finds what the computer has and uses it, and offers Tectonic when there is nothing. The engine inside a distribution is `manuscript.engine`, which stays.

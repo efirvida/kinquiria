@@ -10,7 +10,7 @@ import { NOTES_SCREENS, NOTES_STATES, openNotesState } from "./notes-parity.ts";
 import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_MOVED_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
-import { driveSettings, seedSettingsParity, SETTINGS_STATES } from "./settings-parity.ts";
+import { changeByHand, driveSettings, seedSettingsParity, SETTINGS_STATES } from "./settings-parity.ts";
 import { PLACE_SCREENS } from "./place-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript } from "./agent-grounded.ts";
@@ -229,7 +229,7 @@ for (const pair of screens) {
         // A message that comes and goes on its own is not part of the page; on a slow computer it is still there.
         await page.addStyleTag({ content: ".workbench > .toasts { display: none; }" });
       } else if (pair.screen.startsWith("Settings")) {
-        await driveSettings(page, pair.screen);
+        await driveSettings(page, pair.screen, () => changeByHand(app, "from two batches", "from three batches"));
       } else if (discoverState !== undefined) {
         await openDiscoverParity(page, mockup, discoverState);
       }

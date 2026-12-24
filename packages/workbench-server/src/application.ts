@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { appConfigHome, appDataHome, credentialsFile } from "@kinquiria/harness";
 import { createCredentialsStore } from "./credentials.js";
+import { createDisk } from "./disk.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
 import {
   createEmbeddingTasks,
@@ -35,6 +36,7 @@ import { readReadiness } from "./readiness.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
 import { createTectonicTool } from "./tectonic-tool.js";
+import { createUsage } from "./usage.js";
 
 type P<M extends keyof Methods> = Methods[M]["params"];
 
@@ -56,6 +58,8 @@ export interface ApplicationOptions {
   readonly subscriptions?: SubscriptionPort;
   /** The embedding model and runtime. Default: `@huggingface/transformers` and the model under the data folder. */
   readonly embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
+  /** The clock of what the models use. Default: the computer's. */
+  readonly now?: () => Date;
   /** How environments are found and made; a test passes a fake `exec` and its own folders. */
   readonly environments?: Pick<
     EnvironmentsOptions,
@@ -172,9 +176,15 @@ export function createApplicationServices(
       if (task.state === "done") emit({ event: "environments.changed", data: {} });
     },
   });
+  const packageCache = join(dataDir, "downloads", "packages");
   const environments = createEnvironments({
     dataDir,
     managedPixi: pixi.path,
+    packageCache,
+    mirror: () => {
+      const { value } = settings.get({ scope: "user" }).values["packages.mirror"] ?? {};
+      return typeof value === "string" && value !== "" ? value : undefined;
+    },
     ...(project === undefined ? {} : { projectDir: project.projectDir }),
     ...(options.environments ?? {}),
     changed: () => emit({ event: "environments.changed", data: {} }),
@@ -183,6 +193,21 @@ export function createApplicationServices(
     const status = await environments.status();
     return { ...status, pixi: { ...status.pixi, ...pixi.release() } };
   };
+
+  const usage = createUsage({
+    dir: join(dataDir, "usage"),
+    now: options.now ?? (() => new Date()),
+  });
+  const disk = createDisk({
+    environmentsDir: environments.home,
+    toolDirs: [join(dataDir, "tools"), embeddingSupport.directory],
+    downloads: { packages: packageCache, latex: tectonic.cacheDir },
+    busy: environments.busy,
+    ownPixi: async () => {
+      const found = await environments.locatePixi();
+      return found.found && found.managed !== true;
+    },
+  });
 
   const table = {
     "startup.readiness": () =>
@@ -197,6 +222,9 @@ export function createApplicationServices(
       }),
     "settings.get": (params: P<"settings.get">) => settings.get(params),
     "settings.set": (params: P<"settings.set">) => settings.set(params),
+    "usage.month": () => usage.month(),
+    "disk.status": () => domainAsync(disk.status),
+    "disk.clean": (params: P<"disk.clean">) => domainAsync(() => disk.clean(params)),
     "routing.get": (params: P<"routing.get">) => routing.get(params),
     "routing.set": (params: P<"routing.set">) => routing.set(params),
     "providers.list": () => providers.list(),
@@ -294,6 +322,8 @@ export function createApplicationServices(
         await environments.setDefault(params.name);
         return await environmentsStatus();
       }),
+    "environments.mirror.test": (params: P<"environments.mirror.test">) =>
+      domainAsync(() => environments.testMirror(params.address)),
     "environments.cancel": () => ({ cancelled: environments.cancel() }),
     "environments.manifest": (params: P<"environments.manifest">) =>
       domainAsync(async () => ({ text: await environments.manifest(params.name) })),
@@ -317,6 +347,7 @@ export function createApplicationServices(
     tectonic,
     ltex,
     environments,
+    usage,
     async close(): Promise<void> {
       await embeddings.close();
       await tectonic.close();

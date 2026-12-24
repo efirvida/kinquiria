@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { defaultLocations, layoutPath } from "@kinquiria/core";
 import type { LibraryPolicy } from "@kinquiria/library";
-import { parse, stringify } from "yaml";
+import { parse, parseDocument, stringify } from "yaml";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 import {
   migrateProjectLibraries,
@@ -250,6 +250,7 @@ export function checkProject(workspace: string, descriptor: ProjectDescriptor): 
 }
 
 const BRIEF_CHARS = 2000; // about 500 tokens
+const CUT = "… (cut; use project_describe)";
 
 /** The compact text the orchestrator receives each turn. Paths and descriptions only. */
 export function renderProjectBrief(
@@ -281,15 +282,16 @@ export function renderProjectBrief(
       );
     }
   }
+  // Before the places: what the person asks for is not what a long brief loses first.
+  if (descriptor.conventions?.citation_style)
+    lines.push(`Citation style: ${descriptor.conventions.citation_style}`);
+  for (const note of descriptor.conventions?.notes ?? []) lines.push(`Convention: ${note}`);
   const locations = Object.entries(descriptor.locations ?? {});
   if (locations.length > 0) {
     lines.push("Locations:");
     for (const [name, entry] of locations)
       lines.push(`- ${name}: ${entry.path}${entry.description ? ` — ${entry.description}` : ""}`);
   }
-  if (descriptor.conventions?.citation_style)
-    lines.push(`Citation style: ${descriptor.conventions.citation_style}`);
-  for (const note of descriptor.conventions?.notes ?? []) lines.push(`Convention: ${note}`);
   const sources = descriptor.knowledge_sources ?? DEFAULT_KNOWLEDGE_SOURCES;
   if (sources.length > 0) {
     lines.push("Where to look, in order:");
@@ -298,9 +300,68 @@ export function renderProjectBrief(
   }
   lines.push("More detail: project_describe.");
   const brief = lines.join("\n");
-  return brief.length <= BRIEF_CHARS
-    ? brief
-    : `${brief.slice(0, BRIEF_CHARS - 40)}\n… (cut; use project_describe)`;
+  return brief.length <= BRIEF_CHARS ? brief : `${brief.slice(0, BRIEF_CHARS - 40)}\n${CUT}`;
+}
+
+/** Whether the brief leaves something out. */
+export const briefIsCut = (descriptor: ProjectDescriptor): boolean =>
+  renderProjectBrief(descriptor).endsWith(CUT);
+
+/** What a person writes about the project, each as text: a list has commas (`languages`) or lines (`notes`). */
+export const PROJECT_FIELDS = {
+  title: ["project", "title"],
+  description: ["project", "description"],
+  field: ["project", "field"],
+  languages: ["project", "languages"],
+  citationStyle: ["conventions", "citation_style"],
+  notes: ["conventions", "notes"],
+} as const;
+export type ProjectField = keyof typeof PROJECT_FIELDS;
+/** One of those, or what one library is for. */
+export type ProjectPlace =
+  | { readonly field: ProjectField }
+  | { readonly field: "library"; readonly library: string };
+
+const SEPARATOR: Partial<Record<ProjectPlace["field"], { read: RegExp; write: string }>> = {
+  languages: { read: /[,\n]/, write: ", " },
+  notes: { read: /\n/, write: "\n" },
+};
+
+export function projectText(descriptor: ProjectDescriptor, place: ProjectPlace): string {
+  const value =
+    place.field === "library"
+      ? descriptor.libraries?.find(({ id }) => id === place.library)?.description
+      : PROJECT_FIELDS[place.field].reduce<unknown>(
+          (at, key) => (object(at) ? at[key] : undefined),
+          descriptor,
+        );
+  if (Array.isArray(value)) return value.map(String).join(SEPARATOR[place.field]?.write ?? ", ");
+  return value === undefined || value === null ? "" : String(value).trim();
+}
+
+/** The file with one of those texts changed, and everything else as the person left it. An empty text takes the key away. */
+export function editProject(source: string, place: ProjectPlace, text: string): string {
+  const document = parseDocument(source);
+  if (document.errors[0] !== undefined) throw document.errors[0];
+  const before = validateProject(document.toJS());
+  const split = SEPARATOR[place.field];
+  const parts = split === undefined ? [] : text.split(split.read).map((part) => part.trim());
+  const value = split === undefined ? text.trim() : parts.filter((part) => part !== "");
+  let path: (string | number)[];
+  if (place.field === "library") {
+    const index = (before.libraries ?? []).findIndex(({ id }) => id === place.library);
+    if (index === -1) throw new Error(`project.yaml has no library ${place.library}`);
+    path = ["libraries", index, "description"];
+  } else path = [...PROJECT_FIELDS[place.field]];
+  if (value.length === 0) document.deleteIn(path);
+  else document.setIn(path, typeof value === "string" ? value : document.createNode(value));
+  const next = document.toString({ lineWidth: 100 });
+  const edited = source.includes("\r\n") ? next.replaceAll(/\r?\n/g, "\r\n") : next;
+  const after = validateProject(parse(edited));
+  const wanted = typeof value === "string" ? value : value.join(split?.write);
+  if (projectText(after, place) !== wanted)
+    throw new Error("the edited project.yaml does not read back the same");
+  return edited;
 }
 
 /** A whole section, or the whole descriptor, as the tool returns it. */

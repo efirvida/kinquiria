@@ -44,3 +44,12 @@ The owner decided it on 2026-12-23. It replaces "the app never downloads pixi" i
 - Without the network the screen says so.
 
 Built on 2026-12-23 in the server: pixi 0.87.0, one asset and checksum for each platform (`pixi-tool.ts`), `environments.pixi.download` (needs `consent: true`), `.cancel` and `.remove`, and `pixi.managed` and `pixi.release` in `environments.status`. The question and its row are drawn in *Welcome* and *Settings* (unit U8 of `odd/tasks/ux-app.md`) and in the first use of a notebook.
+
+## Amendment of 2026-12-24: a mirror for the packages, and where the downloads are kept
+
+Unit J13 and J14 of `odd/tasks/all-records.md`.
+
+- **Mirror.** [ADR-0013](0013-desktop-workbench.md) said that a filtered network needs one. `packages.mirror` is one address for this computer, never for a project: environments are shared by the projects, and a project received from another person must not choose where packages come from. It is written in the `.pixi/config.toml` of each environment before packages are added, as the mirror of `https://conda.anaconda.org`, so the pixi settings of the person are not changed and the lock keeps the public addresses. A search uses it too, and then api.anaconda.org is not asked for summaries. *Test* sends one request, when the person presses it.
+- **Only conda-forge.** Environments are made with it alone, so the switches for julia-forge, PyPI, CRAN and Bioconductor, which nothing read, are removed with the one for conda-forge. A record that adds another source brings its setting.
+- **Downloads.** The pixi that the application downloaded keeps its packages in `downloads/packages` of the application's data folder (`PIXI_CACHE_DIR`), and *Settings › About* can delete them. The person's own pixi keeps them where it did, and the application neither counts nor deletes those files, because other programs may use them.
+- **What cleaning deletes.** That folder and the LaTeX packages that Tectonic downloaded: both are downloaded again when they are needed. Environments, tools and projects are not touched, and nothing is deleted while an environment is being installed.
