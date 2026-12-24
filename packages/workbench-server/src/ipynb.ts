@@ -205,13 +205,25 @@ export function languageOf(notebook: Notebook): string | undefined {
   return named.find((name): name is string => typeof name === "string" && name !== "");
 }
 
-/** A new notebook: Python 3, one empty code cell named `cellId`. */
-export const emptyNotebook = (cellId: string): Notebook => ({
+/** A new notebook of one empty code cell named `cellId`, in Python 3 or for the kernel given. */
+export const emptyNotebook = (
+  cellId: string,
+  kernel: { readonly name: string; readonly language: string; readonly label: string } = {
+    name: "python3",
+    language: "python",
+    label: "Python 3",
+  },
+): Notebook => ({
   nbformat: 4,
   nbformat_minor: 5,
   metadata: {
-    kernelspec: { display_name: "Python 3", language: "python", name: "python3" },
-    language_info: { name: "python" },
+    // Jupyter writes R's name as R does.
+    kernelspec: {
+      display_name: kernel.label,
+      language: kernel.language === "r" ? "R" : kernel.language,
+      name: kernel.name,
+    },
+    language_info: { name: kernel.language === "r" ? "R" : kernel.language },
   },
   cells: [
     { cell_type: "code", id: cellId, metadata: {}, source: "", execution_count: null, outputs: [] },

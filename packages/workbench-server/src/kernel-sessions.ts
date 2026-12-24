@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { MethodError } from "./errors.js";
 import { type NbOutput, validateOutput } from "./ipynb.js";
+import { PYTHON, type WantedKernel } from "./kernelspecs.js";
 import type { Methods } from "./methods.js";
 import type {
   Kernel,
@@ -31,9 +32,9 @@ export interface KernelSessionsOptions {
   /**
    * Asked each time a kernel is asked about or run: it can be unavailable now and available later (the default
    * environment is created, changed or removed). A reason refuses the run with it; the description is what the
-   * Kernel card says.
+   * Kernel card says. `wanted` is what the session asks to run in: the environment can have no kernel for it.
    */
-  readonly kernelGate?: () => KernelGate;
+  readonly kernelGate?: (wanted: WantedKernel) => KernelGate;
   /** After how long without use a kernel stops, as the settings say now (ADR-0053). */
   readonly idleSeconds?: () => number | undefined;
 }
@@ -65,12 +66,18 @@ export function createKernelSessions(options: KernelSessionsOptions) {
   /** The session's kernel if it has one: asking does not make it. */
   const existing = (session: string): Kernel | undefined => kernel ?? made.get(session);
 
+  /** What each session runs in: a notebook's own kernel and language. A console, and one nobody has read yet, is Python's. */
+  const asks = new Map<string, WantedKernel>();
+  const wantedBy = (session: string | undefined): WantedKernel =>
+    (session === undefined ? undefined : asks.get(session)) ?? PYTHON;
+  const want = (session: string, wanted: WantedKernel): void => void asks.set(session, wanted);
+
   /** What the running kernels were started in: the default environment can change under a kernel that goes on. */
   const startedIn = new Map<string, KernelDescription>();
   /** A kernel started, restarted or stopped: what the process runs in is what the gate says at its start. */
   function noteProcess(session: string): void {
     const running = kernelOf(session)?.process?.().running === true;
-    const described = options.kernelGate?.().description;
+    const described = options.kernelGate?.(wantedBy(session)).description;
     if (!running) startedIn.delete(session);
     else if (!startedIn.has(session) && described !== undefined) startedIn.set(session, described);
   }
@@ -79,12 +86,14 @@ export function createKernelSessions(options: KernelSessionsOptions) {
   function info(session?: string): KernelInfo {
     if (language === undefined)
       return { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON };
-    const gate = options.kernelGate?.();
+    const gate = options.kernelGate?.(wantedBy(session));
     if (gate?.reason !== undefined)
       return {
         available: false,
         reason: gate.reason,
         ...(gate.needsEnvironment === true ? { needsEnvironment: true } : {}),
+        ...(gate.missingLanguage === undefined ? {} : { missingLanguage: gate.missingLanguage }),
+        ...(gate.description === undefined ? {} : gate.description),
       };
     const process = session === undefined ? undefined : existing(session)?.process?.();
     const idleSeconds = options.idleSeconds?.();
@@ -95,6 +104,10 @@ export function createKernelSessions(options: KernelSessionsOptions) {
         gate?.description ??
         options.kernelDescription ??
         {}),
+      // Where JupyterLab would open is the environment chosen now, not the one a running kernel was started in.
+      ...(gate?.description?.jupyterLab === undefined
+        ? {}
+        : { jupyterLab: gate.description.jupyterLab }),
       // A host that keeps kernels and has none for this session has no process: that is known, not guessed.
       ...(process === undefined
         ? kernels === undefined || kernel !== undefined
@@ -233,7 +246,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     source: string,
     cursor: number,
   ): Promise<Methods["notebook.complete"]["result"]> {
-    const active = info().available ? kernelOf(session) : undefined;
+    const active = info(session).available ? kernelOf(session) : undefined;
     if (active?.complete === undefined) return { completions: [], from: cursor };
     const answer = await active.complete(source, cursor);
     return {
@@ -253,7 +266,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     source: string,
     cursor: number,
   ): Promise<Methods["notebook.help"]["result"]> {
-    const active = info().available ? kernelOf(session) : undefined;
+    const active = info(session).available ? kernelOf(session) : undefined;
     const answer = await active?.help?.(source, cursor);
     return {
       found: answer?.found ?? false,
@@ -312,6 +325,8 @@ export function createKernelSessions(options: KernelSessionsOptions) {
   }
 
   return {
+    want,
+    wantedBy,
     info,
     noteProcess,
     start,

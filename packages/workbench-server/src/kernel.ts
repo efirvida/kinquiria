@@ -12,7 +12,7 @@
 import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NbOutput } from "./ipynb.js";
 import type {
@@ -47,6 +47,11 @@ export interface PythonKernelRequest {
    * which can change; `undefined` means there is none and the cell says so).
    */
   readonly python?: string | (() => string | undefined);
+  /**
+   * The kernel of the environment to start, by its folder in `share/jupyter/kernels`, named each time a process starts;
+   * nothing is the interpreter's own ipykernel.
+   */
+  readonly kernelName?: () => string | undefined;
   readonly wallSeconds?: number;
   /** Stop the process after this many seconds without a cell. Default 1800 (ADR-0053). */
   readonly idleSeconds?: number;
@@ -341,20 +346,29 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     if (!existsSync(path)) throw new Error(`the kernel worker script is missing: ${path}`);
     // The interpreter is named each time a process starts: the default environment can change between two.
     const python = pythonOf(options);
-    const child = spawn(python, ["-I", "-B", "-u", path], {
-      cwd: options.cwd,
-      stdio: ["pipe", "pipe", "pipe"],
-      detached: process.platform !== "win32",
-      env: {
-        PATH: process.env.PATH ?? "/usr/bin:/bin",
-        LANG: "C.UTF-8",
-        LC_ALL: "C.UTF-8",
-        PYTHONNOUSERSITE: "1",
-        PYTHONIOENCODING: "utf-8",
-        // No MPLBACKEND: ipykernel picks matplotlib's inline backend itself, so figures arrive as display_data.
-        ...options.env,
+    const kernel = options.kernelName?.();
+    const child = spawn(
+      python,
+      ["-I", "-B", "-u", path, ...(kernel === undefined ? [] : ["--kernel", kernel])],
+      {
+        cwd: options.cwd,
+        stdio: ["pipe", "pipe", "pipe"],
+        detached: process.platform !== "win32",
+        env: {
+          // The environment's own programs first, as when it is activated: R's kernel is started by name, and so is `!pip`.
+          PATH: [
+            ...(isAbsolute(python) ? [dirname(python)] : []),
+            process.env.PATH ?? "/usr/bin:/bin",
+          ].join(delimiter),
+          LANG: "C.UTF-8",
+          LC_ALL: "C.UTF-8",
+          PYTHONNOUSERSITE: "1",
+          PYTHONIOENCODING: "utf-8",
+          // No MPLBACKEND: ipykernel picks matplotlib's inline backend itself, so figures arrive as display_data.
+          ...options.env,
+        },
       },
-    });
+    );
     let finish: (how: string) => void = () => undefined;
     const exited = new Promise<string>((resolve) => {
       finish = resolve;
@@ -888,7 +902,11 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
 
 /** One local Python kernel per notebook path, made on first use; each stops itself when idle. */
 export function createPythonKernelHost(
-  options: Omit<PythonKernelOptions, "onProcess"> & { readonly onProcess?: (path: string) => void },
+  options: Omit<PythonKernelOptions, "onProcess" | "kernelName"> & {
+    readonly onProcess?: (path: string) => void;
+    /** The kernel each notebook runs in. */
+    readonly kernelName?: (path: string) => string | undefined;
+  },
 ): KernelHost {
   const made = new Map<string, DisposableKernel>();
   return {
@@ -903,9 +921,10 @@ export function createPythonKernelHost(
     kernelFor(path) {
       let kernel = made.get(path);
       if (kernel === undefined) {
-        const { onProcess, ...rest } = options;
+        const { onProcess, kernelName, ...rest } = options;
         kernel = createPythonKernel({
           ...rest,
+          ...(kernelName === undefined ? {} : { kernelName: () => kernelName(path) }),
           ...(onProcess === undefined ? {} : { onProcess: () => onProcess(path) }),
         });
         made.set(path, kernel);
