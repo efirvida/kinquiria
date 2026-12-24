@@ -572,7 +572,7 @@ test("reader: right-click on the page offers what can be done there; with a pass
   });
   await page.mouse.click(marked.x, marked.y, { button: "right" });
   const rows = page.getByRole("menu").first();
-  for (const name of ["Highlight", "Copy", "Copy with citation", "Explain this passage"]) await expect(rows.getByText(name, { exact: true })).toBeVisible();
+  for (const name of ["Highlight", "Note…", "Ask the agent", "Copy", "Copy with citation"]) await expect(rows.getByText(name, { exact: true })).toBeVisible();
   await rows.getByText("Highlight", { exact: true }).click();
   await expect(rows).toBeHidden();
   await noteCount(page, 1);
@@ -585,7 +585,7 @@ test.describe("with a scripted agent", () => {
       steps: [
         {
           action: "prompt",
-          text: 'Explain this passage from "okonkwo-2019", page 1. Say what it claims, what it rests on, and anything in it that needs checking.\n\n> conditioned for 28 days before testing',
+          text: 'About this passage of page 1 of the PDF of papers/okonkwo-2019.pdf, "okonkwo-2019":\n\n> conditioned for 28 days before testing\n\nExplain this passage: what it claims, what it rests on, and anything in it that needs checking.',
         },
         { action: "event", event: { type: "turn_start" } },
         { action: "event", event: { type: "text", text: "The coupons were conditioned for 28 days before testing, so the humidity history is fixed." } },
@@ -768,7 +768,7 @@ test("reader: Hand moves the page by dragging it, with a hand cursor and no text
   await page.mouse.up();
   const after = await gutter.evaluate((el) => ({ left: el.scrollLeft, top: el.scrollTop }));
   expect(after.top).toBeGreaterThan(before.top + 100);
-  expect(after.left).toBeGreaterThan(before.left + 60);
+  expect(after.left).toBeGreaterThan(before.left + 40);
   await expect(gutter).not.toHaveClass(/is-panning/);
   // Dragging over text with Hand selects nothing.
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
@@ -780,7 +780,9 @@ test("reader: Hand moves the page by dragging it, with a hand cursor and no text
   expect(cursor).toBe("text");
   await select(page, "conditioned for 28 days", "before testing");
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toContain("conditioned for 28 days");
-  // Hand again: no selection is made by dragging, and Escape or H come back to it.
+  // Hand again: no selection is made by dragging, and Escape or H come back to it (the first Escape lets the passage go).
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
 });

@@ -578,11 +578,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     const command = (event.ctrlKey || event.metaKey) && !event.altKey;
     if (command) {
       const pressed = event.key.toLowerCase();
-      if (pressed === "f") openFind();
-      else if (pressed === "+" || pressed === "=") stepZoom(1);
-      else if (pressed === "-" || pressed === "_") stepZoom(-1);
-      else if (pressed === "0") fit("page");
-      else return;
+      if (pressed !== "f") return;
+      openFind();
       return event.preventDefault();
     }
     if (event.key === "Escape") {
@@ -608,12 +605,27 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       turnTo(shown + (event.key === "PageDown" ? 1 : -1));
     } else if (event.key.toLowerCase() === "h") setTool("hand");
   };
-  const keys = useRef(onKey);
-  keys.current = onKey;
+  /** Beside a PDF, Ctrl + − 0 are the zoom of its pages; everywhere else they are the size of the interface. */
+  const onZoomKey = (event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (event.key === "+" || event.key === "=") stepZoom(1);
+    else if (event.key === "-" || event.key === "_") stepZoom(-1);
+    else if (event.key === "0") fit("page");
+    else return;
+    event.preventDefault();
+  };
+  const keys = useRef({ onKey, onZoomKey });
+  keys.current = { onKey, onZoomKey };
   useEffect(() => {
-    const listen = (event: KeyboardEvent) => keys.current(event);
+    const listen = (event: KeyboardEvent) => keys.current.onKey(event);
+    const first = (event: KeyboardEvent) => keys.current.onZoomKey(event);
     window.addEventListener("keydown", listen);
-    return () => window.removeEventListener("keydown", listen);
+    // Before the interface takes them.
+    window.addEventListener("keydown", first, true);
+    return () => {
+      window.removeEventListener("keydown", listen);
+      window.removeEventListener("keydown", first, true);
+    };
   }, []);
 
   // ---- what stands beside a passage ----
@@ -785,8 +797,14 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           onPointerDown={(event) => {
             const on = event.target as Element;
             if (on.closest(".rd-slot") !== null) dismissCited();
-            // A press outside the card closes it; a mark that is pressed opens its own.
-            if (card?.kind === "read" && on.closest(".rd-pop, .rd-marks") === null) closeCard();
+            // A press on the pages closes the card; a mark that is pressed opens its own. The menu and the dialogs of the
+            // card are drawn elsewhere in the window, and their presses arrive here too.
+            if (
+              card?.kind === "read" &&
+              event.currentTarget.contains(on) &&
+              on.closest(".rd-pop, .rd-marks") === null
+            )
+              closeCard();
           }}
         >
           {opening.state === "loading" ? (

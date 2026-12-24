@@ -38,6 +38,7 @@
 @import url("./styles/bibliometrics.css");
 @import url("./styles/taxonomy.css");
 @import url("./styles/files.css");
+@import url("./styles/notes.css");
 
 /* workbench.css gives every .modal 440px after the mockup sheets; the migration dialog keeps the width vocabulary-migration.css draws. */
 .modal.vm-dialog { width: min(760px, calc(100vw - 64px)); }
