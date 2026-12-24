@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { NoteUse } from "../../bridge/bridge";
-import { goClaim, mapHref, noteHref } from "../../route";
+import { goClaim, goFile, mapHref, noteHref } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { kindOf, type TagSuggestions } from "./note-tags";
 
@@ -27,12 +27,13 @@ export function TagChips({
   );
 }
 
-/** The maps, the notes and the claims that use a note, each a link to it. */
+/** The maps, the notes, the manuscripts and the claims that use a note, each a link to it. */
 export function UsedList({ uses }: { uses: readonly NoteUse[] }) {
   const { t } = useLingui();
   const KIND = {
     map: { icon: "network", word: t`map`, href: mapHref },
     note: { icon: "file-text", word: t`note`, href: noteHref },
+    manuscript: { icon: "file-code", word: t`manuscript`, href: () => "#/files" },
     claim: { icon: "target", word: t`claim`, href: () => "#/ledger" },
   } as const;
   return (
@@ -43,7 +44,10 @@ export function UsedList({ uses }: { uses: readonly NoteUse[] }) {
           <a
             className="trunc"
             href={KIND[kind].href(path)}
-            onClick={() => kind === "claim" && goClaim(path)}
+            onClick={() => {
+              if (kind === "claim") goClaim(path);
+              if (kind === "manuscript") goFile(path);
+            }}
           >
             {kind === "claim" ? `${path} · ${title}` : title}
           </a>

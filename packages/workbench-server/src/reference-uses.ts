@@ -11,26 +11,44 @@ const MAX_MAP_BYTES = 8 * 1024 * 1024;
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The files of one kind whose text has `pattern` (a global one), and how many times. */
-async function filesNaming(
+/** What `pattern` (a global one) matches in the text of each file of one kind. A file with none is left out. */
+async function matchesIn(
   projectDir: string,
   scanner: ProjectScanner,
   kind: "map" | "manuscript",
   pattern: RegExp,
-): Promise<{ path: string; places: number }[]> {
-  const found: { path: string; places: number }[] = [];
+): Promise<{ path: string; matches: string[] }[]> {
+  const found: { path: string; matches: string[] }[] = [];
   for (const path of (await scanner.scan()).files[kind]) {
     try {
       const file = join(projectDir, ...path.split("/"));
       const info = await lstat(file);
       if (!info.isFile() || info.size > MAX_MAP_BYTES) continue;
-      const places = [...(await readFile(file, "utf8")).matchAll(pattern)].length;
-      if (places > 0) found.push({ path, places });
+      const matches = (await readFile(file, "utf8")).match(pattern);
+      if (matches !== null) found.push({ path, matches });
     } catch {
       // A file that went away while the project was read names nothing.
     }
   }
   return found;
+}
+
+/** The files of one kind whose text has `pattern` (a global one), and how many times. */
+const filesNaming = async (
+  ...where: Parameters<typeof matchesIn>
+): Promise<{ path: string; places: number }[]> =>
+  (await matchesIn(...where)).map(({ path, matches }) => ({ path, places: matches.length }));
+
+/** The manuscripts that name each note by its id (`\kqcite{R-3c4d5e6f}`), by that id. */
+export async function manuscriptsByNote(
+  projectDir: string,
+  scanner: ProjectScanner,
+): Promise<Map<string, string[]>> {
+  const named = new Map<string, string[]>();
+  const ids = /(?<![\w-])R-[0-9a-f]{8}(?![\w-])/g;
+  for (const { path, matches } of await matchesIn(projectDir, scanner, "manuscript", ids))
+    for (const id of new Set(matches)) named.set(id, [...(named.get(id) ?? []), path]);
+  return named;
 }
 
 /** The maps whose nodes name the reference (`ref:<library>:<source>`). */

@@ -72,7 +72,14 @@ import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
-import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
+import {
+  apaText,
+  bibtexOf,
+  claimUses,
+  manuscriptsByNote,
+  manuscriptsCiting,
+  mapsNaming,
+} from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
@@ -617,6 +624,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     documents,
     mapFiles: () => map.filesNamed(),
+    manuscripts: () => manuscriptsByNote(options.projectDir, scanner),
     claims: () => ledger.claimsByNote(),
     sourceName,
   });

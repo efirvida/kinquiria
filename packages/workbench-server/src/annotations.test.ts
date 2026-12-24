@@ -308,6 +308,21 @@ test("through the server: events fire, the note shows up in the notes folder, an
       baseRevision: revision,
       canvas: { nodes: [], edges: [] },
     });
+    // So does a manuscript that names it by its id, whatever the command around it.
+    const paper = await call("files.create", {
+      path: "paper/main.tex",
+      text: `Seen before \\kqcite[Fig.~3]{${made.id}}.`,
+    });
+    const named = errorOf(await raw("annotations.delete", { id: made.id }));
+    assert.deepEqual(named.data, {
+      uses: [{ kind: "manuscript", path: "paper/main.tex", title: "main.tex" }],
+    });
+    await call("files.write", {
+      path: "paper/main.tex",
+      text: "Nothing.",
+      baseRevision: paper.revision,
+    });
+    assert.ok(await call("annotations.delete", { id: made.id }));
     // The note is in the application's folder: a view reads it through `notes.read`, not as a file.
     assert.equal(errorOf(await raw("files.read", { path: notePath })).code, "application_folder");
     assert.equal(errorOf(await raw("annotations.delete", { id: "R-00000000" })).code, "not_found");
