@@ -15,6 +15,7 @@ import {
   addComment,
   addEvidence,
   type CheckableLink,
+  type ClaimBasis,
   ClaimBook,
   type ClaimDetail,
   ClaimRefusal,
@@ -33,6 +34,7 @@ import {
   settleDamage,
   writeDraft,
 } from "@kinquiria/ledger";
+import { LibraryCatalog } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 
@@ -169,7 +171,8 @@ export function createLedgerService(options: LedgerServiceOptions) {
 
   /** A source as the library names it, to open it, and what a person calls it when the ledger has no title of its own. */
   const referenceOf = (library: LedgerLibrary, { id, title }: { id: string; title?: string }) => {
-    const ref = `${library.id}:${id}`;
+    // A claim keeps the reference it was made on; one joined with another is read as that one.
+    const ref = `${library.id}:${LibraryCatalog.open(library.root).resolve(id)}`;
     const name = title ?? options.sourceName(ref);
     return { ref, ...(name === undefined ? {} : { title: name }) };
   };
@@ -284,8 +287,12 @@ export function createLedgerService(options: LedgerServiceOptions) {
     const found = new Map<string, readonly string[]>();
     for (const { id, root } of libraries) {
       const book = await ClaimBook.open(root);
-      for (const [sourceId, claims] of book?.claimsBySource() ?? [])
-        found.set(`${id}:${sourceId}`, claims);
+      if (book === undefined) continue;
+      const catalog = LibraryCatalog.open(root);
+      for (const [sourceId, claims] of book.claimsBySource()) {
+        const ref = `${id}:${catalog.resolve(sourceId)}`;
+        found.set(ref, [...new Set([...(found.get(ref) ?? []), ...claims])].sort());
+      }
     }
     return found;
   };
@@ -301,7 +308,12 @@ export function createLedgerService(options: LedgerServiceOptions) {
       const library = libraries.find(({ id }) => qualifiedRef.startsWith(`${id}:`));
       const book = library === undefined ? undefined : await ClaimBook.open(library.root);
       if (library === undefined || book === undefined) return [];
-      const ids = book.claimsBySource().get(qualifiedRef.slice(library.id.length + 1)) ?? [];
+      const named = book.claimsBySource();
+      const ids = LibraryCatalog.open(library.root)
+        .idsOf(qualifiedRef.slice(library.id.length + 1))
+        .flatMap((id) => named.get(id) ?? [])
+        .filter((id, at, all) => all.indexOf(id) === at)
+        .sort();
       const claims = await Promise.all(ids.map((id) => book.claim(id)));
       return claims.flatMap((claim) =>
         claim === undefined ? [] : [{ id: claim.id, text: cut(claim.text), states: claim.states }],
@@ -407,7 +419,20 @@ export function createLedgerService(options: LedgerServiceOptions) {
         results: [] as Methods["ledger.records"]["result"]["results"][number][],
       };
       for (const { book, library } of await open()) {
-        for (const { id, name, claims, retracted } of book.basis("source"))
+        const catalog = LibraryCatalog.open(library.root);
+        const read = new Map<string, ClaimBasis>();
+        for (const one of book.basis("source")) {
+          const id = catalog.resolve(one.id);
+          const same = read.get(id);
+          read.set(id, {
+            ...one,
+            ...same,
+            id,
+            name: one.id === id ? one.name : (same?.name ?? id),
+            claims: [...new Set([...(same?.claims ?? []), ...one.claims])].sort(),
+          });
+        }
+        for (const { id, name, claims, retracted } of read.values())
           result.sources.push({
             ref: `${library.id}:${id}`,
             // One the ledger has no name for is called by its id: the library knows better.
@@ -563,15 +588,23 @@ export function createLedgerService(options: LedgerServiceOptions) {
       const library = options.libraries().find(({ id }) => ref.startsWith(`${id}:`));
       const sourceId = library === undefined ? "" : ref.slice(library.id.length + 1);
       const book = library === undefined ? undefined : await ClaimBook.open(library.root);
-      if (library === undefined || !book?.basis("source").some(({ id }) => id === sourceId))
+      const ids = library === undefined ? [] : LibraryCatalog.open(library.root).idsOf(sourceId);
+      if (library === undefined || !book?.basis("source").some(({ id }) => ids.includes(id)))
         throw new MethodError("not_found", `no claim rests on ${ref}`);
-      await write(() => retractSource(writable(library).root, sourceId, reason, by()));
+      await this.markSource(writable(library), sourceId, reason);
       return {};
     },
 
     /** Marks a source as retracted in the ledger of its library, whether or not a claim rests on it. */
     async markSource(library: { readonly root: string }, sourceId: string, reason: string) {
-      await write(() => retractSource(library.root, sourceId, reason, by()));
+      // A claim names the record it was made on, so every record the reference is made of is marked.
+      for (const id of LibraryCatalog.open(library.root).idsOf(sourceId))
+        await write(() => retractSource(library.root, id, reason, by()));
+    },
+
+    /** The ids of the claims whose evidence names this very record of a library. */
+    async claimsNaming(root: string, sourceId: string): Promise<readonly string[]> {
+      return (await ClaimBook.open(root))?.claimsBySource().get(sourceId) ?? [];
     },
 
     close(): void {

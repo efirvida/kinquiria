@@ -65,6 +65,53 @@ export interface IdentityEvent {
   /** Revisions of the involved entities at decision time. */
   readonly baseRevisions: readonly PinnedRef[];
   readonly note?: string;
+  /**
+   * On a merge a person made: the reading view shows the entities as one, and each field named here shows
+   * what the entity of that id says. A merge without it is a recorded mapping that no reader applies.
+   */
+  readonly kept?: Readonly<Record<string, string>>;
+}
+
+/** One entity that the reading view shows as part of another, and since when. */
+export interface JoinInForce {
+  readonly from: string;
+  readonly to: string;
+  readonly event: IdentityEvent;
+}
+
+/**
+ * The merges no split has undone, in the order they were decided. The edges are kept, not only the last
+ * representative: undoing B into A must leave the earlier C into B.
+ */
+export function mergesInForce(events: readonly IdentityEvent[]): readonly JoinInForce[] {
+  const active: JoinInForce[] = [];
+  for (const event of events) {
+    if (event.kind === "merge") {
+      for (const { from, to } of event.mapping)
+        if (to.length === 1 && to[0] !== undefined) active.push({ from, to: to[0], event });
+      continue;
+    }
+    for (const result of event.sources) {
+      const undone = active.findLastIndex(
+        (edge) => edge.from === result.id && edge.to === event.subject.id,
+      );
+      if (undone >= 0) active.splice(undone, 1);
+    }
+  }
+  return active;
+}
+
+/** The merges in force that the reading view applies: the ones a person made of two references of one work. */
+export const joinsInForce = (events: readonly IdentityEvent[]): readonly JoinInForce[] =>
+  mergesInForce(events).filter(({ event }) => event.kept !== undefined);
+
+/** Identity decisions in the order they were admitted: ID-10000 follows ID-9999, not ID-1000. */
+export function orderedIdentityEvents(events: readonly IdentityEvent[]): IdentityEvent[] {
+  const n = (id: string) => BigInt(/-(\d+)$/.exec(id)?.[1] ?? "0");
+  return [...events].sort((a, b) => {
+    const [left, right] = [n(a.id), n(b.id)];
+    return left < right ? -1 : left > right ? 1 : a.id.localeCompare(b.id);
+  });
 }
 
 /**
@@ -187,6 +234,12 @@ export function validateIdentityEvent(value: unknown): readonly ValidationProble
       }
     });
   }
+
+  if (
+    value.kept !== undefined &&
+    (!isPlainObject(value.kept) || !Object.values(value.kept).every(isNonEmptyString))
+  )
+    problems.push({ path: "$.kept", message: "must name the entity each field is kept from" });
 
   if (!Array.isArray(value.baseRevisions)) {
     problems.push({ path: "$.baseRevisions", message: "must be an array of pinned revisions" });

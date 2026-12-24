@@ -272,3 +272,27 @@ test("the keywords field is one field: suggestions of the library's keywords app
   const keywords = Array.isArray(kept?.fields.keywords) ? kept?.fields.keywords : String(kept?.fields.keywords ?? "").split(/[,;]/).map((term) => term.trim());
   expect(keywords).toEqual(["FEM", "weld seam"]);
 });
+
+test("a document found only by its title is one question: rejected it waits for its data, accepted it is ready with its DOI", async ({ page }) => {
+  const app = await startWithSources("nothing");
+  try {
+    await writeFile(join(app.fixture.projectDir, "two.bib"), "@misc{one, title={Report on bonded joint testing}, author={Ferreira, L.}, year={2009}}\n@misc{two, title={Bonded joint testing report}, author={Ferreira, L.}, year={2009}}");
+    const { documentIds } = (await app.call("library.importFile", { path: "two.bib", libraryId: "thesis" })) as { documentIds: string[] };
+    for (const id of documentIds) await app.call("imports.findWorks", { id, title: "Bonded joint testing: a report" });
+    await openApp(page, app, "#/library/imports");
+    await expect(show(page, "To confirm")).toHaveText("To confirm 2");
+    const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+    const card = dock.getByRole("article", { name: "Title match" });
+    const grid = page.getByRole("grid", { name: "Documents waiting for a library" });
+    await grid.getByRole("row", { name: /^Report on bonded/ }).click();
+    await card.getByRole("button", { name: "Reject" }).click();
+    await expect(grid.getByRole("row", { name: /^Report on bonded/ })).toContainText("You rejected the match");
+    await grid.getByRole("row", { name: /^Bonded joint testing report/ }).click();
+    await card.getByRole("button", { name: "Accept" }).click();
+    await expect(dock).toContainText("10.5555/rep.2009.041");
+    await expect(grid.getByRole("row", { name: /^Bonded joint testing/ })).toContainText("Confirmed by you");
+    await expect(show(page, "To confirm")).toHaveText("To confirm 0");
+  } finally {
+    await app.close();
+  }
+});

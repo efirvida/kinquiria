@@ -11,7 +11,7 @@ import {
   TRANSACTION_PHASE,
   type TransactionRecord,
 } from "@kinquiria/ledger";
-import { asBytes } from "./admission.js";
+import { asBytes, Counters, idsOnDisk } from "./admission.js";
 
 export async function commitRecordFile(
   root: string,
@@ -75,4 +75,85 @@ export async function commitRecordFile(
     contents: { [path]: file.bytes },
   });
   return { accepted: admission.accepted, problems: [...admission.problems] };
+}
+
+export interface RecordProblem {
+  readonly path: string;
+  readonly message: string;
+}
+
+export interface Written {
+  readonly accepted: boolean;
+  /** The id given to the record; absent when it was refused. */
+  readonly id?: string;
+  readonly problems: readonly string[];
+}
+
+/** What every append-only record of a person's or a database's act states: its version, its id, when and by whom. */
+export function actProblems(value: unknown): RecordProblem[] {
+  const record = value as Record<string, unknown> | null;
+  if (typeof record !== "object" || record === null)
+    return [{ path: "", message: "must be an object" }];
+  const problems: RecordProblem[] = [];
+  if (record.recordVersion !== 1) problems.push({ path: "recordVersion", message: "must be 1" });
+  for (const key of ["id", "ts"])
+    if (typeof record[key] !== "string" || record[key] === "")
+      problems.push({ path: key, message: "must be a non-empty string" });
+  const actor = record.actor as { id?: unknown } | undefined;
+  if (typeof actor?.id !== "string" || actor.id === "")
+    problems.push({ path: "actor.id", message: "must be a non-empty string" });
+  return problems;
+}
+
+/** One act at a time for each library: two passes that run together never take the same id. */
+const turns = new Map<string, Promise<unknown>>();
+export async function inTurn<T>(root: string, work: () => Promise<T>): Promise<T> {
+  const mine = (turns.get(root) ?? Promise.resolve()).then(work, work);
+  turns.set(root, mine);
+  try {
+    return await mine;
+  } finally {
+    if (turns.get(root) === mine) turns.delete(root);
+  }
+}
+
+/** Give a new record the next id of its folder, check it, and commit it. */
+export function appendRecord<
+  R extends { readonly id: string; readonly ts: string; readonly actor: { readonly id: string } },
+>(
+  root: string,
+  input: {
+    readonly directory: string;
+    /** The letters of its ids, e.g. `RC`. */
+    readonly prefix: string;
+    record(id: string): R;
+    validate(value: unknown): readonly RecordProblem[];
+    sourceIds(record: R): readonly string[];
+    readonly instrument: string;
+    readonly capabilityVersion: string;
+    note(record: R): string;
+  },
+): Promise<Written> {
+  return inTurn(root, async () => {
+    const counters = new Counters();
+    counters.seed(input.prefix, idsOnDisk(root, input.directory));
+    const id = counters.next(input.prefix);
+    const record = input.record(id);
+    const invalid = input.validate(record);
+    if (invalid.length > 0)
+      return {
+        accepted: false,
+        problems: invalid.map((problem) => `${problem.path} ${problem.message}`),
+      };
+    const written = await commitRecordFile(root, {
+      path: `${input.directory}/${id}.json`,
+      record,
+      sourceIds: input.sourceIds(record),
+      actor: record.actor,
+      instrument: input.instrument,
+      capabilityVersion: input.capabilityVersion,
+      note: input.note(record),
+    });
+    return written.accepted ? { ...written, id } : written;
+  });
 }

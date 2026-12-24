@@ -1,5 +1,5 @@
 /* The Bibliometrics page (library-bibliometrics.html): sample data, the counts, and the page. Mockup only; no network.
-   States by hash: #network and #missing (the other two views), #filters, #net-options, #author (a selection in the dock), #density,
+   States by hash: #network and #missing (the other two views), #filters, #net-options, #terms (the network of the words of titles and abstracts), #author (a selection in the dock), #density,
    #expanded (one chart over the whole page; Esc returns), #loading, #nothing (a selection without works). */
 /* ---------- sample data and calculations ---------- */
 (function () {
@@ -334,13 +334,14 @@
   function show() {
     const hash = location.hash.slice(1);
     $('network-view').value = hash === 'density' ? 'density' : 'links';
+    if (hash === 'terms') $('network-kind').value = 'terms';
     render();
-    setView({ network: 'network', 'net-options': 'network', density: 'network', missing: 'missing' }[hash] || 'charts');
+    setView({ network: 'network', terms: 'network', 'net-options': 'network', density: 'network', missing: 'missing' }[hash] || 'charts');
     document.querySelector('.dashboard-loading').hidden = hash !== 'loading';
     document.querySelector('.dashboard-scroll').setAttribute('aria-busy', String(hash === 'loading'));
     if (hash === 'loading') $('scope-note').textContent = 'Counting again…';
     if (hash === 'filters') filterPanel.set(true);
-    if (hash === 'net-options') netPanel.set(true);
+    if (hash === 'net-options' || hash === 'terms') netPanel.set(true);
     if (hash === 'author') drill('authors', M.people[5]);
     if (hash === 'expanded') expand($('production-panel'));
   }

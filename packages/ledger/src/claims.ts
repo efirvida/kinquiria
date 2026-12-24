@@ -23,6 +23,13 @@ import { type AdmittedHistory, FileLedger, type IndexedEntity, sha256Hex } from 
 
 export type ClaimStatus = "promoted" | "draft";
 
+import {
+  type IdentityEvent,
+  joinsInForce,
+  orderedIdentityEvents,
+  validateIdentityEvent,
+} from "./identity.js";
+
 /** What a claim stands for on one dimension, or `not_run` when nothing applicable was checked. */
 export type DimensionStates = Readonly<Record<CheckDimension, CheckOutcome>>;
 
@@ -153,6 +160,27 @@ function combine(outcomes: readonly CheckOutcome[]): CheckOutcome {
   return passes === 0 ? "not_run" : "inconclusive";
 }
 
+/**
+ * When each reference was joined with another one, by its id: a passage checked against a reference that is now
+ * read as part of another has to be checked again (ADR-0005). The joins are the library's identity decisions.
+ */
+function joinedAt(root: string): ReadonlyMap<string, string> {
+  const folder = join(root, "library", "identity");
+  if (!existsSync(folder)) return new Map();
+  const events = readdirSync(folder).flatMap((name) => {
+    if (!name.endsWith(".json")) return [];
+    try {
+      const event = JSON.parse(readFileSync(join(folder, name), "utf8")) as IdentityEvent;
+      return validateIdentityEvent(event).length === 0 ? [event] : [];
+    } catch {
+      return [];
+    }
+  });
+  return new Map(
+    joinsInForce(orderedIdentityEvents(events)).map(({ from, event }) => [from, event.ts]),
+  );
+}
+
 /** A read of one ledger: its claims and drafts, checks, evidence links and findings, built once. */
 export class ClaimBook {
   private readonly contents = new Map<
@@ -169,6 +197,7 @@ export class ClaimBook {
     private readonly stamps: ReadonlyMap<string, string>,
     private readonly history: AdmittedHistory,
     private readonly retractions: ReadonlyMap<string, { by: string; reason: string }>,
+    private readonly joined: ReadonlyMap<string, string>,
   ) {}
 
   /** Opens the ledger at `root` to read only. A folder with no ledger has no claims. */
@@ -191,6 +220,7 @@ export class ClaimBook {
       stamps,
       ledger.admittedHistory(),
       retractions,
+      joinedAt(root),
     );
   }
 
@@ -266,6 +296,15 @@ export class ClaimBook {
     return this.ledger.entityByRef(kind, id)?.byteHash;
   }
 
+  /** The check examined what is there now, and the reference it looked into was not joined with another since. */
+  private applies(check: CheckRecord): boolean {
+    if (!this.ledger.isApplicable(check)) return false;
+    if (this.joined.size === 0 || check.subject.kind !== "evidence-link") return true;
+    const target = this.content("evidence-link", check.subject.id)?.record.target;
+    const since = isRecord(target) ? this.joined.get(String(target.id)) : undefined;
+    return since === undefined || (this.stamp(check) ?? "") >= since;
+  }
+
   /** The newest applicable check of a dimension on one subject. */
   private latest(subject: EntityRef, dimension: CheckDimension): CheckRecord | undefined {
     const onSubject = this.checks.filter(
@@ -274,7 +313,7 @@ export class ClaimBook {
         check.subject.kind === subject.kind &&
         check.subject.id === subject.id,
     );
-    const applicable = onSubject.filter((check) => this.ledger.isApplicable(check));
+    const applicable = onSubject.filter((check) => this.applies(check));
     return applicable.at(-1);
   }
 
@@ -553,7 +592,7 @@ export class ClaimBook {
     const revisions = this.ledger.revisionsOf(claim.path, this.history);
     const lines = this.checks
       .filter((check) => subjectKeys.has(`${check.subject.kind}:${check.subject.id}`))
-      .map((check) => this.checkLine(check, this.ledger.isApplicable(check), revisions))
+      .map((check) => this.checkLine(check, this.applies(check), revisions))
       .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
     return {
       ...row,

@@ -9,9 +9,12 @@
  * is reported for explicit rebinding instead of being moved.
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   canonicalJson,
   type IdentityEvent,
+  joinsInForce,
   revisionHash,
   sha256Hex,
   validateIdentityEvent,
@@ -22,8 +25,11 @@ import {
   finalize,
   idsOnDisk,
   type PlannedRecord,
+  SOURCE_DIRECTORY,
 } from "./admission.js";
-import { loadCatalogState, loadLibraryState } from "./catalog.js";
+import { type CatalogState, loadCatalogState, loadLibraryState } from "./catalog.js";
+import { inTurn } from "./record-commit.js";
+import type { SourceRecord } from "./records.js";
 
 /** Where identity decisions live inside the library. */
 export const IDENTITY_DIRECTORY = "library/identity";
@@ -38,6 +44,11 @@ export interface IdentityRequest {
   readonly otherSourceIds: readonly string[];
   readonly reason: string;
   readonly note?: string;
+  /**
+   * A merge the reading view shows (merges.ts): the fields kept from another reference, by the id of that
+   * reference. Without it the merge is a recorded mapping only.
+   */
+  readonly kept?: Readonly<Record<string, string>>;
   readonly actor: { readonly id: string; readonly session?: string };
   readonly ts: string;
 }
@@ -58,6 +69,7 @@ function decisionDescriptor(input: {
   readonly otherSourceIds: readonly string[];
   readonly reason: string;
   readonly note?: string;
+  readonly kept?: Readonly<Record<string, string>>;
 }): Readonly<Record<string, unknown>> {
   return {
     route: "identity-decision",
@@ -66,11 +78,25 @@ function decisionDescriptor(input: {
     otherSourceIds: [...input.otherSourceIds].sort(),
     reason: input.reason,
     note: input.note ?? null,
+    ...(input.kept === undefined ? {} : { kept: input.kept }),
   };
 }
 
 /** Record one merge or split decision. Nothing is rewritten; only the decision is added. */
-export async function recordIdentityDecision(input: IdentityRequest): Promise<IdentityOutcome> {
+export const recordIdentityDecision = (input: IdentityRequest): Promise<IdentityOutcome> =>
+  inTurn(input.root, () => decide(input));
+
+/** A source by its id as its own record states it, also when it is shown as part of another. */
+function recorded(root: string, state: CatalogState, id: string): SourceRecord | undefined {
+  const shown = state.sources.find((source) => source.id === id);
+  if (shown !== undefined || !joinsInForce(state.identityEvents).some(({ from }) => from === id))
+    return shown;
+  return JSON.parse(
+    readFileSync(join(root, SOURCE_DIRECTORY, `${id}.json`), "utf8"),
+  ) as SourceRecord;
+}
+
+async function decide(input: IdentityRequest): Promise<IdentityOutcome> {
   const { state, problems: loadProblems } = loadCatalogState(input.root);
   const problems: string[] = [...loadProblems];
   // Typed callers can still receive malformed external data. Reject before
@@ -96,7 +122,7 @@ export async function recordIdentityDecision(input: IdentityRequest): Promise<Id
   if (new Set(input.otherSourceIds).size !== input.otherSourceIds.length) {
     problems.push("other source ids must be unique");
   }
-  const others = input.otherSourceIds.map((id) => state.sources.find((source) => source.id === id));
+  const others = input.otherSourceIds.map((id) => recorded(input.root, state, id));
   others.forEach((source, index) => {
     if (source === undefined) problems.push(`source ${input.otherSourceIds[index]} does not exist`);
   });
@@ -112,6 +138,7 @@ export async function recordIdentityDecision(input: IdentityRequest): Promise<Id
           otherSourceIds: event.sources.map((source) => source.id),
           reason: event.reason,
           ...(event.note === undefined ? {} : { note: event.note }),
+          ...(event.kept === undefined ? {} : { kept: event.kept }),
         }),
       ) === canonicalJson(descriptor),
   );
@@ -144,6 +171,7 @@ export async function recordIdentityDecision(input: IdentityRequest): Promise<Id
       revision: revisionHash(source as unknown as Record<string, unknown>),
     })),
     ...(input.note === undefined ? {} : { note: input.note }),
+    ...(input.kept === undefined ? {} : { kept: input.kept }),
   };
 
   const invalid = validateIdentityEvent(event);

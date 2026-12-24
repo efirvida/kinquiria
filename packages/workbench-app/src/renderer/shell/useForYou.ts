@@ -98,6 +98,8 @@ const CANCEL = {
   full_texts: "library.fullTexts.cancel",
   enrichment: "library.enrichments.cancel",
   retraction_check: "library.retractions.cancel",
+  doi_lookup: "library.dois.cancel",
+  citation_counts: "library.citationCounts.cancel",
   embedding: "settings.index.embed.cancel",
 } as const;
 const CANCEL_TOOL = {
@@ -313,6 +315,10 @@ export function useForYou(): ForYou {
         return { title: t`Completing the references`, icon: "library", href: HREF.library };
       case "retraction_check":
         return { title: t`Checking for retractions`, icon: "library", href: HREF.library };
+      case "doi_lookup":
+        return { title: t`Looking for DOIs`, icon: "library", href: HREF.library };
+      case "citation_counts":
+        return { title: t`Reading the citation counts`, icon: "library", href: HREF.library };
       case "embedding":
         return {
           title:

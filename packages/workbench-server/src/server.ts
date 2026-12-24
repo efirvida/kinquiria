@@ -19,6 +19,7 @@ import {
   createApplicationServices,
 } from "./application.js";
 import { attach } from "./attachments.js";
+import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -30,6 +31,7 @@ import {
 import { validateKeys, validateYears } from "./discover-state.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
 import { createDocumentService } from "./documents.js";
+import { createDoiMatchService } from "./doi-matching.js";
 import { createEnrichmentService } from "./enrichment.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
@@ -77,6 +79,7 @@ import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
+import { createMergeService } from "./reference-merge.js";
 import {
   apaText,
   bibtexOf,
@@ -754,6 +757,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
+  const merges = createMergeService({
+    projectDir: options.projectDir,
+    libraries: { target: library.importTarget, writable: library.writableTargets },
+    claimsNaming: ledger.claimsNaming,
+    before: () => void library.citable(),
+    person: personActorId(),
+    now,
+    changed,
+  });
   const retractions = createRetractionService({
     http: options.http ?? refusingHttp(),
     now,
@@ -766,11 +778,30 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
+  const dois = createDoiMatchService({
+    http: options.http ?? refusingHttp(),
+    now,
+    person: personActorId(),
+    target: library.importTarget,
+    writable: library.writableTargets,
+    setDoi: (qualifiedRef, doi) => library.sourceEdit({ qualifiedRef, fields: { doi } }),
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
+  const citationCounts = createCitationCountService({
+    http: options.http ?? refusingHttp(),
+    now,
+    target: library.importTarget,
+    writable: library.writableTargets,
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
   const annotations = createAnnotationsService({
     libraries: () => library.scopes(),
     projectDir: options.projectDir,
     now,
     changed: () => emit({ event: "annotations.changed", data: {} }),
+    current: library.currentRef,
     assertUnused: (path) => notes.assertUnused(path),
     bind: (labels, held) => noteTags.bind(labels, held),
   });
@@ -1025,7 +1056,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       library.source({ qualifiedRef });
       const [claims, maps, passages] = await Promise.all([
         ledger.claimsOn(library.ledgers(), qualifiedRef),
-        mapsNaming(options.projectDir, scanner, qualifiedRef),
+        mapsNaming(options.projectDir, scanner, library.refsOf(qualifiedRef)),
         passagesCiting(
           options.projectDir,
           scanner,
@@ -1052,6 +1083,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "library.source": (params) => library.source(params),
     "library.source.edit": (params) => library.sourceEdit(params),
+    "library.merge.preview": (params) => merges.preview(params),
+    "library.merge.list": () => ({ joined: library.joined() }),
+    "library.merge": (params) => merges.merge(params),
+    "library.split.preview": (params) => merges.splitPreview(params),
+    "library.split": (params) => merges.split(params),
     "library.source.history": (params) => library.sourceHistory(params),
     "library.source.exclude": (params) => library.sourceExclude(params),
     "library.source.delete": (params) => library.sourceDelete(params),
@@ -1082,6 +1118,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.importFile": (params) => library.importFile(params),
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
+    "imports.findWorks": (params) => library.importsFindWorks(params),
+    "imports.settle": (params) => library.importsSettle(params),
     "imports.keepApart": (params) => library.importsKeepApart(params),
     "imports.lookupDoi": (params) => library.importsLookupDoi(params),
     "imports.promote": (params) => library.importsPromote(params),
@@ -1334,8 +1372,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       tasks: [
         ...imports.list().tasks,
         ...fullText.list(),
-        ...enrichment.list(),
+        ...enrichment.tasks(),
         ...retractions.tasks(),
+        ...dois.tasks(),
+        ...citationCounts.tasks(),
         ...application.tasks(),
       ],
     }),
@@ -1354,6 +1394,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.retractions.cancel": (params) => retractions.cancel(params),
     "library.retractions.list": () => retractions.list(),
     "library.retractions.decide": (params) => retractions.decide(params),
+    "library.dois.preview": (params) => dois.preview(params),
+    "library.dois.start": (params) => dois.start(params),
+    "library.dois.cancel": (params) => dois.cancel(params),
+    "library.dois.list": () => dois.list(),
+    "library.dois.decide": (params) => dois.decide(params),
+    "library.citationCounts.preview": (params) => citationCounts.preview(params),
+    "library.citationCounts.start": (params) => citationCounts.start(params),
+    "library.citationCounts.cancel": (params) => citationCounts.cancel(params),
     "agent.status": () => agent.status(),
     "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
@@ -1395,11 +1443,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.suggestion.decide": (params) => suggestions.decide(params),
     "agent.transcript": (params) => agent.transcript(params),
   };
+  /** A request about a reference that was joined with another one is about that one: old links keep working. */
+  const named = (params: Record<string, unknown>): Record<string, unknown> => {
+    const { qualifiedRef, libraryId, sourceId } = params;
+    if (typeof qualifiedRef === "string")
+      return { ...params, qualifiedRef: library.currentRef(qualifiedRef) };
+    if (typeof libraryId !== "string" || typeof sourceId !== "string") return params;
+    const ref = library.currentRef(`${libraryId}:${sourceId}`);
+    return { ...params, sourceId: ref.slice(libraryId.length + 1) };
+  };
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
   embeddings.scheduleAll();
 
   return {
-    handle: createDispatcher({ table, closed: () => closed }),
+    handle: createDispatcher({ table, closed: () => closed, read: named }),
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
@@ -1412,6 +1469,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await fullText.close();
       await enrichment.close();
       await retractions.close();
+      await dois.close();
+      await citationCounts.close();
       await savedWatch?.close();
       await grammar.close();
       await application.close();

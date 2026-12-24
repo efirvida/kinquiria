@@ -17,9 +17,20 @@ import {
   canonicalJson,
   FileLedger,
   type IdentityEvent,
+  type JoinInForce,
+  joinsInForce,
+  mergesInForce,
+  orderedIdentityEvents,
   validateIdentityEvent,
 } from "@kinquiria/ledger";
 import type { LibraryState } from "./admission.js";
+import {
+  CITATION_COUNT_DIRECTORY,
+  type CitationCountRecord,
+  countDescriptors,
+  validateCitationCountRecord,
+} from "./citation-counts.js";
+import { DOI_MATCH_DIRECTORY, type DoiMatchRecord, validateDoiMatchRecord } from "./doi-matches.js";
 import {
   ENRICHMENT_DIRECTORY,
   type EnrichmentRecord,
@@ -33,6 +44,7 @@ import {
   orderedExclusions,
   validateExclusionRecord,
 } from "./exclusions.js";
+import { foldMerges } from "./merges.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
   type AcquisitionRecord,
@@ -168,6 +180,8 @@ interface Loaded {
     /** What the sources answered when asked about retractions, and what the person decided (ADR-0020). */
     readonly retractionChecks: readonly RetractionCheckRecord[];
     readonly retractionDecisions: readonly RetractionDecisionRecord[];
+    /** The DOIs found by a title, and what the person answered (ADR-0010). */
+    readonly doiMatches: readonly DoiMatchRecord[];
   };
   readonly problems: readonly string[];
 }
@@ -199,6 +213,8 @@ const DIRECTORIES = {
   exclusions: EXCLUSION_DIRECTORY,
   retractionChecks: RETRACTION_CHECK_DIRECTORY,
   retractionDecisions: RETRACTION_DECISION_DIRECTORY,
+  citationCounts: CITATION_COUNT_DIRECTORY,
+  doiMatches: DOI_MATCH_DIRECTORY,
 } as const;
 
 function readRecords(
@@ -325,7 +341,8 @@ export function loadCatalogState(root: string): Loaded {
   return loaded;
 }
 
-function readCatalogState(root: string): Loaded {
+/** Reads the library; `without`, as it would be had that identity decision not been made. */
+function readCatalogState(root: string, without?: string): Loaded {
   const problems: string[] = [];
   const take = <T>(
     directory: string,
@@ -341,14 +358,25 @@ function readCatalogState(root: string): Loaded {
   );
   const state: Omit<
     Loaded["state"],
-    "sourceEdits" | "enrichments" | "exclusions" | "retractionChecks" | "retractionDecisions"
+    | "sourceEdits"
+    | "enrichments"
+    | "exclusions"
+    | "retractionChecks"
+    | "retractionDecisions"
+    | "doiMatches"
   > = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
     ),
-    descriptors: sortById(
-      take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord),
-    ),
+    // A count asked for again is one more thing a database said about the reference.
+    descriptors: [
+      ...sortById(take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord)),
+      ...countDescriptors(
+        byNumericId(
+          take<CitationCountRecord>(DIRECTORIES.citationCounts, validateCitationCountRecord),
+        ),
+      ),
+    ],
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
     assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
     concepts: effectiveConcepts(
@@ -371,15 +399,10 @@ function readCatalogState(root: string): Loaded {
       take<CitationMentionRecord>(DIRECTORIES.mentions, validateCitationMentionRecord),
     ),
     imports: sortById(take<ImportRecord>(DIRECTORIES.imports, validateImportRecord)),
-    // IDs are allocated monotonically at admission, unlike caller timestamps.
-    // Compare numeric suffixes so ID-10000 follows ID-9999, not ID-1000.
-    identityEvents: take<IdentityEvent>(DIRECTORIES.identityEvents, validateIdentityEvent).sort(
-      (left, right) => {
-        const a = BigInt(/-(\d+)$/.exec(left.id)?.[1] ?? "0");
-        const b = BigInt(/-(\d+)$/.exec(right.id)?.[1] ?? "0");
-        return a < b ? -1 : a > b ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
-      },
-    ),
+    // Ids are allocated monotonically at admission, unlike caller timestamps.
+    identityEvents: orderedIdentityEvents(
+      take<IdentityEvent>(DIRECTORIES.identityEvents, validateIdentityEvent),
+    ).filter(({ id }) => id !== without),
     conceptDecisions,
     equivalenceProposals: byNumericId(
       take<EquivalenceProposalRecord>(
@@ -421,25 +444,25 @@ function readCatalogState(root: string): Loaded {
   const exclusions = orderedExclusions(
     take<ExclusionRecord>(DIRECTORIES.exclusions, validateExclusionRecord),
   );
+  const read = {
+    ...foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits),
+    sourceEdits,
+    enrichments,
+    exclusions,
+    retractionChecks: byNumericId(
+      take<RetractionCheckRecord>(DIRECTORIES.retractionChecks, validateRetractionCheckRecord),
+    ),
+    retractionDecisions: byNumericId(
+      take<RetractionDecisionRecord>(
+        DIRECTORIES.retractionDecisions,
+        validateRetractionDecisionRecord,
+      ),
+    ),
+    doiMatches: byNumericId(take<DoiMatchRecord>(DIRECTORIES.doiMatches, validateDoiMatchRecord)),
+  };
   return {
-    state: {
-      ...foldExclusions(
-        foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits),
-        exclusions,
-      ),
-      sourceEdits,
-      enrichments,
-      exclusions,
-      retractionChecks: byNumericId(
-        take<RetractionCheckRecord>(DIRECTORIES.retractionChecks, validateRetractionCheckRecord),
-      ),
-      retractionDecisions: byNumericId(
-        take<RetractionDecisionRecord>(
-          DIRECTORIES.retractionDecisions,
-          validateRetractionDecisionRecord,
-        ),
-      ),
-    },
+    // Merges first: what leaves the library with a reference is all that is read as its own.
+    state: foldExclusions(foldMerges(read, joinsInForce(state.identityEvents)), exclusions),
     problems,
   };
 }
@@ -554,9 +577,12 @@ export class LibraryCatalog {
   readonly state: Loaded["state"];
   readonly problems: readonly string[];
 
+  private readonly joins: readonly JoinInForce[];
+
   private constructor(root: string, state: Loaded["state"], problems: readonly string[]) {
     this.root = root;
     this.state = state;
+    this.joins = joinsInForce(state.identityEvents);
     this.problems = problems;
   }
 
@@ -571,12 +597,40 @@ export class LibraryCatalog {
     return catalog;
   }
 
+  /** The library as it would be read had one identity decision not been made: what a split gives back. */
+  static without(root: string, eventId: string): LibraryCatalog {
+    const { state, problems } = readCatalogState(resolve(root), eventId);
+    return new LibraryCatalog(root, state, problems);
+  }
+
+  /** The id a reference is shown under: its own, or the one of the reference it was joined with. */
+  resolve(id: string): string {
+    let shown = id;
+    for (const { from, to } of this.joins) if (from === shown) shown = to;
+    return shown;
+  }
+
+  /** The ids that are read as this reference: its own first, then the ones joined with it. */
+  idsOf(id: string): readonly string[] {
+    const shown = this.resolve(id);
+    const joined = new Set(this.joins.map(({ from }) => from));
+    return [shown, ...[...joined].filter((one) => this.resolve(one) === shown)];
+  }
+
+  /** The joins a split would undo, oldest first: the merges in force made of this reference. */
+  joinsOf(id: string): readonly JoinInForce[] {
+    const ids = this.idsOf(id);
+    return this.joins.filter(({ to }) => ids.includes(to));
+  }
+
   source(id: string): SourceRecord | undefined {
-    return this.state.sources.find((source) => source.id === id);
+    const shown = this.resolve(id);
+    return this.state.sources.find((source) => source.id === shown);
   }
 
   versionsOf(sourceId: string): readonly SourceVersionRecord[] {
-    return this.state.versions.filter((version) => version.sourceId === sourceId);
+    const shown = this.resolve(sourceId);
+    return this.state.versions.filter((version) => version.sourceId === shown);
   }
 
   /** Edges whose citing version is `citingVersionId`. */
@@ -664,28 +718,13 @@ export class LibraryCatalog {
    * Historical entity and citation queries deliberately do not use this view.
    */
   currentSourceId(sourceId: string): string {
-    // Keep the merge edges, not only flattened representatives. Reversing B→A
-    // must leave the earlier C→B edge intact, so C follows B back out of A.
-    const active: { from: string; to: string }[] = [];
-    for (const event of this.state.identityEvents) {
-      if (event.kind === "merge") {
-        for (const mapping of event.mapping) {
-          const to = mapping.to[0];
-          if (mapping.to.length === 1 && to !== undefined) active.push({ from: mapping.from, to });
-        }
-      } else {
-        for (const result of event.sources) {
-          for (let index = active.length - 1; index >= 0; index -= 1) {
-            const edge = active[index];
-            if (edge?.from === result.id && edge.to === event.subject.id) {
-              active.splice(index, 1);
-              break;
-            }
-          }
-        }
-      }
-    }
-    const current = new Map(this.state.sources.map((source) => [source.id, source.id]));
+    const active = mergesInForce(this.state.identityEvents);
+    const current = new Map(
+      [...this.state.sources.map(({ id }) => id), ...active.map(({ from }) => from)].map((id) => [
+        id,
+        id,
+      ]),
+    );
     for (const edge of active) {
       const from = current.get(edge.from) ?? edge.from;
       const to = current.get(edge.to) ?? edge.to;
@@ -741,20 +780,26 @@ export class LibraryCatalog {
    */
   async affectedCurrentUses(sourceId: string) {
     const ledger = new FileLedger(this.root);
-    const impact = await ledger.impact(sourceId);
+    // What rests on a reference joined with this one rests on this one.
+    const ids = this.idsOf(sourceId);
+    const impacts = await Promise.all(ids.map((id) => ledger.impact(id)));
+    const all = (of: (impact: (typeof impacts)[number]) => readonly string[]) =>
+      [...new Set(impacts.flatMap(of))].sort();
     const evidenceLinkIds: string[] = [];
     for (const entity of ledger.indexedEntities()) {
       if (entity.kind !== "evidence-link") continue;
       const link = JSON.parse(readFileSync(join(this.root, entity.path), "utf8")) as {
         target?: { kind?: string; id?: string };
       };
-      if (link.target?.kind === "source" && link.target.id === sourceId) {
+      if (link.target?.kind === "source" && ids.includes(link.target.id ?? "")) {
         evidenceLinkIds.push(entity.id);
       }
     }
     return {
       ...this.affectedBySupersededId(sourceId),
-      ...impact,
+      affectedClaims: all((impact) => impact.affectedClaims),
+      affectedArtifacts: all((impact) => impact.affectedArtifacts),
+      affectedQuestions: all((impact) => impact.affectedQuestions),
       evidenceLinkIds: evidenceLinkIds.sort(),
     };
   }

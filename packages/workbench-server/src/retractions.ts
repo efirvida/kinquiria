@@ -14,14 +14,20 @@ import {
   recordRetractionDecision,
   retractionStandings,
 } from "@kinquiria/library";
+import {
+  createPasses,
+  type Libraries,
+  type Library,
+  librariesOf,
+  writableLibrary,
+} from "./background-pass.js";
 import { checkRetraction, doiOf, NO_GRANT_MESSAGE } from "./doi-lookup.js";
-import { domain, domainAsync, MethodError, safeMessage } from "./errors.js";
+import { domain, domainAsync, MethodError } from "./errors.js";
 import type { Methods, RetractionTask } from "./methods.js";
 
 const CHECKER = { id: "app:retraction-check" };
 /** How many references are kept together: a stopped run keeps the ones already kept. */
 const BATCH = 20;
-type Library = { id: string; root: string };
 type Counts = { -readonly [K in keyof NonNullable<RetractionTask["progress"]>["counts"]]: number };
 
 export function createRetractionService(options: {
@@ -29,9 +35,8 @@ export function createRetractionService(options: {
   now: () => Date;
   /** The person, as the library records them. */
   person: string;
-  target(libraryId: string): { root: string; readOnly: boolean };
-  /** Every library on the project's path that can be written to, in path order. */
-  writable(): Library[];
+  target: Libraries["target"];
+  writable: Libraries["writable"];
   /** The claims that rest on each reference, by qualified ref. */
   claims(libraries: readonly Library[]): Promise<ReadonlyMap<string, readonly string[]>>;
   /** Marks the source in the ledger of its library, so that what rests on it says so. */
@@ -41,49 +46,29 @@ export function createRetractionService(options: {
   changed(libraryId: string): void;
   emit(task: RetractionTask): void;
 }) {
-  const writable = (libraryId: string): Library => {
-    const target = options.target(libraryId);
-    if (target.readOnly)
-      throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
-    return { id: libraryId, root: target.root };
-  };
-  const librariesOf = (libraryId: string | undefined): Library[] =>
-    libraryId === undefined ? options.writable() : [writable(libraryId)];
-
-  const tasks = new Map<
-    string,
-    { task: RetractionTask; controller: AbortController; done: Promise<void> }
-  >();
-  let counter = 0;
-  const publish = (id: string, change: Partial<RetractionTask>) => {
-    const entry = tasks.get(id);
-    if (entry === undefined) return;
-    entry.task = { ...entry.task, ...change } as RetractionTask;
-    options.emit(entry.task);
-  };
-
-  async function runTask(id: string, libraries: Library[]) {
-    const entry = tasks.get(id);
-    if (entry === undefined) return;
-    const { signal } = entry.controller;
-    const work = libraries.map((library) => {
-      const { sources } = LibraryCatalog.open(library.root).state;
-      return { library, sources, lookable: sources.filter((one) => doiOf(one) !== undefined) };
-    });
-    const total = work.reduce((sum, { lookable }) => sum + lookable.length, 0);
-    const counts: Counts = {
-      checked: 0,
-      reported: 0,
-      not_found: 0,
-      failed: 0,
-      no_doi: work.reduce((sum, one) => sum + one.sources.length - one.lookable.length, 0),
-    };
-    let done = 0;
-    const progress = () => publish(id, { progress: { done, total, counts: { ...counts } } });
-    publish(id, { state: "running" });
-    progress();
-    let failure: string | undefined;
-    try {
+  const passes = createPasses<RetractionTask>({
+    kind: "retraction_check",
+    prefix: "RT",
+    failed: "checking the references failed",
+    libraries: options,
+    emit: options.emit,
+    async run(libraries, { signal, progress }) {
+      const work = libraries.map((library) => {
+        const { sources } = LibraryCatalog.open(library.root).state;
+        return { library, sources, lookable: sources.filter((one) => doiOf(one) !== undefined) };
+      });
+      const total = work.reduce((sum, { lookable }) => sum + lookable.length, 0);
+      const counts: Counts = {
+        checked: 0,
+        reported: 0,
+        not_found: 0,
+        failed: 0,
+        no_doi: work.reduce((sum, one) => sum + one.sources.length - one.lookable.length, 0),
+      };
+      let done = 0;
+      const say = () => progress({ done, total, counts: { ...counts } });
+      say();
+      let failure: string | undefined;
       for (const { library, lookable } of work) {
         let answers: RetractionAnswer[] = [];
         let unknown: string[] = [];
@@ -117,29 +102,16 @@ export function createRetractionService(options: {
             }
             done++;
             if (index % BATCH === BATCH - 1) await keep();
-            progress();
+            say();
           }
         } finally {
           await keep();
         }
       }
       // Nobody could be reached at all: that is a failure, never "nothing was reported".
-      const none = counts.failed > 0 && counts.failed === done;
-      publish(id, {
-        state: signal.aborted ? "cancelled" : none ? "failed" : "done",
-        ...(none && failure !== undefined ? { error: failure } : {}),
-      });
-    } catch (error) {
-      const offline = error instanceof MethodError && error.code === "network_not_granted";
-      publish(id, {
-        state: "failed",
-        error: offline
-          ? "This build cannot reach the network, so nothing was looked up."
-          : safeMessage(error, "checking the references failed"),
-        ...(offline ? { offline } : {}),
-      });
-    }
-  }
+      return counts.failed > 0 && counts.failed === done ? failure : undefined;
+    },
+  });
 
   return {
     preview(params: Methods["library.retractions.preview"]["params"]) {
@@ -147,7 +119,7 @@ export function createRetractionService(options: {
         let never = 0;
         let skipped = 0;
         let last = "";
-        for (const library of librariesOf(params.libraryId)) {
+        for (const library of librariesOf(options, params.libraryId)) {
           const { state } = LibraryCatalog.open(library.root);
           const standings = retractionStandings(state);
           for (const source of state.sources) {
@@ -161,39 +133,7 @@ export function createRetractionService(options: {
       });
     },
 
-    start(params: Methods["library.retractions.start"]["params"]): { taskId: string } {
-      const libraries = librariesOf(params.libraryId);
-      const id = `RT-${String(++counter).padStart(4, "0")}`;
-      const task: RetractionTask = {
-        id,
-        kind: "retraction_check",
-        owner: "app",
-        state: "queued",
-        libraryId: params.libraryId ?? "",
-      };
-      const entry = { task, controller: new AbortController(), done: Promise.resolve() };
-      tasks.set(id, entry);
-      options.emit(task);
-      // Answer first, work after: the window waits for this answer to show the dialog.
-      entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
-        runTask(id, libraries),
-      );
-      return { taskId: id };
-    },
-
-    cancel(params: { taskId: string }): { taskId: string; state: RetractionTask["state"] } {
-      const entry = tasks.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
-      entry.controller.abort();
-      return { taskId: params.taskId, state: entry.task.state };
-    },
-
-    tasks: (): RetractionTask[] => [...tasks.values()].map((entry) => entry.task),
-
-    async close(): Promise<void> {
-      for (const entry of tasks.values()) entry.controller.abort();
-      await Promise.all([...tasks.values()].map((entry) => entry.done));
-    },
+    ...passes,
 
     /** The reports the person has not decided about, in the libraries they can change. */
     async list(): Promise<Methods["library.retractions.list"]["result"]> {
@@ -225,9 +165,11 @@ export function createRetractionService(options: {
 
     /** The person marked a source from its claims, with no report to answer: the library keeps the same decision. */
     async marked(qualifiedRef: string, reason: string): Promise<void> {
-      const { libraryId, sourceId } = parseQualifiedRef(qualifiedRef);
-      const library = writable(libraryId);
-      const { state } = LibraryCatalog.open(library.root);
+      const { libraryId, sourceId: named } = parseQualifiedRef(qualifiedRef);
+      const library = writableLibrary(options, libraryId);
+      const catalog = LibraryCatalog.open(library.root);
+      const { state } = catalog;
+      const sourceId = catalog.resolve(named);
       await recordRetractionDecision(library.root, {
         sourceId,
         decision: "accepted",
@@ -245,7 +187,7 @@ export function createRetractionService(options: {
     ): Promise<Record<string, never>> {
       return domainAsync(async () => {
         const { libraryId, sourceId } = parseQualifiedRef(params.qualifiedRef);
-        const library = writable(libraryId);
+        const library = writableLibrary(options, libraryId);
         const catalog = LibraryCatalog.open(library.root);
         if (catalog.source(sourceId) === undefined)
           throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);

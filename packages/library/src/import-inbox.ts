@@ -111,8 +111,23 @@ export interface InboxQuestion {
   readonly likeness: InboxLikeness;
 }
 
+/** A work found by the document's title, as the database holds it. It is only a question until a person answers. */
+export type InboxCandidate = IngestedFields & { readonly title: string; readonly doi: string };
+
+/** A person's answer: one of the works found, none of them, or none because it is a work of its own. */
+export interface InboxSettlement {
+  readonly answer: "work" | "none" | "new";
+  /** The work chosen. Its fields are what the document says, under what the person types. */
+  readonly work?: InboxCandidate;
+  readonly by: string;
+  readonly ts: string;
+}
+
 export interface InboxRecord {
   readonly document: InboxDocument;
+  /** The works found by its title, while nobody has said which one it is. */
+  readonly candidates: readonly InboxCandidate[];
+  readonly settled?: InboxSettlement;
   /** The references a library held this document back for; a person answers each one. */
   readonly questions: readonly InboxQuestion[];
   /** The references a person said are other works, `<library>:<source>`. */
@@ -161,6 +176,15 @@ type InboxEvent =
       readonly by: string;
       readonly ts: string;
     }
+  /** Works found by the title of the document. */
+  | {
+      readonly op: "candidates";
+      readonly id: string;
+      readonly works: readonly InboxCandidate[];
+      readonly by: string;
+      readonly ts: string;
+    }
+  | { readonly op: "settle"; readonly id: string; readonly settled: InboxSettlement }
   /** A waiting document removed for good. The line stays: the log keeps the fact. */
   | { readonly op: "discard"; readonly id: string; readonly by: string; readonly ts: string };
 
@@ -190,6 +214,8 @@ function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string
       document: InboxDocument;
       edits: Record<string, unknown>;
       questions: readonly InboxQuestion[];
+      candidates: readonly InboxCandidate[];
+      settled?: InboxSettlement;
       apart: string[];
       promotion?: InboxPromotion;
     }
@@ -201,6 +227,7 @@ function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string
         document: event.document,
         edits: {},
         questions: [],
+        candidates: [],
         apart: [],
       });
       allIds.push(event.document.id);
@@ -215,6 +242,13 @@ function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string
     if (event.op === "edit") {
       Object.assign(record.edits, event.edits);
       // What was asked was asked of the values it had: the library is asked again with the new ones.
+      record.questions = [];
+      // A person who types what it is has answered.
+      record.candidates = [];
+    } else if (event.op === "candidates") record.candidates = event.works;
+    else if (event.op === "settle") {
+      record.settled = event.settled;
+      record.candidates = [];
       record.questions = [];
     } else if (event.op === "question") record.questions = event.questions;
     else if (event.op === "apart") record.apart.push(event.qualifiedRef);
@@ -232,9 +266,15 @@ export function inboxRecord(workspace: string, id: string): InboxRecord | undefi
   return inboxRecords(workspace).find((record) => record.document.id === id);
 }
 
-/** What the document says now: what was read, with each person's edit on top. */
+/** What is known of the document before anybody types: what was read, or the work a person said it is. */
+const knownFields = ({ document, settled }: InboxRecord): Record<string, unknown> => ({
+  ...document.read,
+  ...settled?.work,
+});
+
+/** What the document says now: what is known, with each person's edit on top. */
 export function inboxEffectiveFields(record: InboxRecord): IngestedFields {
-  const fields: Record<string, unknown> = { ...record.document.read };
+  const fields = knownFields(record);
   for (const [name, value] of Object.entries(record.edits)) {
     if (value === null) delete fields[name];
     else fields[name] = value;
@@ -244,7 +284,7 @@ export function inboxEffectiveFields(record: InboxRecord): IngestedFields {
 
 /** The fields whose value a person changed from what was read. An edit back to the read value is not typed. */
 export function inboxTypedFields(record: InboxRecord): string[] {
-  const read = record.document.read as Record<string, unknown>;
+  const read = knownFields(record);
   const now = inboxEffectiveFields(record) as Record<string, unknown>;
   return Object.keys(record.edits)
     .filter((name) => JSON.stringify(read[name] ?? null) !== JSON.stringify(now[name] ?? null))
@@ -409,6 +449,26 @@ export function recordInboxApart(
   append(workspace, [
     JSON.stringify({ op: "apart", id, qualifiedRef, by, ts } satisfies InboxEvent),
   ]);
+}
+
+/** Works found by the document's title. A document somebody answered for is not asked about again. */
+export function recordInboxCandidates(
+  workspace: string,
+  id: string,
+  works: readonly InboxCandidate[],
+  by: string,
+  ts: string,
+): void {
+  append(workspace, [JSON.stringify({ op: "candidates", id, works, by, ts } satisfies InboxEvent)]);
+}
+
+/** A person's answer about the works found by the title. */
+export function recordInboxSettlement(
+  workspace: string,
+  id: string,
+  settled: InboxSettlement,
+): void {
+  append(workspace, [JSON.stringify({ op: "settle", id, settled } satisfies InboxEvent)]);
 }
 
 /** The document moved into a library. From here it is no longer waiting. */

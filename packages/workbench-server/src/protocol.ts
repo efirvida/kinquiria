@@ -12,6 +12,8 @@ import { validate } from "./schema.js";
 
 export {
   type AppInfo,
+  type CitationCountsTask,
+  type DoiLookupTask,
   type EnrichmentTask,
   type EventName,
   type Events,

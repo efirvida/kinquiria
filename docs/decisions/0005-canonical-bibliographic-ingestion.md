@@ -117,3 +117,13 @@ Covers extraction-task S3–S4 and consistency S5 in the [task specification](..
 ## Note 2026-12-24: a conflict of an import is decided on screen
 
 Built (all-records J6). A document whose DOI, ISBN, or title and authors match a reference of a library waits in *Imports* with the reason, and the person says whether it is the same work or two. "Two works" is recorded with the document and is not asked again, in any library that holds that identifier. Nothing is joined or kept apart without that answer.
+
+## Note 2026-12-24 (2): two references of a library are merged, and split again
+
+Built (all-records J6): *Merge with another…* and *Split into 2 records…* in the "…" of a reference.
+
+- **The decision is one identity event of the library** (`packages/ledger/src/identity.ts`), with the fields the person kept from the other record. No source, file, note, claim, map or manuscript is rewritten: the reading view joins them (`packages/library/src/merges.ts`), and the id and the citation key of the other record go on naming the reference. Old links, cards and `\cite` keep working.
+- **A claim that rests on the other record stays**, and the check of its passage counts again only when it is done after the merge. The dialog names those claims before the person decides.
+- **A split undoes the last join.** Each record is read again as it was, with the notes and claims made on it. An edit made while they were one stays with the reference that stayed.
+- **Only references of the same library**, and only in one that can be written. A merge event with no kept fields, as the earlier tests of the ledger write it, stays a recorded mapping that no reading view applies.
+- A manuscript that cites both keys gets two entries of the same work in its bibliography until one key is changed.

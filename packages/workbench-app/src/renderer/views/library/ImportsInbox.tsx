@@ -29,9 +29,11 @@ import {
   readyAtOnce,
   stateOf,
   whenOf,
+  worksFound,
 } from "./library-import";
 import { inboxReaderTarget } from "./library-remove";
 import { ReferenceEditor } from "./ReferenceEditor";
+import { TitleMatch, WhichWork } from "./TitleMatch";
 import type { InboxRow, Location } from "./types";
 import type { BibImport } from "./useBibImport";
 
@@ -604,6 +606,8 @@ export function InboxSummary({
               </p>
             ) : row.heldBy !== undefined ? (
               <SameIdentifier row={row} held={row.heldBy} nameIn={nameIn} onAdd={onAdd} />
+            ) : row.candidates !== undefined ? (
+              <WorksFound row={row} />
             ) : (
               readiness(row) === "incomplete" && (
                 <div className="lb-state">
@@ -644,6 +648,23 @@ export function InboxSummary({
         {footer !== undefined && <div className="ref-block-actions">{footer}</div>}
       </section>
     </>
+  );
+}
+
+/** The works a document may be, found by its title: one is confirmed or rejected, several are chosen from. */
+export function WorksFound({ row }: { row: InboxRow }) {
+  const bridge = useBridge();
+  const works = worksFound(row);
+  const settle = (otherwise: "none" | "new") => (doi: string | undefined) =>
+    bridge.request("imports.settle", {
+      id: row.id,
+      ...(doi === undefined ? { answer: otherwise } : { answer: "work", doi }),
+    });
+  const [only] = works;
+  return works.length === 1 && only !== undefined ? (
+    <TitleMatch work={only} by="crossref" onAnswer={settle("none")} />
+  ) : (
+    <WhichWork works={works} onAnswer={settle("new")} />
   );
 }
 
@@ -789,7 +810,7 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
               <>
                 {waiting && (
                   <button
-                    className={`btn${row.heldBy === undefined ? " btn-primary" : ""}`}
+                    className={`btn${readiness(row) === "confirm" ? "" : " btn-primary"}`}
                     type="button"
                     id="ref-add"
                     aria-haspopup="dialog"

@@ -85,6 +85,11 @@ export default defineConfig({
             { name: "math", test: /node_modules[\\/]katex[\\/]/ },
             // The world map's outlines are 119 kB of path data: they stay out of the library workspace chunk.
             { name: "country-map", test: /views[\\/]library[\\/]country-map-data/ },
+            // One reference: its details, its editor, its history and its merge, which several pages draw.
+            {
+              name: "reference",
+              test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:Reference|MergeReference|merge|RemoveReference|useReferenceActions)/,
+            },
             // The vocabulary screens (keywords, review queue, taxonomy, the map) are their own chunk, apart from the references.
             {
               name: "vocabulary",

@@ -56,6 +56,15 @@ export function ReferenceHistory({
         back: undefined,
       };
     }),
+    ...(history.data?.records ?? []).map(({ before, after, actor, at }) => ({
+      key: `records ${after}`,
+      field: t`Records`,
+      before: String(before),
+      after: t`${after} joined`,
+      actor,
+      at,
+      back: undefined,
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const metadata = detail.data?.metadata;
   const day = metadata?.added?.slice(0, 10);

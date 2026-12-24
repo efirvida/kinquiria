@@ -2,7 +2,7 @@
 
 **Date:** T8 work unit (feature log owns chronology)
 **Status:** Accepted intent for T8, subject to production parity and visual verification
-**Implementation:** React integration authored; Node controller tests and TypeScript checked separately. Browser, structural parity and light/dark screenshot acceptance remain pending.
+**Implementation:** React integration authored; Node controller tests and TypeScript checked separately. Browser journeys, structural parity and light/dark screenshots were done on 2026-12-24 (`tests/ui/src/bibliometrics.spec.ts`, `parity.spec.ts`).
 **Related:** ADR-0011, ADR-0013, ADR-0030; `odd/tasks/literature-completion.md`, S3–S4, S6–S9
 
 ## Context

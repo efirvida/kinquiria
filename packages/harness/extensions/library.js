@@ -115,7 +115,7 @@ export default function library(pi) {
     top: { type: "integer", minimum: 1, maximum: 50 },
   }));
   const networkOptions = {
-    kind: { type: "string", enum: ["coauthorship", "keyword-cooccurrence", "citation", "cocitation", "bibliographic-coupling"], description: "Default coauthorship" },
+    kind: { type: "string", enum: ["coauthorship", "keyword-cooccurrence", "term-cooccurrence", "citation", "cocitation", "bibliographic-coupling"], description: "Default coauthorship" },
     entity: { type: "string", enum: ["author", "organisation", "country", "document", "source"], description: "Coauthorship: author (default), organisation or country. Citation kinds: document (default), source (journal) or author. Not used for keywords." },
     counting: { type: "string", enum: ["full", "fractional"], description: "Default full. Fractional pair: 1/(n-1); citation: 1/outdegree; aggregated endpoints split the share." },
     expansion: { type: "string", enum: ["none", "normal-form", "concepts"], description: "Keywords only; default none. Concepts uses only bindings in force, retaining unbound labels." },
