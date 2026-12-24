@@ -130,10 +130,7 @@ export function createMapSuggestions(options: {
       );
     },
 
-    /**
-     * Puts the note that was accepted on its map, where it was drawn. `before`: where it waited, read before the decision.
-     * A map that is gone or cannot be read keeps the note and gets no card.
-     */
+    /** Where a card that waits is drawn now; nothing when its map is gone or cannot be read. */
     async placeOf(proposalId: string, card: ProposalCard): Promise<Box | undefined> {
       try {
         const read = await options.map.read({ path: card.map });
@@ -142,6 +139,7 @@ export function createMapSuggestions(options: {
         return undefined;
       }
     },
+    /** Puts the note that was accepted on its map, in the place it was drawn in. */
     async put(note: string, card: ProposalCard, place: Box): Promise<void> {
       const { canvas, revision } = await options.map.read({ path: card.map });
       const nodes = canvas.nodes ?? [];
