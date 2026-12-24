@@ -369,7 +369,7 @@ msgstr "{0, plural, one {conexión} other {conexiones}}"
 msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
 msgstr "{0, plural, one {Un juez leyó los informes, tu respuesta y las pruebas} =2 {Dos jueces leyeron los informes, tu respuesta y las pruebas} =3 {Tres jueces leyeron los informes, tu respuesta y las pruebas} other {# jueces leyeron los informes, tu respuesta y las pruebas}}"
 
-#. placeholder {0}: thin.sources.size
+#. placeholder {0}: thin.count
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{0, plural, one {Only # reference about {about}} other {Only # references about {about}}}"
 msgstr "{0, plural, one {Solo # referencia sobre {about}} other {Solo # referencias sobre {about}}}"

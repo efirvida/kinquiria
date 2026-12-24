@@ -261,9 +261,12 @@ function Coverage({
   ).data;
   // The one of its own keywords with the fewest references, when they are few; not before the references are read.
   const [thin] = (vocabulary.index === undefined ? [] : theme.includeForms)
-    .flatMap(({ entry }) => rowOfEntry(vocabulary.rows, entry) ?? [])
-    .filter((row) => row.sources.size <= FEW)
-    .sort((a, b) => a.sources.size - b.sources.size);
+    .map(({ entry, label }) => {
+      const row = rowOfEntry(vocabulary.rows, entry);
+      return { row, label: row?.label ?? label, count: row?.sources.size ?? 0 };
+    })
+    .filter(({ count }) => count <= FEW)
+    .sort((a, b) => a.count - b.count);
   const about = thin?.label ?? "";
   const nothing = gap === undefined && missingText === 0 && !outside?.works && thin === undefined;
   if (rows.length === 0)
@@ -367,10 +370,10 @@ function Coverage({
               <Icon name="tag" />
               <div className="txt">
                 <b>
-                  {thin.sources.size === 0 ? (
+                  {thin.count === 0 ? (
                     <Trans>No reference about {about}</Trans>
                   ) : (
-                    t`${plural(thin.sources.size, { one: `Only # reference about ${about}`, other: `Only # references about ${about}` })}`
+                    t`${plural(thin.count, { one: `Only # reference about ${about}`, other: `Only # references about ${about}` })}`
                   )}
                 </b>
                 <span className="meta">
@@ -380,7 +383,13 @@ function Coverage({
               <button
                 className="btn btn-sm"
                 type="button"
-                onClick={() => goBuild([buildTermOf(thin)])}
+                onClick={() =>
+                  goBuild([
+                    thin.row === undefined
+                      ? { name: thin.label, kind: "keyword" }
+                      : buildTermOf(thin.row),
+                  ])
+                }
               >
                 <Trans>Search literature…</Trans>
               </button>
