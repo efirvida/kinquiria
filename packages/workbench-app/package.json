@@ -2,7 +2,7 @@
   "name": "@kinquiria/workbench-app",
   "version": "0.1.0",
   "private": true,
-  "description": "Electron shell and React renderer for the desktop workbench.",
+  "description": "Literature, notes, data, claims and the manuscript in one place, joined to each other.",
   "license": "MIT",
   "homepage": "https://github.com/efirvida/kinquiria",
   "type": "module",
@@ -15,7 +15,7 @@
     "i18n:extract": "node scripts/i18n.mjs",
     "i18n:check": "node scripts/i18n.mjs --check",
     "test": "node --test test/*.test.ts",
-    "package:linux": "pnpm build && electron-builder --config electron-builder.yml --linux AppImage deb --x64 --publish never",
+    "package:linux": "pnpm build && electron-builder --config electron-builder.yml --linux --x64 --publish never",
     "package:linux:dir": "pnpm build && electron-builder --config electron-builder.yml --linux --x64 --dir --publish never"
   },
   "engines": {

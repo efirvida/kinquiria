@@ -1,0 +1,76 @@
+name: Linux application
+
+on:
+  push:
+    paths:
+      - .github/workflows/package.yml
+      - packages/workbench-app/electron-builder.yml
+      - scripts/try-installed.sh
+      - tests/ui/src/packaged.spec.ts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the AppImage
+        run: |
+          pnpm exec tsc --build
+          pnpm --filter @kinquiria/workbench-app package:linux
+          ls -lh packages/workbench-app/release
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kinquiria-linux
+          path: packages/workbench-app/release/*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+
+  # A system with nothing of ours in it: only what any desktop has gets installed.
+  clean:
+    needs: linux
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["ubuntu:22.04", "ubuntu:24.04", "debian:13", "fedora:43"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          name: kinquiria-linux
+          path: pkg
+      - name: Start it
+        run: docker run --rm --privileged --shm-size=1g -v "$PWD/pkg:/pkg:ro" -v "$PWD/scripts/try-installed.sh:/try.sh:ro" ${{ matrix.system }} sh /try.sh
+
+  # The journey of the package on Ubuntu as it comes, with its restrictions on.
+  journey:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v6
+        with:
+          name: kinquiria-linux
+          path: pkg
+      - name: Name the file
+        run: |
+          chmod +x pkg/*.AppImage
+          echo "KINQUIRIA_PACKAGED=$(realpath pkg/*.AppImage)" >> "$GITHUB_ENV"
+      - name: Library, text, PDF, notebook and letters, from the AppImage
+        run: pnpm --filter @kinquiria/ui-tests exec playwright test src/packaged.spec.ts --project=light

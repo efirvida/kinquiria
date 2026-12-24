@@ -90,14 +90,14 @@ test.describe("packaged app", { tag: "@real" }, () => {
       await test.step("the Library table lists the fixture's references", async () => {
         const grid = page.getByRole("grid", { name: /^References in/ });
         await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 });
-        await expect(grid).toContainText("Thesis");
+        await expect(grid).toContainText("Reproducible runs");
       });
 
       await test.step("a text file opens in Monaco", async () => {
         await page.evaluate(() => { location.hash = "#/files"; });
         const tree = page.getByRole("tree", { name: "Project files" });
         const open = async (name: string) => tree.getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.]/g, "\\.")}`) });
-        const folder = await open("scripts/");
+        const folder = await open("scripts");
         await folder.click();
         await (await open("hello.py")).click();
         await expect(page.getByRole("main", { name: "File viewer" }).getByRole("tab", { name: "hello.py", selected: true })).toBeVisible();
