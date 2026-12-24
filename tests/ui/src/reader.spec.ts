@@ -113,7 +113,7 @@ test("reader: highlight, note, reload, delete", async ({ page, app }) => {
 
   // Hand (the default) reads: a selection creates nothing and opens no panel.
   const tools = page.getByRole("group", { name: "Tool", exact: true });
-  await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note"]);
+  await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note", "Figure"]);
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
   await select(page, "Single-lap joints", "adherends");
   await expect(editorOf(page)).toBeHidden();
@@ -501,11 +501,11 @@ test("reader: keyboard order, Escape returns to Hand, the note card takes focus,
   // Tab walks the toolbar left to right: page, zoom, tools, find, the rest.
   await page.getByRole("textbox", { name: "Page number" }).focus();
   const order: string[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     await page.keyboard.press("Tab");
     order.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim() ?? ""));
   }
-  expect(order).toEqual([expect.stringMatching(/^Zoom, /), "Hand", "Select", "Highlight", "Note", "Find in this document", "More"]);
+  expect(order).toEqual([expect.stringMatching(/^Zoom, /), "Hand", "Select", "Highlight", "Note", "Figure", "Find in this document", "More"]);
 
   // Escape returns to Hand from Highlight and from Note.
   await tools.getByRole("button", { name: "Highlight" }).focus();
@@ -762,6 +762,8 @@ test("reader: the contents stand beside the pages when there is room, and take t
   await contents.getByRole("treeitem", { name: /Table 2/ }).click();
   await expect(figureBar(page, "Table 2")).toBeVisible();
   await expect(figureBar(page, "Table 2").getByRole("button", { name: "Note" })).toBeFocused();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id)).toEqual([]);
   const place = await page.evaluate(() => {
     const top = document.querySelector("#rd-gutter")!.getBoundingClientRect();
     const frame = document.querySelector(".rd-region.is-chosen")!.getBoundingClientRect();

@@ -136,3 +136,8 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - 2026-12-23: the owner asked for a simpler interface before the rest. Every record and mockup was read again (`docs/design/feature-audit/`), the mockups were redrawn, ADR-0073 to ADR-0081 were written, and the application follows them on `work/ux-simplify` (`ux-app.md`). F2, F3, G7, G8, E7, H0 and H2 were out of date here and are corrected; phase J lists what was in no unit.
 - 2026-12-24: J5, J7, B3 and B4 on `work/links`: an audit first (B3 and half of the others were built), then what was missing. The review queue holds the pairs of one library, the destination of the project; suggestions about words made in another library are not seen there.
 - 2026-12-24: C1, C2, C3, C8 and J17 built, and C5 and C6 in part, on `work/agent-trust`. The parity rows that said "not built" for them are gone. Still open from these records: mentions resolved on the server (C4), the mark on an answer that names an item it never read (ADR-0014), the agent's suggested tag on a note in Details (ADR-0030), and the questions of the record-writing tools, which are still in English.
+
+## Reader overhaul (2026-12-24)
+
+- [x] The reader is quick, has its contents beside the pages, and treats figures, tables and equations apart from text (ADR-0056, amendment of 2026-12-24).
+- [ ] `folder-import.spec.ts:75` ("one of them can be told what it is") fails when the computer is loaded and passes alone: find out whether the message is lost when the list reloads, or the server only answers late.
