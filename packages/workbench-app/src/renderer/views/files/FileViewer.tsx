@@ -61,6 +61,8 @@ export function FileViewer({
   const missing = missingViewer(document);
   const ext = document === undefined ? "" : extensionOf(document.path);
   const opened = viewer && document ? viewer.label(document).toLowerCase() : "";
+  /** The conflict is over, and with it the comparison with the other version. */
+  const answered = () => comparing === "disk" && onCompare(undefined);
   return (
     <>
       <div id="notices">
@@ -83,8 +85,14 @@ export function FileViewer({
               mine: t`Keep mine`,
               compare: t`Compare`,
             }}
-            onReload={() => void document.reload()}
-            onOverwrite={() => void document.save(document.conflict?.revision)}
+            onReload={() => {
+              answered();
+              void document.reload();
+            }}
+            onOverwrite={() => {
+              answered();
+              void document.save(document.conflict?.revision);
+            }}
             onCompare={
               comparing === undefined && document.text !== undefined
                 ? () => onCompare("disk")

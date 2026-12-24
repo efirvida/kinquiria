@@ -138,25 +138,25 @@ U2 | S8 | U1, M6 | done 2026-11-25 | **Manuscript viewer.**
 - The citation completion provider from the project's libraries is the first integration provider.
 - Evidence: parity of M6, plus every behaviour of `manuscript.spec.ts` passing against the viewer inside Files.
 
-U3 | S1 | R3, S1, M2 | pending | **CSV editing.**
+U3 | S1 | R3, S1, M2 | done | **CSV editing.**
 - Table mode with cell editing through `applyCellEdits`, a virtualised body for large files, and the Text mode as `TextEditor` on the same buffer.
 - Evidence: parity of M2; an e2e journey that edits a cell, switches to Text, sees the edit, saves, and the git diff of the fixture shows one changed cell only.
 
-U4 | S10 | U3, M3 | pending | **CSV chart.**
+U4 | S10 | U3, M3 | done (ADR-0072) | **CSV chart.**
 - ECharts (ADR-0013 decisions 9 and 15), loaded lazily, inside the chart mode.
 - Settings in the slot M3 chose. *Save chart* writes a `chart` spec where the researcher chooses, which opens in its own viewer. Export with caption and *n*.
 - The chart spec format (schema with version) is decided in this unit and recorded in ADR-0060.
 
-U5 | S11 | R3, M4 | pending | **Markdown viewer.**
+U5 | S11 | R3, M4 | partly (page, source and both; writing in the page waits for a library) | **Markdown viewer.**
 - WYSIWYG, Code (`TextEditor`) and Split on one buffer.
 - **Gate before adoption:** the candidate library (Milkdown, TipTap or MDXEditor) must pass a round-trip test over every `.md` of the owner's project p1, and over the fixtures with front matter, wikilinks, math, tables and footnotes. No edit means the same bytes; one edited paragraph changes only that paragraph. The test and its result are recorded before the library is added.
 
-U6 | S5 | S3, M5 | pending | **Image, PDF, media and binary in Files.**
+U6 | S5 | S3, M5 | done | **Image, PDF, media and binary in Files.**
 - Images and media through `kq-file:`.
 - PDF opens the Reader (ADR-0056) as M5 decides.
 - A binary that is not image or media shows *Open in system application*: Electron `shell.openPath` through a new host method (the bridge, not the renderer). It is drawn unavailable in the browser build with its reason.
 
-U7 | S14 | S4, A3, A4, M7 | pending | **Notebook preview in Files and *Open in Notebooks*.**
+U7 | S14 | S4, A3, A4, M7 | done | **Notebook preview in Files and *Open in Notebooks*.**
 - `viewers/notebook-preview` renders an `ipynb` read-only with the components of `views/notebook` (`CellView`, `Outputs`, the Markdown cell) in a read-only mode, not copies. That mode: no editor focus, no run, no kernel request, no toolbar of the notebook.
 - *Open in Notebooks* is a file action from the notebook workspace. It opens `#/notebook?path=<path>`, a new deep link that `route.ts` parses the way it parses the Reader's.
 - Evidence:
@@ -164,7 +164,7 @@ U7 | S14 | S4, A3, A4, M7 | pending | **Notebook preview in Files and *Open in N
   - an e2e journey: click the `.ipynb` in the tree, see it rendered, press *Open in Notebooks*, edit and save there, and see the Files preview follow through `files.changed`;
   - the notebook specs unchanged.
 
-U10 | S15 | S4, A3, A4, M9 | pending | **Mind-map preview in Files and *Open in Maps*.**
+U10 | S15 | S4, A3, A4, M9 | done | **Mind-map preview in Files and *Open in Maps*.**
 - `viewers/map-preview` renders a `.canvas` read-only with the components of `views/map`, in a read-only mode, not copies. That mode allows pan, zoom and the minimap. It has no drag, no edit, no context menu actions that change the map, and no agent proposals to decide.
 - *Open in Maps* is a file action from the map workspace. It opens `#/map?path=<path>`, a new deep link.
 - Evidence:
@@ -177,28 +177,28 @@ U8 | S8 | U2 | done 2026-11-25 | **Retire the Manuscript route and rail entry** 
 - Remove `manuscript.html` from the parity map only when the owner retires the mockup.
 - Regenerate the affected aria baselines and say which, and why.
 
-U9 | S9 | S5, M8 | pending | ***Open as…*** and the association write, from the tree and the tab.
+U9 | S9 | S5, M8 | done | ***Open as…*** and the association write, from the tree and the tab.
 
 ### Agent and integration
 
-A1 | S12 | R1 | pending | **Locators from viewers.**
+A1 | S12 | R1 | done 2026-12-24 (text and cells; ADR-0060 amendment) | **Locators from viewers.**
 - `HostApi.publishSelection` and the locator kinds of ADR-0060 §7, in `packages/formats` (pure), with the CSV RFC 7111 selector.
 - The dock agent of Files receives the current selection as its "this".
 - Tests: each viewer's selection to a locator and back, over fixtures.
 
-A2 | S12 | A1, U3 | pending | **Proposals by format.**
+A2 | S12 | A1, U3 | pending (manuscript only; data files left) | **Proposals by format.**
 - `ProposalChange` gains `csv-cells` (core contract and validator, ADR-0013 decision 4), applied with `applyCellEdits`.
 - Each viewer draws its proposals: a diff in Monaco, highlighted cells in the table.
 - `manuscript.decide` becomes `proposals.decide`; the old name stays as an alias.
 - The notebook's own gate (ADR-0052) is untouched.
 
-A3 | S14,S7 | R1 | pending | **File action registry** (ADR-0060 §4a).
+A3 | S14,S7 | R1 | done (through the menus of the file) | **File action registry** (ADR-0060 §4a).
 - `renderer/actions/types.ts` and `renderer/actions/index.ts`: `{ id, label, icon, formats, when, run }`. The host draws applicable actions in the viewer toolbar and in the context menus of tree and tab, in the places the mockups draw them.
 - Workspaces register their actions. No viewer imports an action, and no action imports a viewer.
 - Contract test: ids unique, `when` pure, each action names at least one format.
 - *Open in system application* (U6) and *Open in Notebooks* (U7) are the first two.
 
-A4 | S16 | A3, M10 | pending | **Workspace switch guard** (ADR-0060 §4b).
+A4 | S16 | A3, M10 | done 2026-12-24 | **Workspace switch guard** (ADR-0060 §4b).
 - `openInWorkspace(target, path, at?)` is the only way to move into another workspace. It shows the dialog, or applies a remembered *Open*.
 - Remembered choices go through the settings store in the configuration folder, by new methods `workspaces.remembered.list` and `workspaces.remembered.forget` (one destination, or all). The Settings section reuses the layout of `NotebookPermissions`, and nothing is copied.
 - Each workspace keeps its state when left: tabs, scroll, selection, side panel, dock conversation. It is kept in renderer memory for the session.

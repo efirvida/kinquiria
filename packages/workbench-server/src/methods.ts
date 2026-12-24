@@ -3384,7 +3384,8 @@ export const METHODS = {
     params: object(
       { view: nonEmpty() },
       {
-        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        // `cells`: what is selected in a table, as an RFC 7111 fragment.
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace, cells: str() }),
         ids: array(nonEmpty()),
       },
     ),

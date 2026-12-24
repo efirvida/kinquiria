@@ -129,7 +129,18 @@ export function FilesShell({
   const { document: doc, viewer, described } = useOpenFile(documents, active);
   const [carets, setCarets] = useState<Partial<Record<GroupId, Caret & { path: string }>>>({});
   const caret = carets[current]?.path === active ? carets[current] : undefined;
-  useLooking(active === undefined ? {} : { file: placeIn(active, caret) });
+  const [cells, setCells] = useState<Partial<Record<GroupId, string>>>({});
+  const chosenCells = cells[current];
+  useLooking(
+    active === undefined
+      ? {}
+      : {
+          file:
+            chosenCells === undefined
+              ? placeIn(active, caret)
+              : { path: active, cells: chosenCells },
+        },
+  );
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
   const [lives, setLives] = useState<Partial<Record<GroupId, LiveContributions>>>({});
   const live = lives[current];
@@ -176,6 +187,7 @@ export function FilesShell({
           return () =>
             setLives((all) => (all[id] === contributions ? { ...all, [id]: undefined } : all));
         },
+        publishCells: (cells) => setCells((all) => ({ ...all, [id]: cells })),
         publishSelection: (selection) => {
           const open = path();
           const at = selection && open !== undefined ? { path: open, ...selection } : undefined;

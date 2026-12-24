@@ -44,8 +44,9 @@ test("the menu opens from a right-click, the Menu key and Shift+F10, and gives t
   }
   // Eight rows at most, with the key of the ones that have one.
   await page.keyboard.press("Shift+F10");
-  await expect(rowsOf(page)).toHaveText(["Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
+  await expect(rowsOf(page)).toHaveText(["Open to the sideCtrl+Enter", "Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
   // The keys open a submenu, move in it and come back.
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
   await expect(rowsOf(page, true)).toHaveText(["Table", "Text", "Always open .csv files as…"]);

@@ -20,3 +20,10 @@ Settings > Editor page (mockup first): font family and ligatures, tab size, word
 
 ## Rules
 Each phase is its own worker task with: mockup first, tests, parity pair, allowlist with ADR, screenshots light and dark. The bundle stays lazy (the editor loads only when a text file opens); every Monaco contribution is an explicit import, as now.
+
+## State, 2026-12-24
+Phase 1 and most of phases 2 and 3 are built: see ADR-0060 (amendment 2026-12-24), ADR-0068 and `languages/index.ts`. Left:
+- Phase 1: sticky scroll (97 kB more, which takes the editor's chunk to 3,434,721 bytes, over its budget of 3,400,000: the owner decides); `.editorconfig`; trim blanks and final newline on save.
+- Phase 2: latexindent and a BibTeX tidy (programs that are not installed), SyncTeX, renaming a label (J11), acronyms, the visual editor.
+- Phase 3: Markdown table helpers, schema hints for `project.yaml`, opening a path written in a text, breadcrumbs (a new region: needs a decision).
+- Phase 4: the Settings page of the editor and of its keys; Vim and Emacs modes (each needs a library).

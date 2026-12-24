@@ -128,11 +128,12 @@
 .fx-compare .diff .gutter { width: 1.4em; margin-left: 0.6em; text-indent: 0; }
 
 /* ---------- Two files side by side ---------- */
+.fx-groups { --share: 50; }
 .fx-groups, .fx-groups > .fx-group { display: contents; }
 .fx-groups.is-split { display: flex; flex: 1; min-height: 0; }
 .fx-groups.is-split.is-down { flex-direction: column; }
 .fx-groups.is-split > .fx-group { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; }
-.fx-groups.is-split > .fx-group:first-child { flex-grow: calc(var(--share, 50) / (100 - var(--share, 50))); }
+.fx-groups.is-split > .fx-group:first-child { flex-grow: calc(var(--share) / (100 - var(--share))); }
 .fx-groups.is-split > .fx-group:not(.is-current) .fx-head .tab[aria-selected="true"] { color: var(--ink-muted); }
 .fx-divider { position: relative; z-index: 5; flex: none; width: 7px; margin: 0 -3px; cursor: col-resize; touch-action: none; }
 .fx-divider::before { content: ""; position: absolute; inset: 0 3px; background: var(--border-strong); }

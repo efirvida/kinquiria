@@ -130,6 +130,8 @@ export interface HostApi {
   ): Promise<Methods[M]["result"]>;
   /** Where the caret is, for the status bar's "Ln, Col" (1-based); `undefined` when the viewer has none to show. */
   publishSelection(selection: Caret | undefined): void;
+  /** Which cells are selected in a table, as an RFC 7111 fragment, so that “this” means them to the agent. */
+  publishCells(cells: string | undefined): void;
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. Whether it was asked. */
   ask(task: string | undefined, selection?: string): Promise<boolean>;
   /** Shows a tab of the dock, also when the dock is hidden. */

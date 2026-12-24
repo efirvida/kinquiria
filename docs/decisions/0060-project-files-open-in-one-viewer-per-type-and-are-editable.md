@@ -431,3 +431,12 @@ The owner, 2026-12-09: "The CSV viewer should be more minimal, it should only sh
 **Server.** The summary was a field of the `files.read` result for a CSV (`summary`), computed by `summarizeColumns`. No agent tool or other caller reads it, so `summary` was removed from that result, from its schema in `methods.ts` and from its tests. Left in place: `documents.ts` (`files.read2` facts for a CSV still carry `summary`; that file was outside the edit surface of this change) and `summarizeColumns` / `describeColumns` of `@kinquiria/formats` (`describeColumns` still gives the table its column kinds, which decide alignment; `summarizeColumns` is now used only by those facts). Removing both is a follow-up.
 
 **This amends:** the sentence in §U3 that the summary above the table follows every edit, and the list of differences that names "a filter row under the heads". Neither applies any more.
+
+## Amendment 2026-12-24: two files side by side, comparing, replacing in files, and the encoding of a text
+
+- **Encoding and line endings.** A text is read in the encoding it has and saved in the same one; the person changes it, or the line ending, from the "…" of the file. Text that the chosen encoding cannot hold is refused in words, never written with other characters.
+- **Two files side by side.** *Open to the side* (menus, Ctrl+Enter in the tree) and *Split* (Ctrl+\\) show two groups of tabs, beside each other or one under the other, two at most. The panels, Ctrl+S and the agent follow the side the person is in. The same file on both sides is one text. An empty side goes away.
+- **Comparing.** *Compare with* (the other version on disk, what is saved, the last recorded version, another file) and the *Compare* button of a file that changed outside draw the differences in the place of the text, read only, through `ui/Diff.tsx`. Answering the question about the other version ends the comparison with it.
+- **Replacing in files.** The search in files replaces, in one place, one file or all of them, with the result shown first and an *Undo*. A file with unsaved text is replaced in its open text and is not saved by it.
+- **What the agent is told of a selection.** Lines and columns in a text; in a table the cells, as an RFC 7111 fragment by their place in the file. Never the content.
+- **The editor.** Go to a place by its name (Ctrl+Shift+O), the words of the file while code is written, where a name is used, more languages (each one a small file loaded when it is needed), and two switches in F1: the small picture of the text, and spaces and tabs.

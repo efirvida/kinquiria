@@ -5,6 +5,7 @@ import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { FilterBox } from "./FilterBox";
 import { FindBar, type FindState } from "./FindBar";
+import { cellFragment } from "./fragment";
 import { type Editing, Grid, type GridHandle, type MenuOf } from "./Grid";
 import { compileFind, findCells, replaceValue } from "./sheet";
 import { useSheetMenus } from "./sheetMenus";
@@ -181,6 +182,12 @@ export function CsvTable({
             : { label: t`Table`, rows: menus.corner(), at },
     );
   }, [asked, menus, t]);
+
+  // The agent is told which cells are selected, by their place in the file.
+  const { r0, r1, c0, c1 } = boxOf(selection);
+  const cells = cellFragment(order.slice(Math.max(r0, 0), r1 + 1), cols.slice(c0, c1 + 1));
+  useEffect(() => host.publishCells(cells === "cell=" ? undefined : cells), [host, cells]);
+  useEffect(() => () => host.publishCells(undefined), [host]);
 
   // ---------- What is said of the file ----------
   const live = useTableLive({ document, sheet, facts, modes, kind, menus, note });

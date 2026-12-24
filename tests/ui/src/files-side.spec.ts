@@ -173,3 +173,38 @@ test("a Latin 1 file is read, kept in Latin 1, and saved in UTF-8 when the perso
   await expect(dot(page, "old.txt")).toHaveCount(0);
   expect(readFileSync(at("docs/old.txt"), "utf8")).toBe("¡Año 1: 23 °C\nEspaña\n");
 });
+
+test("code is written with what an editor of code has: places by name, the words of the file, and what F1 switches on", async ({ page, app }) => {
+  const at = seed(app);
+  const code = "class Fit:\n    def mean_stress(self):\n        return 1\n\n\ndef residuals(x):\n    return x\n";
+  writeFileSync(at("docs/fit.jl"), "function slope(x)\n  x\nend\n");
+  writeFileSync(at("docs/fit.R"), code);
+  writeFileSync(at("docs/refs.bib"), "@article{karlsson2019,\n  title = {One},\n}\n\n@book{ono2021,\n  year = 2021\n}\n");
+  await openApp(page, app, "#/files");
+  await openFiles(page, "docs/refs.bib");
+  await editor(page, "refs.bib").focus();
+  // Go to a place by its name.
+  await page.keyboard.press("Control+Shift+O");
+  await page.getByRole("combobox").last().pressSequentially("ono");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("contentinfo")).toContainText("Ln 5");
+
+  // The words of the file are offered while a word is written.
+  await openFiles(page, "docs/fit.R");
+  await editor(page, "fit.R").focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("resid");
+  await expect(page.locator(".suggest-widget.visible")).toContainText("residuals");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Control+S");
+  await expect.poll(() => readFileSync(at("docs/fit.R"), "utf8")).toBe(`${code}residuals`);
+
+  // F1 has the switches, and they hold for the next file.
+  await expect(page.locator(".minimap:visible")).toHaveCount(0);
+  await page.keyboard.press("F1");
+  await page.getByRole("combobox").last().pressSequentially("small picture");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".minimap:visible")).toHaveCount(1);
+  await openFiles(page, "docs/protocol.txt");
+  await expect(page.locator(".minimap:visible")).toHaveCount(1);
+});

@@ -14656,6 +14656,10 @@ msgstr "Show only"
 msgid "Show only these"
 msgstr "Show only these"
 
+#: src/renderer/ui/TextEditor.tsx
+msgid "Show or hide spaces and tabs"
+msgstr "Show or hide spaces and tabs"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Show or hide the dock"
 msgstr "Show or hide the dock"
@@ -14663,6 +14667,10 @@ msgstr "Show or hide the dock"
 #: src/renderer/shell/Palette.tsx
 msgid "Show or hide the side panel"
 msgstr "Show or hide the side panel"
+
+#: src/renderer/ui/TextEditor.tsx
+msgid "Show or hide the small picture of the text"
+msgstr "Show or hide the small picture of the text"
 
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Show output"

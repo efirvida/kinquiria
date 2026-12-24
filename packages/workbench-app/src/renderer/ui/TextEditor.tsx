@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import * as monaco from "monaco-editor/editor/editor.api";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import {
@@ -9,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { LanguageDef, LanguageSyntax } from "../languages";
+import { NAMED_LANGUAGES, type NamedPlace, namedPlaces } from "../languages/symbols";
 // The editing features of the editor, each one its own module: what Files needs of a text editor and nothing of the
 // language services (JSON, CSS, HTML, TypeScript), which would add workers this app does not load.
 // The icon font of the editor (the folding arrows are glyphs of it); Vite emits the font file, which font-src 'self' allows.
@@ -34,13 +36,16 @@ import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
 import "monaco-editor/editor/contrib/snippet/browser/snippetController2";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController";
+import "monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQuickAccess";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
+import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoSymbolQuickAccess";
 import "monaco-editor/features/find/register";
 import { activeScheme, getAppearance } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
 import { BesideNumber, BlockBetweenLines } from "./editor-places";
+import { EDITOR_LOOK, editorLook, toggleEditorLook } from "./editorLook";
 
 /**
  * The editor's workers are bundled by Vite and served from this origin (the CSP allows `worker-src 'self'`). Only the
@@ -70,6 +75,57 @@ function register(language: LanguageDef): Promise<void> {
   registered.set(language.id, done);
   return done;
 }
+
+const PLACE_KINDS: Record<NamedPlace["kind"], monaco.languages.SymbolKind> = {
+  heading: monaco.languages.SymbolKind.String,
+  function: monaco.languages.SymbolKind.Function,
+  class: monaco.languages.SymbolKind.Class,
+  entry: monaco.languages.SymbolKind.Key,
+};
+/** Go to a place by its name (Ctrl+Shift+O). A place goes on until the next one of its level. */
+monaco.languages.registerDocumentSymbolProvider([...NAMED_LANGUAGES], {
+  provideDocumentSymbols(model) {
+    const places = namedPlaces(model.getLanguageId(), model.getValue());
+    const top: monaco.languages.DocumentSymbol[] = [];
+    const inside: { level: number; children: monaco.languages.DocumentSymbol[] }[] = [];
+    for (const [at, { name, line, level, kind }] of places.entries()) {
+      const next = places.slice(at + 1).find((place) => place.level <= level);
+      const last = next === undefined ? model.getLineCount() : next.line - 1;
+      const children: monaco.languages.DocumentSymbol[] = [];
+      while ((inside.at(-1)?.level ?? -1) >= level) inside.pop();
+      (inside.at(-1)?.children ?? top).push({
+        name,
+        detail: "",
+        kind: PLACE_KINDS[kind],
+        tags: [],
+        range: new monaco.Range(line, 1, last, model.getLineMaxColumn(last)),
+        selectionRange: new monaco.Range(line, 1, line, model.getLineMaxColumn(line)),
+        children,
+      });
+      inside.push({ level, children });
+    }
+    return top;
+  },
+});
+
+/** Code is written with the words of its file at hand, and shows where the name at the caret is used; prose is left alone. */
+const forLanguage = (
+  language: LanguageDef,
+  completes: boolean,
+): monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions => ({
+  // Code of a session asks its kernel as the person types a name or a dot, and is not offered the words of the file.
+  quickSuggestions:
+    completes || language.code ? { other: true, comments: false, strings: false } : false,
+  wordBasedSuggestions: language.code && !completes ? "currentDocument" : "off",
+  occurrencesHighlight: language.code ? "singleFile" : "off",
+});
+const lookOptions = (cell: boolean): monaco.editor.IEditorOptions => {
+  const { minimap, blanks } = editorLook();
+  return {
+    minimap: { enabled: minimap && !cell, renderCharacters: false },
+    renderWhitespace: blanks ? "all" : "none",
+  };
+};
 
 const THEME = "kinquiria";
 
@@ -492,6 +548,8 @@ export function TextEditor(props: TextEditorProps) {
       editor.current?.updateOptions(fontOptions());
     };
     window.addEventListener("gs-appearance", restyled);
+    const relook = () => editor.current?.updateOptions(lookOptions(latest.current.cell === true));
+    window.addEventListener(EDITOR_LOOK, relook);
     const { path, language } = latest.current;
     void register(language).then(() => {
       if (disposed) return;
@@ -525,7 +583,6 @@ export function TextEditor(props: TextEditorProps) {
         folding: true,
         foldingStrategy: "auto",
         showFoldingControls: "mouseover",
-        minimap: { enabled: false },
         scrollBeyondLastLine: false,
         overviewRulerLanes: 0,
         hideCursorInOverviewRuler: true,
@@ -535,7 +592,6 @@ export function TextEditor(props: TextEditorProps) {
         // Not in Markdown: its grammar reads the first "]" of a [[link]] as the end of it, and the second would be drawn as an error.
         bracketPairColorization: { enabled: language.id !== "markdown" },
         guides: { indentation: false, highlightActiveIndentation: false, bracketPairs: false },
-        renderWhitespace: "none",
         wordWrap: latest.current.wrap || cell ? "on" : "off",
         tabSize: latest.current.tabSize ?? 2,
         insertSpaces: latest.current.tabs !== true,
@@ -550,15 +606,14 @@ export function TextEditor(props: TextEditorProps) {
             }
           : { alwaysConsumeMouseWheel: false },
         contextmenu: latest.current.onContextMenu === undefined,
-        // Code asks the kernel as the person types a name or a dot; the editor's own words are never offered.
-        quickSuggestions: completes ? { other: true, comments: false, strings: false } : false,
+        ...forLanguage(language, completes),
+        ...lookOptions(cell),
         suggestOnTriggerCharacters: completes,
-        wordBasedSuggestions: "off",
         acceptSuggestionOnCommitCharacter: false,
         snippetSuggestions: "none",
         suggest: { showIcons: false, showStatusBar: false, preview: false },
-        fixedOverflowWidgets: completes || latest.current.diagnostics !== undefined,
-        occurrencesHighlight: "off",
+        fixedOverflowWidgets:
+          completes || language.code === true || latest.current.diagnostics !== undefined,
         selectionHighlight: false,
         links: false,
         hover: { enabled: "off" },
@@ -704,6 +759,12 @@ export function TextEditor(props: TextEditorProps) {
         }),
       );
       // A cell does not take Ctrl+S: it is the notebook's, and reaches it.
+      if (!cell)
+        for (const [name, label] of [
+          ["minimap", t`Show or hide the small picture of the text`],
+          ["blanks", t`Show or hide spaces and tabs`],
+        ] as const)
+          made.addAction({ id: `look.${name}`, label, run: () => toggleEditorLook(name) });
       if (!cell) onChord(monaco.KeyCode.KeyS, () => latest.current.onSave());
       if (latest.current.onContextMenu)
         disposables.push(
@@ -1082,6 +1143,7 @@ export function TextEditor(props: TextEditorProps) {
       rethemed.disconnect();
       scheme.removeEventListener("change", applyTheme);
       window.removeEventListener("gs-appearance", restyled);
+      window.removeEventListener(EDITOR_LOOK, relook);
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
       drawn.current = undefined;
@@ -1144,8 +1206,10 @@ export function TextEditor(props: TextEditorProps) {
   useEffect(() => {
     void register(props.language).then(() => {
       const model = editor.current?.getModel();
-      if (model && model.getLanguageId() !== props.language.id)
-        monaco.editor.setModelLanguage(model, props.language.id);
+      if (!model || model.getLanguageId() === props.language.id) return;
+      monaco.editor.setModelLanguage(model, props.language.id);
+      const { cell, complete, language } = latest.current;
+      editor.current?.updateOptions(forLanguage(language, cell === true || complete !== undefined));
     });
   }, [props.language]);
 

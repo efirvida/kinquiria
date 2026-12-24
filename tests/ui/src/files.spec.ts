@@ -473,7 +473,7 @@ test("the menu of a tab closes the others and the ones to its right, and shows t
   await openFiles(page, "notes/readme.md", "data/coupons.csv", "figures/setup.png", "figures/curve.svg");
   const tabs = viewer(page).getByRole("tablist", { name: "Open files" }).getByRole("tab");
   await fileTab(page, "setup.png").click({ button: "right" });
-  await expect(rowsOf(page)).toHaveText(["CloseCtrl+W", "Close the others", "Close to the right", "Open in", "Open as", "Show in the tree", "Copy pathCtrl+Alt+C"]);
+  await expect(rowsOf(page)).toHaveText(["CloseCtrl+W", "Close the others", "Close to the right", "Split", "Open in", "Open as", "Show in the tree", "Copy pathCtrl+Alt+C"]);
   await choose(page, "Close to the right");
   await expect(tabs).toHaveCount(3);
   await item(page, "figures").click();
@@ -555,7 +555,7 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
   await item(page, "notes").click();
   await item(page, "readme.md").focus();
   await page.keyboard.press("Shift+F10");
-  await expect(rowsOf(page)).toHaveText(["Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
+  await expect(rowsOf(page)).toHaveText(["Open to the sideCtrl+Enter", "Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
 });
 
 test("the folder menu copies the path", async ({ page, app }) => {
