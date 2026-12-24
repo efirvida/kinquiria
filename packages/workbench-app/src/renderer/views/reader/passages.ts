@@ -14,6 +14,10 @@ export const quoteIn = (item: Annotation): string | undefined =>
 export const isWhole = (item: Annotation): boolean =>
   item.anchor.rects.length === 0 && quoteIn(item) === undefined;
 
+/** It is on a box of the page, a figure or a table, and not on words. */
+export const isRegion = (item: Annotation): boolean =>
+  !isWhole(item) && quoteIn(item) === undefined;
+
 const samePlace = (a: Annotation, b: Annotation): boolean => {
   if (isWhole(a) || isWhole(b) || a.anchor.page !== b.anchor.page) return false;
   const quote = quoteIn(a);

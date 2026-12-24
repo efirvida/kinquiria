@@ -77,7 +77,7 @@
 }
 .rd-sug .i { width: 12px; height: 12px; }
 
-/* Table region: the app offers to extract it */
+/* Table region */
 .rd-table {
   position: relative; margin: 1.9em 0 0; padding: 9px 7px 6px;
   border: 1.5px dashed var(--primary); border-radius: 3px;
@@ -89,14 +89,6 @@
 .rd-table .r { text-align: right; }
 .rd-table thead tr { border-top: 0.7px solid var(--pdf-ink); border-bottom: 0.7px solid var(--pdf-ink); }
 .rd-table tbody tr:last-child { border-bottom: 0.7px solid var(--pdf-ink); }
-.rd-extract {
-  position: absolute; top: -12px; right: 8px; display: inline-flex; align-items: center; gap: 4px;
-  height: 22px; padding: 0 var(--s-2); border: 1px solid var(--primary); border-radius: var(--radius-control);
-  background: var(--surface); color: var(--primary);
-  font: 500 var(--text-sm) / 1 var(--font-sans);
-}
-.rd-extract:hover { background: var(--primary-soft); }
-.rd-extract .i { width: 12px; height: 12px; }
 
 /* ---------- Popover: the locator being created ---------- */
 .rd-pop {
@@ -239,16 +231,10 @@
 .rd-toolbar > * { flex: none; }
 
 /* ---------- Annotation tools on the page (the app's page is real, so these states are the app's; the mockup defines their look) ---------- */
-/* The Area tool draws a box: the text under it is not selected, and the cursor says so. */
-.rd-page.is-area { cursor: crosshair; }
-.rd-page.is-area .rd-text, .rd-page.is-area .rd-text :is(span, br) { pointer-events: none; user-select: none; cursor: crosshair; }
+/* The Figure tool: a click takes a figure, a drag draws a box, and the text under it is not selected. */
+.rd-page.is-figure { cursor: crosshair; }
+.rd-page.is-figure .rd-text, .rd-page.is-figure .rd-text :is(span, br) { pointer-events: none; user-select: none; }
 .rd-drag { border: 1.5px dashed var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-/* Highlight and Note read the page's detected objects: over a figure, a table or a formula the cursor is a cross and its box
-   is outlined; a click selects the whole object. Over text the cursor stays the text cursor and a drag selects text. */
-.rd-page.is-object, .rd-page.is-object .rd-text :is(span, br) { cursor: crosshair; }
-.rd-page.is-object .rd-text { pointer-events: none; user-select: none; }
-.rd-object { position: absolute; z-index: 3; pointer-events: none; border: 1.5px dashed var(--primary); border-radius: 2px; background: color-mix(in srgb, var(--primary) 8%, transparent); }
-.rd-object-kind { position: absolute; top: -9px; left: 6px; padding: 0 5px; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font-size: 10px; font-weight: 600; line-height: 16px; }
 
 /* Hand moves the page: the open hand over it, the closed hand while it is dragged, and no text cursor, because text is selected
    with the Select tool (or the Highlight and Note tools). */

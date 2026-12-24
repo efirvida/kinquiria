@@ -119,6 +119,7 @@ export function drawPage(
   /** The colours the file asked for, to give them back inside a figure. */
   let asked: { fill: unknown; stroke: unknown } = { fill: "#000000", stroke: "#000000" };
   const saved: (typeof asked)[] = [];
+  const methods = new Map<string | symbol, unknown>();
   const context = new Proxy(real, {
     get(target, key) {
       if (key === "save")
@@ -136,7 +137,14 @@ export function drawPage(
           target.restore();
         };
       const value = Reflect.get(target, key, target);
-      return typeof value === "function" ? value.bind(target) : value;
+      if (typeof value !== "function") return value;
+      // pdf.js calls these for every letter of the page: each is bound once.
+      let bound = methods.get(key);
+      if (bound === undefined) {
+        bound = value.bind(target);
+        methods.set(key, bound);
+      }
+      return bound;
     },
     set(target, key, value) {
       const painted =

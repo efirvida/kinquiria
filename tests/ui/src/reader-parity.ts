@@ -50,6 +50,18 @@ const openGain = async (page: Page) => {
   await row(page, "The 38 % gain").click();
   await expect(page.getByRole("dialog", { name: "Note", exact: true })).toBeVisible();
 };
+/** The table of the mockup, which the small PDF does not have, chosen with the hand. */
+async function onTable(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    const { id, method } = route.request().postDataJSON();
+    if (method !== "reader.objects") return route.fallback();
+    const table = { page: 1, kind: "table", x: 120, y: 330, width: 260, height: 90, caption: "Table 2. Cycles to failure under spectrum B" };
+    await route.fulfill({ json: { id, ok: true, result: { objects: [table], headings: [], engine: "liteparse", degraded: [] } } });
+  });
+  await page.reload();
+  await page.locator(".rd-page > .rd-region").click();
+  await expect(page.getByRole("toolbar", { name: "Table 2" })).toBeVisible();
+}
 const details = (page: Page) => dockTab(page, "Details");
 async function editInline(page: Page): Promise<void> {
   await details(page);
@@ -122,7 +134,23 @@ export const READER_STATES: Record<string, ReaderState> = {
       await page.keyboard.press("Escape");
     },
   },
-  "reader area": { hash: "#area", drive: (page) => more(page, "Mark an area") },
+  "reader figure": { hash: "#figure", drive: onTable },
+  "reader figure menu": {
+    hash: "#figure-menu",
+    async drive(page) {
+      await onTable(page);
+      await page.getByRole("button", { name: "More for this figure" }).click();
+    },
+  },
+  "reader figure note": {
+    hash: "#figure-note",
+    async drive(page) {
+      await onTable(page);
+      await page.getByRole("toolbar", { name: "Table 2" }).getByRole("button", { name: "Note", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Edit note" })).toBeVisible();
+    },
+  },
+  "reader figure tool": { hash: "#figure-tool", drive: (page) => more(page, "Mark an area") },
   "reader details": { hash: "#details", drive: details },
   "reader claim": {
     hash: "#claim",

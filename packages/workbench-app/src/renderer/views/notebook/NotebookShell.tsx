@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useBridge } from "../../bridge/bridge";
 import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
-import { copyText } from "../../ui/clipboard";
+import { copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPlace } from "../../ui/Menu";
 import { useDockDefault } from "../../ui/panels";
@@ -60,7 +60,7 @@ import {
   toggleOutputs,
   widen,
 } from "./collapse";
-import { copyImage, type ImageClipboard, isImage, outputData } from "./copyout";
+import { copyImage, isImage, outputData } from "./copyout";
 import { KeysDialog } from "./KeysDialog";
 import { keptState } from "./keeping";
 import { type Command, commandFor, type Pending } from "./keys";

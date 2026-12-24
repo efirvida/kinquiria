@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { findMatches, type Match, type PageText } from "./anchor";
+import { NO_MATCHES, type PageMatches } from "./types";
 
 /** Find in this document: what is asked, the matches on the pages read so far, and the one that is shown. */
 export function useFind(
@@ -31,18 +32,27 @@ export function useFind(
     followed.current = signature;
     goTo(hit.page);
   }, [hit, query, at, goTo]);
+  // The same matches are the same list, so a page is drawn again only when its own change.
+  const byPage = useMemo(() => {
+    const pages = new Map<number, Match[]>();
+    for (const { page, match } of hits) {
+      const held = pages.get(page);
+      if (held === undefined) pages.set(page, [match]);
+      else held.push(match);
+    }
+    return pages;
+  }, [hits]);
   const matchesOf = useCallback(
-    (page: number) => {
-      const matches = hits.filter((item) => item.page === page).map((item) => item.match);
-      return {
-        matches,
-        current:
-          hit?.page === page
-            ? matches.findIndex(({ start }) => start === hit.match.start)
-            : undefined,
-      };
+    (page: number): PageMatches => {
+      const matches = byPage.get(page);
+      if (matches === undefined) return NO_MATCHES;
+      const at =
+        hit?.page === page
+          ? matches.findIndex(({ start }) => start === hit.match.start)
+          : undefined;
+      return { matches, current: at };
     },
-    [hits, hit],
+    [byPage, hit],
   );
   return {
     asked,

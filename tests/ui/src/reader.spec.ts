@@ -73,7 +73,7 @@ test("reader: a PDF is a tab of the Library, after its pages: side panel, close 
   await expect(tab.getByRole("img", { name: "Close okonkwo-2019" })).toBeVisible();
   const panelTab = (name: string) => dock(page).getByRole("tab", { name, exact: true });
   await expect(dock(page).getByRole("tab")).toHaveText(["Agent", "Details", "Notes"]);
-  // The dock opens on the notes: the outline and the notes are there, apart from the reference.
+  // The dock opens on the notes: the notes are there, apart from the reference.
   await expect(panelTab("Notes")).toHaveAttribute("aria-selected", "true");
   await expect(dock(page).getByRole("list", { name: "Notes on this source" })).toBeAttached();
   await panelTab("Details").click();
@@ -113,7 +113,7 @@ test("reader: highlight, note, reload, delete", async ({ page, app }) => {
 
   // Hand (the default) reads: a selection creates nothing and opens no panel.
   const tools = page.getByRole("group", { name: "Tool", exact: true });
-  await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note"]);
+  await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note", "Figure"]);
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
   await select(page, "Single-lap joints", "adherends");
   await expect(editorOf(page)).toBeHidden();
@@ -501,11 +501,11 @@ test("reader: keyboard order, Escape returns to Hand, the note card takes focus,
   // Tab walks the toolbar left to right: page, zoom, tools, find, the rest.
   await page.getByRole("textbox", { name: "Page number" }).focus();
   const order: string[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     await page.keyboard.press("Tab");
     order.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim() ?? ""));
   }
-  expect(order).toEqual([expect.stringMatching(/^Zoom, /), "Hand", "Select", "Highlight", "Note", "Find in this document", "More"]);
+  expect(order).toEqual([expect.stringMatching(/^Zoom, /), "Hand", "Select", "Highlight", "Note", "Figure", "Find in this document", "More"]);
 
   // Escape returns to Hand from Highlight and from Note.
   await tools.getByRole("button", { name: "Highlight" }).focus();
@@ -617,41 +617,174 @@ test.describe("with a scripted agent", () => {
   });
 });
 
-test("reader: the Area tool marks a figure, a table or an equation by dragging a box, on a page that has text", async ({ page, app }, info) => {
-  await start(page, app);
-  await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Tool", exact: true });
-  await more(page, "Mark an area");
-  await expect(tools.getByRole("button", { name: "Area" })).toHaveAttribute("aria-pressed", "true");
+/** What the local engine would find in a real paper; it finds nothing in the small fixture. */
+async function giveFigures(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    const { id, method } = route.request().postDataJSON();
+    if (method !== "reader.objects") return route.continue();
+    const result = {
+      objects: [
+        { page: 1, kind: "figure", x: 120, y: 300, width: 220, height: 140, caption: "Fig. 1: specimen geometry" },
+        { page: 1, kind: "table", x: 120, y: 470, width: 260, height: 90 },
+        { page: 2, kind: "table", x: 80, y: 400, width: 260, height: 90, caption: "Table 2. Cycles to failure" },
+      ],
+      headings: [
+        { page: 1, y: 60, text: "3 Fatigue tests" },
+        { page: 2, y: 60, text: "3.2 Life under spectrum loading" },
+      ],
+      engine: "liteparse",
+      degraded: [],
+    };
+    await route.fulfill({ json: { id, ok: true, result } });
+  });
+}
+/** A point of the first page, given in points of the PDF. Asked for again after what may have scrolled the page. */
+async function onPage(page: Page) {
   const box = (await page.locator('.rd-slot[data-page="1"] .rd-page').boundingBox())!;
-  // Over text too: with the Area tool the drag draws a box and selects nothing.
-  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.15);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.35, { steps: 8 });
-  await expect(page.locator(".rd-drag")).toBeVisible();
-  await page.mouse.up();
-  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
+  return (x: number, y: number) => [box.x + x * 1.1, box.y + y * 1.1] as const;
+}
+const figureBar = (page: Page, name: string) => page.getByRole("toolbar", { name, exact: true });
+
+test("reader: a figure is named under the hand, a click takes all of it, and its note shows the figure and not a quote", async ({ page, app }, info) => {
+  await giveFigures(page);
+  await start(page, app);
+  const regions = page.locator('.rd-slot[data-page="1"] .rd-page > .rd-region');
+  await expect(regions).toHaveCount(2);
+  let at = await onPage(page);
+  await page.mouse.move(...at(200, 360));
+  await expect(page.locator(".rd-region-name").filter({ visible: true })).toHaveText(["Figure 1"]);
+  await page.mouse.click(...at(200, 360));
+  const bar = figureBar(page, "Figure 1");
+  await expect(bar.getByRole("button")).toHaveText(["Note", "Mark", "Evidence…", "Ask the agent", ""]);
+  await expect(page.locator(".rd-region.is-chosen .rd-handle")).toHaveCount(4);
+  await page.screenshot({ path: info.outputPath("reader-figure.png") });
+
+  await bar.getByRole("button", { name: "Note" }).click();
   const panel = editorOf(page);
-  const marked = page.getByRole("menu", { name: "Marked area" });
-  await marked.getByRole("menuitem", { name: "Note on it…" }).click();
-  await expect(panel).toBeVisible();
-  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Figure 1: the specimen geometry.");
+  await expect(panel).toContainText("Figure 1 · p. 1");
+  await expect(panel.getByRole("img", { name: "Figure 1" }).locator("canvas[data-drawn]")).toBeVisible();
+  await expect(panel.locator("blockquote")).toHaveCount(0);
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("The geometry we will copy.");
   await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
   await noteCount(page, 1);
-  await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
+  const row = notes(page).getByRole("listitem").filter({ hasText: "The geometry we will copy." });
+  await expect(row).toContainText("Figure 1 · p. 1");
+  await expect(row.getByRole("img", { name: "Figure 1" }).locator("canvas[data-drawn]")).toBeVisible();
+  // On the page the mark is a frame, not a wash over the picture; a click on it opens the note.
+  await expect(page.locator(".rd-marks .rd-region.is-framed")).toHaveCount(1);
+  await expect(page.locator(".rd-marks mark.hl")).toHaveCount(0);
+  at = await onPage(page);
+  await page.mouse.click(...at(200, 360));
+  await expect(cardOf(page)).toContainText("The geometry we will copy.");
+  await expect(cardOf(page).getByRole("img", { name: "Figure 1" })).toBeVisible();
   expect(notesOnDisk(app)).toHaveLength(1);
-  // A second box, highlighted, is a highlight of the region only.
-  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.5);
+  // Dragging the page with the hand, starting on the table, takes nothing.
+  await cardOf(page).getByRole("button", { name: "Close" }).click();
+  at = await onPage(page);
+  await page.mouse.move(...at(200, 510));
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.7, { steps: 8 });
+  await page.mouse.move(...at(200, 450), { steps: 5 });
   await page.mouse.up();
-  await marked.getByRole("menuitem", { name: "Highlight it" }).click();
-  await noteCount(page, 2);
-  expect(notesOnDisk(app)).toHaveLength(2);
-  // Escape returns to Hand.
+  await expect(page.locator("#rd-figure")).toHaveCount(0);
+});
+
+test("reader: the Figure tool frames what is on the page, draws a box where nothing was found, and its corners adjust it", async ({ page, app }) => {
+  await giveFigures(page);
+  await start(page, app);
+  await expect(pageText(page, 1)).toContainText("Fatigue tests");
+  await tool(page, "Figure").click();
+  await expect(page.locator('.rd-slot[data-page="1"] .rd-region-name').filter({ visible: true })).toHaveText(["Figure 1", "Table"]);
+  const at = await onPage(page);
+  // Over text too: with this tool the drag draws a box and selects nothing.
+  await page.mouse.move(...at(80, 60));
+  await page.mouse.down();
+  await page.mouse.move(...at(300, 160), { steps: 8 });
+  await expect(page.locator(".rd-drag")).toBeVisible();
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
+  const bar = figureBar(page, "Marked area");
+  await expect(bar).toBeVisible();
+  const frame = page.locator(".rd-region.is-chosen");
+  const before = (await frame.boundingBox())!;
+  const corner = (await frame.locator(".rd-handle.is-se").boundingBox())!;
+  await page.mouse.move(corner.x + 5, corner.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 65, corner.y + 45, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await frame.boundingBox())!.width - before.width)).toBeGreaterThan(50);
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Mark" }).click();
+  await noteCount(page, 1);
+  expect(notesOnDisk(app)).toHaveLength(1);
+  await expect(notes(page).getByRole("listitem")).toContainText("Marked area · p. 1");
+  await expect(bar).toBeHidden();
+  // Escape lets go of a figure, then of the tool.
+  await page.mouse.click(...at(200, 510));
+  await expect(figureBar(page, "Table")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#rd-figure")).toHaveCount(0);
+  await expect(tool(page, "Figure")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("reader: Highlight and Note are for text and go over a figure", async ({ page, app }) => {
+  await giveFigures(page);
+  await start(page, app);
+  await expect(page.locator('.rd-slot[data-page="1"] .rd-page > .rd-region')).toHaveCount(2);
+  const at = await onPage(page);
+  for (const name of ["Highlight", "Note"] as const) {
+    await tool(page, name).click();
+    await expect(page.locator(".rd-page > .rd-region")).toHaveCount(0);
+    await page.mouse.click(...at(200, 360));
+    await expect(page.locator("#rd-figure")).toHaveCount(0);
+    await expect(editorOf(page)).toHaveCount(0);
+  }
+  await noteCount(page, 0);
+  await select(page, "conditioned for 28 days", "before testing");
+  await expect(editorOf(page)).toBeVisible();
+});
+
+test("reader: the contents stand beside the pages when there is room, and take the person to a heading or a figure", async ({ page, app }, info) => {
+  await page.setViewportSize({ width: 1900, height: 900 });
+  await giveFigures(page);
+  await start(page, app);
+  const contents = page.getByRole("navigation", { name: "Contents", exact: true });
+  const button = page.getByRole("button", { name: "Contents", exact: true });
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(contents).toContainText("these headings were read from its text");
+  await expect(contents.getByRole("treeitem", { name: /Life under spectrum/ })).toHaveAttribute("aria-level", "2");
+  await page.screenshot({ path: info.outputPath("reader-contents.png") });
+
+  // The table without a caption is on its page, and not here.
+  await expect(contents.getByRole("treeitem", { name: "Table", exact: false })).toHaveText([/^Tables/, /^Table 2/]);
+  await contents.getByRole("treeitem", { name: /Table 2/ }).click();
+  await expect(figureBar(page, "Table 2")).toBeVisible();
+  await expect(figureBar(page, "Table 2").getByRole("button", { name: "Note" })).toBeFocused();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id)).toEqual([]);
+  const place = await page.evaluate(() => {
+    const top = document.querySelector("#rd-gutter")!.getBoundingClientRect();
+    const frame = document.querySelector(".rd-region.is-chosen")!.getBoundingClientRect();
+    return { over: frame.top - top.top, under: top.bottom - frame.bottom };
+  });
+  expect(place.over).toBeGreaterThan(0);
+  expect(place.under).toBeGreaterThan(0);
+
+  // Closed by the person, they stay closed the next time.
+  await button.click();
+  await expect(contents).toBeHidden();
+  await page.reload();
+  await expect(pageText(page, 1)).toContainText("Fatigue tests");
+  await expect(contents).toBeHidden();
+
+  // In a narrow reader they open over the pages, and close when a place is chosen.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await button.click();
+  await expect(contents).toBeVisible();
+  await contents.getByRole("treeitem", { name: /Fatigue tests/ }).click();
+  await expect(contents).toBeHidden();
 });
 
 test("reader: a note takes tags: free text, suggested from the tags already used; they show on its card and survive a reload", async ({ page, app }, info) => {
@@ -699,64 +832,6 @@ test("reader: a note takes tags: free text, suggested from the tags already used
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   await notes(page).getByRole("listitem").filter({ hasText: "Humidity check" }).click();
   await expect(cardOf(page).getByRole("group", { name: "Tags" })).toContainText("my own tag");
-});
-
-
-test("reader: with Highlight or Note on, a detected object shows a cross and a click selects the whole object; text still selects by dragging", async ({ page, app }, info) => {
-  // The local engine finds nothing in the small fixture, so the reader's answer is given: a figure and a table on page 1.
-  await page.route("**/rpc", async (route) => {
-    if (route.request().postDataJSON().method !== "reader.objects") return route.continue();
-    const response = await route.fetch();
-    const body = await response.json();
-    body.result = {
-      ...body.result,
-      objects: [
-        { page: 1, kind: "figure", x: 120, y: 300, width: 220, height: 140, caption: "Figure 1: specimen geometry" },
-        { page: 1, kind: "table", x: 120, y: 470, width: 260, height: 90 },
-      ],
-    };
-    await route.fulfill({ response, json: body });
-  });
-  await start(page, app);
-  await expect(pageText(page, 1)).toContainText("Fatigue tests");
-  const tools = page.getByRole("group", { name: "Tool", exact: true });
-  const box = (await page.locator('.rd-slot[data-page="1"] .rd-page').boundingBox())!;
-  const scale = 1.1;
-  const at = (x: number, y: number) => ({ x: box.x + x * scale, y: box.y + y * scale });
-
-  // Hand reads: no cross, no outline.
-  await page.mouse.move(at(200, 360).x, at(200, 360).y);
-  await expect(page.locator(".rd-object")).toHaveCount(0);
-
-  // Highlight on: over the figure the cross and its outline appear; over the page's text they do not.
-  await tools.getByRole("button", { name: "Highlight" }).click();
-  await page.mouse.move(at(200, 360).x, at(200, 360).y);
-  await expect(page.locator(".rd-object")).toHaveCount(1);
-  await expect(page.locator(".rd-object-kind")).toHaveText("Figure");
-  await expect(page.locator(".rd-page.is-object")).toHaveCount(1);
-  await page.screenshot({ path: info.outputPath("reader-object-hover.png") });
-  await page.mouse.move(at(200, 220).x, at(200, 220).y);
-  await expect(page.locator(".rd-object")).toHaveCount(0);
-
-  // A click on the figure highlights the whole object at once.
-  await page.mouse.click(at(200, 360).x, at(200, 360).y);
-  await noteCount(page, 1);
-  await expect(page.locator(".rd-marks mark.hl")).not.toHaveCount(0);
-
-  // Note on: a click on the table opens the panel with the object as the passage; Save keeps the note.
-  await tools.getByRole("button", { name: "Note" }).click();
-  await page.mouse.click(at(200, 510).x, at(200, 510).y);
-  const panel = editorOf(page);
-  await expect(panel).toBeVisible();
-  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("Table of the specimen lots.");
-  await panel.getByRole("button", { name: "Save note" }).click();
-  await noteCount(page, 2);
-  expect(notesOnDisk(app)).toHaveLength(2);
-  await expect(panel).toBeHidden();
-
-  // Text still selects by dragging, with the Note tool on.
-  await select(page, "conditioned for 28 days", "before testing");
-  await expect(panel).toBeVisible();
 });
 
 test("reader: Hand moves the page by dragging it, with a hand cursor and no text selection; Select selects text", async ({ page, app }, info) => {

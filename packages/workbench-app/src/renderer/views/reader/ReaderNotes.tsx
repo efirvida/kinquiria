@@ -9,10 +9,17 @@ import { ColourDot, colourOf } from "./HighlightColours";
 import { isWhole, type Passage, quoteIn } from "./passages";
 import type { Annotation } from "./types";
 
-/** Where a note is, in words: "p. 3", or the whole source. */
-export function usePlaceName(): (item: Annotation) => string {
+/** Where a note is, in words: "p. 3", "Figure 5 · p. 3", or the whole source. */
+export function usePlaceName(
+  /** The name of the figure a note is on; nothing for a note on words. */
+  figureOf: (item: Annotation) => string | undefined,
+): (item: Annotation) => string {
   const { t } = useLingui();
-  return (item) => (isWhole(item) ? t`The whole source` : t`p. ${item.anchor.page}`);
+  return (item) => {
+    if (isWhole(item)) return t`The whole source`;
+    const figure = figureOf(item);
+    return figure === undefined ? t`p. ${item.anchor.page}` : t`${figure} · p. ${item.anchor.page}`;
+  };
 }
 
 /** What became of a note's place when the file was replaced: its sign, its words and what a person can do. */
@@ -51,12 +58,13 @@ function usePlaceState() {
   };
 }
 
-/** The Notes tab of the reader's dock (reader.html): the outline, folded, and what was noted on this source. */
+/** The Notes tab of the reader's dock (reader.html): what was noted on this source. */
 export function ReaderNotes({
-  outline,
   passages,
   placements,
   openId,
+  placeName,
+  pictureOf,
   onOpen,
   onMenu,
   onDelete,
@@ -65,11 +73,13 @@ export function ReaderNotes({
   onNew,
   shared,
 }: {
-  outline: ReactNode;
   passages: readonly Passage[];
   placements: ReadonlyMap<string, Placement>;
   /** The note whose card is open. */
   openId: string | undefined;
+  placeName(annotation: Annotation): string;
+  /** The picture of the figure a note is on, in place of a quote; nothing for a note on words. */
+  pictureOf(annotation: Annotation): ReactNode;
   onOpen(annotation: Annotation): void;
   onMenu(annotation: Annotation, at: MenuPlace): void;
   onDelete(annotation: Annotation): void;
@@ -82,7 +92,6 @@ export function ReaderNotes({
   shared: ReactNode;
 }) {
   const { t } = useLingui();
-  const placeName = usePlaceName();
   const placeState = usePlaceState();
   const count = passages.reduce((sum, { also }) => sum + (also === undefined ? 1 : 2), 0);
   const list = useRef<HTMLUListElement>(null);
@@ -107,7 +116,6 @@ export function ReaderNotes({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
       tabIndex={0}
     >
-      {outline}
       <section className="ref-sec" aria-labelledby="source-notes-label">
         <div className="np-tagline">
           <h2 className="ref-label" id="source-notes-label">
@@ -135,6 +143,7 @@ export function ReaderNotes({
             const state = placeState(item, placed);
             const noted = item.text.trim() !== "";
             const words = noted ? item.text : (quoteIn(item) ?? "");
+            const picture = pictureOf(item);
             const open = openId !== undefined && [item.id, also?.id].includes(openId);
             const name = excerpt(words === "" ? placeName(item) : words, 60);
             return (
@@ -181,7 +190,10 @@ export function ReaderNotes({
                     <Icon name="more" />
                   </button>
                 </div>
-                <p className={`rd-hl-q${noted ? "" : " is-bare"}`}>{excerpt(words, 200)}</p>
+                {words !== "" && (
+                  <p className={`rd-hl-q${noted ? "" : " is-bare"}`}>{excerpt(words, 200)}</p>
+                )}
+                {picture}
                 {item.author === "agent" && (
                   <p className="np-unchecked">
                     <span>
