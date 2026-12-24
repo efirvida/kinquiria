@@ -643,7 +643,7 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
         "Extract references from a library source's newest stored PDF and admit citation edges or pending candidates.",
       consumes: ["source", "asset"],
       limitations:
-        "Needs a local GROBID service (GROBID=1 docker/devcontainer.sh shell); the PDF never leaves the machine. Reaching a reference does not make it relevant. No extracted references is a fact about the PDF extraction, not evidence of no citations. Idempotent; a reference never creates a source.",
+        "Needs a GROBID service running on this computer; the PDF never leaves the machine. Reaching a reference does not make it relevant. No extracted references is a fact about the PDF extraction, not evidence of no citations. Idempotent; a reference never creates a source.",
     },
   },
   {

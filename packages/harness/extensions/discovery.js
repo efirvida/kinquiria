@@ -148,7 +148,7 @@ export default function discovery(pi) {
   pi.registerTool({
     name: "library_extract_pdf_references",
     label: "Extract references from a stored PDF",
-    description: "Extract references from the source's newest stored PDF using a local GROBID service (GROBID=1 docker/devcontainer.sh shell). The PDF never leaves the machine; grobidUrl accepts only loopback hosts. Writes citation edges for known sources and pending candidates for the rest, retaining raw reference text. Idempotent. Reaching a reference does not make it relevant; no extracted references is not evidence that the work cites nothing. Returns counts, never PDF content.",
+    description: "Extract references from the source's newest stored PDF using a local GROBID service. The PDF never leaves the machine; grobidUrl accepts only loopback hosts. Writes citation edges for known sources and pending candidates for the rest, retaining raw reference text. Idempotent. Reaching a reference does not make it relevant; no extracted references is not evidence that the work cites nothing. Returns counts, never PDF content.",
     executionMode: "sequential",
     defaultActive: false,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
