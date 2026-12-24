@@ -43,7 +43,7 @@ for (const [route, heading] of pages) {
     const real = app.server.handle.bind(app.server);
     app.server.handle = async (request) => {
       const answer = await real(request);
-      if (request.method === "startup.readiness" && answer.ok) {
+      if ((request as { method: string }).method === "startup.readiness" && answer.ok) {
         const on = answer.result as { sandbox: { available: boolean }; pixi: object };
         on.sandbox = { available: true };
         on.pixi = { ...on.pixi, found: false, managed: false, version: undefined };
@@ -334,7 +334,7 @@ test("Permissions says when commands cannot run isolated, how to fix it, and che
   const real = app.server.handle.bind(app.server);
   app.server.handle = async (request) => {
     const answer = await real(request);
-    if (request.method === "startup.readiness" && answer.ok) (answer.result as { sandbox: object }).sandbox = { available };
+    if ((request as { method: string }).method === "startup.readiness" && answer.ok) (answer.result as { sandbox: object }).sandbox = { available };
     return answer;
   };
   await openApp(page, app, "#/settings/permissions");

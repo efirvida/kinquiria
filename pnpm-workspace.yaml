@@ -29,7 +29,14 @@ ignoredBuiltDependencies:
 ignoredOptionalDependencies:
   - "@napi-rs/canvas"
 
-# Dependabot alerts (#217): transitive packages pinned below their fixed versions by Pi, openai and the sandbox runtime.
+# Dependabot alerts (#217): packages that others pin below the version that corrects them.
 overrides:
-  "node-forge@<1.4.3": "1.4.3"
+  "node-forge@<1.4.4": "1.4.4"
   "undici@>=8.0.0 <8.12.2": "8.12.3"
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+  "dompurify@<3.5.0": "^3.5.0"
+  "katex@<0.18.2": "^0.19.1"
+  "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  "tar@<8.0.2": "^8.0.2"
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"

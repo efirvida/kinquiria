@@ -10,7 +10,7 @@ import { fakeKernel, type LibraryApp, openApp, test } from "./library-app.ts";
 const ESC = "\u001b";
 const kernel = {
   ...fakeKernel,
-  async *run(source: string, signal: AbortSignal, hooks?: import("@kinquiria/workbench-server/notebook").RunHooks) {
+  async *run(source: string, signal: AbortSignal, hooks?: Parameters<typeof fakeKernel.run>[2]) {
     const stream = (text: string) => ({ output_type: "stream" as const, name: "stdout" as const, text });
     const shown = (data: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
       ({ output_type: "display_data" as const, metadata: {}, data, ...extra }) as never;
@@ -23,7 +23,7 @@ const kernel = {
     }
     if (source.includes("ANSI")) {
       yield stream(`${ESC}[32mB1${ESC}[0m fitted ${ESC}[1;31mB4${ESC}[0m missing\n`);
-      yield { output_type: "error", ename: "ValueError", evalue: "bad", traceback: [`${ESC}[0;32m  at step ${ESC}[1m2${ESC}[0m`, `${ESC}[0;31mValueError${ESC}[0m: bad`] };
+      yield { output_type: "error" as const, ename: "ValueError", evalue: "bad", traceback: [`${ESC}[0;32m  at step ${ESC}[1m2${ESC}[0m`, `${ESC}[0;31mValueError${ESC}[0m: bad`] };
       return;
     }
     if (source.includes("BAR")) {

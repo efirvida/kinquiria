@@ -97,7 +97,7 @@ export async function seedDisk(app: LibraryApp, ownPixi = false): Promise<void> 
   const handle = app.server.handle.bind(app.server);
   app.server.handle = async (request, ...rest) => {
     const answer = await handle(request, ...rest);
-    if (request.method.startsWith("disk.") && answer.ok) (answer.result as { ownPixi: boolean }).ownPixi = ownPixi;
+    if ((request as { method: string }).method.startsWith("disk.") && answer.ok) (answer.result as { ownPixi: boolean }).ownPixi = ownPixi;
     return answer;
   };
 }
@@ -147,7 +147,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     const handle = app.server.handle.bind(app.server);
     app.server.handle = async (request, ...rest) => {
       const answer = await handle(request, ...rest);
-      if (request.method === "startup.readiness" && answer.ok) (answer.result as { sandbox: { available: boolean } }).sandbox.available = !screen.endsWith("open");
+      if ((request as { method: string }).method === "startup.readiness" && answer.ok) (answer.result as { sandbox: { available: boolean } }).sandbox.available = !screen.endsWith("open");
       return answer;
     };
     const grant = (answers: readonly object[]) => JSON.stringify({ grants: answers.map((answer) => ({ ...answer, grantedAt: "2026-10-22T10:00:00.000Z" })) });

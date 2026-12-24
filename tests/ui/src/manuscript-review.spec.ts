@@ -366,7 +366,7 @@ test("translation turned off in Settings is not offered, and one the agent sends
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  await expect.poll(async () => (await app.call("settings.get", { scope: "project" })).values["manuscript.translate"]?.value).toBe(false);
+  await expect.poll(async () => ((await app.call("settings.get", { scope: "project" })) as { values: Record<string, { value: unknown }> }).values["manuscript.translate"]?.value).toBe(false);
   const answers = [suggest(own, english, { language: "en" })];
   await withAgent(app, () => answers.shift() ?? "Done.", async (asked) => {
     await open(page, app);

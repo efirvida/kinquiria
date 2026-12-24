@@ -155,7 +155,7 @@ test("what is chosen while the server is still answering stays chosen", async ({
   app.server.handle = async (request) => {
     const answer = await real(request);
     // Only the first one, which is the interface reading its own look: a browser keeps few connections open.
-    if (request.method === "settings.get" && first) { first = false; await held; }
+    if ((request as { method: string }).method === "settings.get" && first) { first = false; await held; }
     return answer;
   };
   await openApp(page, app, "#/settings/appearance");
