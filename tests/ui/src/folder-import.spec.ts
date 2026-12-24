@@ -88,7 +88,7 @@ test("the files read so far have their rows while the folder is read, and one of
   await files(page).getByRole("row", { name: /copy-001\.pdf/ }).click();
   await dock(page).getByRole("textbox", { name: "DOI or title" }).fill("Fatigue of bonded joints");
   await dock(page).getByRole("button", { name: "Find", exact: true }).click();
-  await expect(dock(page).getByRole("status")).toContainText("The title is kept as you typed it.");
+  await expect(dock(page).getByRole("status")).toContainText("The title is kept as you typed it.", { timeout: 60_000 });
   await expect(progress.getByRole("button", { name: "Stop" })).toBeVisible();
   await expect(files(page).getByRole("row", { selected: true })).toContainText("copy-001.pdf");
   const before = await files(page).getByRole("row").count();

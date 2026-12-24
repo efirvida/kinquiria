@@ -27,6 +27,8 @@ export interface ReferenceActions extends RowActions, Omit<DetailActions, "ask">
   readerItems(ref: string): readonly MenuRow[];
   /** The ways to take it out of its library. */
   removeItems(ref: string): readonly MenuRow[];
+  /** The reference this ref was joined to, when a person said both are one work. */
+  partOf(ref: string): string | undefined;
   /** What the last action did to this reference. */
   noticeOf(ref: string | undefined): ReactNode;
   /** Says what was done to a reference somewhere else than here. */
@@ -250,6 +252,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       ...doiItem(ref),
     ],
     removeItems,
+    partOf: (ref) => joined.find(({ others }) => others.includes(ref))?.qualifiedRef,
     edit,
     remove,
     cite: (ref) => cite(ref, "text"),
