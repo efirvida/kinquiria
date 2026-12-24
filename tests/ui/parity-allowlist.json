@@ -49,21 +49,7 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "Settings providers",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
     "screen": "Settings sources",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "Settings tools",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -98,62 +84,6 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
   },
   {
-    "screen": "Settings sources",
-    "item": "button \"Remove key\" in main \"Settings\" > region \"Literature connectors\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
-    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
-  },
-  {
-    "screen": "Settings sources",
-    "item": "button \"Replace key…\" in main \"Settings\" > region \"Literature connectors\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
-    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
-  },
-  {
-    "screen": "Settings sources",
-    "item": "ordering in main \"Settings\" > region \"Literature connectors\": [\"heading \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":2} icons=[]\",\"table \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Connector\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Covers\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Access\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Status\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Rate limit\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Actions\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Key for Scopus\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"textbox \\\"API key\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Where it is kept\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"radio \\\"Stored in an owner-only file Only your account can read it. Use this on your own computer.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"radio \\\"Read from environment variable SCOPUS_API_KEY Nothing is stored by the app. Use this when a secrets manager sets it.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Save\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Save and test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Cancel\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Replace key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
-    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
-  },
-  {
-    "screen": "Settings sources",
-    "item": "ordering in main \"Settings\" > region \"Literature connectors\": [\"heading \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":2} icons=[]\",\"table \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Connector\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Covers\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Access\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Status\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Rate limit\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Actions\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Replace key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Key for Scopus\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"textbox \\\"API key\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Where it is kept\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"radio \\\"Stored in an owner-only file Only your account can read it. Use this on your own computer.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"radio \\\"Read from environment variable SCOPUS_API_KEY Nothing is stored by the app. Use this when a secrets manager sets it.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Save\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Save and test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Cancel\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Replace key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
-    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
-  },
-  {
-    "screen": "Settings models",
-    "item": "button \"Test connection for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[\"i-plug\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
-    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
-  },
-  {
-    "screen": "Settings models",
-    "item": "button \"Refresh models for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[\"i-refresh\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
-    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
-  },
-  {
-    "screen": "Settings models",
-    "item": "button \"Edit for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
-    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
-  },
-  {
-    "screen": "Settings models",
-    "item": "button \"Disconnect for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[\"i-link-off\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
-    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
-  },
-  {
     "screen": "folder import",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
@@ -173,20 +103,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
-  },
-  {
-    "screen": "Settings providers",
-    "item": "radio \"Sign in with a subscription account The provider's own login, where it supports one.\" in main \"Settings\" > region \"#. How to connect\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-26",
-    "reason": "The provider list and each provider's connect methods come from the model library's catalog (ADR-0013 decision 26); the select opens on the first row, which does not offer a subscription login, so the radio is disabled where the mockup's Anthropic default enables it."
-  },
-  {
-    "screen": "Settings providers",
-    "item": "radio \"Sign in with a subscription account The provider's own login, where it supports one.\" in main \"Settings\" > region \"#. How to connect\" {\"disabled\":true,\"checked\":\"false\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-26",
-    "reason": "The provider list and each provider's connect methods come from the model library's catalog (ADR-0013 decision 26); the select opens on the first row, which does not offer a subscription login, so the radio is disabled where the mockup's Anthropic default enables it."
   },
   {
     "screen": "discover",
@@ -210,13 +126,6 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "start",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
     "screen": "keywords",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
@@ -299,90 +208,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Stop an idle kernel after\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Time limit for a cell\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Default deadline for a job\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Grace before a job is stopped\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Stop an idle kernel after\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Time limit for a cell\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Default deadline for a job\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "textbox \"Grace before a job is stopped\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
-    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "list \"Remembered notebook permissions\" in main \"Settings\" > region \"Remembered notebook permissions\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Data: the list holds the permissions the person granted; the parity project has none, so the section shows its empty state."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "button \"Forget: run cells in fatigue-sn-fit.ipynb\" in main \"Settings\" > region \"Remembered notebook permissions\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Data: one Forget button per remembered permission, live when it exists; the parity project has none."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "button \"Forget: edit cells in this <project>\" in main \"Settings\" > region \"Remembered notebook permissions\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Data: one Forget button per remembered permission, live when it exists; the parity project has none."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "button \"Forget: run cells everywhere\" in main \"Settings\" > region \"Remembered notebook permissions\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Data: one Forget button per remembered permission, live when it exists; the parity project has none."
   },
   {
     "screen": "reader",
@@ -742,35 +567,7 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "Settings providers",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "reader",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "Settings sources",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "Settings tools",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "Settings models",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -791,13 +588,6 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "Settings notifications",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "map",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
@@ -810,41 +600,6 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "Settings appearance",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "Settings appearance large",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "Settings appearance large",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "Settings appearance classics",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "Settings appearance classics",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
     "screen": "ledger",
@@ -7971,5 +7726,768 @@
     "kind": "extra",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
+  },
+  {
+    "screen": "start",
+    "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start",
+    "item": "button \"Rename project\" in main \"Start\" {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start",
+    "item": "heading \"<project>\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
+  },
+  {
+    "screen": "start-asks",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "start-asks",
+    "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start-asks",
+    "item": "button \"Rename project\" in main \"Start\" {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start-asks",
+    "item": "heading \"<project>\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
+  },
+  {
+    "screen": "start-asks",
+    "item": "button \"Attach a file\" in main \"Start\" > region \"Ask the agent\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: a message to the agent carries text only."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings about",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings models",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings models",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings models",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings models",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings about",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings about",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings about",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings about",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings appearance classics",
+    "item": "button \"Add a scheme from a file…\" in main \"Settings\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0065-appearance-editor-colour-schemes-and-text-size.md#7-what-is-not-decided",
+    "reason": "Not built: a colour scheme cannot be read from a file."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "button \"As printed\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings latex none",
+    "item": "button \"Download TinyTeX…\" in main \"Settings\" > region \"PDF of your manuscripts\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: the application downloads Tectonic and no other LaTeX."
+  },
+  {
+    "screen": "Settings latex steps",
+    "item": "button \"Download TinyTeX…\" in main \"Settings\" > region \"PDF of your manuscripts\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: the application downloads Tectonic and no other LaTeX."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "button \"Follow the theme\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "button \"Forget: go to Analysis to open a notebook\" in main \"Settings\" > region \"Answers you asked to remember\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the question about going to Analysis is not remembered, so there is no answer to forget."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "button \"Go back to off: Require a review of calculations\" in main \"Settings\" > region \"You decide\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "button \"Open file my-society.yaml\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "button \"Open file old-press.yaml\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "button \"Open the folder\" in main \"Settings\" {} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "columnheader \"Read more\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "combobox \"The agent started work on its own\" in main \"Settings\" > region \"When…\" {\"expanded\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "heading \"Help with the language\" in main \"Settings\" > region \"Help with the language\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "heading \"PDF pages\" in main \"Settings\" > region \"PDF pages\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings models",
+    "item": "heading \"Usage this month\" in main \"Settings\" > region \"Usage this month\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing adds up what the providers bill; the page draws it when a method can."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "heading \"You decide\" in main \"Settings\" > region \"You decide\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Crossref\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at IEEE Xplore\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at OpenAlex\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at PubMed\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Scopus\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Semantic Scholar\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Springer Open Access\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at Web of Science\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Privacy at arXiv\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Crossref\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of IEEE Xplore\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of OpenAlex\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of PubMed\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Scopus\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Semantic Scholar\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Springer Open Access\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of Web of Science\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings sources advanced",
+    "item": "link \"Terms of arXiv\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
+    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "region \"Help with the language\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+  },
+  {
+    "screen": "Settings appearance",
+    "item": "region \"PDF pages\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
+    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
+  },
+  {
+    "screen": "Settings models",
+    "item": "region \"Usage this month\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing adds up what the providers bill; the page draws it when a method can."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "region \"You decide\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "switch \"Ask before running code outside a notebook\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings latex",
+    "item": "switch \"Let the agent suggest better wording and translate\" in main \"Settings\" > region \"Help with the language\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"Only what I started\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the work of other people and of remote computers does not reach this application."
+  },
+  {
+    "screen": "Settings permissions",
+    "item": "switch \"Require a review of calculations\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: neither choice is a setting that something reads."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: in for you\" in main \"Settings\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: message in the window\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: message on the desktop\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "switch \"The agent started work on its own: sound\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "textbox \"Stop a job after\" in main \"Settings\" > region \"Time limits\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: there is no Jobs lane yet, so nothing reads the limits of a job (ADR-0053 decision 4)."
+  },
+  {
+    "screen": "Settings notebooks",
+    "item": "textbox \"Time a job has to finish\" in main \"Settings\" > region \"Time limits\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
+    "reason": "Not built: there is no Jobs lane yet, so nothing reads the limits of a job (ADR-0053 decision 4)."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Check for updates\" in main \"Settings\" > region \"Version\" {} icons=[\"i-refresh\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the application does not look for new versions, of itself or of its tools."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Clean up #.# GB…\" in main \"Settings\" > region \"Disk\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Install GROBID\" in main \"Settings\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
+    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Licences of the # components inside…\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0069-licences-of-shipped-dependencies.md#decision",
+    "reason": "Not built: the list of the components inside is not part of the application yet."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"More for Pandoc\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
+    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"More for texlab\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
+    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
+  },
+  {
+    "screen": "Settings about",
+    "item": "button \"Update to #.#\" in main \"Settings\" > region \"Installed tools\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the application does not look for new versions, of itself or of its tools."
+  },
+  {
+    "screen": "Settings about",
+    "item": "heading \"Disk\" in main \"Settings\" > region \"Disk\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "Settings about",
+    "item": "region \"Disk\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
   }
 ]

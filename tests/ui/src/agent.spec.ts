@@ -378,7 +378,7 @@ test.describe("with no agent", () => {
     await expect(reason).toHaveText(/\S/);
     const connect = page.getByText("Connect a provider to use the agent");
     await expect(connect).toBeVisible();
-    await expect(page.getByRole("link", { name: "Connect a provider to use the agent", exact: true })).toHaveAttribute("href", "#/settings/providers");
+    await expect(page.getByRole("link", { name: "Connect a provider to use the agent", exact: true })).toHaveAttribute("href", "#/settings/models/connect");
     const box = composer(page);
     await expect(box).toBeDisabled();
     const why = (await reason.textContent()) ?? "";

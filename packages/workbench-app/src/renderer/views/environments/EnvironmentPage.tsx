@@ -129,7 +129,7 @@ export function EnvironmentPage({
             {
               label: t`Limits and package sources…`,
               icon: "sliders",
-              href: HREF["settings-tools"],
+              href: HREF["settings-notebooks"],
             },
           ]}
         >

@@ -45,7 +45,7 @@ test("the built app connects renderer → preload → MessagePort → utility pr
     const page = await app.firstWindow();
     const errors: string[] = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-    await expect(page.getByRole("status")).toHaveText(`Connected · protocol 1 · ${projectName}`);
+    await expect(page.getByRole("status").filter({ hasText: /^Connected/ })).toHaveText(`Connected · protocol 1 · ${projectName}`);
 
     await test.step("the server runs in another process owned by main", async () => {
       const mainPid = await app.evaluate(() => process.pid);

@@ -17,7 +17,6 @@ export function createRoutingService(store: SettingsStore) {
     const { user, project } = store.effective(scope);
     const ceiling = store.get({ scope }).values.thinkingCeiling as Result["ceiling"];
     // A value is "overridden" only when this project's choice differs from the defaults it sits on.
-    // With no default for a model there is nothing to differ from, so a project's own choice is just its choice.
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
     const mark = <T>(
       projectValue: T | undefined,
@@ -38,8 +37,10 @@ export function createRoutingService(store: SettingsStore) {
       rows: WORK_KINDS.map((kind) => {
         const u = user.routing[kind];
         const p = project.routing[kind];
-        const model = mark(p?.model, u?.model, null, false);
-        const models = mark(p?.models, u?.models, [], false);
+        // A kind of work with no model of its own takes the agent's; only the agent itself has nothing to go back to.
+        const work = kind !== "conversation";
+        const model = mark(p?.model, u?.model, null, work);
+        const models = mark(p?.models, u?.models, [], work);
         const thinking = mark<Thinking>(
           p?.thinking,
           u?.thinking,

@@ -28,7 +28,6 @@ test("interface size: a step is applied at once, kept by the server and still th
   await page.getByRole("group", { name: "Size of the interface" }).getByRole("button", { name: "130 %" }).click();
   await expect(pressed(page)).toHaveText("130 %");
   expect(await zoom(page)).toBe("1.3");
-  await expect(page.locator("#sz-note")).toHaveText("130 % (the default is 100 %).");
   await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(130);
   await page.reload();
   await expect(pressed(page)).toHaveText("130 %");
@@ -47,7 +46,7 @@ test("editor font: Monaco and a notebook cell follow the size, and the size is c
   await input.press("Enter");
   await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(20);
   expect(await codeSize(page)).toBe("20px");
-  await expect(page.locator("#fs-note")).toHaveText("20 px on screen. Between 10 and 32 px.");
+  await expect(page.locator("#fs-note")).toHaveText("From 10 to 32 px.");
   await input.fill("99");
   await input.press("Enter");
   await expect(input).toHaveValue("32");
@@ -100,6 +99,7 @@ test("high contrast dark: chosen, kept after a reload, and the editor is pure bl
 
 test("a classic scheme is installed (no network), chosen, drawn in the editor and removed", async ({ page, app }) => {
   await openApp(page, app, "#/settings/appearance");
+  for (const id of ["adv", "more-schemes"]) await page.locator(`details#${id} > summary`).click();
   const dracula = page.locator('[data-scheme="dracula"]');
   await expect(dracula.getByRole("radio")).toBeDisabled();
   await dracula.getByRole("button", { name: "Install Dracula" }).click();
@@ -107,23 +107,25 @@ test("a classic scheme is installed (no network), chosen, drawn in the editor an
   await dracula.getByRole("radio").check();
   await expect.poll(() => stored(app, "appearance.installedSchemes")).toBe("dracula");
   await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("dracula");
-  await expect(page.locator("#pv-note, .set-section").filter({ hasText: "Dracula, 14 px." }).first()).toBeVisible();
+  await expect(page.locator("#pv-note").filter({ hasText: "Dracula, 14 px." })).toBeVisible();
   await openNotes(page, app);
   await expect.poll(() => background(page)).toBe("rgb(40, 42, 54)");
   await openApp(page, app, "#/settings/appearance");
+  await page.locator("details#more-schemes > summary").click();
   await page.locator('[data-scheme="dracula"]').getByRole("button", { name: "Remove Dracula" }).click();
   await expect.poll(() => stored(app, "appearance.installedSchemes")).toBe("");
   await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("default");
 });
 
-test("Reset to defaults puts every value back, and the agent's own settings are untouched", async ({ page, app }) => {
+test("Reset puts every value back, and the agent's own settings are untouched", async ({ page, app }) => {
   await openApp(page, app, "#/settings/appearance");
   await page.getByRole("group", { name: "Size of the interface" }).getByRole("button", { name: "115 %" }).click();
   await page.getByRole("button", { name: "Larger" }).click();
   await page.getByRole("group", { name: "Colour theme" }).getByRole("button", { name: "Light" }).click();
   await expect.poll(() => stored(app, "appearance.theme")).toBe("light");
   await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(15);
-  await page.getByRole("button", { name: "Reset to defaults" }).click();
+  for (const id of ["adv", "reset-row"]) await page.locator(`details#${id} > summary`).click();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect.poll(() => stored(app, "appearance.theme")).toBe("system");
   await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(100);
   await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(14);
@@ -143,4 +145,23 @@ test("the title bar's theme menu and this page are one setting", async ({ page, 
   await page.getByRole("group", { name: "Colour theme" }).getByRole("button", { name: "Dark" }).click();
   await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
   await expect.poll(() => stored(app, "appearance.theme")).toBe("dark");
+});
+
+test("what is chosen while the server is still answering stays chosen", async ({ page, app }) => {
+  let release = () => {};
+  let first = true;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const real = app.server.handle.bind(app.server);
+  app.server.handle = async (request) => {
+    const answer = await real(request);
+    // Only the first one, which is the interface reading its own look: a browser keeps few connections open.
+    if (request.method === "settings.get" && first) { first = false; await held; }
+    return answer;
+  };
+  await openApp(page, app, "#/settings/appearance");
+  await page.getByRole("combobox", { name: "Language of the interface" }).selectOption("es");
+  await expect(page.getByRole("heading", { level: 1, name: "Apariencia" })).toBeVisible();
+  await expect.poll(async () => { release(); return stored(app, "appearance.language"); }).toBe("es");
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("heading", { level: 1, name: "Apariencia" })).toBeVisible();
 });

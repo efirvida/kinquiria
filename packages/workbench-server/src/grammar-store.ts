@@ -71,6 +71,14 @@ export function createGrammarStore(options: { projectDir: string }) {
         throw new MethodError("rejected", "A dictionary entry is one word.");
       return add("dictionary", language, clean);
     },
+    removeWord(language: string, word: string): { removed: boolean } {
+      const file = read();
+      const words = file.dictionary[language] ?? [];
+      if (!words.includes(word)) return { removed: false };
+      const kept = words.filter((one) => one !== word);
+      write({ ...file, dictionary: { ...file.dictionary, [language]: kept } });
+      return { removed: true };
+    },
     ignoreRule(language: string, rule: string): { added: boolean } {
       if (!RULE_ID.test(rule))
         throw new MethodError("rejected", "That is not a rule of the checker.");

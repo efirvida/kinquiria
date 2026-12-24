@@ -72,12 +72,16 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
       expect.objectContaining({ stage: { stage: "comments", status: "unavailable", reason: "Comments and annotations have no server read API." } }),
       expect.objectContaining({ stage: { stage: "keywords", status: "loaded" } }),
     ]));
-    await expect(page.getByRole("heading", { name: "Try a question" })).toBeVisible();
-    await expect(page.locator(".wf")).toHaveCount(6);
-    await page.getByRole("button", { name: "Life sciences", exact: true }).click();
-    await expect(page.locator(".suggest:visible")).toHaveCount(1);
-    await page.locator(".suggest:visible").click();
-    await expect(page.getByRole("textbox", { name: "What do you want to find out?" })).toHaveValue(/Which biomarkers/);
+    // Start: three examples, or those of one discipline; one press writes the question in the box.
+    const examples = page.locator(".examples li:visible");
+    await expect(examples).toHaveCount(3);
+    await page.getByRole("combobox", { name: "Discipline of the examples" }).selectOption("Life sciences");
+    await expect(examples).toHaveCount(1);
+    await examples.getByRole("button").click();
+    const question = page.getByRole("textbox", { name: "What do you want to find out?" });
+    await expect(question).toHaveValue(/Which biomarkers/);
+    await expect(question).toBeFocused();
+    await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible();
     await converse(page, "Only project A knows this question.");
     const aDescriptor = join(dir, "projects", "Startup A", ".kinquiria", "project.yaml");
     const descriptor = await readFile(aDescriptor, "utf8");

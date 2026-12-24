@@ -132,3 +132,15 @@ test("the open activity hides and shows the side panel like VS Code, and the doc
   await page.evaluate(() => { location.hash = "#/agent"; });
   await expect(page.getByRole("button", { name: /dock$/ })).toHaveCount(0);
 });
+
+test("in a narrow window, as with the interface at 150 %, everything stays within reach", async ({ page, context, origin }) => {
+  await page.setViewportSize({ width: 960, height: 640 });
+  await open(page, origin, context);
+  await page.screenshot({ path: test.info().outputPath("narrow.png") });
+  for (const reached of [page.getByRole("button", { name: /^Theme/ }), page.getByRole("complementary", { name: "Dock", exact: true })]) {
+    const box = await reached.boundingBox();
+    expect(box && box.x + box.width).toBeLessThanOrEqual(960);
+  }
+  const main = await page.getByRole("main").first().boundingBox();
+  expect(main?.width).toBeGreaterThan(300);
+});

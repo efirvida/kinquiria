@@ -101,6 +101,8 @@ let state: AppearanceState = readMirror();
 const listeners = new Set<() => void>();
 type Persist = (key: string, value: string | number | boolean) => void;
 let persist: Persist | undefined;
+/** What the person changed since the server was last asked: an answer that was on its way does not undo it. */
+const changedSince = new Set<string>();
 
 export const getAppearance = (): AppearanceState => state;
 export function subscribeAppearance(listener: () => void): () => void {
@@ -110,6 +112,7 @@ export function subscribeAppearance(listener: () => void): () => void {
 /** Whoever holds the bridge registers how a change reaches the server's settings. */
 export function setPersister(next: Persist | undefined): void {
   persist = next;
+  changedSince.clear();
 }
 
 /** The mode on screen: the page's own `data-theme` when it has one, else the theme chosen, else the operating system's. */
@@ -213,6 +216,7 @@ export function changeAppearance(patch: Partial<AppearanceState>): void {
   for (const key of Object.keys(patch) as (keyof AppearanceState)[]) {
     if (JSON.stringify(before[key]) === JSON.stringify(next[key])) continue;
     const value = next[key];
+    changedSince.add(KEYS[key]);
     persist?.(
       KEYS[key],
       Array.isArray(value) ? value.join(",") : (value as string | number | boolean),
@@ -222,7 +226,7 @@ export function changeAppearance(patch: Partial<AppearanceState>): void {
 
 /** The server's values arrived: they are the truth, so differences are applied and mirrored and nothing is sent back. */
 export function reconcileAppearance(values: Record<string, { value: unknown } | undefined>): void {
-  const get = (key: string) => values[key]?.value;
+  const get = (key: string) => (changedSince.has(key) ? undefined : values[key]?.value);
   const theme = get(KEYS.theme);
   const scale = get(KEYS.scale);
   const size = get(KEYS.size);

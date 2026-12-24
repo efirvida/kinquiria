@@ -1,0 +1,19 @@
+- heading "Notebooks and environments" [level=1]
+- paragraph: Where your code runs, and for how long.
+- region "Environments":
+  - heading "Environments" [level=2]
+  - list "Environments":
+    - listitem:
+      - paragraph: pixi
+      - paragraph: Notebooks and scripts need pixi, a free program that makes their environments.
+      - button "Download pixi…": Download…
+- region "Time limits":
+  - heading "Time limits" [level=2]
+  - paragraph: Stop an idle kernel after
+  - paragraph: The notebook says so when it happens. Variables are lost; results stay. From 1 min to 6 h.
+  - textbox "Stop an idle kernel after": /\d+/
+  - text: min
+  - paragraph: Stop a cell after
+  - paragraph: /What it had printed is kept\. From \d+ s to \d+ h\./
+  - textbox "Stop a cell after": /\d+/
+  - text: min

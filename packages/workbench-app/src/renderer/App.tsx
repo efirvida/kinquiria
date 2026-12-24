@@ -16,6 +16,7 @@ import { projectCache } from "./bridge/project-cache";
 import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
 import { Bell, ForYouList } from "./shell/ForYou";
 import { Palette, usePaletteKey } from "./shell/Palette";
+import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
 import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
@@ -78,9 +79,12 @@ function connection(info: Request<AppInfo>): string {
 
 function Workbench({
   project,
+  home,
   onSwitch,
 }: {
   project?: Project | undefined;
+  /** The person's home folder, so that a path under it is shown short. */
+  home?: string | undefined;
   onSwitch?: (() => void) | undefined;
 }) {
   const bridge = useBridge();
@@ -173,7 +177,13 @@ function Workbench({
           opener.current = from;
           setSearching(true);
         }}
-        bell={<Bell waiting={forYou.waiting} open={listOpen} onToggle={toggleList} />}
+        bell={
+          // An empty project has no list yet (start.html): the bell comes with the first thing in it.
+          view === "start" &&
+          forYou.waiting + forYou.running + forYou.earlier.length === 0 ? null : (
+            <Bell waiting={forYou.waiting} open={listOpen} onToggle={toggleList} />
+          )
+        }
       />
       <div
         className={`workbench${noDock ? " no-dock" : ""}${panels.side.hidden ? " side-hidden" : ""}${panels.dock.hidden ? " dock-hidden" : ""}`}
@@ -182,7 +192,7 @@ function Workbench({
         <PanelToggles hasDock={!noDock} />
         <Splitter panel="side" />
         {!noDock && <Splitter panel="dock" />}
-        {view === "start" && project && <Start project={project} />}
+        {view === "start" && project && <Start project={project} home={home} />}
         {view === "settings" && (
           <SettingsShell route={route} projectName={info.data?.projectName} />
         )}
@@ -216,6 +226,7 @@ function Workbench({
         {view === "environments" && <EnvironmentsShell />}
         {view === "ledger" && <LedgerShell />}
         {view === "library" && <LibraryShell />}
+        <Toasts list={forYou} />
       </div>
       <StatusBar
         connection={{ state, text: connection(info) }}
@@ -333,6 +344,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
         <Workbench
           key={state.generation}
           project={state.session.active}
+          home={state.session.home}
           onSwitch={() => askLeave(() => controller.show("selector"))}
         />
       ) : route.startsWith("settings") ? (

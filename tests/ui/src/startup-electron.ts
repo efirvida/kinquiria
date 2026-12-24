@@ -24,6 +24,12 @@ export async function launchStartup(dir: string, registry: string, script?: stri
       ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}), ...extra }, timeout: 60_000 });
 }
 
+/** A provider that is connected, with the models of the mockups. Nothing answers at its address. */
+export async function connectModels(global: string) {
+  const models = ["Sonnet 5.5", "Opus 5.5", "Fable 5.1", "Haiku 5.5"].map((name) => ({ id: name.toLowerCase().replace(/[ .]/g, "-"), name, family: "claude" }));
+  await writeFile(join(global, "providers.json"), JSON.stringify({ ollama: { id: "ollama", authMethod: "local", baseUrl: "http://127.0.0.1:9", connected: true, models } }));
+}
+
 /** Puts what isolating a command takes on a test's own PATH, when this computer has it. */
 export async function linkIsolation(bin: string) {
   for (const name of ["bwrap", "socat", "rg", "which", "sh"])
