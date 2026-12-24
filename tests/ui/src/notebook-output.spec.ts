@@ -40,6 +40,11 @@ const kernel = {
       yield stream("second\n");
       return;
     }
+    if (source.includes("KINDS")) {
+      yield shown({ "image/gif": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "text/plain": "<a picture>" });
+      yield shown({ "application/json": { batch: "B1", cycles: [12000] }, "text/plain": "<IPython.core.display.JSON object>" });
+      return;
+    }
     if (source.includes("RICH")) {
       yield shown({ "text/markdown": "**Basquin:** $S = A N^b$ with *b* = -0.088" });
       yield shown({ "text/latex": "$$S = A N^b$$" });
@@ -111,6 +116,14 @@ test("clear_output removes what the cell had shown", async ({ page, app }) => {
   const out = cell(page, 1).getByLabel("Output of cell 1");
   await expect(out).toContainText("second");
   await expect(out).not.toContainText("first");
+});
+
+test("a picture that is not a PNG is drawn, and data shown as data is read as such", async ({ page, app }) => {
+  await run(page, app, "KINDS");
+  const out = cell(page, 1).getByLabel("Output of cell 1");
+  await expect(out.getByRole("img", { name: "<a picture>" })).toHaveAttribute("src", /^data:image\/gif;base64,/);
+  await expect(out).toContainText('"batch": "B1"');
+  await expect(out).not.toContainText("JSON object");
 });
 
 test("Markdown is drawn, LaTeX is drawn as MathML, and an SVG is an image whose script never runs", async ({ page, app }) => {

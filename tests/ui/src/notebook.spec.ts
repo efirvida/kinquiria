@@ -473,7 +473,7 @@ test.describe("with a fake kernel", () => {
       .toContain("waiting");
   });
 
-  test("text/html is shown as source text with a note and never as HTML", async ({
+  test("text/html is drawn in a frame of its own, stored or just run, and no element of it is in the page", async ({
     page,
     app,
   }) => {
@@ -486,15 +486,14 @@ test.describe("with a fake kernel", () => {
     await openNotebook(page, app, 5);
 
     const old = cell(page, 4).getByLabel("Output of cell 4");
-    await expect(old).toContainText('<i id="stored">stored</i>');
-    await expect(old.getByText("This output is a page, and is shown as its source.")).toBeVisible();
+    await expect(old.frameLocator("iframe").locator("#stored")).toHaveText("stored");
+    await expect(old.getByText("It is shown on its own, without access to your files or to the network.")).toBeVisible();
 
     await runButton(page, 5).click();
     const live = cell(page, 5).getByLabel("Output of cell 5");
-    await expect(live).toContainText('<b id="injected">bold</b>');
-    await expect(live.getByText("This output is a page, and is shown as its source.")).toBeVisible();
+    await expect(live.frameLocator("iframe").locator("#injected")).toHaveText("bold");
 
-    // No element of the output exists, and no handler ran.
+    // No element of the output is in the application's page, and no handler ran there.
     await expect(page.locator("#injected, #stored, img[src='x'], img[src='y']")).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { __ran?: number }).__ran)).toBeUndefined();
   });

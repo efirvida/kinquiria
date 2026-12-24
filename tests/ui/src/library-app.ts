@@ -70,7 +70,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  *   `import pandas`  prints a line, then a table result (the fixture's first code cell)
  *   `polyfit`        prints a line, then raises a ValueError (the fixture's second code cell)
  *   `WAIT`           prints a line and then waits until it is cancelled
- *   `HTML`           shows a text/html output that carries markup which must never run
+ *   `HTML`           shows a text/html output that carries markup which must never run in the application's page
  *   `PLOT`           shows a PNG with a text/plain alternative
  *   anything else    prints `ok`
  */
@@ -161,7 +161,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; now?: () => Date; savedWatch?: Parameters<typeof createWorkbenchServer>[0]["savedWatch"]; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; python?: string; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; now?: () => Date; savedWatch?: Parameters<typeof createWorkbenchServer>[0]["savedWatch"]; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -240,6 +240,7 @@ export async function startLibraryApp(
     } } : options.pluginsOnline ? { providerNetwork: { ...network, online: () => true } } : {}),
     ...(options.agent ? { agent: agentOf(options.agent) } : {}),
     ...(options.kernel ? { kernel: options.kernel } : {}),
+    ...(options.python ? { pythonKernel: { python: options.python } } : {}),
     // The kernel that runs in the person's environment, made by a pixi that needs no network.
     ...(options.environments
       ? (() => {
@@ -311,6 +312,8 @@ export const test = base.extend<{
   app: LibraryApp;
   agent: AgentScript | AgentScripts | undefined;
   kernel: Kernel | undefined;
+  /** A real Python with ipykernel, for the specs tagged @real. */
+  python: string | undefined;
   environments: { failAdd?: string; delayMs?: number } | true | undefined;
   /** How the stand-in Tectonic release behaves; set it with `test.use({ tectonic: "slow" })`. None: the page uses the real release URL (never reached). */
   tectonic: FakeMode | undefined;
@@ -321,11 +324,12 @@ export const test = base.extend<{
   agent: [undefined, { option: true }],
   /** The kernel notebooks run on; set it with `test.use({ kernel: fakeKernel })`. None: a run says there is no kernel. */
   kernel: [undefined, { option: true }],
+  python: [undefined, { option: true }],
   /** Notebooks run in an environment the person creates with a pixi that needs no network; `true` or its options. */
   environments: [undefined, { option: true }],
   tectonic: [undefined, { option: true }],
   ltex: [undefined, { option: true }],
-  app: async ({ agent, kernel, environments, tectonic, ltex }, use, info) => {
+  app: async ({ agent, kernel, python, environments, tectonic, ltex }, use, info) => {
     const app = await startLibraryApp({
       settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
       // agent.html draws the three models of one provider.
@@ -335,6 +339,7 @@ export const test = base.extend<{
       ...(/^parity (environments|notebook|script|Settings notebooks)/.test(info.title) ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
+      ...(python ? { python } : {}),
       ...(environments ? { environments } : {}),
       // The managed Tectonic's states (settings-latex.html) each need the release to behave one way.
       ...(/^parity Settings latex managed/.test(info.title) ? { tectonic: "good" as const } : {}),

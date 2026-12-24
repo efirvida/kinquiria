@@ -100,8 +100,9 @@
       - emphasis: b
       - text: /= -\d+\.\d+/
     - math: S = A N b
-    - group "Interactive figure":
-      - paragraph: An interactive figure of plotly. It is shown on its own, without access to your files or to the network.
+    - group "Interactive output of cell 4":
+      - iframe
+      - paragraph: It is shown on its own, without access to your files or to the network.
     - group "Actions for this output":
       - button "Keep"
       - button "Make a note"
