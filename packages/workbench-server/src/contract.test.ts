@@ -5,9 +5,12 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { formatNote, type Reference } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import {
   proposeInferredKeywords,
+  publicNoteFile,
+  publicNotesDir,
   readSessionConstraints,
   recordExpansion,
   recordRun,
@@ -131,6 +134,7 @@ const readCalls: Calls = [
   ["manuscript.references", { type: "table" }],
   ["manuscript.references", { type: "value" }],
   ["manuscript.references", { type: "passage" }],
+  ["manuscript.references", { type: "note" }],
   ["manuscript.definitions", { path: "manuscript/main.tex" }],
   ["manuscript.structure", { path: "manuscript/main.tex" }],
   ["manuscript.toolchain", {}],
@@ -672,6 +676,43 @@ test("every method's real response and every emitted event pass the protocol val
           model: "m",
           ts: "2026-12-24T10:00:00.000Z",
         });
+        await exercise("notes.share", { path: madeNote.path, public: false });
+        // Another project of the thesis library shared one.
+        const publicId = "R-00c0a57e";
+        mkdirSync(publicNotesDir(fixture.thesisRoot), { recursive: true });
+        writeFileSync(
+          publicNoteFile(fixture.thesisRoot, publicId, "theirs.md"),
+          formatNote({
+            reference: {
+              id: publicId,
+              type: "source-passage",
+              created: "2026-12-24T10:00:00.000Z",
+              origin: {
+                by: "person",
+                actor: { id: "human:x" },
+                project: "p-other",
+                from: "reader",
+              },
+              anchor: {
+                target: { source: "thesis:S-0001" },
+                locator: {
+                  assetId: `sha256:${"a".repeat(64)}`,
+                  selectors: [
+                    {
+                      type: "FragmentSelector",
+                      conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+                      value: "page=1",
+                    },
+                    { type: "TextQuoteSelector", exact: "wave" },
+                  ],
+                },
+              },
+            } as Reference,
+            body: "Theirs.",
+          }),
+        );
+        await exercise("notes.shared", { qualifiedRef: "thesis:S-0001" });
+        await exercise("notes.copy", { libraryId: "thesis", id: publicId });
         await exercise("notes.suggestion.decide", {
           path: madeNote.path,
           id: tags[0]?.id as string,

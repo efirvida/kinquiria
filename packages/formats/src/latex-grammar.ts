@@ -64,6 +64,7 @@ const KQ_ACTIONS: Record<KqMacroName, GrammarCommandAction> = {
   kqtable: "ignore",
   kqcaption: "dummy",
   kqvalue: "dummy",
+  kqnote: "ignore",
 };
 
 /** `\name{}` and, for a command that takes an optional argument, `\name[]{}` and `\name[][]{}`. */

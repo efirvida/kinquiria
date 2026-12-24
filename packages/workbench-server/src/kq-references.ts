@@ -8,11 +8,13 @@ import { readFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import type { Reference } from "@kinquiria/core";
 import { inputsDefinitions } from "@kinquiria/formats";
+import { listNotes, type NoteLibrary } from "@kinquiria/harness";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
 import { readJson } from "./kq-artifacts.js";
 import { passageName, pdfPage } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
+import { noteBody } from "./kq-notes.js";
 import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import { listReferences } from "./reference-index.js";
@@ -138,9 +140,13 @@ export async function valueChoices(roots: () => readonly string[]): Promise<Valu
   }));
 }
 
-export function passageChoices(projectDir: string, citable: Citable | undefined): PassageChoice[] {
+export function passageChoices(
+  projectDir: string,
+  citable: Citable | undefined,
+  libraries: readonly NoteLibrary[] = [],
+): PassageChoice[] {
   const out: PassageChoice[] = [];
-  for (const reference of listReferences(projectDir)) {
+  for (const reference of listReferences(projectDir, libraries)) {
     if (reference.type !== "source-passage") continue;
     const quote = reference.anchor.locator.selectors.find((s) => s.type === "TextQuoteSelector");
     const source = reference.anchor.target.file ?? reference.anchor.target.source ?? "";
@@ -163,6 +169,31 @@ export function passageChoices(projectDir: string, citable: Citable | undefined)
     });
   }
   return out;
+}
+
+export interface NoteChoice {
+  readonly id: string;
+  readonly title: string;
+  readonly by: "person" | "agent";
+  readonly insertable: boolean;
+  readonly reason?: string;
+}
+
+/** What `\\kqnote` takes, with the reason the build would give for one it cannot print. */
+export function noteChoices(projectDir: string): NoteChoice[] {
+  return listNotes(projectDir).flatMap(({ reference, body }) => {
+    if (reference.type !== "note" && reference.type !== "answer") return [];
+    const checked = noteBody(reference, body, (text) => text);
+    return [
+      {
+        id: reference.id,
+        title: reference.title ?? reference.id,
+        by: reference.type === "answer" ? "agent" : "person",
+        insertable: checked.ok,
+        ...(checked.ok ? {} : { reason: checked.reason }),
+      },
+    ];
+  });
 }
 
 /**

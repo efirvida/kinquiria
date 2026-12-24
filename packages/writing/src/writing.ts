@@ -32,7 +32,8 @@ export interface RenderProblem {
     | "attribution_refuted"
     | "artifact_unknown"
     | "artifact_missing"
-    | "artifact_drifted";
+    | "artifact_drifted"
+    | "reference_unrenderable";
   readonly detail: string;
 }
 
@@ -249,7 +250,8 @@ export async function renderManuscript(
     const body = m[2] ?? "";
 
     if (m[1] === "cite") {
-      const id = body.trim();
+      // `{{cite:S-0001, p. 3}}`: what is after the comma is the locator, as Pandoc writes it.
+      const [, id = "", locator = ""] = /^\s*([^,]*?)\s*(?:,\s*(.*?)\s*)?$/.exec(body) ?? [];
       if (!librarySources.has(id)) {
         problems.push({
           placeholder,
@@ -259,7 +261,7 @@ export async function renderManuscript(
         continue;
       }
       citations.add(id);
-      pending.push({ start, end, text: `[@${id}]` });
+      pending.push({ start, end, text: `[@${id}${locator === "" ? "" : `, ${locator}`}]` });
       continue;
     }
 

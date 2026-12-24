@@ -11,6 +11,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { buildHandoff, FileLedger, renderHandoffMarkdown } from "@kinquiria/ledger";
 import { buildManuscript } from "@kinquiria/writing";
+import { referenceNotes } from "./note-files.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const HANDOFF_TEXT_LIMIT = 30_000;
@@ -78,8 +79,13 @@ export async function buildRecordManuscript(request: ManuscriptRequest): Promise
       ? undefined
       : workspacePath(request.workspace, request.artifactRoot);
   if (statSync(templateFile).size > TEMPLATE_LIMIT) throw new Error("template is too large");
+  const projectDir = workspacePath(request.workspace, ".");
   const built = await buildManuscript(ledger, readFileSync(templateFile, "utf8"), {
     outDir,
+    references: {
+      projectDir,
+      noteOf: referenceNotes(projectDir, library === undefined ? [] : [{ id: "", root: library }]),
+    },
     ...(library === undefined ? {} : { libraryRoot: library }),
     ...(artifacts === undefined ? {} : { artifactRoot: artifacts }),
   });

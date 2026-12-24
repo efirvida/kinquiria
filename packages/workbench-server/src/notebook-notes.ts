@@ -15,7 +15,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, open, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
-import { readProject } from "@kinquiria/harness";
+import { projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
@@ -317,15 +317,9 @@ export interface NoteInput {
  * none (or a file that cannot be read), so that a note is never written without them.
  */
 export function noteOrigin(projectDir: string, person?: string): NoteOrigin {
-  let id: unknown;
-  try {
-    id = readProject(projectDir)?.project.id;
-  } catch {
-    /* a broken descriptor is the agent tool's to report; the note still says which folder it was made in */
-  }
   return {
     actor: { id: person ?? personActorId() },
-    project: typeof id === "string" && id.trim() !== "" ? id : basename(projectDir),
+    project: projectIdOf(projectDir),
   };
 }
 
@@ -428,14 +422,19 @@ export function noteMarkdown(input: NoteInput): string {
 }
 
 /** Writes the note in the notes folder as `<slug>.md`, never over another note. */
-export async function writeNote(projectDir: string, input: NoteInput): Promise<string> {
+export async function writeNote(
+  projectDir: string,
+  input: NoteInput,
+  /** The names the notes of the project that are public have there: they are taken too. */
+  taken: ReadonlySet<string> = new Set(),
+): Promise<string> {
   const dir = layoutPath(projectDir, "notes");
   await mkdir(dir, { recursive: true });
   const base = slug(input.title, "note");
   const markdown = noteMarkdown(input);
   for (let attempt = 1; attempt < 1000; attempt++) {
     const name = `${attempt === 1 ? base : `${base}-${attempt}`}.md`;
-    if (existsSync(join(dir, name))) continue;
+    if (taken.has(name) || existsSync(join(dir, name))) continue;
     let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
       handle = await open(join(dir, name), "wx");

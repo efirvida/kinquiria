@@ -9,7 +9,7 @@ import { realpathSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, posix as posixPath, relative, sep } from "node:path";
 import { layoutPath, parseNote } from "@kinquiria/core";
-import { workspacePath } from "@kinquiria/harness";
+import { type NoteLibrary, noteFile, workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
@@ -27,6 +27,8 @@ type Link = Methods["map.read"]["result"]["links"][string][number];
 
 export interface MapServiceOptions {
   readonly projectDir: string;
+  /** The libraries of the project, which hold the notes it shared. */
+  readonly libraries?: () => readonly NoteLibrary[];
   /** Whether a qualified library reference (`<library>:<source>`) names a source that exists. */
   readonly sourceExists: (qualifiedRef: string) => boolean;
   readonly changed: (path: string, revision: string) => void;
@@ -173,7 +175,13 @@ export function createMapService(options: MapServiceOptions) {
   /** What a `file` node points at. Anything unreadable, outside the project or absent is missing. */
   async function embedOf(file: string): Promise<Embed> {
     try {
-      const target = workspacePath(options.projectDir, file);
+      const here = workspacePath(options.projectDir, file);
+      // A note the project shared is a file of a library, and keeps its address here.
+      const target =
+        dirname(here) === layoutPath(options.projectDir, "notes")
+          ? (noteFile(options.projectDir, options.libraries?.() ?? [], basename(here))?.file ??
+            here)
+          : here;
       if (!(await lstat(target)).isFile()) return { kind: "missing" };
       const extension = extname(target).toLowerCase();
       if (!NOTE_EXTENSIONS.has(extension)) {
@@ -200,7 +208,7 @@ export function createMapService(options: MapServiceOptions) {
             };
       }
       const head = (await readFile(target)).subarray(0, NOTE_SCAN_BYTES);
-      return describeNote(target, new TextDecoder().decode(head));
+      return describeNote(here, new TextDecoder().decode(head));
     } catch {
       return { kind: "missing" };
     }

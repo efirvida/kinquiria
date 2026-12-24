@@ -9,6 +9,7 @@ import { extname, join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import {
   listKeywordAssertions,
+  publicNotesOf,
   recordManualKeyword,
   tagProposals,
   withdrawKeyword,
@@ -146,6 +147,13 @@ export function createNoteTagsService(options: {
       }
     };
     await walk(workspacePath(options.projectDir, layoutRelative("notes")), 0);
+    for (const { reference } of publicNotesOf(
+      options.projectDir,
+      options.review?.scopes.all() ?? [],
+      "this project",
+    ))
+      if (reference.tags !== undefined && reference.tags.length > 0)
+        found.push([...reference.tags]);
     return found;
   }
 

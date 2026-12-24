@@ -14,6 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { loadCatalogState } from "@kinquiria/library";
+import { publicNotesOf } from "./note-files.js";
 import { workspacePath } from "./pdf.js";
 import { listProposals } from "./proposals.js";
 
@@ -162,18 +163,18 @@ function readFile(file: string): Buffer {
   return readFileSync(file);
 }
 
-function noteItem(root: string, notesDir: string, file: string): WorkspaceItem {
+function noteItem(root: string, notesDir: string, file: string, address = file): WorkspaceItem {
   const bytes = readFile(file);
   const text = bytes.toString("utf8");
   const { fields, body } = frontMatter(text);
   const heading = /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
-  const rel = relative(notesDir, file);
+  const rel = relative(notesDir, address);
   const quote = anchorQuote(fields);
   return {
     id: `note:${slug(rel)}`,
     kind: "note",
     title: fields.title || heading || slug(rel),
-    locator: relative(root, file).split(sep).join("/"),
+    locator: relative(root, address).split(sep).join("/"),
     revision: sha(bytes),
     // The quote is searchable as it was when the file repeated it in the body.
     text:
@@ -268,7 +269,20 @@ function refresh(where: WorkspaceWhere): WorkspaceIndex {
   const notesDir = workspacePath(where.workspace, where.notesDir ?? layoutRelative("notes"));
   let changed = state.index === undefined;
 
-  const noteFiles = walk(notesDir, ".md");
+  // A note the project shared is in its library, and is found here at the address it has in the project.
+  const shared = new Map(
+    where.libraryRoot === undefined
+      ? []
+      : publicNotesOf(
+          root,
+          [{ id: "", root: workspacePath(where.workspace, where.libraryRoot) }],
+          "this project",
+        ).map(({ file, name }) => [file, join(notesDir, name)] as const),
+  );
+  const noteFiles = [
+    ...walk(notesDir, ".md"),
+    ...[...shared.keys()].map((file) => ({ file, signature: signatureOf(file) })),
+  ];
   const noteKeys = new Set(noteFiles.map((f) => f.file));
   for (const name of [...state.notes.keys()])
     if (!noteKeys.has(name)) {
@@ -277,7 +291,7 @@ function refresh(where: WorkspaceWhere): WorkspaceIndex {
     }
   for (const { file, signature } of noteFiles) {
     if (state.notes.get(file)?.signature !== signature) {
-      state.notes.set(file, { signature, item: noteItem(root, notesDir, file) });
+      state.notes.set(file, { signature, item: noteItem(root, notesDir, file, shared.get(file)) });
       changed = true;
     }
   }

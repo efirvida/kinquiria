@@ -10,6 +10,7 @@ import {
   MAX_SEARCH_LIMIT,
   writeSessionConstraints,
 } from "@kinquiria/harness";
+import { readLibraryManifest } from "@kinquiria/library";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createAnnotationsService } from "./annotations.js";
 import {
@@ -406,12 +407,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         : undefined;
     },
     citable: () => library.citable(),
+    libraries: () => library.scopes(),
     ledgerRoots: () => library.ledgerRoots(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
   });
 
   const map = createMapService({
+    libraries: () => library.scopes(),
     documents,
     scanner,
     projectDir: options.projectDir,
@@ -531,6 +534,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const notebook = createNotebookService({
+    takenNotes: () => notes.takenNames(),
     documents,
     scanner,
     projectDir: options.projectDir,
@@ -567,6 +571,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const scripts = createScriptsService({
+    takenNotes: () => notes.takenNames(),
     projectDir: options.projectDir,
     documents,
     scanner,
@@ -627,6 +632,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     now,
     documents,
+    libraries: () =>
+      library.scopes().map((scope) => ({
+        ...scope,
+        name: readLibraryManifest(scope.root)?.name ?? scope.id,
+      })),
     mapFiles: () => map.filesNamed(),
     manuscripts: () => manuscriptsByNote(options.projectDir, scanner),
     claims: () => ledger.claimsByNote(),
@@ -682,6 +692,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
   const annotations = createAnnotationsService({
+    libraries: () => library.scopes(),
     projectDir: options.projectDir,
     now,
     changed: () => emit({ event: "annotations.changed", data: {} }),
@@ -739,6 +750,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     writable: (libraryId) => !library.importTarget(libraryId).readOnly,
   });
   const references = createReferencesService({
+    takenNotes: () => notes.takenNames(),
     projectDir: options.projectDir,
     now,
     transcript: async (sessionId) => (await agent.transcript({ sessionId })).items,
@@ -1080,6 +1092,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.rename": (params) => domainAsync(() => notes.rename(params)),
     "notes.tag": (params) => domainAsync(() => notes.tag(params)),
     "notes.delete": (params) => domainAsync(() => notes.delete(params.path)),
+    "notes.share": (params) => domainAsync(() => notes.share(params)),
+    "notes.shared": (params) => domainAsync(async () => notes.shared(params)),
+    "notes.copy": (params) => domainAsync(() => notes.copy(params)),
     "notes.suggestion.decide": (params) => domainAsync(() => notes.decideSuggestion(params)),
     "notes.tags.offer": (params) => noteTags.offer(params),
     "notes.tags.list": () => noteTags.offered(),

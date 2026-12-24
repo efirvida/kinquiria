@@ -706,7 +706,7 @@ export function createAgentService(options: {
         .filter((info) => ticked.has(info.id))
         .map((info) => ({ id: info.id, name: info.name, root: info.root })),
       ...(session.grounded?.notes && notes
-        ? { notes: { dir: notes.dir, label: notes.label } }
+        ? { notes: { dir: notes.dir, label: notes.label, libraries: sources?.libraries() ?? [] } }
         : {}),
     };
   };

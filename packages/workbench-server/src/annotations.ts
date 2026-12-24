@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
-import { workspacePath } from "@kinquiria/harness";
+import { type NoteLibrary, publicNotesOf, workspacePath } from "@kinquiria/harness";
 import {
   type AnnotationRecord,
   cleanTags,
@@ -40,19 +40,26 @@ export interface AnnotationsServiceOptions {
   readonly changed: () => void;
   /** Refuses to delete a note something uses (`notes.delete` says the same); absent, nothing is asked. */
   readonly assertUnused?: (path: string) => Promise<void>;
+  /** The libraries of the project, which hold the notes it shared. */
+  readonly libraries?: () => readonly NoteLibrary[];
   /** The tags a person gave, each as a note writes it (`notes-tags.ts`). */
   readonly bind?: (labels: readonly string[], held?: readonly string[]) => string[];
 }
 
+interface Found {
+  readonly record: AnnotationRecord;
+  readonly path: string;
+  readonly file: string;
+}
 const posix = (path: string) => path.split(sep).join("/");
 
 export function createAnnotationsService(options: AnnotationsServiceOptions) {
   const notesDir = () => layoutPath(options.projectDir, "notes");
 
   /** Every annotation file of the project, with its path relative to the project. */
-  async function scan(): Promise<{ record: AnnotationRecord; path: string }[]> {
+  async function scan(): Promise<Found[]> {
     const root = notesDir();
-    const found: { record: AnnotationRecord; path: string }[] = [];
+    const found: Found[] = [];
     let seen = 0;
     const walk = async (dir: string, depth: number): Promise<void> => {
       let entries: import("node:fs").Dirent[];
@@ -72,11 +79,22 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
           if (info.size > MAX_NOTE_BYTES) continue;
           const record = parseAnnotation(await readFile(full, "utf8"));
           if (record !== undefined)
-            found.push({ record, path: posix(relative(options.projectDir, full)) });
+            found.push({ record, path: posix(relative(options.projectDir, full)), file: full });
         }
       }
     };
     await walk(root, 0);
+    // The ones the project shared are in a library, and keep the address they had here (`note-files.ts`).
+    for (const { name, file } of publicNotesOf(
+      options.projectDir,
+      options.libraries?.() ?? [],
+      "this project",
+    )) {
+      const path = layoutRelative("notes", name);
+      const record = parseAnnotation(await readFile(file, "utf8"));
+      if (record !== undefined && !found.some((one) => one.path === path))
+        found.push({ record, path, file });
+    }
     return found;
   }
 
@@ -187,7 +205,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
   }
 
   async function update(params: Methods["annotations.update"]["params"]) {
-    const { record, path } = await find(params.id);
+    const { record, path, file } = await find(params.id);
     const text = (params.text ?? record.text).trim();
     if (text.length > MAX_TEXT) throw new InvalidParams("params.text: too long");
     const kind = params.kind ?? (text === "" ? record.kind : "note");
@@ -211,15 +229,15 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
       ...(kept === undefined || kept.length === 0 ? {} : { tags: kept }),
       updated: options.now().toISOString(),
     };
-    await writeAtomic(workspacePath(options.projectDir, path), formatAnnotation(next));
+    await writeAtomic(file, formatAnnotation(next));
     options.changed();
     return { annotation: wire(next, path, anchor.asset) };
   }
 
   async function remove(params: Methods["annotations.delete"]["params"]) {
-    const { path } = await find(params.id);
+    const { path, file } = await find(params.id);
     await options.assertUnused?.(path);
-    await unlink(workspacePath(options.projectDir, path));
+    await unlink(file);
     options.changed();
     return {};
   }

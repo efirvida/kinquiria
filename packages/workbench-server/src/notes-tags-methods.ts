@@ -34,6 +34,11 @@ const tagDecision = object({
   libraryId: nonEmpty(),
   decision: oneOf(["accept", "reject"]),
 });
+/** The library a note can be public in: the one its source is of. In a `read_only` one it cannot. */
+const noteSharing = object({
+  library: nonEmpty(),
+  state: oneOf(["private", "public", "read_only"]),
+});
 const noteAuthor = oneOf(["person", "agent"]);
 /** What puts a note to use: a map that has it on its canvas, another note that links to it, or a claim (`path` is its id) it is evidence of. */
 const noteUse = object({
@@ -69,7 +74,12 @@ export const NOTES_TAG_METHODS = {
             uses: int(),
             links: array(nonEmpty()),
           },
-          { place: notePlace, map: nonEmpty(), suggested: array(suggestedTag) },
+          {
+            place: notePlace,
+            map: nonEmpty(),
+            suggested: array(suggestedTag),
+            sharing: noteSharing,
+          },
         ),
       ),
     }),
@@ -134,6 +144,39 @@ export const NOTES_TAG_METHODS = {
   "notes.tag": {
     params: object({ path: nonEmpty(), tags: array(str()) }),
     result: object({ revision: nonEmpty(), tags: array(str()) }),
+  },
+  /**
+   * Makes a note public for every project that uses the library its source is of, or private again (ADR-0063). The file
+   * moves; the note keeps its `path` in this project. Refused for a note that is not on a source of a library
+   * (`rejected`) and for a read-only library (`read_only_library`).
+   */
+  "notes.share": {
+    params: object({ path: nonEmpty(), public: bool() }),
+    result: object({}),
+  },
+  /** The public notes other projects have on one library source, by page; `copied`: this project has the same note. */
+  "notes.shared": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      notes: array(
+        object(
+          {
+            id: nonEmpty(),
+            libraryId: nonEmpty(),
+            text: nonEmpty(),
+            author: nonEmpty(),
+            project: nonEmpty(),
+            copied: bool(),
+          },
+          { page: int() },
+        ),
+      ),
+    }),
+  },
+  /** Copies a public note of another project into this one: its own id and owner, the same passage and words. */
+  "notes.copy": {
+    params: object({ libraryId: nonEmpty(), id: nonEmpty() }),
+    result: object({ path: nonEmpty() }),
   },
   /** Decides a tag the agent suggested for a note: accepting adds it to the note's tags. A rejected one is not suggested again. */
   "notes.suggestion.decide": {

@@ -58,6 +58,8 @@ export interface ScriptRunRecord extends StoredRun {
 }
 
 export interface ScriptsServiceOptions {
+  /** The names of the project's notes that are in a library: a new note takes none of them. */
+  readonly takenNotes?: () => ReadonlySet<string>;
   readonly projectDir: string;
   readonly documents: DocumentService;
   readonly scanner: ProjectScanner;
@@ -583,15 +585,19 @@ export function createScriptsService(options: ScriptsServiceOptions) {
       if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
       const { output, made } = plotOf(params);
       const artifact = await keep(params);
-      const path = await writeNote(projectDir, {
-        title: params.title.trim(),
-        text: params.text,
-        tags: params.tags.map((tag) => tag.trim()).filter((tag) => tag !== ""),
-        script: { ...made, output, artifact },
-        now: clock(),
-        origin: noteOrigin(projectDir),
-        from: "analysis",
-      });
+      const path = await writeNote(
+        projectDir,
+        {
+          title: params.title.trim(),
+          text: params.text,
+          tags: params.tags.map((tag) => tag.trim()).filter((tag) => tag !== ""),
+          script: { ...made, output, artifact },
+          now: clock(),
+          origin: noteOrigin(projectDir),
+          from: "analysis",
+        },
+        options.takenNotes?.(),
+      );
       return { path };
     });
   }

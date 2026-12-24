@@ -19,6 +19,7 @@ import {
   listProposals,
   type ManuscriptPort,
   moveProposals,
+  type NoteLibrary,
   proposeChange,
   suggestChange,
   undoDecision,
@@ -35,6 +36,7 @@ import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js
 import {
   definitionsState,
   figureChoices,
+  noteChoices,
   passageChoices,
   tableChoices,
   valueChoices,
@@ -96,6 +98,8 @@ export interface ManuscriptServiceOptions {
    * The folders of the project's libraries that may hold a ledger, in path order (ADR-0016: a library keeps its own).
    * `\kqvalue` is resolved against them (M4e of Phase M); without it no value resolves.
    */
+  /** The libraries of the project, whose public notes are references too (ADR-0063). */
+  readonly libraries?: () => readonly NoteLibrary[];
   readonly ledgerRoots?: () => readonly string[];
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
@@ -503,7 +507,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       building.add(rel);
       try {
         // Before the tool starts, inside the one-build-at-a-time refusal above. A person's own refs.bib is never touched.
-        const known = readReferences(options.projectDir);
+        const known = readReferences(options.projectDir, options.libraries?.());
         const { citable } = options;
         const bibliography: BibliographyOutcome | undefined =
           citable === undefined
@@ -662,10 +666,16 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           return { type: "table", tables: await tableChoices(options.projectDir) };
         case "value":
           return { type: "value", values: await valueChoices(options.ledgerRoots ?? (() => [])) };
+        case "note":
+          return { type: "note", notes: noteChoices(options.projectDir) };
         case "passage":
           return {
             type: "passage",
-            passages: passageChoices(options.projectDir, options.citable?.()),
+            passages: passageChoices(
+              options.projectDir,
+              options.citable?.(),
+              options.libraries?.(),
+            ),
           };
       }
     });

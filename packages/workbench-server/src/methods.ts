@@ -109,7 +109,7 @@ const bibliographyFields = {
     object(
       {
         id: str(),
-        macro: oneOf(["kqcite", "kqfigure", "kqtable", "kqcaption", "kqvalue"]),
+        macro: oneOf(["kqcite", "kqfigure", "kqtable", "kqcaption", "kqvalue", "kqnote"]),
         reason: nonEmpty(),
       },
       { file: nonEmpty(), line: int() },
@@ -2563,7 +2563,7 @@ export const METHODS = {
   // A value's `value` is as the PDF prints it. A row refreshes on `files.changed` (notes, kept files and ledgers of the
   // project are files of the project).
   "manuscript.references": {
-    params: object({ type: oneOf(["figure", "table", "value", "passage"]) }),
+    params: object({ type: oneOf(["figure", "table", "value", "passage", "note"]) }),
     result: variants("type", {
       figure: object({ figures: array(artifactChoice) }),
       table: object({
@@ -2596,6 +2596,20 @@ export const METHODS = {
               insertable: bool(),
             },
             { quote: str(), citeKey: nonEmpty(), page: int(), reason: nonEmpty() },
+          ),
+        ),
+      }),
+      // What `\\kqnote` takes: a free note, or a quoted answer of the agent (`by` says which).
+      note: object({
+        notes: array(
+          object(
+            {
+              id: nonEmpty(),
+              title: nonEmpty(),
+              by: oneOf(["person", "agent"]),
+              insertable: bool(),
+            },
+            { reason: nonEmpty() },
           ),
         ),
       }),

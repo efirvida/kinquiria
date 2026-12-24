@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { extname, join } from "node:path";
 import type { FileLedger } from "@kinquiria/ledger";
 import { generateBib } from "./bib.js";
+import { type NoteOf, renderReferences } from "./references.js";
 import { type RenderProblem, type RenderResult, renderManuscript } from "./writing.js";
 
 export interface BuildOptions {
@@ -16,6 +17,8 @@ export interface BuildOptions {
   readonly libraryRoot?: string;
   /** Where artifact `file` paths resolve from. Defaults to the ledger root. */
   readonly artifactRoot?: string;
+  /** The project whose references `{{cite:R-xxxxxxxx}}` names (ADR-0063). Absent, such a citation is a problem. */
+  readonly references?: { readonly projectDir: string; readonly noteOf: NoteOf };
 }
 
 export interface BuildResult {
@@ -135,10 +138,22 @@ export async function buildManuscript(
     return tableMarkdown(bytes.toString("utf8"), meta.caption);
   });
 
-  const render = await renderManuscript(ledger, resolved, {
+  const cited =
+    options.references === undefined
+      ? undefined
+      : renderReferences(resolved, { ...options.references, table: tableMarkdown });
+  problems.push(...(cited?.problems ?? []));
+  for (const { from, ...file } of cited?.files ?? []) {
+    if (!used.some(({ id }) => id === file.id)) used.push(file);
+    if (from !== "") copies.push({ from, to: file.target });
+  }
+
+  const render = await renderManuscript(ledger, cited?.text ?? resolved, {
     ...(options.libraryRoot ? { libraryRoot: options.libraryRoot } : {}),
   });
-  const all = [...problems, ...render.problems];
+  // What a reference could not say is said once: its citation is then no source either.
+  const said = new Set((cited?.problems ?? []).map(({ placeholder }) => placeholder));
+  const all = [...problems, ...render.problems.filter((one) => !said.has(one.placeholder))];
 
   mkdirSync(options.outDir, { recursive: true });
   for (const c of copies) {

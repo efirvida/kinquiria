@@ -28,6 +28,7 @@ import { join, resolve } from "node:path";
 import { type Locator, parseNote } from "@kinquiria/core";
 import { LibraryCatalog, qualifyRef, type SourceView, sourceViews } from "@kinquiria/library";
 import { GROUNDED_BRIEF } from "./delegation/grounding.js";
+import { type NoteLibrary, noteFile } from "./note-files.js";
 
 /** A handle in the agent's text: `[[h:3]]` (a library passage) or `[[n:4]]` (a note passage). */
 export const HANDLE = /\[\[([hn]):(\d+)\]\]/g;
@@ -49,7 +50,12 @@ export interface GroundedScope {
   readonly workspace: string;
   readonly libraries: readonly GroundedLibrary[];
   /** The project's notes, when they are in scope. `dir` holds the note files. */
-  readonly notes?: { readonly dir: string; readonly label: string };
+  readonly notes?: {
+    readonly dir: string;
+    readonly label: string;
+    /** The libraries that can hold notes the project shared; those of the scope when absent. */
+    readonly libraries?: readonly NoteLibrary[];
+  };
 }
 
 /** The host's side: the live scope of the session and the session's handle counter. */
@@ -156,14 +162,14 @@ const termsOf = (queries: readonly string[]): string[] => [
 
 /** The best paragraph of one note file for these terms, as a hit without a handle; nothing when the file is not a note. */
 function noteHit(
-  dir: string,
+  file: string,
   name: string,
   terms: readonly string[],
   notePath: string,
 ): (Omit<GroundedHit, "handle"> & { matched: number }) | undefined {
   let parsed: ReturnType<typeof parseNote>;
   try {
-    parsed = parseNote(readFileSync(join(dir, name), "utf8"));
+    parsed = parseNote(readFileSync(file, "utf8"));
   } catch {
     return undefined;
   }
@@ -363,7 +369,11 @@ export function annotateResult(
         const name = raw.locator.replace(/^.*\//, "");
         const noteDir = resolve(scope.workspace, raw.locator, "..");
         if (resolve(noteDir) !== resolve(scope.notes.dir)) continue; // a note outside the selected notes
-        const hit = noteHit(scope.notes.dir, name, terms, raw.locator);
+        // A note the project shared is a file of one of the libraries, whichever are selected.
+        const file =
+          noteFile(scope.workspace, scope.notes.libraries ?? scope.libraries, name)?.file ??
+          join(scope.notes.dir, name);
+        const hit = noteHit(file, name, terms, raw.locator);
         if (hit !== undefined) pool.push({ key: raw.locator, hit, raw });
       }
     }
