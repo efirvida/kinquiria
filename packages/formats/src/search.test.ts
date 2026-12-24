@@ -30,6 +30,20 @@ test("a dollar is a dollar, unless the search is a regular expression", () => {
   );
 });
 
+test("a pattern that looks around its match fills its groups in too", () => {
+  const search = { query: "(?<=load )(\\d+)(?= kN)", regex: true };
+  const text = "load 25 kN, load 25 N";
+  assert.equal(
+    replaceInText(text, search, "[$1]$$", find(text, search)).text,
+    "load [25]$ kN, load 25 N",
+  );
+  const named = { query: "(?<n>\\d+)x", regex: true, wholeWord: true };
+  assert.equal(
+    replaceInText("1x 22x 3xy", named, "$<n>·$&", find("1x 22x 3xy", named)).text,
+    "1·1x 22·22x 3xy",
+  );
+});
+
 test("a line that says something else now is left as it is", () => {
   const search = { query: "load" };
   const hits = find("load 1\nload 2", search);

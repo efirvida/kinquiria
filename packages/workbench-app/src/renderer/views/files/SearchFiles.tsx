@@ -35,7 +35,7 @@ export const NO_SEARCH: SearchState = {
 const LEAD = 8;
 
 /** The line of an answer with what was found marked in it, or as it will be once `put` takes its place. */
-function marked({ text, ranges }: SearchHit, put?: (match: string) => string): ReactNode[] {
+function marked({ text, ranges }: SearchHit, put?: ReturnType<typeof replacementFor>): ReactNode[] {
   const parts: ReactNode[] = [];
   let at = 0;
   const first = ranges[0]?.[0] ?? 0;
@@ -52,7 +52,7 @@ function marked({ text, ranges }: SearchHit, put?: (match: string) => string): R
       ) : (
         <Fragment key={from}>
           <del className="tc by-1">{match}</del>
-          <ins className="tc by-1">{put(match)}</ins>
+          <ins className="tc by-1">{put(text, from, match)}</ins>
         </Fragment>
       ),
     );
@@ -64,7 +64,7 @@ function marked({ text, ranges }: SearchHit, put?: (match: string) => string): R
 const countOf = (hits: readonly SearchHit[]): number =>
   hits.reduce((sum, { ranges }) => sum + ranges.length, 0);
 /** A regular expression that is still being written has nothing to put yet. */
-function replacer(state: SearchState, replacement: string): (match: string) => string {
+function replacer(state: SearchState, replacement: string): ReturnType<typeof replacementFor> {
   try {
     return replacementFor(state, replacement);
   } catch {

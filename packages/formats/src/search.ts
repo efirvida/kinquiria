@@ -62,12 +62,22 @@ export function searchLines(text: string, pattern: RegExp, limit: number): Searc
   return hits;
 }
 
-/** What takes the place of one match: the words as they are, or with `$1` and the like filled in for a regular expression. */
-export function replacementFor(search: TextSearch, replacement: string): (match: string) => string {
+/**
+ * What takes the place of the match at `at` of a line: the words as they are, or with `$1` and the like filled in for a
+ * regular expression. The line is asked for because a pattern can look at what is around its match.
+ */
+export function replacementFor(
+  search: TextSearch,
+  replacement: string,
+): (line: string, at: number, match: string) => string {
   if (!search.regex) return () => replacement;
-  // The match alone, without the line around it, may not answer to a pattern that looks around: then the words are used as they are.
-  const alone = new RegExp(`^(?:${search.query})$`, search.matchCase ? "u" : "iu");
-  return (match) => (alone.test(match) ? match.replace(alone, replacement) : replacement);
+  const { source, flags } = searchPattern(search);
+  const here = new RegExp(source, flags.replace("g", "y"));
+  return (line, at, match) => {
+    here.lastIndex = at;
+    const made = line.replace(here, replacement);
+    return made.slice(at, made.length - (line.length - at - match.length));
+  };
 }
 
 /**
@@ -92,11 +102,15 @@ export function replaceInText(
   // The ends of the lines are kept as they are: the odd pieces of the split.
   const parts = text.split(LINE_END).map((part, at) => {
     if (at % 2 === 1 || !wanted.has(at / 2 + 1)) return part;
-    return part.replace(pattern, (match) => {
-      if (match === "") return match;
+    let made = "";
+    let from = 0;
+    for (const { 0: match, index } of part.matchAll(pattern)) {
+      if (match === "") continue;
       replaced++;
-      return put(match);
-    });
+      made += part.slice(from, index) + put(part, index, match);
+      from = index + match.length;
+    }
+    return made + part.slice(from);
   });
   return { text: parts.join(""), replaced };
 }
