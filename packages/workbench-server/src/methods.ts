@@ -4,7 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
-import { FORMAT_IDS, INVARIANT_KINDS } from "@kinquiria/formats";
+import { FORMAT_IDS, INVARIANT_KINDS, TEXT_ENCODINGS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -703,6 +703,8 @@ const documentOptional = {
   /** Associations of `project.yaml` that could not apply (a broken glob, a text viewer on binary bytes). */
   problems: array(str()),
   content: documentContent,
+  /** How a text file is written; a save keeps it unless it is given another. */
+  encoding: oneOf(TEXT_ENCODINGS),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
@@ -2671,7 +2673,8 @@ export const METHODS = {
   "files.write": {
     params: object(
       { path: nonEmpty(), baseRevision: nonEmpty() },
-      { text: str(), json: anything() },
+      // `encoding`: how to write the text from now on; without it the file keeps its own.
+      { text: str(), json: anything(), encoding: oneOf(TEXT_ENCODINGS) },
     ),
     result: object({ revision: nonEmpty() }),
   },

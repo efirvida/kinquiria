@@ -1,3 +1,4 @@
+import type { TextEncoding } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
 import type { MenuRow } from "../ui/Menu";
@@ -24,6 +25,8 @@ export interface DocumentHandle {
   readonly revision: string;
   /** The buffer of a text format: the text as the person has it. Absent for bytes, for JSON formats and above the limit. */
   readonly text: string | undefined;
+  /** How the text is written on disk, and how a save will write it. */
+  readonly encoding: TextEncoding;
   readonly dirty: boolean;
   /** The viewer it opens with: the person's choice for this tab, else what the server chose (ADR-0060 §3). */
   readonly viewer: string | undefined;
@@ -33,6 +36,8 @@ export interface DocumentHandle {
   /** Why the last save failed, in words. */
   readonly failure: string | undefined;
   setText(text: string): void;
+  /** Writes the text this way from the next save on. */
+  setEncoding(encoding: TextEncoding): void;
   /** Saves at the base revision, or at `overwrite` when the person chose to keep theirs over a conflict. */
   save(overwrite?: string): Promise<void>;
   /** Reads the file again and drops the buffer. */

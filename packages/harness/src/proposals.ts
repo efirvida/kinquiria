@@ -35,8 +35,11 @@ import {
 } from "@kinquiria/core";
 import {
   anchorOf,
+  decodeText,
+  encodeText,
   type InvariantChange,
   invariantChanges,
+  missingIn,
   placeOfReplacement,
 } from "@kinquiria/formats";
 import { workspacePath } from "./pdf.js";
@@ -85,7 +88,7 @@ function writeOnce(file: string, value: unknown): void {
 }
 
 /** Write bytes through a temporary file and a rename, so a reader never sees half a file. */
-function writeAtomic(file: string, content: string): void {
+function writeAtomic(file: string, content: string | Uint8Array): void {
   mkdirSync(dirname(file), { recursive: true });
   const temporary = `${file}.${randomUUID()}.tmp`;
   writeFileSync(temporary, content, { flag: "wx" });
@@ -131,8 +134,22 @@ function apply(
 }
 
 const isManuscript = (path: string) => path.toLowerCase().endsWith(".tex");
-const textOf = (file: string): string | undefined =>
-  existsSync(file) ? readFileSync(file, "utf8") : undefined;
+/** The text of a file in the encoding it has; bytes that are no text have no place for a change of words. */
+const textOf = (file: string): string | undefined => {
+  if (!existsSync(file)) return undefined;
+  const read = decodeText(readFileSync(file));
+  if (read === undefined) throw new Error("the target is not a text file");
+  return read.text;
+};
+/** Writes the text the way the file that is there is written; a new one is UTF-8. */
+function writeText(file: string, text: string): void {
+  const encoding =
+    (existsSync(file) ? decodeText(readFileSync(file))?.encoding : undefined) ?? "utf-8";
+  const missing = missingIn(text, encoding);
+  if (missing !== undefined)
+    throw new Error(`the file is written in Latin 1, which does not have “${missing}”`);
+  writeAtomic(file, encodeText(text, encoding));
+}
 
 function load<T>(dir: string, validate: (v: unknown) => readonly unknown[]): T[] {
   if (!existsSync(dir)) return [];
@@ -191,7 +208,7 @@ export async function proposeChange(
   context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
   const file = checkTarget(request, request.target);
-  const current = existsSync(file) ? readFileSync(file, "utf8") : undefined;
+  const current = textOf(file);
   if (request.change?.type === "create" && current !== undefined)
     throw new Error("the target already exists; propose a replace instead");
   const { change, target } = request;
@@ -365,7 +382,7 @@ export async function decideProposal(
   }
 
   const file = checkTarget(request, proposal.target.path);
-  const before = existsSync(file) ? readFileSync(file, "utf8") : undefined;
+  const before = textOf(file);
   const after = request.decision === "accept" ? apply(before, proposal) : undefined;
   const summary =
     proposal.change.type === "replace"
@@ -397,7 +414,7 @@ export async function decideProposal(
       decision: record({ ...header, decidedBy: "system", decision: "stale", changed: late }),
     };
   // An anchored change goes into the text as it is now, which may have moved around its words.
-  writeAtomic(
+  writeText(
     file,
     proposal.anchor === undefined ? (after as string) : apply(textOf(file), proposal),
   );
@@ -442,7 +459,7 @@ export async function undoDecision(
   )
     throw new Error("the text changed after the decision, so it cannot be undone");
   if (reverted) {
-    const after = readFileSync(file, "utf8");
+    const after = textOf(file) ?? "";
     // The change was made at the one place its context was, and the file has not moved since.
     // The words now there, with what was around them on one side at least when that is known.
     const { prefix, suffix } = proposal.anchor ?? change;
@@ -475,7 +492,7 @@ export async function undoDecision(
       throw new Error("the text changed after the decision, so it cannot be undone");
     if (!(await context.ui.confirm("Undo the accepted change?", target.path)))
       throw new Error("not confirmed");
-    writeAtomic(file, back);
+    writeText(file, back);
   }
   const again = await proposeChange(
     {

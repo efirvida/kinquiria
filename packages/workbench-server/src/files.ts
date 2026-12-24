@@ -10,7 +10,7 @@ import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
-import { mediaTypeOf } from "@kinquiria/formats";
+import { decodeText, mediaTypeOf } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE, workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -286,7 +286,7 @@ export function createFilesService(options: FilesServiceOptions) {
         const stat = await lstat(target).catch(() => undefined);
         if (stat === undefined || stat.size > MAX_SEARCH_BYTES) continue;
         const text = await readFile(target).then(
-          (bytes) => decode(bytes, false),
+          (bytes) => decodeText(bytes)?.text,
           () => undefined,
         );
         if (text === undefined) continue;
@@ -308,16 +308,6 @@ export function createFilesService(options: FilesServiceOptions) {
       return buffer.subarray(0, bytesRead);
     } finally {
       await handle.close();
-    }
-  }
-
-  /** UTF-8 text, or `undefined` when the bytes are not. A cut inside a character is not an error. */
-  function decode(bytes: Buffer, cut: boolean): string | undefined {
-    if (bytes.includes(0)) return undefined;
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: cut });
-    } catch {
-      return undefined;
     }
   }
 
@@ -364,7 +354,7 @@ export function createFilesService(options: FilesServiceOptions) {
         if (ext === ".pdf") return { kind: "pdf", bytes, byteHash: await hashFile(target) };
 
         const truncated = bytes > limit;
-        const text = decode(await readHead(target, limit), truncated);
+        const text = decodeText(await readHead(target, limit), truncated)?.text;
         if (text === undefined) return binary(BINARY_TYPES[ext]);
         return { kind: "text", text, truncated };
       }),

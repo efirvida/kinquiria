@@ -6,6 +6,7 @@ import type { TextEditorHandle } from "../../../ui/TextEditor";
 import { eolOf, kindOfText, lineCount, linesAndSize } from "../../index";
 import type { DocumentHandle, LiveContributions, TextHost } from "../../types";
 import { askRow } from "../askRow";
+import { encodingRow } from "../encodingRow";
 import { useContribution } from "../useContribution";
 import { formatRow, runFormatKey } from "./format";
 import { type Indent, indentOf } from "./indent";
@@ -151,6 +152,7 @@ export function useTextTools({
               run: () => change({ indent: value }),
             })),
           },
+          encodingRow(document),
           eolRow,
         ]),
   ];
@@ -165,7 +167,12 @@ export function useTextTools({
     ...facts,
     kind: shown
       ? { text: kind, title: t`Place in the text and kind of file`, rows: kindRows }
-      : { text: kind, ...(locked ? {} : { title: t`Kind of file`, rows: () => [eolRow] }) },
+      : {
+          text: kind,
+          ...(locked
+            ? {}
+            : { title: t`Kind of file`, rows: () => [encodingRow(document), eolRow] }),
+        },
     menu: {
       name: menuName ?? t`More for this file`,
       rows: (own) => [

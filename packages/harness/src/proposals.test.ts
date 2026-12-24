@@ -63,6 +63,20 @@ describe("proposals", () => {
     assert.equal(p.proposal.author.kind, "agent");
   });
 
+  it("changes the words of a Latin 1 file and leaves every other byte as it was", async () => {
+    const file = join(workspace, "notes/load.md");
+    writeFileSync(file, Buffer.from("A\u00f1o 1: ratio was 0.4 in Le\u00f3n\n", "latin1"));
+    const { proposal } = await propose();
+    await decideProposal(
+      { ...base(), proposalId: proposal.id, decision: "accept" },
+      { ui: person(true) },
+    );
+    assert.deepEqual(
+      readFileSync(file),
+      Buffer.from("A\u00f1o 1: ratio was 0.45 in Le\u00f3n\n", "latin1"),
+    );
+  });
+
   it("refuses a quote that is missing or ambiguous, so the change has one place to go", async () => {
     await assert.rejects(
       propose({

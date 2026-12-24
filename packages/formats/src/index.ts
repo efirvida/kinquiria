@@ -40,6 +40,13 @@ export {
   trimWhitespace,
 } from "./csv-document.js";
 export {
+  decodeText,
+  encodeText,
+  missingIn,
+  TEXT_ENCODINGS,
+  type TextEncoding,
+} from "./encoding.js";
+export {
   candidatesOf,
   delimiterOf,
   FORMAT_IDS,

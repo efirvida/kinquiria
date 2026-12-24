@@ -183,7 +183,7 @@ export function CsvTable({
   }, [asked, menus, t]);
 
   // ---------- What is said of the file ----------
-  const live = useTableLive({ sheet, facts, modes, kind, menus, note });
+  const live = useTableLive({ document, sheet, facts, modes, kind, menus, note });
   useContribution(host, live, JSON.stringify(live));
 
   // ---------- The foot ----------
