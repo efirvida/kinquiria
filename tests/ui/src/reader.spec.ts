@@ -575,14 +575,14 @@ test("reader: right-click on the page offers what can be done there; with a pass
   // A passage selected: the bar beside it, and the same on a right click. Highlight makes the annotation.
   await select(page, "conditioned for 28 days", "before testing");
   const bar = page.getByRole("toolbar", { name: "Selected text" });
-  await expect(bar.getByRole("button")).toHaveText(["Highlight", "Note", "Ask the agent", ""]);
+  await expect(bar.getByRole("button")).toHaveText(["Highlight", "Note", "Evidence…", "Ask the agent", ""]);
   const marked = await page.evaluate(() => {
     const box = window.getSelection()!.getRangeAt(0).getClientRects()[0]!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   });
   await page.mouse.click(marked.x, marked.y, { button: "right" });
   const rows = page.getByRole("menu").first();
-  for (const name of ["Highlight", "Note…", "Ask the agent", "Copy", "Copy with citation"]) await expect(rows.getByText(name, { exact: true })).toBeVisible();
+  for (const name of ["Highlight", "Note…", "Use as evidence…", "Ask the agent", "Copy", "Copy with citation"]) await expect(rows.getByText(name, { exact: true })).toBeVisible();
   await rows.getByText("Highlight", { exact: true }).click();
   await expect(rows).toBeHidden();
   await noteCount(page, 1);

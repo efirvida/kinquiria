@@ -3,15 +3,30 @@ import { useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
 import { Asking } from "../../ui/Asking";
 import { DIMENSIONS, type Dimension } from "../../ui/claim-words";
-import type { ClaimDetail, ClaimRow, SourceRecord } from "./ledger-model";
+import { Icon } from "../../ui/Icon";
+import {
+  type ClaimDetail,
+  type ClaimRow,
+  RELATIONS,
+  type Relation,
+  type SourceRecord,
+} from "./ledger-model";
+import { PickEvidence } from "./PickEvidence";
+import { useRelationNames } from "./useRelationNames";
 
-/** A new claim, or the sentence and the limits of one that exists. */
+/** Evidence in the window of a claim: what it has (`id`), or what the person adds now (`note`). */
+type Line = { readonly place: string; readonly relation: string } & (
+  | { readonly id: string }
+  | { readonly note: string }
+);
+
+/** A new claim, or the sentence, the limits and the evidence of one that exists. */
 export function EditClaim({
   claim,
   onDone,
   onCancel,
 }: {
-  claim?: Pick<ClaimDetail, "id" | "text" | "scope" | "status" | "revision"> | undefined;
+  claim?: ClaimDetail | undefined;
   onDone(id: string): void;
   onCancel(): void;
 }) {
@@ -19,60 +34,139 @@ export function EditClaim({
   const bridge = useBridge();
   const [text, setText] = useState(claim?.text ?? "");
   const [scope, setScope] = useState(claim?.scope ?? "");
+  const names = useRelationNames();
+  const [lines, setLines] = useState<readonly Line[]>(
+    () =>
+      claim?.evidence.map(({ id, relation, target, page }) => {
+        const name = target.title ?? target.id;
+        return { id, relation, place: page === undefined ? name : t`${name}, page ${page}` };
+      }) ?? [],
+  );
+  const [picking, setPicking] = useState<"passage" | "note">();
+  const added = lines.flatMap((line) => ("note" in line ? [line] : []));
   const box = useRef<HTMLTextAreaElement>(null);
   const next = claim?.status === "promoted" ? claim.revision + 1 : undefined;
   return (
-    <Asking
-      title={claim === undefined ? t`New claim` : t`Edit ${claim.id}`}
-      note={
-        next === undefined
-          ? t`One sentence that evidence can support or contradict.`
-          : t`This makes version ${next}. The checks have to be done again.`
-      }
-      go={next === undefined ? t`Save as a draft` : t`Save version ${next}`}
-      onCancel={onCancel}
-      onGo={async () => {
-        if (text.trim() === "") {
-          box.current?.focus();
-          return;
+    <>
+      <Asking
+        title={claim === undefined ? t`New claim` : t`Edit ${claim.id}`}
+        note={
+          next === undefined
+            ? t`One sentence that evidence can support or contradict.`
+            : t`This makes version ${next}. The checks have to be done again.`
         }
-        const saved = await bridge.request("ledger.claim.save", {
-          ...(claim === undefined ? {} : { id: claim.id }),
-          text,
-          ...(scope.trim() === "" ? {} : { scope }),
-        });
-        onDone(saved.id);
-      }}
-    >
-      <div className="dialog-field">
-        <label className="field-label" htmlFor="e-text">
-          {t`What do you claim?`}
-        </label>
-        <textarea
-          className="textarea"
-          id="e-text"
-          rows={3}
-          ref={box}
-          data-autofocus
-          value={text}
-          onChange={(event) => setText(event.target.value)}
+        go={next === undefined ? t`Save as a draft` : t`Save version ${next}`}
+        onCancel={onCancel}
+        onGo={async () => {
+          if (text.trim() === "") {
+            box.current?.focus();
+            return;
+          }
+          const saved = await bridge.request("ledger.claim.save", {
+            ...(claim === undefined ? {} : { id: claim.id }),
+            text,
+            ...(scope.trim() === "" ? {} : { scope }),
+            evidence: added.map(({ note, relation }) => ({ note, relation: relation as Relation })),
+            without: (claim?.evidence ?? [])
+              .map(({ id }) => id)
+              .filter((id) => !lines.some((line) => "id" in line && line.id === id)),
+          });
+          onDone(saved.id);
+        }}
+      >
+        <div className="dialog-field">
+          <label className="field-label" htmlFor="e-text">
+            {t`What do you claim?`}
+          </label>
+          <textarea
+            className="textarea"
+            id="e-text"
+            rows={3}
+            ref={box}
+            data-autofocus
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </div>
+        <div className="dialog-field">
+          <label className="field-label" htmlFor="e-scope">
+            {t`Applies to`}
+          </label>
+          <input
+            className="input"
+            id="e-scope"
+            value={scope}
+            onChange={(event) => setScope(event.target.value)}
+          />
+          <p className="field-help">
+            {t`The materials, specimens and conditions it is true for. Evidence is judged against this.`}
+          </p>
+        </div>
+        <div className="dialog-field">
+          <span className="field-label">{t`Evidence`}</span>
+          {lines.length > 0 && (
+            <ul className="dialog-list" id="e-ev">
+              {lines.map((line) => (
+                <li key={"id" in line ? line.id : line.note}>
+                  <span className="grow">{line.place}</span>
+                  {"note" in line ? (
+                    <select
+                      className="select"
+                      aria-label={t`How it bears on the claim`}
+                      value={line.relation}
+                      onChange={(event) =>
+                        setLines(
+                          lines.map((one) =>
+                            one === line ? { ...one, relation: event.target.value } : one,
+                          ),
+                        )
+                      }
+                    >
+                      {RELATIONS.map((relation) => (
+                        <option key={relation} value={relation}>
+                          {names[relation]}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="meta">{names[line.relation as Relation]}</span>
+                  )}
+                  {("note" in line || next === undefined) && (
+                    <button
+                      className="btn btn-ghost btn-icon btn-sm"
+                      type="button"
+                      aria-label={t`Remove ${line.place}`}
+                      title={t`Remove`}
+                      onClick={() => setLines(lines.filter((one) => one !== line))}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="card-actions">
+            <button className="btn btn-sm" type="button" onClick={() => setPicking("passage")}>
+              <Icon name="quote" />
+              {t`From a passage…`}
+            </button>
+            <button className="btn btn-sm" type="button" onClick={() => setPicking("note")}>
+              <Icon name="pencil" />
+              {t`From a note…`}
+            </button>
+          </div>
+        </div>
+      </Asking>
+      {picking !== undefined && (
+        <PickEvidence
+          kind={picking}
+          taken={added.map(({ note }) => note)}
+          onPick={(picked) => setLines([...lines, { ...picked, relation: "supports" }])}
+          onClose={() => setPicking(undefined)}
         />
-      </div>
-      <div className="dialog-field">
-        <label className="field-label" htmlFor="e-scope">
-          {t`Applies to`}
-        </label>
-        <input
-          className="input"
-          id="e-scope"
-          value={scope}
-          onChange={(event) => setScope(event.target.value)}
-        />
-        <p className="field-help">
-          {t`The materials, specimens and conditions it is true for. Evidence is judged against this.`}
-        </p>
-      </div>
-    </Asking>
+      )}
+    </>
   );
 }
 

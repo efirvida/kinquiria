@@ -410,6 +410,7 @@ export async function seedLedger(
             problems: ["draft only: promotion requires a current matching locator-validity pass"],
             // The claim of a person has no evidence until some is found.
             ...first,
+            ...(spec.draft.by === undefined ? { author: "person" } : {}),
             ...(also.length === 0 ? {} : { also }),
           },
           null,

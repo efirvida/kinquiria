@@ -9,12 +9,17 @@ export function SelectionBar({
   rows,
   onHighlight,
   onNote,
+  onEvidence,
+  notEvidence,
   onAsk,
 }: {
   under: Under;
   rows(): readonly MenuRow[];
   onHighlight(): void;
   onNote(): void;
+  onEvidence(): void;
+  /** Why nothing here can be evidence. */
+  notEvidence: string | undefined;
   onAsk(): void;
 }) {
   const { t } = useLingui();
@@ -37,6 +42,16 @@ export function SelectionBar({
       <button className="btn btn-ghost btn-sm" type="button" onClick={onNote}>
         <Icon name="sticky-note" />
         <Trans>Note</Trans>
+      </button>
+      <button
+        className="btn btn-ghost btn-sm"
+        type="button"
+        aria-disabled={notEvidence !== undefined || undefined}
+        title={notEvidence}
+        onClick={() => notEvidence === undefined && onEvidence()}
+      >
+        <Icon name="target" />
+        <Trans>Evidence…</Trans>
       </button>
       <button className="btn btn-ghost btn-sm" type="button" onClick={onAsk}>
         <Icon name="sparkle" className="ico-agent" />

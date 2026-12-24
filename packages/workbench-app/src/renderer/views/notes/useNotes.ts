@@ -121,6 +121,7 @@ export function useNotes(enabled = true) {
     [bridge, disk, text, reloadList],
   );
 
+  useEvent("ledger.changed", reloadList);
   useEvent("files.changed", ({ paths, revisions }) => {
     // The list is the notes folder's: a note made, changed or removed anywhere changes it.
     if (paths.some((changed) => /(^|\/)notes\/[^/]+\.md$/i.test(changed))) reloadList();

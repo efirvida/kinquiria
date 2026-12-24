@@ -14,6 +14,10 @@ export type ClaimDetail = Methods["ledger.claim"]["result"];
 export type Records = Methods["ledger.records"]["result"];
 export type SourceRecord = Records["sources"][number];
 
+/** How evidence bears on a claim, in the order it is listed. */
+export const RELATIONS = ["supports", "refutes", "mentions"] as const;
+export type Relation = (typeof RELATIONS)[number];
+
 /** The parts of the list the side panel offers. */
 export const VIEWS = ["all", "drafts", "unsettled", "findings"] as const;
 export type ViewId = (typeof VIEWS)[number];

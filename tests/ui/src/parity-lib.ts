@@ -61,7 +61,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // The claims, maps and manuscripts a reference is used in are records, like table rows.
         const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
         // What a card of a map can be made of: the notes, references, claims and files of the project.
-        const choice = el.closest(".map-pick .np-choice");
+        const choice = el.closest(".np-pick .np-choice");
         // The nodes of a network figure are records, like table rows: how many there are depends on the works.
         const graphNode = el.closest("#net-chart svg [role=button], .country-labels .chip, #km-links button");
         // "Show all N" is there only when a ranking has more rows than it shows: how many it has is data.

@@ -13,6 +13,7 @@ import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
 import { togglePanel } from "../../ui/panels";
 import type { AgentAsk, AgentContext } from "../agent/DockAgent";
+import { ClaimFromDialog } from "../notes/ClaimFromDialog";
 import { MakeNoteDialog } from "../notes/NoteDialogs";
 import { labelsOf, type NoteFields } from "../notes/NoteForm";
 import { tagsOf } from "../notes/note-tags";
@@ -20,6 +21,7 @@ import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
 import { useTagSuggestions } from "../notes/useTagSuggestions";
 import { excerpt, findPassage } from "./anchor";
 import type { Under } from "./Beside";
+import { EvidenceCard } from "./EvidenceCard";
 import { colourRows, useColourNames } from "./HighlightColours";
 import { NoteCard, NoteEditor } from "./NoteCard";
 import { usePassageHighlight } from "./passage-highlight";
@@ -47,9 +49,9 @@ import {
 import { useShortName } from "./useShortName";
 import { useZoom } from "./useZoom";
 
-/** What is open beside a passage: a note to read or to change, or a passage that will be one. */
+/** What is open beside a passage: a note to read, to change or to put behind a claim, or a passage that will be one. */
 type Card =
-  | { readonly kind: "read" | "edit"; readonly id: string }
+  | { readonly kind: "read" | "edit" | "evidence"; readonly id: string }
   | { readonly kind: "new"; readonly made: Pending };
 
 /** Where on its page a note without a place shows its form. */
@@ -104,6 +106,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
   const [whole, setWhole] = useState(false);
+  /** The passage a claim is being written from, and the note that marks it, if it has one. */
+  const [claiming, setClaiming] = useState<{ readonly words: string; note(): Promise<string> }>();
+  /** The claim shown in the Details tab. */
+  const [claim, setClaim] = useState<string>();
   const [menu, setMenu] = useState<{ label: string; rows: readonly MenuRow[]; at: MenuPlace }>();
   const [dockTab, setDockTab] = useState<DockTab>("notes");
   const [about, setAbout] = useState<AgentContext>();
@@ -174,6 +180,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     setMoving(undefined);
     setFound(undefined);
     setAbout(undefined);
+    setClaim(undefined);
+    setClaiming(undefined);
   }, [key]);
   // A link that names a page (`&page=N`) opens the PDF there once it is drawn, instead of at page 1.
   const openedAt = useRef<string>(undefined);
@@ -264,6 +272,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const notes = useRequest("notes.list", {});
   useEvent("annotations.changed", notes.reload);
   useEvent("project.changed", notes.reload);
+  useEvent("ledger.changed", notes.reload);
   const known = useMemo(
     () => new Map(notes.data?.notes.map((note) => [note.path, note])),
     [notes.data],
@@ -296,8 +305,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     made: Pending,
     note: { text: string; color?: AnnotationColor; tags?: readonly string[] },
   ) => {
-    if (where === undefined) return;
-    await bridge.request("references.create", {
+    if (where === undefined) return undefined;
+    const { annotation } = await bridge.request("references.create", {
       from: "pdf",
       ...where,
       // A form left without words is a highlight; a note on the whole source has nothing to highlight.
@@ -307,6 +316,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       ...(note.tags === undefined || note.tags.length === 0 ? {} : { tags: [...note.tags] }),
       anchor: anchorOf(made),
     });
+    return annotation?.id;
   };
   const unselect = () => {
     window.getSelection()?.removeAllRanges();
@@ -322,8 +332,43 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     closeCard();
     setCard({ kind: "new", made });
   };
+  // Evidence is a passage of a reference: a PDF that no library has is no source yet.
+  const notEvidence =
+    target !== undefined && "ref" in target
+      ? undefined
+      : t`Add this PDF to a library first: evidence is a passage of a reference.`;
+  /** A passage becomes evidence through its highlight, so it is found again. */
+  const makeEvidence = async (made: Pending) => {
+    unselect();
+    closeCard();
+    let id: string | undefined;
+    await attempt(async () => {
+      id = await create(made, { text: "", color });
+    });
+    if (id !== undefined) setCard({ kind: "evidence", id });
+  };
+  const claimFrom = (made: Pending) => {
+    unselect();
+    closeCard();
+    let id: string | undefined;
+    setClaiming({
+      words: made.words,
+      // Pressed again after a refusal, the passage is already marked.
+      async note() {
+        id ??= await create(made, { text: "", color });
+        await reload();
+        return id ?? "";
+      },
+    });
+  };
+  const showClaim = (id: string) => {
+    closeCard();
+    setClaim(id);
+    setDockTab("reference");
+    togglePanel("dock", false);
+  };
   const save = async (fields: NoteFields) => {
-    if (card === undefined || card.kind === "read") return;
+    if (card === undefined || card.kind === "read" || card.kind === "evidence") return;
     const chosen = fields.color ?? color;
     const tags = labelsOf(fields);
     if (card.kind === "new") {
@@ -371,6 +416,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       title: note?.title || excerpt(words, 60),
       uses: note?.uses ?? 0,
       map: note?.map,
+      passage: notEvidence === undefined && !isWhole(item),
       remove: async () => {
         await bridge.request("annotations.delete", { id: item.id });
         await reload();
@@ -484,13 +530,25 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
               ),
           }),
     },
+    {
+      label: t`New claim from this passage…`,
+      icon: "target",
+      ...(notEvidence === undefined ? { run: () => claimFrom(made) } : { reason: notEvidence }),
+    },
   ];
   const markRows = (made: Pending, labels: { highlight: string; note: string }) =>
     [
       { label: labels.highlight, icon: "highlighter", run: () => void highlight(made) },
       { label: labels.note, icon: "sticky-note", run: () => noteOn(made) },
+      {
+        label: t`Use as evidence…`,
+        icon: "target",
+        ...(notEvidence === undefined
+          ? { run: () => void makeEvidence(made) }
+          : { reason: notEvidence }),
+      },
       { label: t`Ask the agent`, icon: "sparkle", agent: true, run: () => askAgent(made) },
-    ] satisfies MenuRow[];
+    ] satisfies MenuRow[] as readonly Exclude<MenuRow, "-">[];
   const objectLabels = { highlight: t`Highlight it`, note: t`Note on it…` };
   const pageRows = (): readonly MenuRow[] => [
     {
@@ -542,10 +600,14 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         rows: [
           ...markRows(made, objectLabels).map((row) => ({
             ...row,
-            run: () => {
-              setBox(undefined);
-              row.run();
-            },
+            ...(row.run === undefined
+              ? {}
+              : {
+                  run: () => {
+                    setBox(undefined);
+                    row.run?.();
+                  },
+                }),
           })),
           "-",
           { label: t`Remove the box`, icon: "x", run: () => setBox(undefined) },
@@ -675,6 +737,24 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         ? (cardItem.anchor.rects as unknown as Pending["rects"])
         : TOP_OF_PAGE;
       const shared = { under: underOf(number, rects), place: placeName(cardItem), suggestions };
+      if (card.kind === "evidence") {
+        const quote = quoteIn(cardItem);
+        return (
+          <EvidenceCard
+            key={`evidence ${cardItem.id}`}
+            note={cardItem.id}
+            quote={quote}
+            under={shared.under}
+            place={shared.place}
+            onAdded={showClaim}
+            onNew={() => {
+              closeCard();
+              setClaiming({ words: quote ?? "", note: async () => cardItem.id });
+            }}
+            onClose={closeCard}
+          />
+        );
+      }
       return card.kind === "read" ? (
         <NoteCard
           key={`read ${cardItem.id}`}
@@ -685,6 +765,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           error={failure}
           rows={() => noteRows(cardItem).slice(1)}
           onEdit={() => edit(cardItem)}
+          onEvidence={() => setCard({ kind: "evidence", id: cardItem.id })}
+          notEvidence={notEvidence}
           onClose={closeCard}
         />
       ) : (
@@ -715,6 +797,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           rows={() => selectionMore(selected)}
           onHighlight={() => void highlight(selected)}
           onNote={() => noteOn(selected)}
+          onEvidence={() => void makeEvidence(selected)}
+          notEvidence={notEvidence}
           onAsk={() => askAgent(selected)}
         />
       );
@@ -849,7 +933,16 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         onTab={setDockTab}
         about={about ?? onPage}
         ask={ask}
-        details={<ReaderReference target={target} pdf={pdf} name={title} ask={() => askAgent()} />}
+        details={
+          <ReaderReference
+            target={target}
+            pdf={pdf}
+            name={title}
+            ask={() => askAgent()}
+            claim={claim}
+            setClaim={setClaim}
+          />
+        }
         notes={
           <ReaderNotes
             outline={
@@ -890,6 +983,16 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             await reload();
           }}
           onClose={() => setWhole(false)}
+        />
+      )}
+      {claiming !== undefined && (
+        <ClaimFromDialog
+          title={t`New claim from this passage`}
+          quote={claiming.words === "" ? undefined : claiming.words}
+          note={t`It starts as a draft with this passage as its first evidence.`}
+          evidence={claiming.note}
+          onMade={showClaim}
+          onClose={() => setClaiming(undefined)}
         />
       )}
       {actions.dialog}

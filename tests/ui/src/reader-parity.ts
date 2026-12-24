@@ -88,6 +88,14 @@ export const READER_STATES: Record<string, ReaderState> = {
       await select(page, "The scatter of the baseline is larger than that of T1");
     },
   },
+  "reader evidence": {
+    hash: "#evidence",
+    async drive(page) {
+      await openGain(page);
+      await page.getByRole("dialog", { name: "Note", exact: true }).getByRole("button", { name: "Use as evidence…" }).click();
+      await expect(page.getByRole("dialog", { name: "Use as evidence" })).toBeVisible();
+    },
+  },
   "reader find": {
     hash: "#find",
     async drive(page) {
@@ -183,7 +191,7 @@ export async function openReaderState(page: Page, app: LibraryApp, state: Reader
     const { id } = (await app.call("library.source.exclude", { qualifiedRef: REF })) as { id: string };
     await openApp(page, app, `#/reader?path=${encodeURIComponent(`inbox:${id}`)}`);
   } else {
-    if (state === READER_STATES["reader claim"] || state === READER_STATES["reader details"]) await seedLedger(app.fixture.thesisRoot);
+    if (state === READER_STATES["reader claim"] || state === READER_STATES["reader evidence"] || state === READER_STATES["reader details"]) await seedLedger(app.fixture.thesisRoot);
     await openApp(page, app, `#/reader?ref=${encodeURIComponent(REF)}&file=${encodeURIComponent(hashOf(bytes))}`);
     await expect(pageText(page, 1)).toContainText("Fatigue tests", { timeout: 20_000 });
     for (const note of NOTES) {

@@ -4,6 +4,7 @@ import { type NoteUse, refusalOf, useBridge } from "../../bridge/bridge";
 import { mapHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import type { MenuRow } from "../../ui/Menu";
+import { ClaimFromDialog } from "./ClaimFromDialog";
 import { DeleteNoteDialog, InUseDialog, RenameNoteDialog } from "./NoteDialogs";
 
 /** What the actions need to know of a note. */
@@ -13,12 +14,14 @@ export interface NoteSubject {
   readonly uses: number;
   /** A map that has it on its canvas. */
   readonly map?: string | undefined;
+  /** It is on a passage of a reference, so a claim can rest on it. */
+  readonly passage: boolean;
   /** How it is deleted, where it is more than its file (a mark on a PDF). */
   remove?(): Promise<unknown>;
 }
 
 type Asked =
-  | { readonly kind: "rename" | "delete"; readonly note: NoteSubject }
+  | { readonly kind: "rename" | "delete" | "claim"; readonly note: NoteSubject }
   | { readonly kind: "in-use"; readonly note: NoteSubject; readonly uses: readonly NoteUse[] };
 
 /**
@@ -59,6 +62,13 @@ export function useNoteActions(
               : { href: mapHref(note.map, note.path) }),
           },
         ]),
+    {
+      label: t`Make a claim from it…`,
+      icon: "target",
+      ...(note.passage
+        ? { run: () => setAsked({ kind: "claim", note }) }
+        : { reason: t`A claim rests on a passage of a reference, and this note is not on one` }),
+    },
     { label: t`Copy link`, icon: "link", run: () => void copyText(`[[${note.title}]]`) },
     "-",
     ...(inReader
@@ -69,6 +79,14 @@ export function useNoteActions(
   const dialog: ReactNode =
     asked === undefined ? null : asked.kind === "in-use" ? (
       <InUseDialog title={asked.note.title} uses={asked.uses} onClose={close} />
+    ) : asked.kind === "claim" ? (
+      <ClaimFromDialog
+        title={t`New claim from this note`}
+        suggested={asked.note.title}
+        note={t`It starts as a draft and keeps the link to this note.`}
+        evidence={async () => asked.note.path}
+        onClose={close}
+      />
     ) : asked.kind === "rename" ? (
       <RenameNoteDialog
         path={asked.note.path}
