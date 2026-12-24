@@ -16,6 +16,7 @@ import {
   type CheckRecord,
   type EntityRef,
 } from "@kinquiria/core";
+import { type DamagedClaim, damagedClaims, recordedBytes } from "./claim-writes.js";
 import { type AdmittedHistory, FileLedger, type IndexedEntity, sha256Hex } from "./engine.js";
 
 export type ClaimStatus = "promoted" | "draft";
@@ -34,6 +35,8 @@ export interface ClaimRow {
   /** The claim file's revision number: `r1` is the first admitted version. A draft is `1`. */
   readonly revision: number;
   readonly states: DimensionStates;
+  /** It rests on a source that was retracted, directly or through a result. */
+  readonly retracted: boolean;
   /** Evidence links by relation; links that only mention the claim are in neither count. */
   readonly supporting: number;
   readonly refuting: number;
@@ -45,7 +48,7 @@ export interface ClaimRow {
 export interface EvidenceLine {
   readonly id: string;
   readonly relation: string;
-  readonly target: EntityRef & { readonly title?: string };
+  readonly target: EntityRef & { readonly title?: string; readonly retracted?: true };
   /** The page of a PDF locator, when the locator has one. */
   readonly page?: string;
   /** The quoted passage, evidence of misplacement when it is not where the locator says (ADR-0006). */
@@ -68,7 +71,29 @@ export interface CheckLine {
   readonly exposure: string;
   /** Whether it examined the subject's current revision with unchanged inputs. A stale result is history. */
   readonly current: boolean;
+  /** The version of the claim it examined; absent for a check on the evidence. */
+  readonly revision?: number;
   readonly at?: string;
+}
+
+/** One version of a claim, oldest first. */
+export interface ClaimVersion {
+  readonly revision: number;
+  readonly by: string;
+  readonly at: string;
+}
+
+/** What claims rest on, one record: a source, a run or a result. */
+export interface ClaimBasis {
+  readonly id: string;
+  readonly name: string;
+  readonly claims: readonly string[];
+  /** A source: it was marked as retracted, and by whom. */
+  readonly retracted?: { readonly by: string; readonly reason: string };
+  /** A run: what repeating it gave. */
+  readonly repeated?: CheckOutcome;
+  /** A result: the run it came from. */
+  readonly madeBy?: string;
 }
 
 export interface FindingLine {
@@ -78,6 +103,7 @@ export interface FindingLine {
   readonly byAgent: boolean;
   readonly reason: string;
   readonly status: "open" | "addressed" | "confirmed";
+  readonly at?: string;
   /** The revision numbers the lifecycle is known at; absent when revision order cannot be established. */
   readonly raisedOn?: number;
   readonly confirmedOn?: number;
@@ -88,6 +114,7 @@ export interface ClaimDetail extends ClaimRow {
   readonly evidence: readonly EvidenceLine[];
   readonly checks: readonly CheckLine[];
   readonly findingList: readonly FindingLine[];
+  readonly versions: readonly ClaimVersion[];
   /** A draft: when its file was staged. */
   readonly stagedAt?: string;
 }
@@ -138,6 +165,7 @@ export class ClaimBook {
     private readonly stamps: ReadonlyMap<string, string>,
     private readonly history: AdmittedHistory,
     private readonly entities: ReadonlyMap<string, IndexedEntity>,
+    private readonly retractions: ReadonlyMap<string, { by: string; reason: string }>,
   ) {}
 
   /** Opens the ledger at `root` to read only. A folder with no ledger has no claims. */
@@ -154,16 +182,36 @@ export class ClaimBook {
     for (const entity of ledger.indexedEntities())
       if (!entities.has(`${entity.kind}:${entity.id}`))
         entities.set(`${entity.kind}:${entity.id}`, entity);
+    const retractions = new Map<string, { by: string; reason: string }>();
+    for (const event of ledger.indexedEvents())
+      if (event.type === "retraction")
+        for (const ref of event.used)
+          retractions.set(ref.id, { by: event.agent.id, reason: event.note ?? "" });
     return new ClaimBook(
       ledger,
       await ledger.allChecks(),
       stamps,
       ledger.admittedHistory(),
       entities,
+      retractions,
     );
   }
 
-  /** The text of an admitted entity as the ledger admitted it; a file that drifted is not read. */
+  private staleClaims: Promise<ReadonlySet<string>> | undefined;
+  /** The claims a retracted source sits behind. */
+  private stale(): Promise<ReadonlySet<string>> {
+    this.staleClaims ??= this.ledger
+      .stale()
+      .then(({ claims }) => new Set(claims.map((claim) => claim.id)));
+    return this.staleClaims;
+  }
+
+  /** The claims whose file was changed or lost outside the application. */
+  damaged(): Promise<readonly DamagedClaim[]> {
+    return damagedClaims(this.ledger);
+  }
+
+  /** The text of an admitted entity as the ledger admitted it. A file that drifted is not read; of a claim, what was recorded is. */
   private content(
     kind: string,
     id: string,
@@ -178,8 +226,12 @@ export class ClaimBook {
   ): { record: Record<string, unknown>; path: string } | undefined {
     if (entity === undefined) return undefined;
     try {
-      const text = readFileSync(join(this.ledger.root, entity.path), "utf8");
-      if (sha256Hex(text) !== entity.byteHash) return undefined;
+      const live = join(this.ledger.root, entity.path);
+      let text = existsSync(live) ? readFileSync(live, "utf8") : undefined;
+      if (text === undefined || sha256Hex(text) !== entity.byteHash)
+        text =
+          entity.kind === "claim" ? recordedBytes(this.ledger.root, entity.byteHash) : undefined;
+      if (text === undefined) return undefined;
       const record = JSON.parse(text) as unknown;
       return isRecord(record) ? { record, path: entity.path } : undefined;
     } catch {
@@ -274,6 +326,7 @@ export class ClaimBook {
           byAgent: check.performedBy.model !== undefined,
           reason: check.reason,
           status: status.status,
+          ...(this.stamp(check) === undefined ? {} : { at: this.stamp(check) as string }),
           ...(raisedOn === undefined ? {} : { raisedOn }),
           ...(confirmedOn === undefined ? {} : { confirmedOn }),
         },
@@ -329,6 +382,7 @@ export class ClaimBook {
       status: "promoted",
       revision: Math.max(1, revisions.length),
       states: this.states(subjects),
+      retracted: (await this.stale()).has(id),
       supporting: links.filter((link) => link.record.relation === "supports").length,
       refuting: links.filter((link) => link.record.relation === "refutes").length,
       ...(newest === undefined
@@ -370,6 +424,7 @@ export class ClaimBook {
       ...(drafter === undefined ? {} : { drafter }),
       revision: 1,
       states,
+      retracted: this.retractions.has(String((evidence.target as { id?: string } | undefined)?.id)),
       supporting: evidence.relation === "supports" ? 1 : 0,
       refuting: evidence.relation === "refutes" ? 1 : 0,
       // The check was staged with the draft, in the same file: that is when it was made.
@@ -456,9 +511,11 @@ export class ClaimBook {
         questionIds: Array.isArray(claim.questionIds)
           ? claim.questionIds.filter((q): q is string => typeof q === "string")
           : [],
-        evidence: [this.evidenceLine(String(evidence.id ?? ""), evidence, check)],
+        evidence:
+          typeof evidence.id === "string" ? [this.evidenceLine(evidence.id, evidence, check)] : [],
         checks: check === undefined ? [] : [this.checkLine(check, true)],
         findingList: [],
+        versions: [],
         stagedAt: statSync(entry.file).mtime.toISOString(),
       };
     }
@@ -468,9 +525,10 @@ export class ClaimBook {
       `claim:${id}`,
       ...links.map((link) => `evidence-link:${link.id}`),
     ]);
+    const revisions = this.ledger.revisionsOf(claim.path, this.history);
     const lines = this.checks
       .filter((check) => subjectKeys.has(`${check.subject.kind}:${check.subject.id}`))
-      .map((check) => this.checkLine(check, this.ledger.isApplicable(check)))
+      .map((check) => this.checkLine(check, this.ledger.isApplicable(check), revisions))
       .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
     return {
       ...row,
@@ -485,8 +543,63 @@ export class ClaimBook {
         ),
       ),
       checks: lines,
-      findingList: await this.findings(id, this.ledger.revisionsOf(claim.path, this.history)),
+      findingList: await this.findings(id, revisions),
+      versions: this.versionsOf(claim.path),
     };
+  }
+
+  private versionsOf(path: string): ClaimVersion[] {
+    return this.history.accepted
+      .filter(({ record }) =>
+        record.transaction.changes.some(
+          (change) => change.path === path && change.operation !== "delete",
+        ),
+      )
+      .map(({ record }, at) => ({
+        revision: at + 1,
+        by: record.transaction.author.id,
+        at: record.transaction.ts,
+      }));
+  }
+
+  /** The records of one kind with the claims that rest on them. */
+  basis(kind: "source" | "run" | "artifact"): ClaimBasis[] {
+    const claims = new Map<string, Set<string>>();
+    // A draft rests on its evidence too: when the source falls, the person should not accept it.
+    const links = [
+      ...[...this.entities.keys()]
+        .filter((key) => key.startsWith("evidence-link:"))
+        .sort()
+        .map((key) => this.content("evidence-link", key.slice("evidence-link:".length))?.record),
+      ...this.drafts().map(({ draft }) => (isRecord(draft.evidence) ? draft.evidence : undefined)),
+    ];
+    for (const link of links) {
+      const target = link?.target;
+      if (typeof link?.claimId !== "string" || !isRecord(target) || target.kind !== kind) continue;
+      const id = String(target.id);
+      claims.set(id, (claims.get(id) ?? new Set()).add(link.claimId));
+    }
+    const events = kind === "artifact" ? this.ledger.indexedEvents() : [];
+    return [...claims]
+      .map(([id, on]): ClaimBasis => {
+        const title = this.content(kind, id)?.record.title;
+        const retracted = kind === "source" ? this.retractions.get(id) : undefined;
+        const repeated =
+          kind === "run" ? this.latest({ kind, id }, "execution-reproduction")?.outcome : undefined;
+        const madeBy = events
+          .find((event) => event.generated.some((ref) => ref.kind === kind && ref.id === id))
+          ?.used.find((ref) => ref.kind === "run")?.id;
+        const run = madeBy === undefined ? undefined : this.content("run", madeBy)?.record.title;
+        return {
+          id,
+          name: typeof title === "string" ? title : id,
+          claims: [...on].sort(),
+          ...(retracted === undefined ? {} : { retracted }),
+          ...(repeated === undefined ? {} : { repeated }),
+          ...(madeBy === undefined ? {} : { madeBy: typeof run === "string" ? run : madeBy }),
+        };
+      })
+      .sort((a, b) => (a.claims[0] as string).localeCompare(b.claims[0] as string));
   }
 
   private async draft(id: string): Promise<ClaimRow | undefined> {
@@ -494,8 +607,14 @@ export class ClaimBook {
     return entry === undefined ? undefined : this.draftRow(entry);
   }
 
-  private checkLine(check: CheckRecord, current: boolean): CheckLine {
+  private checkLine(
+    check: CheckRecord,
+    current: boolean,
+    revisions: readonly string[] = [],
+  ): CheckLine {
     const at = this.stamp(check);
+    const revision =
+      check.subject.kind === "claim" ? revisions.indexOf(check.subject.revision) + 1 : 0;
     return {
       id: check.id,
       dimension: check.dimension,
@@ -508,6 +627,7 @@ export class ClaimBook {
       byAgent: check.performedBy.model !== undefined,
       exposure: check.performedBy.exposure,
       current,
+      ...(revision === 0 ? {} : { revision }),
       ...(at === undefined ? {} : { at }),
     };
   }
@@ -539,6 +659,9 @@ export class ClaimBook {
       target: {
         kind: kind as EntityRef["kind"],
         id: targetId,
+        ...(kind === "source" && this.retractions.has(targetId)
+          ? { retracted: true as const }
+          : {}),
         ...(typeof title === "string" ? { title } : {}),
       },
       ...(page === undefined ? {} : { page }),

@@ -8,6 +8,7 @@ import {
   num,
   object,
   oneOf,
+  type Schema,
   str,
   variants,
 } from "./schema.js";
@@ -138,8 +139,7 @@ const part = object(
     cost: num(),
   },
 );
-const said = <T>(content: { check: import("./schema.js").Schema<T>["check"] }) =>
-  array(object({ from: nonEmpty(), content }));
+const said = <T>(content: Schema<T>) => array(object({ from: nonEmpty(), content }));
 
 const round = object(
   {
@@ -270,6 +270,8 @@ export const REVIEW_METHODS = {
           {
             /** Major concerns still open; present when it is finished. */
             open: int(),
+            /** Major concerns without an answer; present while the answers are awaited. */
+            toAnswer: int(),
           },
         ),
       ),

@@ -65,12 +65,13 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
+import { personActorId } from "./person.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
-import { createReaderService } from "./reader.js";
-import { apaText, bibtexOf, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
+import { assetFile, createReaderService } from "./reader.js";
+import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
@@ -612,7 +613,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
   });
   const ledger = createLedgerService({
-    roots: () => library.ledgerRoots(),
+    libraries: () => library.ledgers(),
+    actor: personActorId,
+    now,
+    pdfFile: assetFile,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
@@ -1007,6 +1011,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "ledger.claims": () => domainAsync(() => ledger.claims()),
     "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
+    "ledger.claim.uses": (params) =>
+      domainAsync(() => claimUses(options.projectDir, scanner, params.id)),
+    "ledger.records": () => domainAsync(() => ledger.records()),
+    "ledger.claim.save": (params) => domainAsync(() => ledger.save(params)),
+    "ledger.claim.accept": (params) => domainAsync(() => ledger.accept(params.id)),
+    "ledger.claim.discard": (params) => domainAsync(() => ledger.discard(params.id)),
+    "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
+    "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
+    "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "ledger.source.retract": (params) =>
+      domainAsync(() => ledger.retract(params.ref, params.reason)),
     "reviews.list": (params) => reviews.list(params),
     "reviews.get": (params) => domainAsync(() => reviews.get(params)),
     "reviews.text": (params) => reviews.text(params),
@@ -1116,7 +1131,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
     "agent.session.setScope": (params) => agent.setScope(params),
-    "agent.prompt": (params) => agent.prompt(params),
+    "agent.session.rename": (params) => agent.rename(params),
+    "agent.session.delete": (params) => agent.remove(params),
+    "agent.session.setModel": (params) => agent.setModel(params),
+    "agent.session.about": (params) => agent.about(params),
+    "agent.prompt": ({ mentions = [], about, ...params }) =>
+      agent.prompt({
+        ...params,
+        shown: params.text,
+        text: [
+          ...(about === undefined ? [] : [about]),
+          params.text,
+          ...(mentions.length === 0
+            ? []
+            : [
+                `Named in this message:\n${mentions
+                  .map(({ name, kind, ref }) => `- @${name}: ${kind} ${ref}`)
+                  .join("\n")}`,
+              ]),
+        ].join("\n\n"),
+      }),
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
     "agent.transcript": (params) => agent.transcript(params),

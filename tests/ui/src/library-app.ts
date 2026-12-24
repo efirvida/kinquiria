@@ -27,6 +27,32 @@ import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 /** Every hash route of the app, for the link checks: one pattern, so a new view does not break the others. */
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
+export type PanelModels = ReturnType<typeof scriptAgent>["openModels"];
+/** A script for each session, in the order they are made; the last one serves the sessions after it. "works on" never ends, "ends soon" works for a second. */
+export interface AgentScripts {
+  readonly each: readonly (AgentScript | "works on" | "ends soon")[];
+  /** The models that sit on a panel of reviewers (ADR-0079). */
+  readonly openModels?: PanelModels;
+}
+function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAgent> {
+  if (!("each" in given)) return scriptAgent(given);
+  const agents = given.each.map((script): ReturnType<typeof scriptAgent> => {
+    if (typeof script === "object") return scriptAgent(script);
+    const { createDriver } = scriptAgent({ version: 1, steps: [] });
+    return {
+      createDriver: async (...options) => {
+        const driver = await createDriver(...options);
+        driver.prompt = () => new Promise((done) => { if (script === "ends soon") setTimeout(done, 1000); });
+        return driver;
+      },
+    };
+  });
+  let made = 0;
+  return {
+    createDriver: (...options) => agents[Math.min(made++, agents.length - 1)]!.createDriver(...options),
+    ...(given.openModels === undefined ? {} : { openModels: given.openModels }),
+  };
+}
 
 export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|environments|ledger|settings)(\/[\w-]+)*$/;
 
@@ -131,7 +157,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -144,7 +170,7 @@ export async function startLibraryApp(
       { id: "claude-sonnet", name: "Claude Sonnet 5.5", context_length: 200000 },
       { id: "claude-opus", name: "Claude Opus 5.5", context_length: 200000 },
       { id: "claude-haiku", name: "Claude Haiku 5.5", context_length: 200000 },
-      { id: "qwen3", name: "Qwen 3.6", context_length: 128000 },
+      ...(options.claudeOnly ? [] : [{ id: "qwen3", name: "Qwen 3.6", context_length: 128000 }]),
     ] }));
   }) : undefined;
   if (fake) await new Promise<void>((resolve) => fake.listen(0, "127.0.0.1", resolve));
@@ -205,7 +231,7 @@ export async function startLibraryApp(
       test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
       models: (config, key) => network.models({ ...config, id: "compatible", baseUrl: fakeOrigin }, key),
     } } : options.pluginsOnline ? { providerNetwork: { ...network, online: () => true } } : {}),
-    ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
+    ...(options.agent ? { agent: agentOf(options.agent) } : {}),
     ...(options.kernel ? { kernel: options.kernel } : {}),
     // The kernel that runs in the person's environment, made by a pixi that needs no network.
     ...(options.environments
@@ -274,7 +300,7 @@ export async function startLibraryApp(
 
 export const test = base.extend<{
   app: LibraryApp;
-  agent: AgentScript | undefined;
+  agent: AgentScript | AgentScripts | undefined;
   kernel: Kernel | undefined;
   environments: { failAdd?: string; delayMs?: number } | true | undefined;
   /** How the stand-in Tectonic release behaves; set it with `test.use({ tectonic: "slow" })`. None: the page uses the real release URL (never reached). */
@@ -292,7 +318,9 @@ export const test = base.extend<{
   ltex: [undefined, { option: true }],
   app: async ({ agent, kernel, environments, tectonic, ltex }, use, info) => {
     const app = await startLibraryApp({
-      settingsParity: info.title.startsWith("parity Settings") || info.title.startsWith("Models with providers"),
+      settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
+      // agent.html draws the three models of one provider.
+      claudeOnly: /^parity (agent|notebook grounded)/.test(info.title),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
       ...(/^parity (environments|notebook|script|Settings notebooks)/.test(info.title) ? { environments: true as const } : {}),

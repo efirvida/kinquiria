@@ -1,213 +1,344 @@
+import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { unavailable } from "../../ui/Unavailable";
-import { type Kind, kindIcon } from "./types";
+import { LEVELS, ModelPick, useThinkingWords } from "./ModelPick";
+import type { Mention } from "./types";
+import { type MentionRow, useMentions } from "./useMentions";
+import type { ModelChoice, Models } from "./useModels";
+
+/** The model of the next message, and what a change of it does. */
+export interface ModelControl {
+  readonly models: Models;
+  onChoose(choice: ModelChoice): void;
+}
+
+/** The list of models under the box of a dock: which one answers this conversation. */
+function ModelSelect({
+  id,
+  control,
+  disabled,
+}: {
+  id: string;
+  control: ModelControl;
+  /** Why it cannot be changed now. */
+  disabled: string | undefined;
+}) {
+  const { t } = useLingui();
+  const { all, now, nameOf } = control.models;
+  const keyOf = (model: { provider: string; id: string }) => `${model.provider}/${model.id}`;
+  const value = now === undefined ? "" : keyOf(now.model);
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {t`Model`}
+      </label>
+      <select
+        className="select"
+        id={id}
+        value={value}
+        title={disabled}
+        disabled={disabled !== undefined}
+        onChange={(event) => {
+          const chosen = all.find((model) => keyOf(model) === event.target.value);
+          if (chosen === undefined) return;
+          const { provider, id: model, family } = chosen;
+          control.onChoose({
+            model: { provider, id: model, family },
+            thinking: now?.thinking ?? "medium",
+          });
+        }}
+      >
+        {!all.some((model) => keyOf(model) === value) && (
+          <option value={value}>
+            {now === undefined ? t`No model chosen` : nameOf(now.model.id)}
+          </option>
+        )}
+        {all.map((model) => (
+          <option key={keyOf(model)} value={keyOf(model)}>
+            {model.label}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** How long that model thinks, where the dock's page draws it (files-shell.js). */
+function ThinkingSelect({
+  id,
+  control,
+  disabled,
+}: {
+  id: string;
+  control: ModelControl;
+  disabled: string | undefined;
+}) {
+  const { t } = useLingui();
+  const words = useThinkingWords();
+  const { now } = control.models;
+  const value = now?.thinking ?? "medium";
+  const why = disabled ?? (now === undefined ? t`Choose a model first.` : undefined);
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {t`Thinking level`}
+      </label>
+      <select
+        className="select"
+        id={id}
+        value={value}
+        title={why}
+        disabled={why !== undefined}
+        onChange={(event) => {
+          const thinking = event.target.value as ModelChoice["thinking"];
+          if (now !== undefined) control.onChoose({ model: now.model, thinking });
+        }}
+      >
+        {(LEVELS.includes(value) ? LEVELS : [...LEVELS, value]).map((level) => {
+          const how = words(level);
+          return (
+            <option key={level} value={level}>
+              {t`Thinking: ${how}`}
+            </option>
+          );
+        })}
+      </select>
+    </>
+  );
+}
+
+/** The "@…" being typed at the caret. */
+const NAMING = /@([^@\s]*)$/;
 
 /**
- * The message box. Enter sends and Shift+Enter makes a new line. When it is disabled, the reason
- * is its accessible description: `reasonId` names text already on the page, `hint` is shown here.
+ * The message box. Enter sends and Shift+Enter makes a new line; "@" names something of the project. When it is
+ * disabled, the reason is its accessible description: the text of `reasonId`, already on the page.
  */
 export function Composer({
-  disabled,
+  place,
+  disabled = false,
   reasonId,
-  hint,
-  working,
-  onSend,
-  onStop,
-  dock = false,
-  kind,
+  working = false,
   grounded = false,
   about,
+  inside,
+  label,
   placeholder,
+  model,
+  thinking = false,
+  naming = false,
+  draft,
   focus,
+  onSend,
 }: {
-  /** What the message is about, over the box. */
-  about?: ReactNode;
-  disabled: boolean;
-  /** The open session answers from the person's sources (ADR-0029): the box is "Ask your sources". */
+  /** Where it is: the Agent page, the page of a new session, or a dock (`plain`: with nothing but Send). */
+  place: "page" | "start" | "dock" | "plain";
+  disabled?: boolean;
+  reasonId?: string;
+  /** The agent is busy: sending waits. */
+  working?: boolean;
+  /** It answers from the person's sources (ADR-0029): the box is "Ask your sources". */
   grounded?: boolean;
-  dock?: boolean;
-  /** The kind of the open session: the Agent view's composer draws agent.html's model bar for it. */
-  kind?: Kind;
+  /** What the message is about, over the box, or `inside` it. */
+  about?: ReactNode;
+  inside?: ReactNode;
+  label?: string;
   placeholder?: string;
+  model?: ModelControl;
+  /** A dock that also draws how long the model thinks. */
+  thinking?: boolean;
+  /** "@" opens the list of what can be named. */
+  naming?: boolean;
+  /** Words another control puts in the box; a new object each time. */
+  draft?: { readonly text: string } | undefined;
   /** Put the caret in the box; a new object asks again. */
   focus?: object | undefined;
-  reasonId?: string;
-  hint?: string;
-  /** The agent is busy: sending waits, and Stop is offered. */
-  working: boolean;
   /** Resolves true when the message was taken, so that the box can be emptied. */
-  onSend(text: string): Promise<boolean>;
-  onStop(): void;
+  onSend(text: string, mentions: readonly Mention[]): Promise<boolean>;
 }) {
+  const { t } = useLingui();
   const id = useId();
-  // The conversation's model is chosen in Settings; the box shows which one the agent uses.
-  const routing = useRequest(
-    "routing.get",
-    dock || kind !== undefined ? { scope: "project" } : null,
-  );
-  const model = routing.data?.rows.find((row) => row.kind === "conversation")?.model.value;
-  const hintId = `${id}-hint`;
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  // As in agent.html the send button is always there; an empty message is simply not sent.
-  const ready = !disabled && !working && !sending;
-  const canSend = ready && text.trim() !== "";
-
   const box = useRef<HTMLTextAreaElement>(null);
+  const [text, setText] = useState("");
+  const [named, setNamed] = useState<readonly Mention[]>([]);
+  const [sending, setSending] = useState(false);
+  const [query, setQuery] = useState<string>();
+  const [at, setAt] = useState(0);
+  const groups = useMentions(naming ? query : undefined);
+  const rows = groups.flatMap((group) => group.rows);
+  const open = rows.length > 0;
+  const chosen = Math.min(at, rows.length - 1);
+  const ready = !disabled && !working && !sending;
+  /** Why the model cannot be changed now. */
+  const fixed = disabled || working ? t`It can be changed when the agent has finished.` : undefined;
+
   useEffect(() => {
     if (focus !== undefined) box.current?.focus();
   }, [focus]);
+  useEffect(() => {
+    if (draft === undefined) return;
+    setText(draft.text);
+    box.current?.focus();
+  }, [draft]);
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-at-${chosen}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, chosen, id]);
 
-  const send = async () => {
-    if (!canSend) return;
-    setSending(true);
-    const taken = await onSend(text);
-    setSending(false);
-    if (taken) setText("");
+  const change = (value: string, caret: number) => {
+    setText(value);
+    setQuery(NAMING.exec(value.slice(0, caret))?.[1]);
+    setAt(0);
   };
-
+  const name = (row: MentionRow | undefined) => {
+    if (row === undefined) return;
+    const caret = box.current?.selectionStart ?? text.length;
+    const before = text.slice(0, caret).replace(NAMING, `@${row.name} `);
+    setText(before + text.slice(caret));
+    setNamed([...named, { name: row.name, kind: row.kind, ref: row.ref }]);
+    setQuery(undefined);
+    box.current?.focus();
+    requestAnimationFrame(() => box.current?.setSelectionRange(before.length, before.length));
+  };
+  const send = async () => {
+    if (!ready || text.trim() === "") return;
+    setSending(true);
+    const still = named.filter(
+      (one, index) =>
+        text.includes(`@${one.name}`) &&
+        named.findIndex((other) => other.ref === one.ref) === index,
+    );
+    const taken = await onSend(text, still);
+    setSending(false);
+    if (taken) {
+      setText("");
+      setNamed([]);
+    }
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing) return;
+    if (open) {
+      const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+      if (step !== 0) setAt((chosen + step + rows.length) % rows.length);
+      else if (event.key === "Enter" || event.key === "Tab") name(rows[chosen]);
+      else if (event.key === "Escape") setQuery(undefined);
+      else return;
+      event.preventDefault();
+      return;
+    }
+    if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
     void send();
   };
 
-  return (
-    <div className={dock ? "composer" : "s-composer"}>
-      <div className="col">
-        {about}
-        <div className="composer-box">
-          <label className="sr-only" htmlFor={id}>
-            {grounded ? "Ask your sources" : "Message the agent"}
-          </label>
-          <textarea
-            className="textarea"
-            id={id}
-            ref={box}
-            rows={2}
-            placeholder={
-              placeholder !== undefined
-                ? placeholder
-                : dock
-                  ? "Message the agent. Type @ to mention a keyword, concept or reference."
-                  : grounded
-                    ? "Ask your sources"
-                    : "Message the agent"
-            }
-            value={text}
-            disabled={disabled}
-            aria-describedby={disabled ? (hint !== undefined ? hintId : reasonId) : undefined}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={onKeyDown}
-          />
-          <div className="composer-bar">
-            {dock ? (
-              <>
-                <label className="sr-only" htmlFor={`${id}-model`}>
-                  Model
-                </label>
-                <select
-                  className="select"
-                  id={`${id}-model`}
-                  {...(model
-                    ? { title: "The conversation model is chosen in Settings, Models." }
-                    : unavailable("No conversation model is chosen in Settings, Models"))}
-                  disabled
-                >
-                  <option>{model ? model.id : "No model chosen"}</option>
-                </select>
-              </>
-            ) : grounded ? (
-              <>
-                <span className="composer-for">
-                  <Icon name="book-open" />
-                  {model ? `Grounded · ${model.id}` : "Grounded · no model chosen"}
-                </span>
-                <span className="grow" />
-              </>
-            ) : kind !== undefined ? (
-              <>
-                <span className="composer-for">
-                  <Icon name={kindIcon(kind)} />
-                  {model ? `Agent · ${model.id}` : "Agent · no model chosen"}
-                </span>
-                {kind === "literature" ? (
-                  <span className="grow" />
-                ) : (
-                  <>
-                    <label className="sr-only" htmlFor={`${id}-model`}>
-                      Model
-                    </label>
-                    <select
-                      className="select"
-                      id={`${id}-model`}
-                      {...unavailable("Choosing the model for this session")}
-                      disabled
+  const words = label ?? (grounded ? t`Ask your sources` : t`Message the agent`);
+  const hint =
+    placeholder ??
+    (!naming
+      ? words
+      : place === "start" && !grounded
+        ? t`Ask in your own words. Type @ to name a source, a note or a file.`
+        : grounded
+          ? t`Ask your sources. Type @ to name a source, a note, a claim or a file.`
+          : t`Message the agent. Type @ to name a source, a note, a claim or a file.`);
+  let index = -1;
+  const inner = (
+    <>
+      <div className="composer-box">
+        {open && (
+          <div
+            className="mention"
+            id={`${id}-at`}
+            role="listbox"
+            aria-label={t`Mention something in the project`}
+          >
+            {groups.map((group) => (
+              // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox
+              <div key={group.label} role="group" aria-label={group.label}>
+                <p className="mention-group" aria-hidden="true">
+                  {group.label}
+                </p>
+                {group.rows.map((row) => {
+                  index += 1;
+                  const own = index;
+                  return (
+                    // biome-ignore lint/a11y/useKeyWithClickEvents: the box has the keyboard
+                    // biome-ignore lint/a11y/useFocusableInteractive: aria-activedescendant points here
+                    <div
+                      key={row.ref}
+                      className="mention-row"
+                      role="option"
+                      id={`${id}-at-${own}`}
+                      aria-selected={own === chosen}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => name(row)}
                     >
-                      <option>{model ? model.id : "No model chosen"}</option>
-                    </select>
-                    <label className="sr-only" htmlFor={`${id}-thinking`}>
-                      Thinking level
-                    </label>
-                    <select
-                      className="select"
-                      id={`${id}-thinking`}
-                      {...unavailable("Choosing the thinking level")}
-                      disabled
-                    >
-                      <option>Thinking: not available</option>
-                    </select>
-                    <button
-                      className="btn btn-ghost btn-icon btn-sm"
-                      type="button"
-                      aria-label="Attach a file"
-                      {...unavailable("Attaching a file")}
-                      disabled
-                    >
-                      <Icon name="paperclip" />
-                    </button>
-                  </>
+                      <Icon name={row.icon} />
+                      <b>{row.name}</b>
+                      <span className="meta trunc">{row.meta}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+        {inside}
+        <label className="sr-only" htmlFor={id}>
+          {words}
+        </label>
+        <textarea
+          className="textarea"
+          id={id}
+          ref={box}
+          rows={2}
+          placeholder={hint}
+          value={text}
+          disabled={disabled}
+          aria-activedescendant={open ? `${id}-at-${chosen}` : undefined}
+          aria-describedby={disabled ? reasonId : undefined}
+          onChange={(event) => change(event.target.value, event.target.selectionStart)}
+          onBlur={() => setQuery(undefined)}
+          onKeyDown={onKeyDown}
+        />
+        <div className="composer-bar">
+          {model !== undefined &&
+            (place === "dock" && !grounded ? (
+              <>
+                <ModelSelect id={`${id}-model`} control={model} disabled={fixed} />
+                {thinking && (
+                  <ThinkingSelect id={`${id}-thinking`} control={model} disabled={fixed} />
                 )}
               </>
             ) : (
-              <span className="grow" />
-            )}
-            {working && !dock && (
-              <button className="btn btn-sm" type="button" onClick={onStop}>
-                <Icon name="square" />
-                Stop
-              </button>
-            )}
-            <button
-              className="btn btn-sm btn-primary btn-icon send"
-              type="button"
-              aria-label="Send message"
-              title="Send (Enter)"
-              disabled={!ready}
-              onClick={() => void send()}
-            >
-              <Icon name="arrow-up" />
-            </button>
-          </div>
+              <ModelPick models={model.models} disabled={fixed} onChoose={model.onChoose} />
+            ))}
+          <button
+            className="btn btn-sm btn-primary btn-icon send"
+            type="button"
+            aria-label={t`Send message`}
+            title={t`Send (Enter)`}
+            disabled={!ready}
+            onClick={() => void send()}
+          >
+            <Icon name="arrow-up" />
+          </button>
         </div>
-        {hint !== undefined ? (
-          <p className="composer-reason" id={hintId}>
-            {hint}
-          </p>
-        ) : grounded ? (
-          <p className="composer-hint">
-            Mention <code>@</code> a source or a note to narrow the answer to it.
-          </p>
-        ) : about !== undefined ? null : (
-          <p className="composer-hint">
-            {dock
-              ? "Enter to send · Shift+Enter for a new line"
-              : "Enter sends. Shift+Enter makes a new line."}
-          </p>
-        )}
       </div>
+      {place === "dock" && about === undefined && !grounded && (
+        <p className="composer-hint">{t`Enter to send · Shift+Enter for a new line`}</p>
+      )}
+    </>
+  );
+  if (place === "dock" || place === "plain")
+    return (
+      <div className="composer">
+        {about}
+        {inner}
+      </div>
+    );
+  return (
+    <div className="s-composer">
+      <div className="col">{inner}</div>
     </div>
   );
 }

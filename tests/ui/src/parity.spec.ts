@@ -11,10 +11,10 @@ import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, 
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
 import { driveSettings, seedSettingsParity, SETTINGS_STATES } from "./settings-parity.ts";
-import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
-import { agentParityScript, openAgentParity } from "./agent-parity.ts";
+import { PLACE_SCREENS } from "./place-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
-import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
+import { mainScript as groundedParityScript } from "./agent-grounded.ts";
+import { seedInboxParity } from "./inbox-parity.ts";
 import { MANUSCRIPT_SCREENS, seedManuscript } from "./manuscript-parity.ts";
 import { fakeLatexmk, release } from "./manuscript-build-fake.ts";
 import { guardNetwork } from "./network.ts";
@@ -22,7 +22,6 @@ import { openVocabularyPage, seedVocabulary, VOCABULARY_SCREENS, vocabularyState
 import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
 import { DISCOVER_STATES, openDiscoverParity, seedDiscoverParity, seedDiscoverVocabulary, startDiscoverApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
-import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
 
 /**
  * The mockups draw a few icons with two geometries under one name (for example `i-download`). The
@@ -54,9 +53,6 @@ const screens = [
   ...VOCABULARY_SCREENS,
   // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
   ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
-  { screen: "agent", mockup: "agent.html", route: "#/agent" },
-  // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
-  { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
   // Discover (discover-search.html, ADR-0074): the results, the new search and the builder, in every state the mockup reaches.
   ...Object.entries(DISCOVER_STATES).map(([screen, { route, hash }]) => ({ screen, mockup: "discover-search.html", route, mockupHash: hash })),
   // The manuscript inside Files (files-manuscript.html): manuscript-parity.ts has the states and how a person reaches them.
@@ -76,13 +72,14 @@ const screens = [
   { screen: "notebook keys", mockup: "notebook-keys.html", route: "#/notebook" },
   { screen: "notebook first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
   // The same place with one grounded turn in the Agent tab (ADR-0029 amendment 13): the tab is the mockup's own.
-  { screen: "notebook grounded", mockup: "notebook.html", route: "#/notebook", mockupHash: "#agent" },
-  { screen: "ledger", mockup: "ledger.html", route: "#/ledger" },
+  { screen: "notebook grounded", mockup: "agent-dock-grounded.html", route: "#/notebook" },
+  // Claims (ledger.html) and the Agent (agent.html): ledger-parity.ts and agent-parity.ts have the states and how a person reaches them.
+  ...PLACE_SCREENS.map(({ screen, mockup, mockupHash, route }) => ({ screen, mockup, mockupHash, route })),
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   ...ENVIRONMENT_STATES.map((state) => ({ screen: `environments ${state}`, mockup: "environments.html", route: "#/environments", mockupHash: `#${state}` })),
   ...SETTINGS_STATES,
   { screen: "reader", mockup: "reader.html", route: "#/reader?path=papers%2Fokonkwo-2019.pdf" },
-  ...["ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
+  ...["agent-review", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
 interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
@@ -112,38 +109,6 @@ test.afterEach(async () => { for (const app of extraApps.splice(0)) { app.releas
 /** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
 const INBOX_PANEL = ["reader"];
 
-/** The fourteen documents imports-inbox.html draws, in its order, recorded the way the server records an import. */
-async function seedInboxParity(app: { fixture: { projectDir: string } }): Promise<void> {
-  const pdf = (source: string, fields: InboxDraft["entry"]["fields"], resolved = false): InboxDraft => ({
-    format: "pdf", source, libraryId: "thesis", adapterVersion: "parity", payloadHash: `pdf-${source}`,
-    entry: { position: 0, raw: JSON.stringify(fields), rawHash: `h-${source}`, fields, problems: [] },
-    ...(resolved ? { resolved: true } : {}),
-  });
-  const bib = (source: string, key: string, fields: InboxDraft["entry"]["fields"]): InboxDraft => ({
-    format: "bibtex", source, libraryId: "thesis", adapterVersion: "parity", payloadHash: `bib-${source}`,
-    entry: { position: 0, key, raw: JSON.stringify(fields), rawHash: `h-${key}`, fields, problems: [] },
-  });
-  const rows: [InboxDraft, string][] = [
-    [pdf("papers/fatigue/ruiz2020-cohesive.pdf", { title: "Cohesive-zone calibration under spectrum loading in joints", authors: ["Ruiz, J.", "Perez, A.", "Lee, K."], year: "2020", container: "Int. J. Fatigue", doi: "10.5555/ijf.2020.014", entryType: "article" }, true), "2026-10-25T10:12:00.000Z"],
-    [pdf("papers/fatigue/lindqvist2021-mixed.pdf", { title: "Mode-mixity effects on fatigue delamination in bonded laminates", authors: ["Lindqvist, A."], year: "2021", container: "Eng. Fract. Mech.", doi: "10.5555/efm.2021.088", entryType: "article" }, true), "2026-10-25T10:13:00.000Z"],
-    [pdf("papers/fatigue/adler2017-scarf.pdf", { title: "Scarf repair under constant and variable amplitude fatigue", authors: ["Adler, K.", "Brandt, M."], year: "2017", container: "Compos. Part B", doi: "10.5555/cpb.2017.231", entryType: "article" }, true), "2026-10-25T10:14:00.000Z"],
-    [bib("referencias.bib", "brandt2016bond", { title: "Bond-line thickness and static strength of scarf joints", authors: ["Brandt, M.", "Ito, S.", "Mora, R."], year: "2016", container: "J. Adhes.", doi: "10.5555/jad.2016.007", entryType: "article" }), "2026-10-26T09:02:00.000Z"],
-    [bib("referencias.bib", "sato2015chapter", { title: "Fatigue life prediction of bonded joints from coupon data", authors: ["Sato, T."], year: "2015", container: "Fatigue of adhesive joints", isbn: "978-0-5555-0456-7", entryType: "incollection" }), "2026-10-26T09:02:00.000Z"],
-    [bib("referencias.bib", "nkeng2019book", { title: "Environmental ageing of structural adhesives", authors: ["Nkeng, E."], year: "2019", container: "Adhesion series", isbn: "978-1-5555-0789-0", entryType: "book" }), "2026-10-26T09:03:00.000Z"],
-    [bib("referencias.bib", "wu2022preprint", { title: "Learned cohesive laws from digital image correlation", authors: ["Wu, L.", "Park, H.", "Ortiz, M."], year: "2022", container: "Preprint", url: "https://repository.example.org/preprints/wu-2022", entryType: "preprint" }), "2026-10-26T09:03:00.000Z"],
-    [pdf("papers/review/hassan2023-review.pdf", { title: "A review of cohesive-zone models for fatigue of bonded joints", authors: ["Hassan, R."], year: "2023", container: "Int. J. Adhes. Adhes.", doi: "10.5555/ijaa.2023.112", entryType: "article" }, true), "2026-10-25T10:20:00.000Z"],
-    [pdf("papers/fatigue/tanaka2014.pdf", { title: "Fatigue crack growth rates in epoxy adhesives at low temperature", authors: ["Tanaka, H."], year: "2014", container: "Polym. Test.", doi: "10.5555/pt.2014.019", entryType: "article" }, true), "2026-10-25T10:21:00.000Z"],
-    [pdf("papers/misc/smith2019.pdf", { title: "Fatigue behaviour of adhesively bonded scarf repairs", authors: ["Smith, J."], year: "2019", doi: "10.5555/misc.2019.501" }), "2026-10-25T10:22:00.000Z"],
-    [pdf("papers/misc/draft-2019.pdf", { title: "Fatigue model draft, version 3" }), "2026-10-25T10:23:00.000Z"],
-    [pdf("scans/scan-0042.pdf", {}), "2026-10-25T10:24:00.000Z"],
-    [pdf("scans/scan-0043.pdf", {}), "2026-10-25T10:24:00.000Z"],
-    [bib("referencias.bib", "rep2009", { title: "Report on bonded joint testing", authors: ["Ferreira, L."], year: "2009", container: "Technical report" }), "2026-10-26T09:04:00.000Z"],
-  ];
-  rows.forEach(([draft, ts], position) => {
-    recordInboxDocuments(app.fixture.projectDir, [{ ...draft, entry: { ...draft.entry, position } }], "parity", ts);
-  });
-}
-
 test("Literature parity seed matches the manager path and import preview", async ({ app }) => {
   await seedLiteratureParity(app, { includeImport: true });
   const libraries = await app.call("library.libraries", {}) as {
@@ -167,9 +132,10 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
-  const script = pair.screen === "agent" ? agentParityScript : pair.screen === "agent grounded" || pair.screen === "notebook grounded" ? groundedParityScript
+  const placed = PLACE_SCREENS.find(({ screen }) => screen === pair.screen);
+  const script = placed?.script !== undefined ? placed.script : pair.screen === "notebook grounded" ? groundedParityScript
     : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
-  const group = (register: () => void) => (script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
+  const group = (register: () => void) => (placed?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     let readerRoute: string | undefined;
     // Discover needs sources that answer and an agent: its own app.
@@ -192,11 +158,12 @@ for (const pair of screens) {
     if (vocabulary?.page === "vocabulary map") test.setTimeout(300_000);
     if (vocabulary !== undefined) await seedVocabulary(app, vocabulary);
     if (pair.screen === "map" || pair.screen.startsWith("map notes ")) await seedMapParity(app);
-    if (pair.screen === "agent grounded") await seedGrounded(app);
     if (/^(notebook|script|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
-    if (pair.screen === "ledger") await seedLedger(app.fixture.thesisRoot);
+    await placed?.seed(app);
     const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
     if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
+    // The dock of Files draws the model that answers.
+    if (/^files (text|manuscript) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (ofLibrary !== undefined || INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen.startsWith("Settings")) await seedSettingsParity(app, pair.screen);
@@ -236,18 +203,22 @@ for (const pair of screens) {
       // reader.html is read on its Annotations tab, where the open note's row is (the app's driver below opens that tab).
       if (pair.screen === "reader") await mockup.evaluate(() => { location.hash = "#annotations"; });
       await mockup.evaluate(() => document.fonts.ready);
+      await placed?.mock?.(mockup);
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
-      if (pair.screen === "notebook grounded") await startGroundedFromTheDock(page);
+      if (pair.screen === "notebook grounded") {
+        await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
+        await startGroundedFromTheDock(page);
+      }
       if (filesScreen !== undefined || manuscriptScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await filesScreen?.prepare?.(page, app);
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
       if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
-      if (ofLibrary !== undefined || discoverState !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
+      if (ofLibrary !== undefined || placed !== undefined || discoverState !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
       if (vocabulary !== undefined) {
@@ -312,19 +283,12 @@ for (const pair of screens) {
         await driveNotebook(page, app, pair.screen.slice("notebook ".length));
       } else if (pair.screen.startsWith("environments")) {
         await driveEnvironments(page, app, pair.screen.slice("environments ".length));
-      } else if (pair.screen === "ledger") {
-        // The mockup's dock shows draft C-019: a person selects its row.
-        const claims = page.getByRole("table", { name: "Claims", exact: true });
-        await claims.getByRole("button", { name: /^Claim C-019\./ }).click();
-        await expect(page.getByRole("heading", { level: 3, name: "Promote draft C-019?" })).toBeVisible();
+      } else if (placed !== undefined) {
+        await placed.open(page, app);
       } else if (pair.screen.startsWith("Settings")) {
         await driveSettings(page, pair.screen);
       } else if (discoverState !== undefined) {
         await openDiscoverParity(page, mockup, discoverState);
-      } else if (pair.screen === "agent") {
-        await openAgentParity(page);
-      } else if (pair.screen === "agent grounded") {
-        await openGroundedParity(page);
       }
       await page.evaluate(() => document.fonts.ready);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
@@ -342,19 +306,25 @@ for (const pair of screens) {
       const infoResult = await app.call("app.info", {}) as { projectName: string };
       const mock = await inventory(mockup, infoResult.projectName);
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });
+      if (pair.screen === "notebook grounded") {
+        // The page around this dock, and the names of its tabs, are those of analysis.html, which has its own screens.
+        const inDock = ({ region }: { region: string }) => region.startsWith('complementary "Dock"') && !region.includes("Dock panels");
+        mock.items = mock.items.filter(inDock);
+        actual.items = actual.items.filter(inDock);
+      }
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
       // The states of Settings take the allowances of their page at rest, and their own beside them.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (ofLibrary?.page ?? pair.screen);
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("map notes ") ? "map" : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : (ofLibrary?.page ?? placed?.page ?? pair.screen);
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = ofLibrary?.state !== undefined || /^(discover|notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = ofLibrary?.state !== undefined || placed !== undefined || /^(discover|notebook|script|environments|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => (ofLibrary !== undefined || discoverState !== undefined) && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
+      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => ((ofLibrary ?? placed) !== undefined || discoverState !== undefined) && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
       expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);

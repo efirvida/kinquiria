@@ -75,6 +75,11 @@ export function themeTarget(
     : { libraryId: decodeURIComponent(libraryId), themeId: decodeURIComponent(themeId) };
 }
 
+/** The page of one review by a panel: its id travels in the address, so a reload opens the same review. */
+export const reviewHref = (id: string): string => `${HREF.agent}/review/${id}`;
+export const reviewTarget = (hash: string): string | undefined =>
+  /^#\/agent\/review\/([\w-]+)$/.exec(hash)?.[1];
+
 /** A search whose results Discover can show again: the records of the project, by what made them. */
 export const DISCOVER_SHOWN = ["run", "session", "expansion", "citations", "saved"] as const;
 export interface DiscoverShown {
@@ -134,6 +139,7 @@ export function parseRoute(hash: string): Route {
   if (hash === "#/settings/providers") return "settings-models";
   if (hash === "#/settings/tools") return "settings-notebooks";
   if (themeTarget(hash) !== undefined) return "theme";
+  if (reviewTarget(hash) !== undefined) return "agent";
   // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
   const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page) ?? "library";
@@ -160,6 +166,7 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useHash = (): string => useSyncExternalStore(subscribe, () => window.location.hash);
+export const useReviewTarget = (): string | undefined => reviewTarget(useHash());
 export const useRoute = (): Route => parseRoute(useHash());
 
 /** The part of the address after a Settings page: a place on it, or the question it opens with. */

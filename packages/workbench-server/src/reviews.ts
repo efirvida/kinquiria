@@ -115,6 +115,14 @@ interface Job {
   done: Promise<void>;
 }
 
+/** How many major concerns the person has not answered yet. */
+const unanswered = (round: ReviewRound): number => {
+  const said = new Set(
+    round.answers.filter(({ text }) => text.trim() !== "").map(({ concern }) => concern),
+  );
+  return majorConcerns(round).filter(({ id }) => !said.has(id)).length;
+};
+
 export function createReviewsService(options: ReviewServiceOptions) {
   const store = createReviewStore(options.projectDir);
   const jobs = new Map<string, Job>();
@@ -671,6 +679,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
             running: jobs.has(one.id),
             rounds: one.rounds.length,
             ...(one.step === "finished" ? { open: openConcerns(currentRound(one)).length } : {}),
+            ...(one.step === "answers" ? { toAnswer: unanswered(currentRound(one)) } : {}),
           })),
       };
     },

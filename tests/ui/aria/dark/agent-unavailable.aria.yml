@@ -2,8 +2,8 @@
   - link "Welcome screen" [disabled]
   - text: Kinquiria
   - link "project" [disabled]
-  - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: 0 need you" [disabled]'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 1 waiting"'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -12,35 +12,26 @@
     - /url: "#/files"
   - link "Library":
     - /url: "#/library"
-  - link "Maps and notes":
+  - link "Notes":
     - /url: "#/map"
-  - link "Notebooks":
+  - link "Analysis":
     - /url: "#/notebook"
-  - link "Ledger":
+  - link "Claims":
     - /url: "#/ledger"
-  - link "Environments":
-    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
-  - paragraph: Sessions appear here once the agent is connected.
-  - text: The dock's Agent tab follows the session you open here.
+  - paragraph: Your conversations with the agent are listed here.
 - main "Agent session":
   - heading "Agent unavailable" [level=1]
   - paragraph: No agent is connected.
   - paragraph:
     - link "Connect a provider to use the agent":
-      - /url: "#/settings/providers"
+      - /url: "#/settings/models/connect"
   - text: Message the agent
   - textbox "Message the agent" [disabled]
   - button "Send message" [disabled]
-  - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
-  - status "Connected · protocol 1 · project"
-  - button "Agent unavailable"
-  - button "No kernel" [disabled]
-  - button "No environment" [disabled]
-  - button "0 running" [disabled]
-  - 'button "Sandbox: not reported" [disabled]'
+  - status: Connected · protocol 1 · project

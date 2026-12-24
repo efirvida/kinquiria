@@ -1,25 +1,13 @@
 import type { Events, Methods } from "@kinquiria/workbench-server/protocol";
 
 export type Session = Methods["agent.sessions"]["result"]["sessions"][number];
-export type Kind = Session["kind"];
 export type SessionStateName = Session["state"];
 export type Item = Events["agent.item"]["item"];
 export type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
 export type Answer = Methods["agent.dialog.answer"]["params"]["answer"];
 export type RunState = Extract<Item, { kind: "tool" }>["state"];
-
-export const KIND_WORDS: Record<Kind, { group: string; one: string }> = {
-  research: { group: "Research", one: "Research session" },
-  literature: { group: "Literature searches", one: "Literature search" },
-  code: { group: "Code", one: "Code session" },
-};
-
-/** The icon of a kind: a group and an icon, never a colour. */
-export const kindIcon = (kind: Kind) =>
-  kind === "research" ? "flask" : kind === "literature" ? "compass" : "code";
-
-/** What a person can start from the New session menu; literature searches start from Discover. */
-export type StartableKind = Exclude<Kind, "literature" | "code">;
+/** What a person names in a message with "@". */
+export type Mention = NonNullable<Methods["agent.prompt"]["params"]["mentions"]>[number];
 
 export const isBusy = (state: SessionStateName): boolean =>
   state === "working" || state === "needs_you";

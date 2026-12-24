@@ -14,7 +14,7 @@ export interface NoteDraft {
   citations: readonly Citation[];
 }
 
-/** A selection in an answer: its words, where to draw its toolbar, and the citations in it. */
+/** A selection in an answer: its words and the citations in it. */
 export interface AnswerSelection {
   messageId: string;
   /** The selection as a note's words. */
@@ -22,9 +22,6 @@ export interface AnswerSelection {
   /** The selection as the answer's own text. */
   quote: string;
   cited: readonly number[];
-  /** Offsets of its first line inside the answer's `.msg-body`. */
-  left: number;
-  top: number;
 }
 
 const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -67,14 +64,18 @@ export function draftFromSelection(
   };
 }
 
-/** A note from one cited passage: its stored words, with the citation after them. */
-export function draftFromCitation(messageId: string, citation: Citation): NoteDraft {
-  const words = citation.quote === undefined ? "" : `“${squash(citation.quote)}” `;
+/** A note from the whole answer, when nothing in it is selected. */
+export function draftFromAnswer(
+  texts: readonly AnswerText[],
+  citations: readonly Citation[],
+): NoteDraft {
+  const text = texts.map((item) => answerPlain(item, citations)).join("\n\n");
+  const only = citations.length === 1 ? citations[0] : undefined;
   return {
-    messageId,
-    title: plainCitation(citation.label),
-    text: `${words}[${plainCitation(citation.label)}]`.trim(),
-    citations: [citation],
+    messageId: texts.at(-1)?.id ?? "",
+    title: only !== undefined ? plainCitation(only.label) : titleOf(text),
+    text,
+    citations,
   };
 }
 

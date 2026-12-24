@@ -13,6 +13,7 @@ export function Dock({
   path,
   placeholder,
   about,
+  here,
   subject,
   notRun = 0,
   tab,
@@ -25,6 +26,8 @@ export function Dock({
   placeholder: string;
   /** What a question is about, for the person and for the agent. */
   about: string;
+  /** The same in fewer words, where the page already says which file it is. */
+  here?: string | undefined;
   subject: string;
   /** Cells the agent wrote and nobody has run: its tab says how many. */
   notRun?: number;
@@ -70,6 +73,7 @@ export function Dock({
             key={path}
             placeholder={placeholder}
             about={about}
+            here={here}
             subject={subject}
             draft={draft}
             {...(onAsked === undefined ? {} : { onAsked })}

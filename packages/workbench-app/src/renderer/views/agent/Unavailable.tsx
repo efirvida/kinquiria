@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { settingsAt } from "../../route";
 import { Icon } from "../../ui/Icon";
 
@@ -7,12 +8,16 @@ export function Unavailable({ reason }: { reason: string }) {
     <div className="agent-unavailable">
       <div className="head">
         <Icon name="alert" size="lg" />
-        <h1>Agent unavailable</h1>
+        <h1>
+          <Trans>Agent unavailable</Trans>
+        </h1>
       </div>
       <p id="agent-reason">{reason}</p>
       <p className="connect">
         <Icon name="plug" />
-        <a href={settingsAt("settings-models", "connect")}>Connect a provider to use the agent</a>
+        <a href={settingsAt("settings-models", "connect")}>
+          <Trans>Connect a provider to use the agent</Trans>
+        </a>
       </p>
     </div>
   );

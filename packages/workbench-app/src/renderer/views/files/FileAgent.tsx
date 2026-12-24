@@ -4,18 +4,14 @@ import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "../agent/Composer";
 import { SessionTranscript } from "../agent/SessionTranscript";
+import { type ModelChoice, useFirstChoice } from "../agent/useModels";
 import { baseName } from "./types";
 
-/** The words of the message: what it is about, then what the person asked. */
-const promptFor = (
-  path: string,
-  selection: string | undefined,
-  text: string,
-  line?: number,
-): string =>
+/** What the agent is told a message is about. */
+const contextOf = (path: string, selection: string | undefined, line?: number): string =>
   selection === undefined || selection.trim() === ""
-    ? `About the file ${path}${line === undefined ? "" : `, line ${line}`}: ${text}`
-    : `About this part of the file ${path}:\n\n${selection}\n\n${text}`;
+    ? `About the file ${path}${line === undefined ? "" : `, line ${line}`}.`
+    : `About this part of the file ${path}:\n\n${selection}`;
 
 /**
  * The conversations of Files, one per file: the first message starts a session that is told which file it is about.
@@ -32,18 +28,28 @@ export function useFileAgent() {
   known.current = sessions;
 
   const send = useCallback(
-    async (path: string, text: string, selection?: string, line?: number): Promise<boolean> => {
+    async (
+      path: string,
+      text: string,
+      selection?: string,
+      line?: number,
+      choice?: ModelChoice,
+    ): Promise<boolean> => {
       try {
         let sessionId = known.current[path];
         if (sessionId === undefined) {
-          const created = await bridge.request("agent.session.create", { kind: "research" });
+          const created = await bridge.request("agent.session.create", {
+            kind: "research",
+            ...choice,
+          });
           sessionId = created.sessionId;
           const mine = sessionId;
           setSessions((current) => ({ ...current, [path]: mine }));
         }
         await bridge.request("agent.prompt", {
           sessionId,
-          text: promptFor(path, selection, text, line),
+          text,
+          about: contextOf(path, selection, line),
         });
         setFailure(undefined);
         setPart(undefined);
@@ -78,6 +84,7 @@ export function FileAgent({
   agent: ReturnType<typeof useFileAgent>;
 }) {
   const { t } = useLingui();
+  const { choice, control } = useFirstChoice();
   const part = agent.part?.path === path ? agent.part?.text : undefined;
   const name = path === undefined ? undefined : baseName(path);
   const whole = line === undefined ? name : t`${name}, line ${line}`;
@@ -104,8 +111,9 @@ export function FileAgent({
         sessionId={sessionId}
         about={about}
         placeholder={placeholder}
+        thinking
         focus={agent.focus}
-        prompt={(text) => promptFor(path, part, text, line)}
+        context={contextOf(path, part, line)}
       >
         {failure}
       </SessionTranscript>
@@ -130,16 +138,16 @@ export function FileAgent({
         </p>
       </div>
       <Composer
-        dock
+        place="dock"
         about={about}
         placeholder={placeholder}
+        thinking
         focus={agent.focus}
         disabled={path === undefined}
-        working={false}
+        model={control}
         onSend={(text) =>
-          path === undefined ? Promise.resolve(false) : agent.send(path, text, part, line)
+          path === undefined ? Promise.resolve(false) : agent.send(path, text, part, line, choice)
         }
-        onStop={() => undefined}
       />
     </>
   );

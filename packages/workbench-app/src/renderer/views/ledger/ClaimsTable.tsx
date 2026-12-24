@@ -1,155 +1,133 @@
-import { ClaimChip, DIMENSIONS } from "../../ui/ClaimChip";
+import { useLingui } from "@lingui/react/macro";
+import type { KeyboardEvent } from "react";
+import { CheckDots } from "../../ui/ClaimChip";
+import { DIMENSIONS, OUTCOME_NAME, progressOf, type States } from "../../ui/claim-words";
 import { Icon } from "../../ui/Icon";
-import { shortAge } from "../../ui/relativeTime";
-import { type ClaimRow, PAGE_SIZE } from "./ledger-model";
+import { age } from "../../ui/relativeTime";
+import type { Columns } from "./ClaimsToolbar";
+import type { ClaimRow } from "./ledger-model";
 
-const dimensionOf = (id: string) => DIMENSIONS.find((dimension) => dimension.id === id);
-
-function Evidence({ row }: { row: ClaimRow }) {
-  return (
-    <span
-      className="lg-ev"
-      role="img"
-      aria-label={`${row.supporting} supporting, ${row.refuting} refuting`}
-    >
-      <span className={row.supporting > 0 ? "is-supported" : "faint"}>
-        <Icon name="check" size="sm" />
-        {row.supporting}
-      </span>
-      <span className={row.refuting > 0 ? "is-refuted" : "faint"}>
-        <Icon name="x" size="sm" />
-        {row.refuting}
-      </span>
-    </span>
-  );
-}
-
-/** A claim's standing in words: promoted by a person, or a draft (staged by the agent when the record says so). */
-function Status({ row }: { row: ClaimRow }) {
-  if (row.status === "promoted")
-    return (
-      <span className="tag lg-status">
-        <Icon name="check" size="sm" /> promoted
-      </span>
-    );
-  return row.drafter === undefined ? (
-    <span className="tag lg-status is-draft">draft</span>
+/** A draft waits for a person; the agent's own are told apart. An accepted claim has no mark. */
+export function DraftTag({ claim }: { claim: Pick<ClaimRow, "status" | "drafter"> }) {
+  const { t } = useLingui();
+  if (claim.status !== "draft") return null;
+  return claim.drafter === undefined ? (
+    <span className="tag lg-draft">{t`Draft`}</span>
   ) : (
-    <span className="chip chip-agent">
-      <Icon name="sparkle" /> draft · agent
-    </span>
+    <span className="tag tag-agent">{t`Draft by the agent`}</span>
   );
 }
 
-/** The claims of the page: one row each, a page of ten at a time, with the pager under it (ledger.html). */
-export function ClaimsTable({
-  rows,
-  page,
-  selected,
-  onSelect,
-  onPage,
-}: {
-  /** Every claim that passes the filters, sorted. */
-  rows: readonly ClaimRow[];
-  page: number;
-  selected: string | undefined;
-  onSelect(id: string): void;
-  onPage(page: number): void;
-}) {
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const shown = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const first = rows.length === 0 ? 0 : page * PAGE_SIZE + 1;
+function Checks({ states }: { states: States }) {
+  const { t, i18n } = useLingui();
+  const { done, failed, inconclusive } = progressOf(states);
+  const spoken = DIMENSIONS.map(
+    ({ id, name }) => `${i18n._(name)}: ${i18n._(OUTCOME_NAME[states[id]]).toLowerCase()}.`,
+  ).join(" ");
   return (
     <>
-      <div className="table-scroll lg-table">
-        <table className="table" aria-label="Claims">
-          <colgroup>
-            <col style={{ width: 108 }} />
-            <col />
-            <col style={{ width: 84 }} />
-            <col style={{ width: 66 }} />
-            <col style={{ width: 104 }} />
-            <col style={{ width: 32 }} />
-            <col style={{ width: 120 }} />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">Claim</th>
-              <th scope="col">Statement</th>
-              <th scope="col">Scope</th>
-              <th scope="col">Evidence</th>
-              <th scope="col">Last check</th>
-              <th scope="col">Rev</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((row) => (
-              <tr
-                key={row.id}
-                aria-selected={row.id === selected ? true : undefined}
-                onClick={() => onSelect(row.id)}
-              >
-                <td>
-                  <ClaimChip id={row.id} states={row.states} onClick={() => onSelect(row.id)} />
-                </td>
-                <td className="lg-stmt" title={row.text}>
-                  {row.text}
-                </td>
-                <td title={row.scope}>{row.scope}</td>
-                <td>
-                  <Evidence row={row} />
-                </td>
-                {row.last === undefined ? (
-                  <td className="lg-last faint">no check yet</td>
-                ) : (
-                  <td
-                    className="lg-last"
-                    title={`${dimensionOf(row.last.dimension)?.name}, ${row.last.by}`}
-                  >
-                    <span>{dimensionOf(row.last.dimension)?.short}</span> · {shortAge(row.last.at)}
-                  </td>
-                )}
-                <td className="r mono">r{row.revision}</td>
-                <td>
-                  <Status row={row} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="lg-pager">
-        <span className="meta tnum">
-          Rows {first}–{Math.min(rows.length, (page + 1) * PAGE_SIZE)} of {rows.length} · evidence
-          counts are supporting and refuting links
-        </span>
-        <span className="grow" />
-        <button
-          className="btn btn-ghost btn-icon btn-sm"
-          type="button"
-          aria-label="Previous page"
-          title="Previous page"
-          aria-disabled={page === 0 ? true : undefined}
-          onClick={() => page > 0 && onPage(page - 1)}
-        >
-          <Icon name="chevron-left" />
-        </button>
-        <span className="meta tnum">
-          Page {page + 1} of {pages}
-        </span>
-        <button
-          className="btn btn-ghost btn-icon btn-sm"
-          type="button"
-          aria-label="Next page"
-          title="Next page"
-          aria-disabled={page >= pages - 1 ? true : undefined}
-          onClick={() => page < pages - 1 && onPage(page + 1)}
-        >
-          <Icon name="chevron-right" />
-        </button>
-      </div>
+      <span role="img" aria-label={spoken} title={spoken}>
+        <CheckDots states={states} />
+      </span>
+      <span className="lg-prog">
+        {[
+          t`${done} of 4 done`,
+          ...(failed > 0 ? [t`${failed} failed`] : []),
+          ...(inconclusive > 0 ? [t`${inconclusive} inconclusive`] : []),
+        ].join(" · ")}
+      </span>
     </>
+  );
+}
+
+/** The claims, one row each (ledger.html). Arrow Up and Arrow Down go to the claim before and after, and show it. */
+export function ClaimsTable({
+  rows,
+  selected,
+  columns,
+  onSelect,
+}: {
+  /** Every claim that passes the filters, in order. */
+  rows: readonly ClaimRow[];
+  selected: string | undefined;
+  columns: Columns;
+  onSelect(id: string): void;
+}) {
+  const { t, i18n } = useLingui();
+  const stop = rows.some((row) => row.id === selected) ? selected : rows[0]?.id;
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, at: number) => {
+    const by = { ArrowDown: 1, ArrowUp: -1, Enter: 0, " ": 0 }[event.key];
+    const next = by === undefined ? undefined : rows[at + by];
+    if (by === undefined || next === undefined) return;
+    event.preventDefault();
+    onSelect(next.id);
+    event.currentTarget.parentElement?.querySelectorAll("tr")[at + by]?.focus();
+  };
+  return (
+    <table className="table is-wrap" aria-label={t`Claims`}>
+      <colgroup>
+        <col />
+        <col style={{ width: 128 }} />
+        <col style={{ width: 176 }} />
+        {columns.last && <col style={{ width: 120 }} />}
+        {columns.version && <col style={{ width: 76 }} />}
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">{t`Claim`}</th>
+          <th scope="col">{t`Evidence`}</th>
+          <th scope="col">{t`Checks`}</th>
+          {columns.last && <th scope="col">{t`Last check`}</th>}
+          {columns.version && <th scope="col">{t`Version`}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, at) => {
+          const short = DIMENSIONS.find(({ id }) => id === row.last?.dimension)?.short;
+          return (
+            <tr
+              key={row.id}
+              aria-selected={row.id === selected}
+              tabIndex={row.id === stop ? 0 : -1}
+              onClick={() => onSelect(row.id)}
+              onKeyDown={(event) => onKeyDown(event, at)}
+            >
+              <td>
+                <span className="lg-text">{row.text}</span>
+                <span className="lg-meta">
+                  <span className="mono">{row.id}</span>
+                  {row.scope !== undefined && <span>{row.scope}</span>}
+                  <DraftTag claim={row} />
+                  {row.retracted && (
+                    <span className="st st-sm lg-bad">
+                      <Icon name="minus-circle" />
+                      {t`Rests on a retracted source`}
+                    </span>
+                  )}
+                </span>
+              </td>
+              <td>
+                <span>{t`${row.supporting} for`}</span>
+                <br />
+                <span className={row.refuting > 0 ? "lg-against" : "muted"}>
+                  {t`${row.refuting} against`}
+                </span>
+              </td>
+              <td>
+                <Checks states={row.states} />
+              </td>
+              {columns.last && (
+                <td>
+                  {row.last === undefined || short === undefined
+                    ? t`None yet`
+                    : `${i18n._(short)}, ${age(row.last.at)}`}
+                </td>
+              )}
+              {columns.version && <td className="tnum">{row.revision}</td>}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

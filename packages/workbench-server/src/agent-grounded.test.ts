@@ -246,7 +246,7 @@ test("a grounded session is stored with its scope and the header's numbers; othe
       );
       const thesis = grounded.items.find((i) => i.kind === "library" && i.id === "thesis");
       assert.ok(thesis?.kind === "library");
-      assert.equal(thesis.label, "Library ‘Thesis’");
+      assert.equal(thesis.label, "Thesis");
       assert.equal(
         grounded.sources,
         grounded.items.reduce((n, i) => n + (i.kind === "library" ? i.sources : 0), 0),
@@ -614,6 +614,7 @@ test("notes in scope: a person's note and an agent-written note are cited under 
 
 test("citations persist with the session; a source whose text asset changed is stale and shows no quote", async () => {
   let current: string | undefined;
+  let holds = true;
   await withRig(
     searching((handles) => `One ${handles[0]}.`),
     async (rig) => {
@@ -641,14 +642,21 @@ test("citations persist with the session; a source whose text asset changed is s
       assert.deepEqual(reopened.citations[0]?.quote, cited.quote);
       assert.equal(reopened.citations[0]?.stale, false);
       assert.equal((await groundedOf(rig, sessionId))?.cited, 1);
-      // The library's text changed since: a stale citation, no quote.
+      // The library's text changed since, and no longer has the passage: a stale citation, no quote.
       rig.open({
         ...createGroundedSources({
           projectDir: rig.projectDir,
           scopes: () => [{ id: "thesis", root: join(rig.projectDir, "libs", "thesis") }],
         }),
         textAssets: async () => new Map([[cited.sourceId ?? "", "sha256:changed"]]),
+        sourceHolds: async () => holds,
       });
+      // Another PDF whose text still has the passage: the citation stands.
+      const kept = (await rig.call("agent.transcript", { sessionId })).items.find(
+        (i) => i.kind === "grounded_turn",
+      );
+      assert.equal(kept?.kind === "grounded_turn" && kept.citations[0]?.stale, false);
+      holds = false;
       const stale = (await rig.call("agent.transcript", { sessionId })).items.find(
         (i) => i.kind === "grounded_turn",
       );

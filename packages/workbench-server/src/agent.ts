@@ -30,7 +30,7 @@ import {
   notebookExtension,
   type ScriptPort,
 } from "@kinquiria/harness";
-import { appendSessionLog, loadSessions, saveSession } from "./agent-store.js";
+import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError, safeMessage } from "./errors.js";
 import {
@@ -70,7 +70,11 @@ export interface AgentOptions {
     work?: WorkKind,
     /** A grounded session's scope and handle counter (ADR-0029): the driver offers the project's own retrieval tools over it and nothing wider. */
     grounded?: GroundedPort,
+    /** The model and the thinking the person chose for this session, over the route. */
+    choice?: ModelChoice,
   ): PiDriver | Promise<PiDriver>;
+  /** The model that kind of work runs with now, as it is said to the person. */
+  routed?(work: WorkKind, choice?: ModelChoice): UsedModel | undefined;
   /** The person's models without a conversation, for work that reads only what it is given (ADR-0079). */
   openModels?(): Promise<OpenModels>;
 }
@@ -80,6 +84,15 @@ export interface OpenModels {
   reaches(provider: string): boolean;
   close(): Promise<void>;
 }
+
+type Thinking = NonNullable<AgentSession["thinking"]>;
+/** What a person chose for one session, instead of what Settings says. */
+export interface ModelChoice {
+  readonly model?: NonNullable<AgentSession["model"]> | undefined;
+  readonly thinking?: Thinking | undefined;
+}
+/** A model that worked in a session, and the work it did. */
+export type UsedModel = Methods["agent.session.about"]["result"]["models"][number];
 
 /** A task of its own kind of work follows that route; with no model chosen there it uses the conversation's. */
 export function routeOf<R extends { kind: string; model: { value: unknown } }>(
@@ -171,16 +184,31 @@ export function configuredAgent(options: {
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
   notebookPermissions?: NotebookPermissions;
 }): AgentOptions {
+  const thinkingOf = (route: Rows[number]): Thinking =>
+    route.thinking.value ??
+    rowOf(options.routing.get({ scope: "project" }).rows, "conversation").thinking.value ??
+    "medium";
   return {
     available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
+    routed(work, choice) {
+      const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
+      const chosen = work === "conversation" ? choice : undefined;
+      const model =
+        chosen?.model?.id ??
+        route?.model.value?.id ??
+        (route === undefined ? undefined : chosenOf(route)[0]?.id);
+      return route === undefined || model === undefined
+        ? undefined
+        : { work, model, thinking: chosen?.thinking ?? thinkingOf(route) };
+    },
     guardPrompt(text) {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session, work, grounded) {
+    async createDriver(onDialog, session, work, grounded, choice) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
-      const model = route?.model.value;
-      if (!model) throw new Error("Choose a conversation model in Settings.");
+      const model = choice?.model ?? route?.model.value;
+      if (!model || !route) throw new Error("Choose a conversation model in Settings.");
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
@@ -211,10 +239,7 @@ export function configuredAgent(options: {
       return SdkDriver.create({
         ...sessionOf(options, model, provider.baseUrl, reach),
         harnessPackage,
-        thinkingLevel:
-          route.thinking.value ??
-          rowOf(options.routing.get({ scope: "project" }).rows, "conversation").thinking.value ??
-          "medium",
+        thinkingLevel: choice?.thinking ?? thinkingOf(route),
         ...(session ? { session } : {}),
         ...(options.notebookPort === undefined && grounded === undefined
           ? {}
@@ -461,6 +486,8 @@ interface Session {
   /** A turn of the agent is in progress. Work handed over may outlive it. */
   busy: boolean;
   counter: number;
+  choice: ModelChoice;
+  used: UsedModel[];
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
   restored?: boolean;
@@ -486,12 +513,18 @@ export interface AgentService {
     kind: Exclude<AgentSession["kind"], "code">;
     /** Makes a research session grounded (ADR-0029): see `agent.session.create`. */
     grounded?: Methods["agent.session.create"]["params"]["grounded"];
+    model?: ModelChoice["model"];
+    thinking?: ModelChoice["thinking"];
     /** A task of its own kind of work, routed in Settings › Models; the public method never sets it. */
     work?: WorkKind;
   }): Promise<{ sessionId: string }>;
   /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
   prompt(params: Methods["agent.prompt"]["params"] & { shown?: string }): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
+  rename(params: Methods["agent.session.rename"]["params"]): Record<string, never>;
+  remove(params: Methods["agent.session.delete"]["params"]): Promise<Record<string, never>>;
+  setModel(params: Methods["agent.session.setModel"]["params"]): Promise<Record<string, never>>;
+  about(params: Methods["agent.session.about"]["params"]): Methods["agent.session.about"]["result"];
   answer(params: Methods["agent.dialog.answer"]["params"]): Record<string, never>;
   setScope(
     params: Methods["agent.session.setScope"]["params"],
@@ -527,6 +560,7 @@ export function createAgentService(options: {
     const directory = options.sessionsDir;
     if (directory === undefined) return;
     timers.delete(session.id);
+    if (!sessions.has(session.id)) return; // deleted while it was ending
     try {
       saveSession(directory, {
         id: session.id,
@@ -538,6 +572,8 @@ export function createAgentService(options: {
         ...(session.message === undefined ? {} : { message: session.message }),
         counter: session.counter,
         ...(session.piFile === undefined ? {} : { piSession: session.piFile }),
+        ...session.choice,
+        used: session.used,
         items: session.items,
         ...(session.grounded === undefined
           ? {}
@@ -582,6 +618,8 @@ export function createAgentService(options: {
       work: new Map(),
       busy: false,
       counter: saved.counter,
+      choice: { model: saved.model, thinking: saved.thinking },
+      used: [...(saved.used ?? [])],
       failure: undefined,
       restored: true,
       piFile: saved.piSession,
@@ -616,6 +654,15 @@ export function createAgentService(options: {
       event: "agent.state",
       data: { sessionId: session.id, state, ...(message === undefined ? {} : { message }) },
     });
+  };
+
+  /** Notes which model did a piece of work, once for each model that did it. */
+  const noteModel = (session: Session, work: WorkKind): void => {
+    const used = options.agent?.routed?.(work, session.choice);
+    if (used === undefined) return;
+    const same = (one: UsedModel) =>
+      one.work === used.work && one.model === used.model && one.thinking === used.thinking;
+    if (!session.used.some(same)) session.used.push(used);
   };
 
   /** Items are upserts keyed by id; a changed item is announced whole. */
@@ -683,7 +730,7 @@ export function createAgentService(options: {
         ...infos.map((info) => ({
           kind: "library" as const,
           id: info.id,
-          label: `Library ‘${info.name}’`,
+          label: info.name,
           sources: info.sources,
           selected: ticked.has(info.id),
           available: true,
@@ -693,7 +740,7 @@ export function createAgentService(options: {
           .map((id) => ({
             kind: "library" as const,
             id,
-            label: `Library ‘${id}’`,
+            label: id,
             sources: 0,
             selected: true,
             available: false,
@@ -727,8 +774,15 @@ export function createAgentService(options: {
       // The log is best effort, like the history.
     }
   };
-  /** The end of a turn of a grounded session: the citations, the gaps, and whether it was grounded at all. */
+  /**
+   * The end of a turn. What was still running when it ended (the person stopped it) did not finish. In a grounded
+   * session: the citations, the gaps, and whether it was grounded at all.
+   */
   const finishTurn = (session: Session): void => {
+    // Work handed over ends by itself: it can go on after the turn.
+    for (const item of [...session.items])
+      if (item.kind === "tool" && item.state === "running")
+        put(session, { ...item, state: "error" });
     const turn = session.turn;
     const id = session.turnItemId;
     session.turn = undefined;
@@ -785,28 +839,35 @@ export function createAgentService(options: {
       } catch {
         current.set(libraryId, undefined); // cannot be verified: not shown as matching
       }
-    const stale = (found: GroundedCitation): boolean => {
+    const stale = async (found: GroundedCitation): Promise<boolean> => {
       if (found.quote === undefined || sha256(found.quote) !== found.quoteHash) return true;
       if (found.kind === "note")
         return found.notePath === undefined || !sources.noteHolds(found.notePath, found.quote);
-      const assets = found.libraryId === undefined ? undefined : current.get(found.libraryId);
-      return (
-        assets === undefined ||
-        found.sourceId === undefined ||
-        assets.get(found.sourceId) !== found.textAssetId
-      );
+      const { libraryId, sourceId } = found;
+      const asset =
+        libraryId === undefined || sourceId === undefined
+          ? undefined
+          : current.get(libraryId)?.get(sourceId);
+      if (asset === undefined || libraryId === undefined || sourceId === undefined) return true;
+      if (asset === found.textAssetId) return false;
+      // The PDF was replaced: the passage is lost only when the new text does not have it.
+      return !(await sources.sourceHolds(libraryId, sourceId, found.quote).catch(() => false));
     };
-    return items.map((item) =>
-      item.kind !== "grounded_turn"
-        ? item
-        : {
-            ...item,
-            citations: item.citations.map((found) => {
-              if (!stale(found)) return found;
-              const { quote: _hidden, ...rest } = found;
-              return { ...rest, stale: true };
-            }),
-          },
+    return Promise.all(
+      items.map(async (item) =>
+        item.kind !== "grounded_turn"
+          ? item
+          : {
+              ...item,
+              citations: await Promise.all(
+                item.citations.map(async (found) => {
+                  if (!(await stale(found))) return found;
+                  const { quote: _hidden, ...rest } = found;
+                  return { ...rest, stale: true };
+                }),
+              ),
+            },
+      ),
     );
   };
 
@@ -929,6 +990,7 @@ export function createAgentService(options: {
             state: event.isError ? "error" : "done",
             summary: words.summary,
             ...(words.detail === undefined ? {} : { detail: words.detail }),
+            ...(outcome === undefined ? {} : { found: outcome.hits.length }),
             ms,
           });
           return;
@@ -946,6 +1008,8 @@ export function createAgentService(options: {
       }
       case "subagent_start": {
         session.text = undefined;
+        if (event.work !== undefined && Object.hasOwn(WORK_LABELS, event.work))
+          noteModel(session, event.work as WorkKind);
         session.work.set(event.id, session.work.get(event.id) ?? []);
         const before = itemOf(session, `work:${event.id}`);
         // The same work again is work that goes on: its report is being written once more.
@@ -1003,6 +1067,19 @@ export function createAgentService(options: {
     }
   };
 
+  /** Ends what runs a session: its open questions get no answer, and its driver is closed. */
+  const letGo = async (session: Session): Promise<void> => {
+    session.unsubscribe?.();
+    session.unsubscribe = undefined;
+    for (const pending of session.dialogs.values()) pending.resolve(undefined);
+    session.dialogs.clear();
+    try {
+      await session.driver?.dispose();
+    } catch {
+      // It must finish even when a driver cannot.
+    }
+  };
+
   const onDialog =
     (session: Session): DialogHandler =>
     (request, signal) =>
@@ -1047,11 +1124,13 @@ export function createAgentService(options: {
             ...(session.message === undefined ? {} : { message: session.message }),
             ...(run === undefined ? {} : { run }),
             ...(grounded === undefined ? {} : { grounded }),
+            ...(session.choice.model === undefined ? {} : { model: session.choice.model }),
+            ...(session.choice.thinking === undefined ? {} : { thinking: session.choice.thinking }),
           };
         }),
       };
     },
-    async create({ kind, work, grounded }) {
+    async create({ kind, work, grounded, model, thinking }) {
       const agent = available();
       if (closed) throw new MethodError("closed", "server is closed");
       let scope: { libraries: string[]; notes: boolean } | undefined;
@@ -1081,6 +1160,8 @@ export function createAgentService(options: {
         work: new Map(),
         busy: false,
         counter: 0,
+        choice: { model, thinking },
+        used: [],
         failure: undefined,
         ...(scope === undefined ? {} : { grounded: scope }),
         registry: new HitRegistry(),
@@ -1094,7 +1175,9 @@ export function createAgentService(options: {
           piSessions(),
           work,
           portOf(session),
+          session.choice,
         );
+        noteModel(session, work ?? "conversation");
         session.driver = driver;
         session.piFile = driver.sessionFile;
         keep(session);
@@ -1171,8 +1254,10 @@ export function createAgentService(options: {
           piSessions(session.piFile),
           undefined,
           portOf(session),
+          session.choice,
         ),
       ).then((driver) => {
+        noteModel(session, "conversation");
         session.driver = driver;
         session.restored = false;
         session.piFile = driver.sessionFile ?? session.piFile;
@@ -1201,6 +1286,56 @@ export function createAgentService(options: {
         }
       }
       return {};
+    },
+    rename({ sessionId, title }) {
+      const session = find(sessionId);
+      session.title = shorten(title.trim(), 200);
+      keep(session);
+      options.emit({ event: "agent.sessions.changed", data: {} });
+      return {};
+    },
+    async remove({ sessionId }) {
+      const session = find(sessionId);
+      // Gone from the list first: whatever the run still says as it stops belongs to nobody.
+      sessions.delete(sessionId);
+      clearTimeout(timers.get(sessionId));
+      timers.delete(sessionId);
+      await letGo(session);
+      clearTimeout(timers.get(sessionId));
+      timers.delete(sessionId);
+      if (options.sessionsDir !== undefined)
+        deleteSession(options.sessionsDir, sessionId, session.piFile);
+      options.emit({ event: "agent.sessions.changed", data: {} });
+      return {};
+    },
+    async setModel({ sessionId, model, thinking }) {
+      const session = find(sessionId);
+      if (session.state === "working" || session.state === "needs_you")
+        throw new MethodError("rejected", "The agent is already working.");
+      session.choice = { model, thinking };
+      // The conversation goes on from its own file with the model just chosen, as a reopened one does.
+      if (session.driver !== undefined) {
+        await letGo(session);
+        session.driver = undefined;
+        session.restored = true;
+      }
+      keep(session);
+      options.emit({ event: "agent.sessions.changed", data: {} });
+      return {};
+    },
+    about({ sessionId }) {
+      const session = find(sessionId);
+      const cited = new Set<string>();
+      for (const item of session.items)
+        if (item.kind === "grounded_turn")
+          for (const found of item.citations) cited.add(found.label);
+      const labels = [...new Set(session.registry.all().map((hit) => hit.label))];
+      return {
+        read: labels
+          .map((label) => ({ label, cited: cited.has(label) }))
+          .sort((a, b) => Number(b.cited) - Number(a.cited)),
+        models: session.used,
+      };
     },
     answer({ sessionId, dialogId, answer }) {
       const session = find(sessionId);
@@ -1241,16 +1376,7 @@ export function createAgentService(options: {
         if (session) store(session);
       }
       timers.clear();
-      for (const session of sessions.values()) {
-        session.unsubscribe?.();
-        for (const pending of session.dialogs.values()) pending.resolve(undefined);
-        session.dialogs.clear();
-        try {
-          await session.driver?.dispose();
-        } catch {
-          // Closing must finish even when a driver cannot.
-        }
-      }
+      for (const session of sessions.values()) await letGo(session);
       sessions.clear();
     },
   };

@@ -1,251 +1,180 @@
-// biome-ignore-all lint/a11y: the mockup draws the saved views as a tree of rows and its filters as labelled checkboxes; the parity gate pins that markup
-
-import { DIMENSIONS, OUTCOME_DOT, OUTCOME_WORDS, type Outcome } from "../../ui/ClaimChip";
-import { Icon } from "../../ui/Icon";
-import { unavailable, unavailableBecause } from "../../ui/Unavailable";
+// biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws these lists as trees of rows
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import type { KeyboardEvent } from "react";
+import { Fold } from "../../ui/Fold";
+import { Icon, type IconName } from "../../ui/Icon";
 import {
   type ClaimRow,
-  type Claims,
-  type Filters,
-  scopes,
-  UNBUILT_VIEWS,
+  filtered,
+  NO_FILTERS,
+  RECORD_KINDS,
+  type RecordKind,
+  type Records,
+  type SavedView,
   VIEWS,
-  viewCount,
+  type ViewId,
 } from "./ledger-model";
 
-const STATES: readonly Outcome[] = ["pass", "inconclusive", "fail", "not_run"];
+/** What the list shows: a part of the claims, a view the person kept, or what the claims rest on. */
+export type Shown =
+  | { readonly part: ViewId }
+  | { readonly saved: string }
+  | { readonly records: RecordKind };
 
-/** One checkbox row of the Kind and Review lists: an icon, a label and how many. */
-function Check({
-  icon,
+const PARTS: Record<ViewId, { icon: IconName; label: ReturnType<typeof msg> }> = {
+  all: { icon: "list-checks", label: msg`All claims` },
+  drafts: { icon: "pencil", label: msg`Drafts to accept` },
+  unsettled: { icon: "circle-half", label: msg`Failed or inconclusive` },
+  findings: { icon: "flag", label: msg`Open comments` },
+};
+const RESTS: Record<RecordKind, { icon: IconName; label: ReturnType<typeof msg> }> = {
+  sources: { icon: "book-open", label: msg`Sources` },
+  runs: { icon: "play", label: msg`Runs` },
+  results: { icon: "image", label: msg`Results` },
+};
+
+interface Row {
+  readonly key: string;
+  readonly icon: IconName;
+  readonly label: string;
+  readonly count: number;
+  readonly on: boolean;
+  readonly shown: Shown;
+}
+
+function Tree({
   label,
-  count,
-  checked,
-  onChange,
-  why,
+  rows,
+  onShow,
 }: {
-  icon: "target" | "file-text" | "play" | "image" | "flag" | "user";
   label: string;
-  count: number;
-  checked: boolean;
-  onChange?: (checked: boolean) => void;
-  /** Why the box cannot be changed, when it cannot. */
-  why?: string;
+  rows: readonly Row[];
+  onShow(shown: Shown): void;
 }) {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>, at: number) => {
+    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Enter: at, " ": at }[event.key];
+    const row = next === undefined ? undefined : rows[next];
+    if (row === undefined) return;
+    event.preventDefault();
+    onShow(row.shown);
+    event.currentTarget.parentElement
+      ?.querySelectorAll<HTMLElement>('[role="treeitem"]')
+      [next as number]?.focus();
+  };
+  // One stop of Tab: the row that is shown, or the first of a list that is not.
+  const stop = Math.max(
+    0,
+    rows.findIndex((row) => row.on),
+  );
   return (
-    <li>
-      <label>
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(event) => onChange?.(event.target.checked)}
-          {...(why === undefined ? {} : unavailable(why))}
-        />
-        <Icon name={icon} />
-        <span className="label">{label}</span>
-        <span className="badge-count">{count}</span>
-      </label>
-    </li>
+    <ul role="tree" className="tree" aria-label={label}>
+      {rows.map((row, at) => (
+        <li
+          key={row.key}
+          role="treeitem"
+          className="tree-row"
+          aria-selected={row.on}
+          tabIndex={at === stop ? 0 : -1}
+          onClick={() => onShow(row.shown)}
+          onKeyDown={(event) => onKeyDown(event, at)}
+        >
+          <Icon name={row.icon} />
+          <span className="label">{row.label}</span>
+          <span className="trail">
+            <span className="badge-count">{row.count}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/** The Ledger's side panel (ledger.html): kinds, check states per dimension, scope, review filters and saved views. */
+/** The side panel of Claims (ledger.html): what to show, the views the person kept, and what the claims rest on. */
 export function LedgerSidePanel({
-  data,
-  filters,
-  onFilters,
+  claims,
+  records,
+  views,
+  shown,
+  onShow,
+  onNew,
 }: {
-  data: Claims | undefined;
-  filters: Filters;
-  onFilters(next: Filters): void;
+  claims: readonly ClaimRow[];
+  records: Records | undefined;
+  views: readonly SavedView[];
+  shown: Shown;
+  onShow(shown: Shown): void;
+  onNew(): void;
 }) {
-  const counts = data?.counts;
-  const rows: readonly ClaimRow[] = data?.claims ?? [];
-  const dimension = DIMENSIONS.find(({ id }) => id === filters.dimension) ?? DIMENSIONS[1];
-  const set = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch });
-  const other = (kind: string) => counts?.byKind[kind] ?? 0;
+  const { t, i18n } = useLingui();
+  const rests = RECORD_KINDS.map((kind) => ({
+    key: kind,
+    icon: RESTS[kind].icon,
+    label: i18n._(RESTS[kind].label),
+    count: records?.[kind].length ?? 0,
+    on: "records" in shown && shown.records === kind,
+    shown: { records: kind },
+  }));
+  const total = rests.reduce((sum, { count }) => sum + count, 0);
   return (
-    <aside className="sidepanel" aria-label="Ledger side panel">
+    <aside className="sidepanel" aria-label={t`Claims side panel`}>
       <div className="panel-head">
-        <h2 className="panel-title">Ledger</h2>
+        <h2 className="panel-title">{t`Claims`}</h2>
         <button
           className="btn btn-ghost btn-icon btn-sm"
           type="button"
-          aria-label="Save current filters as a view"
-          {...unavailable("Save current filters as a view")}
-          title={unavailableBecause("saved views are not stored yet")}
+          aria-label={t`New claim`}
+          title={t`New claim`}
+          onClick={onNew}
         >
-          <Icon name="bookmark" />
+          <Icon name="plus" />
         </button>
       </div>
       <div className="panel-body">
         <div className="panel-section">
-          <div className="section-label">Kind</div>
-          <ul className="lg-checks" aria-label="Kind of record">
-            <Check
-              icon="target"
-              label="Claims"
-              count={counts?.claims ?? 0}
-              checked={filters.claims}
-              onChange={(claims) => set({ claims })}
-            />
-            <Check
-              icon="file-text"
-              label="Sources"
-              count={other("source")}
-              checked={false}
-              why="Listing sources"
-            />
-            <Check
-              icon="play"
-              label="Runs"
-              count={other("run")}
-              checked={false}
-              why="Listing runs"
-            />
-            <Check
-              icon="image"
-              label="Artifacts"
-              count={other("artifact")}
-              checked={false}
-              why="Listing artifacts"
-            />
-          </ul>
+          <Tree
+            label={t`Claims to show`}
+            onShow={onShow}
+            rows={VIEWS.map((part) => ({
+              key: part,
+              icon: PARTS[part].icon,
+              label: i18n._(PARTS[part].label),
+              count: filtered(claims, { ...NO_FILTERS, view: part }).length,
+              on: "part" in shown && shown.part === part,
+              shown: { part },
+            }))}
+          />
         </div>
-
-        <div className="panel-section">
-          <div className="section-label">Check state</div>
-          <div className="lg-filter">
-            <label className="sr-only" htmlFor="dim">
-              Check dimension
-            </label>
-            <select
-              className="select"
-              id="dim"
-              value={filters.dimension}
-              onChange={(event) =>
-                set({ dimension: event.target.value as Filters["dimension"], states: [] })
-              }
-            >
-              {DIMENSIONS.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <div className="lg-states" role="group" aria-label={`${dimension.name} state`}>
-              {STATES.map((state) => (
-                <button
-                  key={state}
-                  className="chip"
-                  type="button"
-                  aria-pressed={filters.states.includes(state)}
-                  onClick={() =>
-                    set({
-                      states: filters.states.includes(state)
-                        ? filters.states.filter((kept) => kept !== state)
-                        : [...filters.states, state],
-                    })
-                  }
-                >
-                  <span className={`dot ${OUTCOME_DOT[state]}`} />
-                  {OUTCOME_WORDS[state]}{" "}
-                  <span className="tnum">{counts?.byDimension[dimension.id][state] ?? 0}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="panel-section">
-          <div className="section-label">Scope</div>
-          <div className="lg-filter">
-            <label className="sr-only" htmlFor="scope">
-              Scope
-            </label>
-            <select
-              className="select"
-              id="scope"
-              value={filters.scope ?? ""}
-              onChange={(event) =>
-                set({ scope: event.target.value === "" ? undefined : event.target.value })
-              }
-            >
-              <option value="">Any scope</option>
-              {scopes(rows).map(({ scope, count }) => (
-                <option key={scope} value={scope}>
-                  {scope} · {count}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="panel-section">
-          <div className="section-label">Review</div>
-          <ul className="lg-checks" aria-label="Review filters">
-            <Check
-              icon="flag"
-              label="Has open findings"
-              count={counts?.withOpenFindings ?? 0}
-              checked={filters.openFindings}
-              onChange={(openFindings) => set({ openFindings })}
+        {views.length > 0 && (
+          <Fold
+            className="panel-section is-folded lg-group"
+            label={t`Saved views`}
+            end={<span className="count">{views.length}</span>}
+          >
+            <Tree
+              label={t`Saved views`}
+              onShow={onShow}
+              rows={views.map(({ name, filters }) => ({
+                key: name,
+                icon: "bookmark",
+                label: name,
+                count: filtered(claims, filters).length,
+                on: "saved" in shown && shown.saved === name,
+                shown: { saved: name },
+              }))}
             />
-            <Check
-              icon="user"
-              label="Needs a person to promote"
-              count={counts?.byStatus.draft ?? 0}
-              checked={filters.needsPerson}
-              onChange={(needsPerson) => set({ needsPerson })}
-            />
-          </ul>
-        </div>
-
-        <div className="panel-section">
-          <div className="section-label">Saved views</div>
-          <ul role="tree" className="tree" aria-label="Saved views">
-            {VIEWS.map((view) => (
-              <li
-                key={view.id}
-                role="treeitem"
-                className="tree-row"
-                aria-selected={filters.view === view.id}
-                tabIndex={0}
-                onClick={() => set({ view: view.id })}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    set({ view: view.id });
-                  }
-                }}
-              >
-                <Icon name={view.icon} />
-                <span className="label">{view.label}</span>
-                <span className="trail">
-                  <span className="badge-count">
-                    {counts === undefined ? 0 : viewCount(counts, view.id)}
-                  </span>
-                </span>
-              </li>
-            ))}
-            {UNBUILT_VIEWS.map((view) => (
-              <li
-                key={view.label}
-                role="treeitem"
-                className="tree-row"
-                aria-selected="false"
-                aria-disabled="true"
-                title={unavailableBecause(view.reason)}
-              >
-                <Icon name="bookmark" />
-                <span className="label">{view.label}</span>
-                <span className="trail">
-                  <span className="badge-count">–</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+          </Fold>
+        )}
+        {total > 0 && (
+          <Fold
+            className="panel-section is-folded lg-group"
+            label={t`What claims rest on`}
+            opened={"records" in shown}
+            end={<span className="count">{total}</span>}
+          >
+            <Tree label={t`What claims rest on`} onShow={onShow} rows={rests} />
+          </Fold>
+        )}
       </div>
     </aside>
   );

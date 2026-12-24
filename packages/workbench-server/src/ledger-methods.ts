@@ -1,5 +1,5 @@
-/** The ledger protocol schemas: the claims of the project's ledgers, read only (ADR-0056 decision 9, ADR-0001). Browser-safe. */
-import { array, bool, int, nonEmpty, object, oneOf, record, str } from "./schema.js";
+/** The ledger protocol schemas: the claims of the project's ledgers, and what a person writes on them (ADR-0056 decision 9, ADR-0001). Browser-safe. */
+import { array, bool, int, lit, nonEmpty, object, oneOf, record, str } from "./schema.js";
 
 const DIMENSIONS = [
   "locator-validity",
@@ -24,6 +24,8 @@ const claimRow = {
   status: oneOf(["promoted", "draft"]),
   revision: int(),
   states: claimStates,
+  /** It rests on a source that was marked as retracted. */
+  retracted: bool(),
   supporting: int(),
   refuting: int(),
   findings: object({ open: int(), total: int() }),
@@ -60,6 +62,10 @@ export const LEDGER_METHODS = {
         refutedOrInconclusive: int(),
         byKind: record(int()),
       }),
+      /** Claims whose file was changed, or lost (no `current`), outside the application. They are listed as recorded. */
+      damaged: array(
+        object({ id: nonEmpty(), recorded: str() }, { current: str(), at: nonEmpty() }),
+      ),
     }),
   },
   /**
@@ -78,7 +84,11 @@ export const LEDGER_METHODS = {
             {
               id: nonEmpty(),
               relation: str(),
-              target: object({ kind: str(), id: str() }, { title: str() }),
+              /** `ref`: the source as the library names it, to open it in the reader. */
+              target: object(
+                { kind: str(), id: str() },
+                { title: str(), ref: nonEmpty(), retracted: lit(true) },
+              ),
               validity: object({ outcome }, { reason: str() }),
             },
             { page: nonEmpty(), quote: str() },
@@ -99,8 +109,14 @@ export const LEDGER_METHODS = {
               exposure: nonEmpty(),
               current: bool(),
             },
-            { at: nonEmpty() },
+            /** `revision`: the version of the claim it examined. `byYou`: the person at the keyboard made
+             * it. `older`: the passage was looked for with an older rule than today's. */
+            { at: nonEmpty(), revision: int(), byYou: lit(true), older: lit(true) },
           ),
+        ),
+        /** The versions of an admitted claim, oldest first; the first is its acceptance. */
+        versions: array(
+          object({ revision: int(), by: nonEmpty(), at: nonEmpty() }, { byYou: lit(true) }),
         ),
         findingList: array(
           object(
@@ -112,12 +128,82 @@ export const LEDGER_METHODS = {
               reason: str(),
               status: oneOf(["open", "addressed", "confirmed"]),
             },
-            { raisedOn: int(), confirmedOn: int() },
+            { at: nonEmpty(), raisedOn: int(), confirmedOn: int(), byYou: lit(true) },
           ),
         ),
       },
       { ...claimRowOptional, stagedAt: nonEmpty() },
     ),
+  },
+  /** What claims rest on: the sources, runs and results named by some claim's evidence, with those claims. */
+  "ledger.records": {
+    params: object({}),
+    result: object({
+      sources: array(
+        object(
+          { ref: nonEmpty(), name: str(), claims: array(nonEmpty()) },
+          { retracted: object({ reason: str() }, { byYou: lit(true) }) },
+        ),
+      ),
+      runs: array(
+        object({ id: nonEmpty(), name: str(), claims: array(nonEmpty()) }, { repeated: outcome }),
+      ),
+      results: array(
+        object({ id: nonEmpty(), name: str(), claims: array(nonEmpty()) }, { madeBy: str() }),
+      ),
+    }),
+  },
+  /** The texts and the maps of the project that name a claim by its id. */
+  "ledger.claim.uses": {
+    params: object({ id: nonEmpty() }),
+    result: object({
+      manuscripts: array(object({ path: nonEmpty(), places: int() })),
+      maps: array(nonEmpty()),
+    }),
+  },
+  /**
+   * The person writes a claim. Without `id`, a new draft in the first library of the project that can be written; a
+   * draft is changed in place; an admitted claim gets its next version, whose checks have to be done again. An empty
+   * sentence is refused (`rejected`); a read-only library is `read_only_library`, here and in every method below.
+   */
+  "ledger.claim.save": {
+    params: object({ text: str() }, { id: nonEmpty(), scope: str() }),
+    result: object({ id: nonEmpty() }),
+  },
+  /** Accepts a draft with the person's name. Refused (`rejected`) while no passage of it was found, or its source changed. */
+  "ledger.claim.accept": { params: object({ id: nonEmpty() }), result: object({}) },
+  /** Removes a draft. An admitted claim is `rejected`: it has a history. */
+  "ledger.claim.discard": { params: object({ id: nonEmpty() }), result: object({}) },
+  /** The check a person made themselves, on the current version of an admitted claim. */
+  "ledger.claim.check": {
+    params: object(
+      {
+        id: nonEmpty(),
+        dimension,
+        outcome: oneOf(["pass", "fail", "inconclusive"]),
+        reason: str(),
+      },
+      { limitation: str() },
+    ),
+    result: object({}),
+  },
+  /**
+   * Looks for the passages of a claim again in their PDFs, with no model, and records what it finds. `missing`: passages
+   * whose PDF is not in the library, which were not looked for.
+   */
+  "ledger.claim.look": {
+    params: object({ id: nonEmpty() }),
+    result: object({ looked: int(), missing: int() }),
+  },
+  /** A claim changed outside the application: `keep` admits the change as a new version, else the recorded text comes back. */
+  "ledger.claim.settle": {
+    params: object({ id: nonEmpty(), keep: bool() }),
+    result: object({}),
+  },
+  /** Marks a source as retracted, with a reason. The claims that rest on it stay, and say so. It cannot be undone. */
+  "ledger.source.retract": {
+    params: object({ ref: nonEmpty(), reason: nonEmpty() }),
+    result: object({}),
   },
 } as const;
 

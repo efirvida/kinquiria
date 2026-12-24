@@ -1,92 +1,161 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import { changeByHand, selectClaim } from "./ledger-parity.ts";
 import { openApp, test, watch } from "./library-app.ts";
 
-/** The Ledger page (ledger.html, ADR-0056 decision 9): the claims of the project's ledgers, read only. */
+/** Claims (ledger.html): what the person defends, the evidence for and against it, and its four checks. */
 const table = (page: Page) => page.getByRole("table", { name: "Claims", exact: true });
 const rows = (page: Page) => table(page).locator("tbody tr");
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
-const side = (page: Page) => page.getByRole("complementary", { name: "Ledger side panel" });
-const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Ledger filters" });
-
+const side = (page: Page) => page.getByRole("complementary", { name: "Claims side panel" });
+const view = (page: Page, name: RegExp) => side(page).getByRole("treeitem", { name });
+const menu = async (page: Page, button: string, item: string) => {
+  await page.getByRole("button", { name: button, exact: true }).click();
+  await page.getByRole("menu").getByText(item, { exact: true }).click();
+};
 const serious = async (page: Page) =>
   (await new AxeBuilder({ page }).analyze()).violations
     .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 
-test("a project with no claims says zero, and nothing is invented", async ({ page, app }) => {
+test("a project with no claims begins with one: it is written by hand, kept as a draft and discarded", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/ledger");
-  await expect(page.getByText("across all 0 claims in the project", { exact: false })).toBeVisible();
-  await expect(rows(page)).toHaveCount(0);
-  await expect(dock(page)).toContainText("No claim is selected.");
-  expect(seen.errors).toEqual([]);
+  await expect(page.getByRole("heading", { name: "No claims yet" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ask the agent to draft some" })).toHaveAttribute("href", "#/agent");
   expect(await serious(page)).toEqual([]);
+  await page.getByRole("main").getByRole("button", { name: "New claim" }).click();
+  const dialog = page.getByRole("dialog", { name: "New claim" });
+  await dialog.getByRole("textbox", { name: "What do you claim?" }).fill("Bonded repairs fail in the adhesive");
+  await dialog.getByRole("textbox", { name: "Applies to" }).fill("Scarf repair");
+  await dialog.getByRole("button", { name: "Save as a draft" }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toContainText("Draft");
+  // It has no passage yet, so it cannot be accepted, and the button says why.
+  const accept = dock(page).getByRole("button", { name: "Accept" });
+  await expect(accept).toBeDisabled();
+  await expect(accept).toHaveAttribute("title", /found in its source/);
+  await dock(page).getByRole("button", { name: "Discard" }).click();
+  await expect(page.getByRole("heading", { name: "No claims yet" })).toBeVisible();
+  expect(seen.errors).toEqual([]);
 });
 
-test("claims are paged, sorted, filtered and read in the dock", async ({ page, app }) => {
+test("claims are found, filtered, sorted, kept as a view and read in the dock", async ({ page, app }) => {
   await seedLedger(app.fixture.thesisRoot);
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/library");
-  await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Ledger", exact: true }).click();
-  await expect(rows(page)).toHaveCount(10);
+  await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Claims", exact: true }).click();
+  await expect(rows(page)).toHaveCount(24);
   await expect(rows(page).first()).toContainText("C-004");
-  await expect(page.getByRole("contentinfo")).toContainText("24 claims · 4 drafts");
   expect(await serious(page)).toEqual([]);
 
-  // Pages: the last one holds four, and has no next.
-  await page.getByRole("button", { name: "Next page" }).click();
-  await page.getByRole("button", { name: "Next page" }).click();
+  await page.getByRole("searchbox", { name: "Filter claims" }).fill("scarf");
+  await expect(rows(page)).toHaveCount(6);
+  await page.getByRole("searchbox", { name: "Filter claims" }).fill("");
+  await menu(page, "More", "Sort by last check");
+  await expect(rows(page).first()).not.toContainText("C-004");
+  await menu(page, "More", "Last check");
+  await expect(table(page).getByRole("columnheader", { name: "Last check" })).toBeVisible();
+  await page.keyboard.press("Escape"); // a menu of columns stays open for the next one
+  await menu(page, "More", "Sort by number");
+
+  // The places of the side panel are filters, and so is the panel behind Filters.
+  await view(page, /^Drafts to accept/).click();
   await expect(rows(page)).toHaveCount(4);
-  await expect(page.getByText("Page 3 of 3")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next page" })).toHaveAttribute("aria-disabled", "true");
+  await view(page, /^Open comments/).click();
+  await expect(rows(page)).toHaveCount(1);
+  await view(page, /^All claims/).click();
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("checkbox", { name: "Has evidence against it" }).check();
+  await expect(rows(page).first()).toContainText("C-011");
+  await expect(page.getByRole("button", { name: "Filters · 1" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await menu(page, "More", "Save this view…");
+  await page.getByRole("dialog", { name: "Save this view" }).getByRole("textbox", { name: "Name" }).fill("Disputed");
+  await page.getByRole("dialog", { name: "Save this view" }).getByRole("button", { name: "Save", exact: true }).click();
+  await page.reload();
+  await side(page).locator("summary", { hasText: "Saved views" }).click();
+  const disputed = await rows(page).count();
+  await view(page, /^Disputed/).click();
+  expect(await rows(page).count()).toBeLessThan(disputed);
+  await view(page, /^All claims/).click();
 
-  // The text filter goes back to the first page; the sort goes from id to last check to revision.
-  await toolbar(page).getByRole("searchbox", { name: "Filter claims" }).fill("scarf");
-  await expect(rows(page)).toHaveCount(2);
-  await toolbar(page).getByRole("searchbox").fill("");
-  await toolbar(page).getByRole("button", { name: "Sort: id" }).click();
-  await toolbar(page).getByRole("button", { name: "Sort: last check" }).click();
-  await expect(toolbar(page).getByRole("button", { name: "Sort: revision" })).toBeVisible();
-  await expect(rows(page).first()).toContainText("C-016");
-  await toolbar(page).getByRole("button", { name: "Sort: revision" }).click();
-
-  // The saved view and the second tab are one filter.
-  await side(page).getByRole("treeitem", { name: /Drafts to promote/ }).click();
-  await expect(rows(page)).toHaveCount(4);
-  await expect(page.getByRole("tab", { name: "Drafts to promote" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: /^Ledger/ }).click();
-  await expect(rows(page)).toHaveCount(10);
-
-  // The kind chip empties the list, and the side panel's box brings the claims back.
-  await toolbar(page).getByRole("button", { name: "Kind: claims, remove this filter" }).click();
-  await expect(rows(page)).toHaveCount(0);
-  await side(page).getByRole("checkbox", { name: /Claims/ }).check();
-  await expect(rows(page)).toHaveCount(10);
-
-  // An open finding shows its lifecycle and leads to the Review tab.
-  await side(page).getByRole("checkbox", { name: /Has open findings/ }).check();
-  await expect(rows(page).first()).toBeVisible();
-  await rows(page).first().click();
-  await expect(dock(page).getByRole("list", { name: /^Lifecycle of / }).first()).toBeVisible();
-  await dock(page).getByRole("button", { name: "Open in Review" }).first().click();
-  await expect(dock(page).getByRole("tab", { name: "Review" })).toHaveAttribute("aria-selected", "true");
-  await side(page).getByRole("checkbox", { name: /Has open findings/ }).uncheck();
-
-  // A finding a later revision left behind is addressed; a draft waits for a person, and promoting it says why it cannot act.
-  await table(page).getByRole("button", { name: /^Claim C-011\./ }).click();
-  await expect(dock(page).getByRole("article", { name: /addressed$/ })).toContainText("Tomás Herrera");
-  await table(page).getByRole("button", { name: /^Claim C-019\./ }).click();
-  await expect(dock(page).getByRole("button", { name: "Confirm" })).toHaveAttribute("aria-disabled", "true");
-  await expect(dock(page).getByRole("button", { name: "Confirm" })).toHaveAttribute("title", /^Not yet available/);
+  // The keyboard moves the selection, and the dock follows.
+  await selectClaim(page, "C-011");
+  await expect(dock(page).getByRole("region", { name: "Evidence" })).toContainText("Duarte et al. 2023");
+  await dock(page).locator("summary", { hasText: "Comments" }).click();
+  await expect(dock(page).getByRole("article", { name: /answered$/ })).toContainText("Tomás Herrera");
+  await page.keyboard.press("Escape");
+  await page.locator("summary", { hasText: "All checks of this project" }).click();
+  await expect(page.getByRole("table", { name: "Checks of all claims, by kind" }).locator("tbody tr")).toHaveCount(4);
   expect(seen.errors, "console and uncaught errors").toEqual([]);
   expect(await serious(page)).toEqual([]);
 });
 
-test("a commit made elsewhere reaches the open page", async ({ page, app }) => {
-  await openApp(page, app, "#/ledger");
-  await expect(rows(page)).toHaveCount(0);
+test("a draft is accepted, checked, changed and its source retracted, each with the person's name", async ({ page, app }) => {
   await seedLedger(app.fixture.thesisRoot);
-  await expect(rows(page)).toHaveCount(10);
+  await openApp(page, app, "#/ledger");
+  await selectClaim(page, "C-019");
+  await dock(page).getByRole("button", { name: "Accept" }).click();
+  await expect(dock(page).getByRole("region", { name: "Draft" })).toBeHidden();
+  expect(existsSync(join(app.fixture.thesisRoot, "claims", "C-019.json"))).toBe(true);
+
+  await menu(page, "Check", "Record what you checked…");
+  const check = page.getByRole("dialog", { name: "Record a check" });
+  await check.getByRole("combobox", { name: "What did you check?" }).selectOption({ label: "Source supports it" });
+  await check.getByRole("radio", { name: "Inconclusive" }).check();
+  await check.getByRole("textbox", { name: "Why" }).fill("One humidity level only.");
+  await check.getByRole("button", { name: "Record" }).click();
+  await expect(check).toBeHidden();
+  const checks = dock(page).getByRole("region", { name: "Checks" });
+  await checks.locator("summary", { hasText: "Source supports it" }).click();
+  await expect(checks).toContainText("One humidity level only.");
+  await expect(checks).toContainText("You");
+
+  // Another text is another version, and what was checked was the one before.
+  await menu(page, "Claim options", "Edit…");
+  const edit = page.getByRole("dialog", { name: "Edit C-019" });
+  await edit.getByRole("textbox", { name: "What do you claim?" }).fill("Humidity ageing shifts the slope by less than 12 %");
+  await edit.getByRole("button", { name: "Save version 2" }).click();
+  await expect(dock(page).getByRole("heading", { level: 2 }).first()).toContainText("12 %");
+  // The passage is of the source, not of the sentence: that check stays.
+  await expect(checks.getByText("Not checked")).toHaveCount(3);
+
+  await menu(page, "Claim options", "A source was retracted…");
+  const retract = page.getByRole("dialog", { name: "Mark Moreau et al. 2017 as retracted?" });
+  await retract.getByRole("textbox").fill("Notice of 2026-11-02");
+  await retract.getByRole("button", { name: "Mark as retracted" }).click();
+  await expect(rows(page).filter({ hasText: "C-019" })).toContainText("Rests on a retracted source");
+});
+
+test("a claim changed outside the application is said, seen, and kept or brought back", async ({ page, app }) => {
+  await seedLedger(app.fixture.thesisRoot);
+  const file = join(app.fixture.thesisRoot, "claims", "C-012.json");
+  const recorded = readFileSync(file, "utf8");
+  changeByHand(app);
+  await openApp(page, app, "#/ledger");
+  await expect(page.getByRole("main")).toContainText("C-012 was changed outside the application.");
+  await page.getByRole("button", { name: "Bring back the recorded text" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "C-012" })).toContainText("is back");
+  expect(readFileSync(file, "utf8")).toBe(recorded);
+  expect(await serious(page)).toEqual([]);
+});
+
+test("a note is made on a claim, and a commit made elsewhere reaches the open page", async ({ page, app }) => {
+  await openApp(page, app, "#/ledger");
+  await expect(page.getByRole("heading", { name: "No claims yet" })).toBeVisible();
+  await seedLedger(app.fixture.thesisRoot);
+  await expect(rows(page)).toHaveCount(24);
+  await selectClaim(page, "C-004");
+  await menu(page, "Claim options", "Make a note");
+  const note = page.getByRole("dialog", { name: "New note" });
+  await note.getByRole("textbox", { name: "Note", exact: true }).fill("Ask Priya for the spectra.");
+  await note.getByRole("button", { name: "Create note" }).click();
+  await expect(note).toBeHidden();
+  const notes = app.fixture.projectDir;
+  const texts = readdirSync(notes, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".md")).map((name) => readFileSync(join(notes, name), "utf8"));
+  expect(texts.some((text) => text.includes("Ask Priya") && text.includes("[[C-004]]"))).toBe(true);
 });

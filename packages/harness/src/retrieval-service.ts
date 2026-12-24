@@ -656,3 +656,27 @@ export async function currentTextAssets(
     }
   });
 }
+
+/** Whether the text a library holds now for a source still has these words, however its lines are broken. */
+export async function sourceTextHolds(
+  request: { workspace: string; libraryRoot: string; sourceId: string; text: string },
+  options: RetrievalServiceOptions = {},
+): Promise<boolean> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  const plain = (value: string) => value.replace(/\s+/g, " ").trim();
+  return exclusive(path, async () => {
+    const index = await openCurrent(options, path, root);
+    try {
+      const rows = index.database
+        .prepare(
+          `SELECT t.text AS text FROM chunks c JOIN chunk_text t ON t.rowid = c.id
+           WHERE c.source_id = ? ORDER BY c.start`,
+        )
+        .all(request.sourceId) as { text: string }[];
+      return plain(rows.map((row) => row.text).join(" ")).includes(plain(request.text));
+    } finally {
+      index.close();
+    }
+  });
+}

@@ -95,8 +95,8 @@ export function ContextMenu({
   align = "start",
 }: {
   label: string;
-  /** `actions` is the menu of analysis.css (`.an-menu`): keys as `<kbd>`, marks, and submenus beside the menu. */
-  look?: "context" | "actions";
+  /** `plain` is mockup.css's `.menu` as it is: as wide as its words, with no icon column. `actions` is the menu of analysis.css (`.an-menu`): keys as `<kbd>`, marks, and submenus beside the menu. */
+  look?: "context" | "plain" | "actions";
   /**
    * The button the menu hangs from, instead of the point: it opens under it, and above it where there is no room. In the
    * `actions` look `align` says which of its edges they share.
@@ -118,11 +118,14 @@ export function ContextMenu({
   useLayoutEffect(() => {
     const card = menu.current;
     if (look === "actions" || !card || !anchor) return;
-    const at = anchor.getBoundingClientRect();
+    // A button that is the end of a row (`data-menu-row`: "New session" and its caret) opens a menu as wide as the row.
+    const row = anchor.closest<HTMLElement>("[data-menu-row]");
+    const at = (row ?? anchor).getBoundingClientRect();
+    if (row !== null) card.style.minWidth = `${at.width}px`;
     const { offsetWidth: width, offsetHeight: height } = card;
     const right = at.right - width;
     const left = right < at.left && at.left < window.innerWidth / 2 ? at.left : right;
-    const under = at.bottom + 4;
+    const under = at.bottom + (row === null ? 4 : 6);
     const top = under + height > window.innerHeight - 6 ? at.top - height - 4 : under;
     card.style.left = `${Math.max(6, Math.min(left, window.innerWidth - width - 6))}px`;
     card.style.top = `${Math.max(6, top)}px`;
@@ -241,7 +244,11 @@ export function ContextMenu({
     // The keys are handled on the menu, where they bubble up from the focused row.
     <div
       ref={menu}
-      className={`menu cm-menu${icons ? " has-icons" : ""} ctx-menu`}
+      className={
+        look === "plain"
+          ? "menu ctx-menu is-plain"
+          : `menu cm-menu${icons ? " has-icons" : ""} ctx-menu`
+      }
       role="menu"
       aria-label={label}
       style={{

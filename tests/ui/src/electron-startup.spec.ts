@@ -18,9 +18,9 @@ async function converse(page: Page, prompt: string) {
   await page.getByRole("link", { name: "Agent", exact: true }).click();
   await page.getByRole("button", { name: "Choose the kind of session", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Research session/ }).click();
-  await page.getByRole("textbox", { name: "Message the agent", exact: true }).fill(prompt);
-  await page.getByRole("textbox", { name: "Message the agent", exact: true }).press("Enter");
-  await expect(page.getByRole("log", { name: "Conversation" })).toContainText("Recorded startup answer");
+  await page.getByRole("textbox", { name: "Ask the agent", exact: true }).fill(prompt);
+  await page.getByRole("textbox", { name: "Ask the agent", exact: true }).press("Enter");
+  await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("Recorded startup answer");
 }
 
 /** "Open project…" is on the open selector when it is showing, and on the Welcome screen otherwise. */
@@ -95,11 +95,11 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     await page.evaluate(() => { location.hash = "#/library"; });
     await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row")).toHaveCount(19);
     await converse(page, "Only project B knows this question.");
-    await expect(page.getByRole("log", { name: "Conversation" })).not.toContainText("Only project A");
+    await expect(page.getByRole("region", { name: "Conversation", exact: true })).not.toContainText("Only project A");
     await switchProject(page, "Startup A");
     await page.getByRole("link", { name: "Agent", exact: true }).click();
-    await expect(page.getByRole("log", { name: "Conversation" })).toContainText("Only project A knows this question.");
-    await expect(page.getByRole("log", { name: "Conversation" })).not.toContainText("Only project B");
+    await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("Only project A knows this question.");
+    await expect(page.getByRole("region", { name: "Conversation", exact: true })).not.toContainText("Only project B");
     await app.close(); app = undefined;
     app = await launchStartup(dir, fixture.registry, script);
     page = await startupPage(app, info.project.name);

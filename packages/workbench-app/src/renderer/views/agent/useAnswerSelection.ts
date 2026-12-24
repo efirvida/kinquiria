@@ -6,8 +6,7 @@ import type { Citation } from "./types";
 const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /**
- * The text the person has selected inside an answer (`.msg-body[data-message]`), for the selection toolbar and
- * "Make a note from selection". The selection's words are read from the page with each citation turned into plain
+ * The text the person has selected inside an answer (`.msg-body[data-message]`), for "Make a note". The selection's words are read from the page with each citation turned into plain
  * text; the passage cards inside it are left out. A selection that leaves one answer is not one.
  */
 export function useAnswerSelection(
@@ -62,15 +61,11 @@ export function useAnswerSelection(
         setSelection(undefined);
         return;
       }
-      const first = range.getClientRects()[0] ?? range.getBoundingClientRect();
-      const origin = body.getBoundingClientRect();
       setSelection({
         messageId,
         text,
         quote,
         cited: [...cited].sort((a, b) => a - b),
-        left: Math.max(0, first.left - origin.left),
-        top: first.top - origin.top,
       });
     };
     document.addEventListener("selectionchange", read);

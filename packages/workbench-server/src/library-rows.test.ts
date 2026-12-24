@@ -90,7 +90,12 @@ test("library.sources counts claims only when asked, and finds the references a 
   withHarness(async ({ call, fixture }) => {
     await seedLedger(fixture.thesisRoot);
     const used = await call("library.sources", { usedInClaim: true, includeClaims: true });
-    assert.deepEqual(refs(used), ["thesis:S-0001"]);
+    assert.deepEqual(refs(used), [
+      "thesis:S-0001",
+      "thesis:S-0002",
+      "thesis:S-0003",
+      "thesis:S-0004",
+    ]);
     assert.ok((used.rows[0]?.claims ?? 0) > 1);
     const plain = await call("library.sources", { limit: 1 });
     assert.equal(plain.rows[0]?.claims, undefined);
@@ -121,7 +126,7 @@ test("library.source.uses names the claims, the maps and the manuscripts", () =>
     assert.equal(uses.claims[0]?.states["execution-reproduction"] !== undefined, true);
     assert.deepEqual(uses.maps, ["maps/fatigue.canvas", "maps/models.canvas"]);
     assert.deepEqual(uses.manuscripts, ["manuscript/main.tex"]);
-    assert.deepEqual(await call("library.source.uses", { qualifiedRef: "thesis:S-0002" }), {
+    assert.deepEqual(await call("library.source.uses", { qualifiedRef: "thesis:S-0005" }), {
       claims: [],
       maps: [],
       manuscripts: [],

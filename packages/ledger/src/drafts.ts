@@ -35,10 +35,12 @@ export function isClaimDraft(value: unknown): boolean {
     typeof d.claim?.id === "string" &&
     typeof d.claim.text === "string" &&
     Array.isArray(d.claim.questionIds) &&
-    typeof d.evidence?.id === "string" &&
-    d.evidence.claimId === d.claim.id &&
-    typeof d.evidence.target?.id === "string" &&
-    typeof d.evidence.locator === "object"
+    // A person's own draft has no evidence until some is found (ADR-0056).
+    (d.evidence === undefined ||
+      (typeof d.evidence.id === "string" &&
+        d.evidence.claimId === d.claim.id &&
+        typeof d.evidence.target?.id === "string" &&
+        typeof d.evidence.locator === "object"))
   );
 }
 function bytes(kind: string, record: object): string {
@@ -123,6 +125,7 @@ export class DraftClaims {
   ): Promise<AdmissionResult> {
     const draft = this.inspect(id);
     if (!draft) return { accepted: false, problems: [`draft not found: ${id}`] };
+    if (!draft.evidence) return { accepted: false, problems: [`draft has no evidence: ${id}`] };
     const finish = (result: AdmissionResult): AdmissionResult => {
       this.save({ ...draft, problems: result.problems });
       return result;

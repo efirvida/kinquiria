@@ -31,6 +31,20 @@ import type {
   Outcome,
 } from "@kinquiria/core";
 
+export type { CheckableLink, ClaimActor, ClaimWords, DamagedClaim } from "./claim-writes.js";
+export {
+  acceptDraft,
+  ClaimRefusal,
+  discardDraft,
+  linksOf,
+  nextClaimId,
+  recordCheck,
+  recordPassageCheck,
+  retractSource,
+  reviseClaim,
+  settleDamage,
+  writeDraft,
+} from "./claim-writes.js";
 export type {
   CheckLine,
   ClaimCounts,

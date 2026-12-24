@@ -19,7 +19,13 @@ export function useDismiss(
       if (!inside(anchor) && !inside(popover)) close();
     };
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key !== "Escape") return;
+      // The button that opened it takes the focus back, unless the person is somewhere else.
+      const { activeElement } = document;
+      const inside = [anchor, popover].some((part) => part?.current?.contains(activeElement));
+      if (inside || activeElement === document.body)
+        anchor.current?.querySelector("button")?.focus();
+      close();
     };
     document.addEventListener("click", away);
     document.addEventListener("keydown", onEscape);

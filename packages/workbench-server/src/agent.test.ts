@@ -405,6 +405,84 @@ test("no payload names a worker, a posture or the harness", () => {
   });
 });
 
+test("a session is renamed, given another model, and deleted with its file", async () => {
+  const choices: unknown[] = [];
+  let disposed = 0;
+  await withRig(
+    {
+      async createDriver(onDialog, _session, _work, _grounded, choice) {
+        choices.push(choice?.model?.id);
+        const driver = await ScriptedDriver.create(demo, onDialog);
+        const dispose = driver.dispose.bind(driver);
+        driver.dispose = async () => {
+          disposed++;
+          await dispose();
+        };
+        return driver;
+      },
+      routed: (work, choice) => ({ work, model: choice?.model?.id ?? "from-settings" }),
+    },
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.session.rename", { sessionId, title: "  Mesh refinement " });
+      assert.equal((await rig.call("agent.sessions", {})).sessions[0]?.title, "Mesh refinement");
+      const model = { provider: "local", id: "small", family: "small" };
+      await rig.call("agent.session.setModel", { sessionId, model, thinking: "low" });
+      assert.equal(disposed, 1, "the run with the earlier model is closed");
+      const [chosen] = (await rig.call("agent.sessions", {})).sessions;
+      assert.deepEqual([chosen?.model, chosen?.thinking], [model, "low"]);
+      await rig.call("agent.prompt", { sessionId, text: demoPrompt });
+      await rig.until(() => rig.events.some((e) => e.event === "agent.dialog"));
+      assert.deepEqual(choices, [undefined, "small"]);
+      assert.deepEqual((await rig.call("agent.session.about", { sessionId })).models, [
+        { work: "conversation", model: "from-settings" },
+        { work: "conversation", model: "small" },
+        { work: "searching", model: "small" },
+      ]);
+      assert.equal(
+        errorOf(await rig.raw("agent.session.setModel", { sessionId, model, thinking: "low" }))
+          .code,
+        "rejected",
+      );
+      await rig.call("agent.session.delete", { sessionId });
+      assert.deepEqual((await rig.call("agent.sessions", {})).sessions, []);
+      assert.ok(rig.events.some((e) => e.event === "agent.sessions.changed"));
+      assert.equal(errorOf(await rig.raw("agent.transcript", { sessionId })).code, "not_found");
+    },
+  );
+});
+
+test("what is named with @ is told to the agent and not shown", () => {
+  const sent: string[] = [];
+  return withRig(
+    {
+      async createDriver() {
+        const driver = await ScriptedDriver.create(
+          { version: 1, steps: [] },
+          async () => undefined,
+        );
+        driver.prompt = async (text) => void sent.push(text);
+        return driver;
+      },
+    },
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      const text = "What does @Okonkwo 2019 say?";
+      await rig.call("agent.prompt", {
+        sessionId,
+        text,
+        about: "About the file paper/results.tex.",
+        mentions: [{ name: "Okonkwo 2019", kind: "reference", ref: "thesis:S-0001" }],
+      });
+      await rig.until(() => sent.length === 1);
+      assert.match(sent[0] ?? "", /^About the file paper\/results\.tex\./);
+      assert.match(sent[0] ?? "", /@Okonkwo 2019: reference thesis:S-0001/);
+      const [item] = (await rig.call("agent.transcript", { sessionId })).items;
+      assert.equal(item?.kind === "user_text" ? item.text : "", text);
+    },
+  );
+});
+
 test("closing the server disposes the driver", async () => {
   let disposed = 0;
   const driver = await ScriptedDriver.create({ version: 1, steps: [] }, async () => undefined);

@@ -3,8 +3,9 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
-import { goFile, HREF, settingsAt, useRoute } from "../route";
+import { goFile, HREF, reviewHref, settingsAt, useRoute } from "../route";
 import type { IconName } from "../ui/Icon";
+import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { NoticeKind } from "./announce";
 
 type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
@@ -20,6 +21,8 @@ export interface ForYouItem {
   /** What to do before the page opens (choose the session that asks). */
   open?: (() => void) | undefined;
   failed?: boolean;
+  /** When it began to wait, began to run, or ended (milliseconds). */
+  since?: number | undefined;
   /** What its end tells the person; nothing when they stopped it themselves. */
   kind?: NoticeKind | undefined;
   progress?: { label: string; percent?: number | undefined } | undefined;
@@ -50,10 +53,16 @@ export function chooseSession(id: string): void {
   window.dispatchEvent(new CustomEvent("kinquiria-session", { detail: id }));
 }
 
+/** What a session asks, and when it last did something: it has waited since then. */
+interface Asked {
+  readonly dialogs: readonly OpenDialog[];
+  readonly since: number | undefined;
+}
+
 /** The dialogs of the sessions that wait for the person. */
-function useDialogs(sessions: readonly string[]): ReadonlyMap<string, readonly OpenDialog[]> {
+function useDialogs(sessions: readonly string[]): ReadonlyMap<string, Asked> {
   const bridge = useBridge();
-  const [dialogs, setDialogs] = useState<ReadonlyMap<string, readonly OpenDialog[]>>(new Map());
+  const [dialogs, setDialogs] = useState<ReadonlyMap<string, Asked>>(new Map());
   const [version, setVersion] = useState(0);
   useEvent("agent.dialog", () => setVersion((value) => value + 1));
   useEvent("agent.state", () => setVersion((value) => value + 1));
@@ -67,7 +76,11 @@ function useDialogs(sessions: readonly string[]): ReadonlyMap<string, readonly O
         const answer = await bridge
           .request("agent.transcript", { sessionId })
           .catch(() => undefined);
-        return [sessionId, answer?.dialogs ?? []] as const;
+        const last = Date.parse(answer?.items.at(-1)?.ts ?? "");
+        return [
+          sessionId,
+          { dialogs: answer?.dialogs ?? [], since: Number.isNaN(last) ? undefined : last },
+        ] as const;
       }),
     ).then((entries) => {
       if (current) setDialogs(new Map(entries));
@@ -93,6 +106,11 @@ const CANCEL_TOOL = {
 const cancelOf = (task: Task) =>
   task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
 
+/** The newest of some times. */
+const latest = (times: readonly string[]): number | undefined => {
+  const known = times.map((time) => Date.parse(time)).filter((time) => !Number.isNaN(time));
+  return known.length === 0 ? undefined : Math.max(...known);
+};
 const live = (task: Task) => task.state === "running" || task.state === "queued";
 
 /** Everything that waits for the person, everything that runs, and what ended since the project was opened. */
@@ -103,6 +121,7 @@ export function useForYou(): ForYou {
   const agent = useRequest("agent.status", {});
   const sessions = useRequest("agent.sessions", agent.data?.available === true ? {} : null);
   useEvent("agent.state", sessions.reload);
+  useEvent("agent.sessions.changed", sessions.reload);
   const tasks = useRequest("tasks.list", {});
   useEvent("task.updated", tasks.reload);
   const suggestions = useRequest("manuscript.proposals", {});
@@ -120,6 +139,8 @@ export function useForYou(): ForYou {
 
   // Some decisions (a document discarded) send no event: going to another page asks again.
   const route = useRoute();
+  const reviews = useRequest("reviews.list", {});
+  useEvent("review.changed", reviews.reload);
   const again = useRef<() => void>(undefined);
   again.current = () => {
     documents.reload();
@@ -143,13 +164,15 @@ export function useForYou(): ForYou {
   }, []);
 
   const ask = asking.flatMap((session): ForYouItem[] => {
+    const asked = dialogs.get(session.id);
     const base = {
+      since: asked?.since,
       agent: true,
       icon: "sparkle",
       href: HREF.agent,
       open: () => chooseSession(session.id),
     } as const;
-    const open = dialogs.get(session.id) ?? [];
+    const open = asked?.dialogs ?? [];
     if (open.length === 0)
       return [
         { ...base, key: session.id, title: t`The agent has a question`, meta: session.title },
@@ -161,7 +184,7 @@ export function useForYou(): ForYou {
       meta: session.title,
       // A question that shows code or offers "Don't ask again" is read where it is asked.
       answer:
-        request.kind === "confirm" && request.remember === undefined && request.message === ""
+        request.kind === "confirm" && request.remember === undefined
           ? (allow: boolean) =>
               act(
                 bridge.request("agent.dialog.answer", {
@@ -175,11 +198,12 @@ export function useForYou(): ForYou {
   });
 
   const decide: ForYouItem[] = [];
-  const byFile = new Map<string, number>();
+  const byFile = new Map<string, string[]>();
   for (const proposal of suggestions.data?.proposals ?? [])
     if (proposal.status === "pending")
-      byFile.set(proposal.path, (byFile.get(proposal.path) ?? 0) + 1);
-  for (const [path, count] of byFile) {
+      byFile.set(proposal.path, [...(byFile.get(proposal.path) ?? []), proposal.ts]);
+  for (const [path, times] of byFile) {
+    const count = times.length;
     const file = path.split("/").at(-1) ?? path;
     decide.push({
       key: `suggestions ${path}`,
@@ -188,9 +212,11 @@ export function useForYou(): ForYou {
       title: t`${plural(count, { one: "# suggestion", other: "# suggestions" })} in ${file}`,
       href: HREF.files,
       open: () => goFile(path),
+      since: latest(times),
     });
   }
-  const toReview = (documents.data?.documents ?? []).filter((d) => d.state === "waiting").length;
+  const inbox = (documents.data?.documents ?? []).filter((d) => d.state === "waiting");
+  const toReview = inbox.length;
   if (toReview > 0)
     decide.push({
       key: "imports",
@@ -198,6 +224,7 @@ export function useForYou(): ForYou {
       icon: "library",
       title: t`${plural(toReview, { one: "# document to review", other: "# documents to review" })}`,
       href: HREF.imports,
+      since: latest(inbox.map((document) => document.importedAt)),
     });
   const pending = keywords.data?.counts.pending ?? 0;
   if (pending > 0)
@@ -208,6 +235,19 @@ export function useForYou(): ForYou {
       title: t`${plural(pending, { one: "# keyword to review", other: "# keywords to review" })}`,
       href: HREF["review-queue"],
     });
+
+  const panel = reviews.data?.reviews ?? [];
+  for (const review of panel.filter(({ step }) => step === "answers")) {
+    const what = shortOf(review.subject);
+    decide.push({
+      key: `review ${review.id} ${review.rounds}`,
+      agent: true,
+      icon: "check-circle",
+      title: t`The review of ${what} waits for your answers`,
+      href: reviewHref(review.id),
+      since: latest([review.updatedAt]),
+    });
+  }
 
   const nameOf = (task: Task): Pick<ForYouItem, "title" | "icon" | "href"> => {
     switch (task.kind) {
@@ -252,6 +292,19 @@ export function useForYou(): ForYou {
       progress: { label: session.title },
       cancel: () => act(bridge.request("agent.abort", { sessionId: session.id })),
     }));
+  for (const review of panel.filter(({ step }) => isUnderWay(step))) {
+    const what = shortOf(review.subject);
+    const { id } = review;
+    run.push({
+      key: `review ${id} ${review.step}`,
+      agent: true,
+      icon: "check-circle",
+      title: t`Review of ${what}`,
+      href: reviewHref(id),
+      progress: { label: t`Review of ${what}` },
+      cancel: () => act(bridge.request("reviews.cancel", { id })),
+    });
+  }
   for (const task of all.filter(live)) {
     const name = nameOf(task);
     const total = task.progress?.total ?? 0;
@@ -328,11 +381,33 @@ export function useForYou(): ForYou {
         href: HREF.agent,
         open: () => chooseSession(id),
         failed,
+        since: at,
         kind: failed ? "failed" : "agent_done",
       },
     ];
   });
-  const ended = [...endedWork, ...endedTasks];
+  const wasUnderWay = useRef(new Set<string>());
+  for (const { id, step } of panel) if (isUnderWay(step)) wasUnderWay.current.add(id);
+  const endedReviews = panel
+    .filter(({ id, step }) => step === "finished" && wasUnderWay.current.has(id))
+    .map((review): ForYouItem => {
+      const what = shortOf(review.subject);
+      const open = review.open ?? 0;
+      return {
+        key: `review ${review.id} ${review.updatedAt}`,
+        agent: true,
+        icon: "check-circle",
+        title: t`Review of ${what} finished`,
+        meta:
+          open === 0
+            ? t`Nothing open`
+            : t`${plural(open, { one: "# concern open", other: "# concerns open" })}`,
+        href: reviewHref(review.id),
+        since: latest([review.updatedAt]),
+        kind: "agent_done",
+      };
+    });
+  const ended = [...endedReviews, ...endedWork, ...endedTasks];
   const settings = useRequest("settings.get", { scope: "project" });
   // biome-ignore lint/correctness/useExhaustiveDependencies: the page of the settings is left by a change of route.
   useEffect(settings.reload, [route]);

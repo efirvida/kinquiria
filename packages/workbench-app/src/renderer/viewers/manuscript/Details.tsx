@@ -2,7 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { goClaim, goReference } from "../../route";
-import { DIMENSIONS, type Outcome } from "../../ui/ClaimChip";
+import { DIMENSIONS, type Outcome, progressOf } from "../../ui/claim-words";
 import { Icon, type IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { passageHash, readerHref } from "../../views/reader/target";
@@ -26,8 +26,7 @@ const DONE: Record<Outcome, readonly [IconName, string]> = {
   inconclusive: ["circle-dashed", "is-inconclusive"],
   not_run: ["minus-circle", ""],
 };
-export const checksDone = (claim: Claim): number =>
-  DIMENSIONS.filter(({ id }) => claim.states[id] !== "not_run").length;
+export const checksDone = (claim: Claim): number => progressOf(claim.states).done;
 
 /** An answer of the server about one name; `null` when the project does not have it. */
 export function useAnswer<T>(name: string, ask: () => Promise<T | null>): T | null | undefined {

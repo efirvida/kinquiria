@@ -993,6 +993,7 @@ export function NotebookShell({
         path={doc.path}
         placeholder={t`Ask about this notebook`}
         about={place === undefined ? name : t`Cell ${place} of ${name}`}
+        here={place === undefined ? undefined : t`cell ${place}`}
         subject={`About the notebook ${doc.path}${place === undefined ? "" : `, cell ${place}`}`}
         notRun={agent.notRun}
         tab={dockTab}

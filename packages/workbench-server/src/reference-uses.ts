@@ -11,25 +11,49 @@ const MAX_MAP_BYTES = 8 * 1024 * 1024;
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** The files of one kind whose text has `pattern` (a global one), and how many times. */
+async function filesNaming(
+  projectDir: string,
+  scanner: ProjectScanner,
+  kind: "map" | "manuscript",
+  pattern: RegExp,
+): Promise<{ path: string; places: number }[]> {
+  const found: { path: string; places: number }[] = [];
+  for (const path of (await scanner.scan()).files[kind]) {
+    try {
+      const file = join(projectDir, ...path.split("/"));
+      const info = await lstat(file);
+      if (!info.isFile() || info.size > MAX_MAP_BYTES) continue;
+      const places = [...(await readFile(file, "utf8")).matchAll(pattern)].length;
+      if (places > 0) found.push({ path, places });
+    } catch {
+      // A file that went away while the project was read names nothing.
+    }
+  }
+  return found;
+}
+
 /** The maps whose nodes name the reference (`ref:<library>:<source>`). */
 export async function mapsNaming(
   projectDir: string,
   scanner: ProjectScanner,
   qualifiedRef: string,
 ): Promise<string[]> {
-  const names = new RegExp(`ref:${escaped(qualifiedRef)}(?![\\w-])`);
-  const found: string[] = [];
-  for (const path of (await scanner.scan()).files.map) {
-    try {
-      const file = join(projectDir, ...path.split("/"));
-      const info = await lstat(file);
-      if (info.isFile() && info.size <= MAX_MAP_BYTES && names.test(await readFile(file, "utf8")))
-        found.push(path);
-    } catch {
-      // A map that went away while the project was read names nothing.
-    }
-  }
-  return found;
+  const names = new RegExp(`ref:${escaped(qualifiedRef)}(?![\\w-])`, "g");
+  return (await filesNaming(projectDir, scanner, "map", names)).map(({ path }) => path);
+}
+
+/** The texts and the maps that name a claim by its id. */
+export async function claimUses(
+  projectDir: string,
+  scanner: ProjectScanner,
+  claimId: string,
+): Promise<{ manuscripts: { path: string; places: number }[]; maps: string[] }> {
+  const names = new RegExp(`(?<![\\w-])${escaped(claimId)}(?![\\w-])`, "g");
+  return {
+    manuscripts: await filesNaming(projectDir, scanner, "manuscript", names),
+    maps: (await filesNaming(projectDir, scanner, "map", names)).map(({ path }) => path),
+  };
 }
 
 /** The files with a `\cite` of a reference `cited` accepts, under its key or an alias of it. */

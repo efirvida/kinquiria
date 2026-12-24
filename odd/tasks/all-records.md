@@ -98,9 +98,9 @@ Much of the rest shows claims, checks and evidence, so this comes before C, D an
 The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of these its place. Evidence, feature by feature, in
 `docs/design/feature-audit/`. "Drawn" means that a mockup exists; the others need one first, drafted by the agent (owner, 2026-12-18).
 
-- [~] (2026-12-23: the engine of the panel, the helpers inside the application, the one reviewer with its lenses and the analyst are built and tested with stand-ins; left: the page of the panel, a run with a real model, and what ADR-0077 only proposes) J1 The panel of reviewers (ADR-0079), the lenses of ADR-0078 and the analyst instead of the programming agent (ADR-0077). Drawn: `reviewer-panel.html`, `agent-review.html`, `settings-models.html`.
+- [~] (2026-12-23: the engine of the panel, the helpers inside the application, the one reviewer with its lenses and the analyst are built and tested with stand-ins; its page follows its mockup; left: `agent-review.html`, the form for the report of an invited person, a run with a real model, and what ADR-0077 only proposes) J1 The panel of reviewers (ADR-0079), the lenses of ADR-0078 and the analyst instead of the programming agent (ADR-0077). Drawn: `reviewer-panel.html`, `agent-review.html`, `settings-models.html`.
 - [ ] J2 The voice of the writer (ADR-0080, **proposed**: the owner has not accepted it).
-- [~] (2026-12-23: built for Files, scripts, notebooks (the file only) and the reference chosen in the Library: `agent.looking`, `packages/workbench-server/src/looking.ts`. Left: the PDF page, notes, maps and claims, when their pages are merged. `GS_SESSION_KIND` goes with J1, since code sessions end) J3 The agent knows what is open and selected (`GS_UI_STATE`) in every viewer, and what kind of session it is (`GS_SESSION_KIND`): the tools read both and nothing sets them (ADR-0060 section 7, A1).
+- [~] (2026-12-23: built for Files, scripts, notebooks (the file only) and the reference chosen in the Library: `agent.looking`, `packages/workbench-server/src/looking.ts`. Claims too. Left: the PDF page, notes and maps, when their pages are merged. `GS_SESSION_KIND` goes with J1, since code sessions end) J3 The agent knows what is open and selected (`GS_UI_STATE`) in every viewer, and what kind of session it is (`GS_SESSION_KIND`): the tools read both and nothing sets them (ADR-0060 section 7, A1).
 - [ ] J4 The agent really proposes changes to a manuscript, and to the other files (ADR-0060 A2): the cards exist and only tests create proposals. With E2 and E3.
 - [ ] J5 Going from one place to another: a notebook and a map in Files with *Open in…*, a CSV into a notebook, a passage from a map card, *Used in* of a reference (ADR-0060 U7, U10, A4; ADR-0013 d.9).
 - [ ] J6 Library: an import conflict decided on screen (ADR-0005); look up DOIs during a folder import (ADR-0013 d.19); proposed merges of authors (ADR-0011 d.5); retracted works marked (ADR-0010; with G4).
@@ -113,6 +113,8 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - [ ] J13 Settings that are saved and read by nobody: `packages.*`, `notebook.jobDeadlineSeconds` and `jobGraceSeconds`, `tools.texEngine`, `notifications.onlyMine`, `notifications.background_started.*`. Build what reads each, or remove it by a record. They are not drawn meanwhile.
 - [ ] J14 Usage and cost by kind of work (`settings-models.html`), and disk space (`settings-about.html`).
 - [ ] J15 The whole application in Spanish: server errors, reasons of migrations, relative times, names of the manuscript languages (ADR-0076).
+- [ ] J16 Claims: add evidence from a passage or a note, comment on a claim and answer or close the comment (ADR-0056). Without the first, a claim that a person writes stays a draft for ever.
+- [ ] J17 Agent: attach a file, what it remembers (ADR-0024), where each statement comes from (ADR-0035), *Next time* for every kind of permission (ADR-0052). The details of a helper's work reach the page in English.
 
 ## Phase I — Platforms and release
 

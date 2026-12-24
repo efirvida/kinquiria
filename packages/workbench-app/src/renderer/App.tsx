@@ -27,6 +27,7 @@ import { useTellAgent } from "./shell/looking";
 import { Palette, usePaletteKey } from "./shell/Palette";
 import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
+import { useTimes } from "./shell/useTimes";
 import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
@@ -156,7 +157,7 @@ function Workbench({
     }
   };
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
-  const forYou = useForYou();
+  const forYou = useTimes(useForYou());
   // What opened the list or the search box gets the focus back.
   const opener = useRef<HTMLElement>(null);
   const [listOpen, setListOpen] = useState(false);

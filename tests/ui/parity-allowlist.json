@@ -21,13 +21,6 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "agent",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
     "screen": "discover",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
@@ -357,90 +350,6 @@
     "reason": "The PDF's own data (title, outline, tab names, page headings and table, the page's own Extract table and its ordering) differs from the mockup's paper."
   },
   {
-    "screen": "agent",
-    "item": "region \"Fatigue limit for the GFRP laminate not reported in the library\" in main \"Agent session\" > region \"Code session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "The agent protocol has no proposal item, so the proposal card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Fatigue limit for the GFRP laminate not reported in the library\" in main \"Agent session\" > region \"Code session\" > region \"Fatigue limit for the GFRP laminate not reported in the library\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "The agent protocol has no proposal item, so the proposal card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Accept\" in main \"Agent session\" > region \"Code session\" > region \"Fatigue limit for the GFRP laminate not reported in the library\" {} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "The agent protocol has no proposal item, so the proposal card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Reject\" in main \"Agent session\" > region \"Code session\" > region \"Fatigue limit for the GFRP laminate not reported in the library\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "The agent protocol has no proposal item, so the proposal card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Grounding · Project knowledge: on\" in main \"Agent session\" > region \"Code session\" {\"expanded\":false} icons=[\"i-book-open\",\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0059-code-session-grounding-chip-says-not-reported.md#decision",
-    "reason": "The server does not report the grounding pack, so the chip says \"not reported\" where the mockup says \"on\" (ADR-0059)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Grounding · Project knowledge: not reported\" in main \"Agent session\" > region \"Code session\" {\"expanded\":false} icons=[\"i-book-open\",\"i-chevron-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0059-code-session-grounding-chip-says-not-reported.md#decision",
-    "reason": "The server does not report the grounding pack, so the chip says \"not reported\" where the mockup says \"on\" (ADR-0059)."
-  },
-  {
-    "screen": "agent",
-    "item": "link \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true,\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
-  },
-  {
-    "screen": "agent grounded",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "agent grounded",
-    "item": "link \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
-  },
-  {
-    "screen": "agent grounded",
-    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true,\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
-  },
-  {
-    "screen": "agent grounded",
-    "item": "button \"Remove tag basquin\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-x\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0029-grounded-conversation-and-notes-from-answers.md#amendment-2026-11-04-what-is-built-and-how-the-mockup-and-the-later-adrs-settle-the-open-points",
-    "reason": "The dashed tag \"basquin\" is a tag suggested from the passage. The server suggests none (notes.tagSuggestions lists vocabulary and tags in use, not tags for a passage), so the dialog draws none (amendment point 8)."
-  },
-  {
     "screen": "notebook",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
@@ -560,21 +469,7 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
-    "screen": "agent",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "reader",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "agent grounded",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -595,46 +490,25 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "ledger",
+    "screen": "claims",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "ledger",
+    "screen": "claims",
     "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
   },
   {
-    "screen": "ledger",
+    "screen": "claims",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
-  },
-  {
-    "screen": "ledger",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "ledger",
-    "item": "list \"Lifecycle of F-#\" in complementary \"Dock\" > region \"Review findings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
-  },
-  {
-    "screen": "ledger",
-    "item": "button \"Open in Review\" in complementary \"Dock\" > region \"Review findings\" {} icons=[\"i-arrow-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
   },
   {
     "screen": "files table chart",
@@ -2478,13 +2352,6 @@
     "reason": "Not built: the server reads and writes text as UTF-8 only."
   },
   {
-    "screen": "files text agent",
-    "item": "combobox \"Thinking level\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-21",
-    "reason": "Not built: a thinking level for one message; the application owns the routing of models."
-  },
-  {
     "screen": "files tree-menu",
     "item": "menuitem \"Open to the side Ctrl+Enter\" in menu \"data/batch-notes.txt\" {} icons=[]",
     "kind": "missing",
@@ -4177,13 +4044,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript agent",
-    "item": "combobox \"Thinking level\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-21",
-    "reason": "Not built: a thinking level for one message; the application owns the routing of models."
   },
   {
     "screen": "files manuscript agent",
@@ -7721,6 +7581,419 @@
     "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
   },
   {
+    "screen": "claims",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "claims",
+    "item": "heading \"Only mentions it #\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "Not built: a draft with more than one piece of evidence. A draft is a staged file with one evidence link, so the draft of the test project has the passage for it and not the one that only mentions it."
+  },
+  {
+    "screen": "claims",
+    "item": "link \"Okonkwo et al. #\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "Not built: a draft with more than one piece of evidence. A draft is a staged file with one evidence link, so the draft of the test project has the passage for it and not the one that only mentions it."
+  },
+  {
+    "screen": "claims menu-options",
+    "item": "menuitem \"Add evidence…\" in menu \"Claim options\" {} icons=[\"i-quote\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: choosing a passage or a note as evidence from Claims. The mockup draws the entry and not what it opens."
+  },
+  {
+    "screen": "claims new",
+    "item": "button \"From a passage…\" in page {} icons=[\"i-quote\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: choosing a passage as evidence from Claims. The mockup draws the button and not what it opens."
+  },
+  {
+    "screen": "claims new",
+    "item": "button \"From a note…\" in page {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: choosing a note as evidence from Claims. The mockup draws the button and not what it opens."
+  },
+  {
+    "screen": "agent menu-kinds",
+    "item": "menuitem \"Research session with Codex\" in menu \"New session\" {} icons=[\"i-external\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the server has one agent; no other one can be chosen for a session."
+  },
+  {
+    "screen": "agent menu-kinds",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent menu-kinds",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "agent menu-kinds",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "agent",
+    "item": "region \"Analysis session\" in main \"Agent session\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "heading \"Basquin S–N fit\" in main \"Agent session\" > region \"Analysis session\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"About this session\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Session options\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "region \"Conversation\" in main \"Agent session\" > region \"Analysis session\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "region \"Add analysis/sn_fit.py?\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
+    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
+  },
+  {
+    "screen": "agent",
+    "item": "heading \"Add analysis/sn_fit.py?\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
+    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Accept\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
+    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Reject\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
+    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
+  },
+  {
+    "screen": "agent",
+    "item": "textbox \"Message the agent\" in main \"Agent session\" > region \"Analysis session\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Analysis session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Sonnet #.# · low\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Analysis session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "agent",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "agent",
+    "item": "region \"Research session\" in main \"Agent session\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "heading \"Basquin S–N fit\" in main \"Agent session\" > region \"Research session\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"About this session\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Session options\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-more\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "region \"Conversation\" in main \"Agent session\" > region \"Research session\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "textbox \"Message the agent\" in main \"Agent session\" > region \"Research session\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
+    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
+  },
+  {
+    "screen": "agent repeat",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent about-grounded",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent empty",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"New session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent command",
+    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
+  },
+  {
+    "screen": "agent command",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent command",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent command",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent command",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent command",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent menu-options",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent menu-model",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent start",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"New session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent literature",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent about-literature",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Literature search\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent mention",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent unsourced",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent make-note",
+    "item": "textbox \"Tags\" in main \"Agent session\" > region \"Grounded research session\" > region \"Conversation\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0029-grounded-conversation-and-notes-from-answers.md#decision",
+    "reason": "The field offers the tags of the vocabulary and those in use as the person writes (ADR-0029 decision 8), so it is a combobox."
+  },
+  {
+    "screen": "agent make-note",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent make-note",
+    "item": "combobox \"Tags\" in main \"Agent session\" > region \"Grounded research session\" > region \"Conversation\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0029-grounded-conversation-and-notes-from-answers.md#decision",
+    "reason": "The field offers the tags of the vocabulary and those in use as the person writes (ADR-0029 decision 8), so it is a combobox."
+  },
+  {
+    "screen": "agent question",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent question",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent question",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent question",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent question",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent grounded",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "notebook grounded",
+    "item": "button \"Attach a file\" in complementary \"Dock\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
     "screen": "start",
     "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
     "kind": "missing",
@@ -8482,6 +8755,216 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "agent menu-kinds",
+    "item": "separator \"\" in menu \"New session\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Change…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "The control opens the menu of what can be reviewed, so it says that it is a menu."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Second look One reviewer. It is one opinion. About $#.#.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Review Two reviewers on the same questions. About $#.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Panel Several specialists, your answer, and judges. $# to $#, about # minutes.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Add a speciality…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "The sample panel is full: with five reviewers, the most that a panel has, it is drawn disabled with the reason."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Invite a person…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the review has no way for a person to hand in a report, and no mockup draws one."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in this moment of the review."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Change…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"expanded\":false} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "The control opens the menu of what can be reviewed, so it says that it is a menu."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Second look One reviewer. It is one opinion.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Review Two reviewers on the same questions.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Panel Several specialists, your answer, and judges. Calls to models: # to #. From #,# to #,# tokens.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Add a speciality…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"disabled\":true} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "The sample panel is full: with five reviewers, the most that a panel has, it is drawn disabled with the reason."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "link \"sections/methods.tex, line #\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in this moment of the review."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "link \"C-#\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "link \"Moreau #, page #\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in this moment of the review."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "link \"C-#\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel running",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "claims no-model",
+    "item": "link \"Your result: life ratio\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "Sample data: the claim of the test project rests on one source and on no result."
   },
   {
     "screen": "discover",

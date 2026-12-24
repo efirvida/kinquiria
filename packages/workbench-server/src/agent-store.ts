@@ -10,11 +10,12 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { GroundedHit } from "@kinquiria/harness";
-import type { AgentItem, AgentSession } from "./methods.js";
+import type { AgentItem, AgentSession, Methods } from "./methods.js";
 
 export interface StoredSession {
   readonly id: string;
@@ -33,6 +34,10 @@ export interface StoredSession {
   readonly handleCounter?: number;
   /** Every hit the session's searches returned, so a handle written later still resolves. */
   readonly registry?: readonly GroundedHit[];
+  /** The model and the thinking the person chose for this session, and the models that worked in it. */
+  readonly model?: AgentSession["model"];
+  readonly thinking?: AgentSession["thinking"];
+  readonly used?: Methods["agent.session.about"]["result"]["models"];
 }
 
 const SAFE_ID = /^s\d+$/;
@@ -44,6 +49,16 @@ export function saveSession(directory: string, session: StoredSession): void {
   const temp = `${path}.${process.pid}.tmp`;
   writeFileSync(temp, `${JSON.stringify(session)}\n`);
   renameSync(temp, path);
+}
+
+/** Takes a conversation away: what was kept of it here, its log, and the agent's own file of it. */
+export function deleteSession(directory: string, id: string, piFile?: string): void {
+  if (!SAFE_ID.test(id)) return;
+  for (const name of [`${id}.json`, `${id}.log.jsonl`])
+    rmSync(join(directory, name), { force: true });
+  // Only a file inside our own folder: the path was read back from disk.
+  if (piFile !== undefined && dirname(resolve(piFile)) === resolve(directory, "pi"))
+    rmSync(piFile, { force: true });
 }
 
 /** Every readable session, oldest first. A damaged file is skipped, never fatal. */

@@ -1154,7 +1154,7 @@ const groundedScopeItem = tagged("kind", {
   library: object({
     kind: lit("library"),
     id: nonEmpty(),
-    /** "Library ‘thesis’": the mockup's wording. */
+    /** The name of the library: "thesis". */
     label: str(),
     /** Sources in the library (its "N sources"). */
     sources: int(),
@@ -1184,6 +1184,8 @@ const groundedSummary = object({
   /** Distinct sources the session has cited so far ("grounded · N sources cited" in the session list). */
   cited: int(),
 });
+const sessionModel = object({ provider: nonEmpty(), id: nonEmpty(), family: nonEmpty() });
+const sessionThinking = oneOf(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 const sessionSummary = object(
   {
     id: nonEmpty(),
@@ -1199,6 +1201,9 @@ const sessionSummary = object(
     run: object({ queries: int(), found: int(), screened: int() }, { runIds: array(str()) }),
     /** Present exactly when the session is grounded. */
     grounded: groundedSummary,
+    /** The model the person chose for this session, and how long it thinks; absent: as Settings says. */
+    model: sessionModel,
+    thinking: sessionThinking,
   },
 );
 const runState = oneOf(["running", "done", "error"]);
@@ -1272,7 +1277,7 @@ const agentItem = tagged("kind", {
      * your libraries"), `summary` the whole line of the mockup ("Searched your libraries for “q” · 5 passages"),
      * `detail` the sentence under it, `ms` how long it took. No tool identifier, query syntax or handle in any.
      */
-    { detail: str(), ms: int(), ts: str() },
+    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int() },
   ),
   /**
    * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
@@ -2959,8 +2964,32 @@ export const METHODS = {
    * path; an unknown id is `not_found`, an empty scope `invalid_params`). Without `grounded` nothing changes.
    */
   "agent.session.create": {
-    params: object({ kind: oneOf(["research"]) }, { grounded: groundedScopeParams }),
+    params: object(
+      { kind: oneOf(["research"]) },
+      { grounded: groundedScopeParams, model: sessionModel, thinking: sessionThinking },
+    ),
     result: object(sessionRef),
+  },
+  "agent.session.rename": {
+    params: object({ ...sessionRef, title: nonEmpty() }),
+    result: empty,
+  },
+  /** Stops the session if it works, and takes away its conversation. What it changed in the project stays. */
+  "agent.session.delete": { params: object(sessionRef), result: empty },
+  /** The model and the thinking of the next messages of this session; refused while the agent works. */
+  "agent.session.setModel": {
+    params: object({ ...sessionRef, model: sessionModel, thinking: sessionThinking }),
+    result: empty,
+  },
+  /** What "About this session" folds: the passages its searches returned, and the models that worked in it. */
+  "agent.session.about": {
+    params: object(sessionRef),
+    result: object({
+      read: array(object({ label: str(), cited: bool() })),
+      models: array(
+        object({ work: oneOf(WORK_KINDS), model: nonEmpty() }, { thinking: sessionThinking }),
+      ),
+    }),
   },
   /**
    * Change what a grounded session answers from; it applies to the next search. `libraries` is the ids to tick
@@ -2971,7 +3000,24 @@ export const METHODS = {
     params: object({ ...sessionRef, libraries: array(nonEmpty()), notes: bool() }),
     result: object({ grounded: groundedSummary }),
   },
-  "agent.prompt": { params: object({ ...sessionRef, text: nonEmpty() }), result: empty },
+  /** `mentions`: what the person named with "@" in the text, for the agent to know which one it is. */
+  "agent.prompt": {
+    params: object(
+      { ...sessionRef, text: nonEmpty() },
+      {
+        /** What the question is about, for the agent only: the conversation shows and is named by `text`. */
+        about: nonEmpty(),
+        mentions: array(
+          object({
+            name: nonEmpty(),
+            kind: oneOf(["reference", "note", "claim", "file"]),
+            ref: nonEmpty(),
+          }),
+        ),
+      },
+    ),
+    result: empty,
+  },
   "agent.abort": { params: object(sessionRef), result: empty },
   "agent.dialog.answer": {
     params: object({ ...sessionRef, dialogId: nonEmpty(), answer: dialogAnswer }),
@@ -3078,6 +3124,8 @@ export const EVENTS = {
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),
+  /** The list of sessions changed: one was renamed, deleted, or has another model. */
+  "agent.sessions.changed": object({}),
   /** The scope or the counts of a grounded session changed: the header's data, whole. */
   "agent.scope": object({ ...sessionRef, grounded: groundedSummary }),
 } as const satisfies Record<string, Schema<unknown>>;

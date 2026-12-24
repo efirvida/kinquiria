@@ -27,6 +27,7 @@ export function FilterPanel({
   label,
   onOpen,
   slot,
+  panelClass,
   children,
 }: {
   /** The button's; the panel's is `<id>-panel`. */
@@ -37,8 +38,10 @@ export function FilterPanel({
   /** The panel's name. */
   label: string;
   onOpen?(): void;
-  /** Where the panel is drawn: beside the toolbar, not inside it, as the mockups have it. */
-  slot: HTMLElement | null;
+  /** Where the panel is drawn: beside the toolbar, not inside it, as the Library mockups have it. Without it, under the button. */
+  slot?: HTMLElement | null;
+  /** The panel's own look, when it is placed by its styles. */
+  panelClass?: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -49,15 +52,17 @@ export function FilterPanel({
   useDismiss(open, anchor, close, panel);
   useLayoutEffect(() => {
     if (!open || !button.current || !panel.current) return;
-    const at = button.current.getBoundingClientRect();
-    panel.current.style.left = `${at.left}px`;
-    panel.current.style.top = `${at.bottom + 4}px`;
+    if (slot !== undefined) {
+      const at = button.current.getBoundingClientRect();
+      panel.current.style.left = `${at.left}px`;
+      panel.current.style.top = `${at.bottom + 4}px`;
+    }
     panel.current.querySelector<HTMLElement>("input, select:not(:disabled)")?.focus();
-  }, [open]);
+  }, [open, slot]);
   const form = (
     <form
       ref={panel}
-      className="menu lb-filters"
+      className={panelClass ?? "menu lb-filters"}
       id={`${id}-panel`}
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup's panel is a form with role dialog
       role="dialog"
@@ -89,7 +94,7 @@ export function FilterPanel({
         <Icon name={icon} />
         <span>{text}</span>
       </button>
-      {slot !== null && createPortal(form, slot)}
+      {slot === undefined ? form : slot !== null && createPortal(form, slot)}
     </div>
   );
 }

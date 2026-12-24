@@ -1142,10 +1142,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return { keys, where, labels };
     },
     /** The libraries on the path that are open, in path order: each may hold a ledger (ADR-0016). */
-    ledgers(): { id: string; root: string }[] {
+    ledgers(): { id: string; root: string; readOnly: boolean }[] {
       return pathState()
         .path.filter(usable)
-        .map(({ id, root }) => ({ id, root }));
+        .map(({ id, root, policy }) => ({ id, root, readOnly: policy?.read_only === true }));
     },
     ledgerRoots(): string[] {
       return this.ledgers().map(({ root }) => root);
