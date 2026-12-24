@@ -141,7 +141,6 @@ test("a task handed over runs with its own model, reads a file and brings back i
         "grep",
         "ls",
         "memory_get",
-        "memory_save",
         "memory_search",
         "raise_thinking",
         "read",
@@ -511,7 +510,8 @@ test("a key of the person never goes in a brief, an environment variable or the 
 });
 
 test("a task that spends its allowance of tokens is stopped", async () => {
-  process.env.GS_CHILD_TOKEN_CAP = "250";
+  // Reading has three times the common allowance.
+  process.env.GS_CHILD_TOKEN_CAP = "84";
   try {
     await inSession(
       (asked) =>
@@ -523,7 +523,7 @@ test("a task that spends its allowance of tokens is stopped", async () => {
       async ({ asked, say, work }) => {
         await say("Go.");
         assert.equal(of(asked, "read").length, 3);
-        assert.match(back(asked), /limit of 250 tokens/);
+        assert.match(back(asked), /limit of 252 tokens/);
         assert.equal((await work())[0]?.state, "error");
       },
     );
