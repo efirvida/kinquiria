@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { ASSET_MEDIA_TYPE } from "@kinquiria/library";
 import { type PdfLayout, parsePdfLayout, pdfLayoutExtractor } from "./lowfi-layout.js";
 import {
+  drawnParts,
   type LiteBlock,
   type LiteLoader,
   type LiteResult,
@@ -287,4 +288,24 @@ describe("LowFidelityProvider", () => {
     );
     assert.equal(result.status, "failed");
   });
+});
+
+it("the lines of a chart are one drawing; a rule, a fraction and the frame of the page are none", () => {
+  const at = (x: number, y: number, width: number, height: number) => ({
+    page: 1,
+    x,
+    y,
+    width,
+    height,
+  });
+  const page = { width: 595, height: 842 };
+  const chart = [at(90, 160, 400, 260), at(86, 200, 4, 0), at(120, 300, 6, 6)];
+  assert.deepEqual(
+    drawnParts([at(0, 0, 595, 842), at(60, 100, 450, 0), at(300, 600, 20, 0), ...chart], page),
+    [at(86, 160, 404, 260)],
+  );
+  // Two pieces that only a third one brings together.
+  assert.deepEqual(drawnParts([at(0, 0, 50, 50), at(90, 0, 50, 50), at(55, 20, 30, 1)], page), [
+    at(0, 0, 140, 50),
+  ]);
 });

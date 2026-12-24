@@ -74,6 +74,8 @@ export interface PdfLayout {
   readonly notServed: readonly string[];
   readonly pages: readonly LayoutPage[];
   readonly images: readonly LayoutImage[];
+  /** Where lines and shapes are drawn, near ones together: a chart that is not a picture. Absent when there are none. */
+  readonly drawings?: readonly BlockRegion[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -156,7 +158,7 @@ export function parsePdfLayout(data: Buffer): { layout: PdfLayout } | { reason: 
   if (raw.format !== PDF_LAYOUT_FORMAT)
     return { reason: `unsupported layout format ${JSON.stringify(raw.format)}` };
   if (typeof raw.reader !== "string") return { reason: "the layout names no reader" };
-  const { members, degraded, notServed, pages, images } = raw;
+  const { members, degraded, notServed, pages, images, drawings } = raw;
   if (!isObject(members)) return { reason: "the layout lists no members" };
   const strings = (v: unknown): v is string[] =>
     Array.isArray(v) && v.every((s) => typeof s === "string");
@@ -188,6 +190,8 @@ export function parsePdfLayout(data: Buffer): { layout: PdfLayout } | { reason: 
       return { reason: "the layout has a malformed image entry" };
     outImages.push({ page: region.page, region, source: im.source, confidence: "low" });
   }
+  const outDrawings = (Array.isArray(drawings) ? drawings : []).map(regionOf);
+  if (outDrawings.includes(undefined)) return { reason: "the layout has a malformed drawing" };
   return {
     layout: {
       format: PDF_LAYOUT_FORMAT,
@@ -197,6 +201,7 @@ export function parsePdfLayout(data: Buffer): { layout: PdfLayout } | { reason: 
       notServed,
       pages: outPages,
       images: outImages,
+      ...(outDrawings.length === 0 ? {} : { drawings: outDrawings as BlockRegion[] }),
     },
   };
 }

@@ -80,6 +80,11 @@ export function parseLayout(data: Buffer): { layout: PdfLayout } | { reason: str
       ),
     };
   });
+  const drawings = list(raw.drawings).filter((r) =>
+    ["page", "x", "y", "width", "height"].every((key) =>
+      Number.isFinite((r as Record<string, unknown> | null)?.[key]),
+    ),
+  );
   const images = list(raw.images).filter((i) => {
     const r = (i as { region?: unknown } | null)?.region;
     return typeof r === "object" && r !== null;
@@ -90,11 +95,16 @@ export function parseLayout(data: Buffer): { layout: PdfLayout } | { reason: str
       degraded: list(raw.degraded).filter((d): d is string => typeof d === "string"),
       pages,
       images,
+      drawings,
     } as unknown as PdfLayout,
   };
 }
 
 const NAMED = /^\s*(table|fig(?:ure)?s?\.?)\s*(?:[A-Z]\.?)?\d+/i;
+/** "Figure 22 shows the radial…": a sentence of the text about a figure, and not its caption. */
+const ABOUT =
+  /^\s*(?:[Tt]able|TABLE|[Ff]ig(?:ure)?s?\.?|FIG(?:URE)?S?\.?)\s*(?:[A-Z]\.?)?\d+\s+[a-z]{2,}/;
+const isAbout = (text: string) => ABOUT.test(text);
 /** How far a caption stands from what it names, in points: a table under the head its box leaves out, a figure over its words. */
 const TABLE_REACH = 40;
 const FIGURE_REACH = 30;
@@ -127,6 +137,101 @@ const around = (a: BlockRegion, b: BlockRegion): BlockRegion => {
   };
 };
 
+/** Pictures this near, in points, one under the other and as wide, are one that was cut to be stored. */
+const CUT = 3;
+
+/** "Figure 22" of what a caption says. */
+const numberOf = (caption: string | undefined) =>
+  caption === undefined
+    ? undefined
+    : (NAMED.exec(caption)?.[0].replace(/\s+/g, " ").toLowerCase() ?? caption);
+
+/** Joins a picture that is stored in strips; the strip over the caption gives its name to all. */
+function joinStrips(objects: readonly ReaderObject[]): ReaderObject[] {
+  const rest = objects.filter(({ kind }) => kind !== "figure" && kind !== "image");
+  const joined: ReaderObject[] = [];
+  const pictures = objects.filter(({ kind }) => kind === "figure" || kind === "image");
+  for (const next of pictures.sort(byPosition)) {
+    const over = joined.findIndex(
+      (one) =>
+        one.page === next.page &&
+        (one.caption === undefined || numberOf(one.caption) === numberOf(next.caption)) &&
+        Math.abs(one.x - next.x) <= CUT &&
+        Math.abs(one.width - next.width) <= CUT &&
+        next.y - (one.y + one.height) <= CUT,
+    );
+    const above = joined[over];
+    if (above === undefined) joined.push(next);
+    else
+      joined[over] = {
+        ...next,
+        y: above.y,
+        height: Math.max(above.y + above.height, next.y + next.height) - above.y,
+      };
+  }
+  return [...rest, ...joined];
+}
+
+/** How far over its caption a drawing ends, in points: the numbers and the name of an axis are between them. */
+const DRAWING_REACH = 60;
+/** How far from the lines of a drawing its own words are. */
+const LABEL_REACH = 30;
+/** Words as long as this are of the text, and not of a drawing. */
+const LABEL_LENGTH = 60;
+
+/**
+ * The drawing a caption is about, when no picture is: lines and shapes over the words, with the numbers and the names around
+ * them. What is under another caption, or beyond a paragraph, is not of it.
+ */
+function drawingOver(
+  caption: Captioned,
+  drawings: readonly BlockRegion[],
+  blocks: readonly LayoutBlock[],
+): BlockRegion | undefined {
+  const texts = blocks.flatMap((block) => {
+    const region = block.regions[0];
+    const text = (block.text ?? "").trim();
+    return region === undefined || region === caption.region || text === ""
+      ? []
+      : [
+          {
+            region,
+            label: text.length <= LABEL_LENGTH && block.kind === "paragraph" && !NAMED.test(text),
+          },
+        ];
+  });
+  const foot = (region: BlockRegion) => region.y + region.height;
+  const over = drawings
+    .filter((region) => across(region, caption.region) && foot(region) <= caption.region.y + 4)
+    .sort((a, b) => foot(b) - foot(a));
+  const [nearest] = over;
+  if (nearest === undefined || caption.region.y - foot(nearest) > DRAWING_REACH) return undefined;
+  /** Whether a line of the text stands between two heights. */
+  const parted = (from: number, to: number, beside: BlockRegion) =>
+    texts.some(
+      ({ region, label }) =>
+        !label && across(region, beside) && region.y >= from - 2 && foot(region) <= to + 2,
+    );
+  if (parted(foot(nearest), caption.region.y, nearest)) return undefined;
+  let whole = nearest;
+  // The other panels of the figure: over it or beside it, with nothing of the text between.
+  for (const other of over.slice(1))
+    if (!parted(foot(other), whole.y, other) && whole.y - foot(other) <= DRAWING_REACH)
+      whole = around(whole, other);
+  const lines = whole;
+  for (const { region, label } of texts) {
+    const far = Math.max(
+      lines.x - (region.x + region.width),
+      region.x - (lines.x + lines.width),
+      lines.y - foot(region),
+      region.y - foot(lines),
+    );
+    if (label && far <= LABEL_REACH && foot(region) <= caption.region.y + 2)
+      whole = around(whole, region);
+  }
+  return whole;
+}
+
 /**
  * The figure and table boxes of a layout, and its larger pictures that have no caption. Pure.
  *
@@ -136,14 +241,13 @@ const around = (a: BlockRegion, b: BlockRegion): BlockRegion => {
  */
 export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
   const out: ReaderObject[] = [];
-  const figuresOn = new Map<number, BlockRegion[]>();
   for (const page of layout.pages) {
     const blocks = page.blocks as readonly LayoutBlock[];
     const captions = blocks.flatMap((block): Captioned[] => {
       const text = block.text ?? "";
       const region = block.regions[0];
       const named = NAMED.exec(text)?.[1];
-      if (named === undefined || region === undefined) return [];
+      if (named === undefined || region === undefined || isAbout(text)) return [];
       if (block.kind === "figure" || block.kind === "table") return [];
       return [{ text, region, kind: /^t/i.test(named) ? "table" : "figure" }];
     });
@@ -179,14 +283,34 @@ export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
             caption.region.y >= foot - 4 &&
             caption.region.y - foot <= FIGURE_REACH,
         );
-        const caption = captionOf(under?.text ?? block.caption ?? block.text) ?? "";
+        const own = [under?.text, block.caption, block.text].find(
+          (text) => text !== undefined && !isAbout(text),
+        );
+        const caption = captionOf(own) ?? "";
         const before = figures.get(caption);
         figures.set(caption, before === undefined ? region : around(before, region));
       }
     }
+    const drawings = (layout.drawings ?? []).filter(
+      (region) =>
+        region.page === page.page &&
+        region.width * region.height <
+          WHOLE_PAGE * (page.width ?? Number.POSITIVE_INFINITY) * (page.height ?? 1),
+    );
+    const pictures = [...layout.images.map((image) => image.region), ...figures.values()];
+    for (const one of captions) {
+      const name = captionOf(one.text) ?? "";
+      if (one.kind !== "figure" || figures.has(name)) continue;
+      // A picture without a caption near this one is shown by itself: a drawing that goes around it is its frame.
+      const region = drawingOver(one, drawings, blocks);
+      if (
+        region !== undefined &&
+        !pictures.some((picture) => picture.page === page.page && inside(picture, region))
+      )
+        figures.set(name, region);
+    }
     for (const [caption, region] of figures)
       out.push(...boxes("figure", [region], caption === "" ? undefined : caption));
-    figuresOn.set(page.page, [...figures.values()]);
   }
   const sizes = new Map(layout.pages.map((page) => [page.page, page]));
   for (const { region } of layout.images) {
@@ -194,11 +318,20 @@ export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
     const whole =
       region.width * region.height >
       WHOLE_PAGE * (page?.width ?? Number.POSITIVE_INFINITY) * (page?.height ?? 1);
-    if (whole || Math.min(region.width, region.height) < SMALLEST) continue;
-    if (figuresOn.get(region.page)?.some((figure) => inside(region, figure))) continue;
-    out.push(...boxes("image", [region], undefined));
+    if (!whole) out.push(...boxes("image", [region], undefined));
   }
-  return out.sort(byPosition).slice(0, MAX_OBJECTS);
+  const joined = joinStrips(out);
+  const figures = joined.filter(({ kind }) => kind === "figure");
+  // A strip can be thin, so what is small is left out when the strips are together.
+  return joined
+    .filter(
+      (one) =>
+        one.kind !== "image" ||
+        (Math.min(one.width, one.height) >= SMALLEST &&
+          !figures.some((figure) => figure.page === one.page && inside(one, figure))),
+    )
+    .sort(byPosition)
+    .slice(0, MAX_OBJECTS);
 }
 
 /** The headings of a layout in reading order: the contents of a PDF that brings none of its own. Pure. */

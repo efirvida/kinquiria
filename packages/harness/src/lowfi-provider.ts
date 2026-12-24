@@ -107,6 +107,7 @@ interface PdfjsImages {
     readonly width: number;
     readonly height: number;
     readonly images: readonly BlockRegion[];
+    readonly drawings?: readonly BlockRegion[];
   }[];
 }
 
@@ -157,6 +158,7 @@ async function readImages(pdf: Buffer): Promise<PdfjsImages> {
       const viewport = page.getViewport({ scale: 1 });
       const list = await page.getOperatorList();
       const images: BlockRegion[] = [];
+      const drawn: BlockRegion[] = [];
       let ctm = [1, 0, 0, 1, 0, 0];
       const stack: number[][] = [];
       list.fnArray.forEach((fn, i) => {
@@ -181,9 +183,30 @@ async function readImages(pdf: Buffer): Promise<PdfjsImages> {
             width: Math.max(...xs) - x,
             height: Math.max(...ys) - y,
           });
+        } else if (fn === OPS.constructPath && Array.isArray(args)) {
+          // What is painted with the path, its data, and its box; a path that only clips draws nothing.
+          const box = args[2] as ArrayLike<number> | null | undefined;
+          if (args[0] === OPS.endPath || !box || drawn.length >= MOST_PATHS) return;
+          const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = multiply(viewport.transform, ctm);
+          const corners = [0, 2].flatMap((i) =>
+            [1, 3].map((j) => [box[i] ?? Number.NaN, box[j] ?? Number.NaN] as const),
+          );
+          const xs = corners.map(([x, y]) => a * x + c * y + e);
+          const ys = corners.map(([x, y]) => b * x + d * y + f);
+          const [left, top] = [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys))];
+          const width = Math.min(viewport.width, Math.max(...xs)) - left;
+          const height = Math.min(viewport.height, Math.max(...ys)) - top;
+          if (width >= 0 && height >= 0)
+            drawn.push({ page: number, x: left, y: top, width, height });
         }
       });
-      pages.push({ page: number, width: viewport.width, height: viewport.height, images });
+      pages.push({
+        page: number,
+        width: viewport.width,
+        height: viewport.height,
+        images,
+        drawings: drawnParts(drawn, viewport),
+      });
       page.cleanup();
     }
     return { version: lib.version, pages };
@@ -191,6 +214,65 @@ async function readImages(pdf: Buffer): Promise<PdfjsImages> {
     clearTimeout(timer);
     await task.destroy().catch(() => {});
   }
+}
+
+/** A page of a map or of a mesh can have a million of them; its box is known long before. */
+const MOST_PATHS = 20_000;
+/** Lines nearer than this, in points, are of one drawing. */
+const TOGETHER = 12;
+/** A drawing is larger than this on both sides; a rule, a fraction or a frame of an equation is not one. */
+const LEAST_DRAWING = 36;
+
+/** The boxes of the drawings of a page: paths that touch or almost touch, joined. Pure. */
+export function drawnParts(
+  paths: readonly BlockRegion[],
+  page: { readonly width: number; readonly height: number },
+): BlockRegion[] {
+  // The page coloured whole, or its frame, is not a drawing, and would join all that is on it.
+  const parts = paths.filter((p) => p.width < page.width * 0.95 || p.height < page.height * 0.95);
+  const joined: { left: number; top: number; right: number; bottom: number }[] = [];
+  for (const path of parts) {
+    let own = {
+      left: path.x,
+      top: path.y,
+      right: path.x + path.width,
+      bottom: path.y + path.height,
+    };
+    // Each that it reaches is taken into it, until it reaches no other.
+    for (let i = 0; i < joined.length; ) {
+      const other = joined[i];
+      if (
+        other === undefined ||
+        other.left - own.right > TOGETHER ||
+        own.left - other.right > TOGETHER ||
+        other.top - own.bottom > TOGETHER ||
+        own.top - other.bottom > TOGETHER
+      ) {
+        i++;
+        continue;
+      }
+      own = {
+        left: Math.min(own.left, other.left),
+        top: Math.min(own.top, other.top),
+        right: Math.max(own.right, other.right),
+        bottom: Math.max(own.bottom, other.bottom),
+      };
+      joined.splice(i, 1);
+      i = 0;
+    }
+    joined.push(own);
+  }
+  const number = paths[0]?.page ?? 1;
+  return joined
+    .filter((p) => p.right - p.left >= LEAST_DRAWING && p.bottom - p.top >= LEAST_DRAWING)
+    .map((p) => ({
+      page: number,
+      x: p.left,
+      y: p.top,
+      width: p.right - p.left,
+      height: p.bottom - p.top,
+    }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
 // ---- geometry (ported from experiments/pdf-eval/align.mjs) ------------------------------------
@@ -494,6 +576,9 @@ export function routeLayout(input: RouterInput, rules: LowFiRules = LOWFI_RULES)
     ...(input.liteparse ? [] : (rules.degradedWithout.liteparse ?? [])),
     ...(input.images ? [] : ["figures"]),
   ];
+  const drawings = (input.images?.pages ?? []).flatMap((page) =>
+    (page.drawings ?? []).map(roundRegion),
+  );
   return {
     format: PDF_LAYOUT_FORMAT,
     reader: rules.id,
@@ -502,6 +587,7 @@ export function routeLayout(input: RouterInput, rules: LowFiRules = LOWFI_RULES)
     notServed: rules.notServed,
     pages,
     images,
+    ...(drawings.length === 0 ? {} : { drawings }),
   };
 }
 
