@@ -1416,6 +1416,10 @@ msgstr "{n, plural, one {# resultado nuevo desde la última visita} other {# res
 msgid "{n} new"
 msgstr "{n} nuevos"
 
+#: src/renderer/views/map/CardDetails.tsx
+msgid "{name} · p. {page}"
+msgstr "{name} · p. {page}"
+
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 msgid "{name} as a page"
 msgstr "{name} como página"
@@ -2383,6 +2387,10 @@ msgstr "Una sugerencia bloqueada del agente"
 msgid "A build, a download or a run finished"
 msgstr "Terminó una compilación, una descarga o una ejecución"
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "a card for a map"
+msgstr "una tarjeta para un mapa"
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "A cell can run from 1 to 1440 min here; write 10 s for ten seconds."
 msgstr "Una celda puede ejecutarse de 1 a 1440 min; escribe 10 s para diez segundos."
@@ -2744,6 +2752,8 @@ msgstr "Solo resumen"
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/map/nodes.tsx
 msgid "Accept"
 msgstr "Aceptar"
 
@@ -3044,6 +3054,10 @@ msgstr "Añadir referencias"
 msgid "Add references…"
 msgstr "Añadir referencias…"
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "Add tag {tag}"
+msgstr "Añadir la etiqueta {tag}"
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Add text here"
 msgstr "Añadir texto aquí"
@@ -3231,6 +3245,10 @@ msgstr "Desde la última tecla que pulsas."
 #: src/renderer/views/ledger/useRelationNames.ts
 msgid "Against"
 msgstr "En contra"
+
+#: src/renderer/views/map/nodes.tsx
+msgid "agent"
+msgstr "agente"
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/AgentShell.tsx
@@ -7173,6 +7191,10 @@ msgid "Goes"
 msgstr "Se va"
 
 #: src/renderer/views/agent/Suggested.tsx
+msgid "Goes to Notes, and on the map <0>{mapTitle}</0>"
+msgstr "Va a Notas, y al mapa <0>{mapTitle}</0>"
+
+#: src/renderer/views/agent/Suggested.tsx
 msgid "Goes to Notes, in this project"
 msgstr "Va a Notas, en este proyecto"
 
@@ -7569,6 +7591,10 @@ msgstr "en {owner}"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "in {works, plural, one {# work} other {# works}}"
 msgstr "en {works, plural, one {# obra} other {# obras}}"
+
+#: src/renderer/views/notebook/AgentNote.tsx
+msgid "in <0>{title}</0>, {time}"
+msgstr "en <0>{title}</0>, {time}"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "In a terminal, for example:<0>sudo dnf install texlive-scheme-full</0><1>sudo apt install texlive-full</1>MiKTeX has its own installer at miktex.org/download."
@@ -8809,8 +8835,8 @@ msgstr "Se añadió la línea {line} al preámbulo. Las figuras, las tablas y lo
 msgid "Line endings"
 msgstr "Finales de línea"
 
-#. placeholder {0}: cards.nameOf(edge.source)
-#. placeholder {1}: cards.nameOf(edge.target)
+#. placeholder {0}: nameOf(edge.source)
+#. placeholder {1}: nameOf(edge.target)
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Line from {0} to {1}"
 msgstr "Línea de {0} a {1}"
@@ -12475,6 +12501,8 @@ msgstr "Expresión regular"
 #: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/map/nodes.tsx
 msgid "Reject"
 msgstr "Rechazar"
 
@@ -14435,6 +14463,14 @@ msgstr "Sugerir temas"
 msgid "Suggest themes…"
 msgstr "Sugerir temas…"
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "suggested"
+msgstr "sugerida"
+
+#: src/renderer/views/map/nodes.tsx
+msgid "Suggested"
+msgstr "Sugerida"
+
 #. placeholder {0}: pairOrigin(item.pair)
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Suggested {0}"
@@ -14465,13 +14501,25 @@ msgstr "sugerido por el agente, por el título y el resumen"
 msgid "suggested by the agent, from the title only"
 msgstr "sugerido por el agente, solo por el título"
 
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Suggested by the agent: {title}"
+msgstr "Sugerida por el agente: {title}"
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr "Sugerido por el agente. Cambia lo que necesites y acepta."
 
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Suggested card"
+msgstr "Tarjeta sugerida"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Suggested for this subject. Each one reads everything and writes a report, without seeing the others."
 msgstr "Sugeridos para este caso. Cada uno lo lee todo y escribe un informe, sin ver los demás."
+
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "Suggested from the text"
+msgstr "Sugerida por el texto"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Suggested keywords"

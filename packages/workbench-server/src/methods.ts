@@ -1184,6 +1184,8 @@ const proposalExtras = {
   blocked: lit(true),
   /** The person's words that asked for that change. */
   asked: str(),
+  /** The map a suggested note goes on too. */
+  map: nonEmpty(),
   /** The person's reason, when the decision carries one. */
   reason: str(),
   /** Files that changed since the proposal read them, when it went stale. */
@@ -2800,6 +2802,29 @@ export const METHODS = {
       embeds: record(mapEmbed),
       /** By node id, for each `text` node that holds a wikilink. */
       links: record(array(mapLink)),
+    }),
+  },
+  // The cards the agent suggests for the map, each where it is drawn; `agent.suggestion.decide` decides one.
+  "map.suggestions": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      cards: array(
+        object(
+          {
+            proposalId: nonEmpty(),
+            title: nonEmpty(),
+            text: str(),
+            place: object({ x: num(), y: num(), width: num(), height: num() }),
+          },
+          {
+            why: str(),
+            to: nonEmpty(),
+            label: nonEmpty(),
+            reference: nonEmpty(),
+            page: int(),
+          },
+        ),
+      ),
     }),
   },
   "map.save": {

@@ -904,6 +904,9 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 .dialog-field .select { width: 100%; }
 .field-help { margin-top: 4px; font-size: var(--text-xs); color: var(--ink-muted); }
 /* Note tags: vocabulary = .tag-solid, free = plain, proposed by the agent = dashed in the agent colour, unresolved = struck */
+/* A press on the words of a suggested tag takes it. */
+.tag-take { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.tag-take:hover { text-decoration: underline; }
 .tag-proposed { border-style: dashed; color: var(--agent); border-color: var(--agent); background: var(--agent-soft); }
 .tag-unresolved { color: var(--ink-muted); background: var(--paper); text-decoration: line-through; }
 .tag .i { width: 10px; height: 10px; margin-right: 3px; }

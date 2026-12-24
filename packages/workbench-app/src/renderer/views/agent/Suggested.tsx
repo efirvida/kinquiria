@@ -3,7 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { goFile, goNotebook, HREF, noteHref } from "../../route";
+import { goFile, goNotebook, HREF, mapHref, noteHref } from "../../route";
 import { LineDiff, ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
 import { changeRows, codeRows } from "../../ui/diff-rows";
 import { Fold } from "../../ui/Fold";
@@ -11,6 +11,7 @@ import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import { SuggestionChecks } from "../../viewers/manuscript/SuggestionCard";
 import { differenceOf, isStale } from "../../viewers/manuscript/suggestion";
+import { mapName } from "../notes/note-text";
 import { clock } from "./when";
 
 type Suggestion = Methods["agent.suggestions"]["result"]["suggestions"][number];
@@ -75,8 +76,10 @@ function Decided({ suggestion }: { suggestion: Suggestion }) {
 }
 
 /** What it is, in the words after "Agent proposes". */
-const Kind = ({ note, change }: Suggestion) =>
-  note !== undefined ? (
+const Kind = ({ note, change, map }: Suggestion) =>
+  map !== undefined ? (
+    <Trans>a card for a map</Trans>
+  ) : note !== undefined ? (
     <Trans>a note</Trans>
   ) : change.type === "create" ? (
     <Trans>a new file</Trans>
@@ -87,7 +90,8 @@ const Kind = ({ note, change }: Suggestion) =>
 /** The note, the file or the change itself. */
 function Content({ suggestion, title }: { suggestion: Suggestion; title: string }) {
   const { t } = useLingui();
-  const { path, note, change, lines, rationale } = suggestion;
+  const { path, note, change, lines, rationale, map } = suggestion;
+  const mapTitle = map === undefined ? "" : mapName(map);
   const heading = (children: ReactNode) => (
     <h2 className="note-title" id={title}>
       {children}
@@ -114,7 +118,16 @@ function Content({ suggestion, title }: { suggestion: Suggestion; title: string 
           </p>
         )}
         <p className="proposal-where">
-          <Trans>Goes to Notes, in this project</Trans>
+          {map === undefined ? (
+            <Trans>Goes to Notes, in this project</Trans>
+          ) : (
+            <Trans>
+              Goes to Notes, and on the map{" "}
+              <a className="cite" href={mapHref(map)}>
+                {mapTitle}
+              </a>
+            </Trans>
+          )}
         </p>
       </>
     );

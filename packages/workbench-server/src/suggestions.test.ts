@@ -7,6 +7,8 @@ import { test } from "node:test";
 import { type AgentScript, ScriptedDriver } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
+import { createMapService } from "./map.js";
+import { createMapSuggestions, freePlace } from "./map-suggestions.js";
 import type { MethodName, Methods, WorkbenchEvent } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
 import { changedLines, createSuggestionsService } from "./suggestions.js";
@@ -39,8 +41,14 @@ async function withProject(
 ) {
   const root = await mkdtemp(join(tmpdir(), "wb-suggest-"));
   const fixture = await createFixtureProject(root, { now: () => NOW });
+  const maps = createMapService({
+    projectDir: fixture.projectDir,
+    sourceExists: () => true,
+    changed: () => undefined,
+  });
   const offers = createSuggestionsService({
     projectDir: fixture.projectDir,
+    maps: createMapSuggestions({ map: maps, waiting: () => [] }),
     proposalsRoot: fixture.proposalsRoot,
     now: () => NOW,
     documents: { announce: () => undefined },
@@ -200,4 +208,85 @@ test("what a call offers takes its place in the conversation, once; a blocked on
     },
     () => script,
   );
+});
+
+test("a suggested card finds a place that no card has", () => {
+  const near = { x: 0, y: 0, width: 200, height: 100 };
+  const first = freePlace([near], near);
+  const second = freePlace([near, first], near);
+  const apart = (a: typeof first, b: typeof first) =>
+    a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  assert.ok(apart(first, near) && apart(second, near) && apart(first, second));
+});
+
+test("a card suggested for a map is on it only once the person accepts, joined where it was drawn", async () => {
+  await withProject(async ({ dir, offers, call }) => {
+    const map = "maps/early.canvas";
+    const text = (id: string, x: number, words: string) => ({
+      id,
+      type: "text",
+      x,
+      y: 0,
+      width: 200,
+      height: 100,
+      text: words,
+    });
+    await mkdir(join(dir, "maps"), { recursive: true });
+    const write = JSON.stringify({
+      nodes: [text("q", 0, "# Why do joints fail early?"), text("m", 400, "Miner ignores order")],
+      edges: [],
+      "x-app": 1,
+    });
+    await writeFile(join(dir, map), write);
+    const card = {
+      map,
+      title: "Rainflow counting discards block order",
+      text: "Cycle-block tests keep the sequence.",
+      tags: [],
+      why: "It answers the question of this map.",
+      reference: "thesis:S-0001",
+      page: 4,
+    };
+    // The agent names the card by its words; words that name none, or two, are refused with what there is.
+    await assert.rejects(offers.card({ ...card, to: "crack growth" }), /q: Why do joints fail/);
+    const { proposalId } = await offers.card({
+      ...card,
+      to: "why do joints fail",
+      label: "answers",
+    });
+    const other = await offers.card({ ...card, title: "Another" });
+
+    const { cards } = await call("map.suggestions", { path: map });
+    const waiting = cards.find((one) => one.proposalId === proposalId);
+    assert.equal(waiting?.to, "q");
+    assert.equal(waiting?.page, 4);
+    assert.equal(waiting?.why, card.why);
+    assert.equal(await readFile(join(dir, map), "utf8"), write);
+
+    const decide = { confirmed: true } as const;
+    await call("agent.suggestion.decide", { ...decide, proposalId, decision: "accept" });
+    const { canvas, embeds } = await call("map.read", { path: map });
+    const made = canvas.nodes?.find(({ type }) => type === "file");
+    assert.ok(made);
+    assert.deepEqual(
+      { x: made.x, y: made.y, width: made.width, height: made.height },
+      waiting?.place,
+    );
+    const embed = embeds[made.id];
+    assert.equal(embed?.kind === "note" && embed.title, card.title);
+    assert.deepEqual(
+      canvas.edges?.map(({ fromNode, toNode, label }) => [fromNode, toNode, label]),
+      [[made.id, "q", "answers"]],
+    );
+    // What nobody here knows stays in the file.
+    assert.equal((canvas as Record<string, unknown>)["x-app"], 1);
+
+    await call("agent.suggestion.decide", {
+      ...decide,
+      proposalId: other.proposalId,
+      decision: "reject",
+    });
+    assert.deepEqual(await call("map.suggestions", { path: map }), { cards: [] });
+    assert.equal((await call("map.read", { path: map })).canvas.nodes?.length, 3);
+  });
 });

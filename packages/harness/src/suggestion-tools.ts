@@ -25,10 +25,22 @@ export interface SuggestedNote {
   readonly tags: readonly string[];
 }
 
+/** A note, and the map it goes on. */
+export interface SuggestedCard extends SuggestedNote {
+  readonly map: string;
+  /** The card it is joined to: its id, or its words. */
+  readonly to?: string;
+  readonly label?: string;
+  readonly reference?: string;
+  readonly page?: number;
+  readonly why: string;
+}
+
 /** Each records the suggestion and answers its id, which is how the conversation shows it. It throws what is to be put right. */
 export interface SuggestionPort {
   file(input: SuggestedFile): Promise<{ readonly proposalId: string }>;
   note(input: SuggestedNote): Promise<{ readonly proposalId: string }>;
+  card(input: SuggestedCard): Promise<{ readonly proposalId: string }>;
 }
 
 const text = (description: string, maxLength: number) => ({
@@ -122,6 +134,41 @@ export function suggestionTools(port: SuggestionPort): readonly NotebookTool[] {
             title: String(title),
             text: String(words),
             tags: Array.isArray(tags) ? tags.map(String) : [],
+          }),
+        ),
+    },
+    {
+      name: "map_suggest",
+      label: "Suggest a card for a map",
+      description:
+        "Suggest a card for one of the project's maps: a note with one idea, joined to a card that is there. It writes nothing: the person sees it on the map and in the conversation, and accepts or rejects it.",
+      parameters: {
+        type: "object",
+        properties: {
+          map: text("Project path of the map, ending in .canvas", 400),
+          title: text("What the card says, in one line", 200),
+          text: text("The note, in Markdown, short: what it adds and where it is from", 4_000),
+          to: text("The card it is joined to: its id, or its words", 200),
+          label: text("A few words for the line, for example 'answers'", 60),
+          reference: text("The reference it is based on, as library:source", 200),
+          page: { type: "integer", minimum: 1, description: "The page of that reference" },
+          why: text("One or two plain sentences for the person, in their language", 600),
+        },
+        required: ["map", "title", "text", "why"],
+        additionalProperties: false,
+      },
+      execute: async ({ map, title, text: words, to, label, reference, page, why }) =>
+        waiting(
+          port.card({
+            map: String(map),
+            title: String(title),
+            text: String(words),
+            tags: [],
+            why: String(why),
+            ...(to === undefined ? {} : { to: String(to) }),
+            ...(label === undefined ? {} : { label: String(label) }),
+            ...(reference === undefined ? {} : { reference: String(reference) }),
+            ...(typeof page === "number" ? { page } : {}),
           }),
         ),
     },

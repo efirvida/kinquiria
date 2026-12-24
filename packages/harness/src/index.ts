@@ -318,6 +318,7 @@ export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
 export {
+  type SuggestedCard,
   type SuggestedFile,
   type SuggestedNote,
   type SuggestionPort,

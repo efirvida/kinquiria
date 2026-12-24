@@ -2668,13 +2668,6 @@
   },
   {
     "screen": "notebook",
-    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a cell says that the agent wrote it, not in which session."
-  },
-  {
-    "screen": "notebook",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
@@ -2738,13 +2731,6 @@
   },
   {
     "screen": "notebook ask",
-    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a cell says that the agent wrote it, not in which session."
-  },
-  {
-    "screen": "notebook ask",
     "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
@@ -2756,13 +2742,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
     "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
-  },
-  {
-    "screen": "notebook ask-edit",
-    "item": "link \"Fatigue limit, GFRP laminate\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, written by the agent, not run, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a cell says that the agent wrote it, not in which session."
   },
   {
     "screen": "notebook ask-edit",

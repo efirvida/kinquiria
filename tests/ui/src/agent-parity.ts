@@ -127,7 +127,7 @@ interface State {
   readonly hash?: string;
   /** Another grounded answer than the one with its citations. */
   readonly answer?: AgentScript;
-  drive?(page: Page): Promise<void>;
+  drive?(page: Page, app: LibraryApp): Promise<void>;
   mock?(mockup: Page): Promise<void>;
 }
 const pressed = (hash: string, press: (page: Page) => Promise<void>, rest: State): State => ({ ...rest, hash, drive: press, mock: press });
@@ -147,15 +147,17 @@ const STATES: Record<string, State> = {
   unsourced: { ...grounded, answer: unsourced },
   "make-note": {
     ...grounded,
-    async drive(page) {
+    async drive(page, app) {
+      // A word of the vocabulary that the cited passage says is suggested; the other tag is the person's.
+      await app.call("keywords.manual.create", { label: "basquin", libraryId: "thesis" });
+      await app.call("keywords.selection.add", { items: [{ libraryId: "thesis", kind: "keyword", id: "basquin" }] });
       await selectFirstStatement(page);
       await press(page, "Make a note");
       const note = page.getByRole("group", { name: "Make a note", exact: true });
       const tags = note.getByRole("combobox", { name: "Tags" });
-      for (const tag of ["fatigue", "basquin"]) {
-        await tags.fill(tag);
-        await tags.press("Enter");
-      }
+      await tags.fill("fatigue");
+      await tags.press("Enter");
+      await expect(note.getByRole("button", { name: "Add tag basquin" })).toBeVisible();
       await note.getByRole("textbox", { name: "Title" }).focus();
     },
   },
@@ -233,7 +235,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
       await expect(last).toContainText("Working");
       await expect(last).not.toContainText("Working");
     }
-    await state.drive?.(page);
+    await state.drive?.(page, app);
   },
   ...(state.mock === undefined ? {} : { mock: state.mock }),
 }));

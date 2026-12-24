@@ -14,13 +14,13 @@ export function writeProjectFile(app: LibraryApp, path: string, text: string): v
 }
 
 /** A suggestion the agent already recorded, under an id that a script can name. `text`: what the file holds now. */
-export function seedSuggestion(app: LibraryApp, id: string, target: string, change: Change, rationale?: string, text?: string): void {
+export function seedSuggestion(app: LibraryApp, id: string, target: string, change: Change, rationale?: string, text?: string, card?: object): void {
   if (text !== undefined) writeProjectFile(app, target, text);
   const revision = text === undefined ? "absent" : `sha256:${createHash("sha256").update(text).digest("hex")}`;
   writeProjectFile(
     app,
     join(app.fixture.proposalsRoot, "proposals", `${id}.json`),
-    JSON.stringify({ schemaVersion: 1, kind: "proposal", id, ts: "2026-10-25T10:00:00.000Z", author: { id: "agent:harness", kind: "agent" }, target: { path: target }, change, reads: [{ path: target, revision }], ...(rationale === undefined ? {} : { rationale }) }),
+    JSON.stringify({ schemaVersion: 1, kind: "proposal", id, ts: "2026-10-25T10:00:00.000Z", author: { id: "agent:harness", kind: "agent" }, target: { path: target }, change, reads: [{ path: target, revision }], ...(rationale === undefined ? {} : { rationale }), ...(card === undefined ? {} : { card }) }),
   );
 }
 

@@ -136,6 +136,7 @@ const readCalls: Calls = [
   ["manuscript.toolchain", {}],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
+  ["map.suggestions", { path: "maps/fatigue.canvas" }],
   ["notebook.list", {}],
   ["notebook.read", { path: "analysis/coupons.ipynb" }],
   ["notebook.complete", { path: "analysis/coupons.ipynb", source: "pri", cursor: 3 }],

@@ -23,6 +23,7 @@ import type { DocumentService } from "./documents.js";
 import { revisionOf } from "./documents.js";
 import { domainAsync, MethodError } from "./errors.js";
 import { personOf } from "./manuscript-comments.js";
+import type { createMapSuggestions } from "./map-suggestions.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
 
@@ -41,6 +42,8 @@ export interface SuggestionsOptions {
   readonly person: () => string;
   /** The tags the project's notes have. */
   readonly usedTags?: () => Promise<ReadonlySet<string>>;
+  /** The maps a suggested card can go on; without them no card is suggested. */
+  readonly maps?: Pick<ReturnType<typeof createMapSuggestions>, "cardNamed" | "placeOf" | "put">;
   /** A suggestion on this file was made or decided. */
   readonly changed: (path: string) => void;
 }
@@ -116,6 +119,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
       ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
       ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
+      ...(proposal.card === undefined ? {} : { map: proposal.card.map }),
       ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
       ...(isBlocked(view) ? { blocked: true as const } : {}),
       ...(decision?.reason === undefined ? {} : { reason: decision.reason }),
@@ -135,26 +139,27 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     return tags.map((name) => ({ name, used: used?.has(name) ?? false }));
   };
 
+  /** A suggested note: its title, and its words without it. */
+  const noteIn = (path: string, content: string) => {
+    const note = parseNote(content);
+    if (!("note" in note)) return undefined;
+    const { reference, body } = note.note;
+    const title = reference.title ?? path;
+    return {
+      title,
+      text: body.startsWith(`# ${title}`) ? body.slice(title.length + 2).trim() : body,
+      tags: reference.tags ?? [],
+    };
+  };
+
   /** What the card of the conversation needs besides: which kind of thing it is, and what is around the change. */
   const drawn = async (row: ProposalRow): Promise<Suggestion> => {
     const { change, path } = row;
     if (change.type === "create") {
       const note = path.startsWith(`${layoutRelative("notes")}/`)
-        ? parseNote(change.content)
+        ? noteIn(path, change.content)
         : undefined;
-      if (note !== undefined && "note" in note) {
-        const { reference, body } = note.note;
-        const title = reference.title ?? path;
-        return {
-          ...row,
-          note: {
-            title,
-            text: body.startsWith(`# ${title}`) ? body.slice(title.length + 2).trim() : body,
-            tags: await inUse(reference.tags ?? []),
-          },
-        };
-      }
-      return row;
+      return note === undefined ? row : { ...row, note: { ...note, tags: await inUse(note.tags) } };
     }
     const text = textOf(path);
     const place =
@@ -185,6 +190,14 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       domainAsync(async () => {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
         if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        const card = listProposals(where).proposals.find(
+          ({ proposal }) => proposal.id === params.proposalId,
+        )?.proposal.card;
+        // Where it is drawn now, among the others that wait: that is the place it keeps.
+        const place =
+          card === undefined || params.decision !== "accept"
+            ? undefined
+            : await options.maps?.placeOf(params.proposalId, card);
         const outcome = await decideProposal(
           {
             ...where,
@@ -194,7 +207,12 @@ export function createSuggestionsService(options: SuggestionsOptions) {
           },
           { ui: confirmed, now: options.now },
         );
-        if (outcome.status === "accepted") announce(row.path);
+        if (outcome.status === "accepted") {
+          announce(row.path);
+          // The note is written: a map that cannot take its card does not undo it.
+          if (card !== undefined && place !== undefined)
+            await options.maps?.put(row.path, card, place).catch(() => undefined);
+        }
         options.changed(row.path);
         return { status: outcome.status };
       }),
@@ -265,28 +283,51 @@ export function createSuggestionsService(options: SuggestionsOptions) {
         throw new Error("This kind of file has its own tool: use the one for it.");
       return make({ target, change, rationale: why });
     },
-    note: async ({ title, text, tags }) => {
-      const named = title.replace(/\s+/g, " ").trim();
-      const content = formatNote({
-        reference: {
-          id: `R-${randomBytes(4).toString("hex")}`,
-          type: "note",
-          created: options.now().toISOString(),
-          origin: {
-            by: "agent",
-            actor: { id: WRITE_ACTOR, session: session() },
-            project: noteOrigin(options.projectDir).project,
-            from: "agent",
-          },
-          title: named,
-          ...(tags.length === 0 ? {} : { tags: [...tags] }),
-          anchor: {},
+    note: (input) => makeNote(session(), input),
+    card: async ({ map, to, label, reference, page, why, ...note }) => {
+      const path = normalize(map).split(sep).join("/");
+      if (options.maps === undefined || !path.endsWith(".canvas"))
+        throw new Error("Give the path of a map of the project; it ends in .canvas.");
+      const joined = to === undefined ? undefined : await options.maps.cardNamed(path, to);
+      return makeNote(session(), note, {
+        rationale: why,
+        card: {
+          map: path,
+          ...(joined === undefined ? {} : { to: joined }),
+          ...(label === undefined ? {} : { label }),
+          ...(reference === undefined ? {} : { reference }),
+          ...(page === undefined ? {} : { page }),
         },
-        body: `# ${named}\n\n${text.trim()}`,
       });
-      return make({ target: newNotePath(named), change: { type: "create", content } });
     },
   });
+
+  /** A note that waits, by the agent, made in this session. */
+  const makeNote = (
+    session: string,
+    { title, text, tags }: Parameters<SuggestionPort["note"]>[0],
+    more: Pick<Parameters<typeof proposeChange>[0], "rationale" | "card"> = {},
+  ) => {
+    const named = title.replace(/\s+/g, " ").trim();
+    const content = formatNote({
+      reference: {
+        id: `R-${randomBytes(4).toString("hex")}`,
+        type: "note",
+        created: options.now().toISOString(),
+        origin: {
+          by: "agent",
+          actor: { id: WRITE_ACTOR, session },
+          project: noteOrigin(options.projectDir).project,
+          from: "agent",
+        },
+        title: named,
+        ...(tags.length === 0 ? {} : { tags: [...tags] }),
+        anchor: {},
+      },
+      body: `# ${named}\n\n${text.trim()}`,
+    });
+    return make({ target: newNotePath(named), change: { type: "create", content }, ...more });
+  };
 
   return {
     where,
@@ -295,6 +336,24 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     decide,
     undo,
     portFor,
+    /** The cards that wait for a map, the oldest first. */
+    cardsFor: (map: string) =>
+      listProposals({ ...where, status: "pending" }).proposals.flatMap((view) => {
+        const { id, card, change, rationale } = view.proposal;
+        if (card?.map !== map || change.type !== "create") return [];
+        const note = noteIn(pathOf(view), change.content);
+        return note === undefined
+          ? []
+          : [
+              {
+                id,
+                card,
+                title: note.title,
+                text: note.text,
+                ...(rationale === undefined ? {} : { why: rationale }),
+              },
+            ];
+      }),
     /** The ones a conversation names, in no order: one that is not there any more is left out. */
     list: async ({
       ids,

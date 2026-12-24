@@ -27,7 +27,8 @@ test("what was read is told from what the answer names", () => {
     "library_retrieve",
     { libraryRoot: "lib" },
     { details: { hits: [{ sourceId: "S-1" }, { sourceId: "S-1" }, { sourceId: "S-2" }] } },
-    (root, id) => (root === "lib" ? { "S-1": "Okonkwo 2019", "S-2": "Suresh 1998" }[id] : undefined),
+    (root, id) =>
+      root === "lib" ? { "S-1": "Okonkwo 2019", "S-2": "Suresh 1998" }[id] : undefined,
   );
   assert.deepEqual(
     read.map(({ label }) => label),

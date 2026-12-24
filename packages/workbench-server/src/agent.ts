@@ -192,8 +192,8 @@ export function configuredAgent(options: {
   plugins: () => readonly string[];
   projectDir: string;
   dataDir: string;
-  /** The agent's door to the notebooks. Absent: the notebook tools are not offered at all. */
-  notebookPort?: NotebookPort;
+  /** The agent's door to the notebooks, for one conversation. Absent: the notebook tools are not offered at all. */
+  notebookPort?: (conversation?: ConversationFacts) => NotebookPort;
   /** The same for the scripts of Analysis (ADR-0073); offered with the notebooks. */
   scriptPort?: ScriptPort;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
@@ -256,7 +256,7 @@ export function configuredAgent(options: {
           : undefined;
       });
       const workplaces = {
-        notebook: options.notebookPort,
+        notebook: options.notebookPort?.(conversation),
         scripts: options.scriptPort,
         permissions: options.notebookPermissions,
       };
@@ -401,7 +401,12 @@ const HANDS_OVER: ReadonlySet<string> = new Set([
 ]);
 
 /** The tools that offer something to accept: the card they leave in the conversation is their trace. */
-const OFFERS: ReadonlySet<string> = new Set(["file_suggest", "note_suggest", "manuscript_suggest"]);
+const OFFERS: ReadonlySet<string> = new Set([
+  "file_suggest",
+  "note_suggest",
+  "map_suggest",
+  "manuscript_suggest",
+]);
 
 // Whole words only: "judged" or "writers" in the agent's own prose must stay readable.
 const FORBIDDEN = /\b(?:gentle-pi|posture|scout|worker|verifier|critic|judge|writer)\b/gi;

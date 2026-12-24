@@ -1416,6 +1416,10 @@ msgstr ""
 msgid "{n} new"
 msgstr ""
 
+#: src/renderer/views/map/CardDetails.tsx
+msgid "{name} · p. {page}"
+msgstr ""
+
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 msgid "{name} as a page"
 msgstr ""
@@ -2383,6 +2387,10 @@ msgstr ""
 msgid "A build, a download or a run finished"
 msgstr ""
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "a card for a map"
+msgstr ""
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "A cell can run from 1 to 1440 min here; write 10 s for ten seconds."
 msgstr ""
@@ -2744,6 +2752,8 @@ msgstr ""
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/map/nodes.tsx
 msgid "Accept"
 msgstr ""
 
@@ -3044,6 +3054,10 @@ msgstr ""
 msgid "Add references…"
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "Add tag {tag}"
+msgstr ""
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Add text here"
 msgstr ""
@@ -3230,6 +3244,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/useRelationNames.ts
 msgid "Against"
+msgstr ""
+
+#: src/renderer/views/map/nodes.tsx
+msgid "agent"
 msgstr ""
 
 #: src/renderer/ui/ActivityBar.tsx
@@ -7173,6 +7191,10 @@ msgid "Goes"
 msgstr ""
 
 #: src/renderer/views/agent/Suggested.tsx
+msgid "Goes to Notes, and on the map <0>{mapTitle}</0>"
+msgstr ""
+
+#: src/renderer/views/agent/Suggested.tsx
 msgid "Goes to Notes, in this project"
 msgstr ""
 
@@ -7568,6 +7590,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "in {works, plural, one {# work} other {# works}}"
+msgstr ""
+
+#: src/renderer/views/notebook/AgentNote.tsx
+msgid "in <0>{title}</0>, {time}"
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -8809,8 +8835,8 @@ msgstr ""
 msgid "Line endings"
 msgstr ""
 
-#. placeholder {0}: cards.nameOf(edge.source)
-#. placeholder {1}: cards.nameOf(edge.target)
+#. placeholder {0}: nameOf(edge.source)
+#. placeholder {1}: nameOf(edge.target)
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Line from {0} to {1}"
 msgstr ""
@@ -12475,6 +12501,8 @@ msgstr ""
 #: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
+#: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/map/nodes.tsx
 msgid "Reject"
 msgstr ""
 
@@ -14435,6 +14463,14 @@ msgstr ""
 msgid "Suggest themes…"
 msgstr ""
 
+#: src/renderer/views/map/MapShell.tsx
+msgid "suggested"
+msgstr ""
+
+#: src/renderer/views/map/nodes.tsx
+msgid "Suggested"
+msgstr ""
+
 #. placeholder {0}: pairOrigin(item.pair)
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Suggested {0}"
@@ -14465,12 +14501,24 @@ msgstr ""
 msgid "suggested by the agent, from the title only"
 msgstr ""
 
+#: src/renderer/views/map/MapCanvas.tsx
+msgid "Suggested by the agent: {title}"
+msgstr ""
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr ""
 
+#: src/renderer/views/map/CardDetails.tsx
+msgid "Suggested card"
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Suggested for this subject. Each one reads everything and writes a report, without seeing the others."
+msgstr ""
+
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "Suggested from the text"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx

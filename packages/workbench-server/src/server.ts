@@ -56,6 +56,7 @@ import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
+import { createMapSuggestions } from "./map-suggestions.js";
 import { createMemoryService } from "./memory.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import {
@@ -387,8 +388,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return launcher === undefined ? undefined : { command: launcher, args: [] };
     },
   });
+  // Each needs the other: a card waits as a suggestion, and an accepted one is put on its map.
+  const mapSuggestions = createMapSuggestions({
+    map: { read: (params) => map.read(params), save: (params) => map.save(params) },
+    waiting: (path) => suggestions.cardsFor(path),
+  });
   const suggestions = createSuggestionsService({
     projectDir: options.projectDir,
+    maps: mapSuggestions,
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     documents,
@@ -686,7 +693,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       projectDir: options.projectDir,
       // The agent's own Pi environment is configuration.
       dataDir: configDir,
-      notebookPort: createNotebookPort(notebook),
+      notebookPort: (conversation) => createNotebookPort(notebook, conversation),
       manuscriptPort: manuscript.portFor,
       suggestionPort: suggestions.portFor,
       scriptPort: createScriptPort(scripts, documents, sessions.info),
@@ -1136,6 +1143,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await grammar.stop();
       return application.table["manuscript.ltex.remove"]();
     },
+    "map.suggestions": (params) => mapSuggestions.list(params),
     "agent.memory.list": () => memory.list(),
     "agent.memory.edit": (params) => memory.edit(params),
     "agent.memory.delete": (params) => memory.delete(params),
