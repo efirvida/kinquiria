@@ -3049,91 +3049,91 @@
     "item": "region \"Code cell #, run #, coloured text\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, coloured text\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, long output\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, long output\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, formatted text and a figure, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-play\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Keep\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pin\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
     "item": "button \"Make a note\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pencil\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
     "item": "button \"Keep this one too\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The figure that changed since it was kept is tried in notebook-workbench.spec.ts; the sample of this page has none."
+    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
   },
   {
     "screen": "notebook output",
@@ -3203,56 +3203,56 @@
     "item": "region \"Code cell #, run #\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {} icons=[\"i-play\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in # s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "region \"Code cell #, run #, selected\" in main \"Notebook fatigue-sn-fit\" {} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[\"i-play\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Finished in #.# s. Run details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",
     "item": "button \"Cell actions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
-    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run, and the sample has no figure."
+    "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
   },
   {
     "screen": "notebook output",

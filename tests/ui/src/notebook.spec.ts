@@ -487,7 +487,8 @@ test.describe("with a fake kernel", () => {
 
     const old = cell(page, 4).getByLabel("Output of cell 4");
     await expect(old.frameLocator("iframe").locator("#stored")).toHaveText("stored");
-    await expect(old.getByText("It is shown on its own, without access to your files or to the network.")).toBeVisible();
+    // Its picture is not in the output itself, so the line below says that a part is missing.
+    await expect(old.getByText("Part of it is on the network, which it has no access to here. JupyterLab shows it whole.")).toBeVisible();
 
     await runButton(page, 5).click();
     const live = cell(page, 5).getByLabel("Output of cell 5");
