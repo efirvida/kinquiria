@@ -37,6 +37,8 @@ export interface LayoutTable {
   readonly retrieval: string;
   readonly imports: string;
   readonly sessions: string;
+  /** The reviews of important results, one folder each: the review and the texts it froze (ADR-0079). */
+  readonly reviews: string;
   readonly build: string;
   readonly settings: string;
   readonly notebookPermissions: string;
@@ -70,6 +72,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   retrieval: ".workbench/retrieval",
   imports: ".workbench/imports",
   sessions: ".workbench/sessions",
+  reviews: ".workbench/reviews",
   build: ".workbench/build",
   settings: ".workbench/settings.json",
   notebookPermissions: ".workbench/notebook-permissions.json",
@@ -103,6 +106,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   retrieval: ".kinquiria/retrieval",
   imports: ".kinquiria/imports",
   sessions: ".kinquiria/sessions",
+  reviews: ".kinquiria/reviews",
   build: ".kinquiria/build",
   settings: ".kinquiria/settings.json",
   notebookPermissions: ".kinquiria/notebook-permissions.json",
