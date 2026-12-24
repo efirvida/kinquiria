@@ -57,6 +57,9 @@ test("Build: the menu of a term has its field, its removal, and closes with Esca
   await chip.focus();
   await page.keyboard.press("Enter");
   await expect(chip).toHaveAttribute("aria-expanded", "true");
+  // Near the edge of the page the menu opens to the other side: none of it is cut off.
+  const left = (of: string) => page.locator(of).evaluate((el) => el.getBoundingClientRect().left);
+  expect(await left(".qb-menu")).toBeGreaterThanOrEqual(await left("main"));
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(chip).toBeFocused();

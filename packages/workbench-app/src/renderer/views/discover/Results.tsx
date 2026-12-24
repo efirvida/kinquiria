@@ -198,7 +198,13 @@ function SaveSearch({
               id="sname"
               autoComplete="off"
               value={name}
-              onFocus={(event) => event.currentTarget.setSelectionRange(0, 0)}
+              onFocus={({ currentTarget: field }) =>
+                // Typing replaces the proposed name, and its first words are the ones to read.
+                requestAnimationFrame(() => {
+                  field.select();
+                  field.scrollLeft = 0;
+                })
+              }
               onChange={(event) => setName(event.currentTarget.value)}
             />
             <button className="btn btn-primary btn-sm" type="submit" disabled={name.trim() === ""}>

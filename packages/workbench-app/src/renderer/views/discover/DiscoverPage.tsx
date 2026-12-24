@@ -385,7 +385,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     semanticscholar: t`it cannot search in one field`,
   };
   const refusing = sources
-    .filter(({ id }) => build.unsupported[id] !== undefined)
+    .filter(({ id }) => build.unsupported?.[id] !== undefined)
     .map(({ id, name }) => `${name} (${why[id] ?? t`it cannot run a search like this one`})`)
     .join("; ");
   const saying =
@@ -395,9 +395,10 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
       : [
           build.empty
             ? t`Add a word to search for.`
-            : refusing === ""
-              ? t`Every source chosen can run this search.`
-              : t`Not asked with this search: ${refusing}.`,
+            : build.unsupported !== undefined &&
+              (refusing === ""
+                ? t`Every source chosen can run this search.`
+                : t`Not asked with this search: ${refusing}.`),
           build.nested && t`This search runs as written. It is too nested to show as rows.`,
           build.mixed && t`“and” is applied before “or”.`,
         ]

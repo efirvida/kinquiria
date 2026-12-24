@@ -86,8 +86,8 @@ export function useBuild(vocabulary: SearchVocabulary, asked: readonly BuildTerm
     bad: text.trim() !== "" && current?.ok === false,
     nested,
     empty: text.trim() === "",
-    /** Why a source cannot run this search, by its id. */
-    unsupported: current?.ok ? (current.unsupported ?? {}) : {},
+    /** Why a source cannot run this search, by its id: what the server said last. Undefined until it has said. */
+    unsupported: read?.answer.ok ? (read.answer.unsupported ?? {}) : undefined,
     mixed: !nested && mixesJoins(known),
     failure,
     /** Opens a search that was already sent. Returns what puts back the one that was here. */

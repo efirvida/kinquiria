@@ -291,5 +291,6 @@ export async function openDiscoverParity(page: Page, mockup: Page, state: State)
   if (state.route.endsWith("results")) await expect(page.getByRole("row", { name: /^Cohesive-zone calibration/ })).toBeVisible();
   if (state.route.endsWith("build")) await expect(page.locator("#vd-list")).toContainText("Fatigue models");
   await state.before?.(page);
+  if (state.before) await expect(page.locator("#qb-say")).toContainText(/can run this search|Not asked/);
   for (const each of [page, mockup]) await state.drive?.(each);
 }

@@ -1,5 +1,19 @@
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useDismiss } from "./useDismiss";
+
+/** The left edge of what cuts this element off: the nearest part of the page that scrolls or hides. */
+function leftEdge(element: HTMLElement): number {
+  let at = element.parentElement;
+  while (at !== null && getComputedStyle(at).overflowX === "visible") at = at.parentElement;
+  return at?.getBoundingClientRect().left ?? 0;
+}
 
 /**
  * A menu that holds more than rows: checkboxes, a small form, the suggestions of a field (`.menu` inside `.menu-anchor`).
@@ -26,6 +40,13 @@ export function MenuPanel({
   children: ReactNode;
 }) {
   const menu = useRef<HTMLDivElement>(null);
+  // It opens to the left of what it belongs to; near the left edge of the page that would hide half of it.
+  const [toRight, setToRight] = useState(false);
+  useLayoutEffect(() => {
+    const element = menu.current;
+    if (element !== null && element.getBoundingClientRect().left < leftEdge(element))
+      setToRight(true);
+  }, []);
   const close = useRef(onClose);
   close.current = onClose;
   const away = useRef(() => close.current(false));
@@ -65,6 +86,7 @@ export function MenuPanel({
       id={id}
       ref={menu}
       tabIndex={-1}
+      style={toRight ? { left: 0, right: "auto" } : undefined}
     >
       {children}
     </div>
