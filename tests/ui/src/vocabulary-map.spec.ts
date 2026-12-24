@@ -133,6 +133,6 @@ test("Vocabulary map: it is saved as a map the person edits, and that map opens"
   await expect(dialog).toHaveCount(0);
   await page.locator("#vt-say").getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1, name: "Our words" })).toBeVisible();
-  expect(await page.locator(".react-flow__node").count()).toBeGreaterThanOrEqual(drawn);
+  await expect.poll(() => page.locator(".react-flow__node").count()).toBeGreaterThanOrEqual(drawn);
   await expect(page.locator(".react-flow__node").filter({ hasText: "cohesive zone model" }).first()).toBeVisible();
 });

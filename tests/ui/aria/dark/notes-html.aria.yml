@@ -76,12 +76,12 @@
           - gridcell "interface failure bond-line damage"
           - gridcell "0"
           - gridcell /\d+ Oct · \d+:\d+/
-        - row /Note on a source Load ratio drifts between blocks Okonkwo \d+ · p\. 3 · by the agent fatigue S–N curve \+1 1 \d+ Oct · \d+:\d+/:
+        - row /Note on a source Load ratio drifts between blocks Okonkwo \d+ · p\. 3 · by the agent fatigue S–N curve \+1 2 \d+ Oct · \d+:\d+/:
           - gridcell /Note on a source Load ratio drifts between blocks Okonkwo \d+ · p\. 3 · by the agent/:
             - img "Note on a source"
             - text: ""
           - gridcell "fatigue S–N curve +1"
-          - gridcell "1"
+          - gridcell "2"
           - gridcell /\d+ Oct · \d+:\d+/
         - row /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure fatigue check-later 0 \d+ Oct · \d+:\d+/:
           - gridcell /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure/:

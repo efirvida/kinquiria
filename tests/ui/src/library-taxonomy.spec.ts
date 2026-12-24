@@ -205,7 +205,7 @@ test("Taxonomy: the page of a theme lists its references and its coverage; a the
   const { keys } = seedDiscover(app);
   const doi = (n: number) => `10.5555/taxonomy-journey.${n}`;
   recordExpansion(app.fixture.projectDir, {
-    ts: "2026-12-24T10:00:00.000Z", libraryId: "thesis", direction: "backward", depth: 1, budget: 50, used: 7, seeds: 7,
+    ts: "2026-12-24T10:00:00.000Z", libraryId: "thesis", direction: "references", depth: 1, budget: 50, used: 7, seeds: 7, stoppedBy: "done",
     candidates: [
       { key: keys[0]!, citedBy: 3, cites: 0, depth: 1, citedByDois: [doi(1), doi(2), doi(3)] },
       { key: keys[1]!, citedBy: 1, cites: 0, depth: 1, citedByDois: [doi(1)] },
