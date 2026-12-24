@@ -87,6 +87,7 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0079 — Important results go before a panel](0079-an-important-result-is-reviewed-by-a-panel.md) | Accepted as a starting point (owner, 2026-12-23; engine built, its page not yet) | Like the peer review of a journal: specialists chosen for the subject, blind reports, the author answers, judges for what is disputed; the person decides |
 | [0080 — The writer learns a voice](0080-the-writer-learns-a-voice.md) | Proposed (to be decided by the owner; not built) | From the person, the journal and the field; visible and editable; manner, never sentences |
 | [0081 — Things are put into the text by looking at them](0081-put-things-into-the-text-by-looking-at-them.md) | Accepted (built) | One window with a preview; reached from the completion, a bar over the text and the menus |
+| [0082 — The data behind a chart are read from its drawing](0082-the-data-behind-a-chart-are-read-from-its-drawing.md) | Accepted as a starting point (not built) | Points from the geometry, never from a model; axes, series, uncertainty; one CSV for each chart, always marked as estimated |
 
 The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 

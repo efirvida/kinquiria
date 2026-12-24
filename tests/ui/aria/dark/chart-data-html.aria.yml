@@ -1,0 +1,124 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 6 waiting"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Files side panel":
+  - heading "Files" [level=2]
+  - button "New"
+  - button "More for files"
+  - tree "Project files":
+    - treeitem "data" [expanded] [level=1]
+    - treeitem "coupons.csv changed" [level=2]:
+      - text: ""
+      - img "changed"
+    - treeitem "spectrum-blocks.csv new" [level=2]:
+      - text: ""
+      - img "new"
+    - treeitem "batch-notes.txt" [level=2]
+    - treeitem "raw-log.txt" [level=2]
+    - treeitem /bench-run-\d+\.mp4/ [level=2]
+    - treeitem "specimen.vtu" [level=2]
+    - treeitem "docs" [level=1]
+    - treeitem "figures has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "notebooks has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "sections has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "main.tex" [level=1]
+- main "Data from a chart":
+  - heading /Data from Figure 5, Wang and Li \d+/ [level=1]
+  - tablist "Open files":
+    - tab "Figure 5, data" [selected]
+  - button /Wang and Li \d+, p\. 7/
+  - button "More for this chart"
+  - toolbar "Tools for the picture":
+    - button "Undo"
+    - button "Smaller"
+    - button "Fit"
+    - button "Larger"
+  - 'img "Figure 5: stress amplitude against cycles to failure, two series"': /\d+³ \d+⁴ \d+⁵ \d+⁶ \d+⁷ \d+ \d+ \d+ \d+ \d+ Cycles to failure, N Stress amplitude \(MPa\) Toughened T1 Baseline x1 x2 y1 y2/
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Chart data" [selected]
+  - tabpanel "Chart data":
+    - group "Steps":
+      - button "Axes" [pressed]
+      - button "Series"
+      - button "Data"
+    - region "Kind of chart":
+      - text: ""
+      - combobox "Kind of chart":
+        - option "Points" [selected]
+        - option "Lines"
+        - option "Bars"
+        - option "Histogram"
+        - option "Box plot"
+        - option "Polar"
+        - option "Ternary"
+        - option "Colour map"
+    - paragraph: Read from the numbers printed beside the axes. Look at the four marks, and correct what is wrong.
+    - region "Horizontal axis":
+      - heading "Horizontal axis" [level=2]
+      - text: Name and unit
+      - textbox "Name and unit": Cycles to failure
+      - text: Scale
+      - combobox "Scale":
+        - option "Linear"
+        - option "Logarithmic" [selected]
+        - option "Dates"
+        - option "Categories"
+      - text: x1
+      - textbox "Value at x1": /\d+/
+      - button "Place x1 again"
+      - text: x2
+      - textbox "Value at x2": /\d+/
+      - button "Place x2 again"
+      - button "Add a known value"
+    - region "Vertical axis":
+      - heading "Vertical axis" [level=2]
+      - text: Name and unit
+      - textbox "Name and unit": Stress amplitude (MPa)
+      - text: Scale
+      - combobox "Scale":
+        - option "Linear" [selected]
+        - option "Logarithmic"
+        - option "Dates"
+        - option "Categories"
+      - text: y1
+      - textbox "Value at y1": /\d+/
+      - button "Place y1 again"
+      - text: y2
+      - textbox "Value at y2": /\d+/
+      - button "Place y2 again"
+      - button "Add a known value"
+    - button "Second vertical axis"
+    - button "Straighten the picture"
+    - 'button "Next: series"'
+- contentinfo "Status bar":
+  - button "2 running"
+  - text: Estimated from a picture
