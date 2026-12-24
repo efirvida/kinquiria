@@ -39,6 +39,8 @@ export interface TextActions {
   toDefinition?: (() => void) | undefined;
   toUses(label: string): void;
   look(): void;
+  /** Shows what the person wrote before this was put in another language; absent anywhere else. */
+  ownText?: (() => void) | undefined;
   /** Absent when the project does not say what notebook made it. */
   openNotebook?: (() => void) | undefined;
 }
@@ -98,6 +100,7 @@ const asks = (ask: (task: string | undefined) => void): MenuRow =>
     [
       i18n._(msg`Make it clearer`),
       i18n._(msg`Put it in English`),
+      i18n._(msg`Correct the language`),
       i18n._(msg`Check it against its sources`),
       i18n._(msg`Find evidence in the library`),
       i18n._(msg`Explain it`),
@@ -123,7 +126,10 @@ export function textMenu(
       ? { reason: i18n._(msg`There are no words here to comment on.`) }
       : { run: act.comment }),
   };
-  const rest: readonly MenuRow[] = ["-", copy, comment, asks(act.ask)];
+  const { ownText } = act;
+  const own: readonly MenuRow[] =
+    ownText === undefined ? [] : [{ label: i18n._(msg`Show the text you wrote`), run: ownText }];
+  const rest: readonly MenuRow[] = ["-", copy, comment, ...own, asks(act.ask)];
   if (target.kind === "finding") {
     const { words } = target;
     return {
@@ -215,6 +221,7 @@ export function textMenu(
       formatRow(editor),
       "-",
       comment,
+      ...own,
       asks(act.ask),
     ],
   };
@@ -227,6 +234,7 @@ export const moreRows = (
     save(): void;
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
+    check(): void;
     suggesting: boolean;
     suggest(on: boolean): void;
     bar: boolean;
@@ -247,6 +255,7 @@ export const moreRows = (
   },
   { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
   "-",
+  { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
   {
     label: i18n._(msg`Export`),
     sub: [

@@ -6,7 +6,7 @@ import { Icon } from "../../ui/Icon";
 import { changesInWords } from "./invariants";
 import { initialsOf } from "./people";
 import { Card, type CardActs, Failure } from "./ReviewCard";
-import { isSentence, isStale } from "./suggestion";
+import { isSentence, isStale, languageName } from "./suggestion";
 import type { Review, SuggestionItem } from "./useReview";
 import { Writing } from "./Writing";
 
@@ -111,7 +111,7 @@ export function SuggestionCard({
   onDiscuss(item: SuggestionItem, text: string): void;
   onAgain(item: SuggestionItem): void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [answer, setAnswer] = useState<string>();
   const { id, proposal, suggestion } = item;
   const { by, blocked } = proposal;
@@ -126,6 +126,12 @@ export function SuggestionCard({
     setAnswer(undefined);
   };
   const { name } = by;
+  const { change } = proposal;
+  /** The person's paragraph in another language: the two texts, and not the words that differ, which are all of them. */
+  const translated =
+    proposal.language === undefined || change.type !== "replace"
+      ? undefined
+      : { into: languageName(proposal.language, i18n.locale), ...change };
   return (
     <Card
       id={id}
@@ -141,9 +147,11 @@ export function SuggestionCard({
               ? t`A blocked suggestion of the agent`
               : stale
                 ? t`A suggestion of the agent for an older text`
-                : isSentence(suggestion)
-                  ? t`The agent suggests a sentence`
-                  : t`The agent suggests a change`
+                : translated
+                  ? t`The agent suggests this paragraph in ${translated.into}`
+                  : isSentence(suggestion)
+                    ? t`The agent suggests a sentence`
+                    : t`The agent suggests a change`
       }
     >
       <ProposalHead
@@ -162,12 +170,34 @@ export function SuggestionCard({
           <Trans>You suggest</Trans>
         ) : person ? (
           <Trans>{name} suggests</Trans>
+        ) : translated ? (
+          <Trans>The agent suggests, in {translated.into}</Trans>
         ) : (
           <Trans>The agent suggests</Trans>
         )}
       </ProposalHead>
-      <WordDiff removed={suggestion.removed} added={suggestion.added} by={colour} />
+      {translated ? (
+        <div className="ms-pair">
+          <div>
+            <h4>
+              <Trans>Your text</Trans>
+            </h4>
+            <p>{translated.quote}</p>
+          </div>
+          <div>
+            <h4>{translated.into}</h4>
+            <p lang={proposal.language}>{translated.replacement}</p>
+          </div>
+        </div>
+      ) : (
+        <WordDiff removed={suggestion.removed} added={suggestion.added} by={colour} />
+      )}
       <SuggestionChecks proposal={proposal} near={suggestion.near} />
+      {translated && !stale && !blocked && (
+        <SuggestionCheck icon="info">
+          <Trans>Your own text is kept beside it.</Trans>
+        </SuggestionCheck>
+      )}
       {item.failure !== undefined && <Failure text={item.failure} />}
       {answer !== undefined && (
         <Writing

@@ -131,6 +131,8 @@ export interface HostApi {
   leaveTo(place: Workspace, path: string): void;
   /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
   leaveFor(place: string, go: () => void): void;
+  /** Opens the check before submitting of a manuscript, beside the tab of its file. */
+  openCheck(path: string): void;
   /** Looks for these words in the files of the project. */
   search(words: string): void;
   /** The files that are open, whichever is on screen. */

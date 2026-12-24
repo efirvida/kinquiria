@@ -15,11 +15,17 @@ import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
 import { askRow } from "../../viewers/shared/askRow";
 import type { HostApi, LiveContributions, Workspace } from "../../viewers/types";
+import { CheckDetails } from "./check/CheckDetails";
+import { CheckDialog } from "./check/CheckDialogs";
+import { type Asking, CheckPage, useCheckMenu } from "./check/CheckPage";
+import { checkedBy, checkTab } from "./check/check-tab";
+import { useCheck } from "./check/useCheck";
 import { FileAgent, useFileAgent } from "./FileAgent";
 import { FileDetails } from "./FileDetails";
 import { FileTree } from "./FileTree";
 import { FileViewer } from "./FileViewer";
 import {
+  closeRows,
   extensionOf,
   hostRows,
   type Making,
@@ -121,12 +127,24 @@ export function FilesShell({
   /** The revision of the file the delete question is about, read when it opened: the server deletes a file only at the revision seen. */
   const seen = useRef<Promise<string | undefined>>(undefined);
   const bridge = useBridge();
-  const file = useFile(documents, active);
+  /** The tab on screen is the check of this manuscript, and not a file. */
+  const checked = checkedBy(active);
+  const subject = checked ?? active;
+  const check = useCheck(checked);
+  const [checkAsks, setCheckAsks] = useState<Asking>();
+  const [checkSaid, setCheckSaid] = useState("");
+  useEffect(() => {
+    if (checkSaid === "") return;
+    const timer = setTimeout(() => setCheckSaid(""), 4000);
+    return () => clearTimeout(timer);
+  }, [checkSaid]);
+  const checkRows = useCheckMenu(check, setCheckAsks);
+  const file = useFile(documents, checked === undefined ? active : undefined);
   const [caret, setCaret] = useState<Caret & { path: string }>();
   useLooking(
-    active === undefined
+    subject === undefined
       ? {}
-      : { file: placeIn(active, caret?.path === active ? caret : undefined) },
+      : { file: placeIn(subject, caret?.path === active ? caret : undefined) },
   );
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
   const [live, setLive] = useState<LiveContributions>();
@@ -143,7 +161,8 @@ export function FilesShell({
     [askAgent],
   );
   /** What a viewer asks of the page around it, as the page is when it asks. */
-  const page = useRef<Pick<HostApi, "openAt" | "leaveTo" | "leaveFor" | "search">>(undefined);
+  const page =
+    useRef<Pick<HostApi, "openAt" | "openCheck" | "leaveTo" | "leaveFor" | "search">>(undefined);
   const host = useMemo<HostApi>(
     () => ({
       files: documents,
@@ -152,6 +171,7 @@ export function FilesShell({
         togglePanel("dock", false);
       },
       openAt: (path, line) => page.current?.openAt(path, line),
+      openCheck: (path) => page.current?.openCheck(path),
       leaveTo: (place, path) => page.current?.leaveTo(place, path),
       leaveFor: (place, go) => page.current?.leaveFor(place, go),
       search: (words) => page.current?.search(words),
@@ -289,8 +309,8 @@ export function FilesShell({
 
   // The open file is the choice, whenever it changes (a tab, a file opened from elsewhere).
   useEffect(() => {
-    if (active !== undefined) setChosen({ path: active, dir: false });
-  }, [active]);
+    if (subject !== undefined) setChosen({ path: subject, dir: false });
+  }, [subject]);
 
   /** The folder a new entry goes in: the chosen folder, the folder of the chosen file, or the root. */
   const targetDir = (): string =>
@@ -507,6 +527,7 @@ export function FilesShell({
       openPath(path);
       setGoTo({ path, at: { line } });
     },
+    openCheck: (path) => openPath(checkTab(path)),
     leaveTo: actions.leaveTo,
     leaveFor,
     search: (words) => {
@@ -539,7 +560,10 @@ export function FilesShell({
       : kind;
   const kindRows = live?.kind?.rows;
   const status = {
-    items: live?.status ?? [],
+    items: [
+      ...(live?.status ?? []),
+      ...(checkSaid === "" ? [] : [{ text: checkSaid, title: "", said: true }]),
+    ],
     end:
       at === undefined
         ? []
@@ -553,7 +577,7 @@ export function FilesShell({
   };
   usePublishStatus(status, JSON.stringify([status, live === undefined]));
 
-  const own = active === undefined ? undefined : hostRows(active, actions);
+  const own = active === undefined || checked !== undefined ? undefined : hostRows(active, actions);
   const moreRows = (): readonly MenuRow[] => {
     if (own === undefined || active === undefined) return [];
     return (
@@ -566,8 +590,10 @@ export function FilesShell({
     );
   };
   // A script is a text here, which is also run in Analysis (ADR-0073 decision 2).
+  const moreName =
+    checked === undefined ? (live?.menu?.name ?? t`More for this file`) : t`More for this check`;
   const workspace =
-    active === undefined
+    active === undefined || checked !== undefined
       ? undefined
       : (viewer?.workspace ?? (/\.py$/i.test(active) ? placeOf(active) : undefined));
   const place = workspace === undefined ? "" : placeName(workspace);
@@ -692,7 +718,7 @@ export function FilesShell({
             {tree.rows.length > 0 ? (
               <FileTree
                 rows={tree.rows}
-                selected={active}
+                selected={subject}
                 focusTo={focusTo}
                 onFocusRow={(entry) => setChosen({ path: entry.path, dir: entry.kind === "dir" })}
                 onToggle={toggle}
@@ -745,7 +771,7 @@ export function FilesShell({
         ) : (
           <>
             <h1 className="sr-only" id="page-title">
-              {active}
+              {checked === undefined ? active : t`Check before submitting`}
             </h1>
             <div className="tabbar fx-head">
               <OpenFiles
@@ -756,8 +782,9 @@ export function FilesShell({
                 onClose={close}
                 onMenu={({ path, x, y, opener }) =>
                   setMenu({
-                    label: baseName(path),
-                    rows: tabRows(
+                    label:
+                      checkedBy(path) === undefined ? baseName(path) : t`Check before submitting`,
+                    rows: (checkedBy(path) === undefined ? tabRows : closeRows)(
                       path,
                       { alone: tabs.length === 1, last: tabs.at(-1) === path },
                       actions,
@@ -804,30 +831,58 @@ export function FilesShell({
                   </button>
                 )}
                 {live?.toolbar}
+                {check.view?.check !== undefined && (
+                  <button
+                    className="btn btn-sm"
+                    type="button"
+                    disabled={check.busy !== undefined}
+                    onClick={() => {
+                      check.update({ earlier: undefined, picked: undefined });
+                      void check.act("submission.check", {});
+                    }}
+                  >
+                    <Icon name="refresh" />
+                    <Trans>Check again</Trans>
+                  </button>
+                )}
                 <MenuButton
                   align="start"
                   className="btn btn-sm btn-ghost btn-icon"
-                  name={live?.menu?.name ?? t`More for this file`}
+                  name={moreName}
                   title={t`More`}
-                  label={live?.menu?.name ?? t`More for this file`}
-                  rows={moreRows}
+                  label={moreName}
+                  rows={checked === undefined ? moreRows : checkRows}
                 >
                   <Icon name="more" />
                 </MenuButton>
               </div>
             </div>
             <TabPanel prefix={PREFIX} id={active} className="tab-fill" focusable={!viewer?.scrolls}>
-              <FileViewer
-                key={active}
-                document={doc}
-                viewer={viewer}
-                host={host}
-                error={file.error}
-                goTo={goTo?.path === active ? goTo.at : undefined}
-                ruleSeen={rulesSeen.has(active)}
-                onRule={() => setAlways(active)}
-                onRuleSeen={() => setRulesSeen(new Set([...rulesSeen, active]))}
-              />
+              {checked !== undefined ? (
+                <CheckPage
+                  path={checked}
+                  state={check}
+                  leaveFor={leaveFor}
+                  onAsk={setCheckAsks}
+                  onPick={(finding) => {
+                    check.update({ picked: finding.id });
+                    host.showDock("details");
+                  }}
+                  onSay={setCheckSaid}
+                />
+              ) : (
+                <FileViewer
+                  key={active}
+                  document={doc}
+                  viewer={viewer}
+                  host={host}
+                  error={file.error}
+                  goTo={goTo?.path === active ? goTo.at : undefined}
+                  ruleSeen={rulesSeen.has(active)}
+                  onRule={() => setAlways(active)}
+                  onRuleSeen={() => setRulesSeen(new Set([...rulesSeen, active]))}
+                />
+              )}
             </TabPanel>
           </>
         )}
@@ -848,11 +903,19 @@ export function FilesShell({
         >
           {dockTab === "agent" ? (
             <FileAgent
-              path={active}
+              path={subject}
+              whole={checked === undefined ? undefined : t`Check of ${baseName(checked)}`}
               line={
                 doc?.read?.format === "latex" && caret?.path === active ? caret?.line : undefined
               }
               agent={agent}
+            />
+          ) : checked !== undefined ? (
+            <CheckDetails
+              state={check}
+              onAsk={setCheckAsks}
+              openAt={(path, line) => page.current?.openAt(path, line)}
+              leaveFor={leaveFor}
             />
           ) : dockTab === "details" ? (
             <FileDetails document={doc} viewer={viewer} live={live} />
@@ -862,6 +925,9 @@ export function FilesShell({
         </div>
       </aside>
       {closeAsk.dialog}
+      {checked !== undefined && checkAsks !== undefined && (
+        <CheckDialog asking={checkAsks} state={check} onAsk={setCheckAsks} />
+      )}
       {deleting && (
         <DeleteAsk
           name={deleting.entry.name}

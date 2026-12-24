@@ -105,6 +105,54 @@ export const isWaiting = (proposal: Pick<Proposal, "status">): boolean =>
 export const isSentence = ({ removed, added }: Suggestion): boolean =>
   removed.trim() === "" && /[.!?:][}\])'"’”]*\s*$/.test(added);
 
+/** The name of a language in the language of the interface: "English". */
+export const languageName = (code: string, locale: string): string =>
+  new Intl.DisplayNames([locale === "" ? "en" : locale], { type: "language" }).of(code) ?? code;
+
+/** A text of the person that was put in another language: the one they wrote is kept with the suggestion they accepted. */
+export interface Translation {
+  readonly id: string;
+  /** What the person wrote. */
+  readonly own: string;
+  /** The code of the language it is in now. */
+  readonly language: string;
+  /** Where it is now; absent when its words were changed after. */
+  readonly at?: Place;
+}
+export const translationsOf = (proposals: readonly Proposal[], screen: OnScreen): Translation[] =>
+  proposals.flatMap(({ id, status, language, change }) => {
+    if (status !== "accepted" || language === undefined || change.type !== "replace") return [];
+    const { replacement, prefix, suffix } = change;
+    const place = findPlace(screen.base, { exact: replacement, prefix, suffix, start: 0 });
+    return [
+      {
+        id,
+        own: change.quote,
+        language,
+        ...(place === undefined ? {} : { at: placeOnScreen(screen, place.from, place.to) }),
+      },
+    ];
+  });
+
+/** A line of a LaTeX file with no words of the person: an empty one, a comment, or a command that stands on its own. */
+export const isBare = (line: string): boolean =>
+  line.trim() === "" ||
+  /^\s*(?:%|\\(?:begin|end|documentclass|usepackage|input|include|includegraphics|centering|maketitle|bibliography|bibliographystyle|label|kqfigure|kqtable|newcommand|part|chapter|section|subsection|subsubsection|paragraph|title|author|date)\b)/.test(
+    line,
+  );
+
+/** The paragraph the person is in: the lines with words around a place. Empty on a line that has none. */
+export function paragraphAt(text: string, offset: number): string {
+  const lines = text.split("\n");
+  const at = text.slice(0, offset).split("\n").length - 1;
+  const bare = (index: number) => index < 0 || index >= lines.length || isBare(lines[index] ?? "");
+  if (bare(at)) return "";
+  let [from, to] = [at, at];
+  while (!bare(from - 1)) from--;
+  while (!bare(to + 1)) to++;
+  return lines.slice(from, to + 1).join("\n");
+}
+
 /** What a proposal changes, so that two made at the same moment keep one order from load to load. */
 const changeKey = ({ change }: Proposal): string =>
   change.type === "create" ? change.content : `${change.quote}\u0000${change.replacement}`;

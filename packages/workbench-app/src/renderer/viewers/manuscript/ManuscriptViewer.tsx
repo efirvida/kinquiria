@@ -48,7 +48,7 @@ import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
 import { grouped, type RowView } from "./references";
 import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
-import { isSentence, isStale, placeOnScreen } from "./suggestion";
+import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
 import type { Comment } from "./types";
 import { type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
@@ -137,6 +137,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
+    offset: number;
     target: Target;
     finding?: Finding;
     object?: TextObject;
@@ -197,7 +198,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   };
   const fresh =
     awaited.current && agentSuggestions.find(({ id }) => awaited.current?.has(id) === false)?.id;
-  const { select } = review;
+  const { select, translations } = review;
   useEffect(() => {
     if (fresh === undefined) return;
     awaited.current = undefined;
@@ -360,13 +361,21 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   };
   const ask = (task: string | undefined, at?: TextObject) => {
     const selected = editor.current?.selected();
-    askAgent(task, selected || (at && text.split("\n")[at.line - 1]) || undefined);
+    const offset = editor.current?.offset();
+    askAgent(
+      task,
+      selected ||
+        (at && text.split("\n")[at.line - 1]) ||
+        // With nothing selected, a task is about the paragraph the person is in.
+        (task !== undefined && offset !== undefined && paragraphAt(text, offset)) ||
+        undefined,
+    );
   };
   const openMenu = (request: { x: number; y: number; offset: number }) => {
     setResting(undefined);
     const finding = grammar.at(request.offset);
     const object = objectAt(objects, request.offset);
-    const at = { x: request.x, y: request.y };
+    const at = { x: request.x, y: request.y, offset: request.offset };
     if (finding)
       setMenu({
         ...at,
@@ -533,11 +542,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         structure={structure}
         values={values}
         lines={lineKey === "" ? [] : lineKey.split(",").map(Number)}
+        translations={translations}
         host={host}
         onSubject={setSubject}
       />
     ),
-    [subject, structure, values, lineKey, host],
+    [subject, structure, values, lineKey, translations, host],
   );
   const writing = grammarStatus(grammar.view, {
     open: () => setPanel("writing"),
@@ -571,6 +581,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               save: saveText,
               editor: editor.current,
               exportPdf: save,
+              check: () => host.openCheck(root ?? path),
               suggesting: suggesting.on,
               suggest,
               bar,
@@ -678,10 +689,20 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     return at === undefined ||
       item.proposal.by.kind !== "agent" ||
       item.decided !== undefined ||
-      !isSentence(item.suggestion) ||
+      (item.proposal.language === undefined && !isSentence(item.suggestion)) ||
       isStale(item.proposal)
       ? []
-      : [{ id: item.proposal.id, line: at.line, node: <Ghost item={item} review={review} /> }];
+      : [
+          {
+            id: item.proposal.id,
+            line:
+              at.line +
+              (item.proposal.language === undefined
+                ? 0
+                : text.slice(at.from, at.to).split("\n").length - 1),
+            node: <Ghost item={item} review={review} />,
+          },
+        ];
   });
   // A problem in a file this one brings in is marked where it is brought in, while the text is the one that was built.
   const { result } = build;
@@ -889,6 +910,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             })(),
             fix: (fix) =>
               menu.finding && editor.current?.replaceRange(menu.finding.from, menu.finding.to, fix),
+            ownText: (() => {
+              const own = translations.find(
+                ({ at }) => at !== undefined && menu.offset >= at.from && menu.offset <= at.to,
+              );
+              return own && (() => show("own", own.id));
+            })(),
             ignoreRule: () => menu.finding && grammar.act.ignoreRule(menu.finding.rule),
             addWord: () =>
               menu.target.kind === "finding" &&

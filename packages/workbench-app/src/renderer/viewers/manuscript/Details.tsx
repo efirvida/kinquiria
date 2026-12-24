@@ -3,6 +3,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { goClaim, goReference } from "../../route";
 import { DIMENSIONS, type Outcome, progressOf } from "../../ui/claim-words";
+import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
@@ -10,13 +11,16 @@ import { passageHash, readerHref } from "../../views/reader/target";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { grouped, type ValueChoice } from "./references";
+import { languageName, type Translation } from "./suggestion";
 import type { Structure } from "./useManuscript";
 
 /** What the Details are about: the claim, the value or the source the person pressed in the text. */
 export type Subject =
   | { readonly kind: "claim"; readonly name: string }
   | { readonly kind: "value"; readonly name: string }
-  | { readonly kind: "cite"; readonly name: string };
+  | { readonly kind: "cite"; readonly name: string }
+  /** The text of the person under one that was put in another language; `name` is the suggestion they accepted. */
+  | { readonly kind: "own"; readonly name: string };
 
 type Claim = Methods["ledger.claim"]["result"];
 type Source = Methods["library.sources"]["result"]["rows"][number];
@@ -300,6 +304,36 @@ function CiteDetails({
   );
 }
 
+/** What the person wrote before it was put in another language. */
+function OwnText({ of }: { of: Translation | undefined }) {
+  const { i18n } = useLingui();
+  if (of === undefined) return null;
+  const { own, language, at } = of;
+  const into = languageName(language, i18n.locale);
+  return (
+    <>
+      <p className="meta">
+        {at === undefined ? (
+          <Trans>Put in {into}, and changed after that</Trans>
+        ) : (
+          <Trans>
+            Line {at.line}, put in {into}
+          </Trans>
+        )}
+      </p>
+      <p className="fx-title">
+        <Trans>The text you wrote</Trans>
+      </p>
+      <blockquote className="quote">{own}</blockquote>
+      <div className="det-actions">
+        <button className="btn btn-sm" type="button" onClick={() => void copyText(own)}>
+          <Trans>Copy the text</Trans>
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** The PDF of a source, in the reader of the Library, at a passage of it when one is given. */
 export const openPdf = (
   host: HostApi,
@@ -318,6 +352,7 @@ export function Details({
   structure,
   values,
   lines,
+  translations,
   host,
   onSubject,
 }: {
@@ -326,6 +361,7 @@ export function Details({
   values: readonly ValueChoice[] | undefined;
   /** The lines of the open text the source is cited in. */
   lines: readonly number[];
+  translations: readonly Translation[];
   host: HostApi;
   onSubject(subject: Subject): void;
 }) {
@@ -336,6 +372,8 @@ export function Details({
       return <ValueDetails name={subject.name} values={values} host={host} onSubject={onSubject} />;
     case "cite":
       return <CiteDetails name={subject.name} lines={lines} host={host} />;
+    case "own":
+      return <OwnText of={translations.find(({ id }) => id === subject.name)} />;
     case undefined:
       return (
         <div className="fx-empty">

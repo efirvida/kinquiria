@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
+import { checkedBy } from "./check/check-tab";
 import { iconOf } from "./icons";
 import { baseName } from "./types";
 
@@ -80,7 +81,8 @@ export function OpenFiles({
       onKeyDown={onKeyDown}
     >
       {paths.map((path) => {
-        const name = baseName(path);
+        const check = checkedBy(path) !== undefined;
+        const name = check ? t`Check before submitting` : baseName(path);
         return (
           <button
             className="tab"
@@ -88,7 +90,7 @@ export function OpenFiles({
             type="button"
             key={path}
             id={tabId(PREFIX, path)}
-            title={path}
+            title={check ? name : path}
             aria-selected={path === active}
             aria-controls={viewerPanelId(path)}
             tabIndex={path === active ? 0 : -1}
@@ -104,7 +106,7 @@ export function OpenFiles({
               });
             }}
           >
-            <Icon name={iconOf({ kind: "file", name })} />
+            <Icon name={check ? "list-checks" : iconOf({ kind: "file", name })} />
             <span className="trunc">{name}</span>{" "}
             {dirty(path) && (
               <span

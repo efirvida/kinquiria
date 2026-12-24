@@ -218,10 +218,11 @@ export interface TabActions extends FileActions {
   reveal(path: string): void;
 }
 
-export const tabRows = (
+/** The ways to close a tab, of a file or of a check. */
+export const closeRows = (
   path: string,
   place: { readonly alone: boolean; readonly last: boolean },
-  act: TabActions,
+  act: Pick<TabActions, "close" | "closeOthers" | "closeRight">,
 ): readonly MenuRow[] => [
   { label: say(msg`Close`), keys: "Ctrl+W", run: () => act.close(path) },
   {
@@ -236,6 +237,15 @@ export const tabRows = (
       ? { reason: say(msg`No file is open to its right.`) }
       : { run: () => act.closeRight(path) }),
   },
+];
+
+/** The menu of the tab of a file. */
+export const tabRows = (
+  path: string,
+  place: { readonly alone: boolean; readonly last: boolean },
+  act: TabActions,
+): readonly MenuRow[] => [
+  ...closeRows(path, place, act),
   "-",
   openInRow(path, act),
   ...openAsRow(path, act),

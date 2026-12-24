@@ -507,12 +507,30 @@ msgstr "{0} con error"
 msgid "{0} for"
 msgstr "{0} a favor"
 
+#. placeholder {0}: v("for")
+#. placeholder {1}: v("against")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} for it, {1} against."
+msgstr "{0} a favor, {1} en contra."
+
 #. placeholder {0}: count.toLocaleString(i18n.locale)
 #. placeholder {0}: found.toLocaleString(i18n.locale)
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} found"
 msgstr "{0} encontradas"
+
+#. placeholder {0}: partName(v("part"))
+#. placeholder {1}: v("words")
+#. placeholder {2}: v("limit")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} has {1} words; the journal takes {2}"
+msgstr "{0} tiene {1} palabras; la revista admite {2}"
+
+#. placeholder {0}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} has no passage that supports it"
+msgstr "{0} no tiene ningún pasaje que la apoye"
 
 #. placeholder {0}: retracting.name
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -523,6 +541,16 @@ msgstr "{0} está marcado como retractado."
 #: src/renderer/views/map/nodes.tsx
 msgid "{0} is not among the project’s claims."
 msgstr "{0} no está entre las afirmaciones del proyecto."
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} is not in the library"
+msgstr "{0} no está en la biblioteca"
+
+#. placeholder {0}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} is only mentioned by its passages"
+msgstr "Los pasajes de {0} solo la mencionan"
 
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -598,6 +626,14 @@ msgstr "{0} notas seleccionadas"
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
+#. placeholder {0}: v("part")
+#. placeholder {1}: v("whole")
+#. placeholder {2}: v("again")
+#. placeholder {3}: v("written")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} of {1} is {2} %, and the text says {3} %"
+msgstr "{0} de {1} es el {2} %, y el texto dice {3} %"
+
 #. placeholder {0}: graph.nodes.length
 #. placeholder {1}: model.total
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -609,6 +645,12 @@ msgstr "{0} de {1} palabras clave · {references} referencias · {without} sin p
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "{0} of {1} on the map"
 msgstr "{0} de {1} en el mapa"
+
+#. placeholder {0}: v("held")
+#. placeholder {1}: v("of")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} of {1} reviewers."
+msgstr "{0} de {1} revisores."
 
 #. placeholder {0}: data.byCountry.counted
 #. placeholder {1}: data.byCountry.missing
@@ -670,6 +712,11 @@ msgstr "{0} términos preferidos · {1} grafías tal como se imprimieron"
 msgid "{0} reported"
 msgstr "{0} con aviso"
 
+#. placeholder {0}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} rests on one source"
+msgstr "{0} se apoya en una sola fuente"
+
 #. placeholder {0}: i18n.number(n)
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{0} rows"
@@ -679,6 +726,11 @@ msgstr "{0} filas"
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "{0} rows are still being read."
 msgstr "Aún se están leyendo {0} filas."
+
+#. placeholder {0}: v("by")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} said that nothing in the text answers it."
+msgstr "{0} indicó que nada en el texto responde a esto."
 
 #. placeholder {0}: refused.running
 #. placeholder {1}: refused.most
@@ -706,6 +758,16 @@ msgstr "{0} por decidir"
 msgid "{0} to open yourself"
 msgstr "{0} por abrir tú"
 
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} was not found in any source"
+msgstr "{0} no se encontró en ninguna fuente"
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} was reported as retracted"
+msgstr "Se informó de que {0} fue retractado"
+
 #. placeholder {0}: item.pair.inBoth
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "{0} with both"
@@ -715,6 +777,11 @@ msgstr "{0} con las dos"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} with nothing new"
 msgstr "{0} sin nada nuevo"
+
+#. placeholder {0}: v("over")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} words over."
+msgstr "{0} palabras de más."
 
 #. placeholder {0}: number(limit)
 #: src/renderer/views/discover/AgentTab.tsx
@@ -742,8 +809,10 @@ msgid "{0}, {1, plural, one {# work} other {# works}}, group {group}"
 msgstr "{0}, {1, plural, one {# obra} other {# obras}}, grupo {group}"
 
 #. placeholder {0}: baseName(file)
+#. placeholder {0}: baseName(path)
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "{0}, line {line}"
 msgstr "{0}, línea {line}"
 
@@ -757,6 +826,59 @@ msgstr "{0}, fila {number}"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "{0}: {1, plural, one {# variant} other {# variants}}"
 msgstr "{0}: {1, plural, one {# variante} other {# variantes}}"
+
+#. placeholder {0}: v("key")
+#. placeholder {1}: say(FIELDS[v("field")] ?? msg`it differs`)
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#. placeholder {0}: partName(v("part"))
+#. placeholder {1}: v("words")
+#. placeholder {2}: v("limit")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: {1} words of at most {2}"
+msgstr "{0}: {1} palabras de {2} como máximo"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: does not apply"
+msgstr "{0}: no corresponde"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: its passage is not in the text any more"
+msgstr "{0}: su pasaje ya no está en el texto"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: missing"
+msgstr "{0}: falta"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: not checked"
+msgstr "{0}: sin comprobar"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: partial"
+msgstr "{0}: en parte"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: present"
+msgstr "{0}: está"
+
+#. placeholder {0}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: some checks were not made"
+msgstr "{0}: algunas comprobaciones no se hicieron"
+
+#. placeholder {0}: v("item")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}: to confirm"
+msgstr "{0}: por confirmar"
 
 #: src/renderer/views/library/vocabulary-map.ts
 #: src/renderer/views/library/VocabularyMapPanels.tsx
@@ -807,6 +929,12 @@ msgstr "{added}: a mano"
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added} of {total} added to {name}. {reasons}"
 msgstr "{added} de {total} añadidas a {name}. {reasons}"
+
+#. placeholder {0}: v("id")
+#. placeholder {1}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{against, plural, one {{0} has a passage against it} other {{1} has # passages against it}}"
+msgstr "{against, plural, one {{0} tiene un pasaje en contra} other {{1} tiene # pasajes en contra}}"
 
 #: src/renderer/views/reader/ReaderNotice.tsx
 msgid "{all, plural, one {The file of this source was replaced, and # note is not at its old place} other {The file of this source was replaced, and # notes are not at their old place}}"
@@ -901,6 +1029,10 @@ msgstr "{colour}, media"
 #: src/renderer/viewers/manuscript/references.ts
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# columna} other {# columnas}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{confirm} to confirm"
+msgstr "{confirm} por confirmar"
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "{confirmed, plural, one {# reference} other {# references}}"
@@ -1351,6 +1483,10 @@ msgstr "{links, plural, one {# enlace} other {# enlaces}}"
 msgid "{LISTED} of {total} works. <0>See all in References</0>"
 msgstr "{LISTED} de {total} obras. <0>Ver todas en Referencias</0>"
 
+#: src/renderer/views/files/check/words.ts
+msgid "{look} to look at"
+msgstr "{look} por mirar"
+
 #: src/renderer/views/reader/ReaderNotice.tsx
 msgid "{lost, plural, one {# note lost its place} other {# notes lost their place}}"
 msgstr "{lost, plural, one {# nota perdió su sitio} other {# notas perdieron su sitio}}"
@@ -1419,6 +1555,10 @@ msgstr "{missing, plural, one {No se buscó # pasaje: su PDF no está en la bibl
 msgid "{missing, plural, one {Out of date: # reference is not in it yet, so a search can miss it.} other {Out of date: # references are not in it yet, so a search can miss them.}}"
 msgstr "{missing, plural, one {Desactualizado: # referencia aún no está en él, así que una búsqueda puede no encontrarla.} other {Desactualizado: # referencias aún no están en él, así que una búsqueda puede no encontrarlas.}}"
 
+#: src/renderer/views/files/check/words.ts
+msgid "{missing} missing"
+msgstr "{missing, plural, one {falta #} other {faltan #}}"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "{missing} not found"
 msgstr "{missing} no encontrados"
@@ -1468,13 +1608,77 @@ msgstr "{moved}: movido aquí"
 msgid "{moved} moved here from {from}"
 msgstr "{moved}: movido aquí desde {from}"
 
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# claim has passages from two sources or more} other {# claims have passages from two sources or more}}"
+msgstr "{n, plural, one {# afirmación tiene pasajes de dos fuentes o más} other {# afirmaciones tienen pasajes de dos fuentes o más}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# concern was settled} other {# concerns were settled}}"
+msgstr "{n, plural, one {Se resolvió # objeción} other {Se resolvieron # objeciones}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# figure is in a format the journal does not take} other {# figures are in a format the journal does not take}}"
+msgstr "{n, plural, one {# figura está en un formato que la revista no admite} other {# figuras están en un formato que la revista no admite}}"
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
 msgstr "{n, plural, one {# resultado nuevo desde la última visita} other {# resultados nuevos desde la última visita}}"
 
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# percentage is the one its count gives} other {# percentages are the ones their counts give}}"
+msgstr "{n, plural, one {# porcentaje es el que da su recuento} other {# porcentajes son los que dan sus recuentos}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# reference agrees with the library} other {# references agree with the library}}"
+msgstr "{n, plural, one {# referencia coincide con la biblioteca} other {# referencias coinciden con la biblioteca}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# table comes from an analysis: its numbers were not checked} other {# tables come from an analysis: their numbers were not checked}}"
+msgstr "{n, plural, one {# tabla viene de un análisis: sus números no se comprobaron} other {# tablas vienen de un análisis: sus números no se comprobaron}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# typed number is the same as a value of a claim} other {# typed numbers are the same as values of the claims}}"
+msgstr "{n, plural, one {# número escrito a mano es igual a un valor de una afirmación} other {# números escritos a mano son iguales a valores de las afirmaciones}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# typed number is tied to no claim: not checked} other {# typed numbers are tied to no claim: not checked}}"
+msgstr "{n, plural, one {# número escrito a mano no está unido a ninguna afirmación: sin comprobar} other {# números escritos a mano no están unidos a ninguna afirmación: sin comprobar}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# value is the same as in its claim} other {# values are the same as in their claims}}"
+msgstr "{n, plural, one {# valor es igual al de su afirmación} other {# valores son iguales a los de sus afirmaciones}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {Format of # figure: not checked} other {Formats of # figures: not checked}}"
+msgstr "{n, plural, one {Formato de # figura: sin comprobar} other {Formatos de # figuras: sin comprobar}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {No retraction was reported for # reference} other {No retraction was reported for # references}}"
+msgstr "{n, plural, one {No se informó de ninguna retractación de # referencia} other {No se informó de ninguna retractación de # referencias}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {Retraction of # reference: not checked} other {Retractions of # references: not checked}}"
+msgstr "{n, plural, one {Retractación de # referencia: sin comprobar} other {Retractaciones de # referencias: sin comprobar}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {The format of # figure is one the journal takes} other {The formats of # figures are ones the journal takes}}"
+msgstr "{n, plural, one {El formato de # figura es uno de los que admite la revista} other {Los formatos de # figuras son de los que admite la revista}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {The p-value of # test is the one its statistic gives} other {The p-values of # tests are the ones their statistics give}}"
+msgstr "{n, plural, one {El valor p de # prueba es el que da su estadístico} other {Los valores p de # pruebas son los que dan sus estadísticos}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {What # figure shows: not checked} other {What # figures show: not checked}}"
+msgstr "{n, plural, one {Lo que muestra # figura: sin comprobar} other {Lo que muestran # figuras: sin comprobar}}"
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{n} new"
 msgstr "{n} nuevos"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{na, plural, one {# does not apply} other {# do not apply}}"
+msgstr "{na, plural, one {# no corresponde} other {# no corresponden}}"
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "{name} · p. {page}"
@@ -1593,6 +1797,7 @@ msgstr "{name}, figura de la celda {number}"
 msgid "{name}, line {from}"
 msgstr "{name}, línea {from}"
 
+#: src/renderer/views/files/check/words.ts
 #: src/renderer/views/files/FileAgent.tsx
 msgid "{name}, line {line}"
 msgstr "{name}, línea {line}"
@@ -1640,6 +1845,11 @@ msgstr "{name}, el texto seleccionado"
 msgid "{name}, thinks {how}"
 msgstr "{name}, piensa {how}"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "{name}, version {version}"
+msgstr "{name}, versión {version}"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "{name}, with {given}."
 msgstr "{name}, con {given}."
@@ -1665,6 +1875,14 @@ msgstr "{name}: algunas fuentes no respondieron. Se vuelve a intentar al día si
 msgid "{name}. It becomes confirmed there."
 msgstr "{name}. Queda confirmada allí."
 
+#: src/renderer/views/files/check/words.ts
+msgid "{named}. It does not cover: {doesNotCover}"
+msgstr "{named}. No cubre: {doesNotCover}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{named}. Nobody wrote what it does not cover."
+msgstr "{named}. Nadie escribió lo que no cubre."
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{names} are the same family of models, {family}, not {count} experts."
 msgstr "{names} son la misma familia de modelos, {family}, no {count} expertos."
@@ -1680,6 +1898,10 @@ msgstr "{names}, con tu clave."
 #: src/renderer/shell/useForYou.ts
 msgid "{newCount, plural, one {# new work} other {# new works}}"
 msgstr "{newCount, plural, one {# obra nueva} other {# obras nuevas}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{noDoi, plural, one {# of them has no DOI and cannot be looked up.} other {# of them have no DOI and cannot be looked up.}}"
+msgstr "{noDoi, plural, one {# de ellas no tiene DOI y no se puede consultar.} other {# de ellas no tienen DOI y no se pueden consultar.}}"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{notClassified} not sorted yet and {notRun} not looked at."
@@ -1749,6 +1971,10 @@ msgstr "{pages, plural, one {# página.} other {# páginas.}}"
 msgid "{pages, plural, one {# page} other {# pages}}"
 msgstr "{pages, plural, one {# página} other {# páginas}}"
 
+#: src/renderer/views/files/check/words.ts
+msgid "{partial} partial"
+msgstr "{partial} en parte"
+
 #: src/renderer/views/agent/work-words.ts
 msgid "{parts}, matched on the words and the meaning of your question. They were found, not checked against any claim."
 msgstr "{parts}, por coincidencia con las palabras y el significado de tu pregunta. Se encontraron, no se comprobaron con ninguna afirmación."
@@ -1764,6 +1990,10 @@ msgstr "{passages} de {sources} en {libraries}"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
 msgstr "{passed} superadas"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "{path}, line {line}"
+msgstr "{path}, línea {line}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
@@ -1793,6 +2023,10 @@ msgstr "{played, plural, =2 {Dos revisores} =3 {Tres revisores} =4 {Cuatro revis
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "{preferredLabel} is now {0, plural, one {# separate keyword} other {# separate keywords}}."
 msgstr "{preferredLabel} es ahora {0, plural, one {# palabra clave suelta} other {# palabras clave sueltas}}."
+
+#: src/renderer/views/files/check/words.ts
+msgid "{present} present"
+msgstr "{present, plural, one {está #} other {están #}}"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
@@ -1927,6 +2161,11 @@ msgstr "{silent} no lo dice."
 msgid "{source}, page {page}"
 msgstr "{source}, página {page}"
 
+#. placeholder {0}: dayOf(takenOn)
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "{source}, taken on {0}"
+msgstr "{source}, consultado el {0}"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "{sources, plural, one {# source} other {# sources}}"
 msgstr "{sources, plural, one {# fuente} other {# fuentes}}"
@@ -1934,6 +2173,10 @@ msgstr "{sources, plural, one {# fuente} other {# fuentes}}"
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{sources, plural, one {The only reference} other {All # references}}"
 msgstr "{sources, plural, one {La única referencia} other {Las # referencias}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{split, plural, one {# disagreement} other {# disagreements}}"
+msgstr "{split, plural, one {# desacuerdo} other {# desacuerdos}}"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
@@ -2033,6 +2276,10 @@ msgstr "{total} en la carpeta de la aplicación, compartidos por todos tus proye
 msgid "{unchanged, plural, one {# more line, unchanged, is not shown.} other {# more lines, unchanged, are not shown.}}"
 msgstr "{unchanged, plural, one {No se muestra # línea más, que no cambia.} other {No se muestran # líneas más, que no cambian.}}"
 
+#: src/renderer/views/files/check/words.ts
+msgid "{unchecked} not checked"
+msgstr "{unchecked} sin comprobar"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{unknown, plural, one {# cannot be looked up and stays not checked} other {# cannot be looked up and stay not checked}}"
 msgstr "{unknown, plural, one {# no se puede buscar y sigue sin comprobar} other {# no se pueden buscar y siguen sin comprobar}}"
@@ -2040,6 +2287,10 @@ msgstr "{unknown, plural, one {# no se puede buscar y sigue sin comprobar} other
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{unlisted} more: find them by their name."
 msgstr "{unlisted} más: búscalas por su nombre."
+
+#: src/renderer/views/files/check/words.ts
+msgid "{unlooked} not checked"
+msgstr "{unlooked} sin comprobar"
 
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "{unsure, plural, one {# inconclusive} other {# inconclusive}}"
@@ -2525,6 +2776,18 @@ msgstr "Una celda puede ejecutarse de 1 a 1440 min; escribe 10 s para diez segun
 msgid "a change in a file"
 msgstr "un cambio en un archivo"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "A checklist"
+msgstr "Una lista de comprobación"
+
+#: src/renderer/views/files/check/words.ts
+msgid "A claim is known by the values of it that the text shows. Sentences that look like a claim are found by a few words, in English and in Spanish."
+msgstr "Una afirmación se reconoce por los valores suyos que muestra el texto. Las frases que parecen una afirmación se encuentran por unas pocas palabras, en inglés y en español."
+
+#: src/renderer/views/files/check/words.ts
+msgid "A claim is known here by the values of it that the text shows."
+msgstr "Aquí una afirmación se reconoce por los valores suyos que muestra el texto."
+
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "A claim is one sentence you want to defend, with the passages for and against it."
 msgstr "Una afirmación es una frase que quieres defender, con los pasajes a favor y en contra."
@@ -2594,6 +2857,10 @@ msgstr "Un archivo con referencias, o un PDF…"
 msgid "A file, or some of its lines"
 msgstr "Un archivo, o algunas de sus líneas"
 
+#: src/renderer/views/files/check/words.ts
+msgid "A finding is a question, not an error. How often this check is wrong has not been measured yet."
+msgstr "Lo que se encuentra es una pregunta, no un error. Todavía no se ha medido con qué frecuencia se equivoca esta comprobación."
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A folder of PDFs…"
 msgstr "Una carpeta de PDF…"
@@ -2605,6 +2872,12 @@ msgstr "Un juez"
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr "¿Falta una palabra clave? Añádela en <0>Palabras clave</0>."
+
+#. placeholder {0}: v("mean")
+#. placeholder {1}: v("n")
+#: src/renderer/views/files/check/words.ts
+msgid "A mean of {0} is not possible with n = {1}"
+msgstr "Una media de {0} no es posible con n = {1}"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "A message on the desktop appears only while you are in another window."
@@ -2741,6 +3014,10 @@ msgstr "Un script o un cuaderno, en Python, R o Julia."
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A search is running. Wait for it, or cancel it."
 msgstr "Hay una búsqueda en marcha. Espera a que acabe o cancélala."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "A set of rules somebody gave you"
+msgstr "Unas reglas que alguien te dio"
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names."
@@ -3441,6 +3718,8 @@ msgstr "agente"
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
+#: src/renderer/views/files/check/CheckDetails.tsx
+#: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
@@ -3891,6 +4170,10 @@ msgstr "Como BibTeX"
 msgid "as now"
 msgstr "como ahora"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "As pdf, eps, tiff."
+msgstr "Como pdf, eps, tiff."
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "As text (APA)"
 msgstr "Como texto (APA)"
@@ -3997,6 +4280,10 @@ msgstr "Pedir al agente que redacte algunas"
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Ask the agent to fix it"
 msgstr "Pedir al agente que lo arregle"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Ask the agent to look for the passages"
+msgstr "Pedir al agente que busque los pasajes"
 
 #: src/renderer/views/agent/Composer.tsx
 msgid "Ask your sources"
@@ -4244,6 +4531,10 @@ msgstr "Recuperar el texto registrado"
 msgid "Bring forward"
 msgstr "Traer adelante"
 
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Bring it back"
+msgstr "Recuperarlo"
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Build"
 msgstr "Compilación"
@@ -4362,6 +4653,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/AddReference.tsx
@@ -4562,6 +4854,14 @@ msgstr "Cambiar la regla…"
 msgid "Change the words"
 msgstr "Cambiar las palabras"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Change these rules"
+msgstr "Cambiar estas reglas"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Change these rules…"
+msgstr "Cambiar estas reglas…"
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Change to"
 msgstr "Cambiar a"
@@ -4621,12 +4921,18 @@ msgstr "Gráfico"
 msgid "Charts"
 msgstr "Gráficos"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/ledger/LedgerSummary.tsx
 msgid "Check"
 msgstr "Comprobar"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Check {name} before you send it"
+msgstr "Comprueba {name} antes de enviarlo"
+
+#: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Check again"
@@ -4636,10 +4942,30 @@ msgstr "Comprobar otra vez"
 msgid "Check against its sources"
 msgstr "Comprobar con sus fuentes"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/files/OpenFiles.tsx
+msgid "Check before submitting"
+msgstr "Comprobar antes de enviar"
+
+#. placeholder {0}: view.path
+#: src/renderer/views/files/check/words.ts
+msgid "Check before submitting: {0}"
+msgstr "Comprobar antes de enviar: {0}"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Check before submitting…"
+msgstr "Comprobar antes de enviar…"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Check it against its sources"
 msgstr "Comprobarlo con sus fuentes"
+
+#. placeholder {0}: baseName(checked)
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Check of {0}"
+msgstr "Comprobación del {0}"
 
 #: src/renderer/views/files/menus.ts
 msgid "Check the data"
@@ -4677,6 +5003,15 @@ msgstr "Comprobando el agente…"
 msgid "Checking the spelling…"
 msgstr "Revisando la ortografía…"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "checking…"
+msgstr "comprobando…"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "Checklist"
+msgstr "Lista de comprobación"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -4692,6 +5027,10 @@ msgstr "Comprobaciones de todas las afirmaciones, por tipo"
 #: src/renderer/views/startup/Start.tsx
 msgid "Chemistry and materials"
 msgstr "Química y materiales"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Choose a checklist…"
+msgstr "Elegir una lista de comprobación…"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Choose a column"
@@ -4754,6 +5093,10 @@ msgstr "Elegir su lugar…"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
 msgstr "Elige la carpeta que contiene la biblioteca."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Choose the journal…"
+msgstr "Elegir la revista…"
 
 #: src/renderer/views/agent/NewSessionMenu.tsx
 msgid "Choose the kind of session"
@@ -4921,6 +5264,8 @@ msgstr "afirmaciones"
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/views/agent/useMentions.ts
+#: src/renderer/views/files/check/CheckDetails.tsx
+#: src/renderer/views/files/check/words.ts
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -5024,6 +5369,7 @@ msgstr "Borrado."
 
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/AddReference.tsx
@@ -5283,6 +5629,10 @@ msgstr "Confirmar {0}"
 msgid "Confirmed"
 msgstr "Confirmadas"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "confirmed by {by}"
+msgstr "confirmada por {by}"
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "confirmed by {who}"
 msgstr "confirmada por {who}"
@@ -5391,6 +5741,10 @@ msgstr "Correo de contacto"
 msgid "contains"
 msgstr "contiene"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Continue"
+msgstr "Continuar"
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Continue in the browser"
 msgstr "Seguir en el navegador"
@@ -5404,6 +5758,7 @@ msgstr "Conversación"
 msgid "Conversation with the agent"
 msgstr "Conversación con el agente"
 
+#: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copied"
 msgstr "Copiada"
@@ -5420,6 +5775,7 @@ msgstr "Copiado."
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
+#: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/reader/ReaderShell.tsx
@@ -5470,6 +5826,7 @@ msgstr "Copiar o mostrar"
 msgid "Copy path"
 msgstr "Copiar la ruta"
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -5487,6 +5844,10 @@ msgstr "Copiar con la cita"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Correct the file and import it again; nothing is added twice."
 msgstr "Corrige el archivo e impórtalo otra vez; nada se añade dos veces."
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Correct the language"
+msgstr "Corregir el idioma"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Cost so far"
@@ -5511,6 +5872,10 @@ msgstr "Contar las palabras clave sugeridas"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Counted by"
 msgstr "Contado por"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Counted without the abstract, the headings, the captions, the tables, the formulas and the references."
+msgstr "Contadas sin el resumen, los títulos, los pies, las tablas, las fórmulas ni las referencias."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Counting"
@@ -5844,6 +6209,10 @@ msgstr "Distintas"
 msgid "Direction"
 msgstr "Dirección"
 
+#: src/renderer/views/files/check/words.ts
+msgid "disagreement"
+msgstr "desacuerdo"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/CellView.tsx
@@ -5957,6 +6326,14 @@ msgstr "Documentos por revisar no se puede leer ahora. No cambió nada."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Documents waiting for a library"
 msgstr "Documentos que esperan una biblioteca"
+
+#: src/renderer/views/files/check/words.ts
+msgid "does not apply"
+msgstr "no corresponde"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Does not apply…"
+msgstr "No corresponde…"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Does the analysis support it?"
@@ -6087,6 +6464,10 @@ msgstr "Redactar una respuesta"
 msgid "Draft by the agent"
 msgstr "Borrador del agente"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "draft, not confirmed"
+msgstr "borrador, sin confirmar"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Drafted by the agent"
 msgstr "Redactada por el agente"
@@ -6162,6 +6543,10 @@ msgstr "Cada una será una referencia en la biblioteca que elijas. No se añade 
 msgid "Each one is cited by three or more of these references."
 msgstr "Cada uno lo citan tres o más de estas referencias."
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Each set of rules shows where it came from and when."
+msgstr "Cada conjunto de reglas muestra de dónde salió y cuándo."
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
 msgstr "Cada término va a la biblioteca cuyas referencias lo usan. Todavía no ha cambiado nada."
@@ -6177,6 +6562,10 @@ msgstr "antes"
 #: src/renderer/shell/ForYou.tsx
 msgid "Earlier"
 msgstr "Antes"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Earlier checks"
+msgstr "Comprobaciones anteriores"
 
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/map/CardDetails.tsx
@@ -6466,6 +6855,10 @@ msgstr "Todo lo de abajo que no necesita al agente ya funciona."
 msgid "Everything else works without one: library, files, notes, notebooks and claims."
 msgstr "Todo lo demás funciona sin él: biblioteca, archivos, notas, cuadernos y afirmaciones."
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Everything here was set aside."
+msgstr "Todo lo de aquí se dejó aparte."
+
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Everything is ready."
 msgstr "Todo está listo."
@@ -6664,6 +7057,7 @@ msgstr "Figura, {place}línea {line}"
 msgid "Figure…"
 msgstr "Figura…"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Figures"
 msgstr "Figuras"
@@ -6679,6 +7073,12 @@ msgstr "Figuras en las notas"
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures you kept"
 msgstr "Figuras que guardaste"
+
+#. placeholder {0}: v("n")
+#. placeholder {1}: v("limit")
+#: src/renderer/views/files/check/words.ts
+msgid "Figures: {0} of at most {1}"
+msgstr "Figuras: {0} de {1} como máximo"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
@@ -6900,6 +7300,10 @@ msgstr "Buscar dónde se usa"
 #: src/renderer/views/agent/StartPage.tsx
 msgid "Find works and decide which matter"
 msgstr "Encontrar trabajos y decidir cuáles importan"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Findings set aside"
+msgstr "Lo que se dejó aparte"
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
@@ -7139,6 +7543,10 @@ msgstr "Olvidar: {inside}"
 msgid "Format"
 msgstr "Formato"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Formats of the figures"
+msgstr "Formatos de las figuras"
+
 #: src/renderer/views/reader/PdfPage.tsx
 msgid "Formula"
 msgstr "Fórmula"
@@ -7171,6 +7579,10 @@ msgstr "Encontrado por {scheme}"
 msgid "Found by its page"
 msgstr "Encontrado por su página"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Found by the words it uses. It may not be a claim."
+msgstr "Encontrada por las palabras que usa. Puede que no sea una afirmación."
+
 #: src/renderer/views/library/library-import.ts
 msgid "Found in the sources"
 msgstr "Encontrado en las fuentes"
@@ -7182,6 +7594,12 @@ msgstr "Encontrado en este equipo"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "found, subfolders included."
 msgstr "encontrados, con las subcarpetas."
+
+#. placeholder {0}: v("found")
+#. placeholder {1}: v("wanted")
+#: src/renderer/views/files/check/words.ts
+msgid "Found: {0}. The journal takes: {1}."
+msgstr "Encontrados: {0}. La revista admite: {1}."
 
 #: src/renderer/views/settings/models.tsx
 msgid "Fourth"
@@ -7243,6 +7661,10 @@ msgstr "desde {from}"
 #: src/renderer/views/library/review-queue.ts
 msgid "from {vocabulary}"
 msgstr "por {vocabulary}"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "From a file…"
+msgstr "Desde un archivo…"
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "From a note…"
@@ -7523,6 +7945,10 @@ msgstr "Grupos"
 msgid "Groups: press to hide or show"
 msgstr "Grupos: pulsa para ocultar o mostrar"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Guide for authors"
+msgstr "Guía para autores"
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "had one of its keywords"
 msgstr "tenía una de sus palabras clave"
@@ -7555,6 +7981,7 @@ msgstr "Aún no tiene nombre"
 msgid "Have it reviewed"
 msgstr "Pedir una revisión"
 
+#: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Have it reviewed…"
 msgstr "Pedir una revisión…"
@@ -7749,6 +8176,10 @@ msgstr "Cómo conectar"
 msgid "How to look for it"
 msgstr "Cómo buscarlo"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "I reviewed the text and I take responsibility for it"
+msgstr "Revisé el texto y me hago responsable de él"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Icons"
 msgstr "Iconos"
@@ -7902,9 +8333,17 @@ msgstr "En la carpeta de la aplicación"
 msgid "In the application’s folder, shared by all your projects."
 msgstr "En la carpeta de la aplicación, compartidos por todos tus proyectos."
 
+#: src/renderer/views/files/check/words.ts
+msgid "in the library"
+msgstr "en la biblioteca"
+
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "In the project’s keywords"
 msgstr "En las palabras clave del proyecto"
+
+#: src/renderer/views/files/check/words.ts
+msgid "in the text"
+msgstr "en el texto"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "In the window"
@@ -8214,6 +8653,27 @@ msgstr "añade la referencia"
 msgid "it adds the value"
 msgstr "añade el valor"
 
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "It answers a part"
+msgstr "Responde a una parte"
+
+#: src/renderer/views/files/check/words.ts
+msgid "It answers a part of the item."
+msgstr "Responde a una parte del punto."
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "It answers all of it"
+msgstr "Responde a todo"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "It answers only a part"
+msgstr "Responde solo a una parte"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "It answers the item"
+msgstr "Responde al punto"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
 msgstr "También puede sugerir dividir un tema grande."
@@ -8311,14 +8771,26 @@ msgstr "No se pudo copiar."
 msgid "It could not be loaded, so its providers are missing."
 msgstr "No se pudo cargar, así que faltan sus proveedores."
 
+#: src/renderer/views/files/check/words.ts
+msgid "it differs"
+msgstr "es distinto"
+
 #. placeholder {0}: baseUrl.replace(/^https?:\/\/|\/$/g, "")
 #: src/renderer/views/settings/Agent.tsx
 msgid "It does not answer at {0}."
 msgstr "No responde en {0}."
 
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "It does not answer it"
+msgstr "No responde"
+
 #: src/renderer/views/settings/Agent.tsx
 msgid "It does not answer."
 msgstr "No responde."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "It does not apply"
+msgstr "No corresponde"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "It failed."
@@ -8336,6 +8808,10 @@ msgstr "Va a la cola de revisión como palabra clave nueva. Si se acepta allí, 
 msgid "It has no references; nothing else changes"
 msgstr "No tiene referencias; no cambia nada más"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "It has no rules and no checklist in it."
+msgstr "No contiene reglas ni una lista de comprobación."
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "It identifies the exact versions of every package"
@@ -8344,6 +8820,11 @@ msgstr "Identifica la versión exacta de cada paquete"
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "It is a limitation"
 msgstr "Es una limitación"
+
+#. placeholder {0}: baseName(view.path)
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "It is a suggestion in {0} now"
+msgstr "Ahora es una sugerencia en {0}"
 
 #. placeholder {0}: known.libraryName
 #: src/renderer/views/library/AddReference.tsx
@@ -8403,6 +8884,10 @@ msgstr "Se quita del proyecto. Esto no se puede deshacer."
 msgid "It is the default already"
 msgstr "Ya es el entorno por defecto"
 
+#: src/renderer/views/files/check/words.ts
+msgid "It may still exist: old reports and theses are often not listed."
+msgstr "Puede que exista: los informes y las tesis antiguos a menudo no figuran."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "It needs a key."
 msgstr "Necesita una clave."
@@ -8440,6 +8925,10 @@ msgstr "Leyó los títulos."
 msgid "It reads {read}."
 msgstr "Lee {read}."
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "It reads the whole text and suggests a passage for each item. You confirm each one."
+msgstr "Lee todo el texto y sugiere un pasaje para cada punto. Tú confirmas cada uno."
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "It reads their title and abstract, 25 references at a time."
 msgstr "Lee su título y su resumen, 25 referencias cada vez."
@@ -8475,6 +8964,10 @@ msgstr "Empieza como borrador y conserva el enlace a esta nota."
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "It starts as a draft with this passage as its first evidence."
 msgstr "Empieza como borrador, con este pasaje como primera evidencia."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "It stays in the list, folded, with your reason."
+msgstr "Sigue en la lista, plegado, con tu motivo."
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "It stays in the project while it is cited."
@@ -8516,6 +9009,14 @@ msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro s
 msgid "It was stopped."
 msgstr "Se detuvo."
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "item {number}"
+msgstr "punto {number}"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Items"
+msgstr "Puntos"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its code"
 msgstr "su código"
@@ -8544,6 +9045,10 @@ msgstr "falta su archivo"
 msgid "Its file is missing"
 msgstr "Falta su archivo"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Its name in LaTeX, as elsarticle-num."
+msgstr "Su nombre en LaTeX, como elsarticle-num."
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Its result comes to this conversation."
 msgstr "Su resultado llega a esta conversación."
@@ -8559,6 +9064,10 @@ msgstr "Su resultado está en esta conversación."
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its sources"
 msgstr "sus fuentes"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Its titles, years and authors are the ones of the library."
+msgstr "Sus títulos, años y autores son los de la biblioteca."
 
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Its variables are gone; the text and the console are here. The next run starts it again, from a clean start."
@@ -8579,6 +9088,10 @@ msgstr "Unido con {joined}. Cambiar"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Joining a word to a concept of your vocabulary"
 msgstr "Unir una palabra a un concepto de tu vocabulario"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Journal"
+msgstr "Revista"
 
 #: src/renderer/views/library/bibliometrics.ts
 #: src/renderer/views/library/library-import.ts
@@ -8625,6 +9138,10 @@ msgstr "Conservar {0}"
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Keep all previous"
 msgstr "Dejar todos los anteriores"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Keep and check"
+msgstr "Guardar y comprobar"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Keep apart, and do not ask again"
@@ -9113,11 +9630,17 @@ msgstr "Línea"
 msgid "line {0}"
 msgstr "línea {0}"
 
+#. placeholder {0}: at.line
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Line {0}, put in {into}"
+msgstr "Línea {0}, puesta en {into}"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Line {from}"
 msgstr "Línea {from}"
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
+#: src/renderer/views/files/check/words.ts
 msgid "line {line}"
 msgstr "línea {line}"
 
@@ -9276,6 +9799,10 @@ msgstr "Tareas largas"
 msgid "Longer than"
 msgstr "Más de"
 
+#: src/renderer/views/files/check/words.ts
+msgid "look"
+msgstr "por mirar"
+
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Look again"
@@ -9337,6 +9864,11 @@ msgstr "Comprobado ahora: se usa {name}."
 msgid "Looked through the project’s files."
 msgstr "Buscó en los archivos del proyecto."
 
+#. placeholder {0}: dayOf(v("since"))
+#: src/renderer/views/files/check/words.ts
+msgid "Looked up on {0}. What happened after that day is not known."
+msgstr "Consultado el {0}. No se sabe qué pasó después de ese día."
+
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Looking at this computer…"
@@ -9358,6 +9890,7 @@ msgstr "Buscando en: {places}"
 msgid "Looking in your sources"
 msgstr "Buscando en tus fuentes"
 
+#: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
@@ -9412,6 +9945,15 @@ msgstr "generado desde la biblioteca"
 #: src/renderer/views/files/FileTree.tsx
 msgid "Made from the library. Change the library, not this file."
 msgstr "Se genera desde la biblioteca. Cambia la biblioteca, no este archivo."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Made from what was recorded here. Text pasted from another place is not known, so it is not in it."
+msgstr "Hecha con lo que quedó registrado aquí. El texto pegado desde otro lugar no se conoce, así que no está incluido."
+
+#. placeholder {0}: dayOf(check.at)
+#: src/renderer/views/files/check/words.ts
+msgid "Made on {0}. There is no score: what is ready to send is for the authors to decide."
+msgstr "Hecha el {0}. No hay puntuación: qué está listo para enviar lo deciden los autores."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Made with"
@@ -9490,6 +10032,10 @@ msgstr "Hacerlo más claro"
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Make it code, text, plain"
 msgstr "Convertir en código, texto, plano"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Make it from the records again"
+msgstr "Volver a hacerla desde los registros"
 
 #: src/renderer/views/notes/useNotesDesk.tsx
 msgid "Make map"
@@ -9930,6 +10476,10 @@ msgstr "Más de la red"
 msgid "More for the selected text"
 msgstr "Más para el texto seleccionado"
 
+#: src/renderer/views/files/FilesShell.tsx
+msgid "More for this check"
+msgstr "Más para esta comprobación"
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "More for this document"
 msgstr "Más de este documento"
@@ -10086,6 +10636,7 @@ msgstr "Mi vista"
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -10390,6 +10941,10 @@ msgstr "Sin resumen ni PDF en tu biblioteca."
 msgid "No abstract in your library."
 msgstr "Sin resumen en tu biblioteca."
 
+#: src/renderer/views/files/check/words.ts
+msgid "No abstract was found in the text."
+msgstr "No se encontró un resumen en el texto."
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "No accepted claim of this project has this value."
 msgstr "Ninguna afirmación aceptada de este proyecto tiene este valor."
@@ -10411,9 +10966,17 @@ msgstr "no respondió a lo que escribiste"
 msgid "No build has run in this session, so there is no log."
 msgstr "No se ha compilado en esta sesión, así que no hay registro."
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "No checklist was chosen. Many journals ask for one."
+msgstr "No se eligió una lista de comprobación. Muchas revistas piden una."
+
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "No claim matches these filters."
 msgstr "Ninguna afirmación coincide con estos filtros."
+
+#: src/renderer/views/files/check/words.ts
+msgid "No claim of the project is used in the text: not checked"
+msgstr "No se usa ninguna afirmación del proyecto en el texto: sin comprobar"
 
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "No claim, manuscript or note of yours."
@@ -10627,6 +11190,10 @@ msgstr "No hay ningún otro archivo abierto."
 msgid "No package has this name, here or on the network."
 msgstr "Ningún paquete se llama así, ni aquí ni en la red."
 
+#: src/renderer/views/files/check/words.ts
+msgid "No passage was found. The search can miss one: if it is in the text, point at it."
+msgstr "No se encontró ningún pasaje. La búsqueda puede pasar uno por alto: si está en el texto, señálalo."
+
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "No passages yet. Open a PDF of your library, select some text and choose Highlight."
 msgstr "Aún no hay pasajes. Abre un PDF de tu biblioteca, selecciona un texto y elige Resaltar."
@@ -10711,6 +11278,19 @@ msgstr "No se puede dibujar ninguna fila"
 msgid "no rows"
 msgstr "sin filas"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "No rules chosen"
+msgstr "Sin reglas elegidas"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "No rules of a journal were chosen. You write them, or somebody gives them to you."
+msgstr "No se eligieron las reglas de una revista. Las escribes tú, o alguien te las da."
+
+#. placeholder {0}: v("name")
+#: src/renderer/views/files/check/words.ts
+msgid "No section “{0}” was found"
+msgstr "No se encontró una sección «{0}»"
+
 #: src/renderer/viewers/manuscript/Outline.tsx
 msgid "No sections in this file."
 msgstr "Este archivo no tiene secciones."
@@ -10751,6 +11331,11 @@ msgstr "No hay espacios que quitar"
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "No spelling check"
 msgstr "Sin corrector"
+
+#. placeholder {0}: v("name")
+#: src/renderer/views/files/check/words.ts
+msgid "No statement was found on “{0}”"
+msgstr "No se encontró una declaración sobre «{0}»"
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject."
@@ -10849,6 +11434,10 @@ msgstr "Nadie la ha cambiado desde entonces."
 msgid "Nobody has changed it."
 msgstr "Nadie lo ha cambiado."
 
+#: src/renderer/views/files/check/words.ts
+msgid "Nobody has looked for it in the text yet."
+msgstr "Nadie lo ha buscado todavía en el texto."
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Nobody was suggested."
 msgstr "No se sugirió a nadie."
@@ -10862,6 +11451,7 @@ msgid "none"
 msgstr "ninguno"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
@@ -10889,6 +11479,10 @@ msgstr "Ninguna conocida."
 #: src/renderer/views/library/theme-parts.tsx
 msgid "None of the themes"
 msgstr "Ninguno de los temas"
+
+#: src/renderer/views/files/check/words.ts
+msgid "None of them is marked as supporting it."
+msgstr "Ninguno está marcado como que la apoya."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "None of these works has a DOI."
@@ -10985,6 +11579,8 @@ msgid "Not changed: use Clear to remove it"
 msgstr "Sin cambios: usa Borrar para quitarlo"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/check/words.ts
 msgid "not checked"
 msgstr "sin comprobar"
 
@@ -10993,6 +11589,11 @@ msgstr "sin comprobar"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not checked"
 msgstr "Sin comprobar"
+
+#. placeholder {0}: v("dimensions") .split(",") .map((id) => { const known = DIMENSIONS.find((one) => one.id === id); return known === undefined ? id : say(known.name).toLowerCase(); }) .join(", ")
+#: src/renderer/views/files/check/words.ts
+msgid "Not checked: {0}."
+msgstr "Sin comprobar: {0}."
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Not copied: {names}. Folders and files that cannot be read stay out."
@@ -11116,6 +11717,10 @@ msgstr "Sin leer"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Not read."
 msgstr "Sin leer."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Not ready yet."
+msgstr "Aún no está disponible."
 
 #: src/renderer/views/discover/marks.tsx
 msgid "Not relevant"
@@ -11376,6 +11981,14 @@ msgstr "Vista de las notas"
 msgid "Notes: {notes}"
 msgstr "Notas: {notes}"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Nothing about it could be checked."
+msgstr "No se pudo comprobar nada de ella."
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Nothing answers it"
+msgstr "Nada lo responde"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Nothing changed since the last snapshot."
 msgstr "Nada ha cambiado desde la última instantánea."
@@ -11431,6 +12044,10 @@ msgstr "No se cambió nada en la carpeta."
 msgid "Nothing in the project has this name."
 msgstr "Nada en el proyecto tiene este nombre."
 
+#: src/renderer/views/files/check/words.ts
+msgid "Nothing in the project says what they should be."
+msgstr "Nada en el proyecto dice cuáles deberían ser."
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Nothing in this project cites it."
 msgstr "Nada en este proyecto la cita."
@@ -11475,10 +12092,18 @@ msgstr "Nada coincide con estos filtros."
 msgid "Nothing matches."
 msgstr "Nada coincide."
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Nothing of this kind was found in the text."
+msgstr "No se encontró nada de este tipo en el texto."
+
 #: src/renderer/shell/useForYou.ts
 #: src/renderer/views/agent/SessionList.tsx
 msgid "Nothing open"
 msgstr "Nada abierto"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "nothing recorded"
+msgstr "nada registrado"
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Nothing runs."
@@ -11496,6 +12121,10 @@ msgstr "Nada que esta biblioteca pueda decir."
 msgid "Nothing ticked"
 msgstr "Nada marcado"
 
+#: src/renderer/views/files/check/words.ts
+msgid "nothing to look at"
+msgstr "nada por mirar"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
 msgstr "Nada por revisar."
@@ -11512,6 +12141,10 @@ msgstr "No hay nada pendiente ni nada en curso."
 msgid "Nothing was asked"
 msgstr "No se preguntó nada"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Nothing was checked yet."
+msgstr "Todavía no se comprobó nada."
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not either. Nothing was changed."
 msgstr "No se encontró nada para el DOI {shownDoi}: ni Crossref ni OpenAlex lo conocen. No cambió nada."
@@ -11523,6 +12156,10 @@ msgstr "No se instaló nada."
 #: src/renderer/views/library/TypedChip.tsx
 msgid "Nothing was looked up."
 msgstr "No se buscó nada."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Nothing was set aside."
+msgstr "No se dejó nada aparte."
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "Nothing was started. Cancel one, or wait for one to finish, then try again."
@@ -11542,6 +12179,13 @@ msgstr "nada todavía"
 #: src/renderer/views/settings/Memory.tsx
 msgid "Nothing yet. The agent keeps here what you would not want to repeat."
 msgstr "Nada todavía. El agente guarda aquí lo que no querrías tener que repetir."
+
+#. placeholder {0}: providers(v("by"))
+#. placeholder {1}: dayOf(v("on"))
+#. placeholder {2}: dayOf(v("asked"))
+#: src/renderer/views/files/check/words.ts
+msgid "Notice of retraction: {0}, {1}. Last looked up on {2}."
+msgstr "Aviso de retractación: {0}, {1}. Última consulta: {2}."
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Notification settings"
@@ -11566,6 +12210,18 @@ msgstr "Ahora en la p. {0}. Las palabras son las mismas."
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "nowhere yet"
 msgstr "en ningún sitio todavía"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Numbers"
+msgstr "Números"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Numbers are read from the text by their usual form. A test, a mean or a percentage written in another way is not seen, and images are not read."
+msgstr "Los números se leen del texto por su forma habitual. Una prueba, una media o un porcentaje escritos de otra manera no se ven, y las imágenes no se leen."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Numbers, references and claims are checked all the same"
+msgstr "Los números, las referencias y las afirmaciones se comprueban igualmente"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "ODC-BY"
@@ -11637,6 +12293,18 @@ msgstr "Un color"
 msgid "One concept each (and)"
 msgstr "Un concepto cada una (y)"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "One on each line, as “Data availability”."
+msgstr "Una en cada línea, como «Disponibilidad de los datos»."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "One on each line."
+msgstr "Uno en cada línea."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "One on each line. “Discussion: 800” also limits its words."
+msgstr "Una en cada línea. «Discusión: 800» también limita sus palabras."
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "One reviewer, a model. It is one opinion."
 msgstr "Un revisor, un modelo. Es una opinión."
@@ -11697,6 +12365,10 @@ msgstr "Solo en Para ti"
 msgid "only its beginning"
 msgstr "solo el principio"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Only its heading was looked for. What it says was not checked."
+msgstr "Solo se buscó su título. Lo que dice no se comprobó."
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Only me"
 msgstr "Solo yo"
@@ -11751,6 +12423,10 @@ msgstr "Solo este proyecto"
 msgid "Only what the file says is known: no source had answered yet."
 msgstr "Solo se conoce lo que dice el archivo: aún no había respondido ninguna fuente."
 
+#: src/renderer/views/files/check/words.ts
+msgid "Only what the set of rules says is checked. Sections and statements are looked for by their headings, and what they say is not read."
+msgstr "Solo se comprueba lo que dicen las reglas. Las secciones y las declaraciones se buscan por sus títulos, y lo que dicen no se lee."
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Only when the groups are by connections"
 msgstr "Solo cuando los grupos son por conexiones"
@@ -11775,6 +12451,10 @@ msgstr "Abrir"
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Open {0}"
 msgstr "Abrir {0}"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Open a check and select a finding to see its passages and its arithmetic."
+msgstr "Abre una comprobación y selecciona un resultado para ver sus pasajes y su cálculo."
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Open a file from the tree to read it here."
@@ -11850,6 +12530,7 @@ msgid "Open in {place}"
 msgstr "Abrir en {place}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Open in Claims"
 msgstr "Abrir en Afirmaciones"
@@ -11965,6 +12646,10 @@ msgstr "Abrir la página de la fuente"
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the PDF"
 msgstr "Abrir el PDF"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Open the review"
+msgstr "Abrir la revisión"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Open the vocabulary"
@@ -12084,6 +12769,10 @@ msgstr "Otras explicaciones."
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Other projects can read and copy it. You stay its author, and you can take it back."
 msgstr "Otros proyectos pueden leerla y copiarla. La autoría sigue siendo tuya, y puedes retirarla."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Other rules…"
+msgstr "Otras reglas…"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Others answered it. You can resolve it."
@@ -12419,6 +13108,19 @@ msgstr "Gráficas"
 msgid "Plugins found"
 msgstr "Complementos encontrados"
 
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Point at another passage…"
+msgstr "Señalar otro pasaje…"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Point at the passage…"
+msgstr "Señalar el pasaje…"
+
+#. placeholder {0}: v("by")
+#: src/renderer/views/files/check/words.ts
+msgid "Pointed at by {0}."
+msgstr "Señalado por {0}."
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Points"
@@ -12571,9 +13273,17 @@ msgstr "Reglas de editoriales"
 msgid "Put away"
 msgstr "Guardar aparte"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Put in {into}, and changed after that"
+msgstr "Puesta en {into} y cambiada después"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Put it in English"
 msgstr "Ponerlo en inglés"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Put it in the manuscript"
+msgstr "Ponerla en el manuscrito"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Put the cursor in the cell first"
@@ -12750,9 +13460,16 @@ msgstr "Listo. Todas las versiones están anotadas, así que se puede volver a c
 msgid "Real size"
 msgstr "Tamaño real"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Reason"
 msgstr "Motivo"
+
+#. placeholder {0}: finding.aside.reason
+#. placeholder {0}: v("reason")
+#: src/renderer/views/files/check/words.ts
+msgid "Reason: {0}"
+msgstr "Motivo: {0}"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Rebuild"
@@ -12813,11 +13530,31 @@ msgstr "Referencia {name}"
 msgid "Reference created:"
 msgstr "Referencia creada:"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Reference style"
+msgstr "Estilo de las referencias"
+
+#. placeholder {0}: v("style")
+#: src/renderer/views/files/check/words.ts
+msgid "Reference style: {0}"
+msgstr "Estilo de las referencias: {0}"
+
+#. placeholder {0}: v("style")
+#. placeholder {1}: v("wanted")
+#: src/renderer/views/files/check/words.ts
+msgid "Reference style: {0}; the journal asks for {1}"
+msgstr "Estilo de las referencias: {0}; la revista pide {1}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Reference style: not checked"
+msgstr "Estilo de las referencias: sin comprobar"
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Reference to a label…"
 msgstr "Referencia a una etiqueta…"
 
 #: src/renderer/views/agent/useMentions.ts
+#: src/renderer/views/files/check/words.ts
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -13146,6 +13883,12 @@ msgstr "Informe listo"
 msgid "Reported"
 msgstr "Informada"
 
+#. placeholder {0}: providers(v("by"))
+#. placeholder {1}: dayOf(v("asked"))
+#: src/renderer/views/files/check/words.ts
+msgid "Reported by {0}. Last looked up on {1}."
+msgstr "Informado por {0}. Última consulta: {1}."
+
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Reported by {who}"
 msgstr "Avisa {who}"
@@ -13338,6 +14081,10 @@ msgstr "Sugerencia de retractación"
 msgid "Retractions"
 msgstr "Retractaciones"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Retractions are known up to the day they were last looked up, and only for works with a DOI."
+msgstr "Las retractaciones se conocen hasta el día de la última consulta, y solo para los trabajos con DOI."
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Reverse"
 msgstr "Invertir"
@@ -13400,6 +14147,7 @@ msgstr "Revisó"
 
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
+#: src/renderer/views/files/check/words.ts
 msgid "Reviewer panel"
 msgstr "Panel de revisores"
 
@@ -13425,6 +14173,15 @@ msgstr "Revisiones"
 msgid "Robot check"
 msgstr "Control de robots"
 
+#. placeholder {0}: v("room")
+#: src/renderer/views/files/check/words.ts
+msgid "Rounding explains at most {0}."
+msgstr "El redondeo explica como máximo {0}."
+
+#: src/renderer/views/files/check/words.ts
+msgid "Rounding of the statistic was allowed for. A test of one side is recognised only when the text says it."
+msgstr "Se tuvo en cuenta el redondeo del estadístico. Una prueba de una cola solo se reconoce cuando el texto lo dice."
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/analysis/Variables.tsx
@@ -13447,6 +14204,40 @@ msgstr "Número de fila"
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "rows"
 msgstr "filas"
+
+#. placeholder {0}: dayOf(check.rules.takenOn)
+#. placeholder {1}: check.rules.source
+#: src/renderer/views/files/check/words.ts
+msgid "Rules change. These were taken on {0} from: {1}."
+msgstr "Las reglas cambian. Estas se consultaron el {0} en: {1}."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "rules of {day}"
+msgstr "reglas del {day}"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Rules of a journal"
+msgstr "Reglas de una revista"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "Rules of the journal"
+msgstr "Reglas de la revista"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Rules to check against"
+msgstr "Reglas con las que comprobar"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Rules to check against…"
+msgstr "Reglas con las que comprobar…"
+
+#. placeholder {0}: check.rules.name
+#. placeholder {1}: dayOf(check.rules.takenOn)
+#. placeholder {2}: check.rules.source
+#: src/renderer/views/files/check/words.ts
+msgid "Rules: {0}, taken on {1} from {2}."
+msgstr "Reglas: {0}, consultadas el {1} en {2}."
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
@@ -13758,6 +14549,10 @@ msgstr "Guardar búsqueda"
 msgid "Save the graph as a picture"
 msgstr "Guardar el grafo como imagen"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Save the list as…"
+msgstr "Guardar la lista como…"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
 msgstr "Guardar el cuaderno"
@@ -13765,6 +14560,10 @@ msgstr "Guardar el cuaderno"
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 msgid "Save the PDF as…"
 msgstr "Guardar el PDF como…"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Save these rules as…"
+msgstr "Guardar estas reglas como…"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Save this search"
@@ -13900,6 +14699,10 @@ msgstr "Buscar en los pasajes que anotaste"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Search in the tables you kept"
 msgstr "Buscar en las tablas que guardaste"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Search in the text"
+msgstr "Buscar en el texto"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Search in your accepted claims"
@@ -14065,9 +14868,18 @@ msgstr "Segundo"
 msgid "Second look"
 msgstr "Segunda mirada"
 
+#. placeholder {0}: v("name")
+#: src/renderer/views/files/check/words.ts
+msgid "Section “{0}”: there"
+msgstr "Sección «{0}»: está"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Section, {place}line {line}"
 msgstr "Sección, {place}línea {line}"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Sections it asks for"
+msgstr "Secciones que pide"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "See and edit the {many} searches"
@@ -14283,6 +15095,29 @@ msgstr "Sesión"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Session options"
 msgstr "Opciones de la sesión"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "set aside"
+msgstr "dejado aparte"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Set aside"
+msgstr "Dejar aparte"
+
+#. placeholder {0}: aside.by
+#. placeholder {1}: aside.reason
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Set aside by {0}: {1}"
+msgstr "Dejado aparte por {0}: {1}"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Set aside…"
+msgstr "Dejar aparte…"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Set this finding aside?"
+msgstr "¿Dejar aparte este resultado?"
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -14503,6 +15338,10 @@ msgstr "Mostrar en Biblioteca"
 msgid "Show in the file manager"
 msgstr "Mostrar en el gestor de archivos"
 
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Show in the text"
+msgstr "Mostrar en el texto"
+
 #: src/renderer/views/files/menus.ts
 msgid "Show in the tree"
 msgstr "Mostrar en el árbol"
@@ -14561,6 +15400,10 @@ msgstr "Mostrar los colores propios del documento"
 msgid "Show the first {TOP}"
 msgstr "Mostrar las {TOP} primeras"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Show the last one"
+msgstr "Mostrar la última"
+
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Show the numbers"
 msgstr "Mostrar los números"
@@ -14580,6 +15423,10 @@ msgstr "Mostrar las filas como puntos en 3D"
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Show the small map"
 msgstr "Mostrar el mapa pequeño"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Show the text you wrote"
+msgstr "Mostrar el texto que escribiste"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Show themes"
@@ -14677,6 +15524,10 @@ msgstr "Algunas fuentes no respondieron: {failed}."
 msgid "Somebody did not hand in what was asked."
 msgstr "Alguien no entregó lo que se le pidió."
 
+#: src/renderer/views/files/check/words.ts
+msgid "Somebody in the project answered that it is not so."
+msgstr "Alguien del proyecto respondió que no es así."
+
 #: src/renderer/viewers/shared/askRow.ts
 msgid "Something else…"
 msgstr "Otra cosa…"
@@ -14684,6 +15535,10 @@ msgstr "Otra cosa…"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Something failed"
 msgstr "Algo falló"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Something is being done now."
+msgstr "Se está haciendo algo en este momento."
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Sort by evidence against"
@@ -14747,6 +15602,10 @@ msgstr "Fuentes en las que se apoyan las afirmaciones"
 msgid "Spaces removed"
 msgstr "Espacios quitados"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Specialists read the whole manuscript without seeing each other, and you answer their major concerns."
+msgstr "Especialistas leen todo el manuscrito sin verse entre sí, y tú respondes a sus objeciones principales."
+
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "Speciality"
 msgstr "Especialidad"
@@ -14802,9 +15661,24 @@ msgstr "Empieza con esta referencia como contexto"
 msgid "State"
 msgstr "Estado"
 
+#: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Statement"
 msgstr "Enunciado"
+
+#. placeholder {0}: v("name")
+#: src/renderer/views/files/check/words.ts
+msgid "Statement on “{0}”: there"
+msgstr "Declaración sobre «{0}»: está"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "Statement on the use of AI"
+msgstr "Declaración sobre el uso de IA"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Statements it asks for"
+msgstr "Declaraciones que pide"
 
 #: src/renderer/App.tsx
 #: src/renderer/ui/StatusBar.tsx
@@ -14986,6 +15860,11 @@ msgstr "Sugerida por el agente y aceptada por ti. Los autores no la imprimieron.
 msgid "Suggested by the agent, accepted by {by}"
 msgstr "Sugerida por el agente, aceptada por {by}"
 
+#. placeholder {0}: v("by")
+#: src/renderer/views/files/check/words.ts
+msgid "Suggested by the agent, confirmed by {0}."
+msgstr "Sugerido por el agente, confirmado por {0}."
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "suggested by the agent, from the title and abstract"
 msgstr "sugerido por el agente, por el título y el resumen"
@@ -15005,6 +15884,10 @@ msgstr "Sugerida por el agente. Acéptala o recházala en Detalles."
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr "Sugerido por el agente. Cambia lo que necesites y acepta."
+
+#: src/renderer/views/files/check/words.ts
+msgid "Suggested by the agent. It counts as present when you confirm it."
+msgstr "Sugerido por el agente. Cuenta como que está cuando lo confirmas."
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Suggested card"
@@ -15106,6 +15989,11 @@ msgstr "Tabulador"
 msgid "Table"
 msgstr "Tabla"
 
+#. placeholder {0}: v("table")
+#: src/renderer/views/files/check/words.ts
+msgid "Table {0} is an image: its numbers were not checked"
+msgstr "La tabla {0} es una imagen: sus números no se comprobaron"
+
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Table of cell {cell}"
 msgstr "Tabla de la celda {cell}"
@@ -15122,6 +16010,7 @@ msgstr "Tabla…"
 msgid "tables"
 msgstr "tablas"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Tables"
 msgstr "Tablas"
@@ -15129,6 +16018,12 @@ msgstr "Tablas"
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Tables you kept"
 msgstr "Tablas que guardaste"
+
+#. placeholder {0}: v("n")
+#. placeholder {1}: v("limit")
+#: src/renderer/views/files/check/words.ts
+msgid "Tables: {0} of at most {1}"
+msgstr "Tablas: {0} de {1} como máximo"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Tabs"
@@ -15159,6 +16054,14 @@ msgstr "Quitar de esta lista. La carpeta se queda."
 #: src/renderer/views/agent/Attach.tsx
 msgid "Take out {name}"
 msgstr "Quitar {name}"
+
+#: src/renderer/views/files/check/CheckDetails.tsx
+msgid "Take this answer back"
+msgstr "Retirar esta respuesta"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Taken on"
+msgstr "Consultado el"
 
 #: src/renderer/views/settings/models.tsx
 msgid "Takes data out of papers and files; runs nothing"
@@ -15280,6 +16183,30 @@ msgstr "Los {LINKED} más fuertes de {0}"
 msgid "The {stayed} that could not move will only be there. A list of them is saved as <0>leftovers.txt</0>."
 msgstr "Los {stayed} que no se pudieron mover solo estarán ahí. Se guarda una lista de ellos en <0>leftovers.txt</0>."
 
+#: src/renderer/views/files/check/words.ts
+msgid "The abstract"
+msgstr "El resumen"
+
+#. placeholder {0}: v("abstract")
+#. placeholder {1}: v("number")
+#. placeholder {2}: v("other")
+#: src/renderer/views/files/check/words.ts
+msgid "The abstract says {0}, Figure {1} says {2}"
+msgstr "El resumen dice {0}, la figura {1} dice {2}"
+
+#. placeholder {0}: v("abstract")
+#. placeholder {1}: v("number")
+#. placeholder {2}: v("other")
+#: src/renderer/views/files/check/words.ts
+msgid "The abstract says {0}, Table {1} says {2}"
+msgstr "El resumen dice {0}, la tabla {1} dice {2}"
+
+#. placeholder {0}: v("abstract")
+#. placeholder {1}: v("other")
+#: src/renderer/views/files/check/words.ts
+msgid "The abstract says {0}, the methods say {1}"
+msgstr "El resumen dice {0}, los métodos dicen {1}"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "the agent"
 msgstr "el agente"
@@ -15306,6 +16233,10 @@ msgstr "El agente y Descubrir buscan en ellos. Nada entra en tu biblioteca hasta
 #: src/renderer/views/agent/StartPage.tsx
 msgid "The agent asks before it adds, changes or runs anything."
 msgstr "El agente pregunta antes de añadir, cambiar o ejecutar nada."
+
+#: src/renderer/views/files/check/words.ts
+msgid "The agent can miss a passage, or suggest one that does not answer the item. An item is present only when you say so."
+msgstr "El agente puede pasar por alto un pasaje, o sugerir uno que no responde al punto. Un punto está solo cuando tú lo dices."
 
 #: src/renderer/views/agent/Composer.tsx
 msgid "The agent cannot be asked now."
@@ -15424,6 +16355,24 @@ msgstr "El agente sugiere una frase"
 msgid "The agent suggests a sentence after line {line}"
 msgstr "El agente sugiere una frase después de la línea {line}"
 
+#. placeholder {0}: translated.into
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "The agent suggests this paragraph in {0}"
+msgstr "El agente sugiere este párrafo en {0}"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "The agent suggests this paragraph in {into}"
+msgstr "El agente sugiere este párrafo en {into}"
+
+#. placeholder {0}: translated.into
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "The agent suggests, in {0}"
+msgstr "El agente sugiere, en {0}"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "The agent suggests, in {into}"
+msgstr "El agente sugiere, en {into}"
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "The agent was asked. Its answer comes here as a suggestion."
 msgstr "Se le preguntó al agente. Su respuesta llega aquí como una sugerencia."
@@ -15504,6 +16453,18 @@ msgstr "La página del artículo"
 msgid "The authors"
 msgstr "Los autores"
 
+#: src/renderer/views/files/check/words.ts
+msgid "the authors differ"
+msgstr "los autores son distintos"
+
+#: src/renderer/views/files/check/words.ts
+msgid "The bibliography is made from the library"
+msgstr "La bibliografía se hace desde la biblioteca"
+
+#: src/renderer/views/files/check/words.ts
+msgid "The bibliography of the manuscript was not found. Making the PDF writes it from the library."
+msgstr "No se encontró la bibliografía del manuscrito. Al hacer el PDF se escribe desde la biblioteca."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The build failed before it made a PDF."
 msgstr "La compilación falló antes de hacer un PDF."
@@ -15557,6 +16518,10 @@ msgstr "El cambio"
 msgid "The change is added to the theme’s history."
 msgstr "El cambio se añade al historial del tema."
 
+#: src/renderer/views/files/check/words.ts
+msgid "The check reads text only."
+msgstr "La comprobación solo lee texto."
+
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker ended {times} times in a row. Press to start it again."
 msgstr "El corrector se cerró {times} veces seguidas. Pulsa para iniciarlo de nuevo."
@@ -15568,6 +16533,10 @@ msgstr "El corrector se cerró."
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker is not installed. Set it up in Settings, Writing."
 msgstr "El corrector no está instalado. Configúralo en Ajustes, Escritura."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "The checklist was not kept"
+msgstr "La lista de comprobación no se guardó"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The claim has no passages."
@@ -15767,9 +16736,22 @@ msgstr "El texto completo está aquí. No se pudo leer texto en él: puede ser u
 msgid "The groups are worked out each time you open the graph, so they can change"
 msgstr "Los grupos se calculan cada vez que abres el grafo, así que pueden cambiar"
 
+#: src/renderer/views/files/check/words.ts
+msgid "The headings of the text were read. It may have another name."
+msgstr "Se leyeron los títulos del texto. Puede que tenga otro nombre."
+
 #: src/renderer/views/map/nodes.tsx
 msgid "The image could not be shown: {error}"
 msgstr "La imagen no se pudo mostrar: {error}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "The journal asks for one."
+msgstr "La revista pide una."
+
+#. placeholder {0}: v("wanted")
+#: src/renderer/views/files/check/words.ts
+msgid "The journal takes: {0}."
+msgstr "La revista admite: {0}."
 
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 msgid "The kept file becomes a reference in Notes, which a manuscript can cite. It records the run and its environment."
@@ -15806,6 +16788,10 @@ msgstr "Los últimos 256 KiB del registro. Lo anterior no se guardó."
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The last build failed. This PDF does not show your latest changes."
 msgstr "La última compilación falló. Este PDF no muestra tus últimos cambios."
+
+#: src/renderer/views/files/check/words.ts
+msgid "The last review that ended is shown, and the text may have changed after it."
+msgstr "Se muestra la última revisión que terminó, y el texto puede haber cambiado después."
 
 #: src/renderer/views/discover/found.ts
 msgid "The last try failed, so this is the earlier answer: {why}"
@@ -15965,6 +16951,12 @@ msgstr "El paquete no se añadió"
 msgid "The parent must be one of the themes."
 msgstr "El tema de arriba tiene que ser uno de los temas."
 
+#. placeholder {0}: v("table")
+#. placeholder {1}: v("total")
+#: src/renderer/views/files/check/words.ts
+msgid "The parts of Table {0} add up to {1} %"
+msgstr "Las partes de la tabla {0} suman {1} %"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The passage is in its source"
 msgstr "El pasaje está en su fuente"
@@ -15980,6 +16972,10 @@ msgstr "El pasaje la respalda"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The passages of {id} were looked for again."
 msgstr "Se buscaron de nuevo los pasajes de {id}."
+
+#: src/renderer/views/files/check/words.ts
+msgid "The PDF shows ?? in its place."
+msgstr "El PDF muestra ?? en su lugar."
 
 #: src/renderer/ui/Citation.tsx
 msgid "The PDF was replaced, and this passage was not found in the new one."
@@ -16080,9 +17076,27 @@ msgstr "La cola de revisión solo guarda las sugerencias para {0}"
 msgid "The reviewers agree that {both}."
 msgstr "Los revisores coinciden en que {both}."
 
+#. placeholder {0}: v("held")
+#. placeholder {1}: v("of")
+#: src/renderer/views/files/check/words.ts
+msgid "The reviewers disagree: {0} of {1} hold that it stands."
+msgstr "Los revisores no están de acuerdo: {0} de {1} sostienen que se mantiene."
+
+#: src/renderer/views/files/check/words.ts
+msgid "The reviewers read it without seeing each other. Those that are models can share the same mistakes. They do not say accept or reject."
+msgstr "Los revisores lo leyeron sin verse entre sí. Los que son modelos pueden compartir los mismos errores. No dicen si aceptar o rechazar."
+
 #: src/renderer/views/files/questions.tsx
 msgid "The rule was not saved"
 msgstr "No se ha guardado la regla"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "The rules as they are now stay with the checks that used them."
+msgstr "Las reglas como están ahora se quedan con las comprobaciones que las usaron."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "The rules were not kept"
+msgstr "Las reglas no se guardaron"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The same"
@@ -16165,9 +17179,41 @@ msgstr "El objeto de la revisión."
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr "La pestaña sigue abierta con tus cambios. No se ha perdido nada."
 
+#: src/renderer/views/files/check/words.ts
+msgid "The text"
+msgstr "El texto"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "The text changed after this check. The lines may not be the same."
+msgstr "El texto cambió después de esta comprobación. Puede que las líneas no sean las mismas."
+
+#. placeholder {0}: v("wanted")
+#: src/renderer/views/files/check/words.ts
+msgid "The text does not name a style. The journal asks for {0}."
+msgstr "El texto no nombra un estilo. La revista pide {0}."
+
+#. placeholder {0}: v("wanted")
+#: src/renderer/views/files/check/words.ts
+msgid "The text does not say the format of the file. The journal takes: {0}."
+msgstr "El texto no dice el formato del archivo. La revista admite: {0}."
+
+#: src/renderer/views/files/check/words.ts
+msgid "The text holds the name of the table and not its numbers."
+msgstr "El texto contiene el nombre de la tabla y no sus números."
+
+#. placeholder {0}: v("reported")
+#. placeholder {1}: v("again")
+#: src/renderer/views/files/check/words.ts
+msgid "The text says p {0}; the test gives {1}"
+msgstr "El texto dice p {0}; la prueba da {1}"
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "The text was changed and these words are no longer in it."
 msgstr "El texto cambió y estas palabras ya no están en él."
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The text you wrote"
+msgstr "El texto que escribiste"
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "The theme includes this keyword."
@@ -16177,9 +17223,18 @@ msgstr "El tema incluye esta palabra clave."
 msgid "The themes"
 msgstr "Los temas"
 
+#: src/renderer/views/files/check/words.ts
+msgid "the title differs"
+msgstr "el título es distinto"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr "El título queda como lo escribiste."
+
+#. placeholder {0}: v("name")
+#: src/renderer/views/files/check/words.ts
+msgid "The value {0} is not in an accepted claim"
+msgstr "El valor {0} no está en una afirmación aceptada"
 
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "The value was not saved."
@@ -16229,6 +17284,10 @@ msgstr "Aquí se muestra la obra que eliges en la lista."
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "The works are being read."
 msgstr "Se están leyendo las obras."
+
+#: src/renderer/views/files/check/words.ts
+msgid "the year differs"
+msgstr "el año es distinto"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Their sites ask for a sign-in or a robot check. Open the page, then attach the file it gives you."
@@ -16313,6 +17372,22 @@ msgstr "Después por esta, de mayor a menor"
 msgid "Then by this, smallest first"
 msgstr "Después por esta, de menor a mayor"
 
+#: src/renderer/views/files/check/words.ts
+msgid "there"
+msgstr "está"
+
+#. placeholder {0}: v("n")
+#. placeholder {1}: v("limit")
+#: src/renderer/views/files/check/words.ts
+msgid "There are {0} figures; the journal takes {1}"
+msgstr "Hay {0} figuras; la revista admite {1}"
+
+#. placeholder {0}: v("n")
+#. placeholder {1}: v("limit")
+#: src/renderer/views/files/check/words.ts
+msgid "There are {0} tables; the journal takes {1}"
+msgstr "Hay {0} tablas; la revista admite {1}"
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "There are no themes yet."
 msgstr "Todavía no hay temas."
@@ -16373,6 +17448,10 @@ msgstr "No hay red, así que ahora no se puede descargar {name}."
 msgid "There is no network, so nothing was sent."
 msgstr "No hay red, así que no se envió nada."
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "There is no other check."
+msgstr "No hay otra comprobación."
+
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There is no PDF yet."
@@ -16414,6 +17493,10 @@ msgstr "Estos ajustes son iguales en todos tus proyectos."
 msgid "These variants belong to several preferred terms. Edit one of them to join the others to it."
 msgstr "Estas variantes pertenecen a varios términos preferidos. Edita uno de ellos para unir los otros a él."
 
+#: src/renderer/views/files/check/words.ts
+msgid "These were its words. Point at the ones that answer the item now."
+msgstr "Estas eran sus palabras. Señala las que responden al punto ahora."
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "These words were not found in what the reviewer read"
 msgstr "Estas palabras no se encontraron en lo que leyó el revisor"
@@ -16443,6 +17526,10 @@ msgstr "Están en el proyecto porque se citan. Quita las citas para sacarlas."
 msgid "They are kept for this file."
 msgstr "Se guardan para este archivo."
 
+#: src/renderer/views/files/check/words.ts
+msgid "They have no DOI, so they could not be looked up."
+msgstr "No tienen DOI, así que no se pudieron consultar."
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "They let you build without the network. If you clear them, the next build downloads what it needs again."
 msgstr "Te permiten compilar sin red. Si los borras, la próxima compilación vuelve a descargar lo que necesite."
@@ -16463,9 +17550,21 @@ msgstr "Se quedan, pero no podrás abrir sus fuentes hasta que la añadas otra v
 msgid "They wait in <0>For you</0>."
 msgstr "Esperan en <0>Para ti</0>."
 
+#: src/renderer/views/files/check/words.ts
+msgid "They were never looked up. In the Library, “Complete this library” looks them up."
+msgstr "Nunca se consultaron. En la Biblioteca, «Completar esta biblioteca» las consulta."
+
 #: src/renderer/views/settings/models.tsx
 msgid "They work without seeing each other. Models from different families make different mistakes; each one adds time and cost."
 msgstr "Trabajan sin verse entre sí. Los modelos de familias distintas cometen errores distintos; cada uno añade tiempo y coste."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Things to look at in {name}, checked {when}. There is no score: what is ready to send is for you to decide."
+msgstr "Cosas que mirar en {name}, comprobado {when}. No hay puntuación: qué está listo para enviar lo decides tú."
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "Things to look at in {name}. There is no score: what is ready to send is for you to decide."
+msgstr "Cosas que mirar en {name}. No hay puntuación: qué está listo para enviar lo decides tú."
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "Thinking"
@@ -16565,6 +17664,10 @@ msgstr "Este documento"
 msgid "This file"
 msgstr "Este archivo"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "This file cannot be used"
+msgstr "Este archivo no se puede usar"
+
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "This file cannot run"
 msgstr "Este archivo no se puede ejecutar"
@@ -16593,6 +17696,10 @@ msgstr "Esta carpeta no tiene biblioteca."
 msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
 msgstr "Esta carpeta tiene PDF pero no biblioteca. Para traerlos, <0>importa la carpeta</0>."
 
+#: src/renderer/views/files/check/words.ts
+msgid "This holds only when each answer is a whole number."
+msgstr "Esto solo vale cuando cada respuesta es un número entero."
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "This is {name}, not {wanted}."
 msgstr "Esta es {name}, no {wanted}."
@@ -16600,6 +17707,10 @@ msgstr "Esta es {name}, no {wanted}."
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "This is {name}, with {count, plural, one {# reference.} other {# references.}}"
 msgstr "Esta es {name}, con {count, plural, one {# referencia.} other {# referencias.}}"
+
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "This is an earlier check. It can only be read."
+msgstr "Esta es una comprobación anterior. Solo se puede leer."
 
 #: src/renderer/views/library/folder-import.ts
 msgid "This is not a full DOI. A DOI looks like 10.1234/abcd."
@@ -16814,6 +17925,10 @@ msgstr "Esta búsqueda se hace tal como está escrita. Es demasiado anidada para
 msgid "This search took the place of the one you were building."
 msgstr "Esta búsqueda ocupó el lugar de la que estabas construyendo."
 
+#: src/renderer/views/files/check/words.ts
+msgid "This sentence looks like a claim and is tied to none"
+msgstr "Esta frase parece una afirmación y no está unida a ninguna"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "This source has no PDF."
 msgstr "Esta fuente no tiene PDF."
@@ -16893,9 +18008,17 @@ msgstr "Solo título"
 msgid "Title only: no author, year or venue read"
 msgstr "Solo el título: sin autor, año ni publicación"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Title, year and authors are the same."
+msgstr "El título, el año y los autores son los mismos."
+
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "titles and abstracts"
 msgstr "títulos y resúmenes"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Titles, years and authors: not checked"
+msgstr "Títulos, años y autores: sin comprobar"
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/settings/Notifications.tsx
@@ -17281,6 +18404,10 @@ msgstr "Valor…"
 msgid "Values of your accepted claims"
 msgstr "Valores de tus afirmaciones aceptadas"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Values written with the claims cannot differ."
+msgstr "Los valores escritos con las afirmaciones no pueden ser distintos."
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Variables"
 msgstr "Variables"
@@ -17312,6 +18439,7 @@ msgstr "Publicaciones"
 
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/settings/About.tsx
@@ -17530,9 +18658,18 @@ msgstr "¿Qué quieres averiguar?"
 msgid "What do you want to find?"
 msgstr "¿Qué quieres encontrar?"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "What each check can miss"
+msgstr "Lo que cada comprobación puede pasar por alto"
+
 #: src/renderer/views/settings/sections.ts
 msgid "What each kind does"
 msgstr "Lo que hace cada tipo"
+
+#: src/renderer/views/files/check/words.ts
+msgid "What each one still lacks is in Claims."
+msgstr "Lo que le falta a cada una está en Afirmaciones."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
@@ -17607,6 +18744,10 @@ msgstr "Qué pregunta siempre, una pregunta en cada línea"
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
 msgstr "Qué hace"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "What it does not cover"
+msgstr "Lo que no cubre"
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "What it does not cover (optional)"
@@ -17725,6 +18866,11 @@ msgstr "Lo leído se queda. Al seguir empieza en el archivo {0}, y nada se añad
 msgid "What would run"
 msgstr "Lo que se ejecutaría"
 
+#. placeholder {0}: v("settles")
+#: src/renderer/views/files/check/words.ts
+msgid "What would settle it: {0}"
+msgstr "Lo que lo resolvería: {0}"
+
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "What you change here is only for {projectName}."
 msgstr "Lo que cambies aquí es solo para {projectName}."
@@ -17757,6 +18903,10 @@ msgstr "Cuando…"
 msgid "Where is this used?"
 msgstr "¿Dónde se usa?"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Where it is from"
+msgstr "De dónde es"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "where it is kept"
 msgstr "dónde se guarda"
@@ -17768,6 +18918,10 @@ msgstr "Dónde se buscan los artículos y cómo se lee y se busca en tu bibliote
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Where the answer is remembered"
 msgstr "Dónde se recuerda la respuesta"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Where the rules are from"
+msgstr "De dónde son las reglas"
 
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Where this runs"
@@ -17788,6 +18942,10 @@ msgstr "¿Qué biomarcadores se han propuesto para detectar pronto la sepsis, y 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Which model did what"
 msgstr "Qué modelo hizo qué"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Which passage answers it?"
+msgstr "¿Qué pasaje lo responde?"
 
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Which projects these settings are for"
@@ -17839,6 +18997,10 @@ msgstr "Palabras completas"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Why"
 msgstr "Por qué"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Why does this item not apply?"
+msgstr "¿Por qué no corresponde este punto?"
 
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "Why not?"
@@ -17896,6 +19058,14 @@ msgstr "Palabra que queda en la lista"
 msgid "Word, phrase, theme or author"
 msgstr "Palabra, frase, tema o autor"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Words in the abstract"
+msgstr "Palabras del resumen"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Words in the text"
+msgstr "Palabras del texto"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Words in your dictionary"
 msgstr "Palabras de tu diccionario"
@@ -17904,6 +19074,10 @@ msgstr "Palabras de tu diccionario"
 msgid "Words it searches"
 msgstr "Palabras que busca"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Words of the abstract: not checked"
+msgstr "Palabras del resumen: sin comprobar"
+
 #: src/renderer/views/map/nodes.tsx
 msgid "Words of the line"
 msgstr "Palabras de la línea"
@@ -17911,6 +19085,10 @@ msgstr "Palabras de la línea"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Words that mean the same"
 msgstr "Palabras que significan lo mismo"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Words, figures, sections and statements"
+msgstr "Palabras, figuras, secciones y declaraciones"
 
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -18061,6 +19239,14 @@ msgstr "Escribe con tus palabras. [[ enlaza con otra nota."
 msgid "Write it as text"
 msgstr "Escribirla como texto"
 
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Write it yourself…"
+msgstr "Escribirla tú…"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Write or paste its items. The agent can look for the passage that answers each one, and you confirm it."
+msgstr "Escribe o pega sus puntos. El agente puede buscar el pasaje que responde a cada uno, y tú lo confirmas."
+
 #: src/renderer/viewers/manuscript/Writing.tsx
 msgid "Write something first."
 msgstr "Escribe algo primero."
@@ -18068,6 +19254,14 @@ msgstr "Escribe algo primero."
 #: src/renderer/views/settings/Library.tsx
 msgid "Write the key, or the name of the variable that has it."
 msgstr "Escribe la clave, o el nombre de la variable que la tiene."
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Write them yourself…"
+msgstr "Escribirlas tú…"
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Write what its guide for authors asks for. What you leave empty is not checked."
+msgstr "Escribe lo que pide su guía para autores. Lo que dejes vacío no se comprueba."
 
 #: src/renderer/views/settings/models.tsx
 msgid "Writes and runs calculations and scripts"
@@ -18265,6 +19459,10 @@ msgstr "También puedes usar tu propio LaTeX."
 msgid "You decide"
 msgstr "Decide tú"
 
+#: src/renderer/views/files/check/CheckPage.tsx
+msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
+msgstr "Obtienes una lista de cosas que mirar: reglas de la revista, números, referencias y afirmaciones. No da ninguna puntuación. Qué está listo lo decides tú."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "You have not decided yet."
 msgstr "Aún no has decidido."
@@ -18449,6 +19647,10 @@ msgstr "Etiqueta tuya"
 msgid "Your own tags"
 msgstr "Tus propias etiquetas"
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Your own text is kept beside it."
+msgstr "Tu propio texto se guarda junto a él."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Your publisher rules"
 msgstr "Tus reglas de editoriales"
@@ -18468,6 +19670,10 @@ msgstr "Tu resultado: {name}"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your system installs them and may ask for the administrator’s password. The application does not."
 msgstr "Los instala tu sistema, que puede pedir la contraseña de administrador. La aplicación no la pide."
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Your text"
+msgstr "Tu texto"
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your text is still here and has not been saved."
