@@ -1380,7 +1380,13 @@ const agentItem = tagged("kind", {
 const rememberOffer = object(
   { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
   // `script`: `notebook` is a script's path (ADR-0073); how many lines it has, and which this is about.
-  { before: str(), script: object({ lines: int() }, { from: int(), to: int() }) },
+  // `leftOut`: lines too many to show. `moved`: the file changed since the same question was asked (ADR-0046).
+  {
+    before: str(),
+    script: object({ lines: int() }, { from: int(), to: int() }),
+    leftOut: int(),
+    moved: bool(),
+  },
 );
 const dialogRequest = tagged("kind", {
   confirm: object(

@@ -36,6 +36,10 @@ export interface NotebookChangeOffer {
   readonly cell: string;
   readonly before?: string;
   readonly after: string;
+  /** Lines of the two texts that are not here because they are too long. */
+  readonly leftOut?: number;
+  /** The file changed while the person was answering: this is asked again, about the file as it is now. */
+  readonly moved?: boolean;
 }
 
 /** What a script's card names: how many lines the file has, and which of them it is about; the whole file without. */
@@ -62,12 +66,66 @@ export interface NotebookPermissions {
   grant(kind: NotebookPermissionKind, scope: NotebookPermissionScope, notebook: string): void;
 }
 
-/** Most characters of a cell's code or text a confirmation shows; beyond it the message says so. */
-export const CONFIRM_TEXT_CAP = 4000;
+/** Most characters of a text a confirmation carries; beyond it, it says how many lines it leaves out. */
+export const CONFIRM_TEXT_CAP = 100_000;
 
+/** The first whole lines of both texts that fit, the same number of each, and how many lines are left out (ADR-0046). */
+export function cutToFit(
+  before: string | undefined,
+  after: string,
+  cap = CONFIRM_TEXT_CAP,
+): { readonly before?: string; readonly after: string; readonly leftOut: number } {
+  const texts = [before ?? "", after].map((text) => text.split("\n"));
+  const longest = Math.max(...texts.map((lines) => lines.length));
+  let kept = 0;
+  const size = [0, 0];
+  while (
+    kept < longest &&
+    texts.every((lines, at) => (size[at] ?? 0) + (lines[kept]?.length ?? 0) + 1 <= cap + 1)
+  ) {
+    texts.forEach((lines, at) => {
+      size[at] = (size[at] ?? 0) + (lines[kept]?.length ?? 0) + 1;
+    });
+    kept += 1;
+  }
+  const whole = (at: number) => (texts[at] ?? []).slice(0, kept).join("\n");
+  return {
+    ...(before === undefined ? {} : { before: whole(0) }),
+    after: whole(1),
+    leftOut: texts.reduce((sum, lines) => sum + Math.max(0, lines.length - kept), 0),
+  };
+}
+
+/** A text for the plain words of a confirmation, never cut without saying so. */
 export function capped(text: string, cap = CONFIRM_TEXT_CAP): string {
-  if (text.length <= cap) return text;
-  return `${text.slice(0, cap)}\n… [truncated: showing the first ${cap} of ${text.length} characters]`;
+  const { after, leftOut } = cutToFit(undefined, text, cap);
+  return leftOut === 0
+    ? after
+    : `${after}\n[${leftOut} ${leftOut === 1 ? "line is" : "lines are"} left out]`;
+}
+
+/**
+ * Asks about `state`, and again when what was asked about moved while the person was answering: they never approve a
+ * change that is not the one applied (ADR-0046, amendment of 2026-12-10). `again` answers the state as it is now, or
+ * nothing when the change no longer fits it: then the agent has to read and propose anew.
+ */
+export async function askUntilSettled<S>(
+  state: S,
+  ask: (state: S, moved: boolean) => Promise<boolean>,
+  again: (asked: S) => Promise<{ readonly state: S; readonly moved: boolean } | undefined>,
+): Promise<
+  | { readonly status: "allowed"; readonly state: S }
+  | { readonly status: "declined" }
+  | { readonly status: "moved" }
+> {
+  let asked = state;
+  for (let moved = false; ; moved = true) {
+    if (!(await ask(asked, moved))) return { status: "declined" };
+    const now = await again(asked);
+    if (now === undefined) return { status: "moved" };
+    if (!now.moved) return { status: "allowed", state: now.state };
+    asked = now.state;
+  }
 }
 
 const normalise = (answer: boolean | ConfirmAnswer): ConfirmAnswer =>
@@ -82,6 +140,8 @@ export async function allowNotebookChange(input: {
   readonly message: string;
   /** The cell, as the confirmation's remember controls need it. */
   readonly cell: { readonly name: string; readonly before?: string; readonly after: string };
+  /** The file changed since the same question was asked. */
+  readonly moved?: boolean;
   readonly ui: NotebookConfirmUi | undefined;
   readonly permissions: NotebookPermissions | undefined;
 }): Promise<boolean> {
@@ -93,14 +153,16 @@ export async function allowNotebookChange(input: {
     throw new Error(
       `${input.kind === "run" ? "running" : "editing"} ${thing} needs a person to confirm it; this session has no interactive user`,
     );
+  const { leftOut, ...texts } = cutToFit(input.cell.before, input.cell.after);
   const answer = normalise(
     await input.ui.confirm(input.title, input.message, {
       kind: input.kind,
       notebook: input.notebook,
       cell: input.cell.name,
       ...(input.script === undefined ? {} : { script: input.script }),
-      ...(input.cell.before === undefined ? {} : { before: capped(input.cell.before) }),
-      after: capped(input.cell.after),
+      ...texts,
+      ...(leftOut === 0 ? {} : { leftOut }),
+      ...(input.moved === true ? { moved: true } : {}),
     }),
   );
   if (answer.approved !== true) return false;

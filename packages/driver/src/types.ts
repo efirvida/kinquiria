@@ -17,6 +17,10 @@ export interface RememberOffer {
   cell: string;
   before?: string;
   after: string;
+  /** Lines of the two texts that are not here because they are too long (ADR-0046). */
+  leftOut?: number;
+  /** The file changed while the person was answering: this asks again, about the file as it is now. */
+  moved?: boolean;
 }
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */

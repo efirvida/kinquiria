@@ -7,7 +7,7 @@ import { openApp, test, watch } from "./library-app.ts";
 import { seedPanelCounts } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { NOTES_SCREENS, NOTES_STATES, openNotesState } from "./notes-parity.ts";
-import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
+import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_MOVED_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
 import { driveSettings, seedSettingsParity, SETTINGS_STATES } from "./settings-parity.ts";
@@ -131,7 +131,7 @@ for (const pair of screens) {
   // The agent screen replays its own script, so that the session is the one agent.html draws.
   const placed = PLACE_SCREENS.find(({ screen }) => screen === pair.screen);
   const script = placed?.script !== undefined ? placed.script : pair.screen === "notebook grounded" ? groundedParityScript
-    : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
+    : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : pair.screen === "script ask-moved" ? notebookAgent(ASK_MOVED_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
   const group = (register: () => void) => (placed?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
   group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
     // Discover needs sources that answer and an agent: its own app.

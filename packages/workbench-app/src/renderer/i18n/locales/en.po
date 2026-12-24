@@ -14793,6 +14793,10 @@ msgstr "The file changed outside the application"
 msgid "The file changed since this run"
 msgstr "The file changed since this run"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "The file changed since you were asked. This is how it is now."
+msgstr "The file changed since you were asked. This is how it is now."
+
 #: src/renderer/views/agent/Suggested.tsx
 msgid "The file changes only if you accept."
 msgstr "The file changes only if you accept."

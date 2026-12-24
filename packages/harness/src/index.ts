@@ -169,8 +169,10 @@ export {
 } from "./memory.js";
 export {
   allowNotebookChange,
+  askUntilSettled,
   CONFIRM_TEXT_CAP,
   type ConfirmAnswer,
+  cutToFit,
   NOTEBOOK_PERMISSION_SCOPES,
   type NotebookChangeOffer,
   type NotebookConfirmUi,

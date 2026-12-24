@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { LineDiff } from "../../ui/Diff";
 import { changeRows, codeRows } from "../../ui/diff-rows";
+import { Icon } from "../../ui/Icon";
 import {
   cellNumber,
   decision,
@@ -118,9 +119,18 @@ export function DialogRemember({
         {questionOf(offer)}
       </h3>
       <p className="dialog-note">{noteOf(offer, environment, changed)}</p>
+      {offer.moved === true && (
+        <p className="gap">
+          <Icon name="alert" />
+          <span>
+            <Trans>The file changed since you were asked. This is how it is now.</Trans>
+          </span>
+        </p>
+      )}
       <LineDiff
         rows={file === undefined ? rows : []}
         gutter={!run}
+        cut={file === undefined ? (offer.leftOut ?? 0) : 0}
         label={
           file !== undefined ? t`What would run` : run ? t`The code that would run` : t`The change`
         }

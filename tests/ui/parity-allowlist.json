@@ -3780,6 +3780,20 @@
     "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
   },
   {
+    "screen": "script ask-moved",
+    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
+    "screen": "script ask-moved",
+    "item": "button \"Send\" in complementary \"Dock\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
+  },
+  {
     "screen": "script menu-run",
     "item": "menuitem \"Run as a job…\" in menu \"Ways to run\" {} icons=[\"i-clock\"]",
     "kind": "missing",
