@@ -117,9 +117,10 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     const again = await startupPage(app, theme);
     await again.getByRole("list", { name: "Recent projects" }).getByRole("listitem").first().getByRole("button").click();
     await expect(again.getByRole("navigation", { name: "Activities", exact: true })).toBeVisible();
-    // The index of the vocabulary is derived data: the Notes and maps opened above made it (ADR-0030).
-    const { [".kinquiria/project-index.sqlite"]: _derived, ...now } = await tree(old);
-    expect(now).toEqual(after);
+    // The index of the vocabulary is derived data, made when the first page asks for the vocabulary (ADR-0030).
+    const index = ".kinquiria/project-index.sqlite";
+    const kept = (files: Record<string, string>) => Object.fromEntries(Object.entries(files).filter(([path]) => path !== index));
+    expect(kept(await tree(old))).toEqual(kept(after));
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });

@@ -59,6 +59,9 @@
 .react-flow__node:focus-visible :is(.nd, .nd-group) { box-shadow: var(--focus-ring); }
 .react-flow__node :is(.nd, .nd-group) { position: relative; left: auto; top: auto; width: 100%; height: 100%; box-sizing: border-box; }
 .react-flow__node .nd { overflow: hidden; cursor: inherit; }
+/* The size of a card is the file's, so it can be taller than what it says: the passage keeps its height, its source stays below. */
+.react-flow__node .nd .anchored-quote { flex: none; }
+.react-flow__node .nd .anchored-source { margin-top: auto; }
 .nd.is-missing { border-style: dashed; }
 .nd-thumb { min-height: 0; flex: 0 1 auto; object-fit: contain; }
 .map-text { white-space: pre-wrap; overflow-wrap: anywhere; }
