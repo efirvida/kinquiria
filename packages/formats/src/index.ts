@@ -159,6 +159,7 @@ export {
   type KqMacroName,
   type KqUse,
   type LatexScan,
+  lineForBlock,
   type MalformedKqUse,
   maskHidden,
   openCitation,

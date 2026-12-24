@@ -5,7 +5,7 @@ import { MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { TabPanel } from "../../ui/Tabs";
 import { viewerFor } from "../../viewers";
 import { askRow } from "../../viewers/shared/askRow";
-import type { HostApi, LiveContributions } from "../../viewers/types";
+import type { GoTo, HostApi, LiveContributions } from "../../viewers/types";
 import type { Against } from "./Compare";
 import { type Asking, CheckActions, CheckPage } from "./check/CheckPage";
 import { checkedBy } from "./check/check-tab";
@@ -68,7 +68,7 @@ export function FileGroup({
   live: LiveContributions | undefined;
   actions: TabActions;
   checks: CheckActs;
-  goTo: { readonly path: string; readonly at: { readonly line: number } } | undefined;
+  goTo: { readonly path: string; readonly at: GoTo } | undefined;
   onSelect(path: string): void;
   onMenu(menu: {
     label: string;

@@ -64,6 +64,12 @@ export function png(size = 8, grey = 128): Buffer {
 
 export const sha = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
+/** Where the record of a kept file is. */
+function recordPath(h: Harness, file: string): string {
+  mkdirSync(layoutPath(h.fixture.projectDir, "keptOutputRecords"), { recursive: true });
+  return layoutPath(h.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`);
+}
+
 /** A kept output as the notebook keeps it (`artifacts/<file>` and its sidecar) and the reference made from it. */
 export function keepFigure(
   h: Harness,
@@ -76,7 +82,7 @@ export function keepFigure(
   writeFileSync(join(dir, file), bytes);
   if (options.sidecar !== false)
     writeFileSync(
-      join(dir, `${file}.artifact.json`),
+      recordPath(h, file),
       `${JSON.stringify({
         schemaVersion: 1,
         name: file.replace(/\.[^.]+$/, ""),
@@ -134,7 +140,7 @@ export function keepTable(
   writeFileSync(join(dir, file), bytes);
   if (options.sidecar !== false)
     writeFileSync(
-      join(dir, `${file}.artifact.json`),
+      recordPath(h, file),
       `${JSON.stringify({
         schemaVersion: 1,
         name: file.replace(/\.[^.]+$/, ""),

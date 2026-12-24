@@ -2943,6 +2943,14 @@ export const METHODS = {
     result: object({ path: nonEmpty(), rows: int() }, { changed: lit(true) }),
   },
   /**
+   * Keeps the table of a saved chart for a manuscript, as a paper prints it, and makes the reference that names it. `title` is its
+   * caption. The same table again is the same reference.
+   */
+  "charts.keep": {
+    params: object({ path: nonEmpty(), title: nonEmpty() }),
+    result: object({ reference: nonEmpty() }),
+  },
+  /**
    * Keeps a table that was read from a page: its CSV in `data/tables/`, and beside it (`.table.json`) the cells as they are printed,
    * what the person changed and where it is from (ADR-0004, amendment of 2026-12-24). A name that is taken gets a number.
    */
@@ -3119,7 +3127,13 @@ export const METHODS = {
       figure: object({ figures: array(artifactChoice) }),
       table: object({
         tables: array(
-          object(artifactChoiceFields, { ...artifactChoiceOptional, rows: int(), columns: int() }),
+          object(artifactChoiceFields, {
+            ...artifactChoiceOptional,
+            rows: int(),
+            columns: int(),
+            // Read from a figure (ADR-0082). `credit`: the TeX that says so in the caption, and cites the source.
+            estimate: object({ chart: nonEmpty(), from: nonEmpty(), credit: nonEmpty() }),
+          }),
         ),
       }),
       value: object({

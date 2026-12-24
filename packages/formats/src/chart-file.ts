@@ -11,6 +11,7 @@ import {
   type ChartScale,
   type ChartSeries,
   chartCsv,
+  chartPaperCsv,
   type Place,
   readChart,
 } from "./chart-data.js";
@@ -196,12 +197,14 @@ export const chartOrigin = ({ source }: Pick<ChartFile, "source">): string =>
     .filter((part) => part !== "")
     .join(", ");
 
-/** The table of a chart file, or the axis that cannot be read. */
+/** The table of a chart file, as data and as a paper prints it, or the axis that cannot be read. */
 export function chartTable(
   chart: ChartFile,
 ):
-  | { readonly csv: string }
+  | { readonly csv: string; readonly paper: string }
   | { readonly axis: "x" | "y" | "y2" | "corners"; readonly problem: AxisProblem } {
   const read = readChart(chart);
-  return "problem" in read ? read : { csv: chartCsv(chart, read, chartOrigin(chart)) };
+  return "problem" in read
+    ? read
+    : { csv: chartCsv(chart, read, chartOrigin(chart)), paper: chartPaperCsv(chart, read) };
 }

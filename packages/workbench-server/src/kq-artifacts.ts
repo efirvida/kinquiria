@@ -4,7 +4,8 @@
  */
 import { createHash } from "node:crypto";
 import { lstat, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, relative, resolve } from "node:path";
+import { basename, isAbsolute, posix, relative, resolve } from "node:path";
+import { layoutPath, layoutRelative } from "@kinquiria/core";
 
 export const sha = (bytes: Buffer | string) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
@@ -20,13 +21,19 @@ export const readJson = async (path: string): Promise<Record<string, unknown> | 
   }
 };
 
+/** The record of a kept file: what it is, and where it came from. Only what is in the folder of kept outputs has one. */
+export const recordOf = async (projectDir: string, artifact: string) =>
+  posix.dirname(posix.normalize(artifact)) === layoutRelative("keptOutputs")
+    ? readJson(layoutPath(projectDir, "keptOutputRecords", `${basename(artifact)}.artifact.json`))
+    : undefined;
+
 export type KeptFile =
   | {
       readonly ok: true;
       readonly bytes: Buffer;
       /** `sha256:` of the bytes read, equal to the reference's hash. */
       readonly current: string;
-      /** The artifact's own sidecar (`<file>.artifact.json`), when there is one and it is JSON. */
+      /** The artifact's own record (`<file>.artifact.json`), when there is one and it is JSON. */
       readonly sidecar: Record<string, unknown> | undefined;
     }
   | {
@@ -62,7 +69,7 @@ export async function readKept(
     return { ok: false, reason: "file missing", code: "missing" };
   }
   const current = sha(bytes);
-  const sidecar = await readJson(`${source}.artifact.json`);
+  const sidecar = await recordOf(projectDir, artifact);
   const kept = typeof sidecar?.hash === "string" ? sidecar.hash : undefined;
   if (current !== hash || (kept !== undefined && current !== kept))
     return { ok: false, reason: "changed since kept", code: "changed" };
@@ -74,11 +81,13 @@ export function fromWords(anchor: {
   readonly notebook?: string | undefined;
   readonly cell?: string | undefined;
   readonly run?: number | undefined;
+  readonly chart?: string | undefined;
 }): string {
   const parts = [
     anchor.notebook === undefined ? undefined : `notebook ${anchor.notebook}`,
     anchor.cell === undefined ? undefined : `cell ${anchor.cell}`,
     anchor.run === undefined ? undefined : `run ${anchor.run}`,
+    anchor.chart === undefined ? undefined : `chart ${anchor.chart}, an estimate`,
   ].filter((part) => part !== undefined);
   return parts.length === 0 ? "" : `, from ${parts.join(", ")}`;
 }

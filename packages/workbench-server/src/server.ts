@@ -932,7 +932,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     providers,
     spent: application.usage.spent,
   });
-  const charts = createCharts(documents, pictures);
+  const charts = createCharts(documents, pictures, {
+    projectDir: options.projectDir,
+    now,
+    takenNotes: () => notes.takenNames(),
+  });
   const printed = createPrinted(documents, pictures);
   const submission = createSubmissionService({
     projectDir: options.projectDir,
@@ -1293,6 +1297,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "charts.look": (params) => charts.look(params),
     "charts.create": (params) => charts.create(params),
     "charts.table": (params) => charts.table(params),
+    "charts.keep": (params) => charts.keep(params),
     "files.create": (params) => documents.create(params),
     "files.mkdir": (params) => documents.mkdir(params),
     "files.rename": async (params) => {

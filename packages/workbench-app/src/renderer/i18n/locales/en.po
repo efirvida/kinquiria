@@ -2685,6 +2685,7 @@ msgstr "{x} in {0} groups, each {1} wide"
 msgid "{x} in 1 group, {0} wide"
 msgstr "{x} in 1 group, {0} wide"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{y} against {x}"
 msgstr "{y} against {x}"
@@ -9319,6 +9320,10 @@ msgstr "It changed since it was kept, so the PDF shows ?? in its place."
 msgid "It changed since it was kept. Keep it again in the notebook"
 msgstr "It changed since it was kept. Keep it again in the notebook"
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "It changed since it was kept. Put it in again from its chart"
+msgstr "It changed since it was kept. Put it in again from its chart"
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It changes none of your files."
 msgstr "It changes none of your files."
@@ -14179,6 +14184,10 @@ msgstr "Put away"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Put in {into}, and changed after that"
 msgstr "Put in {into}, and changed after that"
+
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Put in the manuscript…"
+msgstr "Put in the manuscript…"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Put it in English"
@@ -19209,6 +19218,10 @@ msgstr "This project has no environment"
 #: src/renderer/views/files/PickFile.tsx
 msgid "This project has no files yet."
 msgstr "This project has no files yet."
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "This project has no manuscript yet."
+msgstr "This project has no manuscript yet."
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "This project has no notebooks yet."

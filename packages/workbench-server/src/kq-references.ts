@@ -11,10 +11,11 @@ import { inputsDefinitions } from "@kinquiria/formats";
 import { listNotes, type NoteLibrary } from "@kinquiria/harness";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
-import { readJson } from "./kq-artifacts.js";
-import { passageName, pdfPage } from "./kq-cite.js";
+import { recordOf } from "./kq-artifacts.js";
+import { passageName, pdfPage, sourceName } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
 import { noteBody } from "./kq-notes.js";
+import { texEscape } from "./kq-preprocess.js";
 import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import { listReferences } from "./reference-index.js";
@@ -41,6 +42,8 @@ export interface FigureChoice {
 export interface TableChoice extends FigureChoice {
   readonly rows?: number;
   readonly columns?: number;
+  /** Read from a figure (ADR-0082): the chart file, the figure in words, and the TeX that says so and cites it. */
+  readonly estimate?: { readonly chart: string; readonly from: string; readonly credit: string };
 }
 
 export interface ValueChoice {
@@ -74,7 +77,7 @@ const where = async (
   // The other states are of a file that is not there, or that is not one of the project's.
   const sidecar =
     state === "kept" || state === "changed"
-      ? await readJson(join(projectDir, `${reference.anchor.artifact}.artifact.json`))
+      ? await recordOf(projectDir, reference.anchor.artifact)
       : undefined;
   const at = (sidecar?.source as { cellIndex?: unknown } | undefined)?.cellIndex;
   return {
@@ -107,12 +110,40 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
   return out;
 }
 
-export async function tableChoices(projectDir: string): Promise<TableChoice[]> {
+/** What a table that was read from a figure says of it, with its source cited when the project's libraries have it. */
+async function estimateOf(
+  projectDir: string,
+  { artifact, chart }: { readonly artifact: string; readonly chart?: string },
+  citable: Citable | undefined,
+): Promise<TableChoice["estimate"]> {
+  if (chart === undefined) return undefined;
+  const from = (await recordOf(projectDir, artifact))?.source;
+  const said = (key: string): string => {
+    const value = (from as Record<string, unknown> | undefined)?.[key];
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const figure = said("figure") || "a figure";
+  const named = citable && said("ref") !== "" ? sourceName(said("ref"), citable) : undefined;
+  const work = named?.ok
+    ? ` of~\\cite{${named.name}}`
+    : said("work") === ""
+      ? ""
+      : ` of ${texEscape(said("work"))}`;
+  return {
+    chart,
+    from: [figure, said("work")].filter((part) => part !== "").join(", "),
+    credit: `read from ${texEscape(figure)}${work}`,
+  };
+}
+
+export async function tableChoices(projectDir: string, citable?: Citable): Promise<TableChoice[]> {
   const out: TableChoice[] = [];
   for (const reference of listReferences(projectDir)) {
     if (reference.type !== "table") continue;
     const checked = await checkTable(projectDir, reference.anchor);
+    const estimate = await estimateOf(projectDir, reference.anchor, citable);
     out.push({
+      ...(estimate === undefined ? {} : { estimate }),
       id: reference.id,
       title: reference.title ?? basename(reference.anchor.artifact),
       artifact: reference.anchor.artifact,

@@ -7,6 +7,7 @@ import {
   inputsDefinitions,
   KQ_MACROS,
   type KqMacroName,
+  lineForBlock,
   maskHidden,
   openCitation,
   openKqMacro,
@@ -336,5 +337,37 @@ describe("where a kq macro's argument is being typed", () => {
     assert.equal(openKqMacro("% \\kqfigure{R-"), undefined);
     assert.equal(openKqMacro("\\kqfigurex{R-"), undefined);
     assert.equal(openKqMacro("\\cite{ab"), undefined);
+  });
+});
+
+describe("a table read from a figure of a paper", () => {
+  it("says so in its caption, and cites the paper", () => {
+    const text = writeInsertion({
+      kind: "table",
+      id: "R-6a2fd1b8",
+      credit: "read from Figure 5 of~\\cite{wang2022}",
+    });
+    assert.match(
+      text,
+      /\\caption\{\\kqcaption\{R-6a2fd1b8\}, read from Figure 5 of~\\cite\{wang2022\}\}\\label/,
+    );
+    assert.deepEqual(keys(text), ["wang2022"]);
+  });
+
+  it("goes before the references when the caret is where nothing is printed, and stays at the caret otherwise", () => {
+    const text = [
+      "\\documentclass{article}",
+      "% \\begin{document}",
+      "\\begin{document}",
+      "Words.",
+      "\\bibliography{refs}",
+      "\\end{document}",
+      "",
+    ].join("\n");
+    assert.equal(lineForBlock(text, 0), 5);
+    assert.equal(lineForBlock(text, text.length), 5);
+    assert.equal(lineForBlock(text, text.indexOf("Words")), undefined);
+    assert.equal(lineForBlock(text.replace("\\bibliography{refs}\n", ""), 0), 5);
+    assert.equal(lineForBlock("A chapter.", 0), undefined);
   });
 });

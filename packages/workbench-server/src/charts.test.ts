@@ -11,6 +11,7 @@ import { InvalidParams, MethodError } from "./errors.js";
 import { fileStem } from "./free-name.js";
 import { createPictureAsk, type PictureAskOptions } from "./picture-ask.js";
 import { validateResult } from "./protocol.js";
+import { listReferences } from "./reference-index.js";
 
 const PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -80,6 +81,7 @@ async function withCharts(
       charts: createCharts(
         docs,
         createPictureAsk(answering(() => assert.fail("no model is asked"))),
+        { projectDir: dir, now: () => new Date("2026-12-24T10:00:00Z") },
       ),
     });
   } finally {
@@ -172,6 +174,51 @@ test("the table is written again after each save, but one that was changed by ha
   });
 });
 
+test("for a manuscript the table is kept once, with the chart it was read from; a changed chart is another one", async () => {
+  await withCharts(async ({ dir, charts, docs }) => {
+    const { path } = await charts.create({ chart, name: "sn", picture: PNG });
+    const title = "Stress against Cycles";
+    const { reference } = await charts.keep({ path, title });
+    assert.deepEqual(await charts.keep({ path, title }), { reference });
+    const [kept, ...others] = listReferences(dir);
+    assert.equal(others.length, 0);
+    assert.ok(kept?.type === "table");
+    assert.deepEqual([kept.id, kept.title, kept.anchor.chart], [reference, title, path]);
+    assert.match(
+      await readFile(join(dir, kept.anchor.artifact), "utf8"),
+      /^Cycles,±,Stress,±\n100000,/,
+    );
+    const saved = parseChart(await readFile(join(dir, path), "utf8"));
+    assert.ok(!("problem" in saved));
+    const many = (count: number) => ({
+      ...saved,
+      series: [
+        {
+          name: "T1",
+          axis: "y",
+          points: Array.from({ length: count }, (_, i) => ({
+            at: [110 + i * 10, 275],
+            made: "hand",
+          })),
+        },
+      ],
+    });
+    const write = async (count: number) =>
+      docs.write({
+        path,
+        text: JSON.stringify(many(count)),
+        baseRevision: (await docs.read({ path })).revision,
+      });
+    await write(2);
+    assert.notEqual((await charts.keep({ path, title })).reference, reference);
+    await write(41);
+    await assert.rejects(charts.keep({ path, title }), /41 rows, and 40 is the most/);
+    await write(0);
+    await assert.rejects(charts.keep({ path, title }), /no points yet/);
+    assert.equal(listReferences(dir).length, 2);
+  });
+});
+
 test("no table from axes that cannot be read, nor from a file that is not a chart", async () => {
   await withCharts(async ({ dir, charts }) => {
     const { path } = await charts.create({
@@ -208,7 +255,7 @@ test("a model is asked with the picture alone, and what it says of points is not
       return { text: answer, tokens: 1 };
     });
     const pictures = createPictureAsk(options);
-    const charts = createCharts(docs, pictures);
+    const charts = createCharts(docs, pictures, { projectDir: ".", now: () => new Date(0) });
     assert.deepEqual(pictures.looker(), { provider: "My server", local: true });
     const out = await charts.look({ picture: PNG });
     assert.deepEqual(validateResult("charts.look", out), []);

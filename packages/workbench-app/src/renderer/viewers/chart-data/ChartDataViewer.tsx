@@ -22,6 +22,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import { mainManuscript } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
@@ -170,6 +171,21 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     },
     [host],
   );
+  const toManuscript = async () => {
+    setFailure(undefined);
+    try {
+      const manuscript = mainManuscript(await host.request("manuscript.list", {}));
+      if (manuscript === undefined) return setFailure(t`This project has no manuscript yet.`);
+      const [x, y] = [chart.x.label || "x", chart.y.label || "y"];
+      const { reference } = await host.request("charts.keep", {
+        path: document.path,
+        title: t`${y} against ${x}`,
+      });
+      host.insertInto(manuscript, reference);
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  };
   const wasDirty = useRef(document.dirty);
   const ready = axes !== undefined && count > 0;
   useEffect(() => {
@@ -540,6 +556,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             }
             onOpen={(path) => host.openAt(path, 1)}
             onNotebook={(path) => host.leaveTo("analysis", path, "notebook")}
+            onManuscript={() => void toManuscript()}
           />
         )}
       </div>

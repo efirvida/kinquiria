@@ -164,6 +164,33 @@ test("a point's menu moves it to another series and marks it as hard to read, an
   expect(table(app).filter((row) => row[0] === "Baseline" && row[5] === "yes")).toHaveLength(1);
 });
 
+test("into the manuscript: the table goes before the references, says what figure it was read from, and is one kept thing", async ({ page, app }) => {
+  writeChart(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await button(page, "Save as CSV").click();
+  await page.getByRole("link", { name: "Put in the manuscript…" }).click();
+  const window = page.getByRole("dialog", { name: "Insert a table" });
+  await expect(window.getByRole("option", { selected: true })).toContainText("Figure 5, Wang and Li 2022");
+  await window.getByRole("button", { name: "Insert", exact: true }).click();
+  await expect(window).toBeHidden();
+  await expect(page.locator(".view-lines")).toContainText("read from Figure 5 of Wang and Li 2022");
+  await page.keyboard.press("Control+s");
+  const list = await app.call("manuscript.list", {});
+  const path = join(app.fixture.projectDir, list.main ?? list.files[0]!.path);
+  await expect.poll(() => readFileSync(path, "utf8")).toContain("\\kqtable{R-");
+  const text = readFileSync(path, "utf8");
+  expect(text.indexOf("\\begin{document}")).toBeLessThan(text.indexOf("\\kqtable{R-"));
+  expect(text.indexOf("\\kqtable{R-")).toBeLessThan(text.indexOf("\\end{document}"));
+  expect(text).toMatch(/\\caption\{\\kqcaption\{R-[0-9a-f]{8}\}, read from Figure 5 of Wang and Li 2022\}/);
+  // The same table again is the same thing, and the window does not come back by itself.
+  await page.getByRole("tab", { name: /chart\.json/ }).click();
+  await page.getByRole("tab", { name: /\.tex/ }).click();
+  await expect(window).toBeHidden();
+  const { type, ...kept } = await app.call("manuscript.references", { type: "table" });
+  expect(type === "table" && "tables" in kept && kept.tables.filter((one) => one.estimate !== undefined)).toHaveLength(1);
+});
+
 test("a table that somebody changed is left as it is until the person says so", async ({ page, app }) => {
   writeChart(app);
   await openApp(page, app, "#/files");

@@ -37,8 +37,13 @@ export interface RowView {
   readonly retraction?: "reported" | "retracted" | undefined;
 }
 
-/** "fatigue-sn-fit.ipynb, cell 5" */
-export function madeBy(row: Pick<Kept, "notebook" | "cellNumber">): string {
+/** The figure of a paper that a table was read from, when it was. */
+const estimateOf = (row: Kept) => ("estimate" in row ? row.estimate : undefined);
+
+/** "fatigue-sn-fit.ipynb, cell 5", or "Figure 5, Wang and Li 2022" */
+export function madeBy(row: Kept): string {
+  const estimate = estimateOf(row);
+  if (estimate !== undefined) return estimate.from;
   const notebook = row.notebook?.split("/").at(-1);
   const cell = row.cellNumber;
   if (notebook === undefined) return "";
@@ -51,7 +56,9 @@ export function whyNot(row: Kept): string | undefined {
     case "kept":
       return undefined;
     case "changed":
-      return i18n._(msg`It changed since it was kept. Keep it again in the notebook`);
+      return estimateOf(row) === undefined
+        ? i18n._(msg`It changed since it was kept. Keep it again in the notebook`)
+        : i18n._(msg`It changed since it was kept. Put it in again from its chart`);
     case "missing":
       return i18n._(msg`Its file is missing`);
     case "too_large":
@@ -81,7 +88,9 @@ function keptRow(kind: "figure" | "table", row: Kept): RowView {
     kind === "figure" && row.format === "svg"
       ? i18n._(msg`An SVG file: the build makes an image of it at 300 ppi`)
       : undefined;
-  const insertion: Insertion = { kind, id: row.id };
+  const credit = estimateOf(row)?.credit;
+  const insertion: Insertion =
+    kind === "table" && credit !== undefined ? { kind, id: row.id, credit } : { kind, id: row.id };
   return {
     key: row.id,
     name: row.id,

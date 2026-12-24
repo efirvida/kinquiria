@@ -2,6 +2,7 @@ import type { ChartFile, ChartValue } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Line } from "./parts";
 import { shownUncertainty, shownValue } from "./words";
@@ -14,6 +15,7 @@ export function DataStep({
   failure,
   onOpen,
   onNotebook,
+  onManuscript,
 }: {
   chart: ChartFile;
   values: readonly ChartValue[];
@@ -22,6 +24,7 @@ export function DataStep({
   failure: string | undefined;
   onOpen(path: string): void;
   onNotebook(path: string): void;
+  onManuscript(): void;
 }) {
   const { t } = useLingui();
   const id = useId();
@@ -121,6 +124,17 @@ export function DataStep({
               <Icon name="notebook" />
               <Trans>Use in a notebook</Trans>
             </button>
+            <a
+              className="btn btn-sm"
+              href={HREF.files}
+              onClick={(event) => {
+                event.preventDefault();
+                onManuscript();
+              }}
+            >
+              <Icon name="file-text" />
+              <Trans>Put in the manuscript…</Trans>
+            </a>
           </div>
         </div>
       )}

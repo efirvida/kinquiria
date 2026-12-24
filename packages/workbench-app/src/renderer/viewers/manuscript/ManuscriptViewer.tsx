@@ -4,6 +4,7 @@ import {
   definitionsPlace,
   findPlace,
   inputsDefinitions,
+  lineForBlock,
   offsetWithout,
   scanLatex,
 } from "@kinquiria/formats";
@@ -100,6 +101,9 @@ export default function ManuscriptViewer(props: ViewerProps) {
   );
 }
 
+/** The requests to put something in that had their window. */
+const answered = new WeakSet<object>();
+
 /** What was just done is said for this long. */
 const SAID_MS = 4000;
 
@@ -133,7 +137,15 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     /** Another one takes the place of this one. */
     over?: TextObject;
     typed?: Typed;
+    /** Asked for from another file, with this one chosen. */
+    chosen?: string;
   }>();
+  // Asked once: the same request is still there when the tab is shown again.
+  useEffect(() => {
+    if (goTo?.table === undefined || answered.has(goTo)) return;
+    answered.add(goTo);
+    setInserting({ kind: "table", chosen: goTo.table });
+  }, [goTo]);
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
@@ -256,7 +268,11 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   };
   const insert = (row: RowView) => {
     if (inserting === undefined) return;
-    const { kind, over, typed } = inserting;
+    const { kind, over, typed, chosen } = inserting;
+    if (chosen !== undefined) {
+      const line = lineForBlock(text, editor.current?.offset() ?? 0);
+      if (line !== undefined) editor.current?.goToLine(line);
+    }
     if (typed?.name !== undefined) write(row.name, false, kind !== "citation", typed.length);
     else if (over === undefined)
       write(
@@ -957,6 +973,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           text={text}
           cited={cited}
           query={inserting.typed?.name}
+          chosen={inserting.chosen}
           nameOnly={inserting.typed?.name !== undefined || inserting.over !== undefined}
           onInsert={insert}
           onClose={() => setInserting(undefined)}

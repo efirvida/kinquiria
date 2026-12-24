@@ -383,12 +383,14 @@ export function written(value: number, uncertainty: number | undefined): string 
   return String(Math.round(value / unit) * unit);
 }
 
-const said = (value: number | string, uncertainty: number | undefined, scale: ChartScale) => {
-  if (typeof value === "string") return csvCell(value);
+const printed = (value: number | string, uncertainty: number | undefined, scale: ChartScale) => {
+  if (typeof value === "string") return value;
   return scale === "date"
     ? new Date(Math.round(value / DAY) * DAY).toISOString().slice(0, 10)
     : written(value, uncertainty);
 };
+const said = (value: number | string, uncertainty: number | undefined, scale: ChartScale) =>
+  csvCell(printed(value, uncertainty, scale));
 /** The uncertainty of a date is in days. */
 const unsure = (uncertainty: number | undefined, scale: ChartScale) =>
   uncertainty === undefined
@@ -429,4 +431,62 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
     ];
   });
   return `${[head, ...rows].map((row) => row.join(",")).join("\n")}\n`;
+}
+
+/** A date's uncertainty is in days, one on a logarithmic axis is a part of the value, the others are an amount. */
+const plusMinus = (value: number | string, uncertainty: number | undefined, scale: ChartScale) => {
+  const amount = unsure(uncertainty, scale);
+  if (amount === "" || typeof value === "string") return "";
+  if (scale === "date") return `${amount} d`;
+  return scale === "linear"
+    ? amount
+    : `${Number(((100 * (uncertainty ?? 0)) / Math.abs(value)).toPrecision(2))} %`;
+};
+
+/**
+ * The table of a chart as a paper prints it: the names of the axes over the columns, and ± beside each value. A column that would say
+ * the same of every row (one series, no error bars, a second axis nobody uses) is left out.
+ */
+export function chartPaperCsv(chart: Chart, read: ReadChart): string {
+  const values = valuesOf(chart, read);
+  const several = chart.series.filter(({ points }) => points.length > 0).length > 1;
+  const second = new Set(
+    chart.y2 === undefined ? [] : chart.series.filter((s) => s.axis === "y2").map((s) => s.name),
+  );
+  const onSecond = ({ series }: ChartValue) => second.has(series);
+  const sides = [
+    { axis: chart.y, name: "y", has: (value: ChartValue) => !onSecond(value) },
+    ...(chart.y2 === undefined ? [] : [{ axis: chart.y2, name: "y2", has: onSecond }]),
+  ].flatMap((side) => {
+    const own = values.filter(side.has);
+    const bars = own.some(({ yLow, yHigh }) => yLow !== undefined || yHigh !== undefined);
+    return own.length === 0 ? [] : [{ ...side, bars }];
+  });
+  const unsureX = values.some(({ x }) => typeof x !== "string");
+  const head = [
+    ...(several ? ["Series"] : []),
+    chart.x.label || "x",
+    ...(unsureX ? ["±"] : []),
+    ...sides.flatMap(({ axis, name, bars }) => [
+      axis.label || name,
+      "±",
+      ...(bars ? ["From", "To"] : []),
+    ]),
+  ];
+  const rows = values.map((value) => [
+    ...(several ? [value.series] : []),
+    printed(value.x, value.xUncertainty, chart.x.scale),
+    ...(unsureX ? [plusMinus(value.x, value.xUncertainty, chart.x.scale)] : []),
+    ...sides.flatMap(({ axis: { scale }, has, bars }) => {
+      if (!has(value)) return Array.from({ length: bars ? 4 : 2 }, () => "");
+      const end = (one: number | undefined) =>
+        one === undefined ? "" : printed(one, value.yUncertainty, scale);
+      return [
+        printed(value.y, value.yUncertainty, scale),
+        plusMinus(value.y, value.yUncertainty, scale),
+        ...(bars ? [end(value.yLow), end(value.yHigh)] : []),
+      ];
+    }),
+  ]);
+  return `${[head, ...rows].map((row) => row.map(csvCell).join(",")).join("\n")}\n`;
 }

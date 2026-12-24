@@ -9828,13 +9828,6 @@
     "reason": "The status bar shows what runs, and nothing runs in the test project."
   },
   {
-    "screen": "files chart saved",
-    "item": "link \"Put in the manuscript…\" in complementary \"Dock\" > region \"# points, # series\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0082-the-data-behind-a-chart-are-read-from-its-drawing.md#decision",
-    "reason": "Not built: a table of the manuscript made from the values, with where they were read (second unit of B3)."
-  },
-  {
     "screen": "files chart menu-more",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",

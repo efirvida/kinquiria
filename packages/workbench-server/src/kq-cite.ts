@@ -33,9 +33,8 @@ export function pdfPage(reference: Passage): number | undefined {
 /** A name every BibTeX and BibLaTeX tool takes, and TeX takes inside a macro body unharmed. */
 const SAFE_NAME = /^[A-Za-z0-9_:.+/-]+$/;
 
-/** The citation name of the library source a passage is of, when the project's libraries have that source. */
-function nameOf(reference: Passage, citable: Citable): string | undefined {
-  const source = reference.anchor.target.source;
+/** The citation name of a library source, when the project's libraries have that source. */
+function keyOf(source: string | undefined, citable: Citable): string | undefined {
   if (source === undefined) return undefined;
   const held = citable.keys[source];
   return held !== undefined && citable.where.has(source) ? held.key : undefined;
@@ -52,7 +51,15 @@ export function passageName(
   citable: Citable,
 ): { readonly ok: true; readonly name: string } | { readonly ok: false; readonly reason: string } {
   if (reference.anchor.target.file) return { ok: false, reason: FILE_PASSAGE };
-  const name = nameOf(reference, citable);
+  return sourceName(reference.anchor.target.source, citable);
+}
+
+/** The same for a source of the library. */
+export function sourceName(
+  source: string | undefined,
+  citable: Citable,
+): { readonly ok: true; readonly name: string } | { readonly ok: false; readonly reason: string } {
+  const name = keyOf(source, citable);
   if (name === undefined) return { ok: false, reason: SOURCE_UNKNOWN };
   if (!SAFE_NAME.test(name)) return { ok: false, reason: NAME_UNSAFE };
   return { ok: true, name };
@@ -93,7 +100,7 @@ export async function passageNames(options: {
   for (const use of uses) {
     const reference = options.references(use.argument);
     if (reference?.type !== "source-passage") continue;
-    const name = nameOf(reference, citable);
+    const name = keyOf(reference.anchor.target.source, citable);
     if (name !== undefined && !names.includes(name)) names.push(name);
   }
   return names;

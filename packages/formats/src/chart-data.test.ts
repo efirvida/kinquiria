@@ -6,6 +6,7 @@ import {
   chartCsv,
   chartDate,
   chartNumber,
+  chartPaperCsv,
   type Place,
   type ReadAxis,
   readAxis,
@@ -283,4 +284,55 @@ test("the known value that is blamed: of three the last added, of four the one t
   };
   assert.deepEqual(worst([380, "100"], [40, "500"], [210, "350"]), [2, 43]);
   assert.deepEqual(worst([380, "100"], [40, "550"], [210, "300"], [295, "200"]), [1, 43]);
+});
+
+test("as a paper prints it: the names of the axes, ± beside each value, and no column that says nothing", () => {
+  const points = (...places: Place[]) => places.map((at) => ({ at, made: "hand" as const }));
+  const chart: Chart = {
+    kind: "points",
+    x: axis(
+      "log10",
+      [
+        [[0, 400], "1"],
+        [[400, 400], "10000"],
+      ],
+      "Cycles, N",
+    ),
+    y: axis(
+      "linear",
+      [
+        [[0, 400], "0"],
+        [[0, 0], "400"],
+      ],
+      "Stress (MPa)",
+    ),
+    series: [{ name: "T1", axis: "y", points: points([200, 100], [100, 200]) }],
+  };
+  const table = (one: Chart) => {
+    const done = readChart(one);
+    assert.ok("straight" in done);
+    return chartPaperCsv(one, done).trimEnd().split("\n");
+  };
+  const [head, ...rows] = table(chart);
+  assert.equal(head, '"Cycles, N",±,Stress (MPa),±');
+  assert.equal(rows.length, 2);
+  assert.match(rows[0] ?? "", /^10,[\d.]+ %,200,[\d.]+$/);
+  const two = table({
+    ...chart,
+    y2: axis(
+      "linear",
+      [
+        [[400, 400], "0"],
+        [[400, 0], "1"],
+      ],
+      "Ratio",
+    ),
+    series: [
+      ...chart.series,
+      { name: "R", axis: "y2", points: [{ at: [200, 200], made: "hand", low: 220, high: 180 }] },
+    ],
+  });
+  assert.equal(two[0], 'Series,"Cycles, N",±,Stress (MPa),±,Ratio,±,From,To');
+  assert.match(two[1] ?? "", /^T1,.*,200,[\d.]+,,,,$/);
+  assert.match(two[3] ?? "", /^R,100,[\d.]+ %,,,0\.5,[\d.]+,0\.45,0\.55$/);
 });

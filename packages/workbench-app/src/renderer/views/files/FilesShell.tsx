@@ -13,7 +13,7 @@ import type { Caret } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
-import type { HostApi, LiveContributions, Workspace } from "../../viewers/types";
+import type { GoTo, HostApi, LiveContributions, Workspace } from "../../viewers/types";
 import { CheckDetails } from "./check/CheckDetails";
 import { CheckDialog } from "./check/CheckDialogs";
 import type { Asking } from "./check/CheckPage";
@@ -126,7 +126,7 @@ export function FilesShell({
   const [always, setAlways] = useState<string>();
   const [search, setSearch] = useState<SearchState>(NO_SEARCH);
   const [searching, setSearching] = useState(false);
-  const [goTo, setGoTo] = useState<{ path: string; at: { line: number }; group: GroupId }>();
+  const [goTo, setGoTo] = useState<{ path: string; at: GoTo; group: GroupId }>();
   const [treeFailure, setTreeFailure] = useState<string>();
   const agent = useFileAgent();
   /** The revision of the file the delete question is about, read when it opened: the server deletes a file only at the revision seen. */
@@ -180,7 +180,9 @@ export function FilesShell({
   );
   /** What a viewer asks of the page around it, as the page is when it asks. */
   const page =
-    useRef<Pick<HostApi, "openAt" | "openCheck" | "leaveTo" | "leaveFor" | "search">>(undefined);
+    useRef<
+      Pick<HostApi, "openAt" | "insertInto" | "openCheck" | "leaveTo" | "leaveFor" | "search">
+    >(undefined);
   const hosts = useMemo(() => {
     const hostOf = (id: GroupId): HostApi => {
       const path = () => groupOf(now(), id).active;
@@ -192,6 +194,7 @@ export function FilesShell({
           togglePanel("dock", false);
         },
         openAt: (path, line) => page.current?.openAt(path, line),
+        insertInto: (path, table) => page.current?.insertInto(path, table),
         openCheck: (path) => page.current?.openCheck(path),
         leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
@@ -551,6 +554,10 @@ export function FilesShell({
     openAt: (path, line) => {
       openPath(path);
       goToLine(path, line);
+    },
+    insertInto: (path, table) => {
+      openPath(path);
+      setGoTo({ path, at: { table }, group: now().current });
     },
     openCheck: (path) => openPath(checkTab(path)),
     leaveTo: actions.leaveTo,
