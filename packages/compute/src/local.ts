@@ -9,7 +9,7 @@ import {
   readFileSync,
   realpathSync,
 } from "node:fs";
-import { arch, platform, release } from "node:os";
+import { arch, platform, release, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
@@ -224,7 +224,29 @@ export class LocalBackend implements ComputeBackend {
 let tail: Promise<unknown> = Promise.resolve();
 export class RuntimeSandbox implements Sandbox {
   private posturePromise?: Promise<IsolationPosture>;
+  private works = false;
+  /**
+   * Whether a command really runs isolated here, tried once with one that does nothing. Having the programs is not
+   * enough: Ubuntu 24.04 has them and forbids what they need. A failure is tried again, since the person may fix it.
+   */
   async available(): Promise<boolean> {
+    if (!this.works && (await this.installed())) {
+      const trial = {
+        command: "true",
+        cwd: tmpdir(),
+        reads: [],
+        writes: [],
+        networkHosts: [],
+        wallSeconds: 10,
+      };
+      this.works = await this.execute(trial).then(
+        ({ exitCode }) => exitCode === 0,
+        () => false,
+      );
+    }
+    return this.works;
+  }
+  private async installed(): Promise<boolean> {
     if (process.platform !== "linux") return false;
     const check = await SandboxManager.checkDependenciesAsync();
     return check.errors.length === 0 && check.warnings.length === 0;
@@ -239,7 +261,7 @@ export class RuntimeSandbox implements Sandbox {
     const assets = sandboxAssets();
     // A bwrap Run whose helper cannot be named is not a verified posture, so it is unavailable.
     const identified = layer !== "bwrap" || Object.keys(assets).length > 0;
-    const status = (await this.available()) && identified ? "enforced" : "unavailable";
+    const status = (await this.installed()) && identified ? "enforced" : "unavailable";
     return { layers: [layer], status, assets };
   }
   execute(request: SandboxRequest): Promise<SandboxResult> {
@@ -248,7 +270,7 @@ export class RuntimeSandbox implements Sandbox {
     return run;
   }
   private async run(request: SandboxRequest): Promise<SandboxResult> {
-    if (!(await this.available())) throw new Error("sandbox unavailable");
+    if (!(await this.installed())) throw new Error("sandbox unavailable");
     const isolation = await this.posture();
     try {
       await SandboxManager.initialize({
