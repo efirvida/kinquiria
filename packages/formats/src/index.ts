@@ -164,6 +164,16 @@ export {
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
 export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
+export { type EquationPlace, equationsOfPage } from "./pdf-equations.js";
+export {
+  isFormula,
+  latexOfPrinted,
+  type MathReading,
+  type PrintedRule,
+  type PrintedText,
+} from "./pdf-math.js";
+export { type PrintedTable, tableOfPrinted } from "./pdf-table.js";
+export type { PrintedSource } from "./printed-source.js";
 export {
   onlyIn,
   replaceInText,
@@ -174,6 +184,14 @@ export {
   type TextSearch,
   withOpenTexts,
 } from "./search.js";
+export {
+  serializeTable,
+  TABLE_SUFFIX,
+  type TableFile,
+  tableCells,
+  tableCsv,
+  tableProblem,
+} from "./table-file.js";
 export {
   anchorOf,
   findPlace,

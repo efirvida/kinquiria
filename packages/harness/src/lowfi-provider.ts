@@ -34,6 +34,7 @@ import {
 } from "./lowfi-layout.js";
 import { LOWFI_RULES, type LowFiRules } from "./lowfi-rules.js";
 import { PDF_LIMITS } from "./pdf.js";
+import { loadPdfjs } from "./pdfjs.js";
 import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
 // ---- members ---------------------------------------------------------------------------------
@@ -109,13 +110,6 @@ interface PdfjsImages {
     readonly images: readonly BlockRegion[];
     readonly drawings?: readonly BlockRegion[];
   }[];
-}
-
-type PdfjsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
-let pdfjs: Promise<PdfjsModule> | undefined;
-function loadPdfjs(): Promise<PdfjsModule> {
-  pdfjs ??= import("pdfjs-dist/legacy/build/pdf.mjs");
-  return pdfjs;
 }
 
 /** Matrix product `a · b` of two PDF 2×3 affine matrices. */

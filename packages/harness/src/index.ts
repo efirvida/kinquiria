@@ -205,6 +205,7 @@ export type {
 export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./notebook-tools.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
 export { lookupOrcid } from "./orcid-tool.js";
+export { type PageBox, type Printed, printedInBox } from "./pdf-printed.js";
 export type {
   PdfReferencesContext,
   PdfReferencesRequest,

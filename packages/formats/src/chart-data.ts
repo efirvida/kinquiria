@@ -2,6 +2,7 @@
  * The data behind a chart (ADR-0082): places on a picture turned into values by the axes, with what is not known of them.
  * Pure: the same picture and the same marks give the same CSV.
  */
+import { csvCell } from "./csv.js";
 
 /** A place on the picture, in its pixels, from its top left corner. */
 export type Place = readonly [x: number, y: number];
@@ -372,8 +373,6 @@ export function valuesOf(chart: Chart, read: ReadChart): ChartValue[] {
 
 /* ---------- The CSV ---------- */
 
-const cell = (text: string) => (/[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-
 /** A number with the digits its uncertainty lets it have: two of the uncertainty. */
 export function written(value: number, uncertainty: number | undefined): string {
   if (uncertainty === undefined || uncertainty <= 0 || !Number.isFinite(uncertainty))
@@ -385,7 +384,7 @@ export function written(value: number, uncertainty: number | undefined): string 
 }
 
 const said = (value: number | string, uncertainty: number | undefined, scale: ChartScale) => {
-  if (typeof value === "string") return cell(value);
+  if (typeof value === "string") return csvCell(value);
   return scale === "date"
     ? new Date(Math.round(value / DAY) * DAY).toISOString().slice(0, 10)
     : written(value, uncertainty);
@@ -419,14 +418,14 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
     const y = axes.get(value.series) === "y2" && chart.y2 ? chart.y2.scale : chart.y.scale;
     const end = (v: number | undefined) => (v === undefined ? "" : said(v, value.yUncertainty, y));
     return [
-      cell(value.series),
+      csvCell(value.series),
       said(value.x, value.xUncertainty, chart.x.scale),
       said(value.y, value.yUncertainty, y),
       unsure(value.xUncertainty, chart.x.scale),
       unsure(value.yUncertainty, y),
       ...(bars ? [end(value.yLow), end(value.yHigh)] : []),
       ...(hard ? [value.hard ? "yes" : ""] : []),
-      cell(from),
+      csvCell(from),
     ];
   });
   return `${[head, ...rows].map((row) => row.join(",")).join("\n")}\n`;

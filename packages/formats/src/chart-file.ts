@@ -16,6 +16,16 @@ import {
 } from "./chart-data.js";
 import type { Area, Colour } from "./chart-find.js";
 import { CHART_KINDS, CHART_SCALES, type ChartReading } from "./chart-reading.js";
+import {
+  inProject,
+  isFields,
+  isNumber,
+  maybe,
+  numbers,
+  type PrintedSource,
+  sourceProblem,
+  words,
+} from "./printed-source.js";
 
 export const CHART_SUFFIX = ".chart.json";
 export const isChartFile = (path: string): boolean => path.toLowerCase().endsWith(CHART_SUFFIX);
@@ -23,21 +33,7 @@ export const isChartFile = (path: string): boolean => path.toLowerCase().endsWit
 export const chartTablePath = (path: string): string =>
   `${path.slice(0, -CHART_SUFFIX.length)}.csv`;
 
-export interface ChartSource {
-  /** What the figure is called: "Figure 5". */
-  readonly name: string;
-  /** The work it is in, as it is cited: "Wang and Li 2022". Empty for a picture of the project itself. */
-  readonly work: string;
-  readonly doi?: string;
-  /** The PDF or the image, in the project. */
-  readonly path?: string;
-  /** The library's source, when the PDF is of a library. */
-  readonly ref?: string;
-  readonly sha256?: string;
-  readonly page?: number;
-  /** The box of the figure on its page, in points. */
-  readonly box?: readonly [x: number, y: number, width: number, height: number];
-}
+export type ChartSource = PrintedSource;
 export interface ChartFileSeries extends ChartSeries {
   /** The colour it is drawn in, when it was picked. */
   readonly colour?: Colour;
@@ -61,24 +57,6 @@ export interface ChartFile extends Chart {
 }
 
 const MADE: readonly ChartPoint["made"][] = ["hand", "found", "drawn"];
-
-type Fields = Record<string, unknown>;
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-const isNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-const numbers = (value: unknown, length: number): boolean =>
-  Array.isArray(value) && value.length === length && value.every(isNumber);
-const words = (value: unknown): value is string => typeof value === "string";
-/** Absent, or as it must be. */
-const maybe = (value: unknown, is: (value: unknown) => boolean): boolean =>
-  value === undefined || is(value);
-/** Inside the project: never absolute, and never up. */
-const inProject = (value: unknown): boolean =>
-  words(value) &&
-  value !== "" &&
-  !/^([/\\]|[A-Za-z]:)/.test(value) &&
-  !value.split(/[/\\]/).includes("..");
 
 function axisProblem(value: unknown, at: string): string | undefined {
   if (!isFields(value)) return `${at}: expected an axis`;
@@ -135,13 +113,8 @@ export function validateChart(value: unknown): string[] {
     if (value.version !== 1) return "version: this application knows version 1";
     if (!CHART_KINDS.includes(value.kind as ChartKind)) return "kind: unknown kind of chart";
     const { source, picture, series, area } = value;
-    if (!isFields(source) || !words(source.name) || !words(source.work))
-      return "source: expected a name and a work";
-    if (!maybe(source.path, inProject)) return "source.path: expected a path inside the project";
-    if (![source.doi, source.ref, source.sha256].every((one) => maybe(one, words)))
-      return "source: expected text";
-    if (!maybe(source.page, isNumber) || !maybe(source.box, (box) => numbers(box, 4)))
-      return "source: expected a page and a box";
+    const wrong = sourceProblem(source);
+    if (wrong !== undefined) return wrong;
     if (!isFields(picture) || !inProject(picture.path))
       return "picture.path: expected a path inside the project";
     if (
