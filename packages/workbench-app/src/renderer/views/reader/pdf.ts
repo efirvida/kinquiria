@@ -33,6 +33,7 @@ export const fromBase64 = (data: string): Uint8Array => {
   return bytes;
 };
 
+type Asking = Pick<WorkbenchBridge, "request">;
 type Opened = Methods["reader.open"]["result"];
 
 export interface OpenedPdf extends Opened {
@@ -42,7 +43,7 @@ export interface OpenedPdf extends Opened {
 
 /** Read `length` bytes from `offset`, in as many requests as the server's chunk size needs. */
 async function readRange(
-  bridge: WorkbenchBridge,
+  bridge: Asking,
   handle: string,
   offset: number,
   length: number,
@@ -70,7 +71,7 @@ async function readRange(
 
 const dataUrl = (folder: string) => new URL(`pdfjs/${folder}/`, document.baseURI).href;
 
-const found = (bridge: WorkbenchBridge, target: ReaderTarget): Promise<Opened> =>
+const found = (bridge: Asking, target: ReaderTarget): Promise<Opened> =>
   bridge.request(
     "reader.open",
     "ref" in target
@@ -81,7 +82,7 @@ const found = (bridge: WorkbenchBridge, target: ReaderTarget): Promise<Opened> =
       : { path: target.path },
   );
 
-export async function openPdf(bridge: WorkbenchBridge, target: ReaderTarget): Promise<OpenedPdf> {
+export async function openPdf(bridge: Asking, target: ReaderTarget): Promise<OpenedPdf> {
   // pdf.js loads while the server finds the file.
   const [pdfjs, opened] = await Promise.all([loadPdfjs(), found(bridge, target)]);
   const common = {

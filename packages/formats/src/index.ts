@@ -36,15 +36,18 @@ export {
   type DrawnShape,
   type DrawnWord,
   drawnChart,
+  drawnPanels,
 } from "./chart-drawn.js";
 export {
   CHART_SUFFIX,
+  type ChartFigure,
   type ChartFile,
   type ChartFileSeries,
   type ChartSource,
   chartOrigin,
   chartTable,
   chartTablePath,
+  figureOf,
   isChartFile,
   parseChart,
   serializeChart,

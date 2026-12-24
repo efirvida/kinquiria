@@ -68,6 +68,17 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
   state("axes-off", { series: none, y: { ...Y, known: [...Y.known, { at: [90, 210], value: "350" }] } }),
   state("second-axis", { series: none, y2: { label: "Life ratio", scale: "linear", known: [{ at: [618, 380], value: "0" }, { at: [618, 40], value: "1.5" }] } }),
   state("straighten", { series: none }, (page) => button(page, "Straighten the picture").click()),
+  state(
+    "panels",
+    {
+      series: none,
+      figure: {
+        picture: { path: CHART_PATH.replace(".chart.json", ".png"), width: 660, height: 440 },
+        panels: [{ left: 22, top: 20, right: 640, bottom: 430 }, { left: 640, top: 20, right: 660, bottom: 430 }],
+      },
+    },
+    (page) => page.locator(".cd-row").first().click(),
+  ),
   state("kind-bars", {
     series: none,
     kind: "bars",

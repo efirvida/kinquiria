@@ -94,6 +94,7 @@ const foundTool = object(
 );
 
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
+const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });
 const artifactChoiceFields = {
   id: nonEmpty(),
   title: str(),
@@ -2920,6 +2921,16 @@ export const METHODS = {
   "charts.create": {
     params: object({ chart: anything(), name: nonEmpty() }, { picture: str() }),
     result: object({ path: nonEmpty() }),
+  },
+  /** Keeps the picture of a part of a figure for a chart that is there already, under a name of its own. */
+  "charts.picture": {
+    params: object({ path: nonEmpty(), picture: nonEmpty() }),
+    result: object({ path: nonEmpty() }),
+  },
+  /** The parts of a figure that the charts of the project read, by the picture of the whole figure. */
+  "charts.parts": {
+    params: object({ picture: nonEmpty() }),
+    result: object({ parts: array(object({ path: nonEmpty(), part: chartArea })) }),
   },
   /** Who would see a picture that the agent is asked about. `reason`: why it cannot be asked now. */
   "pictures.looker": {

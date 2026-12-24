@@ -1297,6 +1297,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "charts.look": (params) => charts.look(params),
     "charts.create": (params) => charts.create(params),
     "charts.table": (params) => charts.table(params),
+    "charts.picture": (params) => charts.picture(params),
+    "charts.parts": (params) => charts.parts(params),
     "charts.keep": (params) => charts.keep(params),
     "files.create": (params) => documents.create(params),
     "files.mkdir": (params) => documents.mkdir(params),

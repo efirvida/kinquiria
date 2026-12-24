@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Place } from "./chart-data.js";
-import { type DrawnShape, type DrawnWord, drawnChart } from "./chart-drawn.js";
+import { type DrawnShape, type DrawnWord, drawnChart, drawnPanels } from "./chart-drawn.js";
 
 const SIZE = { width: 660, height: 440 };
 const BLACK = [0, 0, 0] as const;
@@ -216,4 +216,22 @@ test("nothing is taken from a drawing without a frame, or from one that only has
     ),
   );
   assert.equal(drawnChart([...FRAME, ...mesh], SIZE), undefined);
+});
+
+test("the charts of a figure with several, each with the numbers at its left and below it, in the order they are read", () => {
+  const frame = (x: number, y: number) => box(x, y, 200, 120, { stroke: BLACK });
+  const four = [frame(400, 220), frame(80, 220), frame(400, 41), frame(80, 40)];
+  const legend = box(200, 60, 60, 30, { stroke: BLACK });
+  const parts = drawnPanels([...four, legend], SIZE);
+  assert.equal(parts.length, 4);
+  const [first, second, third] = parts;
+  assert.deepEqual([first?.left, first?.top], [0, 0]);
+  // Most of the 120 pixels between two charts is of the one at the right.
+  assert.equal(Math.round(first?.right ?? 0), 298);
+  assert.equal(first?.right, second?.left);
+  assert.equal(second?.right, 660);
+  // And most of what is between two rows is of the one above.
+  assert.ok((first?.bottom ?? 0) > 195 && (first?.bottom ?? 0) < 215);
+  assert.equal(third?.bottom, 440);
+  assert.deepEqual(drawnPanels(FRAME, SIZE), []);
 });

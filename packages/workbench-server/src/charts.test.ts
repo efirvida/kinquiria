@@ -174,6 +174,44 @@ test("the table is written again after each save, but one that was changed by ha
   });
 });
 
+test("a chart of a figure with several: its own picture, and which parts of the figure were read", async () => {
+  await withCharts(async ({ dir, charts }) => {
+    const area = { left: 0, top: 0, right: 450, bottom: 600 };
+    const figure = { picture: chart.picture, panels: [area, { ...area, left: 450, right: 900 }] };
+    const { path } = await charts.create({ chart: { ...chart, figure }, name: "sn", picture: PNG });
+    const saved = parseChart(await readFile(join(dir, path), "utf8"));
+    assert.ok(!("problem" in saved));
+    const picture = "data/charts/sn.png";
+    assert.equal(saved.figure?.picture.path, picture);
+    // Nothing is read until one is chosen.
+    assert.deepEqual(await charts.parts({ picture }), { parts: [] });
+    assert.deepEqual(await charts.picture({ path, picture: PNG }), {
+      path: "data/charts/sn-part.png",
+    });
+    assert.deepEqual(await charts.picture({ path, picture: PNG }), {
+      path: "data/charts/sn-part-2.png",
+    });
+    const other = await charts.create({
+      chart: {
+        ...chart,
+        figure: { ...figure, picture: { ...chart.picture, path: picture }, part: area },
+      },
+      name: "sn",
+      picture: PNG,
+    });
+    const out = await charts.parts({ picture });
+    assert.deepEqual(out, { parts: [{ path: other.path, part: area }] });
+    assert.deepEqual(validateResult("charts.parts", out), []);
+    await assert.rejects(
+      charts.create({
+        chart: { ...chart, figure: { picture: { ...chart.picture, path: "../a.png" } } },
+        name: "a",
+      }),
+      InvalidParams,
+    );
+  });
+});
+
 test("for a manuscript the table is kept once, with the chart it was read from; a changed chart is another one", async () => {
   await withCharts(async ({ dir, charts, docs }) => {
     const { path } = await charts.create({ chart, name: "sn", picture: PNG });

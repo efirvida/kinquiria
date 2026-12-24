@@ -5215,6 +5215,11 @@ msgstr ""
 msgid "Chart"
 msgstr ""
 
+#. placeholder {0}: i + 1
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "Chart {0}"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/index.ts
 msgid "Chart data"
@@ -6939,6 +6944,14 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Drafts to accept"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag over one chart"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "Drag over one chart of the picture. The others can be read later, each with its own CSV."
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -11698,6 +11711,10 @@ msgid "Next time"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Next: axes"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Next: data"
 msgstr ""
 
@@ -12514,6 +12531,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Not on the map with these filters"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "not read"
 msgstr ""
 
 #: src/renderer/views/library/folder-import.ts
@@ -14249,6 +14270,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "read"
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
@@ -16142,11 +16167,11 @@ msgid "Series"
 msgstr ""
 
 #. placeholder {0}: 1
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "Series {0}"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Series {number}"
@@ -18201,6 +18226,10 @@ msgstr ""
 msgid "The parent must be one of the themes."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "The part you drew"
+msgstr ""
+
 #. placeholder {0}: v("table")
 #. placeholder {1}: v("total")
 #: src/renderer/views/files/check/words.ts
@@ -19125,6 +19154,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "This notebook has no cells."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "this one"
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
@@ -20413,6 +20446,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each?"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/PartStep.tsx
+msgid "Which chart of the figure?"
 msgstr ""
 
 #: src/renderer/views/agent/AboutSession.tsx

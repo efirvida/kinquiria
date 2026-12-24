@@ -13,6 +13,8 @@ export type StageMode =
   | "delete"
   /** A click takes a colour; a drag draws the part to look in. */
   | "pick"
+  /** The same, over a whole figure: a click takes the chart that is there. */
+  | "part"
   | "look";
 
 export type Held =
@@ -94,7 +96,7 @@ export function Stage(props: StageProps) {
       });
     else if (mode === "axes")
       for (const { axis, index, at } of axes) offer(at, { kind: "known", axis, index });
-    else if (mode !== "look")
+    else if (mode !== "look" && mode !== "part")
       chart.series.forEach((one, series) => {
         one.points.forEach(({ at }, point) => {
           offer(at, { kind: "point", series, point });
@@ -108,7 +110,7 @@ export function Stage(props: StageProps) {
     event.currentTarget.setPointerCapture(event.pointerId);
     // The first values of two axes are often on one corner: what is being placed goes where the press is, over any mark.
     const mark = props.placing ? undefined : near(place);
-    if (mode === "pick") return setFrom(place);
+    if (mode === "pick" || mode === "part") return setFrom(place);
     if (mark?.kind === "point") {
       props.onPoint(mark);
       if (mode === "delete") return;
@@ -235,7 +237,7 @@ export function Stage(props: StageProps) {
               </g>
             );
           })}
-        {marks && mode !== "axes" && mode !== "corners" && (
+        {marks && mode !== "axes" && mode !== "corners" && mode !== "part" && (
           <g className="cd-over">
             {chart.series.flatMap((one, series) =>
               one.points.flatMap((point, i) => [

@@ -3,6 +3,8 @@
  * table. The points are made in the application; the table is always written from the saved file, never from what a caller says.
  */
 import { randomBytes } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   CHART_SUFFIX,
   chartTable,
@@ -67,11 +69,62 @@ export function createCharts(
       const parsed = parseChart(JSON.stringify(chart));
       if ("problem" in parsed) throw new InvalidParams(`chart: ${parsed.problem}`);
       const whole =
-        bytes === undefined ? parsed : { ...parsed, picture: { ...parsed.picture, path: image } };
+        bytes === undefined
+          ? parsed
+          : {
+              ...parsed,
+              picture: { ...parsed.picture, path: image },
+              // One that is not chosen yet is still the whole figure.
+              ...(parsed.figure?.picture.path === parsed.picture.path
+                ? {
+                    figure: {
+                      ...parsed.figure,
+                      picture: { ...parsed.figure.picture, path: image },
+                    },
+                  }
+                : {}),
+            };
       await documents.create({ path, text: serializeChart(whole) });
       return { path };
     }
     throw new MethodError("rejected", "there are too many charts of that name");
+  }
+
+  async function picture({
+    path,
+    picture: data,
+  }: Methods["charts.picture"]["params"]): Promise<Methods["charts.picture"]["result"]> {
+    if (!isChartFile(path)) throw new InvalidParams("path: expected a chart file");
+    const bytes = pictureOf(data);
+    const stem = path.slice(0, -CHART_SUFFIX.length);
+    for (let number = 1; number < 1000; number++) {
+      const image = `${stem}-part${number === 1 ? "" : `-${number}`}.png`;
+      try {
+        await documents.createBytes(image, bytes);
+        return { path: image };
+      } catch (error) {
+        if (!(error instanceof MethodError && error.message === "already exists")) throw error;
+      }
+    }
+    throw new MethodError("rejected", "there are too many pictures of that name");
+  }
+
+  async function parts({
+    picture: figure,
+  }: Methods["charts.parts"]["params"]): Promise<Methods["charts.parts"]["result"]> {
+    const names = await readdir(join(place.projectDir, FOLDER)).catch(() => []);
+    const read = await Promise.all(
+      names
+        .filter(isChartFile)
+        .sort()
+        .map(async (name) => {
+          const chart = parseChart(await readFile(join(place.projectDir, FOLDER, name), "utf8"));
+          return "problem" in chart || chart.figure?.picture.path !== figure || !chart.figure.part
+            ? []
+            : [{ path: `${FOLDER}/${name}`, part: chart.figure.part }];
+        }),
+    );
+    return { parts: read.flat() };
   }
 
   /** A saved chart, and its table. */
@@ -175,5 +228,5 @@ export function createCharts(
     return { reading: said, by };
   }
 
-  return { create, table, keep, look };
+  return { create, picture, parts, table, keep, look };
 }

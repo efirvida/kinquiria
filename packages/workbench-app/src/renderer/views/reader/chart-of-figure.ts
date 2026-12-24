@@ -1,8 +1,10 @@
 import {
+  type Area,
   type ChartFile,
   type ChartSource,
   type DrawnChart,
   drawnChart,
+  drawnPanels,
   matrixOf,
   type PrintedWord,
   proposeAxes,
@@ -59,11 +61,12 @@ async function drawnIn(
   scale: number,
   size: { width: number; height: number },
   words: readonly PrintedWord[],
-): Promise<DrawnChart | undefined> {
+): Promise<{ drawn: DrawnChart | undefined; panels: readonly Area[] }> {
   const [{ OPS }, page] = await Promise.all([loadPdfjs(), doc.getPage(number)]);
   const { transform } = page.getViewport({ scale, offsetX: -x * scale, offsetY: -y * scale });
   const list = await page.getOperatorList();
-  return drawnChart(drawnShapes(list, OPS, matrixOf(transform), size), size, words);
+  const shapes = drawnShapes(list, OPS, matrixOf(transform), size);
+  return { drawn: drawnChart(shapes, size, words), panels: drawnPanels(shapes, size) };
 }
 
 /**
@@ -86,13 +89,19 @@ export async function chartOfFigure(
   });
   // The picture can be smaller than what was asked. A page whose words cannot be read still has a picture.
   const words = await wordsIn(doc, page, rect, canvas.width / width).catch(() => []);
-  const drawn = await drawnIn(doc, page, rect, canvas.width / width, canvas, words).catch(
-    () => undefined,
-  );
+  const { drawn, panels } = await drawnIn(
+    doc,
+    page,
+    rect,
+    canvas.width / width,
+    canvas,
+    words,
+  ).catch(() => ({ drawn: undefined, panels: [] }));
   const axes = proposeAxes(
     words,
     canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height),
   );
+  const seen = { path: "picture.png", width: canvas.width, height: canvas.height };
   const none = { label: "", scale: "linear", known: [] } as const;
   return {
     picture: canvas.toDataURL("image/png"),
@@ -101,7 +110,10 @@ export async function chartOfFigure(
       kind: drawn?.kind ?? "points",
       source: { ...source, page, box: [x, y, width, height] },
       // The server names the picture.
-      picture: { path: "picture.png", width: canvas.width, height: canvas.height },
+      picture: seen,
+      ...(panels.length === 0
+        ? {}
+        : { figure: { picture: seen, box: [x, y, width, height], panels } }),
       x: axes.x ?? none,
       y: axes.y ?? none,
       ...(drawn === undefined ? {} : { area: drawn.area }),

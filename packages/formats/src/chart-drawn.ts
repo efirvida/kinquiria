@@ -105,13 +105,15 @@ const isBox = ({ points, box }: Piece) =>
       (near(y, box.top, 0.1) || near(y, box.bottom, 0.1)),
   );
 
-/** The frame of the chart: the largest that a flat line and an upright one make where they meet. */
-function frameOf(
+const sizeOf = (one: Area) => (one.right - one.left) * (one.bottom - one.top);
+
+/** Every frame that a flat line and an upright one make where they meet. `part`: how much of the picture its sides take at least. */
+function framesOf(
   pieces: readonly Piece[],
-  width: number,
-  height: number,
+  { width, height }: { readonly width: number; readonly height: number },
+  part: number,
   paper = false,
-): Area | undefined {
+): Area[] {
   const flat: Area[] = [];
   const upright: Area[] = [];
   for (const piece of pieces) {
@@ -120,26 +122,41 @@ function frameOf(
     if (!paper && fill !== undefined && isWhite(fill) && stroke === undefined) continue;
     if (wide > width * 0.985 && high > height * 0.985) continue;
     const boxed = isBox(piece);
-    if (wide > width * 0.2 && (high <= SAME || boxed)) flat.push(box);
-    if (high > height * 0.2 && (wide <= SAME || boxed)) upright.push(box);
+    if (wide > width * part && (high <= SAME || boxed)) flat.push(box);
+    if (high > height * part && (wide <= SAME || boxed)) upright.push(box);
   }
-  let best: Area | undefined;
-  for (const across of flat)
-    for (const down of upright) {
-      const reach = 3;
-      const meet =
-        [across.top, across.bottom].some(
-          (y) => near(y, down.bottom, reach) || near(y, down.top, reach),
-        ) &&
-        [down.left, down.right].some(
-          (x) => near(x, across.left, reach) || near(x, across.right, reach),
-        );
-      if (!meet) continue;
-      const area = { left: across.left, right: across.right, top: down.top, bottom: down.bottom };
-      const size = (one: Area) => (one.right - one.left) * (one.bottom - one.top);
-      if (best === undefined || size(area) > size(best)) best = area;
-    }
-  return best ?? (paper ? undefined : frameOf(pieces, width, height, true));
+  const reach = 3;
+  return flat.flatMap((across) =>
+    upright
+      .filter(
+        (down) =>
+          [across.top, across.bottom].some(
+            (y) => near(y, down.bottom, reach) || near(y, down.top, reach),
+          ) &&
+          [down.left, down.right].some(
+            (x) => near(x, across.left, reach) || near(x, across.right, reach),
+          ),
+      )
+      .map((down) => ({
+        left: across.left,
+        right: across.right,
+        top: down.top,
+        bottom: down.bottom,
+      })),
+  );
+}
+
+/** The frame of the chart: the largest. */
+function frameOf(
+  pieces: readonly Piece[],
+  size: { readonly width: number; readonly height: number },
+): Area | undefined {
+  const largest = (areas: readonly Area[]) =>
+    areas.reduce<Area | undefined>(
+      (best, one) => (best === undefined || sizeOf(one) > sizeOf(best) ? one : best),
+      undefined,
+    );
+  return largest(framesOf(pieces, size, 0.2)) ?? largest(framesOf(pieces, size, 0.2, true));
 }
 
 const inside = (area: Area, [x, y]: Place, by = 1) =>
@@ -334,14 +351,75 @@ function barsOf(pieces: readonly Piece[], frame: Area, words: readonly DrawnWord
   });
 }
 
+const piecesOf = (shapes: readonly DrawnShape[]) =>
+  chained(shapes.filter(({ points }) => points.length > 1)).map(pieceOf);
+
+/** More frames than this are a table or a map, and not charts. */
+const MOST_PANELS = 24;
+
+/**
+ * The charts of a figure that has several, each with the words around its frame, in the order they are read. Between two of them, most
+ * of what is printed belongs to the one at the right, whose numbers are at its left, and to the one above, whose numbers are below it.
+ * Empty when there is one chart, or none.
+ */
+export function drawnPanels(
+  shapes: readonly DrawnShape[],
+  size: { readonly width: number; readonly height: number },
+): Area[] {
+  const frames: Area[] = [];
+  const meet = (a: Area, b: Area) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  // A legend and an inset have frames too: they are inside another, or much smaller.
+  for (const one of framesOf(piecesOf(shapes), size, 0.1).toSorted((a, b) => sizeOf(b) - sizeOf(a)))
+    if (sizeOf(one) > sizeOf(frames[0] ?? one) * 0.35 && !frames.some((other) => meet(one, other)))
+      frames.push(one);
+  if (frames.length < 2 || frames.length > MOST_PANELS) return [];
+  const most = (values: readonly number[], none: number) =>
+    values.reduce((a, b) => Math.max(a, b), none);
+  const least = (values: readonly number[], none: number) =>
+    values.reduce((a, b) => Math.min(a, b), none);
+  const beside = (a: Area, b: Area) =>
+    a !== b && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  const over = (a: Area, b: Area) =>
+    a !== b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2;
+  const grown = frames.map((one) => {
+    const [row, column] = [
+      frames.filter((other) => beside(one, other)),
+      frames.filter((other) => over(one, other)),
+    ];
+    const ends = row.map(({ right }) => right).filter((x) => x <= one.left + 2);
+    const next = row.map((other) => other.left).filter((x) => x >= one.right - 2);
+    const above = column.map(({ bottom }) => bottom).filter((y) => y <= one.top + 2);
+    const below = column.map(({ top }) => top).filter((y) => y >= one.bottom - 2);
+    return {
+      top: one.top,
+      area: {
+        left: ends.length === 0 ? 0 : between(most(ends, 0), one.left, 0.15),
+        right: next.length === 0 ? size.width : between(one.right, least(next, size.width), 0.15),
+        top: above.length === 0 ? 0 : between(most(above, 0), one.top, 0.7),
+        bottom:
+          below.length === 0 ? size.height : between(one.bottom, least(below, size.height), 0.7),
+      },
+    };
+  });
+  // Frames of one row are not always drawn at exactly one height.
+  return grown
+    .toSorted((a, b) =>
+      Math.abs(a.top - b.top) > size.height * 0.05 ? a.top - b.top : a.area.left - b.area.left,
+    )
+    .map(({ area }) => area);
+}
+const between = (from: number, to: number, part: number) => from + (to - from) * part;
+
 /** The series that a drawing has, or nothing when none is told apart. */
 export function drawnChart(
   shapes: readonly DrawnShape[],
-  { width, height }: { readonly width: number; readonly height: number },
+  size: { readonly width: number; readonly height: number },
   words: readonly DrawnWord[] = [],
 ): DrawnChart | undefined {
-  const pieces = chained(shapes.filter(({ points }) => points.length > 1)).map(pieceOf);
-  const area = frameOf(pieces, width, height);
+  const pieces = piecesOf(shapes);
+  const area = frameOf(pieces, size);
   if (area === undefined) return undefined;
   const marks = marksOf(pieces, area, words);
   // A line whose corners are the marks only joins them.
