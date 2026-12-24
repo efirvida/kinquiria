@@ -90,7 +90,7 @@ test.describe("packaged app", { tag: "@real" }, () => {
       await test.step("the Library table lists the fixture's references", async () => {
         const grid = page.getByRole("grid", { name: /^References in/ });
         await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 });
-        await expect(grid).toContainText("Thesis");
+        await expect(grid).toContainText("Reproducible runs");
       });
 
       await test.step("a text file opens in Monaco", async () => {
