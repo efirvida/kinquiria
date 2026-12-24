@@ -7162,94 +7162,10 @@
   },
   {
     "screen": "agent",
-    "item": "region \"Analysis session\" in main \"Agent session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Basquin S–N fit\" in main \"Agent session\" > region \"Analysis session\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"About this session\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Session options\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Conversation\" in main \"Agent session\" > region \"Analysis session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Add analysis/sn_fit.py?\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Add analysis/sn_fit.py?\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Accept\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Reject\" in main \"Agent session\" > region \"Analysis session\" > region \"Conversation\" > region \"Add analysis/sn_fit.py?\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0035-agent-session-proposal-cards-not-built.md#decision",
-    "reason": "Not built: the agent protocol has no proposal item, so the suggestion card is not drawn (ADR-0035 decision 2)."
-  },
-  {
-    "screen": "agent",
-    "item": "textbox \"Message the agent\" in main \"Agent session\" > region \"Analysis session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Analysis session\" {} icons=[\"i-paperclip\"]",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Sonnet #.# · low\" in main \"Agent session\" > region \"Analysis session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Send message\" in main \"Agent session\" > region \"Analysis session\" {} icons=[\"i-arrow-up\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
   },
   {
     "screen": "agent",
@@ -7264,62 +7180,6 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Research session\" in main \"Agent session\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "heading \"Basquin S–N fit\" in main \"Agent session\" > region \"Research session\" {\"level\":1} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"About this session\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Session options\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "region \"Conversation\" in main \"Agent session\" > region \"Research session\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "textbox \"Message the agent\" in main \"Agent session\" > region \"Research session\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
-  },
-  {
-    "screen": "agent",
-    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0077-an-analysis-role-instead-of-a-programming-agent.md#decision-proposed",
-    "reason": "There is one kind of session: what writes an analysis is a research session, with the same controls."
   },
   {
     "screen": "agent repeat",

@@ -315,6 +315,13 @@ export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
 export {
+  type SuggestedFile,
+  type SuggestedNote,
+  type SuggestionPort,
+  suggestionExtension,
+  suggestionTools,
+} from "./suggestion-tools.js";
+export {
   approveTaxonomyVersion,
   proposeTaxonomyVersion,
   readTaxonomies,

@@ -891,6 +891,7 @@ msgstr "{count, plural, one {# biblioteca} other {# bibliotecas}}"
 
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/agent/DialogRemember.tsx
+#: src/renderer/views/agent/Suggested.tsx
 msgid "{count, plural, one {# line} other {# lines}}"
 msgstr "{count, plural, one {# línea} other {# líneas}}"
 
@@ -970,6 +971,10 @@ msgstr "{counts} referencias, {inBoth, plural, one {# tiene las dos} other {# ti
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references, none has both"
 msgstr "{counts} referencias, ninguna tiene las dos"
+
+#: src/renderer/ui/Diff.tsx
+msgid "{cut, plural, one {It is too long to show whole: # line is left out.} other {It is too long to show whole: # lines are left out.}}"
+msgstr "{cut, plural, one {Es demasiado largo para mostrarlo entero: falta # línea.} other {Es demasiado largo para mostrarlo entero: faltan # líneas.}}"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "{depth, plural, one {# step away} other {# steps away}}"
@@ -1312,6 +1317,10 @@ msgstr "{modelCount, plural, one {# modelo} other {# modelos}}"
 #: src/renderer/views/settings/Agent.tsx
 msgid "{modelCount, plural, one {Its model cannot be used now.} other {Its # models cannot be used now.}}"
 msgstr "{modelCount, plural, one {Su modelo no se puede usar ahora.} other {Sus # modelos no se pueden usar ahora.}}"
+
+#: src/renderer/ui/Diff.tsx
+msgid "{more, plural, one {# more line is not shown.} other {# more lines are not shown.}}"
+msgstr "{more, plural, one {No se muestra # línea más.} other {No se muestran # líneas más.}}"
 
 #: src/renderer/viewers/manuscript/invariants.ts
 msgid "{more, plural, one {and # change more} other {and # changes more}}"
@@ -1840,6 +1849,10 @@ msgstr "{total} · {open} abiertos"
 msgid "{total} in the application’s folder, shared by all your projects."
 msgstr "{total} en la carpeta de la aplicación, compartidos por todos tus proyectos."
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "{unchanged, plural, one {# more line, unchanged, is not shown.} other {# more lines, unchanged, are not shown.}}"
+msgstr "{unchanged, plural, one {No se muestra # línea más, que no cambia.} other {No se muestran # líneas más, que no cambian.}}"
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{unlisted} more: find them by their name."
 msgstr "{unlisted} más: búscalas por su nombre."
@@ -2195,6 +2208,10 @@ msgstr "<0>No se guardó.</0> La biblioteca ya tiene la palabra clave <1>{0}</1>
 msgid "<0>Out of date:</0> line {near} changed after this suggestion, so it cannot be accepted as it is."
 msgstr "<0>Desactualizada:</0> la línea {near} cambió después de esta sugerencia, así que no se puede aceptar tal cual."
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "<0>Out of date:</0> the file changed after this suggestion, so it cannot be accepted as it is. Ask the agent for it again."
+msgstr "<0>Desactualizada:</0> el archivo cambió después de esta sugerencia, así que no se puede aceptar tal cual. Pídesela otra vez al agente."
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "<0>Out of date:</0> the text changed after this suggestion, so it cannot be accepted as it is."
 msgstr "<0>Desactualizada:</0> el texto cambió después de esta sugerencia, así que no se puede aceptar tal cual."
@@ -2280,6 +2297,10 @@ msgstr "Terminó una compilación, una descarga o una ejecución"
 msgid "A cell can run from 1 to 1440 min here; write 10 s for ten seconds."
 msgstr "Una celda puede ejecutarse de 1 a 1440 min; escribe 10 s para diez segundos."
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "a change in a file"
+msgstr "un cambio en un archivo"
+
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "A claim is one sentence you want to defend, with the passages for and against it."
 msgstr "Una afirmación es una frase que quieres defender, con los pasajes a favor y en contra."
@@ -2361,9 +2382,21 @@ msgstr "Un nombre no puede llevar un carácter NUL."
 msgid "A name cannot have an empty part."
 msgstr "Un nombre no puede tener una parte vacía."
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "a new file"
+msgstr "un archivo nuevo"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A new PDF is being built. This is the last one."
 msgstr "Se está compilando un PDF nuevo. Este es el último."
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "A new tag"
+msgstr "Una etiqueta nueva"
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "a note"
+msgstr "una nota"
 
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "A note can stand alone, or belong to a passage of a PDF, a claim or a notebook cell. Write one here, or select text in a PDF and choose <0>Note</0>."
@@ -2604,6 +2637,7 @@ msgstr "Solo resumen"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
+#: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -2744,6 +2778,10 @@ msgstr "Añadir {relevant} relevantes a la biblioteca…"
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Add <0>{count} documents</0>? Each becomes one reference in the library you choose. The ones to confirm stay here."
 msgstr "¿Añadir <0>{count} documentos</0>? Cada uno será una referencia en la biblioteca que elijas. Los que hay que confirmar se quedan aquí."
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "Add <0>{path}</0>?"
+msgstr "¿Añadir <0>{path}</0>?"
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Add <0>{title}</0>? It becomes one reference in the library you choose."
@@ -2993,6 +3031,7 @@ msgstr "Añadir…"
 msgid "added"
 msgstr "añadido"
 
+#: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Added"
 msgstr "Añadida"
@@ -3030,6 +3069,7 @@ msgid "Added to a library"
 msgstr "Añadidos a una biblioteca"
 
 #: src/renderer/views/agent/Conversation.tsx
+#: src/renderer/views/agent/Suggested.tsx
 msgid "Added to Notes:"
 msgstr "Añadida a Notas:"
 
@@ -3117,6 +3157,7 @@ msgid "Agent conversation"
 msgstr "Conversación con el agente"
 
 #: src/renderer/views/agent/review/Outcome.tsx
+#: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Agent proposes"
 msgstr "El agente propone"
@@ -4135,6 +4176,10 @@ msgstr "¿Cambiar la {cell} de {name}?"
 msgid "Change {name}?"
 msgstr "¿Cambiar {name}?"
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "Change <0>{path}</0>?"
+msgstr "¿Cambiar <0>{path}</0>?"
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Change between and / or"
 msgstr "Cambiar entre y / o"
@@ -4186,6 +4231,7 @@ msgstr "Cambiar…"
 msgid "changed"
 msgstr "modificado"
 
+#: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/settings/page.tsx
@@ -6949,6 +6995,10 @@ msgstr "Ir a donde se define"
 msgid "Goes"
 msgstr "Se va"
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "Goes to Notes, in this project"
+msgstr "Va a Notas, en este proyecto"
+
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/settings/Writing.tsx
@@ -7864,6 +7914,10 @@ msgstr "Antes necesita un pasaje que se haya encontrado en su fuente."
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "It needs the desktop app"
 msgstr "Necesita la aplicación de escritorio"
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "It opens in Analysis, where you can run and change it."
+msgstr "Se abre en Análisis, donde puedes ejecutarlo y cambiarlo."
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "It passes"
@@ -12123,6 +12177,7 @@ msgstr "Expresión regular"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
+#: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Reject"
@@ -12132,9 +12187,21 @@ msgstr "Rechazar"
 msgid "Rejected"
 msgstr "Rechazada"
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "Rejected. The file was not added."
+msgstr "Rechazada. El archivo no se añadió."
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "Rejected. The file was not changed."
+msgstr "Rechazada. El archivo no cambió."
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Rejected. The review stays in this session."
 msgstr "Rechazado. La revisión se queda en esta sesión."
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "Rejected. The suggestion is kept in the history."
+msgstr "Rechazada. La sugerencia se guarda en el historial."
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Rejected. The text did not change."
@@ -13506,6 +13573,7 @@ msgstr "Shift+Tab otra vez la muestra entera. Esc la cierra."
 msgid "Show"
 msgstr "Mostrar"
 
+#: src/renderer/ui/Diff.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Show all"
 msgstr "Mostrar todo"
@@ -14597,6 +14665,7 @@ msgid "The cell was not stopped"
 msgstr "La celda no se paró"
 
 #: src/renderer/views/agent/DialogRemember.tsx
+#: src/renderer/views/agent/Suggested.tsx
 msgid "The change"
 msgstr "El cambio"
 
@@ -14723,6 +14792,10 @@ msgstr "El archivo ha cambiado fuera de la aplicación"
 #: src/renderer/views/scripts/Console.tsx
 msgid "The file changed since this run"
 msgstr "El archivo ha cambiado desde esta ejecución"
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "The file changes only if you accept."
+msgstr "El archivo solo cambia si aceptas."
 
 #: src/renderer/views/files/questions.tsx
 msgid "The file could not be deleted"
@@ -16532,6 +16605,10 @@ msgstr "¿Qué es un tema?"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "What is claimed."
 msgstr "Qué se afirma."
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "What is in the file"
+msgstr "Qué hay en el archivo"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "What is known"

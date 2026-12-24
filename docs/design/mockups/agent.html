@@ -86,7 +86,7 @@
     <script src="agent-sidepanel.js"></script>
 
     <main class="agent-main" aria-label="Agent session">
-      <section class="session" id="session-analysis" aria-label="Analysis session" hidden>
+      <section class="session" id="session-analysis" aria-label="Research session" hidden>
         <header class="s-head"><div class="col"><div class="s-row">
               <div class="s-title-wrap"><h1 class="s-title" title="Basquin S–N fit">Basquin S–N fit</h1><p class="s-sub">Writes in <code>analysis/</code>, when you accept it</p></div>
               <div class="pop-anchor">
@@ -122,7 +122,17 @@
               <div class="dialog-actions"><button class="btn" type="button" data-said="Not allowed. Nothing ran.">Deny</button><button class="btn btn-primary" type="button" data-said="Allowed: <code>python analysis/sn_fit.py --compare table3.csv</code>">Allow</button></div>
             </section><section class="proposal" aria-labelledby="file-title" data-card="file" hidden>
               <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">a new file</span><span class="when">11:09</span></div>
-              <h2 class="note-title" id="file-title">Add <code>analysis/sn_fit.py</code>?</h2><p class="note-body">The fit above, 11 lines. It opens in Analysis, where you can run and change it.</p>
+              <h2 class="note-title" id="file-title">Add <code>analysis/sn_fit.py</code>?</h2><p class="note-body">The fit above. It opens in Analysis, where you can run and change it.</p><details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What is in the file</span><span class="meta">11 lines</span></summary><pre class="ag-command"><code>"""Basquin S–N fit for the GFRP laminate."""
+import numpy as np
+
+def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
+    """Cycles to failure N_f for a stress amplitude in MPa.
+
+    sigma_a = sigma_f' * (2 * N_f) ** b
+    Source: Okonkwo et al. 2019, §4.1, eq. (7); Table 3, p. 7.
+    No fatigue limit: not found in the project's sources.
+    """
+    return 0.5 * (np.asarray(stress_amp) / sigma_f) ** (1.0 / b)</code></pre></details>
               <div class="card-actions"><button class="btn btn-primary" type="button" data-said="Added <a class='cite' href='analysis.html'>analysis/sn_fit.py</a>">Accept</button><button class="btn" type="button" data-said="Rejected. The file was not added.">Reject</button></div>
             </section><section class="proposal" aria-labelledby="note-title" data-card="note" hidden>
               <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">a note</span><span class="when">11:09</span></div>
@@ -137,7 +147,7 @@
               <textarea class="textarea" id="prompt-analysis" rows="2" placeholder="Message the agent. Type @ to name a source, a note, a claim or a file."></textarea>
               <div class="composer-bar">
                 <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
-                <div class="menu-anchor"><button class="btn btn-ghost btn-sm model-pick" type="button" id="model-analysis" aria-haspopup="menu" aria-expanded="false" aria-controls="model-analysis-menu" title="Model, and how long it thinks"><span>Sonnet 5.5 · low</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><div class="menu is-up" id="model-analysis-menu" role="menu" aria-label="Model, and how long it thinks" hidden><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-group="model" data-name="Sonnet 5.5">Sonnet 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="model" data-name="Opus 5.5">Opus 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="model" data-name="Haiku 5.5">Haiku 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="off">Thinks: off<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-group="think" data-name="low">Thinks: low<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="medium">Thinks: medium<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="high">Thinks: high<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button></div></div>
+                <div class="menu-anchor"><button class="btn btn-ghost btn-sm model-pick" type="button" id="model-analysis" aria-haspopup="menu" aria-expanded="false" aria-controls="model-analysis-menu" title="Model, and how long it thinks"><span>Sonnet 5.5 · medium</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><div class="menu is-up" id="model-analysis-menu" role="menu" aria-label="Model, and how long it thinks" hidden><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-group="model" data-name="Sonnet 5.5">Sonnet 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="model" data-name="Opus 5.5">Opus 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="model" data-name="Haiku 5.5">Haiku 5.5<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="off">Thinks: off<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-group="think" data-name="low">Thinks: low<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="medium">Thinks: medium<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-group="think" data-name="high">Thinks: high<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button></div></div>
                 <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
               </div>
             </div></div></div>
@@ -170,7 +180,7 @@
               <div class="card-actions"><button class="btn btn-primary" type="button" data-said="Added 2 works to thesis. Nothing cites them yet.">Accept</button><button class="btn" type="button" data-said="Rejected. Nothing was added.">Reject</button></div>
             </section><section class="proposal" aria-labelledby="change-title" data-card="change" hidden>
               <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">a change in a file</span><span class="when">10:45</span></div>
-              <h2 class="note-title" id="change-title">Count run-outs from 5 × 10⁶ cycles in <code>analysis/qc.py</code></h2><div class="diff" role="group" aria-label="The change: one line replaced in analysis/qc.py"><span class="ctx"><span class="gutter" aria-hidden="true"> </span>stress = coupons["stress_max_mpa"].to_numpy()</span>
+              <h2 class="note-title" id="change-title">Change <code>analysis/qc.py</code>?</h2><p class="note-body">Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.</p><div class="diff" role="group" aria-label="The change: one line replaced in analysis/qc.py"><span class="ctx"><span class="gutter" aria-hidden="true"> </span>stress = coupons["stress_max_mpa"].to_numpy()</span>
 <span class="ctx"><span class="gutter" aria-hidden="true">-</span>runout = cycles &gt;= <del class="tc by-agent">1e7</del></span>
 <span class="ctx"><span class="gutter" aria-hidden="true">+</span>runout = cycles &gt;= <ins class="tc by-agent">5e6</ins></span></div>
               <p class="proposal-where">6 more lines, unchanged, are not shown. The file changes only if you accept.</p>
@@ -334,7 +344,7 @@
    States: #command, #file and #note (analysis); #question, #import, #change, #permission (research); #repeat (literature);
    #unsourced and #make-note (grounded); #checks (review); #empty (a project with no sessions); #about, #mention. */
 (function () {
-  var TITLES = { analysis: 'Analysis session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
+  var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
   var STATES = {
     analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'],
     research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'],

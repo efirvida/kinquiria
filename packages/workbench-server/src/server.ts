@@ -76,6 +76,7 @@ import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./r
 import { createReferencesService } from "./references.js";
 import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
+import { createSuggestionsService } from "./suggestions.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -382,12 +383,25 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return launcher === undefined ? undefined : { command: launcher, args: [] };
     },
   });
+  const suggestions = createSuggestionsService({
+    projectDir: options.projectDir,
+    ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
+    now,
+    documents,
+    person: personActorId,
+    usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
+    changed: (path) => {
+      emit({ event: "suggestions.changed", data: { path } });
+      if (path.toLowerCase().endsWith(".tex"))
+        emit({ event: "manuscript.review.changed", data: { path } });
+    },
+  });
   const manuscript = createManuscriptService({
+    suggestions,
     managed: tectonic,
     documents,
     projectDir: options.projectDir,
     scanner,
-    ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     env: options.env ?? process.env,
     storedEngine: () => {
@@ -670,6 +684,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       dataDir: configDir,
       notebookPort: createNotebookPort(notebook),
       manuscriptPort: manuscript.portFor,
+      suggestionPort: suggestions.portFor,
       scriptPort: createScriptPort(scripts, documents, sessions.info),
       notebookPermissions,
     });
@@ -1204,6 +1219,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }),
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
+    "agent.suggestions": (params) => suggestions.list(params),
+    "agent.suggestion.decide": (params) => suggestions.decide(params),
     "agent.transcript": (params) => agent.transcript(params),
   };
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).

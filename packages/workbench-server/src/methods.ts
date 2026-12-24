@@ -1153,42 +1153,54 @@ const manuscriptComment = object(
   },
   { ...byYou, resolved: object(saidBy, byYou) },
 );
-const manuscriptProposal = object(
-  {
-    id: nonEmpty(),
-    path: nonEmpty(),
-    status: proposalStatus,
-    /** True when something the proposal read has changed since: always so for a stale one. */
-    inputsChanged: bool(),
-    ts: str(),
-    /** Who suggests it: the agent, or a person by name. */
-    by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
-    change: proposalChange,
-  },
-  {
-    rationale: str(),
-    /** Where its words are; absent in a record made before suggestions had a place of their own. */
-    anchor: textAnchor,
-    /**
-     * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
-     * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
-     */
-    invariants: array(
-      object({
-        kind: oneOf(INVARIANT_KINDS),
-        change: oneOf(["added", "removed"]),
-        item: str(),
-      }),
-    ),
-    blocked: lit(true),
-    /** The person's words that asked for that change. */
-    asked: str(),
-    /** The person's reason, when the decision carries one. */
-    reason: str(),
-    /** Files that changed since the proposal read them, when it went stale. */
-    changed: array(object({ path: nonEmpty(), recorded: str(), current: str() })),
-  },
-);
+const proposalShape = {
+  id: nonEmpty(),
+  path: nonEmpty(),
+  status: proposalStatus,
+  /** True when something the proposal read has changed since: always so for a stale one. */
+  inputsChanged: bool(),
+  ts: str(),
+  /** Who suggests it: the agent, or a person by name. */
+  by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
+  change: proposalChange,
+};
+const proposalExtras = {
+  rationale: str(),
+  /** Where its words are; absent in a record made before suggestions had a place of their own. */
+  anchor: textAnchor,
+  /**
+   * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
+   * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
+   */
+  invariants: array(
+    object({
+      kind: oneOf(INVARIANT_KINDS),
+      change: oneOf(["added", "removed"]),
+      item: str(),
+    }),
+  ),
+  blocked: lit(true),
+  /** The person's words that asked for that change. */
+  asked: str(),
+  /** The person's reason, when the decision carries one. */
+  reason: str(),
+  /** Files that changed since the proposal read them, when it went stale. */
+  changed: array(object({ path: nonEmpty(), recorded: str(), current: str() })),
+};
+const manuscriptProposal = object(proposalShape, proposalExtras);
+/** A suggestion as the conversation draws it (ADR-0035): on any file, with what its card says besides the change. */
+const suggestion = object(proposalShape, {
+  ...proposalExtras,
+  /** A new note: what it says, without the front matter of its file. */
+  note: object({
+    title: str(),
+    text: str(),
+    /** `used`: a note of the project has the tag already. */
+    tags: array(object({ name: str(), used: bool() })),
+  }),
+  /** A change that waits, in whole lines with the one above, and how many other lines the file has. */
+  lines: object({ before: str(), after: str(), unchanged: int() }, { above: str() }),
+});
 
 const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
 /**
@@ -1335,6 +1347,11 @@ const agentItem = tagged("kind", {
   work: object(
     { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
     { ts: str(), durationMs: int(), detail: str() },
+  ),
+  /** Something the agent offers to accept or reject; `agent.suggestions` says what it is and how it stands. */
+  suggestion: object(
+    { kind: lit("suggestion"), id: nonEmpty(), proposalId: nonEmpty() },
+    { ts: str() },
   ),
   /**
    * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
@@ -3118,6 +3135,19 @@ export const METHODS = {
     params: object({ ...sessionRef, dialogId: nonEmpty(), answer: dialogAnswer }),
     result: empty,
   },
+  /** The suggestions a conversation names, as they stand now. One that is not there any more is left out. */
+  "agent.suggestions": {
+    params: object({ ids: array(nonEmpty()) }),
+    result: object({ suggestions: array(suggestion) }),
+  },
+  /** The person's decision. `stale`: what it was made on changed, so nothing was written. */
+  "agent.suggestion.decide": {
+    params: object(
+      { proposalId: nonEmpty(), decision: oneOf(["accept", "reject"]) },
+      { confirmed: bool() },
+    ),
+    result: object({ status: proposalStatus }),
+  },
   "agent.transcript": {
     params: object(sessionRef),
     result: object({
@@ -3166,6 +3196,8 @@ export const EVENTS = {
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   /** A comment or a suggestion on this manuscript was made, changed or decided: read them again. */
   "manuscript.review.changed": object({ path: nonEmpty() }),
+  /** A suggestion on this file was made or decided. */
+  "suggestions.changed": object({ path: nonEmpty() }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */

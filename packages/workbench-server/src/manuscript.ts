@@ -14,14 +14,11 @@ import { basename, dirname, extname, join, normalize, relative, sep } from "node
 import { layoutRelative } from "@kinquiria/core";
 import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
 import {
-  decideProposal,
   isBlocked,
-  listProposals,
   type ManuscriptPort,
   moveProposals,
   proposeChange,
   suggestChange,
-  undoDecision,
   withdrawSuggestion,
   workspacePath,
 } from "@kinquiria/harness";
@@ -61,17 +58,19 @@ import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
+import {
+  createSuggestionsService,
+  type ProposalRow,
+  type SuggestionsService,
+} from "./suggestions.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
 
-/** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
-export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
 const MAX_TEX_BYTES = 8 * 1024 * 1024;
 /** The preamble is where `\title` is; reading further for a list row would be wasted work. */
 const TITLE_SCAN_BYTES = 64 * 1024;
 
 type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" }>;
-type ProposalRow = Methods["manuscript.proposals"]["result"]["proposals"][number];
 
 export interface ManuscriptServiceOptions {
   readonly projectDir: string;
@@ -81,6 +80,8 @@ export interface ManuscriptServiceOptions {
   readonly changed: (path: string, revision: string) => void;
   /** A comment or a suggestion on this manuscript was made, changed or decided. */
   readonly reviewChanged?: (path: string) => void;
+  /** The project's suggestions, on any file. Without them the service makes its own for the manuscripts. */
+  readonly suggestions?: SuggestionsService;
   /** Who is at the keyboard. Default: the user of this computer. */
   readonly person?: () => string;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
@@ -130,7 +131,6 @@ const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
-  const proposalsRoot = options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT;
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
   const documents =
     options.documents ??
@@ -152,7 +152,16 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
 
   const person = options.person ?? personActorId;
   const reviewChanged = (path: string) => options.reviewChanged?.(path);
-  const where = { workspace: options.projectDir, proposalsRoot };
+  const suggestions =
+    options.suggestions ??
+    createSuggestionsService({
+      projectDir: options.projectDir,
+      ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
+      now: options.now,
+      documents,
+      person,
+      changed: reviewChanged,
+    });
   const comments = createManuscriptComments({
     projectDir: options.projectDir,
     person,
@@ -192,13 +201,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
   const building = new Set<string>();
 
-  // Saves and decisions touch the same files: take them one at a time.
-  let tail: Promise<unknown> = Promise.resolve();
-  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
-    const run = tail.then(operation, operation);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  // Saves, decisions and comments touch the same files: one at a time.
+  const { serial, where } = suggestions;
 
   async function list(): Promise<Methods["manuscript.list"]["result"]> {
     return domainAsync(async () => {
@@ -265,39 +269,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     );
   }
 
-  const rowOf = (view: ReturnType<typeof listProposals>["proposals"][number]): ProposalRow => {
-    const { proposal, decision } = view;
-    return {
-      id: proposal.id,
-      path: normalize(proposal.target.path).split(sep).join("/"),
-      status: view.status,
-      inputsChanged: view.inputsChanged ?? view.status === "stale",
-      ts: proposal.ts,
-      by:
-        proposal.author.kind === "agent"
-          ? { kind: "agent", name: proposal.author.id }
-          : {
-              kind: "person",
-              name: personOf(proposal.author.id),
-              ...(proposal.author.id === person() ? { byYou: true as const } : {}),
-            },
-      change: proposal.change,
-      ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
-      ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
-      ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
-      ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
-      ...(isBlocked(view) ? { blocked: true as const } : {}),
-      ...(decision?.reason === undefined ? {} : { reason: decision.reason }),
-      ...(decision?.changed === undefined
-        ? {}
-        : { changed: decision.changed.map((c) => ({ ...c })) }),
-    };
-  };
-
-  const texProposals = (): ProposalRow[] =>
-    listProposals(where)
-      .proposals.filter((view) => isTex(view.proposal.target.path))
-      .map(rowOf);
+  const texProposals = (): ProposalRow[] => suggestions.rows(isTex);
 
   async function proposals(
     params: Methods["manuscript.proposals"]["params"],
@@ -306,62 +278,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       const only = params.path === undefined ? undefined : confine(params.path).rel;
       return { proposals: texProposals().filter((row) => only === undefined || row.path === only) };
     });
-  }
-
-  function decide(
-    params: Methods["manuscript.decide"]["params"],
-  ): Promise<Methods["manuscript.decide"]["result"]> {
-    // The UI holds the person's confirmation; without it nothing is read, decided or written.
-    if (params.confirmed !== true)
-      throw new MethodError(
-        "confirmation_required",
-        "deciding a proposal needs the person's confirmation",
-      );
-    return serial(() =>
-      domainAsync(async () => {
-        const row = texProposals().find((candidate) => candidate.id === params.proposalId);
-        if (row === undefined) throw new MethodError("rejected", "no such manuscript proposal");
-        const outcome = await decideProposal(
-          {
-            ...where,
-            proposalId: params.proposalId,
-            decision: params.decision,
-            ...(params.reason === undefined ? {} : { reason: params.reason }),
-          },
-          { ui: { hasUI: true, confirm: async () => true }, now: options.now },
-        );
-        if (outcome.status === "accepted") {
-          const { target, rel } = confine(row.path);
-          documents.announce(rel, revisionOf(await readFile(target)));
-        }
-        reviewChanged(row.path);
-        return { status: outcome.status };
-      }),
-    );
-  }
-
-  function undo(
-    params: Methods["manuscript.undoDecision"]["params"],
-  ): Promise<Methods["manuscript.undoDecision"]["result"]> {
-    if (params.confirmed !== true)
-      throw new MethodError(
-        "confirmation_required",
-        "undoing a decision needs the person's confirmation",
-      );
-    return serial(() =>
-      domainAsync(async () => {
-        const row = texProposals().find((candidate) => candidate.id === params.proposalId);
-        if (row === undefined) throw new MethodError("rejected", "no such manuscript proposal");
-        const { target, rel } = confine(row.path);
-        const outcome = await undoDecision(
-          { ...where, proposalId: params.proposalId },
-          { ui: { hasUI: true, confirm: async () => true }, now: options.now },
-        );
-        if (outcome.reverted) documents.announce(rel, revisionOf(await readFile(target)));
-        reviewChanged(row.path);
-        return { proposalId: outcome.proposal.id, reverted: outcome.reverted };
-      }),
-    );
   }
 
   function suggest(
@@ -436,7 +352,11 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           { now: options.now },
         );
         reviewChanged(rel);
-        return { blocked: isBlocked(view), changes: view.invariants ?? [] };
+        return {
+          proposalId: view.proposal.id,
+          blocked: isBlocked(view),
+          changes: view.invariants ?? [],
+        };
       }),
   });
 
@@ -716,8 +636,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     read,
     save,
     proposals,
-    decide,
-    undoDecision: undo,
+    decide: (params: Methods["manuscript.decide"]["params"]) => suggestions.decide(params, isTex),
+    undoDecision: (params: Methods["manuscript.undoDecision"]["params"]) =>
+      suggestions.undo(params, isTex),
     suggest,
     comments: commenting((params: Methods["manuscript.comments"]["params"]) => ({
       you: personOf(person()),

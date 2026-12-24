@@ -1,10 +1,12 @@
 import { expect, type Page } from "@playwright/test";
+import { layoutRelative } from "@kinquiria/workbench-server";
 import { judge, recordRun } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selectFirstStatement, turn } from "./agent-grounded.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
 import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
+import { FIT_FILE, noteText, offered, seedSuggestion } from "./suggestion-seed.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 type Steps = AgentScript["steps"];
@@ -18,6 +20,7 @@ const used = (id: string, name: string, words: string): Steps => [
 const begin: Steps = [{ action: "prompt", text: "*" }, event({ type: "turn_start" })];
 const end = event({ type: "turn_end" });
 
+const NOTES = layoutRelative("notes");
 const SEARCH_QUESTION = "Which fatigue models are validated for bonded joints?";
 /** The search that agent.html lists: 64 works, 31 of them judged. */
 const searchScript = script(
@@ -41,8 +44,19 @@ const analysisScript = script(
   ...used("t3", "claim_read", "Read claim C-004 and its checks."),
   said("The fit follows Basquin's relation as given in Okonkwo et al. 2019, §4.1, eq. (7), the source behind C-004.\n\nFrom Table 3, page 7: `σ′f = 548 MPa` · `b = −0.092` · load ratio `R = 0.1`"),
   ...used("t4", "script_write", "Wrote analysis/sn_fit.py, 11 lines."),
+  ...offered("P-fit"),
   end,
 );
+const LIMIT_NOTE = "No source reports the fatigue limit of the GFRP laminate";
+const QC = `import pandas as pd
+
+coupons = pd.read_csv("coupons.csv")
+cycles = coupons["cycles"]
+stress = coupons["stress_max_mpa"].to_numpy()
+runout = cycles >= 1e7
+print(runout.sum())
+print(cycles.max())
+`;
 const asks = (request: object, answer: string | boolean): AgentScript =>
   script(
     ...begin,
@@ -54,6 +68,8 @@ const asks = (request: object, answer: string | boolean): AgentScript =>
     end,
   );
 const questionScript = asks({ kind: "select", title: "Which load ratio should count?", options: ["Only R = 0.1", "Any ratio, and say which"] }, "Only R = 0.1");
+/** What the conversation ends with, offered to accept or reject. */
+const offers = (id: string): AgentScript => script(...begin, ...looked, said("Two works give a value and neither is in your library."), ...offered(id), end);
 const commandScript = asks(
   {
     kind: "confirm",
@@ -88,6 +104,8 @@ interface State {
   readonly session?: string;
   /** The session that comes last, with its script. */
   readonly last?: readonly [string, AgentScript];
+  /** Another answer of the analysis session. */
+  readonly fit?: AgentScript;
   readonly empty?: boolean;
   /** Another session works meanwhile, and documents wait to be reviewed. */
   readonly busy?: boolean;
@@ -102,8 +120,9 @@ const research: State = { session: LIMIT, last: [LIMIT, questionScript] };
 const grounded: State = { session: GROUNDED_TITLE };
 const unsourced = script(...turn({ search: false, text: "For glass/epoxy the Basquin exponent is usually between −0.07 and −0.12." }));
 const STATES: Record<string, State> = {
-  // The suggestion the mockup asks about here is not built (ADR-0035): the conversation above it is what is compared.
   "": { session: FIT, hash: "" },
+  note: { session: FIT, fit: offers("P-note") },
+  change: { session: LIMIT, last: [LIMIT, offers("P-change")], hash: "#change" },
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
   literature: { session: SEARCH_QUESTION },
@@ -151,7 +170,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
   mockup: "agent.html",
   mockupHash: state.hash ?? `#${name}`,
   route: "#/agent",
-  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"], openModels: panelModels() },
+  script: { each: [searchScript, state.fit ?? analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"], openModels: panelModels() },
   async seed(app) {
     await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // agent.html draws the models of one provider.
@@ -160,6 +179,9 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     await seedReviewers(app);
     await seedReview(app, "finished", "C-011");
     await seedReview(app, "answers");
+    seedSuggestion(app, "P-fit", "analysis/sn_fit.py", { type: "create", content: FIT_FILE }, "The fit above.");
+    seedSuggestion(app, "P-note", `${NOTES}/no-source-reports-the-fatigue-limit.md`, { type: "create", content: noteText(LIMIT_NOTE, "Found while writing `analysis/sn_fit.py`: 49 sources searched, none gives a value at 10⁷ cycles.", ["fatigue", "gfrp"]) });
+    seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);
     await seedSessions(app);
     if (state.last !== undefined) await ask(app, state.last[0]);
     if (state.busy === true) {
@@ -173,7 +195,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
       await row(page, state.session);
       await expect(page.getByRole("heading", { level: 1, name: state.session, exact: true })).toBeVisible();
     }
-    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ })).toBeVisible();
+    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ }).or(page.getByRole("region", { name: /fatigue limit of|qc\.py/ }))).toBeVisible();
     if (state.busy === true) {
       await ask(app, "Units of the coupons");
       const last = page.getByRole("option").filter({ hasText: "Units of the coupons" });

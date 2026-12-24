@@ -19,7 +19,11 @@ export interface ManuscriptPort {
     readonly why: string;
     /** Words the person wrote in this conversation; the port refuses any other. */
     readonly asked?: string;
-  }): Promise<{ readonly blocked: boolean; readonly changes: readonly InvariantChange[] }>;
+  }): Promise<{
+    readonly proposalId: string;
+    readonly blocked: boolean;
+    readonly changes: readonly InvariantChange[];
+  }>;
 }
 
 const MOST_LINES = 400;
@@ -124,7 +128,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       },
       execute: async (params) => {
         try {
-          const { blocked, changes } = await port.suggest({
+          const { proposalId, blocked, changes } = await port.suggest({
             path: String(params.path),
             quote: String(params.quote),
             prefix: String(params.prefix ?? ""),
@@ -137,11 +141,17 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             blocked
               ? {
                   status: "blocked",
+                  proposalId,
                   reason:
                     "It changes something a rewording must keep, so the person cannot accept it. Suggest it again without that change.",
                   changes,
                 }
-              : { status: "waiting", reason: "The person decides it beside the text.", changes },
+              : {
+                  status: "waiting",
+                  proposalId,
+                  reason: "The person decides it beside the text.",
+                  changes,
+                },
           );
         } catch (error) {
           return answer({ status: "refused", reason: (error as Error).message });
