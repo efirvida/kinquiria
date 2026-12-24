@@ -13,8 +13,11 @@ describe("review lenses (#10)", () => {
     const { lenses, problems } = loadLenses(DIR);
     assert.deepEqual(problems, []);
     assert.deepEqual(lenses.map((l) => l.id).sort(), [
+      "calculation-and-code",
       "citation-integrity",
+      "clarity",
       "methodological-rigour",
+      "other-explanations",
       "statistical-validity",
     ]);
     for (const l of lenses) {
