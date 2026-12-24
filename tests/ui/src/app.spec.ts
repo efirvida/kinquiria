@@ -17,7 +17,7 @@ const test = base.extend<{}, { origin: string }>({
     const dir = await mkdtemp(join(tmpdir(), "wb-app-"));
     const projectDir = join(dir, projectName);
     await mkdir(projectDir);
-    const server = createWorkbenchServer({ projectDir });
+    const server = createWorkbenchServer({ projectDir, registry: join(dir, "home", "libraries.json") });
     const http = await serveHttp(server, { staticDir: rendererDir, token });
     try { await use(http.origin); } finally {
       await http.close();
