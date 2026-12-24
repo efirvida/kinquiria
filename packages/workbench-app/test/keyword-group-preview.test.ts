@@ -4,15 +4,14 @@ import { test } from "node:test";
 import { createContext, runInContext } from "node:vm";
 
 /**
- * keyword-group.html is the canonical preview of the preferred term editor and loads term-editor.js and the
- * keyword-picker.js it picks with, the same files keywords.html and keyword-review.html load. This test runs
- * those files' own handlers against a small stand-in for the page (no browser, no generated output).
+ * keywords.html draws the preferred term editor and loads term-editor.js and the keyword-picker.js it picks
+ * with, the same files keyword-review.html loads. This test runs those files' own handlers against a small stand-in for the page (no browser, no generated output).
  */
 const dir = new URL("../../../docs/design/mockups/", import.meta.url);
 const scripts = ["shared-ui.js", "keyword-picker.js", "term-editor.js"].map((file) =>
   readFileSync(new URL(file, dir), "utf8"),
 );
-const preview = readFileSync(new URL("keyword-group.html", dir), "utf8");
+const preview = readFileSync(new URL("keywords.html", dir), "utf8");
 
 const unescapeHtml = (value: string) =>
   value

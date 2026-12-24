@@ -27,7 +27,7 @@ export function normalize(text: string, projectName: string): string {
     }
   }
   // A library's name is data, like the project's: the mockups call theirs "thesis"; the empty one of the parity project is "New work".
-  return text.replace(/(?<![\p{L}\p{N}])(?:thesis|New work)(?![\p{L}\p{N}])/giu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+  return text.replace(/(?<![\p{L}\p{N}])(?:[Tt]hesis|New work)(?![\p{L}\p{N}])/gu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 }
 
 /** A trailing count or version badge (`318`, `v3`) is live data, not the structural identity of a row. */
