@@ -824,7 +824,7 @@ msgstr "{count, plural, one {# archivo tiene} other {# archivos tienen}} cambios
 msgid "{count, plural, one {# keyword in view} other {# keywords in view}}"
 msgstr "{count, plural, one {# palabra clave a la vista} other {# palabras clave a la vista}}"
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "{count, plural, one {# library} other {# libraries}}"
 msgstr "{count, plural, one {# biblioteca} other {# bibliotecas}}"
 
@@ -1147,7 +1147,7 @@ msgstr "{left} de {shown} filas no se dibujan: falta un valor."
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr "{left} de {shown} filas no se dibujan: un valor no es un número."
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "{libraries} and your notes"
 msgstr "{libraries} y tus notas"
 
@@ -10060,7 +10060,7 @@ msgstr "Paquetes que puedes añadir"
 msgid "Page"
 msgstr "Página"
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "page {page}"
 msgstr "página {page}"
@@ -15400,7 +15400,7 @@ msgstr "Tu biblioteca aún no tiene fuentes."
 msgid "Your note"
 msgstr "Tu nota"
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "your notes"
 msgstr "tus notas"
 

@@ -10,7 +10,7 @@ import {
   draftFromSelection,
   type NoteDraft,
 } from "./answer-notes";
-import { readLabel, splitLabel } from "./citations";
+import { readLabel, splitLabel } from "./citation-words";
 import { passageHref } from "./passage-href";
 import type { AnswerText, Citation, GroundedTurnItem } from "./types";
 import "./grounded.css";

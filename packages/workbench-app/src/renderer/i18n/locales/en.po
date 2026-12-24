@@ -824,7 +824,7 @@ msgstr "{count, plural, one {# file has} other {# files have}} changes that are 
 msgid "{count, plural, one {# keyword in view} other {# keywords in view}}"
 msgstr "{count, plural, one {# keyword in view} other {# keywords in view}}"
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "{count, plural, one {# library} other {# libraries}}"
 msgstr "{count, plural, one {# library} other {# libraries}}"
 
@@ -1147,7 +1147,7 @@ msgstr "{left} of {shown} rows are not drawn: a value is missing."
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr "{left} of {shown} rows are not drawn: a value is not a number."
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "{libraries} and your notes"
 msgstr "{libraries} and your notes"
 
@@ -10060,7 +10060,7 @@ msgstr "Packages you can add"
 msgid "Page"
 msgstr "Page"
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "page {page}"
 msgstr "page {page}"
@@ -15400,7 +15400,7 @@ msgstr "Your library has no source yet."
 msgid "Your note"
 msgstr "Your note"
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "your notes"
 msgstr "your notes"
 

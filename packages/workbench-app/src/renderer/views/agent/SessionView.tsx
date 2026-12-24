@@ -9,7 +9,7 @@ import { MenuButton } from "../../ui/MenuButton";
 import { AboutSession } from "./AboutSession";
 import { Composer } from "./Composer";
 import { Conversation, type Said } from "./Conversation";
-import { scopeWords } from "./citations";
+import { scopeWords } from "./citation-words";
 import { answeredWords } from "./DialogRemember";
 import { setUpReview } from "./review/review-model";
 import { useSubjects } from "./review/useSubjects";

@@ -5,7 +5,7 @@ import { listOf } from "../../i18n/list";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { useDismiss } from "../../ui/useDismiss";
-import { splitLabel } from "./citations";
+import { splitLabel } from "./citation-words";
 import { useThinkingWords } from "./ModelPick";
 import type { GroundedSummary, Session } from "./types";
 import { useModels } from "./useModels";

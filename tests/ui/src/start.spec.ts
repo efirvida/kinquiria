@@ -87,7 +87,7 @@ test("Start: a question opens a session of the agent, with the model chosen for 
     await expect(model).toHaveValue(/haiku/);
     await page.getByRole("textbox", { name: "What do you want to find out?" }).fill("What is known about sepsis?");
     await page.keyboard.press("Enter");
-    const talk = page.getByRole("log", { name: "Conversation" });
+    const talk = page.getByRole("region", { name: "Conversation", exact: true });
     await expect(talk).toContainText("What is known about sepsis?");
     await expect(talk).toContainText("Recorded answer");
   }, { version: 1, steps: [

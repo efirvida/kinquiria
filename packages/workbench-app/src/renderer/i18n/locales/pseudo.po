@@ -824,7 +824,7 @@ msgstr ""
 msgid "{count, plural, one {# keyword in view} other {# keywords in view}}"
 msgstr ""
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "{count, plural, one {# library} other {# libraries}}"
 msgstr ""
 
@@ -1147,7 +1147,7 @@ msgstr ""
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr ""
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "{libraries} and your notes"
 msgstr ""
 
@@ -10060,7 +10060,7 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "page {page}"
 msgstr ""
@@ -15400,7 +15400,7 @@ msgstr ""
 msgid "Your note"
 msgstr ""
 
-#: src/renderer/views/agent/citations.ts
+#: src/renderer/views/agent/citation-words.ts
 msgid "your notes"
 msgstr ""
 

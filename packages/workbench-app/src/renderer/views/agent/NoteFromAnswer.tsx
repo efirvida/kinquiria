@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { anchorPassage, type NoteDraft } from "./answer-notes";
-import { splitLabel } from "./citations";
+import { splitLabel } from "./citation-words";
 
 /** A note made, for the line that says so. */
 export interface MadeNote {
