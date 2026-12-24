@@ -107,9 +107,6 @@
     - button "See the words…"
   - region "Help with the language":
     - heading "Help with the language" [level=2]
-    - paragraph: Let the agent suggest better wording
-    - paragraph: You accept or reject each change, and it never changes a number, a citation or a formula.
-    - switch "Let the agent suggest better wording" [checked]
     - paragraph: Let the agent translate your text
     - paragraph: You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses.
     - switch "Let the agent translate your text" [checked]
