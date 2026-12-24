@@ -20,6 +20,7 @@ import {
   libraryIndexStatus,
   listConcepts,
   listKeywordAssertions,
+  readProject,
   readProjectLibraries,
   rebuildLibraryIndex,
   recordManualKeyword,
@@ -537,6 +538,34 @@ export function createLibraryService(options: LibraryServiceOptions) {
       };
     }
     return inspected;
+  }
+
+  /**
+   * The library every project has (ADR-0067) is made, empty and with the name of the project, when a project that names no
+   * library is prepared and has none: what a person adds has a place without their making one. A folder that holds a library
+   * without a name is an old project's, and stays as it is. Where nothing can be written, the project opens without one.
+   */
+  function makeDefault(): void {
+    const root = resolve(workspace, options.defaultLibraryRoot);
+    if (!pathState().defaultUnnamed) return;
+    try {
+      let id = readLibraryManifest(root)?.id;
+      if (id === undefined) {
+        if (existsSync(root)) return;
+        const name = readProject(workspace)?.project.title ?? DEFAULT_LIBRARY_NAME;
+        id = freshId(name);
+        createLibraryTool({ workspace, libraryRoot: root, id, name }, { now: options.now });
+      }
+      registerLibrary({ registry: options.registry, root });
+      writeProjectLibraryPath({
+        projectDir: workspace,
+        registry: options.registry,
+        resolution: [id],
+      });
+      shareRoots();
+    } catch {
+      // The page of libraries says that there is none, and offers to make one.
+    }
   }
 
   async function indexOf(rebuild: boolean): Promise<Methods["settings.index"]["result"]> {
@@ -1685,6 +1714,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
         options.changed(params.resolution[0] ?? DEFAULT_LIBRARY_ID);
         return { path };
       }),
+
+    makeDefault,
 
     create: (params: Methods["library.create"]["params"]) =>
       domain(() => {

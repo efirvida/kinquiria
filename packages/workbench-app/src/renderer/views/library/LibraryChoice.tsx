@@ -18,7 +18,7 @@ export function LibraryChoice({
   children,
 }: {
   path: readonly Location[];
-  /** The library chosen from the start. */
+  /** The library chosen from the start, when there are several. */
   start?: string | undefined;
   /** What is added, and what comes of it. */
   note: ReactNode;
@@ -28,9 +28,11 @@ export function LibraryChoice({
   children?: ReactNode;
 }) {
   const { t } = useLingui();
-  const [picked, setPicked] = useState<string | undefined>(
-    path.some((location) => location.id === start && isWritable(location)) ? start : undefined,
-  );
+  const [picked, setPicked] = useState<string | undefined>(() => {
+    const open = path.filter(isWritable);
+    // With one library there is nothing to choose.
+    return open.length === 1 ? open[0]?.id : open.find(({ id }) => id === start)?.id;
+  });
   const [busy, setBusy] = useState(false);
   return createPortal(
     <Modal

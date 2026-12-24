@@ -1040,6 +1040,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ) => unknown;
   };
   const prepare = createProjectPreparation({
+    makeDefaultLibrary: () => library.makeDefault(),
     projectDir: resolve(options.projectDir),
     emit,
     revision: () => projectRevision,
