@@ -178,7 +178,7 @@ type Answer = Methods["notebook.permissions.list"]["result"]["permissions"][numb
 /** What an answer allows, in words: "Run cells in fatigue.ipynb". */
 function useAnswerWords() {
   const { t } = useLingui();
-  return ({ kind, scope, notebook = "" }: Answer): string => {
+  return ({ kind, scope, notebook = "", site = "" }: Answer): string => {
     const name = notebook.split("/").at(-1) ?? notebook;
     const where =
       scope === "notebook"
@@ -197,6 +197,8 @@ function useAnswerWords() {
         return t`Edit scripts ${where}`;
       case "restart":
         return t`Restart the kernel ${where}`;
+      case "site":
+        return t`Connect to ${site} ${where}`;
     }
   };
 }
@@ -214,11 +216,12 @@ function Remembered() {
   );
   const forget = (rows: readonly Answer[]) =>
     void run(async () => {
-      for (const { kind, scope, notebook } of rows)
+      for (const { kind, scope, notebook, site } of rows)
         await bridge.request("notebook.permissions.forget", {
           kind,
           scope,
           ...(notebook === undefined ? {} : { notebook }),
+          ...(site === undefined ? {} : { site }),
         });
     }).then(list.reload);
   return (
@@ -247,7 +250,7 @@ function Remembered() {
             const what = words(answer);
             const inside = what.charAt(0).toLowerCase() + what.slice(1);
             return (
-              <li key={`${answer.kind}:${answer.scope}:${answer.notebook ?? ""}`}>
+              <li key={`${answer.kind}:${answer.scope}:${answer.notebook ?? answer.site ?? ""}`}>
                 <div className="grow">
                   <p className="row-title">{what}</p>
                   <p className="meta">

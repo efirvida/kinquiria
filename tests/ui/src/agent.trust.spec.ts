@@ -75,3 +75,28 @@ test.describe("what the agent offers", () => {
     expect(readFileSync(inProject(app, "analysis/qc.py"), "utf8")).toContain("1e7");
   });
 });
+
+test.describe("what the agent may do the next time", () => {
+  const run = { kind: "confirm", title: "Grant this sandboxed command?", message: "python fit.py", permission: { kind: "command", command: "python fit.py", seconds: 90, reads: ["a.csv"], writes: [], sites: [] } };
+  const site = { kind: "confirm", title: "Reach data.example.org?", message: "", permission: { kind: "site", site: "data.example.org" } };
+  const dialog = (request: object) => ({ action: "dialog", request, answer: true }) as Steps[number];
+  test.use({ agent: script(...begin, dialog(run), dialog(run), dialog(site), said("Done."), end) });
+
+  test("a command is allowed for the session and a site for the project; Settings lists the site and forgets it", async ({ page, app }) => {
+    await start(page, app);
+    const command = page.getByRole("group", { name: "May the agent run this calculation?" });
+    await expect(command).toContainText("for 2 minutes at most. It reads a.csv. It changes none of your files. No network.");
+    await expect(command.locator("pre")).toHaveText("python fit.py");
+    await expect(command.getByRole("combobox", { name: "Next time" }).getByRole("option")).toHaveText(["Ask every time", "Allow this command in this session"]);
+    await command.getByRole("combobox", { name: "Next time" }).selectOption("Allow this command in this session");
+    await command.getByRole("button", { name: "Allow" }).click();
+    // The same command goes through; the next question is another one.
+    const reach = page.getByRole("group", { name: "May the agent connect to data.example.org?" });
+    await reach.getByRole("combobox", { name: "Next time" }).selectOption("Always allow this site in this project");
+    await reach.getByRole("button", { name: "Allow" }).click();
+    await expect(convo(page)).toContainText("Done.");
+    await openApp(page, app, "#/settings/permissions");
+    await page.getByRole("button", { name: "Forget: connect to data.example.org in this project" }).click();
+    await expect(page.getByText("Nothing is remembered. The application asks each time.")).toBeVisible();
+  });
+});

@@ -79,7 +79,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
       return answer;
     };
     const grant = (answers: readonly object[]) => JSON.stringify({ grants: answers.map((answer) => ({ ...answer, grantedAt: "2026-10-22T10:00:00.000Z" })) });
-    await writeFile(layoutPath(app.fixture.projectDir, "notebookPermissions"), grant([{ kind: "run", scope: "notebook", notebook: "analysis/fatigue-sn-fit.ipynb" }, { kind: "edit", scope: "project" }]));
+    await writeFile(layoutPath(app.fixture.projectDir, "notebookPermissions"), grant([{ kind: "run", scope: "notebook", notebook: "analysis/fatigue-sn-fit.ipynb" }, { kind: "edit", scope: "project" }, { kind: "site", scope: "project", site: "data.mendeley.com" }]));
     await writeFile(join(dirname(app.fixture.registry), "notebook-permissions.json"), grant([{ kind: "run", scope: "everywhere" }]));
   }
 }

@@ -1,4 +1,5 @@
 import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
+import { permissionWords } from "../views/agent/permission-words";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -180,11 +181,13 @@ export function useForYou(): ForYou {
     return open.map(({ dialogId, request }) => ({
       ...base,
       key: dialogId,
-      title: request.title,
+      title: request.kind === "confirm" ? permissionWords(request).title : request.title,
       meta: session.title,
-      // A question that shows code or offers "Don't ask again" is read where it is asked.
+      // A question that shows code or a command is read where it is asked.
       answer:
-        request.kind === "confirm" && request.remember === undefined
+        request.kind === "confirm" &&
+        request.remember === undefined &&
+        request.permission?.kind !== "command"
           ? (allow: boolean) =>
               act(
                 bridge.request("agent.dialog.answer", {

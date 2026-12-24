@@ -693,6 +693,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     sources:
       options.groundedSources ??
       createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
+    sites: notebookPermissions,
     ...(options.keepSessions ? { sessionsDir: layoutPath(options.projectDir, "sessions") } : {}),
     agent: agentOptions,
     now,

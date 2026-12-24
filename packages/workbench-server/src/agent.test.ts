@@ -553,3 +553,77 @@ test("a task row carries how long the work took, once it ends", () => {
     () => new Date(NOW.getTime() + 1000 * ++tick),
   );
 });
+
+test("a permission given for the session is not asked again in it, one for the project not even in another, and nothing like it is let through", () => {
+  const command = (reads: string[]) => ({
+    kind: "command" as const,
+    command: "python fit.py",
+    seconds: 60,
+    reads,
+    writes: [],
+    sites: [],
+  });
+  const site = { kind: "site" as const, site: "data.example.org" };
+  const ask = (permission: ReturnType<typeof command> | typeof site) => ({
+    action: "dialog" as const,
+    request: { kind: "confirm" as const, title: "t", message: "m", permission },
+    answer: true,
+  });
+  return withRig(
+    scriptAgent({
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        ask(command(["a.csv"])),
+        ask(command(["a.csv"])),
+        ask(command(["b.csv"])),
+        ask(site),
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    }),
+    async (rig) => {
+      const asked = () => rig.events.filter((e) => e.event === "agent.dialog").length;
+      const answer = (sessionId: string, scope?: "session" | "project") =>
+        rig.call("agent.dialog.answer", {
+          sessionId,
+          dialogId: (
+            rig.events.filter((e) => e.event === "agent.dialog").at(-1)?.data as {
+              dialogId: string;
+            }
+          ).dialogId,
+          answer: scope === undefined ? true : { approved: true, remember: { scope } },
+        });
+      const first = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId: first.sessionId, text: "go" });
+      await rig.until(() => asked() === 1);
+      await answer(first.sessionId, "session");
+      // The same command went through; the one that reads another file is a new question.
+      await rig.until(() => asked() === 2);
+      await answer(first.sessionId);
+      await rig.until(() => asked() === 3);
+      await answer(first.sessionId, "project");
+      await rig.until(() => lastState(rig, first.sessionId) === "idle");
+      assert.deepEqual(
+        (await rig.call("notebook.permissions.list", {})).permissions.map(
+          ({ kind, scope, site: where }) => [kind, scope, where],
+        ),
+        [["site", "project", "data.example.org"]],
+      );
+      const second = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId: second.sessionId, text: "go" });
+      for (const count of [4, 5, 6]) {
+        await rig.until(() => asked() === count);
+        await answer(second.sessionId);
+      }
+      await rig.until(() => lastState(rig, second.sessionId) === "idle");
+      assert.equal(asked(), 6, "the site was not asked about again");
+      await rig.call("notebook.permissions.forget", {
+        kind: "site",
+        scope: "project",
+        site: "data.example.org",
+      });
+      assert.deepEqual((await rig.call("notebook.permissions.list", {})).permissions, []);
+    },
+  );
+});

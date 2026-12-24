@@ -458,6 +458,9 @@ function cleanRequest(request: DialogRequest): DialogRequest {
                   : { before: request.remember.before }),
               },
             }),
+        ...(request.permission?.kind === "command"
+          ? { permission: { ...request.permission, command: clean(request.permission.command) } }
+          : {}),
       };
     case "select":
       return { ...request, title: clean(request.title) };
@@ -514,6 +517,8 @@ interface Session {
   unsubscribe: (() => void) | undefined;
   items: AgentItem[];
   dialogs: Map<string, Pending>;
+  /** The permissions the person gave for the rest of this session, as they were asked. */
+  readonly allowed: Set<string>;
   /** The text item the current stretch of streamed text appends to. */
   text: Extract<AgentItem, { kind: "agent_text" }> | undefined;
   rawText: string;
@@ -579,6 +584,8 @@ export function createAgentService(options: {
   /** Where conversations are kept between runs; without it they live only as long as the server. */
   sessionsDir?: string;
   sessionRun?(sessionId: string): AgentSession["run"];
+  /** The sites the person lets the agent reach from this project (ADR-0052); without it, each is asked. */
+  sites?: { allowsSite(site: string): boolean; grantSite(site: string): unknown };
   /** The libraries and notes a grounded session can answer from. Absent: no session can be grounded. */
   sources?: GroundedSources;
 }): AgentService {
@@ -649,6 +656,7 @@ export function createAgentService(options: {
         item.kind === "work" && item.state === "running" ? { ...item, state: "error" } : item,
       ),
       dialogs: new Map(),
+      allowed: new Set(),
       text: undefined,
       rawText: "",
       work: new Map(),
@@ -1132,14 +1140,39 @@ export function createAgentService(options: {
     }
   };
 
+  /** What the person allowed is that command with those files and sites, or that site; nothing like it. */
+  const permitted = (session: Session, request: DialogRequest): boolean => {
+    const asked = request.kind === "confirm" ? request.permission : undefined;
+    if (asked === undefined) return false;
+    return (
+      session.allowed.has(JSON.stringify(asked)) ||
+      (asked.kind === "site" && options.sites?.allowsSite(asked.site) === true)
+    );
+  };
+  const remember = (session: Session, request: DialogRequest, answer: DialogAnswer): void => {
+    const asked = request.kind === "confirm" ? request.permission : undefined;
+    if (asked === undefined || typeof answer !== "object" || !answer.approved) return;
+    const scope = answer.remember?.scope;
+    if (scope === "session") session.allowed.add(JSON.stringify(asked));
+    if (scope === "project" && asked.kind === "site") options.sites?.grantSite(asked.site);
+  };
+
   const onDialog =
     (session: Session): DialogHandler =>
     (request, signal) =>
       new Promise<DialogAnswer>((resolve) => {
         if (signal.aborted) return resolve(undefined);
+        if (permitted(session, request)) return resolve(true);
         const dialogId = `d${++session.counter}`;
         const shown = cleanRequest(request);
-        session.dialogs.set(dialogId, { request: shown, resolve });
+        session.dialogs.set(dialogId, {
+          request: shown,
+          resolve(answer) {
+            remember(session, request, answer);
+            const asked = request.kind === "confirm" && request.permission !== undefined;
+            resolve(asked && typeof answer === "object" ? answer.approved : answer);
+          },
+        });
         signal.addEventListener(
           "abort",
           () => {
@@ -1207,6 +1240,7 @@ export function createAgentService(options: {
         unsubscribe: undefined,
         items: [],
         dialogs: new Map(),
+        allowed: new Set(),
         text: undefined,
         rawText: "",
         work: new Map(),

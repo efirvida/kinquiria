@@ -1279,6 +1279,7 @@ msgstr "{min, plural, one {No keyword shares # reference with it.} other {No key
 msgid "{min, plural, one {reference} other {references}}"
 msgstr "{min, plural, one {reference} other {references}}"
 
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/notebook/words.ts
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
 msgstr "{minutes, plural, one {# minute} other {# minutes}}"
@@ -1730,6 +1731,10 @@ msgstr "{said} Nothing was saved."
 #: src/renderer/views/library/useVocabulary.ts
 msgid "{scope} is read-only"
 msgstr "{scope} is read-only"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "{seconds, plural, one {# second} other {# seconds}}"
+msgstr "{seconds, plural, one {# second} other {# seconds}}"
 
 #: src/renderer/views/discover/found.ts
 msgid "{seedsDropped} of your works were not asked about: too many at once."
@@ -3279,6 +3284,14 @@ msgstr "All years, and undated"
 msgid "Allow"
 msgstr "Allow"
 
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Allow this command in this session"
+msgstr "Allow this command in this session"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Allow this site in this session"
+msgstr "Allow this site in this session"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Allowed without asking"
 msgstr "Allowed without asking"
@@ -3375,6 +3388,10 @@ msgstr "Alt ↓"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Always"
 msgstr "Always"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Always allow this site in this project"
+msgstr "Always allow this site in this project"
 
 #: src/renderer/views/files/questions.tsx
 msgid "Always open .{ext} files as"
@@ -3614,6 +3631,10 @@ msgstr "Ask Crossref and OpenAlex again; the fields you typed stay"
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Ask Crossref and OpenAlex for every field this DOI knows"
 msgstr "Ask Crossref and OpenAlex for every field this DOI knows"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Ask every time"
+msgstr "Ask every time"
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Ask for an independent review"
@@ -4973,6 +4994,10 @@ msgstr "Connect a provider to use the agent."
 #: src/renderer/views/startup/Start.tsx
 msgid "Connect a provider…"
 msgstr "Connect a provider…"
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Connect to {site} {where}"
+msgstr "Connect to {site} {where}"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Connect…"
@@ -7741,6 +7766,10 @@ msgstr "It can also suggest to split a large theme."
 msgid "It can be changed when the agent has finished."
 msgstr "It can be changed when the agent has finished."
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It can change {written}."
+msgstr "It can change {written}."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It cannot be accepted"
 msgstr "It cannot be accepted"
@@ -7781,6 +7810,10 @@ msgstr "It changed since it was kept, so the PDF shows ?? in its place."
 msgid "It changed since it was kept. Keep it again in the notebook"
 msgstr "It changed since it was kept. Keep it again in the notebook"
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It changes none of your files."
+msgstr "It changes none of your files."
+
 #: src/renderer/viewers/manuscript/invariants.ts
 msgid "it changes the citation"
 msgstr "it changes the citation"
@@ -7809,6 +7842,10 @@ msgstr "it changes the value"
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "It cites {0} of your works, {steps}."
 msgstr "It cites {0} of your works, {steps}."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It connects to {reached}."
+msgstr "It connects to {reached}."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It could not be copied."
@@ -7935,9 +7972,17 @@ msgstr "It read the titles and the abstracts."
 msgid "It read the titles."
 msgstr "It read the titles."
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It reads {read}."
+msgstr "It reads {read}."
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "It reads their title and abstract, 25 references at a time."
 msgstr "It reads their title and abstract, 25 references at a time."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs closed off from the rest of the computer, for {limit} at most."
+msgstr "It runs closed off from the rest of the computer, for {limit} at most."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs in {environment}, with your own permissions."
@@ -9078,6 +9123,14 @@ msgstr "maximum"
 msgid "Maximum"
 msgstr "Maximum"
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent connect to {site}?"
+msgstr "May the agent connect to {site}?"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent run this calculation?"
+msgstr "May the agent run this calculation?"
+
 #. placeholder {0}: short(mean)
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "mean {0}"
@@ -9769,6 +9822,10 @@ msgstr "Next page"
 msgid "Next plot"
 msgstr "Next plot"
 
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Next time"
+msgstr "Next time"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "NLM terms"
 msgstr "NLM terms"
@@ -9957,6 +10014,10 @@ msgstr "No model is connected. The rest works without one."
 #: src/renderer/views/setup/SetupItem.tsx
 msgid "No network"
 msgstr "No network"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "No network."
+msgstr "No network."
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "No note has this tag."
@@ -14631,6 +14692,10 @@ msgstr "The build failed before it made a PDF."
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The build took too long and was stopped before it made a PDF."
 msgstr "The build took too long and was stopped before it made a PDF."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "The calculation it wants to run next needs it."
+msgstr "The calculation it wants to run next needs it."
 
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "The caption and the number of works are always written in the file."

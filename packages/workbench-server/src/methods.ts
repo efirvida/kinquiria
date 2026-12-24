@@ -1388,10 +1388,22 @@ const rememberOffer = object(
     moved: bool(),
   },
 );
+/** What a permission is about: the card says it in the person's language and asks about the next time (ADR-0052). */
+const permission = tagged("kind", {
+  command: object({
+    kind: lit("command"),
+    command: nonEmpty(),
+    seconds: num(),
+    reads: array(str()),
+    writes: array(str()),
+    sites: array(str()),
+  }),
+  site: object({ kind: lit("site"), site: nonEmpty() }),
+});
 const dialogRequest = tagged("kind", {
   confirm: object(
     { kind: lit("confirm"), title: str(), message: str() },
-    { remember: rememberOffer },
+    { remember: rememberOffer, permission },
   ),
   select: object({ kind: lit("select"), title: str(), options: array(str()) }),
   input: object({ kind: lit("input"), title: str() }, { placeholder: str() }),
@@ -1400,7 +1412,8 @@ const dialogRequest = tagged("kind", {
 /** The answer to a confirmation that offered "Don't ask again": approval, and the scope when it was ticked. */
 const confirmDecision = object(
   { approved: bool() },
-  { remember: object({ scope: oneOf(["notebook", "project", "everywhere"]) }) },
+  // `session`: only for a permission; until the conversation is closed.
+  { remember: object({ scope: oneOf(["session", "notebook", "project", "everywhere"]) }) },
 );
 const dialogAnswer: Schema<string | boolean | null | Infer<typeof confirmDecision>> = {
   check: (value, path, problems) => {
@@ -3032,11 +3045,11 @@ export const METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
+            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site"]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
-          { notebook: nonEmpty() },
+          { notebook: nonEmpty(), site: nonEmpty() },
         ),
       ),
     }),
@@ -3044,10 +3057,10 @@ export const METHODS = {
   "notebook.permissions.forget": {
     params: object(
       {
-        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart"]),
+        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site"]),
         scope: oneOf(["notebook", "project", "everywhere"]),
       },
-      { notebook: nonEmpty() },
+      { notebook: nonEmpty(), site: nonEmpty() },
     ),
     result: object({ forgotten: bool() }),
   },

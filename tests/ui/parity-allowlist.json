@@ -7218,13 +7218,6 @@
   },
   {
     "screen": "agent command",
-    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
-  },
-  {
-    "screen": "agent command",
     "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
@@ -7253,6 +7246,41 @@
   },
   {
     "screen": "agent command",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent run",
     "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
@@ -8146,13 +8174,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
     "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
-  },
-  {
-    "screen": "agent for-you",
-    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
   },
   {
     "screen": "agent for-you",

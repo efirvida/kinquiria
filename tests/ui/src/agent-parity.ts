@@ -73,8 +73,18 @@ const offers = (id: string): AgentScript => script(...begin, ...looked, said("Tw
 const commandScript = asks(
   {
     kind: "confirm",
-    title: "May the agent download from data.mendeley.com?",
-    message: "It wants one file, coupons_2021.csv (1.8 MB), to compare run-outs.",
+    title: "Reach data.mendeley.com?",
+    message: "The command it wants to run needs it.",
+    permission: { kind: "site", site: "data.mendeley.com" },
+  },
+  true,
+);
+const runScript = asks(
+  {
+    kind: "confirm",
+    title: "Grant this sandboxed command?",
+    message: "python analysis/sn_fit.py --compare table3.csv",
+    permission: { kind: "command", command: "python analysis/sn_fit.py --compare table3.csv", seconds: 600, reads: ["table3.csv"], writes: [], sites: [] },
   },
   true,
 );
@@ -125,6 +135,7 @@ const STATES: Record<string, State> = {
   change: { session: LIMIT, last: [LIMIT, offers("P-change")], hash: "#change" },
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
+  run: { session: FIT, fit: runScript, hash: "#command" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,

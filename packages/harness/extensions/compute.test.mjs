@@ -42,9 +42,14 @@ test("confirmed per-run grants use the actual inputs after confirmation; unavail
     assert.deepEqual(r.networkHosts, ["example.com:443"]);
     return { exitCode: 0, stdout: "approved\n", stderr: "", isolation: { layers: ["bwrap"], status: "enforced" } };
   } };
-  const ui = { hasUI: true, confirm: async () => { writeFileSync(join(workspace, "input"), "after"); return true; } };
+  const asked = [];
+  const ui = { hasUI: true, confirm: async (_title, _message, permission) => { asked.push(permission); writeFileSync(join(workspace, "input"), "after"); return true; } };
   const result = await executeCompute(request, { ui, sandbox, clock: () => 0 });
   assert.equal(result.status, "recorded");
+  assert.deepEqual(asked, [
+    { kind: "site", site: "example.com:443" },
+    { kind: "command", command: "echo approved", seconds: 1, reads: ["input"], writes: ["output"], sites: ["example.com:443"] },
+  ]);
   assert.equal(result.run.state, "done");
   assert.equal(result.run.inputs[join(workspace, "input")], `sha256:${createHash("sha256").update("after").digest("hex")}`);
   assert.equal(executions, 1);

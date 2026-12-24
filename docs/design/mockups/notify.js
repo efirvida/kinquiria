@@ -27,7 +27,7 @@
   // href turns the action into a link to the page it leads to.
   var GROUPS = [
     { id: 'ask', label: 'The agent is waiting', count: 1, live: 'polite', items: [
-      { origin: 'agent', icon: 'i-sparkle', title: 'May the agent download from data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
+      { origin: 'agent', icon: 'i-sparkle', title: 'May the agent connect to data.mendeley.com?', time: '4 min', meta: 'Fatigue limit, GFRP laminate', answers: ['Allow', 'Deny'], href: 'agent.html#permission' }
     ] },
     { id: 'decide', label: 'For you to decide', count: 4, live: 'polite', items: [
       { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript.html#review' },

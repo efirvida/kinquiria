@@ -1,6 +1,6 @@
 /** Bounded PDF-to-draft service; the Pi manifest loads extensions/evidence.js. */
 
-export type { ExecuteRequest } from "./compute-tools.js";
+export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";

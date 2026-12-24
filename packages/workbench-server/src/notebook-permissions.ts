@@ -21,13 +21,15 @@ export type PermissionScope = "notebook" | "project" | "everywhere";
 /**
  * What can be remembered: the agent's run and edit (ADR-0052) and the person's own "Do not ask me again" on the notebook's restart
  * question (ADR-0064). `restart` is remembered everywhere only, as JupyterLab remembers it for the app, and is never a question the agent asks.
+ * `site` is one the agent may reach from this project (mockup agent.html, "Always allow this site in this project").
  */
-export type PermissionKind = NotebookPermissionKind | "restart";
+export type PermissionKind = NotebookPermissionKind | "restart" | "site";
 
 export interface PermissionRow {
   readonly kind: PermissionKind;
   readonly scope: PermissionScope;
   readonly notebook?: string;
+  readonly site?: string;
   readonly grantedAt: string;
 }
 
@@ -35,9 +37,10 @@ export interface ForgetInput {
   readonly kind: PermissionKind;
   readonly scope: PermissionScope;
   readonly notebook?: string;
+  readonly site?: string;
 }
 
-const KINDS: readonly string[] = ["run", "edit", "run-script", "edit-script", "restart"];
+const KINDS: readonly string[] = ["run", "edit", "run-script", "edit-script", "restart", "site"];
 const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 
 function load(path: string): PermissionRow[] {
@@ -55,20 +58,23 @@ function load(path: string): PermissionRow[] {
       !KINDS.includes(String(r.kind)) ||
       !SCOPES.includes(String(r.scope)) ||
       typeof r.grantedAt !== "string" ||
-      (r.scope === "notebook") !== (typeof r.notebook === "string" && r.notebook !== "")
+      (r.scope === "notebook") !== (typeof r.notebook === "string" && r.notebook !== "") ||
+      (r.kind === "site") !== (typeof r.site === "string" && r.site !== "")
     )
       throw new MethodError("rejected", "Invalid notebook permissions file.");
     return {
       kind: r.kind as PermissionKind,
       scope: r.scope as PermissionScope,
       ...(r.scope === "notebook" ? { notebook: r.notebook as string } : {}),
+      ...(r.kind === "site" ? { site: r.site as string } : {}),
       grantedAt: r.grantedAt,
     };
   });
 }
 
 const same = (a: ForgetInput, b: ForgetInput) =>
-  a.kind === b.kind && a.scope === b.scope && (a.notebook ?? "") === (b.notebook ?? "");
+  a.kind === b.kind && a.scope === b.scope && (a.notebook ?? "") === (b.notebook ?? "") &&
+  a.site === b.site;
 
 export function createNotebookPermissions(options: {
   configDir: string;
@@ -88,13 +94,12 @@ export function createNotebookPermissions(options: {
   function grant(kind: PermissionKind, scope: PermissionScope, notebook: string): boolean {
     if (kind === "restart" && scope !== "everywhere")
       throw new InvalidParams("the restart question is remembered everywhere only");
-    const file = fileOf(scope);
-    const row: PermissionRow = {
-      kind,
-      scope,
-      ...(scope === "notebook" ? { notebook } : {}),
-      grantedAt: now().toISOString(),
-    };
+    return add({ kind, scope, ...(scope === "notebook" ? { notebook } : {}) });
+  }
+
+  function add(input: ForgetInput): boolean {
+    const file = fileOf(input.scope);
+    const row: PermissionRow = { ...input, grantedAt: now().toISOString() };
     const rows = load(file);
     if (rows.some((existing) => same(existing, row))) return false;
     writeConfiguration(file, { grants: [...rows, row] });
@@ -114,10 +119,21 @@ export function createNotebookPermissions(options: {
     },
     grant,
     list,
+    /** Whether the person lets the agent reach a site from this project, and what they said the last time. */
+    allowsSite(site: string): boolean {
+      try {
+        return list().some((row) => row.kind === "site" && row.site === site);
+      } catch {
+        return false;
+      }
+    },
+    grantSite: (site: string): boolean => add({ kind: "site", scope: "project", site }),
     /** Idempotent: forgetting what is not remembered is not an error. */
     forget(input: ForgetInput): { forgotten: boolean } {
       if ((input.scope === "notebook") !== (input.notebook !== undefined))
         throw new InvalidParams("notebook is required for the notebook scope and only for it");
+      if ((input.kind === "site") !== (input.site !== undefined))
+        throw new InvalidParams("site is required for a site and only for it");
       const file = fileOf(input.scope);
       const rows = load(file);
       const kept = rows.filter((row) => !same(row, input));
