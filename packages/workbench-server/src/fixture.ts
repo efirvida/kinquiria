@@ -193,10 +193,11 @@ The mean life was long.
 \\end{document}
 `;
 
-/** A one-page PDF with real text, built the way pdf-text.test.ts builds its own. */
-export function fixturePdf(text: string): Buffer {
-  const safe = text.replace(/[\\()]/g, " ");
-  const content = `BT /F1 12 Tf 50 720 Td (${safe}) Tj ET`;
+/** A one-page PDF with real text, built the way pdf-text.test.ts builds its own, under a large heading when it has one. */
+export function fixturePdf(text: string, heading?: string): Buffer {
+  const safe = (words: string) => words.replace(/[\\()]/g, " ");
+  const title = heading === undefined ? "" : `BT /F1 20 Tf 50 780 Td (${safe(heading)}) Tj ET\n`;
+  const content = `${title}BT /F1 12 Tf 50 720 Td (${safe(text)}) Tj ET`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

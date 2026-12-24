@@ -1,4 +1,7 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { fixturePdf } from "../../../packages/workbench-server/dist/fixture.js";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
 import { startWithSources } from "./library-parity.ts";
 
@@ -129,6 +132,27 @@ test("with the network on, the DOI typed for a file brings what the sources know
     await dock(page).getByRole("button", { name: "Find", exact: true }).click();
     await expect(files(page).getByRole("row", { name })).toContainText("Ready");
     await expect(files(page).getByRole("row", { name })).toContainText(/Costa.* and Ribeiro/);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a file whose title several works have is settled by the person: one of them, or none", async ({ page }) => {
+  const app = await startWithSources("nothing");
+  try {
+    const heading = "Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints";
+    for (const name of ["one", "two"])
+      await writeFile(join(app.fixture.projectDir, "papers", `which-${name}.pdf`), fixturePdf(`Text ${name}. The joints were tested until they failed in fatigue. `.repeat(4), heading));
+    await begin(page, app, "papers");
+    await expect(files(page)).toBeVisible({ timeout: 60_000 });
+    const list = dock(page).getByRole("list", { name: "Works that could be this file" });
+    await files(page).getByRole("row", { name: /which-one\.pdf.*2 works could be this file/ }).click();
+    await list.getByRole("button", { name: "It is this one" }).first().click();
+    await expect(dock(page).getByRole("status")).toHaveText(`Settled by you. ${heading}`);
+    await expect(files(page).getByRole("row", { name: /which-one\.pdf.*Ready/ })).toBeVisible();
+    await files(page).getByRole("row", { name: /which-two\.pdf.*2 works could be this file/ }).click();
+    await dock(page).getByRole("button", { name: "Neither: keep it as a new work" }).click();
+    await expect(dock(page).getByRole("status")).toHaveText("Settled by you. Kept as a new work.");
   } finally {
     await app.close();
   }

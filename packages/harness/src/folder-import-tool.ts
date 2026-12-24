@@ -74,6 +74,9 @@ function folderFiles(workspace: string, folder: string, personChosen = false): s
   return files;
 }
 
+/** A shorter heading is a section ("1. Introduction") or a journal's name, not a title to look for. */
+const TITLE_WORDS = 4;
+
 /** The folder walk the import uses, exported so a preview counts exactly what an import reads. */
 export function listImportFolder(
   workspace: string,
@@ -149,7 +152,18 @@ export async function importFolder(
           };
         }
         const text = await extractTextAsync("application/pdf", Buffer.from(bytes));
+        const heading =
+          text.status === "extracted"
+            ? text.blocks.find(
+                ({ kind, pages, text: words }) =>
+                  kind === "heading" &&
+                  pages?.[0] === 1 &&
+                  !/^\d/.test(words) &&
+                  words.trim().split(/\s+/).length >= TITLE_WORDS,
+              )?.text
+            : undefined;
         return {
+          ...(heading === undefined ? {} : { heading: heading.replace(/\s+/g, " ").trim() }),
           firstPagesText:
             text.status === "extracted"
               ? text.blocks

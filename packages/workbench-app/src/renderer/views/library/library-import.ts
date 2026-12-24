@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import type { IconName } from "../../ui/Icon";
 import type { Tone } from "../../ui/StatusLabel";
+import type { FoundWork } from "./TitleMatch";
 import type { InboxRow } from "./types";
 
 /*
@@ -15,15 +16,16 @@ export type Readiness = "ready" | "confirm" | "incomplete";
 export type InboxCounts = Readonly<Record<Readiness | "waiting", number>>;
 
 /**
- * Ready: a source knows the work, or the person typed what it is. To confirm: a library already has the work. Incomplete:
+ * Ready: a source knows the work, or the person said what it is. To confirm: a library may have the work already, or works
+ * with a title like it were found. Incomplete:
  * what was read is all that is known, and the person may type the rest.
  */
 export function readiness(row: InboxRow): Readiness {
   // Taken out of a library: it goes back as the reference it was, whatever another library holds.
   if (row.excludedFrom !== undefined) return "ready";
-  if (row.heldBy !== undefined) return "confirm";
+  if (row.heldBy !== undefined || row.candidates !== undefined) return "confirm";
   // Said to be another work than the one it looked like.
-  if (row.apart !== undefined) return "ready";
+  if (row.apart !== undefined || row.settled?.answer === "new") return "ready";
   return row.outcome === "identified" || typedByHand(row) ? "ready" : "incomplete";
 }
 
@@ -131,17 +133,31 @@ export function stateOf(
             : i18n._(msg`Same ${{ scheme }} in ${{ name }}`),
     };
   }
+  if (kind === "confirm") {
+    const count = row.candidates?.length ?? 0;
+    return {
+      label: count === 1 ? i18n._(msg`Is it this work?`) : i18n._(msg`Which work is it?`),
+      icon: "help-circle",
+      tone: "warn",
+      why:
+        count === 1
+          ? i18n._(msg`Found by title only`)
+          : i18n._(msg`${{ count }} works could be this file`),
+    };
+  }
   if (kind === "incomplete")
     return {
       label: i18n._(msg`Incomplete`),
       icon: "minus-circle",
       tone: "off",
       why:
-        row.outcome === "nothing"
-          ? i18n._(msg`Nothing could be read`)
-          : (row.fields.doi ?? "") !== ""
-            ? i18n._(msg`DOI not found in the sources`)
-            : i18n._(msg`Not found in the sources`),
+        row.settled?.answer === "none"
+          ? i18n._(msg`You rejected the match`)
+          : row.outcome === "nothing"
+            ? i18n._(msg`Nothing could be read`)
+            : (row.fields.doi ?? "") !== ""
+              ? i18n._(msg`DOI not found in the sources`)
+              : i18n._(msg`Not found in the sources`),
     };
   return {
     label: i18n._(msg`Ready`),
@@ -157,6 +173,8 @@ function readyBecause(row: InboxRow, library: (id: string) => string): string {
     return i18n._(msg`Excluded from ${{ name }} before`);
   }
   if (row.apart !== undefined) return i18n._(msg`A different work, says you`);
+  if (row.settled?.answer === "work") return i18n._(msg`Confirmed by you`);
+  if (row.settled?.answer === "new") return i18n._(msg`Settled by you`);
   if (row.outcome !== "identified") return i18n._(msg`Typed by you`);
   const by = row.identifiedBy?.scheme;
   if (by === "url") return i18n._(msg`Found by its page`);
@@ -294,3 +312,14 @@ export function duplicateOf(message: string): { libraryId: string; sourceId: str
     ? undefined
     : { libraryId: match[1], sourceId: match[2] };
 }
+
+/** The works found by the title of a document, with what they have in common with what was read from it. */
+export const worksFound = ({ candidates = [], fields }: InboxRow): readonly FoundWork[] =>
+  candidates.map(({ container, ...work }) => ({
+    ...work,
+    venue: container,
+    sameTitle:
+      fields.title === undefined
+        ? undefined
+        : fields.title.trim().toLowerCase() === work.title.trim().toLowerCase(),
+  }));

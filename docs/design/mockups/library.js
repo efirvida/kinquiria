@@ -4,6 +4,7 @@
      #empty                       a library with nothing in it          #none        no reference is selected
      #filters                     the Filters panel open                #ref-menu, #remove-menu   the reference's "…" open
      #retraction                  a reference reported as retracted, with the suggestion in Review
+     #doi                         a reference with no DOI, and the work found by its title, in Review
      #not-enriched                a reference no database has answered for (also #failed, #offline: why not)
      #no-fulltext, #two-files     no PDF; a PDF and the publisher's XML
      #complete, #complete-running, #complete-waiting, #complete-done, #complete-cancelled, #complete-offline
@@ -132,7 +133,8 @@
     rows.forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
     $('ref-none').hidden = !!row; $('ref-body').hidden = !row;
     $('ref-notice').innerHTML = '';
-    reviewTab.hidden = !row || row.dataset.retraction !== 'reported';
+    reviewTab.hidden = !row || (row.dataset.retraction !== 'reported' && !row.dataset.doiMatch);
+    $('retraction').hidden = !row || row.dataset.retraction !== 'reported'; $('doi-match').hidden = !row || !row.dataset.doiMatch;
     if (reviewTab.hidden && reviewTab.getAttribute('aria-selected') === 'true') showTab('panel-reference');
     if (!row) return;
     const id = row.dataset.ref, ref = REFS[id];
@@ -147,7 +149,9 @@
   function panelOf(row, ref) {
     const hasText = row.dataset.text === 'full';
     const why = { '#failed': 'Crossref did not answer: too many requests. Try again in a minute.', '#offline': 'The network is off, so nothing was asked.' }[location.hash];
-    const state = row.dataset.lacks
+    const state = row.dataset.doiMatch
+      ? '<div class="lb-state"><p>' + icon('help-circle') + '<span><b>A DOI was found by its title.</b> You have not confirmed it yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See if it is this work</button></div>'
+      : row.dataset.lacks
       ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Not enriched.</b> ' + (why || 'Only what the file says is known: no source had answered yet.') + '</span></p><button class="btn btn-sm" type="button" data-act="enrich">' + icon('refresh') + 'Try again</button></div>'
       : row.dataset.retraction === 'reported' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Crossref reports a retraction.</b> You have not decided yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See what rests on it</button></div>'
       : row.dataset.retraction === 'yes' ? '<div class="lb-state is-bad"><p>' + icon('x-circle') + '<span><b>Retracted.</b> Accepted by you today. 2 claims need their checks again.</span></p></div>' : '';
@@ -283,10 +287,20 @@
   });
   $('retraction-why').addEventListener('input', event => { card.querySelector('[data-act="reject"]').disabled = !event.target.value.trim(); });
 
+  /* ---------- the DOI found by a title (ADR-0010: a title match only proposes) ---------- */
+  $('doi-match').addEventListener('click', event => {
+    const answer = event.target.closest('[data-answer]')?.dataset.answer;
+    if (!answer) return;
+    delete selected.dataset.doiMatch;
+    if (answer === 'yes') REFS[selected.dataset.ref].doi = '10.5555/em.2022.118';
+    select(selected); showTab('panel-reference');
+    notice(answer === 'yes' ? 'The DOI is added.' : 'Not added. This work is not suggested again.');
+  });
+
   /* ---------- Complete this library: one action, one list of progress ---------- */
   const WORK = [
     { id: 'details', label: 'Missing details', ready: '12 references lack an author, a venue or an abstract', run: ['8 of 12', 66], now: '7 completed, 1 not in any source', done: '11 completed, 1 not in any source' },
-    { id: 'dois', label: 'DOIs', ready: '6 references have none', run: ['6 of 6', 100], done: '3 found. 2 match only by title: <a href="imports-inbox.html#match">confirm them</a>. 1 not found' },
+    { id: 'dois', label: 'DOIs', ready: '6 references have none', run: ['6 of 6', 100], done: '3 found. 2 match only by title: <a href="#doi">confirm them</a>. 1 not found' },
     { id: 'texts', label: 'Full texts', ready: '31 references have no PDF; 2 cannot be looked up', run: ['12 of 29', 41], now: '5 stored, 4 have no open copy, 2 to open yourself, 1 failed', done: '14 stored, 9 have no open copy, 5 to open yourself, 1 failed' },
     { id: 'counts', label: 'Citation counts', ready: 'Read on 2026-10-24', run: ['Waiting', 0], done: '204 of 214 read from OpenAlex today' },
     { id: 'retractions', label: 'Retractions', ready: '10 references were never checked', run: ['Waiting', 0], done: '204 checked with Crossref, 1 reported; 10 have no DOI and stay <b>not checked</b>' }
@@ -355,9 +369,10 @@
     const empty = hash === 'empty';
     document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
     if (empty || hash === 'none') return select(null);
-    const start = { retraction: 'haverkamp', retracted: 'haverkamp', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', split: 'moreau' }[hash];
+    const start = { retraction: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', split: 'moreau' }[hash];
+    if (hash === 'doi') { byRef('lindqvist').dataset.doiMatch = 'yes'; document.querySelector('dialog[open]')?.close(); }
     select(start ? byRef(start) : selected || byRef('okonkwo'));
-    if (hash === 'retraction') showTab('panel-review');
+    if (hash === 'retraction' || hash === 'doi') showTab('panel-review');
     if (hash === 'retracted') decide(true);
     if (hash === 'filters') filterPopover.set(true);
     if (hash === 'ref-menu' || hash === 'remove-menu') $('ref-more').click();

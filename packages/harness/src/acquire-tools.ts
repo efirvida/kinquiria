@@ -28,6 +28,7 @@ import {
   describeSource,
   detectMediaType,
   type ExtractedText,
+  inTurn,
   loadCatalogState,
   MAX_ASSET_BYTES,
   recordAcquisition,
@@ -101,19 +102,6 @@ function holdPdfExtractor(): () => void {
       pdfRestore = undefined;
     }
   };
-}
-
-// Record ids are allocated from what is on disk, so two writes to one library at once could take
-// the same id: writes to a library run one after another, while the network work runs in parallel.
-const libraryWrites = new Map<string, Promise<unknown>>();
-export function withLibraryWrite<T>(root: string, write: () => Promise<T>): Promise<T> {
-  const previous = libraryWrites.get(root) ?? Promise.resolve();
-  const next = previous.then(write, write);
-  libraryWrites.set(
-    root,
-    next.catch(() => undefined),
-  );
-  return next;
 }
 
 export interface AcquireRequest {
@@ -242,7 +230,7 @@ export async function acquireSourceCore(
       ...(context.profiles ? { profiles: context.profiles } : {}),
     });
     // Attaching and recording write records with ids taken from disk: one writer per library.
-    return await withLibraryWrite(root, async () => {
+    return await inTurn(root, async () => {
       const remember = async (result: AcquireResult): Promise<AcquireResult> => {
         const recorded = await recordAcquisition({
           root,
@@ -347,7 +335,7 @@ export async function attachLocalFile(
   const now = (context.now ?? (() => new Date()))().toISOString();
   const restore = holdPdfExtractor();
   try {
-    return await withLibraryWrite(request.root, async () => {
+    return await inTurn(request.root, async () => {
       const stored = storeAsset(request.root, bytes);
       const attached = await attachFullText({
         root: request.root,

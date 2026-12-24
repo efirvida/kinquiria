@@ -21,6 +21,13 @@ import {
 } from "@kinquiria/ledger";
 import type { LibraryState } from "./admission.js";
 import {
+  CITATION_COUNT_DIRECTORY,
+  type CitationCountRecord,
+  countDescriptors,
+  validateCitationCountRecord,
+} from "./citation-counts.js";
+import { DOI_MATCH_DIRECTORY, type DoiMatchRecord, validateDoiMatchRecord } from "./doi-matches.js";
+import {
   ENRICHMENT_DIRECTORY,
   type EnrichmentRecord,
   foldEnrichments,
@@ -168,6 +175,8 @@ interface Loaded {
     /** What the sources answered when asked about retractions, and what the person decided (ADR-0020). */
     readonly retractionChecks: readonly RetractionCheckRecord[];
     readonly retractionDecisions: readonly RetractionDecisionRecord[];
+    /** The DOIs found by a title, and what the person answered (ADR-0010). */
+    readonly doiMatches: readonly DoiMatchRecord[];
   };
   readonly problems: readonly string[];
 }
@@ -199,6 +208,8 @@ const DIRECTORIES = {
   exclusions: EXCLUSION_DIRECTORY,
   retractionChecks: RETRACTION_CHECK_DIRECTORY,
   retractionDecisions: RETRACTION_DECISION_DIRECTORY,
+  citationCounts: CITATION_COUNT_DIRECTORY,
+  doiMatches: DOI_MATCH_DIRECTORY,
 } as const;
 
 function readRecords(
@@ -341,14 +352,25 @@ function readCatalogState(root: string): Loaded {
   );
   const state: Omit<
     Loaded["state"],
-    "sourceEdits" | "enrichments" | "exclusions" | "retractionChecks" | "retractionDecisions"
+    | "sourceEdits"
+    | "enrichments"
+    | "exclusions"
+    | "retractionChecks"
+    | "retractionDecisions"
+    | "doiMatches"
   > = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
     ),
-    descriptors: sortById(
-      take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord),
-    ),
+    // A count asked for again is one more thing a database said about the reference.
+    descriptors: [
+      ...sortById(take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord)),
+      ...countDescriptors(
+        byNumericId(
+          take<CitationCountRecord>(DIRECTORIES.citationCounts, validateCitationCountRecord),
+        ),
+      ),
+    ],
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
     assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
     concepts: effectiveConcepts(
@@ -439,6 +461,7 @@ function readCatalogState(root: string): Loaded {
           validateRetractionDecisionRecord,
         ),
       ),
+      doiMatches: byNumericId(take<DoiMatchRecord>(DIRECTORIES.doiMatches, validateDoiMatchRecord)),
     },
     problems,
   };

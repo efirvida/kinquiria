@@ -118,6 +118,11 @@ msgstr ""
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
 msgstr ""
 
+#. placeholder {0}: doiCounts.taken
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# belongs to another reference} other {# belong to other references}}"
+msgstr ""
+
 #. placeholder {0}: Math.round(low)
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{0, plural, one {# citation} other {# citations}}"
@@ -219,6 +224,11 @@ msgstr ""
 msgid "{0, plural, one {# map} other {# maps}}"
 msgstr ""
 
+#. placeholder {0}: doiCounts.by_title
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# matches only by title:} other {# match only by title:}}"
+msgstr ""
+
 #. placeholder {0}: found.more
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "{0, plural, one {# more: keep typing to narrow them} other {# more: keep typing to narrow them}}"
@@ -290,6 +300,11 @@ msgstr ""
 #. placeholder {0}: missingTexts.data.missing
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# reference has no PDF} other {# references have no PDF}}"
+msgstr ""
+
+#. placeholder {0}: missingDois.data.missing
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# reference has none} other {# references have none}}"
 msgstr ""
 
 #. placeholder {0}: missingDetails.data.notEnriched
@@ -385,6 +400,11 @@ msgstr ""
 #. placeholder {0}: ready.length
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add the # ready to a library…} other {Add the # ready to a library…}}"
+msgstr ""
+
+#. placeholder {0}: doiCounts.by_title
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {confirm it} other {confirm them}}"
 msgstr ""
 
 #. placeholder {0}: claims.length
@@ -497,7 +517,7 @@ msgstr ""
 
 #. placeholder {0}: checks.failed
 #. placeholder {0}: detailCounts.failed
-#. placeholder {0}: textCounts.failed
+#. placeholder {0}: doiCounts.failed
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} failed"
 msgstr ""
@@ -508,9 +528,11 @@ msgid "{0} for"
 msgstr ""
 
 #. placeholder {0}: count.toLocaleString(i18n.locale)
+#. placeholder {0}: doiCounts.found
 #. placeholder {0}: found.toLocaleString(i18n.locale)
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/Start.tsx
+#: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} found"
 msgstr ""
 
@@ -570,6 +592,11 @@ msgstr ""
 msgid "{0} needs it."
 msgstr ""
 
+#. placeholder {0}: doiCounts.not_found
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} not found"
+msgstr ""
+
 #. placeholder {0}: detailCounts.not_found
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} not in any source"
@@ -608,6 +635,16 @@ msgstr ""
 #. placeholder {1}: entries.size
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "{0} of {1} on the map"
+msgstr ""
+
+#. placeholder {0}: read.read
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} of {askedAbout} read from {countedBy}"
+msgstr ""
+
+#. placeholder {0}: read.read
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0} of {askedAbout} read from {countedBy} today"
 msgstr ""
 
 #. placeholder {0}: data.byCountry.counted
@@ -1075,6 +1112,11 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{count} ticked"
+msgstr ""
+
+#: src/renderer/views/library/folder-import.ts
+#: src/renderer/views/library/library-import.ts
+msgid "{count} works could be this file"
 msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
@@ -2513,6 +2555,10 @@ msgstr ""
 msgid "1 source answered"
 msgstr ""
 
+#: src/renderer/views/library/folder-import.ts
+msgid "1 work could be this file"
+msgstr ""
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "2 spaces"
 msgstr ""
@@ -2584,6 +2630,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-import.ts
 msgid "A different work, says you"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "A DOI was found by its title."
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -2952,6 +3002,7 @@ msgstr ""
 #: src/renderer/views/library/RetractionReview.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
+#: src/renderer/views/library/TitleMatch.tsx
 #: src/renderer/views/map/MapCanvas.tsx
 #: src/renderer/views/map/nodes.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
@@ -4875,6 +4926,10 @@ msgstr ""
 msgid "Citation count, {0}"
 msgstr ""
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Citation counts"
+msgstr ""
+
 #: src/renderer/views/settings/Project.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Citation style"
@@ -5362,6 +5417,10 @@ msgstr ""
 
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "confirmed by {who}"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Confirmed by you"
 msgstr ""
 
 #. placeholder {0}: theme.label
@@ -6070,6 +6129,10 @@ msgstr ""
 
 #: src/renderer/views/library/AddReference.tsx
 msgid "DOI, ISBN, arXiv number, link or title"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "DOIs"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -7283,8 +7346,16 @@ msgstr ""
 msgid "Found by {scheme}"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Found by {who}."
+msgstr ""
+
 #: src/renderer/views/library/library-import.ts
 msgid "Found by its page"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Found by title only"
 msgstr ""
 
 #: src/renderer/views/library/library-import.ts
@@ -8277,6 +8348,11 @@ msgstr ""
 msgid "is equal to"
 msgstr ""
 
+#: src/renderer/views/library/library-import.ts
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Is it this work?"
+msgstr ""
+
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "is linked from “{title}”"
 msgstr ""
@@ -8529,6 +8605,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "It is the default already"
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "It is this one"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -8821,6 +8901,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "Kept as a new version of {id}. Its checks have to be done again."
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Kept as a new work."
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -9481,6 +9565,10 @@ msgstr ""
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Looking at this computer…"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "Looking for DOIs"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -10284,6 +10372,10 @@ msgstr ""
 msgid "Needs your answer"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Neither: keep it as a new work"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Network"
 msgstr ""
@@ -10298,6 +10390,10 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Networks"
+msgstr ""
+
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Never read"
 msgstr ""
 
 #: src/renderer/views/files/FileTree.tsx
@@ -10882,6 +10978,10 @@ msgstr ""
 msgid "No source knows this reference."
 msgstr ""
 
+#: src/renderer/views/library/FolderImport.tsx
+msgid "No source knows this title. It is kept as you typed it."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "No source knows this work."
 msgstr ""
@@ -11088,6 +11188,10 @@ msgstr ""
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: it is already in {holder}."
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Not added. This work is not suggested again."
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
@@ -12812,6 +12916,10 @@ msgstr ""
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
 msgstr ""
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Read on {lastCounted}"
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 msgid "Read only · {language}"
 msgstr ""
@@ -12881,6 +12989,10 @@ msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Reading sources"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "Reading the citation counts"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -13049,6 +13161,7 @@ msgstr ""
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/RetractionReview.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
+#: src/renderer/views/library/TitleMatch.tsx
 #: src/renderer/views/map/MapCanvas.tsx
 #: src/renderer/views/map/nodes.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
@@ -13807,6 +13920,14 @@ msgstr ""
 msgid "Same as the agent"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same author and year."
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same author."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same authors and year"
 msgstr ""
@@ -13835,6 +13956,14 @@ msgstr ""
 msgid "Same title"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same title and author."
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same title and year."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same title as a reference you have"
 msgstr ""
@@ -13843,12 +13972,24 @@ msgstr ""
 msgid "Same title in {name}"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same title, author and year."
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same title."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work: a copy goes to the library you choose, and {library} is not changed."
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Same year."
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
@@ -14245,6 +14386,10 @@ msgstr ""
 msgid "See and edit the search"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "See if it is this work"
+msgstr ""
+
 #: src/renderer/views/ledger/Damage.tsx
 msgid "See the change"
 msgstr ""
@@ -14485,6 +14630,14 @@ msgstr ""
 
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Settings sections"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Settled by you"
+msgstr ""
+
+#: src/renderer/views/library/FolderImport.tsx
+msgid "Settled by you."
 msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -15689,6 +15842,10 @@ msgstr ""
 msgid "The article page"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "The author is another."
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "The authors"
 msgstr ""
@@ -15828,6 +15985,10 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
+msgstr ""
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "The DOI is added."
 msgstr ""
 
 #: src/renderer/views/discover/found.ts
@@ -16390,6 +16551,10 @@ msgstr ""
 msgid "The themes"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "The title is alike, not the same."
+msgstr ""
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr ""
@@ -16441,6 +16606,10 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "The works are being read."
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "The year is another."
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -16843,6 +17012,7 @@ msgid "This library is empty"
 msgstr ""
 
 #: src/renderer/views/library/RetractionReview.tsx
+#: src/renderer/views/library/TitleMatch.tsx
 msgid "This library is read-only: the decision is made where it is kept."
 msgstr ""
 
@@ -17115,6 +17285,10 @@ msgstr ""
 msgid "Title and description of the project"
 msgstr ""
 
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Title match"
+msgstr ""
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Title only"
 msgstr ""
@@ -17141,6 +17315,7 @@ msgstr ""
 msgid "To {0}. They become confirmed."
 msgstr ""
 
+#: src/renderer/views/library/folder-import.ts
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/Taxonomy.tsx
@@ -18086,6 +18261,11 @@ msgstr ""
 msgid "Which work"
 msgstr ""
 
+#: src/renderer/views/library/library-import.ts
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Which work is it?"
+msgstr ""
+
 #: src/renderer/views/discover/Results.tsx
 msgid "While {PRODUCT_NAME} is open. New works wait here; nothing enters your library by itself."
 msgstr ""
@@ -18270,6 +18450,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works that cite them"
+msgstr ""
+
+#: src/renderer/views/library/TitleMatch.tsx
+msgid "Works that could be this file"
 msgstr ""
 
 #: src/renderer/views/discover/found.ts
@@ -18546,6 +18730,10 @@ msgid "You decide"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
+msgid "You have not confirmed it yet."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
 msgid "You have not decided yet."
 msgstr ""
 
@@ -18571,6 +18759,10 @@ msgstr ""
 
 #: src/renderer/ui/RetractionMark.tsx
 msgid "You marked it as retracted."
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "You rejected the match"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx

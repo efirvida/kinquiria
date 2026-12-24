@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { recordRetractionCheck } from "../../../packages/library/dist/index.js";
+import { fixturePdf } from "../../../packages/workbench-server/dist/fixture.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, startLibraryApp } from "./library-app.ts";
 
@@ -50,6 +51,26 @@ async function find(page: Page, text: string): Promise<void> {
   await dialog.getByRole("button", { name: "Find", exact: true }).click();
 }
 
+/** What Crossref finds by the words of a title, whatever it knows of a DOI. */
+const TITLED: readonly (readonly [string, string, number, string, string])[] = [
+  ["Digital image correlation of crack tip fields in single-lap joints", "Lindqvist", 2022, "Experimental Mechanics", "10.5555/em.2022.118"],
+  ["Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints", "Whitfield", 2021, "Int. J. Fatigue", "10.5555/ijfatigue.2021.106123"],
+  ["Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints", "Whitfield", 2020, "Conference proceedings", "10.5555/prostr.2020.11.044"],
+  ["Bonded joint testing: a report", "Ferreira", 2009, "Laboratory report", "10.5555/rep.2009.041"],
+];
+export function byTitle(query: string) {
+  const items = TITLED.filter(([title]) => query.startsWith(title.slice(0, 20))).map(([title, family, year, venue, DOI]) => ({
+    title: [title], author: [{ family }, { family: "Other" }], issued: { "date-parts": [[year]] }, "container-title": [venue], DOI, type: "journal-article",
+  }));
+  return { status: 200, headers: {}, body: JSON.stringify({ message: { items } }) };
+}
+/** References of thesis with no DOI, which a title finds. */
+export async function lacksDoi(app: LibraryApp): Promise<void> {
+  await writeFile(join(app.fixture.projectDir, "nodoi.bib"), "@article{lindqvist, title={Digital image correlation of crack tip fields in single-lap joints}, author={Lindqvist, A. and Other, B.}, journal={Experimental Mechanics}, year={2022}}\n@article{ferreira, title={Bonded joint testing: a report}, author={Ferreira, L.}, year={2009}}");
+  const { documentIds } = (await app.call("library.importFile", { path: "nodoi.bib", libraryId: "thesis" })) as { documentIds: string[] };
+  for (const id of documentIds) await app.call("imports.promote", { id, libraryId: "thesis" });
+}
+
 /** What Crossref would say of a retracted work, invented: it reports it and OpenAlex does not. */
 export async function reportRetraction(app: LibraryApp, sourceId = "S-0003"): Promise<void> {
   await seedLedger(app.fixture.thesisRoot, new Date());
@@ -82,11 +103,22 @@ const LIBRARY: Record<string, State> = {
     },
   },
   "ref menu": { hash: "#ref-menu", drive: more },
-  complete: { hash: "#complete", drive: (page) => pageMenu(page, /^Complete your libraries…$/) },
+  complete: {
+    hash: "#complete",
+    sources: "nothing",
+    async drive(page, app) {
+      const { rows } = (await app.call("library.sources", {})) as { rows: { libraryId: string; title: string }[] };
+      await app.call("library.citationCounts.start", { libraryId: rows.find(({ title }) => title.startsWith("Reduced order models"))?.libraryId });
+      await expect.poll(async () => JSON.stringify(await app.call("library.citationCounts.preview", {}))).toContain('"last"');
+      await pageMenu(page, /^Complete your libraries…$/);
+      await expect(page.getByRole("dialog").getByRole("checkbox", { name: /^Citation counts Read on/ })).toBeVisible();
+    },
+  },
   "complete done": {
     hash: "#complete-done",
     sources: "nothing",
-    async drive(page) {
+    async drive(page, app) {
+      await lacksDoi(app);
       await pageMenu(page, /^Complete your libraries…$/);
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Start" }).click();
@@ -116,6 +148,16 @@ const LIBRARY: Record<string, State> = {
     },
   },
   retraction: { hash: "#retraction", drive: reviewRetraction },
+  doi: {
+    hash: "#doi",
+    async drive(page, app) {
+      await lacksDoi(app);
+      await app.call("library.dois.start", { libraryId: "thesis" });
+      await grid(page).getByRole("row", { name: /^Digital image/ }).click();
+      await dock(page).getByRole("button", { name: "See if it is this work" }).click();
+      await expect(dock(page).getByRole("article", { name: "Title match" })).toBeVisible();
+    },
+  },
   retracted: {
     hash: "#retracted",
     async drive(page, app) {
@@ -236,9 +278,12 @@ const IMPORT: Record<string, State> = {
   },
   result: {
     hash: "#review",
-    async drive(page) {
+    sources: "nothing",
+    async drive(page, app) {
+      await writeFile(join(app.fixture.projectDir, "papers", "whitfield-cohesive.pdf"), fixturePdf("The joints were tested until they failed in fatigue. ".repeat(4), "Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints"));
       await runFolderImport(page);
-      await page.getByRole("grid", { name: "One row per file" }).getByRole("row", { name: /Incomplete/ }).first().click();
+      await page.getByRole("grid", { name: "One row per file" }).getByRole("row", { name: /To confirm/ }).first().click();
+      await expect(dock(page).getByRole("list", { name: "Works that could be this file" })).toBeVisible();
     },
   },
 };
@@ -256,6 +301,17 @@ const held = (fields: string): State["drive"] => async (page, app) => {
   await page.getByRole("button", { name: /^To confirm/ }).click();
 };
 const INBOX: Record<string, State> = {
+  match: {
+    hash: "#match",
+    sources: "nothing",
+    async drive(page, app) {
+      const { documents } = (await app.call("imports.list", {})) as { documents: { id: string; fields: { title?: string } }[] };
+      const id = documents.find(({ fields }) => fields.title === "Report on bonded joint testing")?.id;
+      await app.call("imports.findWorks", { id, title: "Bonded joint testing: a report" });
+      await page.getByRole("button", { name: /^To confirm/ }).click();
+      await expect(dock(page).getByRole("article", { name: "Title match" })).toBeVisible();
+    },
+  },
   conflict: { hash: "#conflict", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}") },
   "conflict title": { hash: "#conflict-title", drive: held("year={2023}") },
   "add ready": {
@@ -318,6 +374,10 @@ export async function startWithSources(sources: Sources): Promise<LibraryApp> {
     discoverHttp: {
       async get(url: string) {
         if (sources === "down") return { status: 503, headers: {}, body: "unavailable" };
+        const query = new URL(url).searchParams.get("query.bibliographic");
+        if (query !== null) return byTitle(query);
+        if (url.includes("api.openalex.org") && url.includes("cited_by_count"))
+          return { status: 200, headers: {}, body: JSON.stringify({ results: [{ doi: `https://doi.org/${SEEDED}`, cited_by_count: 41 }] }) };
         const doi = /^https:\/\/api\.crossref\.org\/works\/([^?]+)/.exec(url)?.[1];
         // The reference that is open was completed before.
         const known = sources === "answer" || (doi !== undefined && decodeURIComponent(doi) === SEEDED);

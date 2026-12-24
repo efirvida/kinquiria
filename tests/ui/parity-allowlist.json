@@ -2408,34 +2408,6 @@
     "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
-    "screen": "folder import result",
-    "item": "list \"Works that could be this file\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: ADR-0010 finds a work by its identifier; no method gives candidates found by title, so the file is named by its DOI or its title."
-  },
-  {
-    "screen": "folder import result",
-    "item": "button \"Neither: keep it as a new work\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: ADR-0010 finds a work by its identifier; no method gives candidates found by title, so the file is named by its DOI or its title."
-  },
-  {
-    "screen": "folder import result",
-    "item": "textbox \"DOI or title\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The mockup at rest has a file with candidates selected; the parity project has none, and the file selected is one nothing was found for, as the mockup draws it."
-  },
-  {
-    "screen": "folder import result",
-    "item": "button \"Find\" in complementary \"Dock\" > region \"Selected file\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The mockup at rest has a file with candidates selected; the parity project has none, and the file selected is one nothing was found for, as the mockup draws it."
-  },
-  {
     "screen": "imports inbox add ready",
     "item": "radio \"Review #\" in page {\"checked\":\"false\"} icons=[]",
     "kind": "missing",
@@ -2458,13 +2430,6 @@
   },
   {
     "screen": "library complete done",
-    "item": "link \"confirm them\" in page {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: the link leads to matches found by title, and no method looks a DOI up by title."
-  },
-  {
-    "screen": "library complete done",
     "item": "list \"\" in page {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
@@ -2476,20 +2441,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
     "reason": "What a pass can complete is what no source has answered for (library.enrichments.preview); the server does not count the references that lack one field, so the line says what it counts."
-  },
-  {
-    "screen": "library complete",
-    "item": "checkbox \"DOIs # references have none\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: ADR-0010 enriches by DOI; no method looks a DOI up by title."
-  },
-  {
-    "screen": "library complete",
-    "item": "checkbox \"Citation counts Read on #-#-#\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",
-    "reason": "Not built: citation counts come with the details of a reference; no method asks only for them again."
   },
   {
     "screen": "library complete",

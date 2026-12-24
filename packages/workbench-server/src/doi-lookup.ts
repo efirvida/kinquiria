@@ -5,7 +5,12 @@
  * editor offers the answer to a person (S14) and enrichment records it (`enrichment.ts`).
  */
 import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
-import { type EnrichmentCoverage, INBOX_FIELDS, ingestProviderJson } from "@kinquiria/library";
+import {
+  type EnrichmentCoverage,
+  INBOX_FIELDS,
+  ingestProviderJson,
+  normalizeIdentifier,
+} from "@kinquiria/library";
 import type { Methods } from "./methods.js";
 
 export type LookupFields = Methods["imports.lookupDoi"]["result"]["fields"];
@@ -64,25 +69,27 @@ function providerFields(
   return Object.keys(fields).length === 0 ? undefined : fields;
 }
 
-/**
- * OpenAlex holds DOIs registered with other agencies too (DataCite, for instance). One work, by DOI, read
- * through the same adapter that reads its result pages, so a field means the same thing in both answers.
- */
-async function lookupOpenAlexDoi(
-  doi: string,
+/** The works OpenAlex answers a filter with, and the answer as it came. */
+async function openAlexWorks(
+  filter: string,
   http: HttpClient,
-): Promise<{ status: "found"; body: string } | { status: "not_found" | "failed"; detail: string }> {
+  options: { readonly perPage?: number; readonly select?: string } = {},
+): Promise<
+  | { status: "found"; body: string; works: readonly Record<string, unknown>[] }
+  | { status: "not_found" | "failed"; detail: string }
+> {
   const url = new URL("https://api.openalex.org/works");
-  url.searchParams.set("filter", `doi:${doi}`);
-  url.searchParams.set("per_page", "1");
+  url.searchParams.set("filter", filter);
+  url.searchParams.set("per_page", String(options.perPage ?? 1));
+  if (options.select !== undefined) url.searchParams.set("select", options.select);
   let response: Awaited<ReturnType<HttpClient["get"]>>;
   try {
     response = await http.get(url.toString(), { headers: { accept: "application/json" } });
   } catch (error) {
     return { status: "failed", detail: (error as Error).message };
   }
-  if (response.status === 404)
-    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
+  const unknown = { status: "not_found", detail: "OpenAlex does not know this DOI" } as const;
+  if (response.status === 404) return unknown;
   if (response.status < 200 || response.status >= 300)
     return { status: "failed", detail: `HTTP ${response.status}` };
   let parsed: unknown;
@@ -91,10 +98,68 @@ async function lookupOpenAlexDoi(
   } catch {
     return { status: "failed", detail: "the answer is not JSON" };
   }
-  const results = (parsed as { results?: unknown }).results;
-  if (!Array.isArray(results) || results.length === 0)
-    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
-  return { status: "found", body: response.body };
+  const works = (parsed as { results?: unknown }).results;
+  return Array.isArray(works) && works.length > 0
+    ? { status: "found", body: response.body, works }
+    : unknown;
+}
+
+/**
+ * OpenAlex holds DOIs registered with other agencies too (DataCite, for instance). One work, by DOI, read
+ * through the same adapter that reads its result pages, so a field means the same thing in both answers.
+ */
+const lookupOpenAlexDoi = (doi: string, http: HttpClient) => openAlexWorks(`doi:${doi}`, http);
+
+export type ListLookup<T> =
+  | { readonly status: "answered"; readonly found: T }
+  | { readonly status: "no_grant" }
+  | { readonly status: "unreachable"; readonly reason: string };
+
+const unanswered = (detail: string): Exclude<ListLookup<never>, { status: "answered" }> =>
+  NO_NETWORK.test(detail)
+    ? { status: "no_grant" }
+    : { status: "unreachable", reason: `OpenAlex: ${detail}` };
+
+/** How many DOIs one question names: OpenAlex takes 50 values joined with "|". */
+export const COUNT_BATCH = 50;
+
+/** How often OpenAlex counts each DOI cited. A DOI it does not know has no entry, which is not zero. */
+export async function lookupCitationCounts(
+  dois: readonly string[],
+  http: HttpClient,
+): Promise<ListLookup<ReadonlyMap<string, number>>> {
+  const counts = new Map<string, number>();
+  // A comma or a bar means something else inside a filter.
+  const plain = dois.filter((doi) => !/[,|]/.test(doi));
+  if (plain.length === 0) return { status: "answered", found: counts };
+  const answer = await openAlexWorks(`doi:${plain.join("|")}`, http, {
+    perPage: COUNT_BATCH,
+    select: "doi,cited_by_count",
+  });
+  if (answer.status === "failed") return unanswered(answer.detail);
+  for (const work of answer.status === "found" ? answer.works : []) {
+    const doi = normalizeIdentifier("doi", String(work.doi ?? ""))?.value;
+    const count = work.cited_by_count;
+    if (doi !== undefined && Number.isInteger(count)) counts.set(doi, count as number);
+  }
+  return { status: "answered", found: counts };
+}
+
+/** The DOI OpenAlex holds for a work named by its PubMed or its own number. */
+export async function doiByNumber(
+  scheme: "pmid" | "openalex",
+  value: string,
+  http: HttpClient,
+): Promise<ListLookup<string | undefined>> {
+  const answer = await openAlexWorks(`${scheme}:${value}`, http, { select: "doi" });
+  if (answer.status === "failed") return unanswered(answer.detail);
+  return {
+    status: "answered",
+    found:
+      answer.status === "found"
+        ? normalizeIdentifier("doi", String(answer.works[0]?.doi ?? ""))?.value
+        : undefined,
+  };
 }
 
 /** The providers asked, in order, and what each said (ADR-0010 decision 3). */
@@ -242,7 +307,7 @@ export async function checkRetraction(doi: string, http: HttpClient): Promise<Re
   }
   const openalex = await lookupOpenAlexDoi(doi, http);
   if (openalex.status === "found") {
-    const [work] = (JSON.parse(openalex.body) as { results: { is_retracted?: unknown }[] }).results;
+    const [work] = openalex.works;
     if (typeof work?.is_retracted === "boolean")
       answers.push({ provider: "openalex", reported: work.is_retracted });
   } else if (openalex.status === "failed") {

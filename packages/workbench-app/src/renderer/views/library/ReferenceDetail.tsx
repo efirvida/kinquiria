@@ -216,7 +216,7 @@ function Authors({ metadata }: { metadata: Metadata }) {
 /** Said only when it is not the usual: a retraction somebody reports, or a reference no source has answered for. */
 function State({ detail, actions }: { detail: Detail; actions: DetailActions }) {
   const { t } = useLingui();
-  const { retraction, enrichment } = detail.metadata;
+  const { retraction, enrichment, doiMatch } = detail.metadata;
   const resting = useRequest(
     "library.source.uses",
     retraction?.mark === "retracted" ? { qualifiedRef: detail.qualifiedRef } : null,
@@ -262,6 +262,27 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
       </div>
     );
   }
+  if (doiMatch !== undefined)
+    return (
+      <div className="lb-state">
+        <p>
+          <Icon name="help-circle" />
+          <span>
+            <b>
+              <Trans>A DOI was found by its title.</Trans>
+            </b>{" "}
+            <Trans>You have not confirmed it yet.</Trans>
+          </span>
+        </p>
+        <button
+          className="btn btn-sm"
+          type="button"
+          onClick={() => goReference(detail.qualifiedRef, true)}
+        >
+          <Trans>See if it is this work</Trans>
+        </button>
+      </div>
+    );
   if (enrichment.status === "enriched") return null;
   return (
     <div className="lb-state">

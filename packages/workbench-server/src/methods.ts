@@ -196,6 +196,22 @@ const inboxDocument = object(
     }),
     /** The references a person said are other works than this waiting document. */
     apart: array(nonEmpty()),
+    /** Works found by the title of this waiting document, for the person to say which one it is (`imports.settle`). */
+    candidates: array(
+      object(
+        { title: nonEmpty(), doi: nonEmpty() },
+        {
+          authors: array(str()),
+          year: str(),
+          container: str(),
+          /** Whether the first author and the year are the ones read from the file; absent when one does not say. */
+          sameAuthor: bool(),
+          sameYear: bool(),
+        },
+      ),
+    ),
+    /** The person's answer about those works. */
+    settled: object({ answer: oneOf(["work", "none", "new"]), by: nonEmpty(), ts: nonEmpty() }),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -373,6 +389,18 @@ const sourceDetail = object({
           ),
         },
       ),
+      /** A work with the same title that may be this reference, which has no DOI: it waits for the person (ADR-0010). */
+      doiMatch: object(
+        { doi: nonEmpty(), by: nonEmpty(), title: nonEmpty(), asOf: nonEmpty() },
+        {
+          authors: array(str()),
+          year: str(),
+          venue: str(),
+          /** Whether the first author and the year are the same; absent when one of the two does not say. */
+          sameAuthor: bool(),
+          sameYear: bool(),
+        },
+      ),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -515,34 +543,52 @@ const enrichmentTask = object(
     offline: lit(true),
   },
 );
-/** Asking the databases whether the references of a library were retracted (ADR-0020). */
-const retractionTask = object(
-  {
-    id: nonEmpty(),
-    kind: lit("retraction_check"),
-    owner: lit("app"),
-    state: oneOf(TASK_STATES),
-    /** Empty when it is for every library of the project that can be written to. */
-    libraryId: str(),
-  },
-  {
-    progress: object({
-      done: int(),
-      total: int(),
-      /** `not_found`: no database knows the DOI. `no_doi`: never looked up. Both stay not checked. */
-      counts: object({
-        checked: int(),
-        reported: int(),
-        not_found: int(),
-        failed: int(),
-        no_doi: int(),
-      }),
-    }),
-    error: str(),
-    /** It failed because the network is off for this project. */
-    offline: lit(true),
-  },
-);
+/** What every pass over the references of a library states; `libraryId` is empty when it is for all that can be written to. */
+const passTask = <K extends string, C extends Record<string, Schema<number>>>(kind: K, counts: C) =>
+  object(
+    {
+      id: nonEmpty(),
+      kind: lit(kind),
+      owner: lit("app"),
+      state: oneOf(TASK_STATES),
+      libraryId: str(),
+    },
+    {
+      progress: object({ done: int(), total: int(), counts: object(counts) }),
+      error: str(),
+      /** It failed because the network is off for this project. */
+      offline: lit(true),
+    },
+  );
+/**
+ * Asking the databases whether the references of a library were retracted (ADR-0020). `not_found`: no database knows the
+ * DOI. `no_doi`: never looked up. Both stay not checked.
+ */
+const retractionTask = passTask("retraction_check", {
+  checked: int(),
+  reported: int(),
+  not_found: int(),
+  failed: int(),
+  no_doi: int(),
+});
+/**
+ * Looking for the DOI of the references with none (ADR-0010). `found`: another identifier led to it. `by_title`: a work
+ * with that title waits for the person. `taken`: the DOI belongs to another reference of the library.
+ */
+const doiLookupTask = passTask("doi_lookup", {
+  found: int(),
+  by_title: int(),
+  not_found: int(),
+  taken: int(),
+  failed: int(),
+});
+/** Reading again how often the references were cited (ADR-0010). */
+const citationCountsTask = passTask("citation_counts", {
+  read: int(),
+  not_found: int(),
+  failed: int(),
+  no_doi: int(),
+});
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
 export const EMBEDDING_PHASES = ["downloading_model", "embedding"] as const;
 const embeddingTask = object(
@@ -645,6 +691,8 @@ const task = tagged("kind", {
   full_texts: fullTextsTask,
   enrichment: enrichmentTask,
   retraction_check: retractionTask,
+  doi_lookup: doiLookupTask,
+  citation_counts: citationCountsTask,
   embedding: embeddingTask,
   managed_tool: managedToolTask,
 });
@@ -2325,6 +2373,42 @@ export const METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
+  /** The references with no DOI (ADR-0010). A run looks for them by their other identifiers, then by title. */
+  "library.dois.preview": {
+    params: object({}, { libraryId }),
+    result: object({ missing: int() }),
+  },
+  "library.dois.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.dois.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  /** The references whose DOI was found only by title and wait for the person. */
+  "library.dois.list": {
+    params: empty,
+    result: object({ pending: array(object({ qualifiedRef: nonEmpty(), asOf: nonEmpty() })) }),
+  },
+  /** Accepted, the DOI is the person's edit (`duplicate` when another reference holds it); rejected, it is not suggested again. */
+  "library.dois.decide": {
+    params: object({ qualifiedRef: nonEmpty(), decision: oneOf(["accepted", "rejected"]) }),
+    result: object({}),
+  },
+  /** How often the references with a DOI were cited. `last`: the day a count was last read; `skipped`: the ones with no DOI. */
+  "library.citationCounts.preview": {
+    params: object({}, { libraryId }),
+    result: object({ lookable: int(), skipped: int() }, { last: nonEmpty() }),
+  },
+  "library.citationCounts.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.citationCounts.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
   /** The reports that wait for the person, with how many claims rest on each reference. */
   "library.retractions.list": {
     params: object({}),
@@ -2416,6 +2500,22 @@ export const METHODS = {
    */
   "imports.keepApart": {
     params: object({ id: nonEmpty(), qualifiedRef: nonEmpty() }),
+    result: inboxDocument,
+  },
+  /**
+   * Look for the works a waiting document may be by the title a person typed. They come back as its `candidates`; none
+   * when no title is like it. Refused as `network_not_granted` when the build has no network.
+   */
+  "imports.findWorks": {
+    params: object({ id: nonEmpty(), title: nonEmpty() }),
+    result: inboxDocument,
+  },
+  /**
+   * A person's answer about the works found by the title of a waiting document. `work`, with its DOI: the document is that
+   * one, and takes its details. `none`: it is none of them. `new`: it is none of them, and it is kept as it is.
+   */
+  "imports.settle": {
+    params: object({ id: nonEmpty(), answer: oneOf(["work", "none", "new"]) }, { doi: nonEmpty() }),
     result: inboxDocument,
   },
   /**
@@ -3665,6 +3765,8 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EnrichmentTask = Extract<Task, { kind: "enrichment" }>;
+export type DoiLookupTask = Extract<Task, { kind: "doi_lookup" }>;
+export type CitationCountsTask = Extract<Task, { kind: "citation_counts" }>;
 export type RetractionTask = Extract<Task, { kind: "retraction_check" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
 export type ManagedToolTask = Extract<Task, { kind: "managed_tool" }>;

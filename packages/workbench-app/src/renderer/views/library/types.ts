@@ -1,4 +1,6 @@
 import type {
+  CitationCountsTask,
+  DoiLookupTask,
   EnrichmentTask,
   FolderImportTask,
   FullTextsTask,
@@ -8,7 +10,7 @@ import type {
 
 /** A folder import; the Import view shows only these. */
 export type Task = FolderImportTask;
-export type { EnrichmentTask, FullTextsTask, RetractionTask };
+export type { CitationCountsTask, DoiLookupTask, EnrichmentTask, FullTextsTask, RetractionTask };
 export type Libraries = Methods["library.libraries"]["result"];
 export type Location = Libraries["path"][number];
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];

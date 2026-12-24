@@ -77,6 +77,7 @@ import {
   recordInboxEdit,
   recordInboxPromotion,
   recordInboxQuestions,
+  recordInboxSettlement,
   recordSourceEdit,
   registerLibrary,
   resolveEntry,
@@ -99,6 +100,7 @@ import { createBibliometricsService } from "./bibliometrics.js";
 import { assignKeys, type CiteCandidate, citationKeyStore, type KeyMap } from "./citation-keys.js";
 import { refusingHttp } from "./discover.js";
 import { lookupDoiFields, NO_GRANT_MESSAGE, storedFields } from "./doi-lookup.js";
+import { doiMatchOf } from "./doi-matching.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { pdfToReview } from "./folder-import.js";
@@ -124,6 +126,7 @@ import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
 import { findReference, readSought, sameTitle } from "./reference-find.js";
+import { agreement, askWhichWork } from "./title-search.js";
 
 export const DEFAULT_LIBRARY_ID = "default";
 /** An import file larger than this is refused before it is read. */
@@ -259,7 +262,7 @@ function likenessOf(evidence: readonly string[]): InboxLikeness {
 }
 
 function inboxRow(record: InboxRecord): InboxRow {
-  const { document } = record;
+  const { document, settled, candidates } = record;
   const now = inboxEffectiveFields(record) as Record<string, unknown>;
   const fields = storedFields(now) as InboxRow["fields"];
   return {
@@ -270,8 +273,34 @@ function inboxRow(record: InboxRecord): InboxRow {
     ...(document.entryKey === undefined ? {} : { entryKey: document.entryKey }),
     libraryId: document.libraryId,
     importedAt: document.importedAt,
-    outcome: document.outcome,
-    ...(document.identifiedBy === undefined ? {} : { identifiedBy: document.identifiedBy }),
+    ...(settled?.work === undefined
+      ? {
+          outcome: document.outcome,
+          ...(document.identifiedBy === undefined ? {} : { identifiedBy: document.identifiedBy }),
+        }
+      : {
+          outcome: "identified" as const,
+          identifiedBy: { scheme: "doi", value: settled.work.doi },
+        }),
+    ...(settled === undefined
+      ? {}
+      : { settled: { answer: settled.answer, by: settled.by, ts: settled.ts } }),
+    ...(candidates.length === 0 || record.promotion !== undefined
+      ? {}
+      : {
+          candidates: candidates.map((work) => {
+            const { author: sameAuthor, year: sameYear } = agreement(document.read, work);
+            return {
+              title: work.title,
+              doi: work.doi,
+              ...(work.authors === undefined ? {} : { authors: [...work.authors] }),
+              ...(work.year === undefined ? {} : { year: work.year }),
+              ...(work.container === undefined ? {} : { container: work.container }),
+              ...(sameAuthor === undefined ? {} : { sameAuthor }),
+              ...(sameYear === undefined ? {} : { sameYear }),
+            };
+          }),
+        }),
     fields: fields as InboxRow["fields"],
     typed: inboxTypedFields(record),
     ...(record.apart.length === 0 ? {} : { apart: [...record.apart] }),
@@ -1352,6 +1381,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const added = entered?.admittedAt;
       const retraction = retractionOf(opened.catalog, source.id, person);
       const citedBy = citedByOf(opened.catalog, source.id);
+      const doiMatch = doiMatchOf(opened.catalog, source.id, d);
       const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
         qualifiedRef: params.qualifiedRef,
@@ -1381,6 +1411,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...(added === undefined ? {} : { added }),
           ...(entered === undefined ? {} : { importedFrom: entered.inputName }),
           ...(retraction === undefined ? {} : { retraction }),
+          ...(doiMatch === undefined ? {} : { doiMatch }),
           ...(volume === undefined ? {} : { volume }),
           ...(pages === undefined ? {} : { pages }),
           ...(publisher === undefined ? {} : { publisher }),
@@ -1907,6 +1938,53 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (updated === undefined)
         throw new MethodError("not_found", `unknown document: ${params.id}`);
       return inboxRow(updated);
+    },
+
+    /** The works a waiting document may be, by the title the person typed (ADR-0010: they are only proposed). */
+    importsFindWorks: (
+      params: Methods["imports.findWorks"]["params"],
+    ): Promise<Methods["imports.findWorks"]["result"]> =>
+      domainAsync(async () => {
+        const record = inboxRecord(workspace, params.id);
+        if (record === undefined)
+          throw new MethodError("not_found", `unknown document: ${params.id}`);
+        if (record.promotion !== undefined)
+          throw new MethodError("rejected", `${params.id} is already in a library`);
+        const asked = await askWhichWork(
+          workspace,
+          params.id,
+          params.title,
+          inboxEffectiveFields(record).authors?.[0],
+          options.http ?? refusingHttp(),
+          options.now().toISOString(),
+        );
+        if (asked === "no_grant") throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+        if (asked === "unreachable")
+          throw new MethodError("offline", "offline: Crossref did not answer; try again later");
+        options.changed(record.document.libraryId);
+        return inboxRow(inboxRecord(workspace, params.id) ?? record);
+      }),
+
+    /** A person says which of the works found by its title a waiting document is, or that it is none of them. */
+    importsSettle(
+      params: Methods["imports.settle"]["params"],
+    ): Methods["imports.settle"]["result"] {
+      const record = inboxRecord(workspace, params.id);
+      if (record === undefined)
+        throw new MethodError("not_found", `unknown document: ${params.id}`);
+      if (record.promotion !== undefined || record.candidates.length === 0)
+        throw new MethodError("rejected", `nothing waits for an answer on ${params.id}`);
+      const work = record.candidates.find(({ doi }) => doi === params.doi);
+      if ((params.answer === "work") !== (work !== undefined))
+        throw new MethodError("rejected", "name one of the works found");
+      recordInboxSettlement(workspace, params.id, {
+        answer: params.answer,
+        ...(work === undefined ? {} : { work }),
+        by: IMPORT_ACTOR,
+        ts: options.now().toISOString(),
+      });
+      options.changed(record.document.libraryId);
+      return inboxRow(inboxRecord(workspace, params.id) ?? record);
     },
 
     /** A person says that a waiting document and a reference are two works. Nothing is written to a library. */

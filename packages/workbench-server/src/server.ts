@@ -19,6 +19,7 @@ import {
   createApplicationServices,
 } from "./application.js";
 import { attach } from "./attachments.js";
+import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -30,6 +31,7 @@ import {
 import { validateKeys, validateYears } from "./discover-state.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
 import { createDocumentService } from "./documents.js";
+import { createDoiMatchService } from "./doi-matching.js";
 import { createEnrichmentService } from "./enrichment.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
@@ -763,6 +765,24 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
+  const dois = createDoiMatchService({
+    http: options.http ?? refusingHttp(),
+    now,
+    person: personActorId(),
+    target: library.importTarget,
+    writable: library.writableTargets,
+    setDoi: (qualifiedRef, doi) => library.sourceEdit({ qualifiedRef, fields: { doi } }),
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
+  const citationCounts = createCitationCountService({
+    http: options.http ?? refusingHttp(),
+    now,
+    target: library.importTarget,
+    writable: library.writableTargets,
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
   const annotations = createAnnotationsService({
     libraries: () => library.scopes(),
     projectDir: options.projectDir,
@@ -1079,6 +1099,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.importFile": (params) => library.importFile(params),
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
+    "imports.findWorks": (params) => library.importsFindWorks(params),
+    "imports.settle": (params) => library.importsSettle(params),
     "imports.keepApart": (params) => library.importsKeepApart(params),
     "imports.lookupDoi": (params) => library.importsLookupDoi(params),
     "imports.promote": (params) => library.importsPromote(params),
@@ -1331,8 +1353,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       tasks: [
         ...imports.list().tasks,
         ...fullText.list(),
-        ...enrichment.list(),
+        ...enrichment.tasks(),
         ...retractions.tasks(),
+        ...dois.tasks(),
+        ...citationCounts.tasks(),
         ...application.tasks(),
       ],
     }),
@@ -1351,6 +1375,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.retractions.cancel": (params) => retractions.cancel(params),
     "library.retractions.list": () => retractions.list(),
     "library.retractions.decide": (params) => retractions.decide(params),
+    "library.dois.preview": (params) => dois.preview(params),
+    "library.dois.start": (params) => dois.start(params),
+    "library.dois.cancel": (params) => dois.cancel(params),
+    "library.dois.list": () => dois.list(),
+    "library.dois.decide": (params) => dois.decide(params),
+    "library.citationCounts.preview": (params) => citationCounts.preview(params),
+    "library.citationCounts.start": (params) => citationCounts.start(params),
+    "library.citationCounts.cancel": (params) => citationCounts.cancel(params),
     "agent.status": () => agent.status(),
     "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
@@ -1409,6 +1441,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await fullText.close();
       await enrichment.close();
       await retractions.close();
+      await dois.close();
+      await citationCounts.close();
       await savedWatch?.close();
       await grammar.close();
       await application.close();

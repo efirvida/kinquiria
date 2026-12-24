@@ -25,6 +25,8 @@ export interface FolderImportDeps {
   readonly readFile: (path: string) => Promise<Uint8Array>;
   readonly pdfText: (bytes: Uint8Array) => Promise<{
     readonly firstPagesText: string;
+    /** The first heading of the first page that could be the title. It is only something to look for, never the title. */
+    readonly heading?: string;
     readonly header?: {
       readonly title?: string;
       readonly doi?: string;
@@ -94,6 +96,8 @@ export interface FolderImportIntake {
   readonly bytes: Uint8Array;
   readonly status: FolderImportStatus;
   readonly entry: IngestedEntry;
+  /** What may be its title, when the file does not say one (`pdfText`). */
+  readonly heading?: string;
   readonly adapterVersion: string;
   readonly payloadHash: string;
 }
@@ -233,6 +237,7 @@ export async function importPdfFolder(input: {
             bytes,
             status,
             entry: readEntry,
+            ...(extracted.heading === undefined ? {} : { heading: extracted.heading }),
             adapterVersion: read.adapterVersion,
             payloadHash: read.payloadHash,
           });
