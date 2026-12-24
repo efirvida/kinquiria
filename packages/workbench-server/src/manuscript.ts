@@ -15,6 +15,7 @@ import { layoutRelative } from "@kinquiria/core";
 import { hasDocument, outlineOf, titleOf } from "@kinquiria/formats";
 import {
   isBlocked,
+  MANUSCRIPT_PROMPT_VERSION,
   type ManuscriptPort,
   moveProposals,
   type NoteLibrary,
@@ -23,6 +24,7 @@ import {
   withdrawSuggestion,
   workspacePath,
 } from "@kinquiria/harness";
+import { detectLanguage, UNDETERMINED } from "@kinquiria/library";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
@@ -94,6 +96,8 @@ export interface ManuscriptServiceOptions {
   readonly suggestions?: SuggestionsService;
   /** Who is at the keyboard. Default: the user of this computer. */
   readonly person?: () => string;
+  /** Whether the agent may put the person's text in another language (ADR-0022 decision 6). Default: it may. */
+  readonly translates?: () => boolean;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
   /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
@@ -141,6 +145,21 @@ const BUILD_LOG_BYTES = 256 * 1024;
 const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
+
+/** The language of a passage, read from its words without its commands and formulas; undefined when it cannot be told. */
+function languageOf(tex: string): string | undefined {
+  const words = tex.replace(/\$[^$]*\$|\\[a-zA-Z]+\*?(?:\[[^\]]*\]|\{[^{}]*\})*|[~{}%\\]/g, " ");
+  const language = detectLanguage(words);
+  // Only the languages research is usually written in: a rare one is more often a wrong reading of a short text.
+  return language === UNDETERMINED || language.length !== 2 ? undefined : language;
+}
+
+/** The language a change puts a passage in, when nobody said it; only long passages are sure enough to refuse one. */
+function otherLanguage(quote: string, replacement: string): string | undefined {
+  if (Math.min(quote.length, replacement.length) < 120) return undefined;
+  const [from, to] = [languageOf(quote), languageOf(replacement)];
+  return from === undefined || from === to ? undefined : to;
+}
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
@@ -356,6 +375,11 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             "asked must be the phrase the person wrote in this conversation, exactly as they wrote it",
           );
         const { rel } = confine(path);
+        if (options.translates?.() === false && (language ?? otherLanguage(quote, replacement)))
+          throw new Error(
+            "the person turned translation off for this project, in Settings > Writing: suggest nothing in another language, and tell them so",
+          );
+        const own = language === undefined ? undefined : languageOf(quote);
         const view = await proposeChange(
           {
             ...where,
@@ -364,6 +388,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             rationale: why,
             ...(asked === undefined ? {} : { asked }),
             ...(language === undefined ? {} : { language }),
+            ...(own === undefined ? {} : { sourceLanguage: own }),
+            promptVersion: MANUSCRIPT_PROMPT_VERSION,
             ...((by) => (by === undefined ? {} : { model: by }))(model()),
           },
           { now: options.now },

@@ -467,6 +467,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ? stored
         : undefined;
     },
+    translates: () =>
+      settings.get({ scope: "project" }).values["manuscript.translate"]?.value !== false,
     citable: () => library.citable(),
     libraries: () => library.scopes(),
     ledgerRoots: () => library.ledgerRoots(),

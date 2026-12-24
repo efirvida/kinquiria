@@ -1626,6 +1626,8 @@ export const SETTING_KEYS = [
   "manuscript.quietSeconds",
   // The language of the project's manuscripts for grammar and spelling (a LanguageTool code); saved in the project (M8b).
   "manuscript.language",
+  // Whether the agent may put the person's text in another language (ADR-0022 decision 6).
+  "manuscript.translate",
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.longTask",
