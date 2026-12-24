@@ -112,7 +112,7 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   times: "×",
 };
 
-function decodeEntities(raw: string): string {
+export function decodeEntities(raw: string): string {
   return raw.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
     if (body.startsWith("#")) {
       const code =

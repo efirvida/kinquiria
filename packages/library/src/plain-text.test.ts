@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { ingestProviderJson, PROVIDER } from "./adapters.js";
+import { plainText } from "./plain-text.js";
+
+describe("plainText", () => {
+  it("takes away the marks of the publisher and keeps the words apart", () => {
+    assert.equal(
+      plainText(
+        "<jats:title>Abstract</jats:title><jats:p>Rate scales as <jats:italic>M</jats:italic><jats:sup>3/4</jats:sup> &amp; more.</jats:p>\n  <jats:p>Second.</jats:p>",
+      ),
+      "Abstract\nRate scales as M3/4 & more.\nSecond.",
+    );
+    assert.equal(plainText("<i>Homo</i> &lt; 5 kg"), "Homo < 5 kg");
+  });
+
+  it("leaves alone what only looks like a mark", () => {
+    for (const text of ["p <0.05 and n> 3", "a < b > c", "AT&T", "Two  spaces\n and a line"])
+      assert.equal(plainText(text), text);
+  });
+
+  it("is what an entry says, and what was received is kept", () => {
+    const item = {
+      DOI: "10.1000/x",
+      title: ["Scaling of <i>M</i> &amp; rate"],
+      abstract: "<jats:p>Analysis.</jats:p>",
+    };
+    const { entries } = ingestProviderJson(JSON.stringify({ message: { items: [item] } }), {
+      provider: PROVIDER.crossref,
+    });
+    assert.equal(entries[0]?.fields.title, "Scaling of M & rate");
+    assert.equal(entries[0]?.fields.abstract, "Analysis.");
+    assert.match(entries[0]?.raw ?? "", /<jats:p>/);
+  });
+});

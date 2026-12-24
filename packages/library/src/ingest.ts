@@ -9,17 +9,18 @@
  */
 
 import { createHash } from "node:crypto";
+import { plainText } from "./plain-text.js";
 import type { DescriptorFields, ImportFormat } from "./records.js";
 
 /** The version of each adapter's parsing rules. A change means a new value. */
 export const ADAPTER_VERSION = {
-  bibtex: "adapter.bibtex.v2",
-  ris: "adapter.ris.v1",
-  cslJson: "adapter.csl-json.v1",
-  providerJson: "adapter.provider-json.v1",
-  providerAtom: "adapter.provider-atom.v1",
-  providerXml: "adapter.provider-xml.v1",
-  extractedReferences: "adapter.extracted-references.v1",
+  bibtex: "adapter.bibtex.v3",
+  ris: "adapter.ris.v2",
+  cslJson: "adapter.csl-json.v2",
+  providerJson: "adapter.provider-json.v2",
+  providerAtom: "adapter.provider-atom.v2",
+  providerXml: "adapter.provider-xml.v2",
+  extractedReferences: "adapter.extracted-references.v2",
 } as const;
 
 /**
@@ -128,12 +129,15 @@ export function entryProblems(key: string | undefined, title: string | undefined
   return problems;
 }
 
-/** Drop `undefined` values so a mapped field object holds only declared data. */
+/** What a source writes for people to read, and may write with marks. */
+const WORDS: ReadonlySet<string> = new Set(["title", "abstract", "container"]);
+
+/** Drop `undefined` values so a mapped field object holds only declared data, and take the marks out of its words. */
 export function compactFields(fields: Record<string, unknown>): IngestedFields {
   const compact: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(fields)) {
     if (value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0)) {
-      compact[name] = value;
+      compact[name] = WORDS.has(name) && typeof value === "string" ? plainText(value) : value;
     }
   }
   return compact as IngestedFields;

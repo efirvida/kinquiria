@@ -69,6 +69,7 @@ import {
   originalAsset,
   overlayTypedIdentifications,
   parseQualifiedRef,
+  plainText,
   qualifyRef,
   readLibraryManifest,
   readLibraryRegistry,
@@ -478,6 +479,12 @@ function withManualKeywords(
       labels.push(assertion.label);
     }
   return labels;
+}
+
+/** Libraries of before keep the marks of the publisher in their abstracts: they are taken out when it is shown. */
+function abstractOf(catalog: LibraryCatalog, sourceId: string): string | undefined {
+  const marked = catalog.versionsOf(sourceId).find((v) => v.abstract !== undefined)?.abstract;
+  return marked === undefined ? undefined : plainText(marked);
 }
 
 export function createLibraryService(options: LibraryServiceOptions) {
@@ -1078,7 +1085,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       authors: view.authors,
       venue: view.venue,
       year: view.year,
-      abstract: catalog.versionsOf(source.id).find((v) => v.abstract !== undefined)?.abstract,
+      abstract: abstractOf(catalog, source.id),
       searchable: view.searchable as Searchable,
       hasPdf: view.hasPdf,
       importedFrom: view.importedFrom,

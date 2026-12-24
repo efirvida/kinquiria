@@ -405,6 +405,7 @@ function crossrefEntry(item: unknown, position: number): IngestedEntry {
       container: firstOf(record["container-title"]),
       doi: asString(record.DOI),
       url: asString(record.URL),
+      abstract: asString(record.abstract),
       keywords: subject === undefined || subject.length === 0 ? undefined : subject,
       subjects: subject,
       citations:

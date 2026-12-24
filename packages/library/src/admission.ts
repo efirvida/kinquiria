@@ -694,7 +694,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     declaredAuthors.forEach((declared, index) => {
       const parsed = parsePersonName(
         declared,
-        input.format === "bibtex" && input.adapterVersion === "adapter.bibtex.v2",
+        input.format === "bibtex" && input.adapterVersion !== "adapter.bibtex.v1",
       );
       const displayName =
         parsed.given === undefined
