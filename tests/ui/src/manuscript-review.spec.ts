@@ -357,3 +357,25 @@ test("a paragraph is put in English: the person's own text stands beside it, sta
     await expect.poll(() => saved(app)).toBe(before);
   });
 });
+
+test("translation turned off in Settings is not offered, and one the agent sends all the same is refused", async ({ page, app }) => {
+  const own = "El daño acumulado se modela como una suma lineal~\\cite{okonkwo2019}.", english = "Cumulative damage is modelled as a linear sum~\\cite{okonkwo2019}.";
+  write(app, (text) => text.replace(/^Cumulative fatigue damage.*$/m, () => own));
+  await openApp(page, app, "#/settings/latex");
+  const toggle = page.getByRole("switch", { name: "Let the agent translate your text" });
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect.poll(async () => (await app.call("settings.get", { scope: "project" })).values["manuscript.translate"]?.value).toBe(false);
+  const answers = [suggest(own, english, { language: "en" })];
+  await withAgent(app, () => answers.shift() ?? "Done.", async (asked) => {
+    await open(page, app);
+    await caret(page, 20);
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitem", { name: "Ask the agent" }).click();
+    await expect(page.getByRole("menuitem", { name: "Put it in English" })).toHaveCount(0);
+    await page.getByRole("menuitem", { name: "Correct the language" }).click();
+    await expect.poll(() => JSON.stringify(asked.at(-1)?.messages), { timeout: 20_000 }).toContain("turned translation off");
+    expect(kept(app, "proposals", "proposals")).toEqual([]);
+  });
+});

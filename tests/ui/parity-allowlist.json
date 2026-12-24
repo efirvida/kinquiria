@@ -7560,13 +7560,6 @@
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
   },
   {
-    "screen": "Settings latex",
-    "item": "heading \"Help with the language\" in main \"Settings\" > region \"Help with the language\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
-    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
-  },
-  {
     "screen": "Settings appearance",
     "item": "heading \"PDF pages\" in main \"Settings\" > region \"PDF pages\" {\"level\":2} icons=[]",
     "kind": "missing",
@@ -7707,13 +7700,6 @@
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
   },
   {
-    "screen": "Settings latex",
-    "item": "region \"Help with the language\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
-    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
-  },
-  {
     "screen": "Settings appearance",
     "item": "region \"PDF pages\" in main \"Settings\" {} icons=[]",
     "kind": "missing",
@@ -7736,10 +7722,10 @@
   },
   {
     "screen": "Settings latex",
-    "item": "switch \"Let the agent suggest better wording and translate\" in main \"Settings\" > region \"Help with the language\" {\"checked\":\"true\"} icons=[]",
+    "item": "switch \"Let the agent suggest better wording\" in main \"Settings\" > region \"Help with the language\" {\"checked\":\"true\"} icons=[]",
     "kind": "missing",
-    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
-    "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-6",
+    "reason": "Not built: only translation can be turned off in a project. A better wording comes through the same door as any other change to a manuscript, so there is nothing that turns it off alone."
   },
   {
     "screen": "Settings permissions",
