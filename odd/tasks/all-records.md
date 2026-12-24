@@ -156,6 +156,14 @@ before building it. #196, #197 and #223 to #227 were closed that day with their 
 - [ ] N10 Memory and size of the installer measured (#213, with I2); styles defined twice (#214); the fidelity list closed row by row (#216).
 - [ ] N12 *(found 2026-12-24 with a real paper)* **The text of a PDF whose font of signs names them wrongly.** In papers set as those of PLOS until about 2015, the minus is written as a "2", the plus-minus as a "6" and the less-than as a comma. `packages/harness/src/pdf-sign.ts` tells them apart by their outline, and the tables and equations use it. The text that is copied, quoted, searched and given to the agent does not: "a slope of −0.37" is still "a slope of 2 0.37". The reader, the anchors of the notes, the check of a passage and the index have to change at once, and a quote taken before has to be found still.
 - [ ] N13 *(found 2026-12-24)* "Extract table…", "Extract equation…" and "Extract data…" are under "…" in the bar of a marked area, where few will look. Put them first for what the area is.
+- [ ] N14 *(found 2026-12-24, writing a whole small investigation from an empty home)*:
+  - "+" in Files has no "New manuscript": a paper begins as an empty file (mockup first).
+  - A reference that came from Discover says "Not enriched. Only what the file says is known", which is not so, and references are completed one by one.
+  - A quote keeps the hyphen or the space of the end of a line ("accord- ing", "3/ 4"), and its check then says "inconclusive" (with N12).
+  - A citation put after a word has no space or tie before `\cite`.
+  - The link of a result in the details of a claim goes to Files and not to the notebook.
+  - The columns of the extracted table are narrow.
+  - A note cannot be dragged from the side panel to a map.
 - [ ] N11 To decide in phase L: #215, #235 (ADR-0083), #241 (ADR-0030 covers most of it), #175, #176, #177, #34 (ADR-0084), #244.
 
 ## Not decided here
