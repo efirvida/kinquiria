@@ -1,8 +1,9 @@
 import "../../styles/vocabulary-map.css";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { mapHref } from "../../route";
 import type { GraphHandle } from "../../ui/GraphView";
 import { pageColours } from "../../ui/graph-picture";
 import { Icon } from "../../ui/Icon";
@@ -31,6 +32,8 @@ import {
   visibleGraph,
   withSuggested,
 } from "./vocabulary-map";
+import { mapCanvas } from "./vocabulary-map-canvas";
+import { useSay, VocabularyDialog } from "./vocabulary-ui";
 
 const MIN = { min: 1, max: 10, start: 3 } as const;
 const NONE: readonly string[] = [];
@@ -275,6 +278,58 @@ const Swatch = ({ group }: { group: number }) => (
   </svg>
 );
 
+/** Saves what is drawn as a map of Notes (vocabulary-map.html `#save`). */
+function SaveMapDialog({
+  scope,
+  canvas,
+  onClose,
+}: {
+  scope: string;
+  canvas(): ReturnType<typeof mapCanvas>;
+  onClose(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { say } = useSay();
+  const [name, setName] = useState(t`Vocabulary of ${scope}`);
+  const id = useId();
+  const written = name.trim();
+  return (
+    <VocabularyDialog
+      title={t`Save as a map you can edit`}
+      ok={t`Save map`}
+      note={t`A copy of what you see now. Moving or deleting things in it never changes your keywords.`}
+      disabled={written === ""}
+      onClose={onClose}
+      onOk={async () => {
+        const { path } = await bridge.request("map.create", {
+          name: `${written}.canvas`,
+          canvas: canvas(),
+        });
+        say(
+          <Trans>
+            Saved. <a href={mapHref(path)}>Open {written}</a>
+          </Trans>,
+        );
+      }}
+    >
+      <div className="dialog-field">
+        <label className="field-label" htmlFor={id}>
+          <Trans>Name</Trans>
+        </label>
+        <input
+          className="input"
+          id={id}
+          required
+          data-autofocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+    </VocabularyDialog>
+  );
+}
+
 /** vocabulary-map.html: the map, its controls and its legend. `scope` is the menu that says whose keywords these are. */
 export function VocabularyMapMain({
   model,
@@ -290,6 +345,7 @@ export function VocabularyMapMain({
   const filterAnchor = useRef<HTMLDivElement>(null);
   const [percent, setPercent] = useState(100);
   const [expanded, setExpanded] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [filtering, setFiltering] = useState(false);
   const closeFilters = useCallback(() => setFiltering(false), []);
   useDismiss(filtering, filterAnchor, closeFilters);
@@ -461,6 +517,16 @@ export function VocabularyMapMain({
           label={t`More`}
           rows={() => [
             {
+              label: t`Save as a map you can edit…`,
+              icon: "save",
+              run: () => setSaving(true),
+              reason: !ready
+                ? t`Loading keywords…`
+                : graph.nodes.length === 0
+                  ? t`The map has nothing to save.`
+                  : undefined,
+            },
+            {
               label: t`Export as SVG`,
               icon: "download",
               run: download,
@@ -470,6 +536,13 @@ export function VocabularyMapMain({
         />
       </div>
 
+      {saving && (
+        <SaveMapDialog
+          scope={name}
+          canvas={() => mapCanvas(graph, handle.current?.places() ?? model.positions)}
+          onClose={() => setSaving(false)}
+        />
+      )}
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the chart as a div with role=figure (docs/design/mockups/vocabulary-map.html) */}
       <div
         className="cv km-chart"

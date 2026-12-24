@@ -20,6 +20,7 @@ import {
   visibleGraph,
   withSuggested,
 } from "../src/renderer/views/library/vocabulary-map.ts";
+import { mapCanvas } from "../src/renderer/views/library/vocabulary-map-canvas.ts";
 
 const row = (qualifiedRef: string, keywords: string[]) => ({ qualifiedRef, keywords }) as SourceRow;
 const fem: ConceptView = {
@@ -429,4 +430,54 @@ test("with the agent's keywords on, a keyword counts them, and a line that needs
   );
   const term = rows.find((r) => r.kind === "term")!;
   assert.equal(between(cohesive.id, term.id)?.inferred, undefined, "all of it is printed");
+});
+
+test("the map as one to edit: a card for each keyword and theme, plain text, none on another, and the same lines", () => {
+  const graph = {
+    nodes: [
+      { id: "a", label: "fatigue", value: 3, group: 7 },
+      { id: "b", label: "joint", value: 2 },
+      { id: "c", label: "nowhere", value: 1 },
+    ],
+    edges: [
+      { key: "a|b", kind: "co", a: "a", b: "b", weight: 4 },
+      { key: "a|c", kind: "co", a: "a", b: "c", weight: 4 },
+    ],
+    hubs: [{ id: "theme:T1", themeId: "T1", label: "Damage", definition: "", includes: ["a"] }],
+    links: [{ key: "a>T1", kind: "includes", a: "a", b: "theme:T1", weight: 0 }],
+  } as const;
+  const { nodes = [], edges = [] } = mapCanvas(
+    graph,
+    new Map([
+      ["a", { x: 0, y: 0 }],
+      ["b", { x: 60.4, y: 10 }],
+      ["theme:T1", { x: 0, y: 50 }],
+    ]),
+  );
+  assert.deepEqual(
+    nodes.map(({ id, text, color }) => [id, text, color]),
+    [
+      ["theme:T1", "# Damage", undefined],
+      ["a", "fatigue", "2"],
+      ["b", "joint", undefined],
+    ],
+  );
+  for (const [i, one] of nodes.entries()) {
+    assert.ok([one.x, one.y].every(Number.isSafeInteger));
+    for (const other of nodes.slice(i + 1))
+      assert.ok(
+        one.x + one.width <= other.x ||
+          other.x + other.width <= one.x ||
+          one.y + one.height <= other.y ||
+          other.y + other.height <= one.y,
+        `${one.id} and ${other.id}`,
+      );
+  }
+  assert.deepEqual(
+    edges.map(({ id, label, toEnd }) => [id, label, toEnd]),
+    [
+      ["a|b", "4", "none"],
+      ["a>T1", undefined, "none"],
+    ],
+  );
 });

@@ -290,6 +290,8 @@ export function createMapService(options: MapServiceOptions) {
   function create(
     params: Methods["map.create"]["params"],
   ): Promise<Methods["map.create"]["result"]> {
+    const [problem] = params.canvas === undefined ? [] : validateCanvas(params.canvas);
+    if (problem !== undefined) throw new InvalidParams(`params.canvas: ${problem}`);
     return serial(() =>
       domainAsync(async () => {
         // A path is where the person said; a bare name goes where new maps go (`locations.maps`, ADR-0067 d.5).
@@ -298,7 +300,8 @@ export function createMapService(options: MapServiceOptions) {
         const { target, rel } = confine(
           params.path ?? `${defaultFolder(options.projectDir, "maps")}/${params.name}`,
         );
-        const bytes = Buffer.from(serializeCanvas(emptyCanvas()), "utf8");
+        const bytes = Buffer.from(serializeCanvas(params.canvas ?? emptyCanvas()), "utf8");
+        if (bytes.length > MAX_CANVAS_BYTES) throw new MethodError("rejected", "canvas too large");
         await documents.writeNew(target, bytes);
         const revision = revisionOf(bytes);
         documents.announce(rel, revision);

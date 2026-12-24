@@ -2261,7 +2261,7 @@ msgstr "Antes se guarda una copia de cada archivo que cambia. Si algo falla, tod
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "A copy of what you see now. Moving or deleting things in it never changes your keywords."
-msgstr ""
+msgstr "Una copia de lo que ves ahora. Mover o borrar cosas en ella nunca cambia tus palabras clave."
 
 #: src/renderer/views/startup/Start.tsx
 msgid "A draft, an independent review, your decision."
@@ -12715,11 +12715,11 @@ msgstr "Guardar como borrador"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Save as a map you can edit"
-msgstr ""
+msgstr "Guardar como un mapa que puedes editar"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Save as a map you can edit…"
-msgstr ""
+msgstr "Guardar como un mapa que puedes editar…"
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Save changes to {name}?"
@@ -12727,7 +12727,7 @@ msgstr "¿Guardar los cambios de {name}?"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Save map"
-msgstr ""
+msgstr "Guardar mapa"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/reader/NoteCard.tsx
@@ -12784,7 +12784,7 @@ msgstr "Vistas guardadas"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Saved. <0>Open {written}</0>"
-msgstr ""
+msgstr "Guardado. <0>Abrir {written}</0>"
 
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Saving…"
@@ -14675,7 +14675,7 @@ msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin el
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "The map has nothing to save."
-msgstr ""
+msgstr "El mapa no tiene nada que guardar."
 
 #: src/renderer/views/map/useMapSession.ts
 msgid "The map was not written."
@@ -16145,7 +16145,7 @@ msgstr "Mapa del vocabulario: palabras clave unidas por las referencias que comp
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Vocabulary of {scope}"
-msgstr ""
+msgstr "Vocabulario de {scope}"
 
 #. placeholder {0}: tag.label
 #: src/renderer/views/notes/NoteTags.tsx
