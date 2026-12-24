@@ -2353,6 +2353,10 @@ msgstr "Antes se guarda una copia de cada archivo que cambia. Si algo falla, tod
 msgid "A copy of what you see now. Moving or deleting things in it never changes your keywords."
 msgstr "Una copia de lo que ves ahora. Mover o borrar cosas en ella nunca cambia tus palabras clave."
 
+#: src/renderer/views/library/library-import.ts
+msgid "A different work, says you"
+msgstr "Otra obra, según tú"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "A draft, an independent review, your decision."
 msgstr "Un borrador, una revisión independiente, tu decisión."
@@ -5510,7 +5514,6 @@ msgstr "Descartar"
 msgid "Discard <0>{title}</0>?"
 msgstr "¿Descartar <0>{title}</0>?"
 
-#: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Discard this document"
 msgstr "Descartar este documento"
@@ -13014,6 +13017,18 @@ msgstr "Mismo {scheme} en {name}"
 msgid "Same as the agent"
 msgstr "Como el agente"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same authors and year"
+msgstr "Mismos autores y año"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same authors and year as a reference you have"
+msgstr "Mismos autores y año que una referencia que tienes"
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same authors and year in {name}"
+msgstr "Mismos autores y año en {name}"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Same capitals"
 msgstr "Mismas mayúsculas"
@@ -13025,6 +13040,18 @@ msgstr "Igual en todos los proyectos"
 #: src/renderer/views/library/review-queue.ts
 msgid "Same surname and initial."
 msgstr "Mismo apellido y misma inicial."
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same title"
+msgstr "Mismo título"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same title as a reference you have"
+msgstr "Mismo título que una referencia que tienes"
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same title in {name}"
+msgstr "Mismo título en {name}"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work"
@@ -16198,6 +16225,10 @@ msgstr "Probarlo"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
 msgstr "Mar"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Two works"
+msgstr "Dos obras"
 
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/WorkDetails.tsx

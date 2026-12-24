@@ -2353,6 +2353,10 @@ msgstr ""
 msgid "A copy of what you see now. Moving or deleting things in it never changes your keywords."
 msgstr ""
 
+#: src/renderer/views/library/library-import.ts
+msgid "A different work, says you"
+msgstr ""
+
 #: src/renderer/views/startup/Start.tsx
 msgid "A draft, an independent review, your decision."
 msgstr ""
@@ -5510,7 +5514,6 @@ msgstr ""
 msgid "Discard <0>{title}</0>?"
 msgstr ""
 
-#: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Discard this document"
 msgstr ""
@@ -13014,6 +13017,18 @@ msgstr ""
 msgid "Same as the agent"
 msgstr ""
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same authors and year"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same authors and year as a reference you have"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same authors and year in {name}"
+msgstr ""
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Same capitals"
 msgstr ""
@@ -13024,6 +13039,18 @@ msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
 msgid "Same surname and initial."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same title"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same title as a reference you have"
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same title in {name}"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -16197,6 +16224,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Two works"
 msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx

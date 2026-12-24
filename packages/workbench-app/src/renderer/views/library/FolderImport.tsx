@@ -453,7 +453,6 @@ function FileState({
         held={document.heldBy}
         nameIn={nameIn}
         onAdd={() => inbox.open("add", [document.id])}
-        onDiscard={() => inbox.open("discard", [document.id])}
       />
     );
   if (row.group === "incomplete")

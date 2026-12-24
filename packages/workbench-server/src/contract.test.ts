@@ -861,6 +861,7 @@ test("every method's real response and every emitted event pass the protocol val
           id: waiting,
           fields: { abstract: "Typed in the contract test." },
         });
+        await exercise("imports.keepApart", { id: waiting, qualifiedRef: "thesis:S-0001" });
         await exercise("imports.promote", { id: waiting, libraryId: "thesis" });
         // A reference leaves the reading view and waits again; a waiting document is removed; deleting is both (ADR-0058).
         const excluded = (await exercise("library.source.exclude", {

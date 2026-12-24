@@ -2353,6 +2353,10 @@ msgstr "A copy of every file it changes is kept first. If something fails, every
 msgid "A copy of what you see now. Moving or deleting things in it never changes your keywords."
 msgstr "A copy of what you see now. Moving or deleting things in it never changes your keywords."
 
+#: src/renderer/views/library/library-import.ts
+msgid "A different work, says you"
+msgstr "A different work, says you"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "A draft, an independent review, your decision."
 msgstr "A draft, an independent review, your decision."
@@ -5510,7 +5514,6 @@ msgstr "Discard"
 msgid "Discard <0>{title}</0>?"
 msgstr "Discard <0>{title}</0>?"
 
-#: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Discard this document"
 msgstr "Discard this document"
@@ -13014,6 +13017,18 @@ msgstr "Same {scheme} in {name}"
 msgid "Same as the agent"
 msgstr "Same as the agent"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same authors and year"
+msgstr "Same authors and year"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same authors and year as a reference you have"
+msgstr "Same authors and year as a reference you have"
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same authors and year in {name}"
+msgstr "Same authors and year in {name}"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Same capitals"
 msgstr "Same capitals"
@@ -13025,6 +13040,18 @@ msgstr "Same in all projects"
 #: src/renderer/views/library/review-queue.ts
 msgid "Same surname and initial."
 msgstr "Same surname and initial."
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same title"
+msgstr "Same title"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same title as a reference you have"
+msgstr "Same title as a reference you have"
+
+#: src/renderer/views/library/library-import.ts
+msgid "Same title in {name}"
+msgstr "Same title in {name}"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work"
@@ -16198,6 +16225,10 @@ msgstr "Try it"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
 msgstr "Tue"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Two works"
+msgstr "Two works"
 
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/WorkDetails.tsx

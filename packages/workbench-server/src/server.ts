@@ -962,6 +962,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.importFile": (params) => library.importFile(params),
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
+    "imports.keepApart": (params) => library.importsKeepApart(params),
     "imports.lookupDoi": (params) => library.importsLookupDoi(params),
     "imports.promote": (params) => library.importsPromote(params),
     "imports.discard": (params) => library.importsDiscard(params),

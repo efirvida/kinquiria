@@ -22,6 +22,8 @@ export function readiness(row: InboxRow): Readiness {
   // Taken out of a library: it goes back as the reference it was, whatever another library holds.
   if (row.excludedFrom !== undefined) return "ready";
   if (row.heldBy !== undefined) return "confirm";
+  // Said to be another work than the one it looked like.
+  if (row.apart !== undefined) return "ready";
   return row.outcome === "identified" || typedByHand(row) ? "ready" : "incomplete";
 }
 
@@ -115,12 +117,18 @@ export function stateOf(
   const kind = readiness(row);
   if (kind === "confirm" && row.heldBy !== undefined) {
     const name = library(row.heldBy.qualifiedRef.split(":")[0] ?? "");
-    const scheme = row.heldBy.scheme.toUpperCase();
+    const { scheme: likeness } = row.heldBy;
+    const scheme = likeness.toUpperCase();
     return {
       label: i18n._(msg`Already in a library?`),
       icon: "alert",
       tone: "warn",
-      why: i18n._(msg`Same ${{ scheme }} in ${{ name }}`),
+      why:
+        likeness === "title"
+          ? i18n._(msg`Same title in ${{ name }}`)
+          : likeness === "authors"
+            ? i18n._(msg`Same authors and year in ${{ name }}`)
+            : i18n._(msg`Same ${{ scheme }} in ${{ name }}`),
     };
   }
   if (kind === "incomplete")
@@ -148,6 +156,7 @@ function readyBecause(row: InboxRow, library: (id: string) => string): string {
     const name = library(row.excludedFrom.libraryId);
     return i18n._(msg`Excluded from ${{ name }} before`);
   }
+  if (row.apart !== undefined) return i18n._(msg`A different work, says you`);
   if (row.outcome !== "identified") return i18n._(msg`Typed by you`);
   const by = row.identifiedBy?.scheme;
   if (by === "url") return i18n._(msg`Found by its page`);

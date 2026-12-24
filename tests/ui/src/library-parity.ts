@@ -1,4 +1,5 @@
 import { copyFileSync, mkdirSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
@@ -191,7 +192,22 @@ const IMPORT: Record<string, State> = {
     },
   },
 };
+/** Another library already has the work of hassan2023, as the mockup draws it; a library asked for it held it back. */
+const held = (fields: string): State["drive"] => async (page, app) => {
+  await writeFile(join(app.fixture.projectDir, "held.bib"), `@article{held, title={A review of cohesive-zone models for fatigue of bonded joints}, author={Hassan, R. and Lee, S.}, ${fields}}`);
+  const { documentIds } = (await app.call("library.importFile", { path: "held.bib", libraryId: "thesis" })) as { documentIds: string[] };
+  await app.call("imports.promote", { id: documentIds[0], libraryId: "thesis" });
+  if (!fields.includes("doi")) {
+    const { documents } = (await app.call("imports.list", {})) as { documents: { id: string; source: string }[] };
+    const id = documents.find(({ source }) => source.includes("hassan2023"))?.id;
+    await app.call("imports.update", { id, fields: { doi: "" } });
+    await app.call("imports.promote", { id, libraryId: "thesis" }).catch(() => undefined);
+  }
+  await page.getByRole("button", { name: /^To confirm/ }).click();
+};
 const INBOX: Record<string, State> = {
+  conflict: { hash: "#conflict", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}") },
+  "conflict title": { hash: "#conflict-title", drive: held("year={2023}") },
   "add ready": {
     hash: "#add-ready",
     async drive(page) {

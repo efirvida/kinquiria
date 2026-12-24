@@ -2457,6 +2457,34 @@
     "reason": "The libraries of the mockup; the parity project has others."
   },
   {
+    "screen": "imports inbox conflict",
+    "item": "columnheader \"<library>\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "imports inbox conflict",
+    "item": "columnheader \"Lab shared\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "imports inbox conflict title",
+    "item": "columnheader \"<library>\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "imports inbox conflict title",
+    "item": "columnheader \"Lab shared\" in complementary \"Dock\" > region \"Selected document\" > region \"<reference title>\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
     "screen": "library complete done",
     "item": "link \"confirm them\" in page {} icons=[]",
     "kind": "missing",

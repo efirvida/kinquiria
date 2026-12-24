@@ -181,8 +181,17 @@ const inboxDocument = object(
     /** The entry's key in its .bib file; a PDF has none. */
     entryKey: nonEmpty(),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
-    /** A reference of the project's libraries that already has the DOI or ISBN of this waiting document. */
-    heldBy: object({ scheme: oneOf(["doi", "isbn"]), qualifiedRef: nonEmpty() }),
+    /**
+     * A reference that may be the work of this waiting document: one of the project's libraries has its DOI or ISBN, or
+     * a library held the document back for its title, or for its authors and year. Absent once a person said they are
+     * two works.
+     */
+    heldBy: object({
+      scheme: oneOf(["doi", "isbn", "title", "authors"]),
+      qualifiedRef: nonEmpty(),
+    }),
+    /** The references a person said are other works than this waiting document. */
+    apart: array(nonEmpty()),
     /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
     excludedFrom: object(
       {
@@ -2161,6 +2170,14 @@ export const METHODS = {
    */
   "imports.update": {
     params: object({ id: nonEmpty(), fields: inboxFields }),
+    result: inboxDocument,
+  },
+  /**
+   * A person's answer to `heldBy` (ADR-0005): this document and that reference are two works. A library no longer holds
+   * the document back for it, even with the same DOI. Nothing is written to a library.
+   */
+  "imports.keepApart": {
+    params: object({ id: nonEmpty(), qualifiedRef: nonEmpty() }),
     result: inboxDocument,
   },
   /**
