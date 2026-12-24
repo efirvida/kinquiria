@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@kinquiria/core": "workspace:*",
+    "@kinquiria/formats": "workspace:*",
     "@kinquiria/ledger": "workspace:*",
     "@kinquiria/library": "workspace:*"
   }

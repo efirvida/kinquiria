@@ -54,6 +54,22 @@ export {
   validateContent,
 } from "./formats.js";
 export {
+  abstractOf,
+  argumentsOf,
+  bodyOf,
+  bracedAt,
+  countWords,
+  type DocumentPlace,
+  type EnvironmentSpan,
+  environmentsOf,
+  joinDocument,
+  type LatexDocument,
+  proseOf,
+  type SectionSpan,
+  type Span,
+  sectionsOf,
+} from "./latex-document.js";
+export {
   GRAMMAR_COMMANDS,
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,

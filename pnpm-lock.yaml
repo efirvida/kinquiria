@@ -232,6 +232,9 @@ importers:
       '@kinquiria/core':
         specifier: workspace:*
         version: link:../core
+      '@kinquiria/formats':
+        specifier: workspace:*
+        version: link:../formats
       '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger
