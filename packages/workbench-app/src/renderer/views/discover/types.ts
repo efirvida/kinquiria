@@ -1,24 +1,14 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 
-export type Provider = Methods["discover.providers"]["result"]["providers"][number];
-export type Parsed = Methods["discover.parse"]["result"];
-export type Search = Methods["discover.search"]["result"];
-export type Outcome = Search["perProvider"][number];
-export type Found = Search["results"][number];
-export type Report = Methods["library.importFile"]["result"];
-
-export type SearchState =
-  | { state: "idle" }
-  | { state: "running" }
-  | { state: "done"; result: Search }
-  | { state: "failed"; error: string };
-
-export type ImportState =
-  | { state: "idle" }
-  | { state: "running" }
-  | { state: "done"; report: Report; file: string; libraryId: string; ts: string }
-  | { state: "failed"; error: string };
-
-/** Said wherever an import has nowhere to go. */
-export const NO_LIBRARY =
-  "No writable library in this project's path. Add or create one in Libraries";
+type Result<M extends keyof Methods> = Methods[M]["result"];
+export type Provider = Result<"discover.providers">["providers"][number];
+export type Parsed = Result<"discover.parse">;
+export type Search = Result<"discover.search">;
+export type RunResult = Result<"discover.run">;
+export type Run = RunResult["run"];
+export type Found = RunResult["results"][number];
+export type Hidden = RunResult["hidden"][number];
+export type Expansion = Result<"discover.expansions">["expansions"][number];
+export type CitationsView = Result<"discover.citations">;
+export type Session = Result<"agent.sessions">["sessions"][number];
+export type Saved = Result<"discover.saved.list">["saved"][number];

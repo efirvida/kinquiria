@@ -44,7 +44,12 @@ function quote(text: string): string {
 export function wordsOf(term: Term, expansion: Expansion): string[] {
   const own = term.kind === "theme" ? (term.members ?? []) : [term.name];
   const more = expansion === "concepts" && fieldOf(term) === undefined ? (term.labels ?? []) : [];
-  return [...new Set([...own, ...more])];
+  const seen = new Set<string>();
+  return [...own, ...more].filter((word) => {
+    const known = seen.has(word.toLowerCase());
+    seen.add(word.toLowerCase());
+    return !known;
+  });
 }
 /** The words it does search: without the ones the person unticked. */
 export const sentBy = (term: Term, expansion: Expansion): string[] =>
@@ -215,13 +220,17 @@ export function fromQuery(node: QueryNode): Group[] | undefined {
       conjuncts(item).forEach((part, i) => {
         rows.push({ join: i === 0 ? "OR" : "AND", not: false, terms: alternatives(part) });
       });
-  else for (const part of searched) rows.push({ join: "AND", not: false, terms: alternatives(part) });
+  else
+    for (const part of searched) rows.push({ join: "AND", not: false, terms: alternatives(part) });
   for (const part of parts)
     if (part.kind === "not") rows.push({ join: "AND", not: true, terms: alternatives(part.item) });
   return rows.some((row) => row.terms === undefined) ? undefined : tidy(rows as Group[]);
 }
 
 // ---------- The person's vocabulary ----------
+
+/** What is ticked together or sent from another page is one concept: any of it will do. */
+export const conceptOf = (terms: readonly Term[]): Group[] => [{ ...EMPTY, terms }];
 
 /** What the vocabulary knows under a name: a keyword or a preferred term, and a theme. */
 export interface Lookup {
@@ -231,8 +240,7 @@ export interface Lookup {
 /** A term with what the vocabulary says of it now. A word typed by hand that is in the vocabulary is that keyword. */
 export function identify(term: Term, vocabulary: Lookup): Term {
   if (fieldOf(term) !== undefined) return term;
-  const known =
-    term.kind === "theme" ? vocabulary.theme(term.name) : vocabulary.entry(term.name);
+  const known = term.kind === "theme" ? vocabulary.theme(term.name) : vocabulary.entry(term.name);
   return known === undefined
     ? term
     : { ...known, name: term.name, ...(term.off === undefined ? {} : { off: term.off }) };
@@ -249,16 +257,5 @@ export interface Candidate {
   readonly variants?: readonly string[];
   readonly term: Term;
 }
-/** The matching of the reference editor (views/library/keyword-suggest.ts), handed in so that this file imports nothing. */
-export type Suggest = (
-  items: readonly Candidate[],
-  typed: string,
-  options: { readonly held: readonly string[]; readonly cap?: number },
-) => { shown: Candidate[]; more: number };
 /** How many names the field offers before the text as it was typed. */
 export const SUGGESTED = 4;
-export const suggestionsFor = (
-  candidates: readonly Candidate[],
-  typed: string,
-  suggest: Suggest,
-): readonly Candidate[] => suggest(candidates, typed, { held: [], cap: SUGGESTED }).shown;

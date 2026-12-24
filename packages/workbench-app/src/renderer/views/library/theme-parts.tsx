@@ -79,16 +79,17 @@ export function themeBuildTerm(
   vocabulary: Vocabulary,
 ): BuildTerm {
   const members = new Set<string>();
+  const synonyms = new Set<string>();
   const add = (of: ThemeView) => {
     for (const { entry, label } of of.includeForms) {
       members.add(label);
       for (const member of rowOfEntry(vocabulary.rows, entry)?.members ?? [])
-        members.add(member.label);
+        synonyms.add(member.label);
     }
     for (const child of themes) if (child.parentId === of.id) add(child);
   };
   add(theme);
-  return { name: theme.label, kind: "theme", members: [...members] };
+  return { name: theme.label, kind: "theme", members: [...members], labels: [...synonyms] };
 }
 
 /** The three places that always exist, in the words of the mockup; the server's ids are not for the person. */

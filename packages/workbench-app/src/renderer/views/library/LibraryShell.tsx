@@ -1,17 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
-import { go, HREF, type Route, takePendingReference, useRoute } from "../../route";
+import { go, HREF, type Route, resultsHref, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
-import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
-import { Unavailable } from "../../ui/Unavailable";
-import { AgentPanel } from "../discover/AgentPanel";
-import { DiscoverContainer, type DiscoverHandle } from "../discover/DiscoverContainer";
-import { ResultPanel } from "../discover/ResultPanel";
-import { DiscoverSelectionProvider } from "../discover/selection";
-import type { Found } from "../discover/types";
-import { useSearchProgress } from "../discover/useSearchProgress";
+import { TabPanel, type TabSpec } from "../../ui/Tabs";
+import { DiscoverPage } from "../discover/DiscoverPage";
 import { sameTarget, useOpenPdfs } from "../reader/openPdfs";
 import { PdfTab } from "../reader/PdfTab";
 import { readerHref } from "../reader/target";
@@ -29,7 +23,7 @@ import { LibraryDetails, LibraryManager } from "./LibraryManager";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
 import { ReferenceBody } from "./ReferenceDock";
-import { isWritable, type SourceDetail } from "./types";
+import type { SourceDetail } from "./types";
 import { useBibImport } from "./useBibImport";
 import { useBibliometrics } from "./useBibliometrics";
 import { useFolderImport } from "./useFolderImport";
@@ -54,14 +48,6 @@ function useViewTabs(route: Route): readonly TabSpec<Route>[] {
   return views;
 }
 
-type DiscoverTab = "agent" | "result" | "review" | "claim";
-const DISCOVER_DOCK: readonly TabSpec<DiscoverTab>[] = [
-  { id: "agent", label: "Agent", icon: "sparkle" },
-  { id: "result", label: "Result", icon: "file-text" },
-  { id: "review", label: "Review", icon: "comment" },
-  { id: "claim", label: "Claim", icon: "target" },
-];
-
 /** The Library activity: side panel, tabs, dock. It owns what the screens share. */
 export function LibraryShell() {
   const { t } = useLingui();
@@ -76,7 +62,6 @@ export function LibraryShell() {
   const [workKind, setWorkKind] = useState<string>();
   // A reference another view sent here (a wikilink on a map) is opened and selected from the start.
   const [asked] = useState(takePendingReference);
-  const [discoverBusy, setDiscoverBusy] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | undefined>(asked);
   const open = (ref: string) => {
     setSelected(ref);
@@ -93,42 +78,12 @@ export function LibraryShell() {
     window.addEventListener("kinquiria-reference", onReference);
     return () => window.removeEventListener("kinquiria-reference", onReference);
   }, []);
-  const [discoverSelected, setDiscoverSelected] = useState<string>();
-  const [discoverWorks, setDiscoverWorks] = useState<readonly Found[]>([]);
-  const discoverRef = useRef<DiscoverHandle>(null);
-  const [dockTab, setDockTab] = useState<DiscoverTab>("result");
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [dock, setDock] = useState<LibraryDockTab>("reference");
   const [about, setAbout] = useState<AgentContext>();
   const [dialog, setDialog] = useState<"add" | "complete">();
   const actions = useReferenceActions();
   const queue = useReviewQueue(route === "review-queue");
   const inbox = useImportsInbox();
-  const [sessionId, setSessionId] = useState<string>();
-  const runs = useRequest("discover.runs", {});
-  const providers = useRequest("discover.providers", {});
-  useEvent("discover.changed", runs.reload);
-  useEvent("agent.state", runs.reload);
-  const newest = runs.data?.runs.slice().sort((a, b) => b.ts.localeCompare(a.ts))[0];
-  const run = useRequest("discover.run", newest ? { runId: newest.id } : null);
-  useEvent("discover.changed", run.reload);
-  useEvent("agent.state", run.reload);
-  useSearchProgress(() => {
-    runs.reload();
-    run.reload();
-  });
-  const openDetails = () => {
-    setDockTab("agent");
-    setDetailsOpen(true);
-  };
-  const selectDiscover = (key: string) => {
-    setDiscoverSelected(key);
-    setDockTab("result");
-  };
-  const providerNames = new Map(
-    providers.data?.providers.map((provider) => [provider.id, provider.name]),
-  );
-
   const path = libraries.data?.path ?? [];
   // `null` is the ADR-0013 cross-library References scope; an explicit id selects one path entry.
   const scopeLocation = libraryId === null ? undefined : activeLibrary(path, libraryId);
@@ -172,7 +127,6 @@ export function LibraryShell() {
       manage: t`Libraries`,
       import: t`Import`,
       imports: t`Documents to review`,
-      discover: t`Discover`,
     }[route as string] ?? t`Library`;
   const failed = libraries.error !== undefined && libraries.data === undefined;
   let screen = null;
@@ -222,20 +176,6 @@ export function LibraryShell() {
           </div>
         );
         break;
-      case "discover":
-        screen = (
-          <DiscoverContainer
-            path={path}
-            selected={discoverSelected}
-            ref={discoverRef}
-            onSelect={selectDiscover}
-            onWorksChange={setDiscoverWorks}
-            onBusyChange={setDiscoverBusy}
-            onOpenDetails={openDetails}
-            onSession={setSessionId}
-          />
-        );
-        break;
     }
   }
 
@@ -271,7 +211,7 @@ export function LibraryShell() {
         links[next]?.focus();
       }}
     >
-      {tabs.map((tab, index) => (
+      {tabs.map((tab) => (
         <a
           key={tab.id}
           className="tab"
@@ -281,7 +221,7 @@ export function LibraryShell() {
           aria-label={tab.label}
           aria-selected={route === tab.id}
           aria-current={route === tab.id ? "page" : undefined}
-          tabIndex={route === tab.id || (discover && index === 0) ? 0 : -1}
+          tabIndex={route === tab.id ? 0 : -1}
         >
           {tab.icon !== undefined && <Icon name={tab.icon} />}
           {tab.label}
@@ -298,14 +238,7 @@ export function LibraryShell() {
   );
 
   return (
-    <DiscoverSelectionProvider
-      value={{
-        selected: discoverSelected,
-        works: discoverWorks,
-        busy: discoverBusy,
-        onSelect: setDiscoverSelected,
-      }}
-    >
+    <>
       <aside className="sidepanel" aria-label={t`Library side panel`}>
         <LibrarySwitcher
           path={path}
@@ -318,11 +251,7 @@ export function LibraryShell() {
           pendingProposals={queue.waiting}
           taxonomyCount={taxonomyCount}
           onSaved={(id) => {
-            go("discover");
-            // The Discover container is mounted after navigation from another Library route.
-            requestAnimationFrame(() => {
-              void discoverRef.current?.runSaved(id);
-            });
+            window.location.hash = resultsHref({ kind: "saved", id });
           }}
           onSelect={(id, kind) => {
             // A library row opens References with that scope, from every Library page (library-sidepanel.js).
@@ -358,7 +287,15 @@ export function LibraryShell() {
           onFullTexts={() => setDialog("complete")}
         />
       )}
-      {route !== "reader" && !isVocabularyRoute(route) && (
+      {discover && (
+        <DiscoverPage
+          path={path}
+          libraryId={scopeLocation?.id ?? null}
+          everything={everything}
+          onImportFile={bib.start}
+        />
+      )}
+      {route !== "reader" && !discover && !isVocabularyRoute(route) && (
         <main
           className={`main literature-main${route === "bibliometrics" ? " bibliometrics" : route === "imports" ? " inbox" : ""}`}
           aria-label={mainLabel}
@@ -383,12 +320,7 @@ export function LibraryShell() {
               {screen}
             </>
           ) : (
-            <TabPanel
-              prefix="main"
-              id={route}
-              className="tab-fill"
-              focusable={route !== "library" && !discover}
-            >
+            <TabPanel prefix="main" id={route} className="tab-fill" focusable={route !== "library"}>
               {failed && (
                 <p className="notice is-error" role="alert">
                   <Icon name="alert" />
@@ -399,56 +331,6 @@ export function LibraryShell() {
             </TabPanel>
           )}
         </main>
-      )}
-      {discover && (
-        <aside className="dock discover-dock" aria-label={t`Dock`}>
-          <Tabs<DiscoverTab>
-            prefix=""
-            label={t`Dock panels`}
-            tabs={DISCOVER_DOCK}
-            selected={dockTab}
-            onSelect={setDockTab}
-          />
-          {DISCOVER_DOCK.map((tab) => (
-            <div
-              className="dock-body"
-              role="tabpanel"
-              id={`panel-${tab.id}`}
-              aria-labelledby={`tab-${tab.id}`}
-              hidden={dockTab !== tab.id}
-              key={tab.id}
-            >
-              {tab.id === "result" && (
-                <ResultPanel
-                  handle={discoverRef.current}
-                  canImport={path.some(isWritable)}
-                  queries={newest?.queries.length ?? 0}
-                  providerNames={providerNames}
-                />
-              )}
-              {tab.id === "agent" && (
-                <AgentPanel
-                  data={run.data}
-                  detailsOpen={detailsOpen}
-                  onDetails={setDetailsOpen}
-                  onLoad={(id, n) => {
-                    void discoverRef.current?.loadQuery(id, n);
-                  }}
-                  sessionId={sessionId}
-                  providerNames={providerNames}
-                />
-              )}
-              {tab.id === "review" && (
-                <Unavailable title="Review">
-                  Comments and threads have no review sidecar server method.
-                </Unavailable>
-              )}
-              {tab.id === "claim" && (
-                <Unavailable title="Claim">Claim bindings have no server method.</Unavailable>
-              )}
-            </div>
-          ))}
-        </aside>
       )}
       {route === "imports" ? (
         <ImportsDock inbox={inbox} path={path} />
@@ -498,6 +380,6 @@ export function LibraryShell() {
           onClose={() => setDialog(undefined)}
         />
       )}
-    </DiscoverSelectionProvider>
+    </>
   );
 }

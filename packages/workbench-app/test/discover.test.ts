@@ -15,9 +15,9 @@ import {
   type Lookup,
   mixesJoins,
   removeTerm,
+  SUGGESTED,
   sentBy,
   setWord,
-  suggestionsFor,
   type Term,
   take,
   toggleNot,
@@ -100,7 +100,10 @@ test("Discover a theme searches its keywords and never its own name; synonyms ar
   );
   // A theme with no keywords says nothing, and does not break the search.
   assert.equal(
-    typedQuery([row([{ name: "Empty", kind: "theme", members: [] }]), row([free("a")], "OR")], "none"),
+    typedQuery(
+      [row([{ name: "Empty", kind: "theme", members: [] }]), row([free("a")], "OR")],
+      "none",
+    ),
     "a",
   );
 });
@@ -236,7 +239,7 @@ test("Discover suggestions forgive a typo, find a term by its variant, and stop 
     ...Array.from({ length: 7 }, (_, i) => ({ form: `fatigue ${i}`, term: free(`fatigue ${i}`) })),
   ];
   const found = (typed: string) =>
-    suggestionsFor(candidates, typed, suggestFor).map(({ form }) => form);
+    suggestFor(candidates, typed, { held: [], cap: SUGGESTED }).shown.map(({ form }) => form);
   assert.deepEqual(found("czm"), ["cohesive zone model"]);
   assert.equal(found("fatige").length, 4);
   assert.deepEqual(found("  "), []);

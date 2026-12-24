@@ -1,0 +1,91 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "../../ui/Icon";
+import { Modal } from "../../ui/Modal";
+import { isReadOnly, isWritable, type Location, nameOf } from "./types";
+
+/**
+ * Choosing the library something goes to: one library, by a person. A read-only or missing one is drawn disabled, with
+ * the reason. The dialog of Documents to review and that of a search's results.
+ */
+export function LibraryChoice({
+  path,
+  start,
+  note,
+  onAdd,
+  onCancel,
+  children,
+}: {
+  path: readonly Location[];
+  /** The library chosen from the start. */
+  start?: string | undefined;
+  /** What is added, and what comes of it. */
+  note: ReactNode;
+  onAdd(libraryId: string): Promise<void>;
+  onCancel(): void;
+  /** What will be added, when it is listed. */
+  children?: ReactNode;
+}) {
+  const { t } = useLingui();
+  const [picked, setPicked] = useState<string | undefined>(
+    path.some((location) => location.id === start && isWritable(location)) ? start : undefined,
+  );
+  const [busy, setBusy] = useState(false);
+  return createPortal(
+    <Modal
+      id="add-lib"
+      title={t`Add to a library`}
+      header={{ icon: <Icon name="library" size="lg" />, note }}
+      onCancel={onCancel}
+    >
+      {children}
+      <p className="dialog-note" id="al-targets-label">
+        <Trans>Library</Trans>
+      </p>
+      <div className="choices" role="radiogroup" aria-labelledby="al-targets-label">
+        {path.map((location) => (
+          <label className="choice" key={location.id}>
+            <input
+              type="radio"
+              name="al-target"
+              value={location.id}
+              disabled={!isWritable(location) || busy}
+              checked={picked === location.id}
+              data-autofocus={location === path.find(isWritable) ? "" : undefined}
+              onChange={() => setPicked(location.id)}
+            />
+            <span>
+              <b>{nameOf(location)}</b>
+              {isReadOnly(location) ? (
+                <span className="meta">{t`Read-only: nothing can be added to it.`}</span>
+              ) : (
+                location.status !== "ok" && <span className="meta">{t`Folder not found`}</span>
+              )}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="dialog-actions">
+        <button className="btn" type="button" onClick={onCancel}>
+          <Trans>Cancel</Trans>
+        </button>
+        <button
+          className="btn btn-primary"
+          type="button"
+          aria-busy={busy}
+          disabled={picked === undefined || busy}
+          onClick={() => {
+            if (picked === undefined) return;
+            setBusy(true);
+            void onAdd(picked).finally(() => setBusy(false));
+          }}
+        >
+          <Icon name="library" />
+          <Trans>Add to library</Trans>
+        </button>
+      </div>
+    </Modal>,
+    document.body,
+  );
+}
