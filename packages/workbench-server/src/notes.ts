@@ -72,6 +72,8 @@ function originOf(front: readonly string[]): Origin {
 }
 
 interface Indexed {
+  /** The id of its reference; a note a person typed as a plain file has none. */
+  readonly id?: string;
   readonly path: string;
   readonly name: string;
   readonly title: string;
@@ -154,6 +156,8 @@ export function createNotesService(options: {
   documents: DocumentService;
   /** The files the project's maps put on a canvas, by path: the maps that name each. */
   mapFiles(): Promise<ReadonlyMap<string, readonly string[]>>;
+  /** The claims that have evidence made from each note, by the id of the note (ADR-0056, amendment 1). */
+  claims?: () => Promise<ReadonlyMap<string, readonly { id: string; text: string }[]>>;
   /** What a person calls a library source ("Okonkwo 2019"); undefined when it has no record. */
   sourceName?: (qualifiedRef: string) => string | undefined;
 }) {
@@ -285,6 +289,7 @@ export function createNotesService(options: {
       text: words.slice(0, MAX_LISTED),
       updated,
       targets: wikilinkTargets(body),
+      ...(reference === undefined ? {} : { id: reference.id }),
       ...(place === undefined ? {} : { place }),
       ...(quote === undefined ? {} : { quote }),
     };
@@ -338,7 +343,7 @@ export function createNotesService(options: {
 
   const mapTitle = (path: string): string => basename(path).replace(/\.canvas$/i, "");
 
-  /** What puts a note to use: the maps that have it on a canvas, and the other notes that link to it. */
+  /** What puts a note to use: the maps that have it on a canvas, the notes that link to it and the claims it is evidence of. */
   async function backlinksOf(notes: readonly Indexed[]): Promise<Map<string, NoteUse[]>> {
     const used = new Map<string, NoteUse[]>();
     const add = (path: string, link: NoteUse) => used.set(path, [...(used.get(path) ?? []), link]);
@@ -347,6 +352,11 @@ export function createNotesService(options: {
     for (const note of notes)
       for (const path of linkedFrom(notes, note))
         add(path, { kind: "note", path: note.path, title: note.title });
+    const claims = await options.claims?.();
+    if (claims !== undefined && claims.size > 0)
+      for (const { path, id } of notes)
+        for (const claim of (id === undefined ? undefined : claims.get(id)) ?? [])
+          add(path, { kind: "claim", path: claim.id, title: claim.text });
     return used;
   }
 
@@ -393,7 +403,7 @@ export function createNotesService(options: {
       const used = await backlinksOf(notes);
       return {
         notes: notes.map((indexed) => {
-          const { targets: _, quote: __, ...note } = indexed;
+          const { targets: _, quote: __, id: ___, ...note } = indexed;
           const uses = used.get(note.path) ?? [];
           const map = uses.find((use) => use.kind === "map")?.path;
           return {

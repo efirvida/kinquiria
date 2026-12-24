@@ -17,8 +17,12 @@ const notePlace = object(
   },
 );
 const noteAuthor = oneOf(["person", "agent"]);
-/** What puts a note to use: a map that has it on its canvas, or another note that links to it. */
-const noteUse = object({ kind: oneOf(["map", "note"]), path: nonEmpty(), title: nonEmpty() });
+/** What puts a note to use: a map that has it on its canvas, another note that links to it, or a claim (`path` is its id) it is evidence of. */
+const noteUse = object({
+  kind: oneOf(["map", "note", "claim"]),
+  path: nonEmpty(),
+  title: nonEmpty(),
+});
 
 export const NOTES_TAG_METHODS = {
   /**
@@ -26,7 +30,7 @@ export const NOTES_TAG_METHODS = {
    * hidden folder (ADR-0067 d.4), so the Files tree does not list them; this is how a view lists them. `path` is
    * project-relative, as every method takes it (`files.read`). `origin` says where the note lives, from the `type` of
    * its reference (ADR-0063): a passage of a source, a notebook's cell, figure or table, or free. `uses`: how many
-   * maps have it on a canvas and other notes link to it; `map`: the first of those maps. `links`: the paths of the notes its
+   * maps have it on a canvas, other notes link to it and claims rest on it; `map`: the first of those maps. `links`: the paths of the notes its
    * own `[[Target]]`s go to, each once (the graph of notes, ADR-0030 decision 6). `text`: the words of the note, for the search, at most
    * 4000 characters. `updated`: when the file last changed.
    */

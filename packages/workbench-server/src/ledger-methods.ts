@@ -36,6 +36,13 @@ const claimRowOptional = {
   last: object({ dimension, by: nonEmpty(), at: nonEmpty() }),
 };
 
+const commentStatus = oneOf(["open", "answered", "closed"]);
+/** A passage taken as evidence: the note or the highlight it is marked with, and how it bears on the claim. */
+const evidenceFrom = object({
+  note: nonEmpty(),
+  relation: oneOf(["supports", "refutes", "mentions"]),
+});
+
 export const LEDGER_METHODS = {
   /**
    * The claims of the ledgers the project's libraries keep (ADR-0016), with the counts the Ledger page draws: promoted
@@ -131,6 +138,13 @@ export const LEDGER_METHODS = {
             { at: nonEmpty(), raisedOn: int(), confirmedOn: int(), byYou: lit(true) },
           ),
         ),
+        /** What people said about it, oldest first (ADR-0056, amendment 2026-12-24). */
+        comments: array(
+          object(
+            { id: nonEmpty(), by: nonEmpty(), at: nonEmpty(), text: str(), status: commentStatus },
+            { byYou: lit(true) },
+          ),
+        ),
       },
       { ...claimRowOptional, stagedAt: nonEmpty() },
     ),
@@ -153,6 +167,23 @@ export const LEDGER_METHODS = {
       ),
     }),
   },
+  /**
+   * What a person can take as evidence: the notes and highlights of the project that are on a passage of a reference its
+   * libraries have. `note` is what `ledger.claim.save` and `ledger.claim.evidence` take. `quote`: the words of the passage,
+   * absent for an area of the page; `text`: what the person wrote, absent for a highlight. In the order of the reference
+   * and the page. Long texts are cut at 2000 characters.
+   */
+  "ledger.passages": {
+    params: object({}),
+    result: object({
+      passages: array(
+        object(
+          { note: nonEmpty(), path: nonEmpty(), ref: nonEmpty(), source: nonEmpty(), page: int() },
+          { quote: str(), text: str() },
+        ),
+      ),
+    }),
+  },
   /** The texts and the maps of the project that name a claim by its id. */
   "ledger.claim.uses": {
     params: object({ id: nonEmpty() }),
@@ -165,12 +196,41 @@ export const LEDGER_METHODS = {
    * The person writes a claim. Without `id`, a new draft in the first library of the project that can be written; a
    * draft is changed in place; an admitted claim gets its next version, whose checks have to be done again. An empty
    * sentence is refused (`rejected`); a read-only library is `read_only_library`, here and in every method below.
+   *
+   * `evidence` is added as `ledger.claim.evidence` adds it, all of it or none; a new draft goes to the library that has
+   * its references. `without`: evidence, by id, that is taken out of a draft.
    */
   "ledger.claim.save": {
-    params: object({ text: str() }, { id: nonEmpty(), scope: str() }),
+    params: object(
+      { text: str() },
+      {
+        id: nonEmpty(),
+        scope: str(),
+        evidence: array(evidenceFrom),
+        without: array(nonEmpty()),
+      },
+    ),
     result: object({ id: nonEmpty() }),
   },
-  /** Accepts a draft with the person's name. Refused (`rejected`) while no passage of it was found, or its source changed. */
+  /**
+   * Adds a passage to a claim. It is looked for in its PDF, with no model, as it is added: a draft keeps it whatever that
+   * found; an accepted claim takes it only when it was found, else `rejected` with what was found instead.
+   */
+  "ledger.claim.evidence": {
+    params: object({ id: nonEmpty(), evidence: evidenceFrom }),
+    result: object({}),
+  },
+  /** The person says something about a claim. It is no check, and nothing in the record rests on it. */
+  "ledger.claim.comment": {
+    params: object({ id: nonEmpty(), text: str() }),
+    result: object({}),
+  },
+  /** Where a comment stands: `answered`, then `closed`; either is opened again with `open`. */
+  "ledger.claim.comment.mark": {
+    params: object({ id: nonEmpty(), comment: nonEmpty(), status: commentStatus }),
+    result: object({}),
+  },
+  /** Accepts a draft with the person's name. Refused (`rejected`) while a passage of it was not found, or its source changed. */
   "ledger.claim.accept": { params: object({ id: nonEmpty() }), result: object({}) },
   /** Removes a draft. An admitted claim is `rejected`: it has a history. */
   "ledger.claim.discard": { params: object({ id: nonEmpty() }), result: object({}) },

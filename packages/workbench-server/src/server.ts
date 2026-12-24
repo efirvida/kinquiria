@@ -601,21 +601,24 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
     },
   });
+  /** What a person calls a reference ("Okonkwo 2019"). */
+  const sourceName = (qualifiedRef: string): string | undefined => {
+    try {
+      const { authors, year, title } = library.source({ qualifiedRef }).metadata;
+      const first = authors[0]?.trim() ?? "";
+      const family = first.includes(",") ? first.split(",")[0] : first.split(/\s+/).at(-1);
+      return family && year !== undefined ? `${family} ${year}` : title;
+    } catch {
+      return undefined;
+    }
+  };
   const notes = createNotesService({
     projectDir: options.projectDir,
     now,
     documents,
     mapFiles: () => map.filesNamed(),
-    sourceName: (qualifiedRef) => {
-      try {
-        const { authors, year, title } = library.source({ qualifiedRef }).metadata;
-        const first = authors[0]?.trim() ?? "";
-        const family = first.includes(",") ? first.split(",")[0] : first.split(/\s+/).at(-1);
-        return family && year !== undefined ? `${family} ${year}` : title;
-      } catch {
-        return undefined;
-      }
-    },
+    claims: () => ledger.claimsByNote(),
+    sourceName,
   });
   const noteTags = createNoteTagsService({
     projectDir: options.projectDir,
@@ -638,6 +641,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     actor: personActorId,
     now,
     pdfFile: assetFile,
+    passages: () => annotations.passages(),
+    sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
@@ -1039,6 +1044,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.uses": (params) =>
       domainAsync(() => claimUses(options.projectDir, scanner, params.id)),
     "ledger.records": () => domainAsync(() => ledger.records()),
+    "ledger.passages": () => domainAsync(() => ledger.passages()),
+    "ledger.claim.evidence": (params) => domainAsync(() => ledger.evidence(params)),
+    "ledger.claim.comment": (params) => domainAsync(() => ledger.comment(params.id, params.text)),
+    "ledger.claim.comment.mark": (params) => domainAsync(() => ledger.mark(params)),
     "ledger.claim.save": (params) => domainAsync(() => ledger.save(params)),
     "ledger.claim.accept": (params) => domainAsync(() => ledger.accept(params.id)),
     "ledger.claim.discard": (params) => domainAsync(() => ledger.discard(params.id)),

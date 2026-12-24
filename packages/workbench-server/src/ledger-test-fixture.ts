@@ -5,8 +5,8 @@
  * seed the same ledger.
  *
  * Differences from the mockup that the ledger's own model forces, each recorded in ADR-0056's note of 2026-12-23: a
- * draft is a staged file with one evidence link and one locator check, so it has no revisions beyond the first and no
- * findings; a claim is never "retracted" (only sources are).
+ * draft is a staged file, so it has no revisions beyond the first and no failed checks to answer; a claim is never
+ * "retracted" (only sources are).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -47,7 +47,11 @@ interface ClaimSpec {
     Record<number, { readonly kind: "run" | "artifact"; readonly id: string }>
   >;
   /** A draft is a staged file, not an admitted claim. */
-  readonly draft?: { readonly locator: Outcome | undefined; readonly by?: string };
+  readonly draft?: {
+    /** What looking for each passage gave, in the order of the links; the last one goes for the rest. */
+    readonly locator: Outcome | readonly Outcome[] | undefined;
+    readonly by?: string;
+  };
 }
 
 /** The rule passages are looked for with today; C-012 was checked with an older one. */
@@ -160,8 +164,8 @@ export const LEDGER_CLAIMS: readonly ClaimSpec[] = [
     text: "Humidity ageing shifts the S–N slope of the adhesive joint by less than 10 %",
     scope: SINGLE,
     revisions: 1,
-    links: ["supports"],
-    from: ["S-0002"],
+    links: ["supports", "mentions"],
+    from: ["S-0002", "S-0001"],
     checks: [],
     draft: { locator: "pass", by: "locator-check 0.4" },
   },
@@ -228,7 +232,11 @@ interface Admitted {
 }
 
 /** Commits the claims into the ledger kept at `root`, as of `now`: each change one transaction with one event. */
-export async function seedLedger(root: string, now: Date = new Date()): Promise<void> {
+export async function seedLedger(
+  root: string,
+  now: Date = new Date(),
+  claims: readonly ClaimSpec[] = LEDGER_CLAIMS,
+): Promise<void> {
   mkdirSync(join(root, "ledger"), { recursive: true });
   const ledger = new FileLedger(root);
   let serial = 0;
@@ -343,24 +351,55 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
     },
   });
 
-  for (const spec of LEDGER_CLAIMS) {
+  for (const spec of claims) {
     if (spec.draft !== undefined) {
       const dir = join(root, "claims", "draft");
       mkdirSync(dir, { recursive: true });
-      const evidence = {
-        id: `E-${spec.id}-1`,
-        ...linkOf(spec.id, 0, "supports", sourceOf(spec, 0)),
-      };
-      // The revisions a draft is staged with (`DraftClaims.stage`), so a person can accept it.
-      const subject = {
-        kind: "evidence-link",
-        id: evidence.id,
-        revision: sha256Hex(
-          `${JSON.stringify({ ...evidence, schemaVersion: 1, kind: "evidence-link" }, null, 2)}\n`,
-        ),
-      };
-      const from = sourceOf(spec, 0);
-      const target = { ...from, revision: sourceHashes.get(from.id) as string };
+      const outcomes = [spec.draft.locator ?? []].flat();
+      const pieces = spec.links.map((relation, index) => {
+        const from = sourceOf(spec, index);
+        const evidence = {
+          id: `E-${spec.id}-${index + 1}`,
+          ...linkOf(spec.id, index, relation, from),
+        };
+        // The revisions a draft is staged with (`DraftClaims.stage`), so a person can accept it.
+        const subject = {
+          kind: "evidence-link",
+          id: evidence.id,
+          revision: sha256Hex(
+            `${JSON.stringify({ ...evidence, schemaVersion: 1, kind: "evidence-link" }, null, 2)}\n`,
+          ),
+        };
+        const target = { ...from, revision: sourceHashes.get(from.id) as string };
+        const outcome = outcomes[index] ?? outcomes.at(-1);
+        return {
+          evidence,
+          subject,
+          target,
+          ...(outcome === undefined
+            ? {}
+            : {
+                locatorCheck: {
+                  id: `K-${spec.id}-locator${index === 0 ? "" : `-${index + 1}`}`,
+                  dimension: "locator-validity",
+                  subject,
+                  inputs: [target],
+                  procedure: LOOKED,
+                  performedBy: {
+                    id: spec.draft?.by ?? "locator-check 0.4",
+                    exposure: "mechanical",
+                  },
+                  outcome,
+                  reason:
+                    outcome === "pass"
+                      ? "The quoted passage is on the page the locator names."
+                      : "The words are not on this page.",
+                  limitations: [],
+                },
+              }),
+        };
+      });
+      const [first, ...also] = pieces;
       writeFileSync(
         join(dir, `${spec.id}.json`),
         `${JSON.stringify(
@@ -368,27 +407,10 @@ export async function seedLedger(root: string, now: Date = new Date()): Promise<
             draftVersion: 1,
             path: `claims/draft/${spec.id}.json`,
             claim: { id: spec.id, text: spec.text, scope: spec.scope, questionIds: [] },
-            // The claim of a person has no evidence until some is found.
-            ...(spec.links.length === 0 ? {} : { evidence, subject, target }),
             problems: ["draft only: promotion requires a current matching locator-validity pass"],
-            ...(spec.draft.locator === undefined
-              ? {}
-              : {
-                  locatorCheck: {
-                    id: `K-${spec.id}-locator`,
-                    dimension: "locator-validity",
-                    subject,
-                    inputs: [target],
-                    procedure: LOOKED,
-                    performedBy: {
-                      id: spec.draft.by ?? "locator-check 0.4",
-                      exposure: "mechanical",
-                    },
-                    outcome: spec.draft.locator,
-                    reason: "The quoted passage is on the page the locator names.",
-                    limitations: [],
-                  },
-                }),
+            // The claim of a person has no evidence until some is found.
+            ...first,
+            ...(also.length === 0 ? {} : { also }),
           },
           null,
           2,

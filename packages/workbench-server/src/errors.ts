@@ -1,8 +1,8 @@
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 
-/** A map that has a note on its canvas, or a note that links to it. */
+/** A map that has a note on its canvas, a note that links to it, or a claim (`path` is its id) it is evidence of. */
 export interface NoteUse {
-  readonly kind: "map" | "note";
+  readonly kind: "map" | "note" | "claim";
   readonly path: string;
   readonly title: string;
 }

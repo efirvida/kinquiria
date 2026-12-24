@@ -187,6 +187,8 @@ interface EventPrepare {
 
 interface IndexState {
   readonly entities: ReadonlyMap<string, IndexedEntity>;
+  /** `<kind>/<id>` to the one record a reference to it means. */
+  readonly byRef: ReadonlyMap<string, IndexedEntity>;
   readonly events: readonly LedgerEvent[];
   readonly builtAt: string;
 }
@@ -1349,6 +1351,12 @@ export class FileLedger {
             id = id || base.entity.id;
           }
         }
+        // A library record names no kind in its file: its event says what it made. Without this no claim could rest on a
+        // reference of the library, which is the only source a person has.
+        if (kind === "") {
+          const { generated } = (record.event ?? {}) as Partial<LedgerEvent>;
+          kind = generated?.find((ref) => ref.id === id)?.kind ?? "";
+        }
         entities.set(changePath.path, {
           path: changePath.path,
           kind,
@@ -1373,7 +1381,17 @@ export class FileLedger {
       problems.push(`conflict: ${conflict}`);
     }
 
-    this.indexState = { entities, events, builtAt: new Date().toISOString() };
+    // The first record of an id is the one a reference means; the library's own records come after the ledger's.
+    const byRef = new Map<string, IndexedEntity>();
+    for (const entity of entities.values()) {
+      const held = byRef.get(`${entity.kind}/${entity.id}`);
+      if (
+        held === undefined ||
+        (held.path.startsWith("library/") && !entity.path.startsWith("library/"))
+      )
+        byRef.set(`${entity.kind}/${entity.id}`, entity);
+    }
+    this.indexState = { entities, byRef, events, builtAt: new Date().toISOString() };
     // Rewrite the hint only when it changes: reading a ledger (or an export) must not alter its bytes.
     const stored = this.watermark();
     const unchanged =
@@ -1608,8 +1626,9 @@ export class FileLedger {
     }
   }
 
-  private entityByRef(kind: string, id: string): IndexedEntity | undefined {
-    return this.indexedEntities().find((entity) => entity.kind === kind && entity.id === id);
+  /** The record a reference means, as the last index has it. */
+  entityByRef(kind: string, id: string): IndexedEntity | undefined {
+    return this.indexState?.byRef.get(`${kind}/${id}`);
   }
 
   /**

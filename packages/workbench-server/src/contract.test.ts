@@ -855,9 +855,44 @@ test("every method's real response and every emitted event pass the protocol val
         for (let i = 0; i < 100 && !events.some((e) => e.event === "ledger.changed"); i++)
           await new Promise((resolve) => setTimeout(resolve, 50));
         await exercise("ledger.claim", { id: "C-004" });
+        const full = (await exercise("reader.open", { qualifiedRef: "thesis:S-0001" })) as {
+          byteHash: string;
+        };
         const mine = (await exercise("ledger.claim.save", { text: "A sentence" })) as {
           id: string;
         };
+        const marked = (await exercise("references.create", {
+          from: "pdf",
+          kind: "highlight",
+          qualifiedRef: "thesis:S-0001",
+          anchor: {
+            asset: full.byteHash,
+            page: 1,
+            selectors: [
+              {
+                type: "FragmentSelector",
+                conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+                value: "page=1",
+              },
+              { type: "TextQuoteSelector", exact: "Adaptive mesh refinement" },
+            ],
+            rects: [[1, 2, 3, 4]],
+          },
+        })) as { id: string };
+        await exercise("ledger.passages", {});
+        await exercise("ledger.claim.evidence", {
+          ...mine,
+          evidence: { note: marked.id, relation: "supports" },
+        });
+        await exercise("ledger.claim.comment", { ...mine, text: "Which grid?" });
+        const { comments } = (await exercise("ledger.claim", mine)) as {
+          comments: { id: string }[];
+        };
+        await exercise("ledger.claim.comment.mark", {
+          ...mine,
+          comment: comments[0]?.id ?? "",
+          status: "answered",
+        });
         await exercise("ledger.claim.discard", mine);
         await exercise("ledger.claim.accept", { id: "C-019" });
         await exercise("ledger.claim.check", {

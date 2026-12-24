@@ -31,15 +31,23 @@ import type {
   Outcome,
 } from "@kinquiria/core";
 
-export type { CheckableLink, ClaimActor, ClaimWords, DamagedClaim } from "./claim-writes.js";
+export type {
+  CheckableLink,
+  ClaimActor,
+  ClaimWords,
+  DamagedClaim,
+  NewEvidence,
+} from "./claim-writes.js";
 export {
   acceptDraft,
+  addEvidence,
   ClaimRefusal,
   discardDraft,
   linksOf,
   nextClaimId,
   recordCheck,
   recordPassageCheck,
+  removeEvidence,
   retractSource,
   reviseClaim,
   settleDamage,
@@ -56,8 +64,10 @@ export type {
   FindingLine,
 } from "./claims.js";
 export { ClaimBook, countClaims, MAX_CLAIMS } from "./claims.js";
-export type { ClaimDraft, PromotionContext } from "./drafts.js";
-export { DraftClaims } from "./drafts.js";
+export type { ClaimComment, CommentStatus } from "./comments.js";
+export { addComment, markComment } from "./comments.js";
+export type { ClaimDraft, DraftEvidence, PromotionContext } from "./drafts.js";
+export { DraftClaims, draftEvidence } from "./drafts.js";
 export type { DiffOptions } from "./drift-diff.js";
 export { describeDrift, lineDiff } from "./drift-diff.js";
 export type { AdmissionResult, AdmittedHistory, FindingStatus, Watermark } from "./engine.js";
@@ -129,6 +139,8 @@ export interface EvidenceLinkRecord {
   readonly relation: EvidenceRelation;
   readonly target: EntityRef;
   readonly locator: Locator;
+  /** The note a person made this evidence from, by its reference id (ADR-0063): it cannot be deleted while it is used. */
+  readonly note?: string;
 }
 
 /**

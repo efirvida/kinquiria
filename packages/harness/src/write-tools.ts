@@ -17,6 +17,7 @@ import { type CheckRecord, validateCheck } from "@kinquiria/core";
 import {
   CANONICALIZATION_VERSION,
   DraftClaims,
+  draftEvidence,
   FileLedger,
   revisionHash,
   sha256Hex,
@@ -155,8 +156,12 @@ export async function promoteDraft(
     throw new Error(`draft ${request.draftId} has no mechanical locator check to promote on`);
   const summary = [
     `Claim ${draft.claim.id}: ${draft.claim.text}`,
-    `Evidence ${draft.evidence.id} (${draft.evidence.relation}) -> ${draft.evidence.target.kind}/${draft.evidence.target.id}`,
-    `Check ${check.id}, ${check.dimension}: ${check.outcome} (${check.reason})`,
+    ...draftEvidence(draft).flatMap(({ evidence, locatorCheck }) => [
+      `Evidence ${evidence.id} (${evidence.relation}) -> ${evidence.target.kind}/${evidence.target.id}`,
+      locatorCheck === undefined
+        ? "Its passage was not looked for"
+        : `Check ${locatorCheck.id}, ${locatorCheck.dimension}: ${locatorCheck.outcome} (${locatorCheck.reason})`,
+    ]),
     "Promoting records the claim, the link and this check in the ledger. It does not say the source supports the claim.",
   ].join("\n");
   if (!(await context.ui.confirm("Promote draft claim?", summary))) {

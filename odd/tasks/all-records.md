@@ -113,7 +113,7 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 - [ ] J13 Settings that are saved and read by nobody: `packages.*`, `notebook.jobDeadlineSeconds` and `jobGraceSeconds`, `tools.texEngine`, `notifications.onlyMine`, `notifications.background_started.*`. Build what reads each, or remove it by a record. They are not drawn meanwhile.
 - [ ] J14 Usage and cost by kind of work (`settings-models.html`), and disk space (`settings-about.html`).
 - [ ] J15 The whole application in Spanish: server errors, reasons of migrations, relative times, names of the manuscript languages (ADR-0076).
-- [ ] J16 Claims: add evidence from a passage or a note, comment on a claim and answer or close the comment (ADR-0056). Without the first, a claim that a person writes stays a draft for ever.
+- [x] J16 Claims: add evidence from a passage or a note, comment on a claim and answer or close the comment (ADR-0056). Without the first, a claim that a person writes stays a draft for ever.
 - [ ] J17 Agent: attach a file, what it remembers (ADR-0024), where each statement comes from (ADR-0035), *Next time* for every kind of permission (ADR-0052). The details of a helper's work reach the page in English.
 
 ## Phase I — Platforms and release
