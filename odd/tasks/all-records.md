@@ -126,6 +126,16 @@ The simplified interface ([ux-app.md](ux-app.md)) comes first: it gives each of 
 
 - [ ] K1 An MCP server, so that an agent outside (Claude, Codex, OpenCode) works with a project or brings its own (ADR-0083, **proposed**). It shares its tools and its page in Settings with ADR-0045 (C7). Mockup first.
 
+## Phase L — What is still only proposed (owner, 2026-12-24; after the accepted records are built)
+
+- [ ] L1 Read every record, and every decision inside an accepted one, that was not built because it is only proposed: ADR-0080, ADR-0083, the decisions of ADR-0077 beyond 1 and 6, the viewers for 3D and HDF5 of ADR-0060, and whatever else says so. For each one: can it be built, and what does it give a researcher. The answer is written in the record.
+- [ ] L2 Build those worth it, revised where they need it. One that is not worth it is rejected with its reason, and not left as proposed.
+
+## Phase M — The whole application against good research practice (owner, 2026-12-24; after phase L)
+
+- [ ] M1 A review of the whole application as what a researcher needs for research of quality: the literature, the question and the plan, the analysis of data, the results, the writing and the submission. Set against known methods and guides and against what respected researchers have written about how they work, each with its source.
+- [ ] M2 From it, a proposal: improvements, tools and ways of working, in order of what they give. **The owner sees it before it is built.** Out of scope: direct connections with laboratory instruments.
+
 ## Not decided here
 
 - The order between phases C to H after B is a proposal; the owner may change it.
