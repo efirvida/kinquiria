@@ -460,6 +460,20 @@ export function Writing() {
           </div>
         )}
       </Block>
+      <Block id="language-help" title={t`Help with the language`}>
+        <div className="card rows">
+          <SwitchSetting
+            name="manuscript.translate"
+            label={t`Let the agent translate your text`}
+            note={
+              <Trans>
+                You accept or reject each paragraph, and your own text is kept beside it. The text
+                you ask about goes to the model the agent uses.
+              </Trans>
+            }
+          />
+        </div>
+      </Block>
       {latex?.state === "found" && !latex.whole && (
         <Advanced page="writing" hint={t`What LaTeX provides`}>
           <Programs latex={latex} />

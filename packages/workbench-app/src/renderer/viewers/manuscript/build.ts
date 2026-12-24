@@ -75,6 +75,8 @@ export interface Build {
   readonly stale: boolean;
   /** Builds start by themselves. */
   readonly auto: boolean;
+  /** Whether the project lets the agent translate (Settings › Writing). */
+  readonly translates: boolean;
   readonly quietSeconds: number;
   /** The computer has something to build with; `undefined` until the server says. */
   readonly available: boolean | undefined;

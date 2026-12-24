@@ -8142,6 +8142,11 @@ msgstr "Help on {name}"
 msgid "Help on a function, or less indent"
 msgstr "Help on a function, or less indent"
 
+#: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Writing.tsx
+msgid "Help with the language"
+msgstr "Help with the language"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "here"
 msgstr "here"
@@ -9643,6 +9648,10 @@ msgstr "Legend"
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Length"
 msgstr "Length"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Let the agent translate your text"
+msgstr "Let the agent translate your text"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Let the agent’s commands run isolated"
@@ -19674,6 +19683,10 @@ msgstr "you"
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "You"
 msgstr "You"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses."
+msgstr "You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses."
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "You can change all this later in <0>Settings</0>."

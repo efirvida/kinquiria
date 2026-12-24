@@ -904,6 +904,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             replace: (kind) =>
               setInserting({ kind, ...(menu.object === undefined ? {} : { over: menu.object }) }),
             ask: (task) => ask(task, menu.object),
+            translates: build.translates,
             comment: (() => {
               const words = chosenWords();
               return words && (() => comment(words));
