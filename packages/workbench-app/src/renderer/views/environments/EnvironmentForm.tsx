@@ -3,11 +3,16 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
+import { languageName } from "../notebook/language";
 import { useOnline } from "./useOnline";
 import { usePackageSearch } from "./usePackageSearch";
 
-/** The Python an environment is made with. */
-const PYTHON = "3.12";
+/** The version of each language an environment is made with. */
+const VERSIONS = { python: "3.12", "r-base": "4.4" } as const;
+/** Julia's kernel is not on conda-forge, the only place packages are taken from (ADR-0061). */
+type Language = "python" | "r";
+/** The kernel of a language, always installed. */
+const KERNELS: Readonly<Record<Language, string>> = { python: "ipykernel", r: "r-irkernel" };
 
 /**
  * The form that makes an environment (ADR-0048, ADR-0061; notebook-first-use.html and environments.html#new): the person names it and
@@ -35,16 +40,27 @@ export function EnvironmentForm({
   const bridge = useBridge();
   const online = useOnline();
   const status = useRequest("environments.status", {});
-  const offered = [
-    { name: "python", label: `python ${PYTHON}`, use: "", checked: true },
-    { name: "pandas", label: "pandas", use: t`tables`, checked: true },
-    { name: "matplotlib", label: "matplotlib", use: t`plots`, checked: true },
-    { name: "numpy", label: "numpy", use: t`arrays`, checked: false },
-    { name: "scipy", label: "scipy", use: t`science and statistics`, checked: false },
-  ];
+  const [language, setLanguage] = useState<Language>("python");
+  const offers = {
+    python: [
+      { name: "python", label: `python ${VERSIONS.python}`, use: "", checked: true },
+      { name: "pandas", label: "pandas", use: t`tables`, checked: true },
+      { name: "matplotlib", label: "matplotlib", use: t`plots`, checked: true },
+      { name: "numpy", label: "numpy", use: t`arrays`, checked: false },
+      { name: "scipy", label: "scipy", use: t`science and statistics`, checked: false },
+    ],
+    r: [
+      { name: "r-base", label: `r-base ${VERSIONS["r-base"]}`, use: "", checked: true },
+      { name: "r-tidyverse", label: "r-tidyverse", use: t`tables and plots`, checked: true },
+      { name: "r-lme4", label: "r-lme4", use: t`mixed models`, checked: false },
+    ],
+  };
+  const offered = offers[language];
   const [name, setName] = useState(initialName);
   const [picked, setPicked] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(offered.map((pkg) => [pkg.name, pkg.checked])),
+    Object.fromEntries(
+      Object.values(offers).flatMap((all) => all.map((pkg) => [pkg.name, pkg.checked])),
+    ),
   );
   /** The packages the person looked for and added, after the offered ones. */
   const [added, setAdded] = useState<readonly string[]>([]);
@@ -78,7 +94,7 @@ export function EnvironmentForm({
   const add = (pkg: string) => {
     const wanted = pkg.trim().toLowerCase();
     if (wanted === "") return;
-    if (!rows.some((row) => row.name === wanted) && wanted !== "ipykernel")
+    if (!rows.some((row) => row.name === wanted) && wanted !== KERNELS[language])
       setAdded([...added, wanted]);
     setPicked((all) => ({ ...all, [wanted]: true }));
     setTyped("");
@@ -98,8 +114,11 @@ export function EnvironmentForm({
         name,
         packages: rows
           .filter((pkg) => picked[pkg.name] === true)
-          .map((pkg) => (pkg.name === "python" ? `python=${PYTHON}` : pkg.name)),
+          .map(({ name }) =>
+            name === "python" || name === "r-base" ? `${name}=${VERSIONS[name]}` : name,
+          ),
         makeDefault,
+        language,
       });
       onCreated?.(name);
     } catch (error) {
@@ -152,24 +171,43 @@ export function EnvironmentForm({
         {title}
       </h2>
       <p className="dialog-note">{note}</p>
-      <div className="dialog-field">
-        <label className="field-label" htmlFor={`${id}-name`}>
-          <Trans>Name</Trans>
-        </label>
-        <input
-          className="input"
-          id={`${id}-name`}
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
+      <div className="env-two">
+        <div className="dialog-field">
+          <label className="field-label" htmlFor={`${id}-name`}>
+            <Trans>Name</Trans>
+          </label>
+          <input
+            className="input"
+            id={`${id}-name`}
+            type="text"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <div className="dialog-field">
+          <span className="field-label" id={`${id}-language`}>
+            <Trans>Language</Trans>
+          </span>
+          <div className="seg" role="group" aria-labelledby={`${id}-language`}>
+            {(["python", "r"] as const).map((one) => (
+              <button
+                key={one}
+                type="button"
+                aria-pressed={one === language}
+                onClick={() => setLanguage(one)}
+              >
+                {languageName(one)}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <ul className="dialog-list" aria-label={t`Packages to install`}>
         <li>
           <label>
             <input type="checkbox" checked disabled />
             <span className="grow">
-              ipykernel{" "}
+              {KERNELS[language]}{" "}
               <span className="muted">
                 <Trans>needed to run cells</Trans>
               </span>

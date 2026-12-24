@@ -1357,6 +1357,10 @@ msgstr ""
 msgid "{language}. The code runs with your own permissions."
 msgstr ""
 
+#: src/renderer/views/notebook/CellView.tsx
+msgid "{languageLabel} source"
+msgstr ""
+
 #: src/renderer/views/agent/SessionList.tsx
 msgid "{left, plural, one {# concern to answer} other {# concerns to answer}}"
 msgstr ""
@@ -3788,7 +3792,7 @@ msgid "An earlier update was interrupted. Nothing was lost."
 msgstr ""
 
 #: src/renderer/views/analysis/FirstEnvironment.tsx
-msgid "An environment is Python with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
+msgid "An environment is Python or R with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
 msgstr ""
 
 #. placeholder {0}: i18n.number(data.length)
@@ -8317,6 +8321,10 @@ msgstr ""
 msgid "Institutions"
 msgstr ""
 
+#: src/renderer/views/notebook/HtmlOutput.tsx
+msgid "Interactive output of cell {cell}"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Interface size"
@@ -8604,6 +8612,10 @@ msgstr ""
 msgid "It is one of the keywords of this theme."
 msgstr ""
 
+#: src/renderer/views/notebook/HtmlOutput.tsx
+msgid "It is shown on its own, without access to your files or to the network."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "It is taken out of the project. This cannot be undone."
 msgstr ""
@@ -8817,6 +8829,18 @@ msgstr ""
 
 #: src/renderer/views/agent/review/UnderWay.tsx
 msgid "Judgment ready"
+msgstr ""
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "JupyterLab is not in {labPlace}. Add the package jupyterlab in Environments"
+msgstr ""
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "JupyterLab is opened from an environment"
+msgstr ""
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "JupyterLab is starting"
 msgstr ""
 
 #: src/renderer/ui/relativeTime.ts
@@ -9107,6 +9131,7 @@ msgstr ""
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
+#: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language"
 msgstr ""
@@ -10029,6 +10054,10 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing is not zero: a work without a count may still be cited."
+msgstr ""
+
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "mixed models"
 msgstr ""
 
 #: src/renderer/views/agent/Composer.tsx
@@ -12110,6 +12139,10 @@ msgstr ""
 msgid "Open in Claims"
 msgstr ""
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Open in JupyterLab"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/map/CardDetails.tsx
 #: src/renderer/views/map/MapShell.tsx
@@ -12440,6 +12473,10 @@ msgstr ""
 msgid "Page number"
 msgstr ""
 
+#: src/renderer/views/notebook/HtmlOutput.tsx
+msgid "Page of cell {cell}"
+msgstr ""
+
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
@@ -12453,6 +12490,10 @@ msgstr ""
 
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Parent theme"
+msgstr ""
+
+#: src/renderer/views/notebook/HtmlOutput.tsx
+msgid "Part of it is on the network, which it has no access to here. JupyterLab shows it whole."
 msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
@@ -12851,10 +12892,6 @@ msgstr ""
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Put the selected text in {0}"
-msgstr ""
-
-#: src/renderer/views/notebook/CellView.tsx
-msgid "Python source"
 msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
@@ -15437,6 +15474,10 @@ msgstr ""
 msgid "Tables"
 msgstr ""
 
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "tables and plots"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Tables you kept"
 msgstr ""
@@ -15971,6 +16012,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The end of the log."
+msgstr ""
+
+#: src/renderer/views/analysis/useKernel.tsx
+msgid "The environment {chosen} has no kernel for {missing}"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -16569,6 +16614,10 @@ msgstr ""
 msgid "The variables and every output of this notebook are lost. The text and what you kept stay."
 msgstr ""
 
+#: src/renderer/views/analysis/Variables.tsx
+msgid "The variables of {name} cannot be listed here: only Python’s can. Write a name in a cell and run it to see what it holds."
+msgstr ""
+
 #: src/renderer/views/notebook/words.ts
 msgid "The variables of the console are lost."
 msgstr ""
@@ -16727,6 +16776,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "There is no kernel, so there are no variables."
+msgstr ""
+
+#: src/renderer/views/analysis/Variables.tsx
+msgid "There is no list to search"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -17063,14 +17116,6 @@ msgstr ""
 
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "This notebook has no cells."
-msgstr ""
-
-#: src/renderer/views/notebook/Outputs.tsx
-msgid "This output also has a page of its own, which is not shown here."
-msgstr ""
-
-#: src/renderer/views/notebook/Outputs.tsx
-msgid "This output is a page, and is shown as its source."
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx

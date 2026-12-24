@@ -342,6 +342,9 @@ async function start(): Promise<void> {
     return true;
   });
 
+  // Nothing here connects browsers to each other (WebRTC), and a page of a cell's output must not either (output-frame.html).
+  window.webContents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
+
   // The only window the page may open is the provider's own sign-in page, in the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/auth\.openai\.com\//.test(url)) void shell.openExternal(url);

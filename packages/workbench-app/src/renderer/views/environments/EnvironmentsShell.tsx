@@ -7,7 +7,7 @@ import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { Tabs } from "../../ui/Tabs";
 import { PlaceAgent } from "../agent/PlaceAgent";
-import { shortVersion } from "../notebook/words";
+import { runtime, runtimeOf, shortVersion } from "../notebook/language";
 import { EnvironmentForm } from "./EnvironmentForm";
 import { EnvironmentPage } from "./EnvironmentPage";
 import { size } from "./format";
@@ -83,10 +83,11 @@ export function EnvironmentsShell() {
         <div className="panel-body">
           <ul className="env-list" role="listbox" aria-label={t`Environments`} ref={list}>
             {environments.map((env, at) => {
-              const version =
-                env.pythonVersion === undefined
-                  ? "Python"
-                  : `Python ${shortVersion(env.pythonVersion)}`;
+              const runs = runtimeOf(env);
+              const version = runtime(
+                runs.language,
+                runs.version === undefined ? undefined : shortVersion(runs.version),
+              );
               return (
                 <li
                   key={env.name}

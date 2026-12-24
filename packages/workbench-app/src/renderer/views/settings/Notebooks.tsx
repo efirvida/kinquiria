@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { runtime, runtimeOf } from "../notebook/language";
 import { SetupItem } from "../setup/SetupItem";
 import { useSetup } from "../setup/useSetup";
 import { Advanced, Block, PageHead, Say, Subject, TextSetting, TimeSetting } from "./page";
@@ -16,10 +17,11 @@ function Environments() {
   const all = data?.environments ?? [];
   const main = all.find(({ isDefault }) => isDefault);
   const packages = useRequest("environments.packages", main?.ready ? { name: main.name } : null);
-  const { name = "", pythonVersion } = main ?? {};
+  const { name = "" } = main ?? {};
+  const runs = main === undefined ? undefined : runtimeOf(main);
   const count = packages.data?.packages.length;
   const facts = [
-    ...(pythonVersion === undefined ? [] : [`Python ${pythonVersion}`]),
+    ...(runs?.version === undefined ? [] : [runtime(runs.language, runs.version)]),
     ...(count === undefined
       ? []
       : [t`${plural(count, { one: "# package", other: "# packages" })}`]),

@@ -61,11 +61,12 @@ export function cellLine(traceback: readonly string[]): number | undefined {
 export const gotoBlocked = (line: number | undefined, lineCount: number): boolean =>
   line === undefined || line > lineCount;
 
-/** The package an `import` did not find: the first part of the module's name. */
-export const missingModule = (ename: string, evalue: string): string | undefined =>
-  ename === "ModuleNotFoundError"
-    ? /No module named '([A-Za-z0-9_]+)/.exec(evalue)?.[1]
-    : undefined;
+/** The package an `import` did not find: the first part of the module's name. One of R's is called `r-` and its name in small letters. */
+export function missingModule(ename: string, evalue: string): string | undefined {
+  if (ename === "ModuleNotFoundError") return /No module named '([A-Za-z0-9_]+)/.exec(evalue)?.[1];
+  const ofR = /there is no package called [‘'"]([A-Za-z][\w.]*)/.exec(evalue)?.[1];
+  return ofR === undefined ? undefined : `r-${ofR.toLowerCase()}`;
+}
 
 /** The line of the cell that raised, when the traceback names one of the cell's own frames. */
 export function failingLine(outputs: readonly NbOutput[]): number | undefined {

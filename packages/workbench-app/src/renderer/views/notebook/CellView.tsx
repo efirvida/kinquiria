@@ -10,8 +10,9 @@ import { agentWaiting, countOf, type Outcome, outcomeOf } from "./cellchrome";
 import { outputsOf, textOf } from "./cells";
 import { agentWroteAt, agentWroteIn, isAgentCell } from "./chrome";
 import { headingLevel, outputsHidden } from "./collapse";
-import { highlightPython, linesOf } from "./highlight";
+import { highlightCode, linesOf } from "./highlight";
 import type { Keeping } from "./keeping";
+import { languageName } from "./language";
 import { Outputs } from "./Outputs";
 import type { Completions, HelpAnswer, RunHow } from "./python";
 import { RunDetails } from "./RunDetails";
@@ -133,6 +134,7 @@ export const CellView = memo(function CellView({
   active,
   numbers,
   scroll,
+  language,
   run,
   focus,
   onFocused,
@@ -173,6 +175,8 @@ export const CellView = memo(function CellView({
   numbers: boolean;
   /** Long outputs scroll in their own box (Shift+O). */
   scroll: boolean;
+  /** The language of its code, in lower case. */
+  language: string;
   run: RunInfo | undefined;
   focus: FocusRequest | undefined;
   onFocused(): void;
@@ -336,7 +340,11 @@ export const CellView = memo(function CellView({
       onChange={(event) => onText(row.key, event.target.value)}
     />
   );
-  const lines = useMemo(() => (isCode ? linesOf(highlightPython(source)) : []), [isCode, source]);
+  const lines = useMemo(
+    () => (isCode ? linesOf(highlightCode(source, language)) : []),
+    [isCode, source, language],
+  );
+  const languageLabel = languageName(language);
   return (
     <section
       ref={section}
@@ -508,7 +516,8 @@ export const CellView = memo(function CellView({
           isCode ? (
             <CodeEditor
               text={source}
-              label={t`Python source`}
+              language={language}
+              label={t`${languageLabel} source`}
               onChange={(text) => onText(row.key, text)}
               onRun={(how) => {
                 setEditing(false);
@@ -532,7 +541,7 @@ export const CellView = memo(function CellView({
           // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the read source this way (notebook.html, `pre.src`)
           <pre
             className={`src${numbers ? " show-lines" : ""}`}
-            aria-label={t`Python source`}
+            aria-label={t`${languageLabel} source`}
             onDoubleClick={() => edit()}
           >
             <code>

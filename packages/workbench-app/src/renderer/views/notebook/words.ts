@@ -74,9 +74,6 @@ export function whereText(kernel: KernelInfo | undefined, running: boolean): str
   return `${name} · ${state === "running" ? t`running` : state === "stopped" ? t`stopped` : t`idle`}`;
 }
 
-/** The first two numbers of a version: `3.12.4` is `3.12`. */
-export const shortVersion = (version: string): string => version.split(".").slice(0, 2).join(".");
-
 /** What a restart takes away, of a notebook's kernel or of a console's; without a number while it is not known. */
 export const variablesLost = (count: number | undefined, console = false): string => {
   if (count === undefined)

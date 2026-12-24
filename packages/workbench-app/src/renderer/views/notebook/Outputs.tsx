@@ -11,6 +11,7 @@ import { goAdd } from "../environments/wanted";
 import { type AnsiSpan, ansiSpans } from "./ansi";
 import { failingLine, gotoBlocked, missingModule, richKind, traceBody } from "./cellchrome";
 import { Figure, imageOf } from "./Figure";
+import { HtmlOutput } from "./HtmlOutput";
 import { type Keeping, keptState } from "./keeping";
 import { longText } from "./longtext";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
@@ -97,7 +98,7 @@ function Table({ data, cell }: { data: TableData; cell: number }) {
   );
 }
 
-/** What a result or a display holds, in the order this build can show it: an image, text, HTML as source text. */
+/** What a result or a display holds, in the order a notebook prefers: a table, a drawing, formatted text, a page of its own, an image, text. */
 export function Bundle({
   data,
   metadata,
@@ -112,10 +113,11 @@ export function Bundle({
 }) {
   const { t } = useLingui();
   const table = richKind({ output_type: "display_data", data, metadata: {} }) === "table";
-  const rows = table ? tableOf(joined(data["text/html"]) ?? "") : undefined;
+  const html = joined(data["text/html"]);
+  // A page with code of its own is more than the table it may hold.
+  const rows = table && !/<script[\s>]/i.test(html ?? "") ? tableOf(html ?? "") : undefined;
   if (rows !== undefined) return <Table data={rows} cell={cell} />;
   const text = joined(data["text/plain"]);
-  const html = joined(data["text/html"]);
   const image = imageOf(data);
   // An SVG comes before the text, a PNG after what is written as text: the order a notebook shows them in.
   const figure = image !== undefined && (
@@ -129,6 +131,8 @@ export function Bundle({
         <MarkdownText text={markdown} math />
       </div>
     );
+  // Another page is another frame, so nothing of the last one stays.
+  if (html !== undefined) return <HtmlOutput key={html} html={html} cell={cell} />;
   const latex = joined(data["text/latex"]);
   if (latex !== undefined && figure === false) {
     const { src, display } = latexSource(latex);
@@ -145,26 +149,11 @@ export function Bundle({
     );
   }
   if (figure !== false) return figure;
-  if (text !== undefined)
-    return (
-      <>
-        <TextOutput text={text} cell={cell} scroll={scroll} />
-        {html !== undefined && (
-          <p className="meta">
-            <Trans>This output also has a page of its own, which is not shown here.</Trans>
-          </p>
-        )}
-      </>
-    );
-  if (html !== undefined)
-    return (
-      <>
-        <TextOutput text={html} cell={cell} scroll={scroll} />
-        <p className="meta">
-          <Trans>This output is a page, and is shown as its source.</Trans>
-        </p>
-      </>
-    );
+  // Data shown as data (`IPython.display.JSON`): its text is only the name of the object.
+  const json = data["application/json"];
+  if (json !== undefined)
+    return <TextOutput text={JSON.stringify(json, null, 2)} cell={cell} scroll={scroll} />;
+  if (text !== undefined) return <TextOutput text={text} cell={cell} scroll={scroll} />;
   const kinds = Object.keys(data).join(", ");
   return (
     <p className="meta">
@@ -430,7 +419,7 @@ function OutActions({
   );
 }
 
-/** A cell's outputs. Nothing here is ever inserted as markup: text is text and an image is an `<img>`. */
+/** A cell's outputs. Nothing here is ever inserted as markup: text is text, an image is an `<img>` and a page has its own frame. */
 export function Outputs({
   outputs,
   cell,
