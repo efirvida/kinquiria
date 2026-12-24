@@ -17,7 +17,7 @@ What it can and cannot say, for a researcher:
 
 ## Decision
 
-1. **Optional, and by project.** Nobody sees Lean until they add it. It is installed as the other managed tools are, with the size said before it starts: Mathlib's compiled files are several GB.
+1. **Optional, and by project.** Nobody sees Lean until they add it. It is installed as the other managed tools are, with the size said before it starts: Lean and Mathlib took 11 GB in the trial.
 2. **A Lean project lives in the project**, in its own folder, with its version of Lean and of Mathlib fixed in files that travel with it.
 3. **The one editor, with Lean's own server.** `.lean` files open in the application's editor with errors, completion and hover. The goals at the cursor are shown in the dock.
 4. **An equation or a statement of the manuscript, or a claim, can be tied to a theorem.** An equation already extracted as LaTeX (ADR-0004) is the natural start. The tie names the declaration, the revision of the Lean project and the text it was made on.
@@ -31,7 +31,7 @@ What it can and cannot say, for a researcher:
 
 - **Only colour and run `.lean` files.** Cheap, and it gives nothing that VS Code does not. The value is in the tie with the text.
 - **A computer algebra system instead** (SymPy in a notebook). It works today, is much easier, and is often enough to check an algebraic step. It is no proof. Both have their place, and the application should suggest the easy one first.
-- **Make it part of every investigation.** Most empirical work would pay several GB and gain nothing.
+- **Make it part of every investigation.** Most empirical work would pay 11 GB and gain nothing.
 
 ## Consequences
 
@@ -40,11 +40,21 @@ What it can and cannot say, for a researcher:
 - One more tool to install, fix the version of and keep working on three systems.
 - "Proved" is a strong word for a reader. Decision 6 exists so that it is not used for more than it is.
 
+## Trial, 2026-12-24
+
+In [`experiments/lean-trial`](../../experiments/lean-trial/README.md), with problems from Lean's site and one applied derivation from textbooks (the equivalent stress of Miner and Basquin).
+
+- **It works, and the agent can write the proofs** of known mathematics: three of three accepted, one after a repair that Lean's message pointed at.
+- **Decision 5 is needed as written.** A theorem with no `sorry` of its own compiled while it rested on one; the list of axioms showed it. The application reads that list and not the marks.
+- **A hypothesis can be unnecessary for a reason of Lean and not of the subject.** The applied proof holds without `C > 0`, because in Lean `x / 0 = 0`. Another reason for decision 6: a person has to read the statement.
+- **11 GB on disk and 4 minutes to install.** The size is said before it starts, and one copy of Mathlib is shared between projects with the same version.
+- **The server is fast enough for the editor:** 7.5 s to open, 1.1 s after an edit, 0.02 s for the goals.
+- **Lean's server is used directly, without `lean4monaco`.** Its licence is good (Apache-2.0), but it brings its own packaging of Monaco (`monaco-editor-wrapper`) beside the application's, and a plain client gave the errors and the goals.
+
 ## To find out before it is accepted
 
-- A trial on one real derivation of the owner's work: how much of it Mathlib covers, and how long it takes with the agent. If it cannot be stated in a day, the scope is reduced to mathematics.
-- Whether `lean4monaco` can be used with the application's Monaco, its rules of content and its licence, or only Lean's server directly.
-- Memory and time of the server with Mathlib on an ordinary computer.
+- A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.
+- Whether one copy of Mathlib can be shared safely between projects, on the three systems.
 - Mockups: the Lean file with its goals, the tie from the manuscript, the two marks, and the page in Settings.
 
 ## Sources
