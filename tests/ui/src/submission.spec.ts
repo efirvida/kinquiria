@@ -154,3 +154,55 @@ test("the statement on the use of AI is a draft until the person confirms it, an
   await waiting.getByRole("button", { name: "Accept" }).click();
   await expect.poll(() => saved(app)).toContain("edit the language of section 1");
 });
+
+test("the check is read beside its manuscript: a finding is shown in the text on the other side, and each side keeps its place", async ({ page, app }, info) => {
+  await open(page, app);
+  await write(page);
+  const side = (name: string) => page.getByRole("region", { name });
+  // The manuscript opens beside the check, from the tree.
+  await page.getByRole("treeitem", { name: /^main\.tex/ }).focus();
+  await page.keyboard.press("Control+Enter");
+  const left = side("Files on the left"), right = side("Files on the right");
+  await expect(right.getByRole("tab", { name: "main.tex" })).toHaveAttribute("aria-selected", "true");
+  await expect(right.locator(".view-line").first()).toBeVisible();
+  await expect(left.getByRole("heading", { name: "Check before submitting" })).toBeVisible();
+  // Its own commands are on its side only.
+  await expect(left.getByRole("button", { name: "Check again" })).toBeVisible();
+  await expect(right.getByRole("button", { name: "Check again" })).toHaveCount(0);
+
+  // A passage is chosen in the check; the Details follow the side the person is in.
+  await openSection(page, "Checklist");
+  await row(page, /How many specimens were tested/).click();
+  await dock(page).getByRole("button", { name: "Point at the passage…" }).click();
+  await dialog(page).getByRole("searchbox").or(dialog(page).getByRole("textbox")).first().fill("48 coupons");
+  await dialog(page).getByRole("option").or(dialog(page).getByRole("radio")).first().click();
+  await dialog(page).getByRole("button", { name: "It answers the item" }).click();
+  await row(page, /How many specimens were tested: present/).click();
+  await dock(page).getByRole("button", { name: "Show in the text" }).click();
+  // The text goes to it where it is open, and the check stays in view with its finding.
+  const place = statusBar(page).getByTitle("Place in the text and kind of file");
+  await expect(place).toHaveText(/^Ln \d+/);
+  const line = await place.textContent();
+  await expect(left.getByRole("tab", { name: "main.tex" })).toHaveAttribute("aria-selected", "false");
+  await expect(left.locator(".sc-row[aria-current=true]")).toContainText("How many specimens were tested");
+  await expect(dock(page)).not.toContainText("Show in the text");
+  await page.screenshot({ path: info.outputPath("beside.png") });
+
+  // Going to the check and back moves nothing in the text.
+  await page.keyboard.press("Control+End");
+  const end = await place.textContent();
+  expect(end).not.toBe(line);
+  await left.getByRole("heading", { name: "Check before submitting" }).click();
+  await expect(dock(page).getByRole("button", { name: "Show in the text" })).toBeVisible();
+  await right.getByRole("tab", { name: "main.tex" }).click();
+  await expect(place).toHaveText(end ?? "");
+
+  // The same check on both sides is one: what is set aside on one is set aside on the other.
+  await left.getByRole("tab", { name: "Check before submitting" }).click();
+  await page.keyboard.press("Control+\\");
+  await expect(right.getByRole("tab", { name: "Check before submitting" })).toHaveAttribute("aria-selected", "true");
+  await expect(right.locator(".sc-row[aria-current=true]")).toContainText("How many specimens were tested");
+  await page.keyboard.press("Control+w");
+  await expect(right.getByRole("tab", { name: "Check before submitting" })).toHaveCount(0);
+  await expect(left.getByRole("heading", { name: "Check before submitting" })).toBeVisible();
+});
