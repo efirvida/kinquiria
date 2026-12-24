@@ -46,6 +46,7 @@ import { activeScheme, getAppearance } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
 import { BesideNumber, BlockBetweenLines } from "./editor-places";
 import { EDITOR_LOOK, editorLook, toggleEditorLook } from "./editorLook";
+import { keepPast, takePast } from "./editorPast";
 
 /**
  * The editor's workers are bundled by Vite and served from this origin (the CSP allows `worker-src 'self'`). Only the
@@ -555,7 +556,14 @@ export function TextEditor(props: TextEditorProps) {
       if (disposed) return;
       const { value, readOnly, label } = latest.current;
       const uri = monaco.Uri.from({ scheme: "project", path: `/${path}`, query: `${++editors}` });
-      const model = monaco.editor.createModel(value, language.id, uri);
+      // Back to a file read before: its text can still be undone, and the caret is where it was.
+      const past = latest.current.cell
+        ? undefined
+        : takePast<monaco.editor.ITextModel, monaco.editor.ICodeEditorViewState>(path);
+      const model = past?.model ?? monaco.editor.createModel(value, language.id, uri);
+      // Changed meanwhile somewhere else: what could be undone was of another text.
+      if (model.getValue() !== value) model.setValue(value);
+      if (model.getLanguageId() !== language.id) monaco.editor.setModelLanguage(model, language.id);
       own = model;
       agreed.current = value;
       const cell = latest.current.cell === true;
@@ -1133,6 +1141,7 @@ export function TextEditor(props: TextEditorProps) {
             made.focus();
           },
         };
+      if (past?.place) made.restoreViewState(past.place);
       const at = made.getPosition();
       if (at && !latest.current.readOnly)
         latest.current.onCursor({ line: at.lineNumber, column: at.column });
@@ -1144,6 +1153,7 @@ export function TextEditor(props: TextEditorProps) {
       scheme.removeEventListener("change", applyTheme);
       window.removeEventListener("gs-appearance", restyled);
       window.removeEventListener(EDITOR_LOOK, relook);
+      const place = editor.current?.saveViewState() ?? null;
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
       drawn.current = undefined;
@@ -1151,7 +1161,8 @@ export function TextEditor(props: TextEditorProps) {
       lit.current = undefined;
       setMade(undefined);
       if (latest.current.handle) latest.current.handle.current = null;
-      own?.dispose();
+      if (own !== undefined && !latest.current.cell) keepPast(path, { model: own, place });
+      else own?.dispose();
       latest.current.onCursor(undefined);
     };
   }, []);

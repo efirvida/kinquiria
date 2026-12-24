@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
+import { forgetPasts } from "../../ui/editorPast";
 import { unsavedGuard } from "../../unsaved";
 import type { DocumentPlace, DocumentStore } from "./documents";
 import { type Layout, ONE_GROUP, openIn } from "./groups";
@@ -38,6 +39,7 @@ export function useFilesSession(): FilesSession {
   const asking = useRef(false);
   const place = useMemo<DocumentPlace>(() => ({ paths: () => openIn(latest.current) }), []);
   useEffect(() => documents.place(place), [documents, place]);
+  useEffect(() => forgetPasts, []);
 
   useEvent("files.changed", ({ paths, revisions }) => {
     void documents.changed(paths, revisions);

@@ -194,8 +194,9 @@ test("code is written with what an editor of code has: places by name, the words
   await openFiles(page, "docs/fit.R");
   await editor(page, "fit.R").focus();
   await page.keyboard.press("Control+End");
-  await page.keyboard.type("resid");
-  await expect(page.locator(".suggest-widget.visible")).toContainText("residuals");
+  // At the pace of a person: the editor leaves out the word being written as it was when it asked for the others.
+  await page.keyboard.type("resid", { delay: 80 });
+  await expect(page.locator(".suggest-widget.visible .monaco-list-row.focused")).toContainText("residuals");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Control+S");
   await expect.poll(() => readFileSync(at("docs/fit.R"), "utf8")).toBe(`${code}residuals`);
@@ -209,4 +210,23 @@ test("code is written with what an editor of code has: places by name, the words
   await expect(page.locator(".minimap:visible")).toHaveCount(1);
   await openFiles(page, "docs/protocol.txt");
   await expect(page.locator(".minimap:visible")).toHaveCount(1);
+});
+
+test("going to another tab and back keeps the caret and what can be undone", async ({ page, app }) => {
+  seed(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, "data/batch-notes.txt", "docs/protocol.txt");
+  await fileTab(page, "batch-notes.txt").click();
+  await editor(page, "batch-notes.txt").focus();
+  await page.keyboard.press("Control+Home");
+  for (let line = 1; line < 8; line++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("zz");
+  await expect(page.getByRole("contentinfo")).toContainText("Ln 8, Col 3");
+  await fileTab(page, "protocol.txt").click();
+  await editor(page, "protocol.txt").waitFor({ state: "attached" });
+  await fileTab(page, "batch-notes.txt").click();
+  await expect(page.getByRole("contentinfo")).toContainText("Ln 8, Col 3");
+  await editor(page, "batch-notes.txt").focus();
+  await page.keyboard.press("Control+z");
+  await expect(dot(page, "batch-notes.txt")).toHaveCount(0);
 });
