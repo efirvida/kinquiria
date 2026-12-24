@@ -320,3 +320,40 @@ test("a comment that mentions the agent asks it, and its suggestion comes to the
     expect(asked[0]?.text).toContain("Robust to what?");
   });
 });
+
+test("a paragraph is put in English: the person's own text stands beside it, stays after they accept, and comes back", async ({ page, app }) => {
+  const own = "El daño acumulado se modela como una suma lineal~\\cite{okonkwo2019}.", english = "Cumulative damage is modelled as a linear sum~\\cite{okonkwo2019}.";
+  write(app, (text) => text.replace(/^Cumulative fatigue damage.*$/m, () => own));
+  const before = saved(app);
+  const answers = [suggest(own, english, { language: "en" })];
+  await withAgent(app, () => answers.shift() ?? "Done.", async (asked) => {
+    await open(page, app);
+    // With nothing selected, it is about the paragraph the person is in.
+    await caret(page, 20);
+    await page.keyboard.press("Shift+F10");
+    await expect(page.getByRole("menuitem", { name: "Show the text you wrote" })).toHaveCount(0);
+    await page.getByRole("menuitem", { name: "Ask the agent" }).click();
+    await expect(page.getByRole("menuitem", { name: "Correct the language" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Put it in English" }).click();
+    const pair = card(page, "The agent suggests this paragraph in English");
+    await expect(pair).toBeVisible({ timeout: 20_000 });
+    expect(asked[0]?.text).toContain("El daño acumulado");
+    await expect(pair).toContainText(own);
+    await expect(pair).toContainText(english);
+    await expect(pair).toContainText("Your own text is kept beside it.");
+    await expect(page.getByRole("group", { name: "The agent suggests this paragraph in English" })).toContainText(english);
+    expect(saved(app)).toBe(before);
+    await pair.getByRole("button", { name: "Accept" }).click();
+    await expect.poll(() => saved(app)).toBe(before.replace(own, () => english));
+
+    await caret(page, 20, 5);
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitem", { name: "Show the text you wrote" }).click();
+    await expect(dock(page).getByText("The text you wrote")).toBeVisible();
+    await expect(dock(page)).toContainText("put in English");
+    await expect(dock(page).locator("blockquote")).toHaveText(own);
+    await dock(page).getByRole("tab", { name: /^Review/ }).click();
+    await dock(page).getByRole("button", { name: "Undo" }).click();
+    await expect.poll(() => saved(app)).toBe(before);
+  });
+});

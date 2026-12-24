@@ -86,7 +86,7 @@ export function installGrammar(app: LibraryApp, state: GrammarParityState): void
 /** The project of files-manuscript.html: that of files-shell.js, with the paper, its library, its accepted claim and what was kept for it. */
 export async function seedManuscript(
   app: LibraryApp,
-  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean } = {},
+  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted" } = {},
 ): Promise<void> {
   const project = app.fixture.projectDir;
   await seedFilesProject(app);
@@ -97,7 +97,7 @@ export async function seedManuscript(
     : paper;
   // The stand-in checker finds one mistake in the page's text; `clean` is the text without it.
   const text = lines.join("\n");
-  await writeFile(join(project, "main.tex"), options.grammar === "clean" ? text.replace("results shows", "results show") : text);
+  await writeFile(join(project, "main.tex"), options.grammar === "clean" ? text.replace("results shows", "results show") : options.translated ? text.replace(PAPER[19] as string, OWN_LINE) : text);
   if (options.ownBib) await writeFile(join(project, "refs.bib"), "% written by hand\n");
   await writeFile(join(project, "sections", "results.tex"), RESULTS);
   const descriptor = join(project, ".kinquiria", "project.yaml");
@@ -133,6 +133,18 @@ export async function seedManuscript(
   keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: "batch,b,A,R²\nB1,-0.081,118.2,0.87\nB2,-0.092,131.0,0.90\nB3,-0.090,127.4,0.88\n" });
   keepPassage(h, { id: "R-b7d2e905", source: "thesis:S-0001", page: 7, title: "Stiffness loss once the load ratio drifts" });
   if (options.proposals !== false) await reviewPaper(app);
+  if (options.translated !== undefined) await translateInPaper(app, options.translated === "accepted");
+}
+
+/** Line 20 as a person wrote it in Spanish, and the agent's suggestion to put it in English. */
+export const OWN_LINE = "El daño acumulado por fatiga se modela como una suma lineal de los bloques de carga~\\cite{okonkwo2019}.";
+export async function translateInPaper(app: LibraryApp, accepted: boolean): Promise<void> {
+  const english = PAPER[19] as string;
+  const { proposal } = await proposeChange(
+    { ...replacing(app, OWN_LINE, english), rationale: "“Bloque de carga” is “load block”, as in the rest of the text.", language: "en" },
+    { now: () => new Date("2026-10-18T10:00:00Z") },
+  );
+  if (accepted) await app.call("manuscript.decide", { proposalId: proposal.id, decision: "accept", confirmed: true });
 }
 
 /** The place of some words of the paper, as a comment or a suggestion holds it. */
@@ -229,7 +241,7 @@ async function reviewPaper(app: LibraryApp): Promise<void> {
   });
   seedComment(app, {
     by: "Priya Nair",
-    words: "Cumulative fatigue damage",
+    words: saved(app).includes(OWN_LINE) ? "El daño acumulado por fatiga" : "Cumulative fatigue damage",
     text: "Say whose rule this is.",
     resolved: true,
   });
@@ -461,6 +473,17 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     { seed: { defined: false } },
   ),
   state("line-missing", async (page) => button(page, "Add the line").waitFor(), { seed: { defined: false } }),
+  state("translate", async (page) => {
+    await caret(page, 20);
+    await page.getByRole("group", { name: "The agent suggests this paragraph in English" }).click();
+    await page.mouse.move(0, 0);
+  }, { seed: { translated: "waits" } }),
+  state("translated", async (page) => {
+    await menuOn(page, 20, "Cumulative");
+    await page.getByRole("menuitem", { name: "Show the text you wrote" }).click();
+    await dock(page).getByText("The text you wrote").waitFor();
+  }, { seed: { translated: "accepted" } }),
+  state("menu-translated", async (page) => menuOn(page, 20, "Cumulative"), { seed: { translated: "accepted" } }),
   state("menu-text", async (page) => menuOn(page, 14, "Bonded glass-fibre")),
   state("menu-value", async (page) => menuOn(page, 15, "C-004/mean")),
   state("menu-cite", async (page) => menuOn(page, 20, "okonkwo2019")),
