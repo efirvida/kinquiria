@@ -1705,7 +1705,7 @@ msgstr "Un proyecto puede tener su propio valor."
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "A project is a folder on this computer. Your files stay in it."
-msgstr "Un proyecto es una carpeta de este ordenador. Tus archivos se quedan en ella."
+msgstr "Un proyecto es una carpeta de este equipo. Tus archivos se quedan en ella."
 
 #. placeholder {0}: number(summary.confirmedInMoreThanOneTheme)
 #. placeholder {1}: number(summary.confirmedInTheme)
@@ -4137,7 +4137,7 @@ msgstr "Vacía"
 msgid "Empty cells"
 msgstr "Celdas vacías"
 
-#. placeholder {0}: project.path
+#. placeholder {0}: shortPath(project.path, home)
 #: src/renderer/views/startup/Start.tsx
 msgid "Empty project · <0>{0}</0>"
 msgstr "Proyecto vacío · <0>{0}</0>"
@@ -5942,9 +5942,13 @@ msgid "Kind of file"
 msgstr "Tipo de archivo"
 
 #: src/renderer/views/library/BibliometricsDock.tsx
-#: src/renderer/views/settings/Agent.tsx
 msgid "Kind of work"
 msgstr "Tipo de obra"
+
+#: src/renderer/views/settings/Agent.tsx
+msgctxt "settings"
+msgid "Kind of work"
+msgstr "Tipo de trabajo"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Kind to try"
@@ -6284,7 +6288,7 @@ msgstr "Comprobado ahora: se usa {name}."
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Looking at this computer…"
-msgstr "Mirando este ordenador…"
+msgstr "Mirando este equipo…"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Looking for it on the network…"
@@ -6306,7 +6310,7 @@ msgstr "Color más débil {0}:1"
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs."
-msgstr "LTeX+ revisa la gramática y la ortografía en este ordenador. Tu texto no se envía a ningún sitio. La descarga incluye el Java que necesita."
+msgstr "LTeX+ revisa la gramática y la ortografía en este equipo. Tu texto no se envía a ningún sitio. La descarga incluye el Java que necesita."
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
@@ -8186,7 +8190,7 @@ msgstr "pixi"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "pixi is not on this computer"
-msgstr "pixi no está en este ordenador"
+msgstr "pixi no está en este equipo"
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
@@ -8471,9 +8475,13 @@ msgid "reading"
 msgstr "leer"
 
 #: src/renderer/views/library/FolderImport.tsx
-#: src/renderer/views/settings/models.tsx
 msgid "Reading"
 msgstr "Leyendo"
+
+#: src/renderer/views/settings/models.tsx
+msgctxt "kind of work"
+msgid "Reading"
+msgstr "Lectura"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Reading the search index…"
@@ -9089,7 +9097,7 @@ msgstr "Mismo {scheme} en {name}"
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/models.tsx
 msgid "Same as the agent"
-msgstr "El mismo que el agente"
+msgstr "Como el agente"
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Same capitals"
@@ -10571,7 +10579,7 @@ msgstr "El método se revisó"
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
-msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este ordenador; ningún texto sale de él."
+msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este equipo; ningún texto sale de él."
 
 #: src/renderer/views/library/doi-fill.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -10910,7 +10918,7 @@ msgstr "No hay una afirmación aceptada {id} en este proyecto."
 
 #: src/renderer/views/setup/SetupItem.tsx
 msgid "There is no download for this computer"
-msgstr "No hay descarga para este ordenador"
+msgstr "No hay descarga para este equipo"
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "There is no environment yet."
@@ -11076,7 +11084,7 @@ msgstr "Esta celda no tiene registro de ejecución"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "This computer could not be looked at: {error}"
-msgstr "No se pudo mirar este ordenador: {error}"
+msgstr "No se pudo mirar este equipo: {error}"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "This document"

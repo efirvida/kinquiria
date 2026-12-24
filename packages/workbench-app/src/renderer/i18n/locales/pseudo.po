@@ -4137,7 +4137,7 @@ msgstr ""
 msgid "Empty cells"
 msgstr ""
 
-#. placeholder {0}: project.path
+#. placeholder {0}: shortPath(project.path, home)
 #: src/renderer/views/startup/Start.tsx
 msgid "Empty project · <0>{0}</0>"
 msgstr ""
@@ -5942,7 +5942,11 @@ msgid "Kind of file"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsDock.tsx
+msgid "Kind of work"
+msgstr ""
+
 #: src/renderer/views/settings/Agent.tsx
+msgctxt "settings"
 msgid "Kind of work"
 msgstr ""
 
@@ -8471,7 +8475,11 @@ msgid "reading"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
+msgid "Reading"
+msgstr ""
+
 #: src/renderer/views/settings/models.tsx
+msgctxt "kind of work"
 msgid "Reading"
 msgstr ""
 

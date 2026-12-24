@@ -395,7 +395,7 @@ export function Agent() {
               <thead>
                 <tr>
                   <th scope="col">
-                    <Trans>Kind of work</Trans>
+                    <Trans context="settings">Kind of work</Trans>
                   </th>
                   <th scope="col">
                     <Trans>Model</Trans>

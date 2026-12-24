@@ -17,7 +17,11 @@ export interface Choice extends Model {
 /** What the agent hands on (ADR-0078): its name, the name inside a sentence, and what it does. */
 export const KINDS = {
   searching: [msg`Searching`, msg`searching`, msg`Finds sources; changes nothing`],
-  reading: [msg`Reading`, msg`reading`, msg`Takes data out of papers and files; runs nothing`],
+  reading: [
+    msg({ message: "Reading", context: "kind of work" }),
+    msg`reading`,
+    msg`Takes data out of papers and files; runs nothing`,
+  ],
   analysis: [msg`Analysis`, msg`analysis`, msg`Writes and runs calculations and scripts`],
   writing: [msg`Writing`, msg`writing`, msg`Drafts and rewrites text`],
   reviewing: [

@@ -146,3 +146,20 @@ test("the title bar's theme menu and this page are one setting", async ({ page, 
   await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
   await expect.poll(() => stored(app, "appearance.theme")).toBe("dark");
 });
+
+test("what is chosen while the server is still answering stays chosen", async ({ page, app }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const real = app.server.handle.bind(app.server);
+  app.server.handle = async (request) => {
+    const answer = await real(request);
+    if (request.method === "settings.get") await held;
+    return answer;
+  };
+  await openApp(page, app, "#/settings/appearance");
+  await page.getByRole("combobox", { name: "Language of the interface" }).selectOption("es");
+  await expect(page.getByRole("heading", { level: 1, name: "Apariencia" })).toBeVisible();
+  await expect.poll(async () => { release(); return stored(app, "appearance.language"); }).toBe("es");
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("heading", { level: 1, name: "Apariencia" })).toBeVisible();
+});
