@@ -8,7 +8,7 @@ const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: t
  * The project's agent memory (ADR-0024): what was said, decided and found in conversations with
  * the person, shared by every non-blind agent and never across projects. The project is the
  * session's working directory, set by the workbench, so a model cannot name another project.
- * Blind postures (verifier, critic, judge) do not list these tools.
+ * Blind postures (reviewer, judge) do not list these tools.
  */
 export function memoryTools(pi, workspaceOf) {
   const tool = (name, label, description, properties, required, run, annotations = readOnly) =>

@@ -19,7 +19,7 @@ export const kindIcon = (kind: Kind) =>
   kind === "research" ? "flask" : kind === "literature" ? "compass" : "code";
 
 /** What a person can start from the New session menu; literature searches start from Discover. */
-export type StartableKind = Exclude<Kind, "literature">;
+export type StartableKind = Exclude<Kind, "literature" | "code">;
 
 export const isBusy = (state: SessionStateName): boolean =>
   state === "working" || state === "needs_you";

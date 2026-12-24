@@ -59,6 +59,7 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export type { HelperHost } from "./delegation/helpers.js";
 export {
   type AskModel,
   type ModelAnswer,

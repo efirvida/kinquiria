@@ -18,7 +18,7 @@ function host() {
 }
 
 test("blind postures never get memory; the others list it and load the extension that provides it (ADR-0024 decision 4)", () => {
-  for (const blind of ["verifier", "critic", "judge"]) {
+  for (const blind of ["reviewer", "judge"]) {
     for (const name of MEMORY) assert.ok(!toolsOf(blind).includes(name), `${blind} lists ${name}`);
     assert.ok(!front(blind, "extensions").includes("../extensions/memory.js"), `${blind} loads memory`);
   }

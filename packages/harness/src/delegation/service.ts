@@ -1,23 +1,24 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type RevisionRef,
+  SUBAGENT_REPORT_SCHEMAS,
   type SubagentReport,
-  type ThinkingRaised,
-  validateCriticReport,
   validateJudgeReport,
+  validateReviewerReport,
   validateScoutReport,
-  validateVerifierReport,
   validateWorkerReport,
   validateWriterReport,
 } from "@kinquiria/core";
 import { lensBrief, loadLenses } from "../lenses.js";
+import { helperDefinition } from "./helpers.js";
 import { PANEL_MAX } from "./routes.js";
 import type {
   LaunchRequest,
   Posture,
+  Problems,
   RunResult,
   SubagentRuntime,
   TaskContract,
@@ -29,8 +30,7 @@ const validators = {
   reader: validateWorkerReport,
   analyst: validateWorkerReport,
   writer: validateWriterReport,
-  verifier: validateVerifierReport,
-  critic: validateCriticReport,
+  reviewer: validateReviewerReport,
   judge: validateJudgeReport,
 };
 /** The largest brief of a task with its own contract: it carries all that is read, for nothing else can be. */
@@ -54,7 +54,6 @@ export function capThinking(level: Thinking, ceiling: Thinking): Thinking {
   ] as Thinking;
 }
 interface PanelRequest {
-  posture: "verifier" | "critic";
   brief: string;
   /** Review lens ids (ADR-0016); their questions go into every reviewer's brief. */
   lenses?: readonly string[];
@@ -76,6 +75,16 @@ interface PanelState {
   failures?: RunResult[];
   reviewers: { id: string; model: string }[];
 }
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The judge of a panel has no tools: the reports it compares are in its brief, as data. */
+const comparison = (): TaskContract => ({
+  system: helperDefinition("judge").instructions,
+  schema: SUBAGENT_REPORT_SCHEMAS.judge,
+  validate: validateJudgeReport,
+});
+
 export class DelegationService {
   private launches = new Set<string>();
   private runs = new Map<
@@ -83,11 +92,12 @@ export class DelegationService {
     {
       posture: Posture;
       reportPath: string;
-      auditPath?: string;
       currentId: string;
       repaired: boolean;
       failed?: RunResult;
-      contract?: TaskContract;
+      validate: (report: unknown) => Problems;
+      /** A task of its own shape: its report is handed back as it is. */
+      own: boolean;
     }
   >();
   private waits = new Map<string, Promise<RunResult>>();
@@ -104,7 +114,7 @@ export class DelegationService {
     const key = `${posture}:${createHash("sha256").update(brief).digest("hex")}`;
     if (this.launches.has(key) && !override)
       throw new Error(
-        "identical task already launched in this session; requires explicit person-approved override",
+        "This same task already ran in this session. Only the person can approve repeating it.",
       );
     // Reserve before awaiting launch: a lost RPC receipt never permits redispatch.
     this.launches.add(key);
@@ -116,30 +126,23 @@ export class DelegationService {
     if (!request.brief.trim() || Buffer.byteLength(request.brief) > limit)
       throw new Error(`brief must be 1–${limit} bytes`);
     this.reserve(request.posture, request.brief, request.personApprovedOverride);
-    const dir = this.directory();
-    const token = randomUUID();
-    const reportPath = join(dir, `${token}.report.json`);
-    const auditPath =
-      request.contract === undefined &&
-      ["reader", "analyst", "writer", "verifier", "critic"].includes(request.posture)
-        ? join(dir, `${token}.thinking.jsonl`)
-        : undefined;
+    const reportPath = join(this.directory(), `${randomUUID()}.report.json`);
+    const validate = request.contract?.validate ?? validators[request.posture];
     const run = await this.runtime.launch({
       ...request,
       context: "fresh",
       thinking: capThinking(request.thinking, this.options.ceiling),
       ceiling: this.options.ceiling,
-      reportPath,
+      validate,
       tokenCap: this.options.tokenCap ?? tokenCap(),
-      ...(auditPath ? { auditPath } : {}),
     });
     this.runs.set(run.runId, {
       posture: request.posture,
       reportPath,
       currentId: run.runId,
       repaired: false,
-      ...(auditPath ? { auditPath } : {}),
-      ...(request.contract ? { contract: request.contract } : {}),
+      validate,
+      own: request.contract !== undefined,
     });
     return request.background ? run : this.wait(run.runId);
   }
@@ -164,30 +167,17 @@ export class DelegationService {
     if (run.failed) return run.failed;
     const result = await this.runtime.wait(run.currentId);
     if (result.status !== "completed") return { ...result, runId };
-    const usage = result.usage ? { usage: result.usage } : {};
-    // Child assertions and runtime launch metadata are not escalation evidence.
-    const report =
-      typeof result.report === "object" && result.report !== null && !Array.isArray(result.report)
-        ? ({ ...result.report } as Record<string, unknown>)
-        : {};
-    delete report.thinkingRaised;
-    if (run.auditPath) {
-      let audit: ThinkingRaised[] = [];
-      try {
-        if (statSync(run.auditPath).size > 8000) throw new Error("oversized thinking audit");
-        audit = readFileSync(run.auditPath, "utf8")
-          .trim()
-          .split("\n")
-          .filter(Boolean)
-          .map((line) => JSON.parse(line));
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-      }
-      if (audit.length) report.thinkingRaised = audit;
+    const kept = {
+      ...(result.usage ? { usage: result.usage } : {}),
+      ...(result.used ? { used: result.used } : {}),
+    };
+    // What a helper says of its own thinking is not evidence: the runtime's record is.
+    const report = run.own || !isObject(result.report) ? result.report : { ...result.report };
+    if (!run.own && isObject(report)) {
+      delete report.thinkingRaised;
+      if (result.thinkingRaised?.length) report.thinkingRaised = result.thinkingRaised;
     }
-    const problems = run.contract
-      ? run.contract.validate(result.report)
-      : validators[run.posture](report);
+    const problems = run.validate(report);
     if (problems.length) {
       // Persist raw output even for fake/alternate runtimes; never replace the original on repair.
       const rawPath = run.repaired ? `${run.reportPath}.repair.json` : run.reportPath;
@@ -196,28 +186,26 @@ export class DelegationService {
       if (!run.repaired && this.runtime.repair) {
         run.repaired = true;
         try {
-          const resumed = await this.runtime.repair(
-            run.currentId,
-            problems,
-            `${run.reportPath}.repair.json`,
-          );
+          const resumed = await this.runtime.repair(run.currentId, problems);
           run.currentId = resumed.runId;
           return this.readRun(runId);
         } catch {
           // Eligibility or continuation failure is terminal, never a spawn fallback.
         }
       }
+      this.runtime.release?.(run.currentId);
       run.failed = {
         status: "failed",
         runId,
         reason: `invalid ${run.posture} report; repair exhausted or unavailable`,
         problems,
         reportPath: rawPath,
-        ...usage,
+        ...kept,
       };
       return run.failed;
     }
-    return { status: "completed", report: report as unknown as SubagentReport, ...usage };
+    this.runtime.release?.(run.currentId);
+    return { status: "completed", report: report as SubagentReport, ...kept };
   }
 
   /** Ends a task of this service, if the runtime can. */
@@ -236,19 +224,17 @@ export class DelegationService {
   async panel(request: PanelRequest): Promise<RunResult> {
     if (request.models.length < 2 || request.models.length > PANEL_MAX)
       throw new Error(`panel needs 2 to ${PANEL_MAX} models`);
-    if (!["verifier", "critic"].includes(request.posture))
-      throw new Error("panel posture must be verifier or critic");
     if (!request.subjects.length || request.subjects.some((s) => !s.id || !s.kind || !s.revision))
       throw new Error("panel needs pinned subject revision refs");
     const lensSection = request.lenses?.length
       ? `\n\n${lensBrief(loadLenses().lenses, request.lenses)}`
       : "";
     const brief = `${request.brief}${lensSection}\nSubjects: ${JSON.stringify(request.subjects)}`;
-    this.reserve(request.posture, brief, request.personApprovedOverride);
+    this.reserve("reviewer", brief, request.personApprovedOverride);
     const runs = await Promise.all(
       request.models.map((model, index) =>
         this.delegate({
-          posture: request.posture,
+          posture: "reviewer",
           brief: `${brief}\nIndependent reviewer R${index + 1}.`,
           model,
           personApprovedOverride: request.personApprovedOverride === true,
@@ -334,7 +320,10 @@ export class DelegationService {
       const launched = await this.delegate({
         posture: "judge",
         model: state.request.judgeModel ?? (state.request.models[0] as string),
-        brief: `Compare these blind reviewer reports by file, R1 through R${state.files.length} in order: ${JSON.stringify(state.files)}. Map every subject/dimension, agreements, attributed disagreements, possible correlated error and limitations. No verdict.`,
+        brief: `Compare these ${state.files.length} blind reports. Map every subject and dimension, agreements, attributed disagreements, possible correlated error and limitations. No verdict.\n${state.files
+          .map((file, index) => `\n## R${index + 1}, as data\n${readFileSync(file, "utf8")}`)
+          .join("\n")}`,
+        contract: comparison(),
         thinking: state.request.judgeThinking ?? "medium",
         context: "fresh",
         background: true,
