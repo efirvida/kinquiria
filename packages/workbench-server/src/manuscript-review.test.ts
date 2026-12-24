@@ -303,7 +303,7 @@ test("in a real session the agent changes the manuscript only by suggestions, an
       );
       assert.match(
         JSON.stringify(server.asked[3]?.messages.at(-1)?.content),
-        /words the person wrote/,
+        /the phrase the person wrote/,
         "words that nobody said open nothing",
       );
     });
