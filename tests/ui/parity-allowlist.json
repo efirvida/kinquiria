@@ -3858,13 +3858,6 @@
   },
   {
     "screen": "files manuscript accepted",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript accepted",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -3942,13 +3935,6 @@
   },
   {
     "screen": "files manuscript building",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript building",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -4009,13 +3995,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript built",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript built",
@@ -4184,13 +4163,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript complete",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript complete",
@@ -4236,20 +4208,6 @@
   },
   {
     "screen": "files manuscript conflict",
-    "item": "button \"Accept\" in complementary \"Dock\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-4",
-    "reason": "A suggestion is accepted only on the text the agent read; the file changed here, so the card says that it is out of date and has only Reject."
-  },
-  {
-    "screen": "files manuscript conflict",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript conflict",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -4376,13 +4334,6 @@
   },
   {
     "screen": "files manuscript failed",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript failed",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -4443,20 +4394,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript first-use",
-    "item": "button \"Accept\" in complementary \"Dock\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-4",
-    "reason": "A suggestion is accepted only on the text the agent read; the file changed here, so the card says that it is out of date and has only Reject."
-  },
-  {
-    "screen": "files manuscript first-use",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript first-use",
@@ -4523,13 +4460,6 @@
   },
   {
     "screen": "files manuscript hover",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript hover",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -4590,13 +4520,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript hover-lost",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript hover-lost",
@@ -4660,13 +4583,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript insert-citation",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript insert-citation",
@@ -4730,13 +4646,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript insert-figure",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript insert-figure",
@@ -4800,13 +4709,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript insert-label",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript insert-label",
@@ -4870,13 +4772,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript insert-passage",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript insert-passage",
@@ -4940,13 +4835,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript insert-table",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript insert-table",
@@ -5010,13 +4898,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript insert-value",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript insert-value",
@@ -5080,13 +4961,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript line-missing",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript line-missing",
@@ -5150,13 +5024,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript log",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript log",
@@ -5220,13 +5087,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript menu-build",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript menu-build",
@@ -5300,13 +5160,6 @@
   },
   {
     "screen": "files manuscript menu-cite",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript menu-cite",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -5318,13 +5171,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
     "reason": "Not built: the claims that rest on a source; no method lists them."
-  },
-  {
-    "screen": "files manuscript menu-cite",
-    "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"okonkwo#\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: comments on the text of a manuscript; no method of the server keeps them."
   },
   {
     "screen": "files manuscript menu-cite",
@@ -5381,13 +5227,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript menu-grammar",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript menu-grammar",
@@ -5449,8 +5288,8 @@
     "screen": "files manuscript menu-grammar",
     "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Agreement: “results shows”\" {} icons=[]",
     "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: comments on the text of a manuscript; no method of the server keeps them."
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "The menu is named after what the checker says of a mistake, spelling or grammar, and its words; the checker has no name such as \"Agreement\"."
   },
   {
     "screen": "files manuscript menu-grammar",
@@ -5531,6 +5370,13 @@
   },
   {
     "screen": "files manuscript menu-grammar",
+    "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Grammar: “results shows”\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
+    "reason": "The menu is named after what the checker says of a mistake, spelling or grammar, and its words; the checker has no name such as \"Agreement\"."
+  },
+  {
+    "screen": "files manuscript menu-grammar",
     "item": "menuitem \"Ask the agent\" in menu \"Grammar: “results shows”\" {\"expanded\":false} icons=[\"i-sparkle\",\"i-chevron-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0022-writing-assistance-in-the-manuscript-editor.md#decision-1",
@@ -5566,24 +5412,10 @@
   },
   {
     "screen": "files manuscript menu-more",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript menu-more",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
-  },
-  {
-    "screen": "files manuscript menu-more",
-    "item": "menuitemcheckbox \"Suggest instead of editing\" in menu \"More for this manuscript\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: suggesting instead of editing; no method keeps a change of a person as a suggestion."
   },
   {
     "screen": "files manuscript menu-more",
@@ -5657,13 +5489,6 @@
   },
   {
     "screen": "files manuscript menu-ref",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript menu-ref",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -5682,13 +5507,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
     "reason": "Not built: renaming a label in every file of the manuscript."
-  },
-  {
-    "screen": "files manuscript menu-ref",
-    "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"fig:life\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: comments on the text of a manuscript; no method of the server keeps them."
   },
   {
     "screen": "files manuscript menu-ref",
@@ -5755,24 +5573,10 @@
   },
   {
     "screen": "files manuscript menu-text",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript menu-text",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
-  },
-  {
-    "screen": "files manuscript menu-text",
-    "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Text\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: comments on the text of a manuscript; no method of the server keeps them."
   },
   {
     "screen": "files manuscript menu-text",
@@ -5839,13 +5643,6 @@
   },
   {
     "screen": "files manuscript menu-value",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript menu-value",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -5857,13 +5654,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0068-manuscript-preprocessor-makes-references-usable-in-latex.md#decision-9",
     "reason": "Not built: a value written by hand and replaced by the newest one; the macro always prints the value of the accepted claim."
-  },
-  {
-    "screen": "files manuscript menu-value",
-    "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Value C-#/mean\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: comments on the text of a manuscript; no method of the server keeps them."
   },
   {
     "screen": "files manuscript menu-value",
@@ -5930,13 +5720,6 @@
   },
   {
     "screen": "files manuscript notes",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript notes",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -5997,13 +5780,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript off",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript off",
@@ -6070,13 +5846,6 @@
   },
   {
     "screen": "files manuscript rejected",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript rejected",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -6140,13 +5909,6 @@
   },
   {
     "screen": "files manuscript review",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript review",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -6189,13 +5951,6 @@
   },
   {
     "screen": "files manuscript timeout",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript timeout",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -6235,13 +5990,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript unavailable",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript unavailable",
@@ -6305,13 +6053,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript unresolved",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript unresolved",
@@ -6448,13 +6189,6 @@
   },
   {
     "screen": "files manuscript waiting",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript waiting",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -6515,13 +6249,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript writing-checking",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript writing-checking",
@@ -6588,13 +6315,6 @@
   },
   {
     "screen": "files manuscript writing-clean",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript writing-clean",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -6655,13 +6375,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript writing",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript writing",
@@ -6728,13 +6441,6 @@
   },
   {
     "screen": "files manuscript writing-missing",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript writing-missing",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -6795,13 +6501,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
-  },
-  {
-    "screen": "files manuscript writing-stopped",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript writing-stopped",
@@ -7330,13 +7029,6 @@
   },
   {
     "screen": "files manuscript complete-insert",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
-  },
-  {
-    "screen": "files manuscript complete-insert",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -7397,13 +7089,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
-  },
-  {
-    "screen": "files manuscript no-bar",
-    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-1",
-    "reason": "Not built: the filter of the review; there are only suggestions of the agent to list, and no comments, resolved or blocked items."
   },
   {
     "screen": "files manuscript no-bar",
@@ -9315,5 +9000,600 @@
     "kind": "missing",
     "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-3",
     "reason": "Not built: a tag the agent suggests for a note, with Accept and Reject; the agent has no way to propose one."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript stale",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript blocked",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript lost",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript resolved",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "button \"Everyone\" in complementary \"Dock\" {\"pressed\":\"true\"} icons=[\"i-users\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: a private note on the text of a manuscript (unit J11). Every comment is for everyone, so there is no choice to draw."
+  },
+  {
+    "screen": "files manuscript comment",
+    "item": "button \"Only me\" in complementary \"Dock\" {\"pressed\":\"false\"} icons=[\"i-lock\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: a private note on the text of a manuscript (unit J11). Every comment is for everyone, so there is no choice to draw."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "button \"Everyone\" in complementary \"Dock\" {\"pressed\":\"true\"} icons=[\"i-users\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: a private note on the text of a manuscript (unit J11). Every comment is for everyone, so there is no choice to draw."
+  },
+  {
+    "screen": "files manuscript comment-empty",
+    "item": "button \"Only me\" in complementary \"Dock\" {\"pressed\":\"false\"} icons=[\"i-lock\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: a private note on the text of a manuscript (unit J11). Every comment is for everyone, so there is no choice to draw."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript commented",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript suggesting",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript suggested",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   }
 ]
