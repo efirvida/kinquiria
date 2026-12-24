@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { workspacePath } from "./pdf.js";
 import { bindForms, listConcepts, unbindForm, type VocabularyConcept } from "./vocabulary.js";
+import { printedLabel } from "./vocabulary-matches.js";
 
 export const PROPOSALS_FILE = "vocabulary/proposals.jsonl";
 
@@ -31,6 +32,7 @@ export const PROPOSAL_ORIGINS = [
   "similarity",
   "agent",
   "note-tag",
+  "vocabulary",
 ] as const;
 export type ProposalOrigin = (typeof PROPOSAL_ORIGINS)[number];
 export type ProposalState = "pending" | "accepted" | "rejected" | "split" | "withdrawn";
@@ -57,6 +59,15 @@ export interface ProposalDecision {
   /** What the model was given: "titles only", "with abstract". */
   readonly packet: string;
   readonly probes: readonly { readonly shownFirst: string; readonly outcome: DecisionOutcome }[];
+}
+
+/** The controlled vocabulary behind a proposal of that origin. */
+export interface ProposalVocabulary {
+  readonly name: string;
+  /** The code of the subject in it. */
+  readonly code?: string;
+  /** The form that is the name of the subject and no keyword of the library yet: accepting writes it as one. */
+  readonly adds?: string;
 }
 
 export interface ProposeInput {
@@ -86,6 +97,8 @@ export interface ProposeInput {
   readonly decision?: ProposalDecision;
   /** What an agent read before proposing, when it has no decision: "titles only", "with abstract". */
   readonly packet?: string;
+  /** Only a proposal of origin `vocabulary` has one. */
+  readonly vocabulary?: ProposalVocabulary;
 }
 
 type Facts = Omit<ProposeInput, "forms" | "ts">;
@@ -306,6 +319,8 @@ export async function proposeSameConcept(
     throw new Error("preferredLabel: a proposal suggests a label");
   if (input.origin === "agent" && (input.model ?? "").trim() === "")
     throw new Error("model: an agent proposal names its model");
+  if ((input.origin === "vocabulary") !== (input.vocabulary !== undefined))
+    throw new Error("vocabulary: a proposal of a vocabulary names it, and only that one does");
   const verdict = verdictOf(input);
   return await locked(workspace, () => {
     const events = readEvents(workspace);
@@ -602,10 +617,7 @@ export function proposeFromKeywordGroups(groups: readonly KeywordGroupInput[]): 
     }
     return set;
   };
-  const printed = (group: KeywordGroupInput) =>
-    [...group.labels].sort(
-      (a, b) => b.sourceCount - a.sourceCount || (a.label < b.label ? -1 : 1),
-    )[0]?.label ?? group.normalForm;
+  const printed = printedLabel;
   const add = (
     origin: "acronym" | "normal-form-variant" | "similarity",
     procedure: string,

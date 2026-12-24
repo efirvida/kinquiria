@@ -82,3 +82,9 @@ export {
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
+export {
+  parseVocabularyFile,
+  type VocabularyFile,
+  VocabularyFileError,
+  type VocabularySubject,
+} from "./vocabulary-file.js";

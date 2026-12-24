@@ -36,7 +36,7 @@ import {
 import type { Location } from "./types";
 import type { Vocabulary } from "./useVocabulary";
 import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope";
-import { EmptyList, useSay } from "./vocabulary-ui";
+import { EmptyList, useImportVocabulary, useSay } from "./vocabulary-ui";
 
 type ThemeFilter = "due" | "project" | "confirmed" | "keywords";
 type Dialog = "new" | "suggest" | "history" | "help";
@@ -216,6 +216,7 @@ export function TaxonomyMain({
     { confirmed: 0, proposed: 0 },
   );
   const none = view !== undefined && taxonomy.rows.length === 0;
+  const imported = useImportVocabulary(path, view?.libraryId);
 
   return (
     <>
@@ -279,6 +280,7 @@ export function TaxonomyMain({
               run: () => setDialog("suggest"),
               reason: readOnly,
             },
+            imported.row,
             "-",
             { label: t`Fold all`, icon: "chevron-right", run: taxonomy.foldAll },
             { label: t`Unfold all`, icon: "chevron-down", run: taxonomy.unfoldAll },
@@ -537,6 +539,7 @@ export function TaxonomyMain({
           onClose={() => setDialog(undefined)}
         />
       )}
+      {imported.dialog}
       {dialog === "help" && (
         <ReadDialog title={t`What is a theme?`} onClose={() => setDialog(undefined)}>
           <p className="ref-line">

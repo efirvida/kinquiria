@@ -170,6 +170,19 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // A controlled vocabulary, to match with the keywords of a library.
+  ipcMain.handle("dialog.chooseVocabulary", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      filters: [
+        { name: "Vocabularies", extensions: ["rdf", "skos", "xml", "ttl", "nt", "csv", "tsv"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
   // Files for the project (Start's drop zone): the ones dropped on the window, or those chosen in the system's dialog.
   // They are copied into the project folder; null when the person cancelled the dialog.
   ipcMain.handle("files.add", async (event, params: unknown) => {

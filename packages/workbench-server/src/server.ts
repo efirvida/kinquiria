@@ -321,6 +321,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const vocabularyProposals = createVocabularyProposalsService({
+    projectDir: options.projectDir,
     scopes,
     now,
     sources: (params) => library.sources(params),
@@ -824,6 +825,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "vocabulary.migration.cleanup": (params) => migration.cleanup(params),
     "vocabulary.proposals.list": (params) => vocabularyProposals.list(params),
     "vocabulary.proposals.generate": (params) => vocabularyProposals.generate(params),
+    "vocabulary.importFile": (params) => vocabularyProposals.importFile(params),
     "vocabulary.proposal.accept": (params) => vocabularyProposals.accept(params),
     "vocabulary.proposal.reject": (params) => vocabularyProposals.reject(params),
     "vocabulary.proposal.split": (params) => vocabularyProposals.split(params),

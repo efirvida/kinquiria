@@ -12,9 +12,13 @@ import {
   joinsTerm,
   pairEffect,
   pairOrigin,
+  pairReason,
+  QUEUE_KINDS,
   type QueueFilter,
   type QueueItem,
   type QueueKind,
+  subjectOf,
+  titleOf,
 } from "./review-queue";
 import { TermEditor } from "./TermEditor";
 import { ThemeEditorModal } from "./ThemeEditorModal";
@@ -22,11 +26,16 @@ import { pathOf } from "./taxonomy";
 import { authorYear } from "./taxonomy-editor";
 import { acceptTerm, inLibrary, leadingLabel, termDraft } from "./term-editor";
 import { isReadOnly, type Location, nameOf } from "./types";
-import { libraryOf, QUEUE_KINDS, type ReviewQueue } from "./useReviewQueue";
+import { libraryOf, type ReviewQueue } from "./useReviewQueue";
 import { useVocabulary, type Vocabulary } from "./useVocabulary";
-import { EmptyList, SuggestKeywords, useSay } from "./vocabulary-ui";
+import { EmptyList, SuggestKeywords, useImportVocabulary, useSay } from "./vocabulary-ui";
 
-const KIND_ICON: Record<QueueKind, IconName> = { same: "link", keyword: "tag", theme: "list-tree" };
+const KIND_ICON: Record<QueueKind, IconName> = {
+  same: "link",
+  keyword: "tag",
+  theme: "list-tree",
+  import: "book-open",
+};
 
 /** "A and B": the words of a pair. */
 function Words({ words }: { words: readonly string[] }) {
@@ -47,7 +56,7 @@ function Words({ words }: { words: readonly string[] }) {
 
 function Title({ item }: { item: QueueItem }) {
   if (item.kind === "same") return <Words words={item.pair.labels} />;
-  return item.kind === "keyword" ? item.keyword.label : item.theme.name;
+  return titleOf(item);
 }
 
 /** A reference named as "Okonkwo 2019"; its title when no author or year is recorded, its key while that loads. */
@@ -90,6 +99,14 @@ function ThemePlace({ item }: { item: QueueItem & { kind: "theme" } }) {
 function Facts({ item }: { item: QueueItem }) {
   if (item.kind === "same") return countsPhrase(item.pair) ?? null;
   if (item.kind === "theme") return <ThemePlace item={item} />;
+  if (item.kind === "import") {
+    const { term } = subjectOf(item.pair);
+    return term === undefined ? (
+      <Trans>as a new preferred term</Trans>
+    ) : (
+      <Trans>as a variant of {term}</Trans>
+    );
+  }
   return (
     <Trans>
       for <SourceNames item={item} />
@@ -115,7 +132,7 @@ function StateLine({ item }: { item: QueueItem }) {
   );
 }
 
-const byAgent = (item: QueueItem) => item.kind !== "same" || item.pair.origin === "agent";
+const byAgent = (item: QueueItem) => !("pair" in item) || item.pair.origin === "agent";
 
 /** The library an item belongs to, and why nothing can be decided there. */
 function useLocked(queue: ReviewQueue, path: readonly Location[]) {
@@ -139,7 +156,7 @@ export function useDecisions(queue: ReviewQueue) {
   const undo = async (item: QueueItem) => {
     const id = libraryOf(item, queue);
     const inThis = id === undefined ? {} : { libraryId: id };
-    if (item.kind === "same")
+    if ("pair" in item)
       await bridge.request("vocabulary.proposal.reopen", { proposalId: item.id, ...inThis });
     else if (item.kind === "keyword")
       await bridge.request("keywords.infer.reopen", {
@@ -186,7 +203,7 @@ export function useDecisions(queue: ReviewQueue) {
     const inThis = id === undefined ? {} : { libraryId: id };
     setBusy(true);
     try {
-      if (item.kind === "same") {
+      if ("pair" in item) {
         const params = { proposalId: item.id, ...inThis };
         if (state === "accepted")
           await bridge.request("vocabulary.proposal.accept", {
@@ -263,12 +280,14 @@ export function ReviewQueueMain({
   const { say, fail } = useSay();
   const [suggesting, setSuggesting] = useState(false);
   const list = useRef<HTMLDivElement>(null);
+  const vocabulary = useImportVocabulary(path, queue.libraryId);
   const { shown, current, waiting, filters } = queue;
   const locked = useLocked(queue, path);
   const labels: Record<QueueKind, string> = {
     same: t`Words that mean the same`,
     keyword: t`New keywords`,
     theme: t`New themes`,
+    import: t`From an imported vocabulary`,
   };
   const filter = (key: QueueFilter, label: string): MenuRow => ({
     label,
@@ -342,6 +361,7 @@ export function ReviewQueueMain({
               icon: "sparkle",
               run: () => void find(),
             },
+            vocabulary.row,
           ]}
         />
       </div>
@@ -418,6 +438,7 @@ export function ReviewQueueMain({
           </button>
         </div>
       )}
+      {vocabulary.dialog}
       {suggesting && (
         <SuggestKeywords
           libraryId={queue.libraryId ?? null}
@@ -479,7 +500,7 @@ function Row({
             <Trans>the agent</Trans>
           </span>
         ) : (
-          item.kind === "same" && <span>{pairOrigin(item.pair)}</span>
+          "pair" in item && <span>{pairOrigin(item.pair)}</span>
         )}
         <span>
           <Facts item={item} />
@@ -504,7 +525,7 @@ function Row({
 
 /** Why a suggestion needs a second look, or cannot be accepted. */
 function Note({ item }: { item: QueueItem }) {
-  if (item.kind !== "same" || item.flag === undefined) return null;
+  if (!("pair" in item) || item.flag === undefined) return null;
   const { blocked, rules } = item.pair;
   const word = rules.find((rule) => rule.form === blocked?.form)?.label ?? blocked?.form;
   return (
@@ -611,8 +632,8 @@ export function ReviewQueueDetails({
       : []),
   ];
   const why =
-    item.kind === "same"
-      ? item.pair.evidence
+    "pair" in item
+      ? pairReason(item.pair)
       : item.kind === "theme"
         ? item.theme.definition
         : undefined;
@@ -632,10 +653,10 @@ export function ReviewQueueDetails({
             </>
           ) : (
             <span className="what">
-              {item.kind === "same" && <Trans>Suggested {pairOrigin(item.pair)}</Trans>}
+              {"pair" in item && <Trans>Suggested {pairOrigin(item.pair)}</Trans>}
             </span>
           )}
-          {item.kind !== "keyword" && waits && (
+          {(item.kind === "same" || item.kind === "theme") && waits && (
             <div className="menu-anchor kt-more-anchor">
               <MenuButton
                 id="pd-more"
@@ -651,6 +672,8 @@ export function ReviewQueueDetails({
             <Trans>
               <Words words={item.pair.labels} /> mean the same
             </Trans>
+          ) : item.kind === "import" ? (
+            titleOf(item)
           ) : item.kind === "keyword" ? (
             <Trans>Add “{item.keyword.label}”</Trans>
           ) : (
@@ -742,7 +765,7 @@ export function ReviewQueueDetails({
       </section>
       <Fold label={t`What accepting does`}>
         <p className="ref-line">
-          {item.kind === "same" ? (
+          {"pair" in item ? (
             pairEffect(item.pair)
           ) : item.kind === "keyword" ? (
             <Trans>
@@ -825,7 +848,7 @@ function HowChecked({ item }: { item: QueueItem }) {
   const { t } = useLingui();
   if (!byAgent(item)) return null;
   const model =
-    item.kind === "same"
+    "pair" in item
       ? item.pair.model
       : item.kind === "keyword"
         ? item.keyword.model

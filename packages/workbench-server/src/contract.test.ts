@@ -300,6 +300,11 @@ test("every method's real response and every emitted event pass the protocol val
           preferredLabel: "T concept",
         });
         await exercise("vocabulary.proposal.reopen", { proposalId: third.proposalId });
+        writeFileSync(
+          join(fixture.projectDir, "subjects.csv"),
+          "code,name,synonyms\nX1,A subject,\n",
+        );
+        await exercise("vocabulary.importFile", { path: join(fixture.projectDir, "subjects.csv") });
         await exercise("vocabulary.migration.plan", {});
         await exercise("vocabulary.migration.run", {});
         await exercise("vocabulary.migration.cleanup", {});

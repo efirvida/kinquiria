@@ -92,7 +92,7 @@
     root.querySelector('.dialog-close').onclick = modal.close;
     root.querySelector('[data-cancel]').onclick = modal.close;
     root.querySelector('form').onsubmit = event => { event.preventDefault(); modal.close(); if (onOk) onOk(root); };
-    const open = (from, data) => { if (onOpen) onOpen(root, data); modal.open(root.querySelector('form input, form select, form textarea') || root.querySelector('[data-cancel]'), from); };
+    const open = (from, data) => { if (onOpen) onOpen(root, data); modal.open(root.querySelector('form input, form select, form textarea, form [data-choose]') || root.querySelector('[data-cancel]'), from); };
     open.root = root;
     return open;
   }
@@ -114,9 +114,14 @@
   const importDialog = from => (importer = importer || dialog({
     title: 'Import a vocabulary', ok: 'Look for matches',
     note: 'A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.',
-    body: '<div class="choices" role="radiogroup" aria-label="Vocabulary">' + choice('vocab', 'openalex', 'OpenAlex topics', 'General science. About 4,500 subjects.', true)
-      + choice('vocab', 'msc', 'MSC2020', 'Mathematics and mechanics. About 6,000 codes.') + '</div>',
-    onOk: () => say('Looking for matches with 318 keywords. What it finds will wait in the <a href="keyword-review.html">review queue</a>.'),
+    body: '<div class="vt-file"><button class="btn" type="button" data-choose>' + icon('folder-open') + 'Choose a file…</button><span class="meta trunc" data-file role="status">No file chosen</span></div>'
+      + '<p class="field-help">A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names.</p>',
+    onOpen: root => {
+      const ok = root.querySelector('[type="submit"]'), file = root.querySelector('[data-file]'), choose = root.querySelector('[data-choose]');
+      ok.disabled = true; file.textContent = 'No file chosen';
+      choose.onclick = () => { file.textContent = 'MSC2020.ttl'; ok.disabled = false; };
+    },
+    onOk: () => say('MSC2020: 6,206 subjects read, 2 suggestions. They wait in the <a href="keyword-review.html">review queue</a>.'),
   }))(from);
   const suggestDialog = from => (suggester = suggester || dialog({
     title: 'Suggest missing keywords', ok: 'Start',

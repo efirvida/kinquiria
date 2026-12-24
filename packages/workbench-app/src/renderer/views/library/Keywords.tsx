@@ -15,7 +15,13 @@ import { termDraft } from "./term-editor";
 import type { Location } from "./types";
 import type { Vocabulary } from "./useVocabulary";
 import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope";
-import { EmptyList, Origin, SuggestKeywords, VocabularyDialog } from "./vocabulary-ui";
+import {
+  EmptyList,
+  Origin,
+  SuggestKeywords,
+  useImportVocabulary,
+  VocabularyDialog,
+} from "./vocabulary-ui";
 
 type Sort = "count" | "name";
 type Dialog = "term" | "keyword" | "suggest";
@@ -164,6 +170,7 @@ export function Keywords({
     checked: list.sort === key,
     run: () => list.setSort(key),
   });
+  const imported = useImportVocabulary(path, vocabulary.libraryId);
   const terms = vocabulary.groups.filter((row) => row.kind === "term").length;
 
   return (
@@ -211,6 +218,8 @@ export function Keywords({
           rows={[
             { label: t`New keyword…`, icon: "tag", run: () => setDialog("keyword") },
             { label: t`New preferred term…`, icon: "layers", run: () => setDialog("term") },
+            "-",
+            imported.row,
           ]}
         >
           <Icon name="plus" />
@@ -375,6 +384,7 @@ export function Keywords({
           }}
         />
       )}
+      {imported.dialog}
       {dialog === "suggest" && (
         <SuggestKeywords
           libraryId={vocabulary.libraryId}

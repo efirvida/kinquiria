@@ -1,23 +1,33 @@
 /** A library's vocabulary proposals over the protocol (ADR-0011, ADR-0038): a person decides, nothing is bound by proposing. */
+import { lstatSync, readFileSync } from "node:fs";
 import { userInfo } from "node:os";
+import { basename, extname } from "node:path";
+import { parseVocabularyFile, VocabularyFileError } from "@kinquiria/formats";
 import {
   acceptProposal,
   blockedBy,
+  importPath,
   type KeywordGroupInput,
   listConcepts,
+  listKeywordAssertions,
   listVocabularyProposals,
   type Proposal,
+  type ProposalDraft,
   type ProposalExample,
+  type ProposalVocabulary,
   proposeFromKeywordGroups,
+  proposeFromVocabulary,
   proposeSameConcept,
+  recordInferredKeyword,
   rejectProposal,
   reopenProposal,
   splitProposal,
+  withdrawInferredKeyword,
   withdrawProposal,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, MethodError } from "./errors.js";
-import { requireOwnKeywords } from "./library-keywords.js";
+import { keywordFormsOf, requireOwnKeywords } from "./library-keywords.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
@@ -26,6 +36,12 @@ const PAGE = 500;
 const MAX_SOURCES = 50_000;
 const EXAMPLES = 3;
 const PROCEDURE = "procedure:keyword-groups";
+/** The largest vocabulary read; MSC2020 and the OpenAlex topics are under 10 MB. */
+const MAX_BYTES = 64 * 1024 * 1024;
+
+/** Where a keyword that came from a vocabulary says it comes from. */
+const subjectOf = ({ name, code }: ProposalVocabulary) =>
+  `subject of ${name}${code === undefined ? "" : ` (${code})`}`;
 
 type Sources = (
   params: Methods["library.sources"]["params"],
@@ -33,6 +49,7 @@ type Sources = (
 type Listed = Methods["vocabulary.proposals.list"]["result"];
 
 export function createVocabularyProposalsService(options: {
+  projectDir: string;
   scopes: LibraryScopes;
   now: () => Date;
   /** The rows of one library with their keywords; the same port the Keywords view reads. */
@@ -151,6 +168,60 @@ export function createVocabularyProposalsService(options: {
     };
   }
 
+  /** Whether some forms are already one term. */
+  function oneConcept(scope: LibraryScope) {
+    const concepts = listConcepts(scope.root);
+    return (forms: readonly string[]) =>
+      concepts.some((concept) => forms.every((form) => concept.forms.includes(form)));
+  }
+
+  /** Write the drafts as proposals that wait, each with the references a person can judge it by. */
+  async function propose(
+    scope: LibraryScope,
+    drafts: readonly ProposalDraft[],
+    { sourcesOf, titles }: Pick<ReturnType<typeof collect>, "sourcesOf" | "titles">,
+    proposedBy: string,
+  ) {
+    let proposed = 0;
+    let known = 0;
+    for (const draft of drafts) {
+      const sets = draft.forms.filter((form) => form !== draft.vocabulary?.adds).map(sourcesOf);
+      const both = [...(sets[0] ?? [])].filter((ref) => sets.every((set) => set.has(ref))).sort();
+      const rest = sets
+        .flatMap((set) => [...set])
+        .filter((ref) => !both.includes(ref))
+        .sort();
+      const examples = [...new Set([...both, ...rest])]
+        .slice(0, EXAMPLES)
+        .flatMap((ref) => titles.get(ref) ?? []);
+      const outcome = await proposeSameConcept(scope.root, {
+        ...draft,
+        ...(sets.length < 2 ? {} : { inBoth: both.length }),
+        examples,
+        proposedBy,
+        ts: ts(),
+      });
+      if (outcome.created) proposed++;
+      else known++;
+    }
+    return { proposed, known };
+  }
+
+  /** The vocabulary in the file the person chose; it may be outside the project, as a file of references may. */
+  function read(path: string) {
+    const file = importPath(options.projectDir, path, true);
+    const stat = lstatSync(file);
+    if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+    if (stat.size > MAX_BYTES) throw new MethodError("rejected", "the vocabulary is over 64 MB");
+    try {
+      return parseVocabularyFile(basename(file), readFileSync(file, "utf8"));
+    } catch (error) {
+      if (error instanceof VocabularyFileError)
+        throw new MethodError("not_a_vocabulary", error.message);
+      throw error;
+    }
+  }
+
   return {
     list: (params: { libraryId?: string; state?: Proposal["state"] }) =>
       domain(() => view(options.scopes.read(params.libraryId), params.state)),
@@ -159,9 +230,7 @@ export function createVocabularyProposalsService(options: {
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
         const { inputs, sourcesOf, titles } = collect(scope);
-        const concepts = listConcepts(scope.root);
-        const sameConcept = (forms: readonly string[]) =>
-          concepts.some((concept) => forms.every((form) => concept.forms.includes(form)));
+        const sameConcept = oneConcept(scope);
         let withdrawn = 0;
         for (const proposal of listVocabularyProposals(scope.root)) {
           if (proposal.state !== "pending" || !sameConcept(proposal.forms)) continue;
@@ -173,32 +242,38 @@ export function createVocabularyProposalsService(options: {
           });
           withdrawn++;
         }
-        let proposed = 0;
-        let known = 0;
-        for (const draft of proposeFromKeywordGroups(inputs)) {
-          if (sameConcept(draft.forms)) continue;
-          const sets = draft.forms.map(sourcesOf);
-          const both = [...(sets[0] ?? [])]
-            .filter((ref) => sets.every((set) => set.has(ref)))
-            .sort();
-          const rest = sets
-            .flatMap((set) => [...set])
-            .filter((ref) => !both.includes(ref))
-            .sort();
-          const examples = [...new Set([...both, ...rest])]
-            .slice(0, EXAMPLES)
-            .flatMap((ref) => titles.get(ref) ?? []);
-          const outcome = await proposeSameConcept(scope.root, {
-            ...draft,
-            examples,
-            proposedBy: PROCEDURE,
-            ts: ts(),
-          });
-          if (outcome.created) proposed++;
-          else known++;
-        }
+        const { proposed, known } = await propose(
+          scope,
+          proposeFromKeywordGroups(inputs).filter((draft) => !sameConcept(draft.forms)),
+          { sourcesOf, titles },
+          PROCEDURE,
+        );
         if (proposed > 0 || withdrawn > 0) options.proposalsChanged();
         return { groups: inputs.length, proposed, known, withdrawn };
+      }),
+
+    importFile: (params: { libraryId?: string; path: string }) =>
+      domainAsync(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        const { title, subjects } = read(params.path);
+        const vocabulary = title || basename(params.path, extname(params.path));
+        const { inputs, ...found } = collect(scope);
+        const drafts = proposeFromVocabulary(vocabulary, subjects, inputs);
+        const sameConcept = oneConcept(scope);
+        const fresh = drafts.filter((draft) => !sameConcept(draft.forms));
+        const { proposed, known } = await propose(
+          scope,
+          fresh,
+          found,
+          `procedure:vocabulary ${vocabulary}`,
+        );
+        if (proposed > 0) options.proposalsChanged();
+        return {
+          vocabulary,
+          subjects: subjects.length,
+          proposed,
+          known: known + drafts.length - fresh.length,
+        };
       }),
 
     accept: (params: { libraryId?: string; proposalId: string; preferredLabel?: string }) =>
@@ -209,7 +284,28 @@ export function createVocabularyProposalsService(options: {
         );
         if (proposal === undefined)
           throw new MethodError("not_found", `proposal ${params.proposalId} does not exist`);
-        requireOwnKeywords(options.sources, scope, proposal.forms);
+        const { vocabulary } = proposal;
+        const adds = vocabulary?.adds;
+        requireOwnKeywords(
+          options.sources,
+          scope,
+          proposal.forms.filter((form) => form !== adds),
+        );
+        // The name of the subject becomes a keyword of the library, that no reference has, before a term can hold it.
+        if (
+          proposal.state === "pending" &&
+          vocabulary !== undefined &&
+          adds !== undefined &&
+          !keywordFormsOf(options.sources, scope).has(adds)
+        )
+          await recordInferredKeyword(scope.root, {
+            label: proposal.labels?.[proposal.forms.indexOf(adds)] ?? adds,
+            refs: [],
+            proposedBy: proposal.proposedBy,
+            procedure: subjectOf(vocabulary),
+            acceptedBy: approvedBy,
+            ts: ts(),
+          });
         const outcome = await acceptProposal(scope.root, {
           proposalId: params.proposalId,
           ...(params.preferredLabel === undefined ? {} : { preferredLabel: params.preferredLabel }),
@@ -251,6 +347,19 @@ export function createVocabularyProposalsService(options: {
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
         await reopenProposal(scope.root, { proposalId: params.proposalId, approvedBy, ts: ts() });
+        // The name that accepting wrote goes with the decision, unless a term holds it by now.
+        const { vocabulary } =
+          listVocabularyProposals(scope.root).find((p) => p.id === params.proposalId) ?? {};
+        const form = vocabulary?.adds;
+        const written = listKeywordAssertions(scope.root).filter((entry) => entry.form === form);
+        if (
+          vocabulary !== undefined &&
+          form !== undefined &&
+          written.length === 1 &&
+          written[0]?.procedure === subjectOf(vocabulary) &&
+          !listConcepts(scope.root).some((concept) => concept.forms.includes(form))
+        )
+          await withdrawInferredKeyword(scope.root, { form, by: approvedBy, ts: ts() });
         options.vocabularyChanged();
         options.proposalsChanged();
         return { pending: view(scope).counts.pending };

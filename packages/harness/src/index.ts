@@ -317,6 +317,7 @@ export {
 export * from "./theme-proposals.js";
 export * from "./vocabulary.js";
 export * from "./vocabulary-index.js";
+export * from "./vocabulary-matches.js";
 export * from "./vocabulary-migration.js";
 export * from "./vocabulary-proposals.js";
 export * from "./vocabulary-refs.js";

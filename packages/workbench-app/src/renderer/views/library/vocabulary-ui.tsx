@@ -14,11 +14,15 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { messageOf, useBridge } from "../../bridge/bridge";
+import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
+import { desktop, isDesktop } from "../../bridge/native";
 import { HREF, useRoute } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
+import type { MenuAction } from "../../ui/Menu";
 import { Modal } from "../../ui/Modal";
 import type { KeywordMember } from "./keyword-group-list";
+import { fileName } from "./library-import";
+import { isWritable, type Location, nameOf } from "./types";
 
 /** Who gave a keyword, a term or a variant to its references: the authors, the agent or the person. */
 export function Origin({
@@ -285,6 +289,99 @@ export function SuggestKeywords({
           onChoose={() => undefined}
         />
       </div>
+    </VocabularyDialog>
+  );
+}
+
+/** *Import a vocabulary…*: the row every vocabulary page has in a menu, and the dialog it opens. */
+export function useImportVocabulary(
+  path: readonly Location[],
+  /** The library the page shows; absent when it shows the project's or all of them. */
+  libraryId: string | null | undefined,
+): { readonly row: MenuAction; readonly dialog: ReactNode } {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  // The review queue holds the suggestions of one library, so a vocabulary is matched with the keywords of that one.
+  const reviewed = path.find(isWritable);
+  const reason =
+    reviewed === undefined
+      ? t`No library here can be changed`
+      : libraryId == null || libraryId === reviewed.id
+        ? undefined
+        : t`The review queue holds the suggestions for ${nameOf(reviewed)} only`;
+  return {
+    row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason },
+    dialog: open && reviewed !== undefined && (
+      <ImportVocabulary libraryId={reviewed.id} onClose={() => setOpen(false)} />
+    ),
+  };
+}
+
+/** The person chooses a published list of subjects in a file; what it says of their keywords waits in the queue. */
+function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { say } = useSay();
+  const [file, setFile] = useState<string>();
+  const [failure, setFailure] = useState<string>();
+  const choose = async () => {
+    setFailure(undefined);
+    try {
+      if (!isDesktop()) throw new Error(t`Choosing a file needs the desktop app`);
+      const picked = await desktop(bridge).request("dialog.chooseVocabulary", {});
+      if (picked !== null) setFile(picked);
+    } catch (reason) {
+      setFailure(messageOf(reason));
+    }
+  };
+  return (
+    <VocabularyDialog
+      title={t`Import a vocabulary`}
+      ok={t`Look for matches`}
+      note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.`}
+      disabled={file === undefined}
+      onClose={onClose}
+      onOk={async () => {
+        const { vocabulary, subjects, proposed } = await bridge
+          .request("vocabulary.importFile", { path: file ?? "", libraryId })
+          .catch((reason: unknown) => {
+            throw refusalOf(reason).code === "not_a_vocabulary"
+              ? new Error(
+                  t`No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject.`,
+                )
+              : reason;
+          });
+        const read = t`${vocabulary}: ${plural(subjects, { one: "# subject read", other: "# subjects read" })}`;
+        say(
+          proposed === 0 ? (
+            <Trans>{read}. It suggests nothing new about your keywords.</Trans>
+          ) : (
+            <Trans>
+              {read}, {plural(proposed, { one: "# suggestion", other: "# suggestions" })}. They wait
+              in the <QueueLink />.
+            </Trans>
+          ),
+        );
+      }}
+    >
+      <div className="vt-file">
+        <button className="btn" type="button" data-autofocus="" onClick={() => void choose()}>
+          <Icon name="folder-open" />
+          <Trans>Choose a file…</Trans>
+        </button>
+        <span className="meta trunc" role="status" title={file}>
+          {file === undefined ? t`No file chosen` : fileName(file)}
+        </span>
+      </div>
+      <p className="field-help">
+        <Trans>
+          A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and,
+          if it has them, its code and its other names.
+        </Trans>
+      </p>
+      <p className="notice is-error" role="alert" hidden={failure === undefined}>
+        {failure}
+      </p>
     </VocabularyDialog>
   );
 }
