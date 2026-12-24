@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -90,5 +90,26 @@ describe("one read per library until it changes on disk (ADR-0027)", () => {
       "@article{a, title={Wake}, author={Wei, Li}, year={2024}, doi={10.1000/a}}",
     );
     assert.equal(loadCatalogState(root).state.sources.length, 1);
+  });
+});
+
+describe("one change is one file read (a large library)", () => {
+  it("keeps the records of the files that did not move, and reads the one that did", async () => {
+    await admit(
+      "I-0001",
+      "@article{a, title={Wake}, author={Wei, Li}, year={2024}, doi={10.1000/a}}\n@article{b, title={Floating}, author={Wei, Li}, year={2023}, doi={10.1000/b}}",
+    );
+    const before = loadCatalogState(root).state;
+    const folder = join(root, "library", "imports");
+    const file = join(folder, readdirSync(folder)[0] as string);
+    writeFileSync(file, `${readFileSync(file, "utf8")}\n`);
+    const until = Date.now() + 5000;
+    while (loadCatalogState(root).state === before && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    const after = loadCatalogState(root).state;
+    assert.notEqual(after, before);
+    assert.notEqual(after.imports[0], before.imports[0]);
+    assert.deepEqual(after.imports, before.imports);
+    assert.equal(after.authors[0], before.authors[0]);
   });
 });

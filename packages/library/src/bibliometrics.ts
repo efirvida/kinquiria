@@ -1,6 +1,7 @@
 import { withPeople } from "./authors.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
+import { grouped } from "./grouped.js";
 import { groupKeywordLabels } from "./keywords.js";
 import { normalizeYear } from "./normalize.js";
 
@@ -49,6 +50,7 @@ export function bibliometrics(
   const top = Number.isNaN(requested) ? 20 : Math.max(0, Math.min(100, Math.floor(requested)));
   const sourceIds = new Set(state.sources.map((source) => source.id));
   const versions = state.versions.filter((version) => sourceIds.has(version.sourceId));
+  const versionsBySource = grouped(versions, (version) => version.sourceId);
   const sourceByVersion = new Map(versions.map((version) => [version.id, version.sourceId]));
   const authorships = state.authorships.filter((item) => sourceByVersion.has(item.sourceVersionId));
   const authors = new Map(state.authors.map((author) => [author.id, author]));
@@ -71,11 +73,8 @@ export function bibliometrics(
   for (const source of state.sources) {
     // ISO dates and bare years sort chronologically; unparseable dates cannot
     // establish an earlier version and do not supply a guessed year.
-    const earliest = versions
-      .filter(
-        (version) =>
-          version.sourceId === source.id && normalizeYear(version.issued ?? "") !== undefined,
-      )
+    const earliest = (versionsBySource.get(source.id) ?? [])
+      .filter((version) => normalizeYear(version.issued ?? "") !== undefined)
       .sort(
         (a, b) => byText(a.issued?.trim() ?? "", b.issued?.trim() ?? "") || byText(a.id, b.id),
       )[0];

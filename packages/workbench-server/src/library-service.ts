@@ -159,17 +159,11 @@ const FILE_KIND: Readonly<Record<string, "PDF" | "XML" | "HTML">> = {
 
 /** The files a person attached or the library acquired for a source, newest first, once each. */
 function filesOf(catalog: LibraryCatalog, sourceId: string) {
-  const versionIds = new Set(catalog.versionsOf(sourceId).map((v) => v.id));
   const seen = new Set<string>();
   const files: { kind: "PDF" | "XML" | "HTML"; byteHash: string; bytes: number }[] = [];
-  for (const asset of [...catalog.state.assets].reverse()) {
+  for (const asset of [...catalog.assetsOf(sourceId)].reverse()) {
     const kind = FILE_KIND[asset.mediaType];
-    if (
-      !versionIds.has(asset.sourceVersionId) ||
-      asset.derivedFrom !== undefined ||
-      kind === undefined
-    )
-      continue;
+    if (asset.derivedFrom !== undefined || kind === undefined) continue;
     if (seen.has(asset.byteHash)) continue;
     seen.add(asset.byteHash);
     files.push({ kind, byteHash: asset.byteHash, bytes: asset.bytes ?? 0 });
@@ -522,12 +516,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
     try {
       confinedLibraryRoot(workspace, location.root, true);
       return location;
-    } catch {
+    } catch (error) {
       return {
         id: location.id,
         ...(location.name === undefined ? {} : { name: location.name }),
         status: "missing",
-        problems: ["the library root is not inside the project"],
+        problems: [error instanceof Error ? error.message : String(error)],
       };
     }
   }
@@ -966,7 +960,27 @@ export function createLibraryService(options: LibraryServiceOptions) {
     return source === undefined ? undefined : { ...holder, title: source.title };
   }
 
+  /** The keys as they were last told, good while the libraries and the file that keeps the keys are the same. */
+  let told:
+    | { catalogs: readonly LibraryCatalog[]; ids: string; file: string; keys: KeyMap }
+    | undefined;
+
   function citationKeys(opened: readonly Opened[]): KeyMap {
+    const ids = opened.map(({ location }) => location.id).join("\n");
+    if (
+      told !== undefined &&
+      told.ids === ids &&
+      told.file === keyStore.stamp() &&
+      told.catalogs.every((catalog, at) => catalog === opened[at]?.catalog)
+    )
+      return told.keys;
+    const keys = readCitationKeys(opened);
+    // Stamped after the keys were written: another program that writes them later is seen.
+    told = { catalogs: opened.map(({ catalog }) => catalog), ids, file: keyStore.stamp(), keys };
+    return keys;
+  }
+
+  function readCitationKeys(opened: readonly Opened[]): KeyMap {
     let stored: KeyMap = {};
     let keep = true;
     try {

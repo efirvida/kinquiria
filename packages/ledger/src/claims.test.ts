@@ -275,3 +275,24 @@ describe("ClaimBook", () => {
     assert.deepEqual(counts.byKind, { claim: 2, check: 1 });
   });
 });
+
+describe("one read per ledger until it changes on disk", () => {
+  it("is the same book while nothing moves, and another after a write or an edit behind the ledger", async () => {
+    await store("claim", "claims", "C-1", { text: "Wakes recover.", ts: "2026-12-01T10:00:00Z" });
+    const first = await ClaimBook.open(root);
+    assert.equal(await ClaimBook.open(root), first);
+    await store("claim", "claims", "C-2", { text: "Wakes meander.", ts: "2026-12-01T10:00:00Z" });
+    const second = await ClaimBook.open(root);
+    assert.notEqual(second, first);
+    assert.equal((await second?.damaged())?.length, 0);
+    writeFileSync(join(root, "claims", "C-2.json"), "{}");
+    // The file system says it moved a moment later.
+    const until = Date.now() + 5000;
+    while ((await ClaimBook.open(root)) === second && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(
+      (await (await ClaimBook.open(root))?.damaged())?.map(({ id }) => id),
+      ["C-2"],
+    );
+  });
+});

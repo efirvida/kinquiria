@@ -23,9 +23,10 @@ interface Where {
   readonly libraryRoot: string;
 }
 
-function libraryRoot(request: Where): string {
+/** The library a request names; `reading` when nothing is written, so a tree that has not moved is not walked again. */
+function libraryRoot(request: Where, reading = false): string {
   const root = workspacePath(request.workspace, request.libraryRoot);
-  assertLedgerTree(request.workspace, root);
+  assertLedgerTree(request.workspace, root, { reading });
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
   return root;
 }
@@ -34,7 +35,7 @@ export function readTaxonomies(request: Where & { readonly taxonomyId?: string }
   versions: readonly TaxonomyVersion[];
   current?: TaxonomyVersion;
 } {
-  const root = libraryRoot(request);
+  const root = libraryRoot(request, true);
   const versions = taxonomyVersions(root, request.taxonomyId);
   const current = request.taxonomyId ? currentTaxonomy(root, request.taxonomyId) : undefined;
   return { versions, ...(current ? { current } : {}) };

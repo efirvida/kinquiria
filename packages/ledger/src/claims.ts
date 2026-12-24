@@ -8,7 +8,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   ALL_CHECK_DIMENSIONS,
   type CheckDimension,
@@ -16,6 +16,7 @@ import {
   type CheckRecord,
   type EntityRef,
 } from "@kinquiria/core";
+import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 import { type DamagedClaim, damagedClaims, recordedBytes } from "./claim-writes.js";
 import { type ClaimComment, commentsOf } from "./comments.js";
 import type { DraftEvidence } from "./drafts.js";
@@ -181,6 +182,33 @@ function joinedAt(root: string): ReadonlyMap<string, string> {
   );
 }
 
+/** What the ledger keeps by its own hash, or makes from the rest, and the files of the references: none changes a claim. */
+const NOT_CLAIMS = new Set([
+  "library/blobs",
+  "ledger/revisions",
+  "ledger/staging",
+  "ledger/index",
+  "ledger/snapshots",
+]);
+
+/** The name, size and time of every file that a book is read from: one stat each, and nothing is read. */
+function ledgerSignature(root: string): string {
+  const parts: string[] = [];
+  const walk = (folder: string): void => {
+    for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+      const path = folder === "" ? entry.name : `${folder}/${entry.name}`;
+      if (NOT_CLAIMS.has(path)) continue;
+      if (entry.isDirectory()) walk(path);
+      else {
+        const stat = statSync(join(root, path), { bigint: true, throwIfNoEntry: false });
+        parts.push(`${path}:${stat?.size}:${stat?.mtimeNs}`);
+      }
+    }
+  };
+  walk("");
+  return parts.sort().join("|");
+}
+
 /** A read of one ledger: its claims and drafts, checks, evidence links and findings, built once. */
 export class ClaimBook {
   private readonly contents = new Map<
@@ -200,12 +228,35 @@ export class ClaimBook {
     private readonly joined: ReadonlyMap<string, string>,
   ) {}
 
+  /** The books opened, each good until something moves in its folder: opening one reads the whole ledger. */
+  private static readonly opened = new Map<
+    string,
+    {
+      readonly mark: TreeMark | undefined;
+      readonly signature: string;
+      readonly book: Promise<ClaimBook>;
+    }
+  >();
+
   /** Opens the ledger at `root` to read only. A folder with no ledger has no claims. */
-  static async open(root: string): Promise<ClaimBook | undefined> {
+  static async open(path: string): Promise<ClaimBook | undefined> {
+    const root = resolve(path);
     if (!existsSync(join(root, "ledger", "journal"))) return undefined;
+    const known = ClaimBook.opened.get(root);
+    if (known !== undefined && unchanged(known.mark)) return known.book;
+    // Taken before reading: a write meanwhile makes the next call read again.
+    const mark = treeMark(root);
+    const signature = ledgerSignature(root);
+    const book = known?.signature === signature ? known.book : ClaimBook.read(root);
+    ClaimBook.opened.set(root, { mark, signature, book });
+    book.catch(() => ClaimBook.opened.delete(root));
+    return book;
+  }
+
+  private static async read(root: string): Promise<ClaimBook> {
     // Read-only: the ledger belongs to whoever commits to it, and a read must not write in it.
     const ledger = new FileLedger(root, { readOnly: true });
-    await ledger.reindex();
+    await ledger.reindex({ diagnose: false });
     const stamps = new Map<string, string>();
     for (const event of ledger.indexedEvents())
       for (const ref of event.generated) stamps.set(`${ref.kind}:${ref.id}`, event.ts);

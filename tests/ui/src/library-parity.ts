@@ -188,7 +188,7 @@ const LIBRARY: Record<string, State> = {
     async drive(page, app) {
       // The mockup's reference has an OpenAlex id too.
       await page.route("**/rpc", async (route) => {
-        if (route.request().postDataJSON().method !== "project.prepare") return route.fallback();
+        if (!["project.prepare", "library.source"].includes(route.request().postDataJSON().method)) return route.fallback();
         const response = await route.fetch();
         const id = JSON.stringify({ scheme: "openalex", value: "W2951234567", origin: "openalex" });
         await route.fulfill({ response, body: (await response.text()).replaceAll('"identifiers":[{', `"identifiers":[${id},{`) });

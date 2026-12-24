@@ -44,9 +44,10 @@ const APPROVER = "human:confirmed-in-session";
 const actor = (session?: string) => ({ id: WRITE_ACTOR, ...(session ? { session } : {}) });
 const now = (c: { now?: () => Date }) => (c.now ?? (() => new Date()))().toISOString();
 
-function libraryRoot(request: Where): string {
+/** The library a request names; `reading` when nothing is written, so a tree that has not moved is not walked again. */
+function libraryRoot(request: Where, reading = false): string {
   const root = workspacePath(request.workspace, request.libraryRoot);
-  assertLedgerTree(request.workspace, root);
+  assertLedgerTree(request.workspace, root, { reading });
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
   return root;
 }
@@ -94,7 +95,7 @@ export async function proposeKeywordEquivalence(
 export function readEquivalenceQueue(
   request: Where & { readonly status?: EquivalenceProposalView["status"] },
 ): { proposals: readonly EquivalenceProposalView[] } {
-  const all = equivalenceProposals(libraryRoot(request));
+  const all = equivalenceProposals(libraryRoot(request, true));
   return { proposals: request.status ? all.filter((v) => v.status === request.status) : all };
 }
 

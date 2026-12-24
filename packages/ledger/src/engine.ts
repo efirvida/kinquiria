@@ -200,6 +200,8 @@ export interface AdmittedHistory {
 
 export class FileLedger {
   private indexState: IndexState | undefined;
+  /** The history the index was made from. Kept by a read-only ledger only: it is one read of the ledger, and not two. */
+  private indexedHistory: ReturnType<FileLedger["reconciledHistory"]> | undefined;
 
   /** Reusable entity kinds this ledger stores (the `Ledger` contract). */
   readonly entityKinds = ALL_ENTITY_KINDS;
@@ -1306,8 +1308,10 @@ export class FileLedger {
    * Only committed state is indexed; prepared transactions, drifted live bytes
    * and unparseable events produce a bounded diagnosis, never a fictitious
    * history. The index is a projection: deleting it loses nothing.
+   * `diagnose: false` leaves out the comparison with the live files, which reads every one of them and only adds to
+   * `problems`: what is indexed is the same.
    */
-  async reindex(): Promise<{
+  async reindex(options: { readonly diagnose?: boolean } = {}): Promise<{
     readonly entities: number;
     readonly events: number;
     readonly problems: readonly string[];
@@ -1317,9 +1321,16 @@ export class FileLedger {
     let lastCommitted: string | undefined;
 
     const history = this.reconciledHistory();
+    if (this.readOnly) this.indexedHistory = history;
     const prepares = history.accepted;
     for (const { txId, record } of prepares) {
       lastCommitted = txId;
+      // One import makes thousands of records: what it says of each is looked up, not searched for. The first one counts.
+      const { generated } = (record.event ?? {}) as Partial<LedgerEvent>;
+      const kinds = new Map([...(generated ?? [])].reverse().map((ref) => [ref.id, ref.kind]));
+      const bases = new Map(
+        [...record.transaction.baseRevisions].reverse().map((rev) => [rev.byteHash, rev]),
+      );
       for (const changePath of record.transaction.changes) {
         if (changePath.operation === "delete") {
           entities.delete(changePath.path);
@@ -1342,9 +1353,8 @@ export class FileLedger {
           }
         }
         if (kind === "" || id === "") {
-          const base = record.transaction.baseRevisions.find(
-            (rev) => rev.byteHash === changePath.newByteHash,
-          );
+          const base =
+            changePath.newByteHash === undefined ? undefined : bases.get(changePath.newByteHash);
           if (base !== undefined) {
             kind = kind || base.entity.kind;
             id = id || base.entity.id;
@@ -1353,8 +1363,7 @@ export class FileLedger {
         // A library record names no kind in its file: its event says what it made. Without this no claim could rest on a
         // reference of the library, which is the only source a person has.
         if (kind === "") {
-          const { generated } = (record.event ?? {}) as Partial<LedgerEvent>;
-          kind = generated?.find((ref) => ref.id === id)?.kind ?? "";
+          kind = kinds.get(id) ?? "";
         }
         entities.set(changePath.path, {
           path: changePath.path,
@@ -1370,7 +1379,7 @@ export class FileLedger {
     const events = history.events;
 
     // Drift findings are a bounded diagnosis on the index, not index content.
-    const drift = await this.check();
+    const drift = options.diagnose === false ? { drift: [], conflicts: [] } : this.checkOf(history);
     for (const finding of drift.drift) {
       problems.push(
         `${finding.kind} at ${finding.path}${finding.detail !== undefined ? `: ${finding.detail}` : ""}`,
@@ -1676,11 +1685,11 @@ export class FileLedger {
   }
 
   /**
-   * The admitted transactions as they are now. Reading them verifies the whole journal, so a reader that asks about many
+   * The admitted transactions as they are now or, in a read-only ledger, as its index has them. Reading them verifies the whole journal, so a reader that asks about many
    * entities reads them once and hands them to `revisionsOf` and `findings`.
    */
   admittedHistory(): AdmittedHistory {
-    return { accepted: this.reconciledHistory().accepted };
+    return { accepted: (this.indexedHistory ?? this.reconciledHistory()).accepted };
   }
 
   /**
@@ -2087,10 +2096,13 @@ export class FileLedger {
    * report names the file, the entity and a human-readable detail.
    */
   async check(): Promise<CheckResult> {
+    return this.checkOf(this.reconciledHistory());
+  }
+
+  private checkOf(history: ReturnType<FileLedger["reconciledHistory"]>): CheckResult {
     const drift: DriftReport[] = [];
     const conflicts: string[] = [];
 
-    const history = this.reconciledHistory();
     drift.push(...history.drift);
     conflicts.push(...history.conflicts);
     const prepares = history.all;
@@ -2153,8 +2165,9 @@ export class FileLedger {
     }
 
     // Orphan staging directories with no prepare record.
+    const prepared = new Set(prepares.map(({ txId }) => txId));
     for (const entry of readdirSync(join(this.root, "ledger/staging"))) {
-      if (prepares.some(({ txId }) => txId === entry)) continue;
+      if (prepared.has(entry)) continue;
       drift.push({
         kind: "unadmitted-staging",
         path: `ledger/staging/${entry}`,
