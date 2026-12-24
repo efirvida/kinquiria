@@ -79,7 +79,7 @@ msgstr ""
 msgid "({effective} px on screen)"
 msgstr ""
 
-#: src/renderer/views/reader/ReaderOutline.tsx
+#: src/renderer/views/reader/ReaderContents.tsx
 msgid "(untitled)"
 msgstr ""
 
@@ -425,6 +425,12 @@ msgstr ""
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} · {count, plural, one {# work} other {# works}}"
+msgstr ""
+
+#. placeholder {0}: nameOn(made.page, made.rects)
+#. placeholder {1}: made.page
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "{0} · p. {1}"
 msgstr ""
 
 #. placeholder {0}: value.id
@@ -1171,6 +1177,11 @@ msgstr ""
 
 #: src/renderer/views/discover/found.ts
 msgid "{failed} of your works could not be read: {why}"
+msgstr ""
+
+#. placeholder {0}: item.anchor.page
+#: src/renderer/views/reader/ReaderNotes.tsx
+msgid "{figure} · p. {0}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -3901,10 +3912,6 @@ msgstr ""
 msgid "Are on the same source or claim"
 msgstr ""
 
-#: src/renderer/views/reader/ReaderToolbar.tsx
-msgid "Area"
-msgstr ""
-
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Arguments"
 msgstr ""
@@ -4026,6 +4033,7 @@ msgstr ""
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notes/NoteDetails.tsx
+#: src/renderer/views/reader/FigureBar.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/reader/SelectionBar.tsx
 #: src/renderer/views/startup/Start.tsx
@@ -5099,6 +5107,10 @@ msgstr ""
 msgid "Cleared."
 msgstr ""
 
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Click a figure, a table or an equation, or drag a box around one"
+msgstr ""
+
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/views/files/menus.ts
@@ -5468,6 +5480,15 @@ msgstr ""
 msgid "contains"
 msgstr ""
 
+#: src/renderer/views/reader/ReaderContents.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
+msgid "Contents"
+msgstr ""
+
+#: src/renderer/views/reader/ReaderContents.tsx
+msgid "Contents of {label}"
+msgstr ""
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Continue in the browser"
 msgstr ""
@@ -5546,6 +5567,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "Copy path"
+msgstr ""
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Copy the picture"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -6207,11 +6232,11 @@ msgid "Drafts to accept"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
-msgid "Drag a box over the page"
+msgid "Drag over text"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
-msgid "Drag over text, or click a figure, a table or an equation"
+msgid "Drag over text to note it"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -6493,6 +6518,10 @@ msgstr ""
 msgid "Environments side panel"
 msgstr ""
 
+#: src/renderer/views/reader/useFigureName.ts
+msgid "Equation"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Equation, {place}line {line}"
 msgstr ""
@@ -6599,6 +6628,7 @@ msgstr ""
 msgid "Evidence links: {links}"
 msgstr ""
 
+#: src/renderer/views/reader/FigureBar.tsx
 #: src/renderer/views/reader/SelectionBar.tsx
 msgid "Evidence…"
 msgstr ""
@@ -6755,13 +6785,17 @@ msgstr ""
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/notebook/PlotList.tsx
-#: src/renderer/views/reader/PdfPage.tsx
-#: src/renderer/views/reader/ReaderOutline.tsx
+#: src/renderer/views/reader/ReaderToolbar.tsx
+#: src/renderer/views/reader/useFigureName.ts
 msgid "Figure"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Figure {name}"
+msgstr ""
+
+#: src/renderer/views/reader/useFigureName.ts
+msgid "Figure {number}"
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
@@ -6776,7 +6810,7 @@ msgstr ""
 msgid "Figure…"
 msgstr ""
 
-#: src/renderer/views/reader/ReaderOutline.tsx
+#: src/renderer/views/reader/ReaderContents.tsx
 msgid "Figures"
 msgstr ""
 
@@ -7253,10 +7287,6 @@ msgstr ""
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Format"
-msgstr ""
-
-#: src/renderer/views/reader/PdfPage.tsx
-msgid "Formula"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -7785,10 +7815,6 @@ msgstr ""
 msgid "Highlight colour: {0}"
 msgstr ""
 
-#: src/renderer/views/reader/ReaderShell.tsx
-msgid "Highlight it"
-msgstr ""
-
 #: src/renderer/views/startup/Start.tsx
 msgid "Highlight, take notes, extract tables."
 msgstr ""
@@ -7898,7 +7924,6 @@ msgstr ""
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/map/useCards.ts
-#: src/renderer/views/reader/PdfPage.tsx
 msgid "Image"
 msgstr ""
 
@@ -9734,6 +9759,12 @@ msgstr ""
 msgid "Maps · {0}"
 msgstr ""
 
+#: src/renderer/views/reader/FigureBar.tsx
+#: src/renderer/views/reader/NoteCard.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Mark"
+msgstr ""
+
 #. placeholder {0}: source.name
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Mark {0} as retracted?"
@@ -9760,14 +9791,8 @@ msgid "Mark as retracted…"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/useFigureName.ts
 msgid "Marked area"
-msgstr ""
-
-#. placeholder {0}: item.anchor.page
-#. placeholder {0}: made.page
-#: src/renderer/views/reader/PdfPage.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
-msgid "Marked area on p. {0}"
 msgstr ""
 
 #: src/renderer/views/ledger/RecordsTable.tsx
@@ -10021,6 +10046,7 @@ msgstr ""
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/NotesShell.tsx
+#: src/renderer/views/reader/FigureBar.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -10078,6 +10104,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "More for this document"
+msgstr ""
+
+#: src/renderer/views/reader/FigureBar.tsx
+msgid "More for this figure"
 msgstr ""
 
 #: src/renderer/viewers/shared/fileMenu.ts
@@ -11361,6 +11391,7 @@ msgstr ""
 #: src/renderer/views/notes/NotePage.tsx
 #: src/renderer/views/notes/NotesSide.tsx
 #: src/renderer/views/notes/NotesTable.tsx
+#: src/renderer/views/reader/FigureBar.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -11403,10 +11434,6 @@ msgstr ""
 
 #: src/renderer/views/notes/note-kind.ts
 msgid "Note on a web page"
-msgstr ""
-
-#: src/renderer/views/reader/ReaderShell.tsx
-msgid "Note on it…"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderNotes.tsx
@@ -12258,12 +12285,7 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/Outline.tsx
-#: src/renderer/views/reader/ReaderOutline.tsx
 msgid "Outline"
-msgstr ""
-
-#: src/renderer/views/reader/ReaderOutline.tsx
-msgid "Outline of {label}"
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -12285,13 +12307,11 @@ msgstr ""
 
 #. placeholder {0}: item.anchor.page
 #. placeholder {0}: line.page
+#. placeholder {0}: made.page
 #: src/renderer/views/notes/ClaimDetails.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
-msgid "p. {0}"
-msgstr ""
-
 #: src/renderer/views/reader/ReaderShell.tsx
-msgid "p. {number}"
+msgid "p. {0}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Preview.tsx
@@ -13191,10 +13211,6 @@ msgstr ""
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Remove tag {tag}"
-msgstr ""
-
-#: src/renderer/views/reader/ReaderShell.tsx
-msgid "Remove the box"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -15277,9 +15293,12 @@ msgstr ""
 #: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/viewers/shared/text/format.ts
 #: src/renderer/views/map/PickDialog.tsx
-#: src/renderer/views/reader/PdfPage.tsx
-#: src/renderer/views/reader/ReaderOutline.tsx
+#: src/renderer/views/reader/useFigureName.ts
 msgid "Table"
+msgstr ""
+
+#: src/renderer/views/reader/useFigureName.ts
+msgid "Table {number}"
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
@@ -15298,7 +15317,7 @@ msgstr ""
 msgid "tables"
 msgstr ""
 
-#: src/renderer/views/reader/ReaderOutline.tsx
+#: src/renderer/views/reader/ReaderContents.tsx
 msgid "Tables"
 msgstr ""
 
@@ -16182,6 +16201,10 @@ msgstr ""
 msgid "The PDF…"
 msgstr ""
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "The picture could not be copied."
+msgstr ""
+
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "The picture could not be made."
 msgstr ""
@@ -16926,8 +16949,16 @@ msgstr ""
 msgid "This PDF could not be read: it is damaged or not a PDF."
 msgstr ""
 
-#: src/renderer/views/reader/ReaderOutline.tsx
-msgid "This PDF has no outline."
+#: src/renderer/views/reader/ReaderContents.tsx
+msgid "This PDF has no bookmarks, and no headings were found in its text."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderContents.tsx
+msgid "This PDF has no bookmarks: these headings were read from its text."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderContents.tsx
+msgid "This PDF has no bookmarks. Looking for its headings…"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderShell.tsx

@@ -16,10 +16,12 @@ export function ReaderToolbar({
   tool,
   color,
   scan,
+  contentsOpen,
   findOpen,
   findButton,
   zoomRows,
   moreRows,
+  onContents,
   onPage,
   onTool,
   onColor,
@@ -33,10 +35,12 @@ export function ReaderToolbar({
   color: AnnotationColor;
   /** The PDF is a picture of its pages: it has no text to select or to search. */
   scan: boolean;
+  contentsOpen: boolean;
   findOpen: boolean;
   findButton: RefObject<HTMLButtonElement | null>;
   zoomRows(): readonly MenuRow[];
   moreRows(): readonly MenuRow[];
+  onContents(): void;
   onPage(page: number): void;
   onTool(tool: Tool): void;
   onColor(color: AnnotationColor): void;
@@ -51,7 +55,6 @@ export function ReaderToolbar({
     else setTyped(String(page));
   };
   const percent = Math.round(zoom * 100);
-  const marks = t`Drag over text, or click a figure, a table or an equation`;
   const noText = t`This PDF is a scan: it has no text to select`;
   const tools: readonly { id: Tool; label: string; icon: IconName; title: string }[] = [
     { id: "hand", label: t`Hand`, icon: "hand", title: t`Move the page` },
@@ -65,13 +68,33 @@ export function ReaderToolbar({
       id: "highlight",
       label: t`Highlight`,
       icon: "highlighter",
-      title: scan ? noText : marks,
+      title: scan ? noText : t`Drag over text`,
     },
-    { id: "note", label: t`Note`, icon: "sticky-note", title: marks },
-    { id: "area", label: t`Area`, icon: "square-dashed", title: t`Drag a box over the page` },
+    { id: "note", label: t`Note`, icon: "sticky-note", title: t`Drag over text to note it` },
+    {
+      id: "figure",
+      label: t`Figure`,
+      icon: "image",
+      title: t`Click a figure, a table or an equation, or drag a box around one`,
+    },
   ];
   return (
     <div className="rd-toolbar" role="toolbar" aria-label={t`Reader tools`}>
+      <button
+        className="btn btn-ghost btn-sm rd-toc-btn"
+        type="button"
+        id="rd-contents"
+        aria-label={t`Contents`}
+        title={t`Contents`}
+        aria-expanded={contentsOpen}
+        aria-controls="rd-toc"
+        onClick={onContents}
+      >
+        <Icon name="list-tree" />
+        <span>
+          <Trans>Contents</Trans>
+        </span>
+      </button>
       <label className="sr-only" htmlFor="page-no">
         <Trans>Page number</Trans>
       </label>
@@ -103,25 +126,23 @@ export function ReaderToolbar({
       <span className="grow" />
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
       <div className="seg" role="group" aria-label={t`Tool`} id="rd-tools">
-        {tools
-          .filter(({ id }) => id !== "area" || tool === "area")
-          .map(({ id, label, icon, title }) => {
-            const off = scan && (id === "select" || id === "highlight");
-            return (
-              <button
-                key={id}
-                type="button"
-                title={title}
-                aria-pressed={tool === id}
-                aria-disabled={off || undefined}
-                // Pressing the marking tool in use puts it down (ADR-0056 decision 13).
-                onClick={() => !off && onTool(tool === id && id !== "select" ? "hand" : id)}
-              >
-                <Icon name={icon} />
-                {label}
-              </button>
-            );
-          })}
+        {tools.map(({ id, label, icon, title }) => {
+          const off = scan && (id === "select" || id === "highlight");
+          return (
+            <button
+              key={id}
+              type="button"
+              title={title}
+              aria-pressed={tool === id}
+              aria-disabled={off || undefined}
+              // Pressing the marking tool in use puts it down (ADR-0056 decision 13).
+              onClick={() => !off && onTool(tool === id && id !== "select" ? "hand" : id)}
+            >
+              <Icon name={icon} />
+              {label}
+            </button>
+          );
+        })}
       </div>
       {(tool === "highlight" || tool === "note") && (
         <ColourControl color={color} onColor={onColor} />

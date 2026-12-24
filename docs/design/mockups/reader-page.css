@@ -49,7 +49,10 @@ body { overflow: hidden; }
 .rd-pic { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--pdf-paper); color: var(--pdf-ink); }
 .rd-pic > :is(svg, canvas, table) { display: block; width: 100%; height: auto; }
 .rd-pop .rd-pic { padding: var(--s-2); }
+/* The figure itself is on the page over the card: this says which one it is. */
+.rd-pic > canvas { max-height: 140px; object-fit: contain; }
 .rd-hl .rd-pic { max-width: 180px; margin-top: var(--s-1); padding: 4px; }
+.rd-hl .rd-pic > canvas { max-height: 120px; }
 .rd-drag { position: absolute; z-index: 3; }
 
 /* The card and the selection bar */

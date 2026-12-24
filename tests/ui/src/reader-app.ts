@@ -74,7 +74,7 @@ export const pageText = (page: Page, number: number) =>
 export const notes = (page: Page) => page.getByRole("list", { name: "Notes on this source" });
 export const noteCount = (page: Page, count: number) =>
   expect(page.getByRole("heading", { name: `Notes on this source ${count}` })).toBeVisible();
-export const tool = (page: Page, name: "Hand" | "Select" | "Highlight" | "Note" | "Area") =>
+export const tool = (page: Page, name: "Hand" | "Select" | "Highlight" | "Note" | "Figure") =>
   page.getByRole("group", { name: "Tool", exact: true }).getByRole("button", { name, exact: true });
 /** The rows of the toolbar's "…" and of its zoom. */
 export async function more(page: Page, name: string): Promise<void> {

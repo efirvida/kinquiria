@@ -69,7 +69,7 @@ export function ReaderPages({
   onSize,
   objectsOf,
   actions,
-  box,
+  chosen,
   withText,
   overlay,
 }: {
@@ -82,8 +82,8 @@ export function ReaderPages({
   scroller: RefObject<HTMLDivElement | null>;
   /** A page's size at scale 1. */
   sizeOf(page: number): Size;
-  /** Asks the column to scroll a page to the top; a new `n` is a new request. */
-  jump: { readonly page: number; readonly n: number } | undefined;
+  /** Asks the column to scroll a page, or a height of it in points, to the top; a new `n` is a new request. */
+  jump: { readonly page: number; readonly y?: number | undefined; readonly n: number } | undefined;
   annotationsOf(page: number): readonly Annotation[];
   matchesOf(page: number): PageMatches;
   activeId: string | undefined;
@@ -94,8 +94,8 @@ export function ReaderPages({
   /** The figures, tables and formulas found on a page. */
   objectsOf(number: number): readonly DetectedObject[];
   actions: PageActions;
-  /** The box the Area tool drew, until it is used or removed. */
-  box?: Pending | undefined;
+  /** The figure or the box that is chosen, with its corners to adjust it. */
+  chosen?: Pending | undefined;
   /** The PDF has text: a page of it without any says so. A scan is said once, over the pages. */
   withText?: boolean;
   /** What floats over one page: the card of a passage, the bar of a selection. */
@@ -173,7 +173,7 @@ export function ReaderPages({
       if (event.button !== 0 || !(event.target instanceof Element)) return;
       if (
         event.target.closest(
-          "button, a, input, textarea, select, [role=dialog], [role=menu], .rd-pop",
+          "button, a, input, textarea, select, [role=dialog], [role=menu], [role=toolbar], .rd-pop, .rd-handle",
         )
       )
         return;
@@ -279,11 +279,16 @@ export function ReaderPages({
     const box = scroller.current;
     if (box === null || jump === undefined || jump.n === lastJump.current) return;
     lastJump.current = jump.n;
-    const target = Math.max(0, base() + (tops[jump.page - 1] ?? 0) - 8);
+    const down = (jump.y ?? 0) * zoom;
+    // A place in the page keeps a line of what is over it.
+    const target = Math.max(
+      0,
+      base() + (tops[jump.page - 1] ?? 0) + down - (jump.y === undefined ? 8 : 28),
+    );
     const near = Math.abs(target - box.scrollTop) < SMOOTH_SCREENS * box.clientHeight;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     locked.current = true;
-    anchor.current = { page: jump.page, fraction: 0 };
+    anchor.current = { page: jump.page, fraction: down / (heights[jump.page - 1] ?? 1) };
     setView((now) => ({ ...now, current: jump.page }));
     box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });
     clearTimeout(idle.current);
@@ -291,7 +296,7 @@ export function ReaderPages({
       locked.current = false;
       measure();
     }, 140);
-  }, [jump, tops, scroller, base, measure]);
+  }, [jump, tops, heights, zoom, scroller, base, measure]);
 
   // The pages near the view, and those read last while they fit: going back to one does not draw it again.
   const held = useRef<{ doc: PDFDocumentProxy; zoom: number; pages: readonly number[] }>(undefined);
@@ -352,7 +357,7 @@ export function ReaderPages({
                 currentMatch={shown.current}
                 onSize={onSize}
                 actions={actions}
-                drawn={box?.page === number ? box : undefined}
+                chosen={chosen?.page === number ? chosen : undefined}
                 withText={withText}
               >
                 {overlay(number)}

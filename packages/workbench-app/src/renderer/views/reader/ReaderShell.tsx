@@ -8,7 +8,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { changeAppearance, getAppearance } from "../../appearance/appearance";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { useLooking } from "../../shell/looking";
-import { copyText } from "../../ui/clipboard";
+import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuAction, type MenuPlace, type MenuRow, type MenuRows } from "../../ui/Menu";
 import { togglePanel } from "../../ui/panels";
@@ -22,16 +22,20 @@ import { useTagSuggestions } from "../notes/useTagSuggestions";
 import { excerpt, findPassage } from "./anchor";
 import type { Under } from "./Beside";
 import { EvidenceCard } from "./EvidenceCard";
+import { FigureBar } from "./FigureBar";
+import { FigurePicture } from "./FigurePicture";
+import { drawFigure } from "./figure-picture";
+import { regionOf } from "./figures";
 import { colourRows, useColourNames } from "./HighlightColours";
 import { NoteCard, NoteEditor } from "./NoteCard";
 import { URGENCY, workOf } from "./page-work";
 import { usePassageHighlight } from "./passage-highlight";
-import { byPage, isWhole, passagesOf, quoteIn } from "./passages";
+import { byPage, isRegion, isWhole, passagesOf, quoteIn } from "./passages";
 import type { OpenedPdf } from "./pdf";
+import { ReaderContents } from "./ReaderContents";
 import { type DockTab, ReaderDock } from "./ReaderDock";
 import { ReaderNotes, usePlaceName } from "./ReaderNotes";
 import { ReaderNotice, ReplacedNotice } from "./ReaderNotice";
-import { ReaderOutline } from "./ReaderOutline";
 import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
 import { FindBar, ReaderToolbar } from "./ReaderToolbar";
@@ -42,11 +46,14 @@ import { useReaderPage, useReaderTarget } from "./target";
 import {
   type Annotation,
   type DetectedObject,
+  type Found,
   NO_MATCHES,
   type PageActions,
   type Pending,
   type Tool,
 } from "./types";
+import { useContents } from "./useContents";
+import { useFigureName } from "./useFigureName";
 import { useFind } from "./useFind";
 import { useHighlightColour } from "./useHighlightColour";
 import {
@@ -67,17 +74,20 @@ type Card =
 
 const NONE: readonly never[] = [];
 
+/** How much larger than on the page a figure is copied. */
+const COPIED_AT = 3;
+
 /** Where on its page a note without a place shows its form. */
 const TOP_OF_PAGE: Pending["rects"] = [[40, 24, 0, 16]];
 
-/** The figures, tables and formulas the reader found in this PDF, by page. */
-function useObjects(pdf: OpenedPdf | undefined): ReadonlyMap<number, readonly DetectedObject[]> {
+/** The figures, the tables, the equations and the headings the reader found in this PDF. */
+function useFound(pdf: OpenedPdf | undefined): Found | undefined {
   const bridge = useBridge();
   const doc = pdf?.doc;
   const handle = pdf?.handle;
-  const [objects, setObjects] = useState<ReadonlyMap<number, readonly DetectedObject[]>>(new Map());
+  const [found, setFound] = useState<Found>();
   useEffect(() => {
-    setObjects(new Map());
+    setFound(undefined);
     if (doc === undefined || handle === undefined) return;
     let live = true;
     // The first page is on screen before the whole file is looked through.
@@ -85,8 +95,9 @@ function useObjects(pdf: OpenedPdf | undefined): ReadonlyMap<number, readonly De
       urgency: () => URGENCY.background,
       run: async () => {
         bridge.request("reader.objects", { handle }).then(
-          (found) => live && setObjects(byPage(found.objects, ({ page }) => page)),
-          () => undefined, // No boxes is a reader without the shortcut: the text and the Area tool still work.
+          (answer) => live && setFound(answer),
+          // Nothing found is a reader without the shortcut: a figure can still be boxed by hand.
+          () => live && setFound({ objects: NONE, headings: NONE }),
         );
       },
     });
@@ -95,7 +106,7 @@ function useObjects(pdf: OpenedPdf | undefined): ReadonlyMap<number, readonly De
       forget();
     };
   }, [bridge, doc, handle]);
-  return objects;
+  return found;
 }
 
 /**
@@ -108,7 +119,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const target = useReaderTarget();
   const opening = useOpenPdf(target);
   const pdf = opening.state === "ready" ? opening.pdf : undefined;
-  const objects = useObjects(pdf);
+  const content = useFound(pdf);
+  const objects = useMemo<ReadonlyMap<number, readonly DetectedObject[]>>(
+    () => byPage(content?.objects ?? NONE, ({ page }) => page),
+    [content],
+  );
+  const reader = useRef<HTMLElement>(null);
+  const contents = useContents(reader);
   const { items, error: listError, reload, where } = useAnnotations(target, pdf?.byteHash);
   const asked = useReaderPage();
   const title = useShortName(target, { title: pdf?.title, name: pdf?.name });
@@ -121,7 +138,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   /** The note marked as open in the list; a note with no place on this file has no card. */
   const [openId, setOpenId] = useState<string>();
   const [selected, setSelected] = useState<Pending>();
-  const [box, setBox] = useState<Pending>();
+  /** The figure, the table, the equation or the box that is chosen, and whether the keyboard goes on in its bar. */
+  const [chosen, setChosen] = useState<Pending & { readonly focused?: boolean }>();
   /** The note whose passage the person is choosing again. */
   const [moving, setMoving] = useState<Annotation>();
   const [found, setFound] = useState<number>();
@@ -139,7 +157,25 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const agent = useRequest("agent.status", {});
   const suggestions = useTagSuggestions();
   const colourNames = useColourNames();
-  const placeName = usePlaceName();
+  const figureName = useFigureName();
+  const nameOn = (page: number, rects: Pending["rects"] | Annotation["anchor"]["rects"]) =>
+    figureName(rects[0], objects.get(page) ?? NONE);
+  /** What a note without words is on; in another file of this source, nobody has looked for it. */
+  const placeName = usePlaceName((item) =>
+    isRegion(item)
+      ? item.current
+        ? nameOn(item.anchor.page, item.anchor.rects)
+        : t`Marked area`
+      : undefined,
+  );
+  const picture = (page: number, rects: Pending["rects"]) =>
+    pdf !== undefined && rects[0] !== undefined ? (
+      <FigurePicture doc={pdf.doc} page={page} rect={rects[0]} name={nameOn(page, rects)} />
+    ) : null;
+  const pictureOf = (item: Annotation) =>
+    item.current && isRegion(item)
+      ? picture(item.anchor.page, item.anchor.rects as unknown as Pending["rects"])
+      : null;
   const gutter = useRef<HTMLDivElement>(null);
   const findButton = useRef<HTMLButtonElement>(null);
 
@@ -180,10 +216,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const shown = Math.min(Math.max(1, page), lastPage);
   const { zoom, step: stepZoom, fit } = useZoom(gutter, () => sizeOf(shown), pdf !== undefined);
   // The page number follows the scroll; this is how a number, a row or a match moves it.
-  const [jump, setJump] = useState<{ page: number; n: number }>();
-  const goTo = useCallback((to: number) => {
+  const [jump, setJump] = useState<{ page: number; y?: number | undefined; n: number }>();
+  const goTo = useCallback((to: number, y?: number) => {
     setPage(to);
-    setJump((now) => ({ page: to, n: (now?.n ?? 0) + 1 }));
+    setJump((now) => ({ page: to, y, n: (now?.n ?? 0) + 1 }));
   }, []);
   const turnTo = (to: number) => goTo(Math.min(lastPage, Math.max(1, to)));
 
@@ -198,7 +234,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     setPage(1);
     closeCard();
     setSelected(undefined);
-    setBox(undefined);
+    setChosen(undefined);
     setMoving(undefined);
     setFound(undefined);
     setAbout(undefined);
@@ -345,6 +381,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const unselect = () => {
     window.getSelection()?.removeAllRanges();
     setSelected(undefined);
+    setChosen(undefined);
   };
   const highlight = async (made: Pending) => {
     unselect();
@@ -513,16 +550,23 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     if (made === undefined) setAbout(undefined);
     else {
       const words = made.words.replace(/\s+/g, " ").trim();
-      setAbout({
-        icon: words === "" ? "square-dashed" : "quote",
-        shown: words === "" ? t`Marked area on p. ${made.page}` : excerpt(words, 160),
-        told:
-          words === ""
-            ? `About the area ${made.rects[0]?.map(Math.round).join(", ")} (points from the top left) of page ${made.page} of the PDF of ${named}, "${title}":`
-            : `About this passage of page ${made.page} of the PDF of ${named}, "${title}":\n\n> ${words}`,
-      });
+      const rest = `of page ${made.page} of the PDF of ${named}, "${title}":`;
+      if (made.quote === undefined) {
+        const area = made.rects[0]?.map(Math.round).join(", ");
+        setAbout({
+          icon: "image",
+          shown: t`${nameOn(made.page, made.rects)} · p. ${made.page}`,
+          told: `About the ${words === "" ? "" : "figure, table or equation in the "}area ${area} (points from the top left) ${rest}${words === "" ? "" : `\n\nIts caption: ${words}`}`,
+        });
+      } else
+        setAbout({
+          icon: "quote",
+          shown: excerpt(words, 160),
+          told: `About this passage ${rest}\n\n> ${words}`,
+        });
     }
     setSelected(undefined);
+    setChosen(undefined);
     setDockTab("agent");
     togglePanel("dock", false);
     setAsk(text === undefined ? {} : { text });
@@ -559,10 +603,19 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       ...(notEvidence === undefined ? { run: () => claimFrom(made) } : { reason: notEvidence }),
     },
   ];
-  const markRows = (made: Pending, labels: { highlight: string; note: string }) =>
-    [
-      { label: labels.highlight, icon: "highlighter", run: () => void highlight(made) },
-      { label: labels.note, icon: "sticky-note", run: () => noteOn(made) },
+  const markRows = (made: Pending) => {
+    const mark: MenuAction =
+      made.quote === undefined
+        ? { label: t`Mark`, icon: "image", run: () => void highlight(made) }
+        : { label: t`Highlight`, icon: "highlighter", run: () => void highlight(made) };
+    const note: MenuAction = {
+      label: t`Note…`,
+      icon: "sticky-note",
+      run: () => noteOn(made),
+    };
+    return [
+      // A figure is noted more often than it is only marked.
+      ...(made.quote === undefined ? [note, mark] : [mark, note]),
       {
         label: t`Use as evidence…`,
         icon: "target",
@@ -572,7 +625,34 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       },
       { label: t`Ask the agent`, icon: "sparkle", run: () => askAgent(made) },
     ] satisfies MenuAction[] as readonly MenuAction[];
-  const objectLabels = { highlight: t`Highlight it`, note: t`Note on it…` };
+  };
+  /** What a figure has besides its bar. */
+  const figureRows = (made: Pending): readonly MenuRow[] => [
+    {
+      label: t`Copy the picture`,
+      icon: "copy",
+      run: () => {
+        const rect = made.rects[0];
+        if (pdf === undefined || rect === undefined) return;
+        drawFigure(pdf.doc, made.page, rect, {
+          scale: COPIED_AT,
+          colours: undefined,
+          urgency: URGENCY.inView,
+        })
+          .then((canvas) => copyCanvas(canvas, bridge as unknown as ImageClipboard))
+          .catch(() => false)
+          .then((copied) => copied || setFailure(t`The picture could not be copied.`));
+      },
+    },
+    {
+      label: t`Copy with citation`,
+      icon: "quote",
+      run: () =>
+        void copyText(
+          `${made.words.trim() || nameOn(made.page, made.rects)} (${title}, p. ${made.page})`,
+        ),
+    },
+  ];
   const pageRows = (): readonly MenuRow[] => [
     {
       label: t`Previous page`,
@@ -582,7 +662,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     },
     { label: t`Next page`, icon: "chevron-right", keys: t`PgDn`, run: () => turnTo(shown + 1) },
     "-",
-    { label: t`Mark an area`, icon: "square-dashed", run: () => setTool("area") },
+    { label: t`Mark an area`, icon: "square-dashed", run: () => setTool("figure") },
     "-",
     {
       label: t`Show the document’s own colours`,
@@ -610,46 +690,26 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     },
     onSelected(made) {
       if (made !== undefined && moving !== undefined) return void moveTo(moving, made);
-      if (made !== undefined) closeCard();
+      if (made !== undefined) {
+        closeCard();
+        setChosen(undefined);
+      }
       setSelected(made);
     },
-    onArea(made, x, y) {
-      if (moving !== undefined) return void moveTo(moving, made);
+    onFigure(made) {
+      if (moving !== undefined) return made && void moveTo(moving, made);
       closeCard();
-      setBox(made);
-      setMenu({
-        label: t`Marked area`,
-        at: { x, y },
-        rows: [
-          ...markRows(made, objectLabels).map((row) => ({
-            ...row,
-            ...(row.run === undefined
-              ? {}
-              : {
-                  run: () => {
-                    setBox(undefined);
-                    row.run?.();
-                  },
-                }),
-          })),
-          "-",
-          { label: t`Remove the box`, icon: "x", run: () => setBox(undefined) },
-        ],
-      });
+      setChosen(made);
     },
     onMenu({ x, y, made, annotation, object }) {
       const passage = made ?? selected;
       const rows =
         passage !== undefined
-          ? [
-              ...markRows(passage, { highlight: t`Highlight`, note: t`Note…` }),
-              "-" as const,
-              ...copyRows(passage),
-            ]
+          ? [...markRows(passage), "-" as const, ...copyRows(passage)]
           : annotation !== undefined
             ? noteRows(annotation)
             : object !== undefined
-              ? markRows(object, objectLabels)
+              ? [...markRows(object), "-" as const, ...figureRows(object)]
               : pageRows;
       setMenu({ label: t`Page`, at: { x, y }, rows });
     },
@@ -666,7 +726,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     () => ({
       onPending: (made) => doing.current.onPending(made),
       onSelected: (made) => doing.current.onSelected(made),
-      onArea: (made, x, y) => doing.current.onArea(made, x, y),
+      onFigure: (made) => doing.current.onFigure(made),
       onMenu: (spot) => doing.current.onMenu(spot),
       onOpenAnnotation: (id) => doing.current.onOpenAnnotation(id),
     }),
@@ -693,10 +753,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           gutter.current
             ?.querySelector<HTMLElement>(`mark[data-note="${back}"][tabindex]`)
             ?.focus();
-      } else if (selected !== undefined) unselect();
+      } else if (selected !== undefined || chosen !== undefined) unselect();
       else if (finding) closeFind();
+      else if (contents.over) contents.leave();
       else {
-        setBox(undefined);
         setMoving(undefined);
         setTool("hand");
       }
@@ -750,6 +810,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       width: sizeOf(number).width * zoom,
     };
   };
+  const placeOfMade = (made: Pending) =>
+    made.quote === undefined && made.rects.length > 0
+      ? t`${nameOn(made.page, made.rects)} · p. ${made.page}`
+      : t`p. ${made.page}`;
   const overlay = (number: number) => {
     if (card !== undefined && number === cardPage) {
       if (card.kind === "new")
@@ -759,7 +823,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             isNew
             initial={{ title: "", text: "", tags: [], color }}
             under={underOf(number, card.made.rects)}
-            place={t`p. ${number}`}
+            place={placeOfMade(card.made)}
+            picture={card.made.quote === undefined ? picture(number, card.made.rects) : null}
             suggestions={suggestions}
             busy={busy}
             error={failure}
@@ -773,9 +838,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           <EvidenceCard
             key="evidence"
             note={note}
-            quote={made.words === "" ? undefined : made.words}
+            quote={made.quote === undefined ? undefined : made.words}
+            picture={made.quote === undefined ? picture(number, made.rects) : null}
             under={underOf(number, made.rects)}
-            place={t`p. ${number}`}
+            place={placeOfMade(made)}
             onAdded={showClaim}
             onNew={() => claimFrom(made)}
             onClose={closeCard}
@@ -786,7 +852,12 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       const rects = hasPlace(cardItem)
         ? (cardItem.anchor.rects as unknown as Pending["rects"])
         : TOP_OF_PAGE;
-      const shared = { under: underOf(number, rects), place: placeName(cardItem), suggestions };
+      const shared = {
+        under: underOf(number, rects),
+        place: placeName(cardItem),
+        picture: pictureOf(cardItem),
+        suggestions,
+      };
       if (card.kind === "evidence") {
         const quote = quoteIn(cardItem);
         return (
@@ -794,6 +865,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             key={`evidence ${cardItem.id}`}
             note={async () => cardItem.id}
             quote={quote}
+            picture={shared.picture}
             under={shared.under}
             place={shared.place}
             onAdded={showClaim}
@@ -852,13 +924,28 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           onAsk={() => askAgent(selected)}
         />
       );
+    if (card === undefined && chosen?.page === number)
+      return (
+        <FigureBar
+          key={String(chosen.rects[0])}
+          name={nameOn(number, chosen.rects)}
+          under={underOf(number, chosen.rects)}
+          focused={chosen.focused === true}
+          rows={() => figureRows(chosen)}
+          onNote={() => noteOn(chosen)}
+          onMark={() => void highlight(chosen)}
+          onEvidence={() => makeEvidence(chosen)}
+          notEvidence={notEvidence}
+          onAsk={() => askAgent(chosen)}
+        />
+      );
     return null;
   };
 
   const subject = moving && subjectOf(moving).title;
   return (
     <>
-      <main className="main literature-main" aria-label={t`Reader`}>
+      <main ref={reader} className="main literature-main rd-main" aria-label={t`Reader`}>
         {views}
         <h1 className="sr-only">{title}</h1>
         <ReaderToolbar
@@ -868,14 +955,16 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           tool={tool}
           color={color}
           scan={scan}
+          contentsOpen={contents.open}
           findOpen={finding}
           findButton={findButton}
           zoomRows={zoomRows}
           moreRows={pageRows}
-          onPage={goTo}
+          onContents={contents.turn}
+          onPage={(to) => goTo(to)}
           onTool={(next) => {
             setSelected(undefined);
-            setBox(undefined);
+            setChosen(undefined);
             setTool(next);
           }}
           onColor={setColor}
@@ -903,7 +992,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
               {t`Select the new passage for “${subject}”.`}
             </ReaderNotice>
           ) : scan ? (
-            <ReaderNotice action={t`Mark an area`} onAct={() => setTool("area")}>
+            <ReaderNotice action={t`Mark an area`} onAct={() => setTool("figure")}>
               {t`This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.`}
             </ReaderNotice>
           ) : (
@@ -923,59 +1012,87 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             </p>
           )}
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region */}
-        <div
-          className="pdf-gutter"
-          id="rd-gutter"
-          ref={gutter}
-          role="region"
-          aria-label={t`Pages`}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
-          tabIndex={0}
-          onPointerDown={(event) => {
-            const on = event.target as Element;
-            if (on.closest(".rd-slot") !== null) dismissCited();
-            // A press on the pages closes the card; a mark that is pressed opens its own. The menu and the dialogs of the
-            // card are drawn elsewhere in the window, and their presses arrive here too.
-            if (
-              card?.kind === "read" &&
-              event.currentTarget.contains(on) &&
-              on.closest(".rd-pop, .rd-marks") === null
-            )
-              closeCard();
-          }}
-        >
-          {opening.state === "loading" ? (
-            <p className="empty" role="status">
-              {t`Opening the PDF…`}
-            </p>
-          ) : opening.state === "failed" ? (
-            <p className="notice is-error" role="alert">
-              {opening.message}
-            </p>
-          ) : (
-            <ReaderPages
-              doc={opening.pdf.doc}
-              pages={opening.pdf.pages}
-              name={title}
-              zoom={zoom}
-              tool={tool}
-              scroller={gutter}
-              sizeOf={sizeOf}
-              jump={jump}
-              annotationsOf={annotationsOf}
-              objectsOf={objectsOf}
-              matchesOf={matchesOf}
-              activeId={openPassage?.item.id}
-              pending={card !== undefined && "made" in card ? card.made : undefined}
-              actions={steadyActions}
-              box={box}
-              withText={withText > 0 || opening.pdf.pages > SCAN_ALL_UP_TO}
-              onPage={setPage}
-              onSize={onSize}
-              overlay={overlay}
+        <div className="rd-body">
+          {contents.open && (
+            <ReaderContents
+              pdf={pdf}
+              label={title}
+              page={shown}
+              found={content}
+              onGo={(to, y) => {
+                contents.leave();
+                goTo(to, y);
+              }}
+              onFigure={(item) => {
+                contents.leave();
+                closeCard();
+                unselect();
+                goTo(item.page, item.y);
+                setChosen({ ...regionOf(item), focused: true });
+              }}
             />
           )}
+          {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region */}
+          <div
+            className="pdf-gutter"
+            id="rd-gutter"
+            ref={gutter}
+            role="region"
+            aria-label={t`Pages`}
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
+            tabIndex={0}
+            onPointerDown={(event) => {
+              const on = event.target as Element;
+              if (on.closest(".rd-slot") !== null) dismissCited();
+              // A press on the pages closes the card; a mark that is pressed opens its own. The menu and the dialogs of the
+              // card are drawn elsewhere in the window, and their presses arrive here too.
+              if (
+                card?.kind === "read" &&
+                event.currentTarget.contains(on) &&
+                on.closest(".rd-pop, .rd-marks") === null
+              )
+                closeCard();
+            }}
+          >
+            {opening.state === "loading" ? (
+              <p className="empty" role="status">
+                {t`Opening the PDF…`}
+              </p>
+            ) : opening.state === "failed" ? (
+              <p className="notice is-error" role="alert">
+                {opening.message}
+              </p>
+            ) : (
+              <ReaderPages
+                doc={opening.pdf.doc}
+                pages={opening.pdf.pages}
+                name={title}
+                zoom={zoom}
+                tool={tool}
+                scroller={gutter}
+                sizeOf={sizeOf}
+                jump={jump}
+                annotationsOf={annotationsOf}
+                objectsOf={objectsOf}
+                matchesOf={matchesOf}
+                activeId={openPassage?.item.id}
+                pending={card !== undefined && "made" in card ? card.made : undefined}
+                chosen={
+                  // While its form is open, the figure stays framed.
+                  card === undefined
+                    ? chosen
+                    : "made" in card && card.made.quote === undefined
+                      ? card.made
+                      : undefined
+                }
+                actions={steadyActions}
+                withText={withText > 0 || opening.pdf.pages > SCAN_ALL_UP_TO}
+                onPage={setPage}
+                onSize={onSize}
+                overlay={overlay}
+              />
+            )}
+          </div>
         </div>
       </main>
       <ReaderDock
@@ -995,9 +1112,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         }
         notes={
           <ReaderNotes
-            outline={
-              <ReaderOutline pdf={pdf} label={title} page={shown} objects={objects} onGo={goTo} />
-            }
+            placeName={placeName}
+            pictureOf={pictureOf}
             passages={passages}
             placements={placements}
             openId={openId}
@@ -1013,7 +1129,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             onChoose={(item) => {
               closeCard();
               setMoving(item);
-              setTool(scan ? "area" : "select");
+              setTool(scan || isRegion(item) ? "figure" : "select");
             }}
             onKeep={(item, at) => void keepHere(item, at)}
             onNew={() => setWhole(true)}

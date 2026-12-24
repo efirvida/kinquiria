@@ -1,5 +1,26 @@
 [
   {
+    "screen": "reader figure menu",
+    "item": "separator \"\" in menu \"More for this figure\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#amendment-a-quick-reader-its-contents-in-sight-and-figures-that-are-not-text-2026-12-24",
+    "reason": "Not built: taking the data of a table, a figure or an equation out of a page (Extract…)."
+  },
+  {
+    "screen": "reader figure menu",
+    "item": "menuitem \"Extract table…\" in menu \"More for this figure\" {} icons=[\"i-table\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#amendment-a-quick-reader-its-contents-in-sight-and-figures-that-are-not-text-2026-12-24",
+    "reason": "Not built: taking the data of a table, a figure or an equation out of a page (Extract…)."
+  },
+  {
+    "screen": "reader figure note",
+    "item": "button \"Life to failure was defined\" in main \"Reader\" > region \"Pages\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The PDF's own data: the form is under the table, and the page scrolls until all of it is in sight, so the next page of the small test PDF comes in with its own mark."
+  },
+  {
     "screen": "library",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
@@ -8188,27 +8209,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
     "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
-  },
-  {
-    "screen": "reader",
-    "item": "button \"Extract equation\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-table\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-15",
-    "reason": "Not built: taking a table, the data of a figure or an equation out of a page (Extract…)."
-  },
-  {
-    "screen": "reader",
-    "item": "button \"Extract data\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-table\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-15",
-    "reason": "Not built: taking a table, the data of a figure or an equation out of a page (Extract…)."
-  },
-  {
-    "screen": "reader",
-    "item": "button \"Extract table\" in main \"Reader\" > region \"Pages\" {} icons=[\"i-table\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-15",
-    "reason": "Not built: taking a table, the data of a figure or an equation out of a page (Extract…)."
   },
   {
     "screen": "reader",

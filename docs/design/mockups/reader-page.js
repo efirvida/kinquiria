@@ -2,7 +2,7 @@
      #note (or #view-note), #note=<id>   the card of a note        #edit-note      the same form that makes every note
      #delete-note  nothing uses it       #note-in-use  refused     #selection      text selected, with its bar
      #evidence     that passage for or against a claim              #find   #colour-menu   #own-colours
-     #contents-closed   #figure  a figure chosen, with its bar   #figure-tool   #figure-note  the form of a note on it
+     #contents-closed   #contents-looking   #contents-read   #contents-none   #figure  a figure chosen, with its bar   #figure-menu   #figure-tool   #figure-note  the form of a note on it
      #annotations  Notes   #details   #claim   #agent   #review     the dock
      #no-text      a scan  #pdf-replaced  the file changed: moved, needs review, lost
      #extract  #extract-chart  #extract-permission  #extract-equation  */
@@ -255,7 +255,7 @@
   let chosen = null;
   function unchoose() { figbar.hidden = true; if (chosen) { chosen.classList.remove('is-chosen'); chosen.querySelectorAll('.rd-handle').forEach(h => h.remove()); if (chosen.classList.contains('rd-drag')) chosen.remove(); } chosen = null; }
   const figNote = el => NOTES.find(n => n.figure === nameOf(el));
-  function newNote(el) { const note = figNote(el) || { id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }; unchoose(); edit(note); }
+  function newNote(el) { const note = figNote(el) || { id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }; figbar.hidden = true; edit(note); }
   function mark(el) { if (!figNote(el)) NOTES.push({ id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }); const note = figNote(el); unchoose(); frame(note); drawNotes(); }
   const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', { label: EXTRACT[el.dataset.region], icon: 'table', run: () => el.classList.contains('rd-drag') ? extract.permission() : extract[el.dataset.region]() }];
   const regionRows = el => [{ label: 'Note…', icon: 'sticky-note', run: () => newNote(el) }, { label: 'Mark', icon: 'image', run: () => mark(el) }, { label: 'Use as evidence…', icon: 'target', run: () => evidence(el) }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(nameOf(el)) }, '-', ...figureRows(el)];
@@ -411,6 +411,13 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   const toc = $('rd-toc'), wide = () => toc.closest('.rd-main').clientWidth >= 760;
   function contents(open) { toc.hidden = !open; $('rd-contents').setAttribute('aria-expanded', String(open)); }
   $('rd-contents').addEventListener('click', () => contents(toc.hidden));
+  /* A PDF without bookmarks: while its text is looked through, with the headings found in it, and with none. */
+  function readContents(said) {
+    contents(true);
+    $('toc-said').hidden = !said; $('toc-said').textContent = said;
+    const found = !said || /these headings/.test(said);
+    toc.querySelectorAll('[role="treeitem"]').forEach(item => { const section = item.querySelector('use[href="#i-hash"], use[href="#i-file-text"]'); if (section) item.style.display = found ? '' : 'none'; });
+  }
   document.querySelectorAll('.rd-toc [role="treeitem"]').forEach(item => {
     item.tabIndex = item.getAttribute('aria-selected') === 'true' ? 0 : -1;
     item.addEventListener('click', () => {
@@ -467,7 +474,8 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     if (replaced) notice('The file of this source was replaced, and 3 notes are not at their old place: 1 lost, 1 to review, 1 moved.', [['Look again', () => { delete PLACES['rainflow-p6']; notice('Found 1 more. 1 note needs review and 1 moved.', [['Done', () => { location.hash = '#annotations'; }]]); drawNotes(); }]]);
     if (one) openNote(byId(one[1]) || byId('gain'));
     const go = { '#note': () => openNote(byId('gain')), '#view-note': () => openNote(byId('gain')), '#edit-note': () => edit(byId('gain')), '#delete-note': () => NoteParts.remove(byId('conditions')), '#note-in-use': () => NoteParts.remove(byId('gain')), '#selection': selectText,
-      '#evidence': () => { activate(byId('gain')); evidence(markOf('gain')); }, '#find': () => { $('find-text').value = 'stiffness'; find(true); }, '#colour-menu': () => { setTool('highlight'); $('hl-colour').click(); }, '#figure': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); choose(regionOf('Table 2')); }, '#figure-tool': () => setTool('figure'), '#figure-note': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); newNote(regionOf('Table 2')); }, '#contents-closed': () => contents(false), '#claim': openClaim,
+      '#evidence': () => { activate(byId('gain')); evidence(markOf('gain')); }, '#find': () => { $('find-text').value = 'stiffness'; find(true); }, '#colour-menu': () => { setTool('highlight'); $('hl-colour').click(); }, '#figure': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); choose(regionOf('Table 2')); }, '#figure-menu': () => { choose(regionOf('Table 2')); figbar.querySelector('[data-more]').click(); }, '#figure-tool': () => setTool('figure'), '#figure-note': () => { regionOf('Table 2').scrollIntoView({ block: 'center' }); newNote(regionOf('Table 2')); }, '#contents-closed': () => contents(false),
+      '#contents-looking': () => readContents('This PDF has no bookmarks. Looking for its headings…'), '#contents-read': () => readContents('This PDF has no bookmarks: these headings were read from its text.'), '#contents-none': () => readContents('This PDF has no bookmarks, and no headings were found in its text.'), '#claim': openClaim,
       '#extract': extract.table, '#extract-chart': extract.chart, '#extract-permission': extract.permission, '#extract-equation': extract.equation }[h];
     if (go) go();
   }

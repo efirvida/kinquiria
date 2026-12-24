@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { excerpt } from "./anchor";
 import type { Under } from "./Beside";
@@ -9,6 +9,7 @@ import { Card } from "./NoteCard";
 export function EvidenceCard({
   note,
   quote,
+  picture,
   under,
   place,
   onAdded,
@@ -18,6 +19,8 @@ export function EvidenceCard({
   /** The note or the highlight that marks the passage: made now, when nothing marks it yet. */
   note(): Promise<string>;
   quote: string | undefined;
+  /** The figure that is the evidence, in place of a quote. */
+  picture: ReactNode;
   under: Under;
   place: string;
   onAdded(claim: string): void;
@@ -65,6 +68,7 @@ export function EvidenceCard({
       error={failure ?? claims.error}
       onClose={onClose}
     >
+      {picture}
       {quote !== undefined && <blockquote className="quote">{excerpt(quote, 160)}</blockquote>}
       <div className="dialog-field">
         <label className="field-label" htmlFor={field}>{t`Claim`}</label>

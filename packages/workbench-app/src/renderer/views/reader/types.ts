@@ -25,8 +25,20 @@ export interface DetectedObject {
   readonly caption?: string;
 }
 
-/** Hand moves the page by dragging it; Select selects text to copy; neither creates anything. Highlight, Note and Area annotate. */
-export type Tool = "hand" | "select" | "highlight" | "note" | "area";
+/** What the reader found in the text and on the pages of a PDF (reader.objects). */
+export interface Found {
+  readonly objects: readonly DetectedObject[];
+  readonly headings: readonly Heading[];
+}
+
+/** A heading the reader found in the text, with its height on the page: the contents of a PDF that brings no bookmarks. */
+export type Heading = Methods["reader.objects"]["result"]["headings"][number];
+
+/**
+ * Hand moves the page by dragging it; Select selects text to copy; neither creates anything. Highlight and Note are for
+ * text; Figure takes a figure, a table or an equation, or draws a box. The hand takes a figure too, with a click.
+ */
+export type Tool = "hand" | "select" | "highlight" | "note" | "figure";
 
 export interface PageMatches {
   readonly matches: readonly Match[];
@@ -46,12 +58,12 @@ export interface PageSpot {
 
 /** What a person does on a page. A preview that only reads answers none of it. */
 export interface PageActions {
-  /** Highlight or Note marked a passage, an object or, on a page with no text, a region. */
+  /** Highlight or Note marked a passage or, on a page with no text, a region. */
   onPending(made: Pending): void;
   /** Select marked a passage; nothing when the selection is gone. */
   onSelected(made: Pending | undefined): void;
-  /** Area drew a box; the point is where the pointer was let go. */
-  onArea(made: Pending, x: number, y: number): void;
+  /** A figure was chosen, or a box was drawn or adjusted; nothing when the press was somewhere else. */
+  onFigure(made: Pending | undefined): void;
   onMenu(spot: PageSpot): void;
   onOpenAnnotation(id: string): void;
 }
@@ -59,7 +71,7 @@ const nothing = () => undefined;
 export const READS_ONLY: PageActions = {
   onPending: nothing,
   onSelected: nothing,
-  onArea: nothing,
+  onFigure: nothing,
   onMenu: nothing,
   onOpenAnnotation: nothing,
 };
