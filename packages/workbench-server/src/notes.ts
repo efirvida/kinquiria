@@ -327,6 +327,15 @@ export function createNotesService(options: {
     return notes.find((note) => keyOf(note.name) === wanted || keyOf(note.title) === wanted);
   };
 
+  /** The other notes a note links to, each once. */
+  const linkedFrom = (notes: readonly Indexed[], note: Indexed): string[] => [
+    ...new Set(
+      note.targets
+        .map((target) => resolve(notes, target)?.path)
+        .filter((path): path is string => path !== undefined && path !== note.path),
+    ),
+  ];
+
   const mapTitle = (path: string): string => basename(path).replace(/\.canvas$/i, "");
 
   /** What puts a note to use: the maps that have it on a canvas, and the other notes that link to it. */
@@ -335,14 +344,9 @@ export function createNotesService(options: {
     const add = (path: string, link: NoteUse) => used.set(path, [...(used.get(path) ?? []), link]);
     for (const [file, maps] of await options.mapFiles())
       for (const map of maps) add(file, { kind: "map", path: map, title: mapTitle(map) });
-    for (const note of notes) {
-      const linked = new Set<string>();
-      for (const target of note.targets) {
-        const found = resolve(notes, target);
-        if (found !== undefined && found.path !== note.path) linked.add(found.path);
-      }
-      for (const path of linked) add(path, { kind: "note", path: note.path, title: note.title });
-    }
+    for (const note of notes)
+      for (const path of linkedFrom(notes, note))
+        add(path, { kind: "note", path: note.path, title: note.title });
     return used;
   }
 
@@ -388,10 +392,16 @@ export function createNotesService(options: {
       const notes = await index();
       const used = await backlinksOf(notes);
       return {
-        notes: notes.map(({ targets: _, quote: __, ...note }) => {
+        notes: notes.map((indexed) => {
+          const { targets: _, quote: __, ...note } = indexed;
           const uses = used.get(note.path) ?? [];
           const map = uses.find((use) => use.kind === "map")?.path;
-          return { ...note, uses: uses.length, ...(map === undefined ? {} : { map }) };
+          return {
+            ...note,
+            uses: uses.length,
+            links: linkedFrom(notes, indexed),
+            ...(map === undefined ? {} : { map }),
+          };
         }),
       };
     },

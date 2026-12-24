@@ -779,6 +779,8 @@ test("every method's real response and every emitted event pass the protocol val
           baseRevision: map.revision,
         });
         await exercise("map.create", { path: "maps/blank.canvas" });
+        await exercise("map.rename", { path: "maps/blank.canvas", name: "Empty" });
+        await exercise("map.delete", { path: "maps/Empty.canvas" });
         // A person's edit of a notebook announces the file.
         const notebook = (await exercise("notebook.read", { path: fixture.notebook })) as {
           notebook: object;

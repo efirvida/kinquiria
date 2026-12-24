@@ -6,7 +6,7 @@
  * proposals for map nodes are not built here.
  */
 import { realpathSync } from "node:fs";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, readFile, unlink } from "node:fs/promises";
 import { basename, extname, join, posix as posixPath, relative, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
@@ -272,6 +272,52 @@ export function createMapService(options: MapServiceOptions) {
     );
   }
 
+  /**
+   * A map's own file, renamed in its folder or removed. The generic `files.*` cannot: maps live in a hidden folder
+   * (ADR-0067 d.4). What the map shows (notes, references, claims) is only named by it, so nothing else changes.
+   */
+  function existing(path: string): Promise<{ target: string; rel: string }> {
+    return domainAsync(async () => {
+      const place = confine(path);
+      const stat = await lstat(place.target);
+      if (!stat.isFile()) throw new MethodError("rejected", "not a map");
+      return place;
+    });
+  }
+
+  function rename(
+    params: Methods["map.rename"]["params"],
+  ): Promise<Methods["map.rename"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const name = params.name.trim();
+        if (name === "" || /[\\/]/.test(name) || name.startsWith("."))
+          throw new InvalidParams("params.name: a file name, without a folder");
+        const from = await existing(params.path);
+        const to = confine(posixPath.join(posixPath.dirname(from.rel), `${name}.canvas`));
+        const bytes = await readFile(from.target);
+        const revision = revisionOf(bytes);
+        if (to.rel === from.rel) return { path: from.rel, revision };
+        await documents.writeNew(to.target, bytes);
+        await unlink(from.target);
+        documents.announce(to.rel, revision);
+        documents.announce(from.rel, "absent");
+        return { path: to.rel, revision };
+      }),
+    );
+  }
+
+  function remove(path: string): Promise<Methods["map.delete"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = await existing(path);
+        await unlink(target);
+        documents.announce(rel, "absent");
+        return {};
+      }),
+    );
+  }
+
   /** The files the project's maps put on a canvas (`file` nodes), by path: the maps that name each one. */
   async function filesNamed(): Promise<ReadonlyMap<string, readonly string[]>> {
     const root = realpathSync(options.projectDir);
@@ -298,5 +344,5 @@ export function createMapService(options: MapServiceOptions) {
   const noteChanged = (paths: readonly string[]): Promise<void> =>
     documents.noticed(paths.filter(isCanvas), options.changed);
 
-  return { list, read, save, create, noteChanged, filesNamed };
+  return { list, read, save, create, rename, delete: remove, noteChanged, filesNamed };
 }

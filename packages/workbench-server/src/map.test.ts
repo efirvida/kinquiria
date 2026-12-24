@@ -339,6 +339,47 @@ test("create writes an empty canvas, makes parent folders, announces it and refu
     assert.deepEqual(readdirSync(abs(h, "maps/new")), ["idea.canvas"]);
   }));
 
+test("rename moves the map's file in its folder and never over another; delete removes it and what it showed stays", () =>
+  withHarness(async (h) => {
+    const made = await h.call("map.create", { path: "maps/idea.canvas" });
+    const moved = await h.call("map.rename", { path: "maps/idea.canvas", name: "Better idea" });
+    assert.deepEqual(moved, { path: "maps/Better idea.canvas", revision: made.revision });
+    assert.deepEqual(
+      (await h.call("map.list", {})).maps.map(({ path }) => path).sort(),
+      ["maps/Better idea.canvas", MAP].sort(),
+    );
+    assert.deepEqual(
+      mapEvents(h)
+        .slice(-2)
+        .map(({ data }) => [data.path, data.revision === "absent"]),
+      [
+        ["maps/Better idea.canvas", false],
+        ["maps/idea.canvas", true],
+      ],
+    );
+    const taken = await h.raw("map.rename", { path: MAP, name: "Better idea" });
+    assert.equal(errorOf(taken).code, "rejected");
+    assert.equal(
+      errorOf(await h.raw("map.rename", { path: MAP, name: "../up" })).code,
+      "invalid_params",
+    );
+    assert.equal(
+      errorOf(await h.raw("map.rename", { path: "maps/none.canvas", name: "x" })).code,
+      "not_found",
+    );
+
+    const shown = Object.values((await h.call("map.read", { path: MAP })).embeds).length;
+    assert.ok(shown > 0);
+    const notes = (await h.call("notes.list", {})).notes.length;
+    await h.call("map.delete", { path: MAP });
+    assert.deepEqual(
+      (await h.call("map.list", {})).maps.map(({ path }) => path),
+      ["maps/Better idea.canvas"],
+    );
+    assert.equal((await h.call("notes.list", {})).notes.length, notes);
+    assert.equal(errorOf(await h.raw("map.delete", { path: MAP })).code, "not_found");
+  }));
+
 test("an outside edit of a .canvas file sends map.changed once, a save is not repeated", async () => {
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");

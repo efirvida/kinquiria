@@ -1183,6 +1183,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
     "map.create": (params) => map.create(params),
+    "map.rename": (params) => map.rename(params),
+    "map.delete": (params) => map.delete(params.path),
     "notebook.list": () => notebook.list(),
     "notebook.read": (params) => notebook.read(params),
     "notebook.save": (params) => notebook.save(params),

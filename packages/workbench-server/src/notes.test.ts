@@ -84,6 +84,11 @@ test("the list says where each note lives and how many places use it", () =>
       listed.map(({ map }) => map),
       [undefined, undefined, undefined, "maps/bonded.canvas"],
     );
+    // The graph of notes draws these: only what the text links to, by path, and nothing for a link to no note.
+    assert.deepEqual(
+      listed.map(({ links }) => links),
+      [[], [], [], [note("rainflow.md")]],
+    );
   }));
 
 test("a note is read whole with its revision, tags, link targets and backlinks", () =>

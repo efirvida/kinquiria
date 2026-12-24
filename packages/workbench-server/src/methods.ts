@@ -2580,6 +2580,13 @@ export const METHODS = {
     params: object({}, { path: nonEmpty(), name: nonEmpty() }),
     result: object({ path: nonEmpty(), revision }),
   },
+  // The map's file under another name in the same folder; a map already called so is refused.
+  "map.rename": {
+    params: object({ path: nonEmpty(), name: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
+  // The notes, references and claims a map shows stay: it only names them.
+  "map.delete": { params: object({ path: nonEmpty() }), result: empty },
   "notebook.list": {
     params: empty,
     // `truncated`: more notebooks exist than were listed (the scan is bounded).
