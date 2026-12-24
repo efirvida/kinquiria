@@ -85,13 +85,16 @@
       - paragraph: /the agent 7 and \d+ references, 3 have both not sure/
   - group:
     - heading "New keywords" [level=2]
-    - text: "2"
+    - text: "3"
     - article "stiffness degradation":
       - heading "stiffness degradation" [level=3]
       - paragraph: /from its abstract for Okonkwo \d+/
     - article "load sequence effects":
       - heading "load sequence effects" [level=3]
       - paragraph: /the agent for Haverkamp \d+/
+    - article "block-order":
+      - heading "block-order" [level=3]
+      - paragraph: from a tag of your notes on 2 notes
   - group:
     - heading "New themes" [level=2]
     - text: "2"

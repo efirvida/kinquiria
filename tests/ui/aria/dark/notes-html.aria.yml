@@ -83,18 +83,18 @@
           - gridcell "fatigue S–N curve +1"
           - gridcell "2"
           - gridcell /\d+ Oct · \d+:\d+/
-        - row /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure fatigue check-later 0 \d+ Oct · \d+:\d+/:
+        - row /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure fatigue check-later \+1 0 \d+ Oct · \d+:\d+/:
           - gridcell /Note on a claim Reproduce the ratio of C-\d+ C-\d+ · Mean life to failure/:
             - img "Note on a claim"
             - text: ""
-          - gridcell "fatigue check-later"
+          - gridcell "fatigue check-later +1"
           - gridcell "0"
           - gridcell /\d+ Oct · \d+:\d+/
-        - row /Note on a notebook cell Residuals of batch B2 fatigue-sn-fit · cell 2 S–N curve 1 \d+ Oct · \d+:\d+/:
+        - row /Note on a notebook cell Residuals of batch B2 fatigue-sn-fit · cell 2 S–N curve adhesive lots 1 \d+ Oct · \d+:\d+/:
           - gridcell "Note on a notebook cell Residuals of batch B2 fatigue-sn-fit · cell 2":
             - img "Note on a notebook cell"
             - text: ""
-          - gridcell "S–N curve"
+          - gridcell "S–N curve adhesive lots"
           - gridcell "1"
           - gridcell /\d+ Oct · \d+:\d+/
 - complementary "Dock":
