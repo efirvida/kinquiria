@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -382,10 +382,12 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await page.mouse.move(0, 0);
   }),
   state("stale", async (page, app) => {
-    await writeFile(
-      join(app.fixture.projectDir, "main.tex"),
-      saved(app).replace("longer than the baseline layup.", "longer than the reference layup had."),
-    );
+    // Put in its place whole, as an editor does: a file that is read half written has no words of any suggestion.
+    const whole = join(app.fixture.projectDir, "main.tex");
+    await writeFile(`${whole}.new`, saved(app).replace("longer than the baseline layup.", "longer than the reference layup had."));
+    await rename(`${whole}.new`, whole);
+    // The build of the text before is up to date too, until the change is seen.
+    await expect(buildState(page)).toHaveText("Builds when you pause");
     await dock(page).getByRole("article", { name: "A suggestion of the agent for an older text" }).click();
     await page.mouse.move(0, 0);
     await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 20_000 });
