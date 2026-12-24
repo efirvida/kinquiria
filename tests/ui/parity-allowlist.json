@@ -2521,13 +2521,6 @@
   },
   {
     "screen": "library complete",
-    "item": "checkbox \"Retractions # references were never checked\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0020-watching-the-literature-and-retractions.md#decision",
-    "reason": "Not built: no method checks the references of a library for retractions."
-  },
-  {
-    "screen": "library complete",
     "item": "checkbox \"Missing details # references no source has answered for; # cannot be looked up\" in page {\"checked\":\"true\"} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0010-acquisition-and-enrichment.md#decision",

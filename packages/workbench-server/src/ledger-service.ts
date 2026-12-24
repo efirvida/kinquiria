@@ -569,6 +569,11 @@ export function createLedgerService(options: LedgerServiceOptions) {
       return {};
     },
 
+    /** Marks a source as retracted in the ledger of its library, whether or not a claim rests on it. */
+    async markSource(library: { readonly root: string }, sourceId: string, reason: string) {
+      await write(() => retractSource(library.root, sourceId, reason, by()));
+    },
+
     close(): void {
       clearTimeout(timer);
       for (const { watcher } of watchers.values()) watcher.close();

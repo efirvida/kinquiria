@@ -162,6 +162,8 @@ const dependants = object({
   evidenceLinks: array(nonEmpty()),
   notes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
 });
+/** How a reference is marked wherever it is shown (ADR-0020): a report waits for the person, or they accepted it. */
+const retractionMark = oneOf(["reported", "retracted"]);
 const inboxDocument = object(
   {
     id: nonEmpty(),
@@ -248,8 +250,8 @@ const sourceRow = object(
     citedBy: int(),
     /** The day the reference entered its library. */
     added: str(),
-    /** A database or a file says the work is retracted (ADR-0020). */
-    retracted: bool(),
+    /** A database says the work is retracted and the person has not decided, or they accepted it (ADR-0020). */
+    retraction: retractionMark,
     /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
     claims: int(),
     firstAuthor: str(),
@@ -351,8 +353,24 @@ const sourceDetail = object({
       added: str(),
       /** The file or the source it came from when it entered the library. */
       importedFrom: str(),
-      /** What the sources state about a retraction; absent when none stated anything. */
-      retraction: object({ reported: bool(), by: array(nonEmpty()), asOf: str() }),
+      /**
+       * What the sources state about a retraction, and what the person decided; absent when nobody was asked. `silent`
+       * are the ones that were asked and do not report it. `notice` is the DOI of the notice.
+       */
+      retraction: object(
+        { reported: bool(), by: array(nonEmpty()), asOf: str() },
+        {
+          silent: array(nonEmpty()),
+          on: str(),
+          notice: nonEmpty(),
+          /** How it is marked where it is shown: a report waits for the person, or they accepted it. */
+          mark: retractionMark,
+          decision: object(
+            { accepted: bool(), at: nonEmpty(), by: nonEmpty() },
+            { reason: str(), byYou: lit(true) },
+          ),
+        },
+      ),
       volume: str(),
       pages: str(),
       publisher: str(),
@@ -495,6 +513,34 @@ const enrichmentTask = object(
     offline: lit(true),
   },
 );
+/** Asking the databases whether the references of a library were retracted (ADR-0020). */
+const retractionTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("retraction_check"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    /** Empty when it is for every library of the project that can be written to. */
+    libraryId: str(),
+  },
+  {
+    progress: object({
+      done: int(),
+      total: int(),
+      /** `not_found`: no database knows the DOI. `no_doi`: never looked up. Both stay not checked. */
+      counts: object({
+        checked: int(),
+        reported: int(),
+        not_found: int(),
+        failed: int(),
+        no_doi: int(),
+      }),
+    }),
+    error: str(),
+    /** It failed because the network is off for this project. */
+    offline: lit(true),
+  },
+);
 /** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
 export const EMBEDDING_PHASES = ["downloading_model", "embedding"] as const;
 const embeddingTask = object(
@@ -596,6 +642,7 @@ const task = tagged("kind", {
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
   enrichment: enrichmentTask,
+  retraction_check: retractionTask,
   embedding: embeddingTask,
   managed_tool: managedToolTask,
 });
@@ -1862,6 +1909,8 @@ export const METHODS = {
       claims: array(object({ id: nonEmpty(), text: str(), states: claimStates })),
       maps: array(nonEmpty()),
       manuscripts: array(nonEmpty()),
+      /** The places of the manuscripts that cite it, by file. */
+      passages: array(object({ path: nonEmpty(), lines: array(int()) })),
     }),
   },
   /**
@@ -1971,6 +2020,13 @@ export const METHODS = {
           actor: nonEmpty(),
           at: nonEmpty(),
         }),
+      ),
+      /** What the person decided about the retractions somebody reported (ADR-0020), oldest first. */
+      retractions: array(
+        object(
+          { accepted: bool(), by: array(nonEmpty()), actor: nonEmpty(), at: nonEmpty() },
+          { reason: str() },
+        ),
       ),
     }),
   },
@@ -2113,6 +2169,49 @@ export const METHODS = {
   "library.enrichments.cancel": {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  /**
+   * Retractions (ADR-0020). `never`: the references nobody was asked about; `skipped`: the ones with no DOI, which cannot
+   * be looked up. A run asks again about every reference with a DOI, since a retraction comes after the publication.
+   */
+  "library.retractions.preview": {
+    params: object({}, { libraryId }),
+    result: object({ never: int(), skipped: int() }, { last: nonEmpty() }),
+  },
+  "library.retractions.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.retractions.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  /** The reports that wait for the person, with how many claims rest on each reference. */
+  "library.retractions.list": {
+    params: object({}),
+    result: object({
+      pending: array(
+        object({
+          qualifiedRef: nonEmpty(),
+          /** As a person names it: "Haverkamp 2018". */
+          name: nonEmpty(),
+          by: array(nonEmpty()),
+          asOf: nonEmpty(),
+          claims: int(),
+        }),
+      ),
+    }),
+  },
+  /**
+   * The person's decision about a report. Accepted, the reference is marked and what rests on it needs its checks again;
+   * rejected, with a reason, it is not marked. A source that reports it later asks again.
+   */
+  "library.retractions.decide": {
+    params: object(
+      { qualifiedRef: nonEmpty(), decision: oneOf(["accepted", "rejected"]) },
+      { reason: str() },
+    ),
+    result: object({}),
   },
   "library.fullText": {
     params: object({ libraryId, sourceId: nonEmpty() }),
@@ -3339,5 +3438,6 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EnrichmentTask = Extract<Task, { kind: "enrichment" }>;
+export type RetractionTask = Extract<Task, { kind: "retraction_check" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
 export type ManagedToolTask = Extract<Task, { kind: "managed_tool" }>;

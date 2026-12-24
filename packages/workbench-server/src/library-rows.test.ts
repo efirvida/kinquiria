@@ -158,6 +158,7 @@ test("library.source.uses names the claims, the maps and the manuscripts", () =>
       claims: [],
       maps: [],
       manuscripts: [],
+      passages: [],
     });
     assert.equal(
       errorOf(await raw("library.source.uses", { qualifiedRef: "thesis:S-9999" })).code,
@@ -277,7 +278,7 @@ test("library.source says which file a reference came from, and what the sources
     const stated = (provider: string, retracted: boolean, asOf: string) =>
       ({ sourceId: "S-0001", provider, asOf, fields: { retracted } }) as never;
     const withStatements = (...descriptors: never[]) =>
-      retractionOf({ state: { ...catalog.state, descriptors } } as never, "S-0001");
+      retractionOf({ state: { ...catalog.state, descriptors } } as never, "S-0001", "me");
     assert.deepEqual(withStatements(stated("crossref", false, "2026-12-20")), {
       reported: false,
       by: ["crossref"],
@@ -289,7 +290,13 @@ test("library.source says which file a reference came from, and what the sources
         stated("openalex", false, "2026-12-21"),
         stated("crossref", true, "2026-12-20"),
       ),
-      { reported: true, by: ["crossref"], asOf: "2026-12-20" },
+      {
+        reported: true,
+        by: ["crossref"],
+        asOf: "2026-12-20",
+        silent: ["openalex"],
+        mark: "reported",
+      },
     );
   }));
 

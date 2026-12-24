@@ -28,6 +28,8 @@ export interface ReferenceActions extends RowActions, Omit<DetailActions, "ask">
   removeItems(ref: string): readonly MenuRow[];
   /** What the last action did to this reference. */
   noticeOf(ref: string | undefined): ReactNode;
+  /** Says what was done to a reference somewhere else than here. */
+  tell(ref: string, text: string): void;
   /** The editor, while a reference is edited in its place (`inline`); as a dialog it is one of `dialogs`. */
   editor: ReactNode;
   /** The dialogs of the actions: edit, history, delete. */
@@ -238,6 +240,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
     attach,
     readOnly,
     busy,
+    tell: (ref, text) => say(ref, <ActNotice>{text}</ActNotice>),
     noticeOf: (ref) =>
       said !== undefined && said.ref === ref ? said.notice : removal.noticeOf(ref),
     dialogs: (

@@ -112,7 +112,14 @@ import {
   sourcePdf,
 } from "./library-exclude.js";
 import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
-import { narrow, ordered, retractionOf, rowFacts, themeRefs } from "./library-rows.js";
+import {
+  narrow,
+  ordered,
+  retractionMark,
+  retractionOf,
+  rowFacts,
+  themeRefs,
+} from "./library-rows.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 import { personActorId } from "./person.js";
@@ -1304,13 +1311,14 @@ export function createLibraryService(options: LibraryServiceOptions) {
           );
           const fact = facts.get(shown.libraryId);
           const added = fact?.added.get(shown.sourceId);
+          const retraction = retractionMark(fact?.retractions.get(shown.sourceId));
           const resting =
             params.includeClaims === true ? claims.get(shown.qualifiedRef) : undefined;
           return {
             ...row,
             ...(added === undefined ? {} : { added }),
             ...(shown.authors.length === 0 ? {} : { authorCount: shown.authors.length }),
-            ...(fact?.retracted.has(shown.sourceId) === true ? { retracted: true } : {}),
+            ...(retraction === undefined ? {} : { retraction }),
             ...(resting === undefined ? {} : { claims: resting }),
             citeKey: named[row.qualifiedRef]?.key ?? row.sourceId,
             ...(typed === undefined ? {} : { typed }),
@@ -1342,7 +1350,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         (record) => record.id === source.provenance.importId,
       );
       const added = entered?.admittedAt;
-      const retraction = retractionOf(opened.catalog, source.id);
+      const retraction = retractionOf(opened.catalog, source.id, person);
       const citedBy = citedByOf(opened.catalog, source.id);
       const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
@@ -1533,6 +1541,15 @@ export function createLibraryService(options: LibraryServiceOptions) {
           from: entry.from,
           to: entry.to,
         })),
+        retractions: opened.catalog.state.retractionDecisions
+          .filter((decision) => decision.sourceId === source.id)
+          .map(({ decision, reportedBy, actor, ts, reason }) => ({
+            accepted: decision === "accepted",
+            by: [...reportedBy],
+            actor: actor.id,
+            at: ts,
+            ...(reason === undefined ? {} : { reason }),
+          })),
       };
     },
 

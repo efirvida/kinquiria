@@ -79,6 +79,14 @@ import {
   validateSourceVersionRecord,
 } from "./records.js";
 import {
+  RETRACTION_CHECK_DIRECTORY,
+  RETRACTION_DECISION_DIRECTORY,
+  type RetractionCheckRecord,
+  type RetractionDecisionRecord,
+  validateRetractionCheckRecord,
+  validateRetractionDecisionRecord,
+} from "./retractions.js";
+import {
   foldSourceEdits,
   orderedSourceEdits,
   SOURCE_EDIT_DIRECTORY,
@@ -157,6 +165,9 @@ interface Loaded {
     readonly enrichments: readonly EnrichmentRecord[];
     /** The acts of excluding and restoring sources (ADR-0058); `sources` and the rest already reflect them. */
     readonly exclusions: readonly ExclusionRecord[];
+    /** What the sources answered when asked about retractions, and what the person decided (ADR-0020). */
+    readonly retractionChecks: readonly RetractionCheckRecord[];
+    readonly retractionDecisions: readonly RetractionDecisionRecord[];
   };
   readonly problems: readonly string[];
 }
@@ -186,6 +197,8 @@ const DIRECTORIES = {
   sourceEdits: SOURCE_EDIT_DIRECTORY,
   enrichments: ENRICHMENT_DIRECTORY,
   exclusions: EXCLUSION_DIRECTORY,
+  retractionChecks: RETRACTION_CHECK_DIRECTORY,
+  retractionDecisions: RETRACTION_DECISION_DIRECTORY,
 } as const;
 
 function readRecords(
@@ -326,7 +339,10 @@ function readCatalogState(root: string): Loaded {
   const conceptDecisions = byNumericId(
     take<ConceptDecisionRecord>(DIRECTORIES.conceptDecisions, validateConceptDecisionRecord),
   );
-  const state: Omit<Loaded["state"], "sourceEdits" | "enrichments" | "exclusions"> = {
+  const state: Omit<
+    Loaded["state"],
+    "sourceEdits" | "enrichments" | "exclusions" | "retractionChecks" | "retractionDecisions"
+  > = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
     ),
@@ -414,6 +430,15 @@ function readCatalogState(root: string): Loaded {
       sourceEdits,
       enrichments,
       exclusions,
+      retractionChecks: byNumericId(
+        take<RetractionCheckRecord>(DIRECTORIES.retractionChecks, validateRetractionCheckRecord),
+      ),
+      retractionDecisions: byNumericId(
+        take<RetractionDecisionRecord>(
+          DIRECTORIES.retractionDecisions,
+          validateRetractionDecisionRecord,
+        ),
+      ),
     },
     problems,
   };

@@ -305,11 +305,19 @@ export const resetProjectNavigation = (): void => {
  * because the route is a bare hash; the Library takes it when it opens.
  */
 let pendingReference: string | undefined;
-export const goReference = (qualifiedRef: string): void => {
+export const goReference = (qualifiedRef: string, review = false): void => {
   pendingReference = qualifiedRef;
+  pendingReview = review;
   if (parseRoute(window.location.hash) === "library")
     window.dispatchEvent(new Event("kinquiria-reference"));
   else go("library");
+};
+/** Whether the reference asked for has something to decide, which the dock shows first. */
+let pendingReview = false;
+export const takePendingReview = (): boolean => {
+  const review = pendingReview;
+  pendingReview = false;
+  return review;
 };
 export const takePendingReference = (): string | undefined => {
   const ref = pendingReference;

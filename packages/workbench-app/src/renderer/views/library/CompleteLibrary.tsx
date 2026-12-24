@@ -13,18 +13,19 @@ import {
   isReadOnly,
   type Location,
   nameOf,
+  type RetractionTask,
 } from "./types";
 import { useBackgroundPass } from "./useBackgroundPass";
 
 type Yours = NonNullable<FullTextsTask["yours"]>[number];
-type Work = "details" | "texts";
+type Work = "details" | "texts" | "retractions";
 
 const percentOf = (done: number, total: number) =>
   total === 0 ? 100 : Math.round((done / total) * 100);
 
 /**
- * Complete this library (library.html `#complete`): one action that asks again for what is missing, details and full texts,
- * and one list of how far each is. It runs in the server; closing the dialog does not stop it.
+ * Complete this library (library.html `#complete`): one action that asks again for what is missing (details, full texts,
+ * whether a work was retracted), and one list of how far each is. It runs in the server; closing the dialog does not stop it.
  */
 export function CompleteLibrary({
   libraryId,
@@ -45,28 +46,36 @@ export function CompleteLibrary({
   const texts = useBackgroundPass<FullTextsTask>("full_texts", libraryId, () =>
     bridge.request("library.fullTexts.start", scope),
   );
+  const retractions = useBackgroundPass<RetractionTask>("retraction_check", libraryId, () =>
+    bridge.request("library.retractions.start", scope),
+  );
+  const passes = [details, texts, retractions];
   const location = path.find((entry) => entry.id === libraryId);
   const readOnly = location !== undefined && isReadOnly(location);
   const missingDetails = useRequest("library.enrichments.preview", readOnly ? null : scope);
   const missingTexts = useRequest("library.fullTexts.preview", readOnly ? null : scope);
+  const unchecked = useRequest("library.retractions.preview", readOnly ? null : scope);
   useEvent("library.changed", missingDetails.reload);
+  useEvent("library.changed", unchecked.reload);
   useEvent("library.changed", missingTexts.reload);
-  const [chosen, setChosen] = useState<ReadonlySet<Work>>(new Set(["details", "texts"]));
+  const [chosen, setChosen] = useState<ReadonlySet<Work>>(
+    new Set(["details", "texts", "retractions"]),
+  );
   const [asked, setAsked] = useState(false);
 
-  const running = details.running !== undefined || texts.running !== undefined;
-  const offline = [details, texts].some(
+  const running = passes.some((pass) => pass.running !== undefined);
+  const offline = passes.some(
     ({ task, refusal }) => task?.offline === true || refusal?.code === "network_not_granted",
   );
-  const refused = [details.refusal, texts.refusal].find((refusal) => refusal !== undefined);
-  const stopped = [details.task, texts.task].some((task) => task?.state === "cancelled");
+  const refused = passes.map((pass) => pass.refusal).find((refusal) => refusal !== undefined);
+  const stopped = passes.some(({ task }) => task?.state === "cancelled");
   const state = readOnly
     ? "read-only"
     : running
       ? "running"
       : offline
         ? "offline"
-        : asked && (details.task !== undefined || texts.task !== undefined || refused !== undefined)
+        : asked && (passes.some(({ task }) => task !== undefined) || refused !== undefined)
           ? stopped
             ? "cancelled"
             : "done"
@@ -79,6 +88,7 @@ export function CompleteLibrary({
     await Promise.all([
       chosen.has("details") ? details.start() : undefined,
       chosen.has("texts") ? texts.start() : undefined,
+      chosen.has("retractions") ? retractions.start() : undefined,
     ]);
   };
   const stop = () => {
@@ -86,6 +96,8 @@ export function CompleteLibrary({
       void bridge.request("library.enrichments.cancel", { taskId: details.running.id });
     if (texts.running !== undefined)
       void bridge.request("library.fullTexts.cancel", { taskId: texts.running.id });
+    if (retractions.running !== undefined)
+      void bridge.request("library.retractions.cancel", { taskId: retractions.running.id });
     setAsked(true);
   };
 
@@ -93,6 +105,7 @@ export function CompleteLibrary({
     count === 0
       ? ""
       : `; ${t`${plural(count, { one: "# cannot be looked up", other: "# cannot be looked up" })}`}`;
+  const lastChecked = unchecked.data?.last?.slice(0, 10);
   const ready: Record<Work, string | undefined> = {
     details:
       missingDetails.data === undefined
@@ -102,11 +115,19 @@ export function CompleteLibrary({
       missingTexts.data === undefined
         ? undefined
         : `${t`${plural(missingTexts.data.missing, { one: "# reference has no PDF", other: "# references have no PDF" })}`}${none(missingTexts.data.skipped)}`,
+    retractions:
+      unchecked.data === undefined
+        ? undefined
+        : unchecked.data.never === 0 && lastChecked !== undefined
+          ? t`Last checked on ${lastChecked}`
+          : t`${plural(unchecked.data.never, { one: "# reference was never checked", other: "# references were never checked" })}`,
   };
   const list = (parts: readonly (string | false)[]) =>
     parts.filter((part) => part !== false).join(", ");
   const detailCounts = details.task?.progress?.counts;
   const textCounts = texts.task?.progress?.counts;
+  const checks = retractions.task?.progress?.counts;
+  const unknown = checks === undefined ? 0 : checks.no_doi + checks.not_found;
   const found: Record<Work, string | undefined> = {
     details:
       detailCounts === undefined
@@ -127,11 +148,19 @@ export function CompleteLibrary({
             textCounts.open_it_yourself > 0 && t`${textCounts.open_it_yourself} to open yourself`,
             textCounts.failed > 0 && t`${textCounts.failed} failed`,
           ]),
+    retractions:
+      checks === undefined
+        ? undefined
+        : `${list([
+            t`${checks.checked} checked`,
+            t`${checks.reported} reported`,
+            checks.failed > 0 && t`${checks.failed} failed`,
+          ])}${unknown === 0 ? "" : `; ${t`${plural(unknown, { one: "# cannot be looked up and stays not checked", other: "# cannot be looked up and stay not checked" })}`}`}`,
   };
   const works: readonly {
     id: Work;
     label: string;
-    task: EnrichmentTask | FullTextsTask | undefined;
+    task: EnrichmentTask | FullTextsTask | RetractionTask | undefined;
     refusal: string | undefined;
   }[] = [
     {
@@ -141,6 +170,12 @@ export function CompleteLibrary({
       refusal: details.refusal?.message,
     },
     { id: "texts", label: t`Full texts`, task: texts.task, refusal: texts.refusal?.message },
+    {
+      id: "retractions",
+      label: t`Retractions`,
+      task: retractions.task,
+      refusal: retractions.refusal?.message,
+    },
   ];
   const line = ({ id, label, task, refusal }: (typeof works)[number]) => {
     if (state === "ready")

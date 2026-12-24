@@ -78,10 +78,11 @@ import {
   bibtexOf,
   claimUses,
   manuscriptsByNote,
-  manuscriptsCiting,
   mapsNaming,
+  passagesCiting,
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
+import { createRetractionService } from "./retractions.js";
 import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
@@ -666,6 +667,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
+  const retractions = createRetractionService({
+    http: options.http ?? refusingHttp(),
+    now,
+    person: personActorId(),
+    target: library.importTarget,
+    writable: library.writableTargets,
+    claims: ledger.claimsByReference,
+    mark: ledger.markSource,
+    nameOf: sourceName,
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+  });
   const annotations = createAnnotationsService({
     projectDir: options.projectDir,
     now,
@@ -903,17 +916,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.reference.add": (params) => library.referenceAdd(params),
     "library.source.uses": async ({ qualifiedRef }) => {
       library.source({ qualifiedRef });
-      const [claims, maps, manuscripts] = await Promise.all([
+      const [claims, maps, passages] = await Promise.all([
         ledger.claimsOn(library.ledgers(), qualifiedRef),
         mapsNaming(options.projectDir, scanner, qualifiedRef),
-        manuscriptsCiting(
+        passagesCiting(
           options.projectDir,
           scanner,
           library.citable().keys,
           (ref) => ref === qualifiedRef,
         ),
       ]);
-      return { claims, maps, manuscripts };
+      return { claims, maps, manuscripts: passages.map(({ path }) => path), passages };
     },
     "library.people.list": () => people.list(),
     "library.people.decide": (params) => people.decide(params),
@@ -943,7 +956,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const claims = await ledger.claimsByReference(
         library.ledgers().filter(({ id }) => id === libraryId),
       );
-      const citing = await manuscriptsCiting(
+      const citing = await passagesCiting(
         options.projectDir,
         scanner,
         library.citable().keys,
@@ -1085,7 +1098,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
     "ledger.source.retract": (params) =>
-      domainAsync(() => ledger.retract(params.ref, params.reason)),
+      domainAsync(async () => {
+        await ledger.retract(params.ref, params.reason);
+        await retractions.marked(params.ref, params.reason);
+        return {};
+      }),
     "reviews.list": (params) => reviews.list(params),
     "reviews.get": (params) => domainAsync(() => reviews.get(params)),
     "reviews.text": (params) => reviews.text(params),
@@ -1186,6 +1203,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...imports.list().tasks,
         ...fullText.list(),
         ...enrichment.list(),
+        ...retractions.tasks(),
         ...application.tasks(),
       ],
     }),
@@ -1199,6 +1217,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.enrichments.preview": (params) => enrichment.preview(params),
     "library.enrichments.start": (params) => enrichment.start(params),
     "library.enrichments.cancel": (params) => enrichment.cancel(params),
+    "library.retractions.preview": (params) => retractions.preview(params),
+    "library.retractions.start": (params) => retractions.start(params),
+    "library.retractions.cancel": (params) => retractions.cancel(params),
+    "library.retractions.list": () => retractions.list(),
+    "library.retractions.decide": (params) => retractions.decide(params),
     "agent.status": () => agent.status(),
     "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
@@ -1244,6 +1267,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await imports.close();
       await fullText.close();
       await enrichment.close();
+      await retractions.close();
       await grammar.close();
       await application.close();
       await reviews.close();

@@ -12,7 +12,7 @@ import {
   recordExpansion,
   recordRun,
 } from "@kinquiria/harness";
-import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
+import { importPdfFolder, ingestProviderJson, recordRetractionCheck } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
@@ -962,6 +962,21 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
         })) as { taskId: string };
         await exercise("library.enrichments.cancel", { taskId: enrichment.taskId });
+        await exercise("library.retractions.preview", { libraryId: "thesis" });
+        const check = (await exercise("library.retractions.start", { libraryId: "thesis" })) as {
+          taskId: string;
+        };
+        await exercise("library.retractions.cancel", { taskId: check.taskId });
+        await recordRetractionCheck(fixture.thesisRoot, {
+          answers: [{ sourceId: "S-0002", provider: "crossref", reported: true }],
+          actor: { id: "app:test" },
+          ts: "2026-12-20T00:00:00.000Z",
+        });
+        await exercise("library.retractions.list", {});
+        await exercise("library.retractions.decide", {
+          qualifiedRef: "thesis:S-0002",
+          decision: "accepted",
+        });
         await finished(pass.taskId, "full_texts");
         await exercise("library.attachFile", {
           libraryId: "thesis",

@@ -1,7 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
-import { go, HREF, type Route, resultsHref, takePendingReference, useRoute } from "../../route";
+import {
+  go,
+  HREF,
+  type Route,
+  resultsHref,
+  takePendingReference,
+  takePendingReview,
+  useRoute,
+} from "../../route";
 import { useLooking } from "../../shell/looking";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
@@ -24,6 +32,7 @@ import { LibraryDetails, LibraryManager } from "./LibraryManager";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
 import { ReferenceBody } from "./ReferenceDock";
+import { RetractionReview } from "./RetractionReview";
 import type { SourceDetail } from "./types";
 import { useBibImport } from "./useBibImport";
 import { useBibliometrics } from "./useBibliometrics";
@@ -67,7 +76,7 @@ export function LibraryShell() {
   useLooking(selected === undefined ? {} : { ids: [selected] });
   const open = (ref: string) => {
     setSelected(ref);
-    setDock("reference");
+    setDock(takePendingReview() ? "review" : "reference");
   };
   // Asked for while the Library is the page on screen: the search box.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `open` only sets state
@@ -80,7 +89,23 @@ export function LibraryShell() {
     window.addEventListener("kinquiria-reference", onReference);
     return () => window.removeEventListener("kinquiria-reference", onReference);
   }, []);
-  const [dock, setDock] = useState<LibraryDockTab>("reference");
+  const [dock, setDock] = useState<LibraryDockTab>(() =>
+    takePendingReview() ? "review" : "reference",
+  );
+  // What waits for a decision about the reference selected: a retraction somebody reports.
+  const chosen = useRequest(
+    "library.source",
+    route === "library" && selected !== undefined ? { qualifiedRef: selected } : null,
+  );
+  useEvent("library.changed", chosen.reload);
+  const reported =
+    chosen.data?.qualifiedRef === selected && chosen.data?.metadata.retraction?.mark === "reported"
+      ? chosen.data
+      : undefined;
+  const settled = chosen.data?.qualifiedRef === selected && reported === undefined;
+  useEffect(() => {
+    if (settled) setDock((tab) => (tab === "review" ? "reference" : tab));
+  }, [settled]);
   const [about, setAbout] = useState<AgentContext>();
   const [dialog, setDialog] = useState<"add" | "complete">();
   const actions = useReferenceActions();
@@ -345,6 +370,23 @@ export function LibraryShell() {
             onTab={setDock}
             about={about}
             icon={route === "manage" ? "library" : "file-text"}
+            review={
+              route !== "library" || reported === undefined ? undefined : (
+                <RetractionReview
+                  key={reported.qualifiedRef}
+                  detail={reported}
+                  readOnly={actions.readOnly(reported.qualifiedRef)}
+                  onDecided={(accepted) => {
+                    setDock("reference");
+                    if (!accepted)
+                      actions.tell(
+                        reported.qualifiedRef,
+                        t`Not marked. Your reason is kept in its history.`,
+                      );
+                  }}
+                />
+              )
+            }
           >
             {route === "manage" ? (
               <LibraryDetails

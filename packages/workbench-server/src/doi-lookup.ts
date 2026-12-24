@@ -191,6 +191,70 @@ export async function lookupDoiFields(doi: string, network: HttpClient): Promise
     : { status: "nothing_found", ...asked() };
 }
 
+const dayOf = (value: unknown): string | undefined => {
+  const [parts] = (value as { "date-parts"?: unknown[][] } | undefined)?.["date-parts"] ?? [];
+  const [year, month, day] = (parts ?? []) as number[];
+  return [year, month, day].every((part) => typeof part === "number")
+    ? [year, month, day].map((part) => String(part).padStart(2, "0")).join("-")
+    : undefined;
+};
+
+export type RetractionLookup =
+  | {
+      readonly status: "answered";
+      readonly answers: readonly {
+        readonly provider: LookupProvider;
+        readonly reported: boolean;
+        readonly on?: string;
+        readonly notice?: string;
+      }[];
+    }
+  /** Neither knows the DOI. */
+  | { readonly status: "not_found" }
+  /** Nobody answered and at least one could not be reached. It is never "nothing was reported". */
+  | { readonly status: "failed"; readonly reason: string }
+  | { readonly status: "no_grant" };
+
+/**
+ * What Crossref and OpenAlex say about the retraction of one DOI (ADR-0020). Both are asked, since they can disagree and
+ * the person sees who says what. Crossref names the notice in `updated-by`, with its type and its day; that shape is read
+ * from its documentation and was not seen in a live answer.
+ */
+export async function checkRetraction(doi: string, http: HttpClient): Promise<RetractionLookup> {
+  const answers: Extract<RetractionLookup, { status: "answered" }>["answers"][number][] = [];
+  const failures: string[] = [];
+  const crossref = await lookupCrossrefWork(doi, http);
+  if (crossref.status === "found") {
+    const updates = crossref.work["updated-by"];
+    const notice = (Array.isArray(updates) ? (updates as Record<string, unknown>[]) : []).find(
+      (update) => update?.type === "retraction",
+    );
+    const on = dayOf(notice?.updated);
+    answers.push({
+      provider: "crossref",
+      reported: notice !== undefined,
+      ...(on === undefined ? {} : { on }),
+      ...(typeof notice?.DOI === "string" ? { notice: notice.DOI } : {}),
+    });
+  } else if (crossref.status === "failed") {
+    if (NO_NETWORK.test(crossref.detail)) return { status: "no_grant" };
+    failures.push(`Crossref: ${crossref.detail}`);
+  }
+  const openalex = await lookupOpenAlexDoi(doi, http);
+  if (openalex.status === "found") {
+    const [work] = (JSON.parse(openalex.body) as { results: { is_retracted?: unknown }[] }).results;
+    if (typeof work?.is_retracted === "boolean")
+      answers.push({ provider: "openalex", reported: work.is_retracted });
+  } else if (openalex.status === "failed") {
+    if (NO_NETWORK.test(openalex.detail)) return { status: "no_grant" };
+    failures.push(`OpenAlex: ${openalex.detail}`);
+  }
+  if (answers.length > 0) return { status: "answered", answers };
+  return failures.length > 0
+    ? { status: "failed", reason: failures.join("; ") }
+    : { status: "not_found" };
+}
+
 /** A list of works one provider answers with, read through the same adapter as a DOI's record. */
 export async function lookupProviderList(
   provider: LookupProvider,
