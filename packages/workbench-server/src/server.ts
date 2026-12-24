@@ -59,12 +59,13 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
+import { personActorId } from "./person.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
-import { createReaderService } from "./reader.js";
-import { apaText, bibtexOf, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
+import { assetFile, createReaderService } from "./reader.js";
+import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
@@ -605,7 +606,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
   });
   const ledger = createLedgerService({
-    roots: () => library.ledgerRoots(),
+    libraries: () => library.ledgers(),
+    actor: personActorId,
+    now,
+    pdfFile: assetFile,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
@@ -974,6 +978,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "ledger.claims": () => domainAsync(() => ledger.claims()),
     "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
+    "ledger.claim.uses": (params) =>
+      domainAsync(() => claimUses(options.projectDir, scanner, params.id)),
+    "ledger.records": () => domainAsync(() => ledger.records()),
+    "ledger.claim.save": (params) => domainAsync(() => ledger.save(params)),
+    "ledger.claim.accept": (params) => domainAsync(() => ledger.accept(params.id)),
+    "ledger.claim.discard": (params) => domainAsync(() => ledger.discard(params.id)),
+    "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
+    "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
+    "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "ledger.source.retract": (params) =>
+      domainAsync(() => ledger.retract(params.ref, params.reason)),
     "annotations.list": (params) => annotations.list(params),
     "annotations.update": (params) => annotations.update(params),
     "annotations.delete": (params) => annotations.delete(params),

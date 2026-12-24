@@ -1,59 +1,52 @@
-import { Fragment } from "react";
-import { DIMENSIONS, OUTCOME_DOT, OUTCOME_WORDS, type Outcome } from "../../ui/ClaimChip";
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { DIMENSIONS, OUTCOME_DOT, OUTCOME_NAME, OUTCOMES } from "../../ui/claim-words";
+import { Fold } from "../../ui/Fold";
 import type { Claims } from "./ledger-model";
 
-const SEGMENT: Record<Outcome, string> = {
-  pass: "seg-p",
-  inconclusive: "seg-i",
-  fail: "seg-f",
-  not_run: "seg-n",
-};
-const ORDER: readonly Outcome[] = ["pass", "inconclusive", "fail", "not_run"];
-
-/**
- * The check states of the ledger, one row per dimension and never one number (ADR-0001): a bar of the four outcomes and
- * their counts over all the claims of the project.
- */
+/** Every check of the project, one row per kind of check and never one number (ADR-0001). */
 export function LedgerSummary({ counts }: { counts: Claims["counts"] }) {
+  const { t, i18n } = useLingui();
   return (
-    <section className="lg-summary" aria-labelledby="sum-h">
-      <div className="lg-sum-head">
-        <h3 id="sum-h">Check states</h3>
+    <Fold
+      className="lg-summary is-folded"
+      label={t`All checks of this project`}
+      end={
         <span className="meta">
-          Per dimension, across all {counts.claims} claims in the project. There is no overall
-          score.
+          {plural(counts.claims, {
+            one: "# claim, by kind of check",
+            other: "# claims, by kind of check",
+          })}
         </span>
-      </div>
-      <ul className="lg-sum">
-        {DIMENSIONS.map(({ id, name }) => (
-          <li key={id} className="lg-sum-row">
-            <span className="lg-sum-name">{name}</span>
-            <span className="lg-bar" aria-hidden="true">
-              {ORDER.filter((outcome) => counts.byDimension[id][outcome] > 0).map((outcome) => (
-                <span
-                  key={outcome}
-                  className={SEGMENT[outcome]}
-                  style={{ flex: counts.byDimension[id][outcome] }}
-                />
-              ))}
-            </span>
-            <span className="lg-sum-counts">
-              {ORDER.map((outcome, index) => (
-                <Fragment key={outcome}>
-                  {index > 0 && " · "}
-                  <span
-                    className={`lg-n${counts.byDimension[id][outcome] === 0 ? " is-zero" : ""}`}
-                  >
+      }
+    >
+      <table className="table lg-sum" aria-label={t`Checks of all claims, by kind`}>
+        <thead>
+          <tr>
+            <th scope="col">{t`Check`}</th>
+            {OUTCOMES.map((outcome) => (
+              <th scope="col" key={outcome}>
+                {i18n._(OUTCOME_NAME[outcome])}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {DIMENSIONS.map(({ id, name }) => (
+            <tr key={id}>
+              <td>{i18n._(name)}</td>
+              {OUTCOMES.map((outcome) => (
+                <td className="tnum" key={outcome}>
+                  <span className="lg-n">
                     <span className={`dot ${OUTCOME_DOT[outcome]}`} />
-                    <b>{counts.byDimension[id][outcome]}</b> {OUTCOME_WORDS[outcome]}
+                    {counts.byDimension[id][outcome]}
                   </span>
-                </Fragment>
-              ))}{" "}
-              <span className="lg-of">(of {counts.claims} claims)</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Fold>
   );
 }

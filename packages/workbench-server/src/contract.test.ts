@@ -846,6 +846,30 @@ test("every method's real response and every emitted event pass the protocol val
         for (let i = 0; i < 100 && !events.some((e) => e.event === "ledger.changed"); i++)
           await new Promise((resolve) => setTimeout(resolve, 50));
         await exercise("ledger.claim", { id: "C-004" });
+        const mine = (await exercise("ledger.claim.save", { text: "A sentence" })) as {
+          id: string;
+        };
+        await exercise("ledger.claim.discard", mine);
+        await exercise("ledger.claim.accept", { id: "C-019" });
+        await exercise("ledger.claim.check", {
+          id: "C-004",
+          dimension: "methodological-assessment",
+          outcome: "inconclusive",
+          reason: "One laminate.",
+        });
+        await exercise("ledger.claim.look", { id: "C-004" });
+        await exercise("ledger.claim.uses", { id: "C-004" });
+        const damaged = join(fixture.thesisRoot, "claims", "C-012.json");
+        writeFileSync(damaged, readFileSync(damaged, "utf8").replace("significant", "real"));
+        await exercise("ledger.claims", {});
+        await exercise("ledger.claim.settle", { id: "C-012", keep: true });
+        const { sources } = (await exercise("ledger.records", {})) as {
+          sources: { ref: string }[];
+        };
+        await exercise("ledger.source.retract", {
+          ref: sources[0]?.ref ?? "",
+          reason: "Withdrawn.",
+        });
         await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
         await exercise("library.fullTexts.preview", { libraryId: "thesis" });
         const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {

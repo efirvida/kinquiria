@@ -68,6 +68,11 @@ msgstr ""
 msgid "{0, plural, one {# citation} other {# citations}}"
 msgstr ""
 
+#. placeholder {0}: counts.claims
+#: src/renderer/views/ledger/LedgerSummary.tsx
+msgid "{0, plural, one {# claim, by kind of check} other {# claims, by kind of check}}"
+msgstr ""
+
 #. placeholder {0}: claims.length
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# claim} other {# claims}}"
@@ -83,6 +88,11 @@ msgstr ""
 #. placeholder {0}: data.confirmed
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# confirmed reference goes to Not sorted yet} other {# confirmed references go to Not sorted yet}}"
+msgstr ""
+
+#. placeholder {0}: Math.floor(hours / 24)
+#: src/renderer/ui/relativeTime.ts
+msgid "{0, plural, one {# day} other {# days}}"
 msgstr ""
 
 #. placeholder {0}: coverage?.droppedItems ?? 0
@@ -272,6 +282,11 @@ msgstr ""
 msgid "{0, plural, one {link} other {links}}"
 msgstr ""
 
+#. placeholder {0}: row.refuting
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "{0} against"
+msgstr ""
+
 #. placeholder {0}: all.length
 #. placeholder {0}: missing.slice(0, -1).join(", ")
 #. placeholder {0}: nameOf(link.source)
@@ -329,6 +344,16 @@ msgstr ""
 #. placeholder {0}: textCounts.failed
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} failed"
+msgstr ""
+
+#. placeholder {0}: row.supporting
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "{0} for"
+msgstr ""
+
+#. placeholder {0}: retracting.name
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "{0} is marked as retracted."
 msgstr ""
 
 #. placeholder {0}: nameOf(location)
@@ -617,6 +642,10 @@ msgstr ""
 msgid "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "{count, plural, one {# claim} other {# claims}}"
+msgstr ""
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{count, plural, one {# file has} other {# files have}} changes that are not saved"
 msgstr ""
@@ -670,6 +699,10 @@ msgstr ""
 msgid "{count} more lines."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "{count} shown"
+msgstr ""
+
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references"
 msgstr ""
@@ -690,6 +723,14 @@ msgstr ""
 msgid "{done} of 4"
 msgstr ""
 
+#: src/renderer/ui/ClaimChip.tsx
+msgid "{done} of 4 checks done"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "{done} of 4 done"
+msgstr ""
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{earlier, plural, one {# more is older} other {# more are older}}"
 msgstr ""
@@ -705,6 +746,11 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{extracted} by authors"
+msgstr ""
+
+#: src/renderer/ui/ClaimChip.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "{failed} failed"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -744,6 +790,10 @@ msgstr ""
 msgid "{hours, plural, one {# hour} other {# hours}}"
 msgstr ""
 
+#: src/renderer/ui/relativeTime.ts
+msgid "{hours} h"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{hubs, plural, one {# theme} other {# themes}}"
 msgstr ""
@@ -754,6 +804,11 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{incomplete, plural, one {# incomplete} other {# incomplete}}"
+msgstr ""
+
+#: src/renderer/ui/ClaimChip.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "{inconclusive} inconclusive"
 msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
@@ -884,6 +939,14 @@ msgstr ""
 msgid "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} with {tool} in {time} s."
 msgstr ""
 
+#: src/renderer/ui/relativeTime.ts
+msgid "{minutes} min"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "{missing, plural, one {# passage was not looked for: its PDF is not in the library.} other {# passages were not looked for: their PDFs are not in the library.}}"
+msgstr ""
+
 #. placeholder {0}: rows.length
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{missingText} of {0} have no full text"
@@ -1006,6 +1069,10 @@ msgstr ""
 msgid "{name}, lines {from} to {to}"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "{name}, map"
+msgstr ""
+
 #. placeholder {0}: Math.min(page, pages)
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{name}, page {0} of {pages}"
@@ -1096,6 +1163,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{pendingProposals, plural, one {# proposal waits for a person} other {# proposals wait for a person}}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "{places, plural, one {{name}, # place} other {{name}, # places}}"
 msgstr ""
 
 #. placeholder {0}: forms.length
@@ -1201,6 +1272,10 @@ msgstr ""
 msgid "{thisYear} is not complete."
 msgstr ""
 
+#: src/renderer/ui/relativeTime.ts
+msgid "{time} ago"
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "{times, plural, one {asked once} other {asked # times}}"
 msgstr ""
@@ -1236,6 +1311,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "{total, plural, one {# work} other {# works}} of this selection"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "{total} · {open} open"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -1422,6 +1501,14 @@ msgstr ""
 msgid "<0>{hiddenRows, plural, one {# row hidden} other {# rows hidden}}</0> by the filter"
 msgstr ""
 
+#: src/renderer/views/ledger/Damage.tsx
+msgid "<0>{id} was changed outside the application.</0> Its statement no longer matches what was recorded on {day}."
+msgstr ""
+
+#: src/renderer/views/ledger/Damage.tsx
+msgid "<0>{id} was removed outside the application.</0> It was recorded on {day}."
+msgstr ""
+
 #. placeholder {0}: import "../../styles/vocabulary-map.css"; import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { useCallback, useEffect, useMemo, useRef, useState } from "react"; import { useEvent, useRequest } from "../../bridge/bridge"; import { Icon } from "../../ui/Icon"; import { MenuButton } from "../../ui/MenuButton"; import { useDismiss } from "../../ui/useDismiss"; import { useExpanded } from "../../ui/useExpanded"; import { GraphCanvas, type GraphCanvasHandle } from "./GraphCanvas"; import type { KeywordListRow } from "./keyword-group-list"; import { inProject } from "./project-selection"; import type { TaxonomyView } from "./taxonomy"; import type { SourceRow } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { cooccurrence, exportSvg, hubId, itemName, itemsOf, layout, type MapEdge, type MapItem, NO_THEME, themeGroups, themeInputs, visibleGraph, withSuggested, } from "./vocabulary-map"; const MIN = { min: 1, max: 10, start: 3 } as const; const NONE: readonly string[] = []; /** * The state of the vocabulary map: the same references and preferred terms the Keywords list reads, so a preferred term is * one node and a node's references are all its variants' (docs/design/mockups/vocabulary-map.js). `project.network` is not * used: it folds only spelling and takes no scope of keywords or theme. */ export function useVocabularyMap( enabled: boolean, vocabulary: Vocabulary, taxonomy: TaxonomyView | undefined, /** Only the keywords the project uses. */ projectOnly: boolean, ) { const [min, setMin] = useState<number>(MIN.start); const [suggested, setSuggested] = useState(false); const [themesOn, setThemesOn] = useState(true); const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set()); // Undefined until the person picks: the largest keyword is shown first. Null: nothing is selected. const [pick, setPick] = useState<string | null>(); const [edgeKey, setEdgeKey] = useState<string>(); const [focusKey, setFocus] = useState<string>(); const { loading, rows: all, sources, projectItems, libraryId } = vocabulary; const rows = enabled ? all : NO_ROWS; const origins = useRequest( "keywords.provenance", enabled && suggested ? { inferredRefs: true, ...(libraryId === null ? {} : { libraryId }) } : null, ); useEvent("keywords.changed", origins.reload); const suggestedRefs = useMemo(() => { const refs = new Map<string, readonly string[]>(); for (const row of origins.data?.keywords ?? []) if (row.inferredRefs !== undefined) refs.set(row.normalForm, [...(refs.get(row.normalForm) ?? []), ...row.inferredRefs]); return refs; }, [origins.data]); const { keywords, edges } = useMemo(() => { const plain = rows.map(({ id, label, sources: held }) => ({ id, label, sources: held })); if (!suggested) return { keywords: plain, edges: cooccurrence(plain) }; const forms = new Map(rows.map((row) => [row.id, row.forms] as const)); return withSuggested(plain, (id) => (forms.get(id) ?? NONE).flatMap((form) => suggestedRefs.get(form) ?? NONE), ); }, [rows, suggested, suggestedRefs]); const themeViews = useMemo(() => (enabled ? (taxonomy?.themes ?? []) : []), [enabled, taxonomy]); const groups = useMemo(() => themeGroups(themeViews, rows), [themeViews, rows]); const hasThemes = themeViews.some((theme) => !theme.reserved); const showThemes = hasThemes && themesOn; const hubs = useMemo( () => (showThemes ? themeInputs(themeViews, rows) : []), [showThemes, themeViews, rows], ); const graph = useMemo( () => visibleGraph( keywords, edges, (id) => groups.groupOf.get(id), { min, hidden, inScope: (id) => { if (!projectOnly) return true; const item = projectItems.get(id); return item !== undefined && inProject(item.state); }, }, hubs, ), [keywords, edges, groups, min, hidden, projectOnly, projectItems, hubs], ); const positions = useMemo(() => layout(graph), [graph]); const items = useMemo(() => itemsOf(graph), [graph]); const names = useMemo( () => new Map([ ...rows.map((row) => [row.id, row.label] as const), ...graph.hubs.map((hub) => [hub.id, hub.label] as const), ]), [rows, graph.hubs], ); const biggest = useMemo( () => [...graph.nodes].sort((a, b) => b.value - a.value || (a.id < b.id ? -1 : 1))[0]?.id, [graph.nodes], ); // What the controls took off the map is not selected any more. const item = items.find((candidate) => candidate.key === edgeKey); const edge = item === undefined || item.kind === "hub" ? undefined : item; const shown = pick != null && (graph.nodes.some(({ id }) => id === pick) || graph.hubs.some(({ id }) => id === pick)); const selectedId = shown ? pick : pick === undefined ? biggest : undefined; const clearEdge = useCallback(() => setEdgeKey(undefined), []); return { vocabulary, loading, error: vocabulary.error ?? vocabulary.conceptsError, total: projectOnly ? vocabulary.projectRows.length : rows.length, projectOnly, graph, positions, items, groups: groups.names, themes: themeViews, history: taxonomy?.history ?? [], hidden, min, suggested, hasThemes, showThemes, /** How many filters differ from the start. */ filters: (min === MIN.start ? 0 : 1) + (suggested ? 1 : 0) + (hasThemes && !themesOn ? 1 : 0) + hidden.size, edge, focusKey, selectedId, selectedHub: graph.hubs.find((hub) => hub.id === selectedId), selected: rows.find((row) => row.id === selectedId), label: (id: string) => names.get(id) ?? id, /** The references both keywords of a line have. */ sharedSources: (shared: MapEdge): readonly SourceRow[] => { const a = keywords.find((row) => row.id === shared.a)?.sources; const b = keywords.find((row) => row.id === shared.b)?.sources; return (sources ?? []).filter( ({ qualifiedRef }) => a?.has(qualifiedRef) === true && b?.has(qualifiedRef) === true, ); }, setMin, setSuggested, setThemesOn, setFocus, toggleGroup: (group: number) => setHidden((held) => { const next = new Set(held); if (!next.delete(group)) next.add(group); return next; }), /** Selects a keyword or a theme; no line stays selected. */ select: (id: string) => { setPick(id); setEdgeKey(undefined); }, selectTheme: (themeId: string) => { setThemesOn(true); setPick(hubId(themeId)); setEdgeKey(undefined); }, selectItem: (picked: MapItem) => { if (picked.kind === "hub") { setPick(picked.hub.id); setEdgeKey(undefined); } else setEdgeKey(picked.key); }, /** Escape: Details returns to what it showed before the line. */ clearEdge, /** A click on empty canvas: first the line, then what is selected. */ clear: () => (edgeKey === undefined ? setPick(null) : setEdgeKey(undefined)), }; } const NO_ROWS: readonly KeywordListRow[] = []; export type VocabularyMapModel = ReturnType<typeof useVocabularyMap>; const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(); /** * The themes and the connections as one roving group of buttons, like the tabs (vocabulary-map.js `#km-links`): arrow * keys move, Enter or Space selects, Escape clears. The line, or the hub, is drawn heavier on the map while its button * has focus. The buttons are for the keyboard and for assistive technology, so the group is visually hidden. */ function ThemeLinks({ model }: { model: VocabularyMapModel }) { const { t } = useLingui(); const group = useRef<HTMLDivElement>(null); const [rover, setRover] = useState(0); const { items } = model; const current = Math.min(rover, Math.max(0, items.length - 1)); const move = (event: React.KeyboardEvent<HTMLDivElement>) => { const buttons = [...(group.current?.querySelectorAll("button") ?? [])]; const at = buttons.indexOf(document.activeElement as HTMLButtonElement); if (at < 0) return; const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (at + 1) % buttons.length : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (at + buttons.length - 1) % buttons.length : event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : -1; if (next < 0) return; event.preventDefault(); setRover(next); buttons[next]?.focus(); }; return ( // biome-ignore lint/a11y/useSemanticElements: the mockup draws the keyboard group as a div with role=group (docs/design/mockups/vocabulary-map.html) <div className="sr-only" id="km-links" ref={group} role="group" aria-label={t`Themes and connections. Arrow keys move between them, Enter selects one, Escape clears it.`} onKeyDown={move} > {items.map((item, at) => ( <button key={item.key} type="button" data-key={item.key} tabIndex={at === current ? 0 : -1} aria-pressed={ model.edge?.key === item.key || (item.kind === "hub" && model.edge === undefined && model.selectedId === item.hub.id) } aria-label={itemName(item, model.label)} onClick={() => model.selectItem(item)} onFocus={() => { setRover(at); model.setFocus(item.key); }} onBlur={() => model.setFocus(undefined)} /> ))} </div> ); } /** The colour of the keywords of a top-level theme; the ones no theme includes are grey. */ const Swatch = ({ group }: { group: number }) => ( <svg viewBox="0 0 14 14" aria-hidden="true"> <circle className={`sw sw-${group === NO_THEME ? "none" : (group % 8) + 1}`} cx="7" cy="7" r="5" /> </svg> ); /** vocabulary-map.html: the map, its controls and its legend. `scope` is the menu that says whose keywords these are. */ export function VocabularyMapMain({ model, scope, }: { model: VocabularyMapModel; scope: React.ReactNode; }) { const { t, i18n } = useLingui(); const handle = useRef<GraphCanvasHandle>(null); const figure = useRef<HTMLDivElement>(null); const toggle = useRef<HTMLButtonElement>(null); const filterAnchor = useRef<HTMLDivElement>(null); const [percent, setPercent] = useState(100); const [expanded, setExpanded] = useState(false); const [filtering, setFiltering] = useState(false); const closeFilters = useCallback(() => setFiltering(false), []); useDismiss(filtering, filterAnchor, closeFilters); useExpanded(figure, expanded, "is-chart-max", () => setExpanded(false), toggle); const { graph, vocabulary, min } = model; const name = vocabulary.scope; // Escape clears the selected line first; with none, the expanded map returns. const edgeSelected = model.edge !== undefined; const clearEdge = model.clearEdge; useEffect(() => { if (!edgeSelected) return; const onEscape = (event: KeyboardEvent) => { if ( event.key !== "Escape" || event.defaultPrevented || document.querySelector( 'dialog[open], [role="menu"]:not([hidden]), .menu:not([hidden]), .nc:not([hidden]), .ref-scrim:not([hidden])', ) ) return; event.preventDefault(); clearEdge(); }; // In the capture phase, so that the line is cleared before the expanded map would return. document.addEventListener("keydown", onEscape, true); return () => document.removeEventListener("keydown", onEscape, true); }, [edgeSelected, clearEdge]); const number = (count: number) => count.toLocaleString(i18n.locale); const references = vocabulary.index?.sourceCount ?? 0; const without = vocabulary.index?.withoutKeywords ?? 0; const ready = !model.loading && model.error === undefined; const hubs = graph.hubs.length; const download = () => { const colours = { ink: cssVar("--ink"), muted: cssVar("--ink-muted"), surface: cssVar("--surface"), edge: cssVar("--ink-faint"), primary: cssVar("--primary"), series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => cssVar(`--series-${i}`)), font: cssVar("--font-sans").replace(/"/g, ""), }; const svg = exportSvg( graph, model.positions, { title: t`Vocabulary map · ${name}`, lines: [ t`${graph.nodes.length} of ${model.total} keywords · ${references} references · ${without} without keywords`, model.suggested ? t`${graph.edges.length} links, at least ${min} shared references · keywords of the authors and suggested ones` : t`${graph.edges.length} links, at least ${min} shared references · keywords of the authors only`, t`Size: references with the keyword. Line width: shared references. Colour: top-level theme; grey: no theme.`, ...(hubs > 0 ? [ t`${plural(hubs, { one: "# theme", other: "# themes" })} drawn as squares: dotted lines to its keywords, dash-dot lines to the theme above.`, ] : []), ], }, colours, ); const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); const link = document.createElement("a"); link.href = url; link.download = `vocabulary-map-${name.toLowerCase().replace(/\W+/g, "-")}-min${min}.svg`; document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }; const filterLabel = model.filters > 0 ? t`Filters · ${model.filters}` : t`Filters`; const groups = [ ...model.groups.map((label, group) => ({ label, group })), { label: t`No theme`, group: NO_THEME }, ]; const restore = expanded ? t`Restore the layout (Esc)` : t`Expand the map (Esc to return)`; const drawn = `${plural(graph.nodes.length, { one: "# keyword", other: "# keywords" })}`; const links = `${plural(graph.edges.length, { one: "# link", other: "# links" })}`; const squares = `${plural(hubs, { one: "# theme", other: "# themes" })}`; return ( <> <h1 className="sr-only"> <Trans>Vocabulary map</Trans> </h1> <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Map controls`}> {scope} <div className="menu-anchor" ref={filterAnchor}> <button className={model.filters > 0 ? "btn btn-sm has-filters" : "btn btn-sm"} type="button" id="km-filter" aria-expanded={filtering} aria-controls="km-filter-panel" onClick={() => setFiltering(!filtering)} > <Icon name="filter" /> <span>{filterLabel}</span> </button> {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the panel as a div with role=group (docs/design/mockups/vocabulary-map.html) */} <div className="menu vt-menu-start km-filter" id="km-filter-panel" role="group" aria-label={t`Filters`} hidden={!filtering} > <div className="km-row"> <label htmlFor="minco"> <Trans>Link keywords that share at least</Trans> </label> <span className="tnum"> <Trans> <b id="minco-val">{min}</b>{" "} {plural(min, { one: "reference", other: "references" })} </Trans> </span> </div> <input id="minco" type="range" min={MIN.min} max={MIN.max} value={min} onChange={(event) => model.setMin(Number(event.target.value))} /> <div className="km-row"> <span id="inf-l"> <Trans>Count suggested keywords</Trans> </span> <button className="switch" id="inf" type="button" role="switch" aria-checked={model.suggested} aria-labelledby="inf-l" onClick={() => model.setSuggested(!model.suggested)} /> </div> <div className="km-row"> <span id="thm-l"> <Trans>Show themes</Trans> </span> <button className="switch" id="thm" type="button" role="switch" aria-checked={model.showThemes} aria-labelledby="thm-l" disabled={!model.hasThemes} title={model.hasThemes ? undefined : t`There are no themes yet.`} onClick={() => model.setThemesOn(!model.showThemes)} /> </div> <hr className="menu-sep" /> <fieldset id="km-themes"> <legend className="menu-note"> <Trans>Keywords of</Trans> </legend> {groups.map(({ label, group }) => ( <label className="km-check" key={group}> <input type="checkbox" checked={!model.hidden.has(group)} onChange={() => model.toggleGroup(group)} /> <Swatch group={group} /> <span>{label}</span> </label> ))} </fieldset> </div> </div> <span className="grow" /> <MenuButton id="km-more" label={t`More`} items={() => [ { label: t`Export as SVG`, icon: "download", run: download, ...(ready ? {} : { blocked: t`Loading keywords…` }), }, ]} /> </div> {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the chart as a div with role=figure (docs/design/mockups/vocabulary-map.html) */} <div className="cv km-chart" id="kmap" ref={figure} role="figure" aria-label={ !ready ? t`Vocabulary map: keywords linked by the references they share.` : model.showThemes ? t`Vocabulary map: ${drawn}, ${links} of at least ${min} shared references and ${squares} drawn as squares. Scroll to zoom, drag to move, click a keyword, a theme or a line to select it.` : t`Vocabulary map: ${drawn}, ${links} of at least ${min} shared references. Scroll to zoom, drag to move, click a keyword or a line to select it.` } > {model.error !== undefined ? ( <p className="dashboard-empty" role="alert"> {model.error} </p> ) : !ready ? ( <p className="dashboard-empty"> <Trans>Loading keywords…</Trans> </p> ) : graph.nodes.length === 0 ? ( <p className="dashboard-empty"> {model.hidden.size > 0 || min === MIN.min ? ( <Trans>No keywords to link here.</Trans> ) : ( <Trans>No two keywords share {min} references. Lower the number in Filters.</Trans> )} </p> ) : ( <GraphCanvas ref={handle} graph={graph} positions={model.positions} selected={model.edge === undefined ? model.selectedId : undefined} edgeKey={model.edge?.key} focusKey={model.focusKey} groups={model.groups} totalSources={references} label={model.label} onSelect={model.select} onSelectEdge={(key) => { const item = model.items.find((candidate) => candidate.key === key); if (item !== undefined) model.selectItem(item); }} onBackground={model.clear} onZoom={setPercent} /> )} <ThemeLinks model={model} /> <details className="km-legend" open> <summary> <Icon name="chevron-right" className="twisty" /> <Trans>Legend</Trans> </summary> <div id="lg-themes"> {groups.map(({ label, group }) => ( <span className="lg" key={group}> <Swatch group={group} /> {label} </span> ))} </div> <span className="lg"> <svg viewBox="0 0 34 14" aria-hidden="true"> <circle className="nd-s" cx="8" cy="7" r="3.5" /> <circle className="nd-s" cx="24" cy="7" r="6" /> </svg> <Trans>Size: references</Trans> </span> <span className="lg"> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln" x1="2" y1="4" x2="32" y2="4" strokeWidth="1" /> <line className="ln" x1="2" y1="10" x2="32" y2="10" strokeWidth="4" /> </svg> <Trans>Width: shared references</Trans> </span> <span className="lg" id="lg-inferred" hidden={!model.suggested}> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln is-inferred" x1="2" y1="7" x2="32" y2="7" strokeWidth="1.5" /> </svg> <Trans>Suggested keywords</Trans> </span> <span className="lg lg-theme" hidden={!model.showThemes}> <svg viewBox="0 0 34 14" aria-hidden="true"> <rect className="hub" x="1" y="1" width="12" height="12" rx="3" /> <rect className="hub-pill" x="16" y="3.5" width="17" height="7" rx="3.5" /> </svg> <Trans>Theme</Trans> </span> <span className="lg lg-theme" hidden={!model.showThemes}> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln is-same" x1="2" y1="7" x2="32" y2="7" /> </svg> <Trans>Keyword of a theme</Trans> </span> <span className="lg lg-theme" hidden={!model.showThemes}> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln is-parent" x1="2" y1="7" x2="32" y2="7" /> </svg> <Trans>Theme above</Trans> </span> <p className="lg-note" id="lg-note" hidden={model.groups.length <= 8}> <Trans>Colours repeat after 8 themes.</Trans> </p> </details> {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the zoom controls as a div with role=group (docs/design/mockups/vocabulary-map.html) */} <div className="cv-zoom cv-top" role="group" aria-label={t`Zoom`}> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-zoom-out" aria-label={t`Zoom out`} title={t`Zoom out`} onClick={() => handle.current?.zoomBy(0.8)} > <Icon name="minus" /> </button> <span className="tnum" id="km-zoom-pct"> {percent}% </span> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-zoom-in" aria-label={t`Zoom in`} title={t`Zoom in`} onClick={() => handle.current?.zoomBy(1.25)} > <Icon name="plus" /> </button> <span className="cv-zoom-sep" aria-hidden="true" /> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-fit" aria-label={t`Fit to view`} title={t`Fit to view`} onClick={() => handle.current?.fit()} > <Icon name="target" /> </button> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-max" ref={toggle} aria-pressed={expanded} aria-label={restore} title={restore} onClick={() => setExpanded((value) => !value)} > <Icon name={expanded ? "minimize" : "maximize"} /> </button> </div> </div> <p className="foot-denom" id="km-denom" role="status" aria-live="polite"> {ready ? ( <span> {model.projectOnly ? ( <Trans> <b>{number(graph.nodes.length)}</b> of {number(model.total)} keywords in this project </Trans> ) : ( <Trans> <b>{number(graph.nodes.length)}</b> of {number(model.total)} keywords </Trans> )} {" · "} <Trans> <b>{number(references)}</b>{" "} {plural(references, { one: "reference", other: "references" })}, {number(without)}{" "} without keywords </Trans> {" · "} <Trans> <b>{number(graph.edges.length)}</b>{" "} {plural(graph.edges.length, { one: "link", other: "links" })}, at least{" "} {plural(min, { one: "# shared reference", other: "# shared references" })} </Trans> </span> ) : ( <span>{model.error === undefined ? t`Loading…` : t`Unavailable`}</span> )} </p> </> ); } 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "<0>{min}</0> {0}"
@@ -1517,6 +1604,10 @@ msgstr ""
 msgid "A {sign} is missing"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "A claim is one sentence you want to defend, with the passages for and against it."
+msgstr ""
+
 #. placeholder {0}: match.concept
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "A concept of the vocabulary: {0}"
@@ -1605,6 +1696,10 @@ msgstr ""
 msgid "A source reports a retraction."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "A source was retracted…"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "A suggestion of the agent for an older text"
 msgstr ""
@@ -1649,12 +1744,22 @@ msgstr ""
 msgid "About {0}"
 msgstr ""
 
+#. placeholder {0}: claim?.id ?? t`your claims`
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "About <0>{0}</0>"
+msgstr ""
+
 #: src/renderer/views/notebook/noteWords.ts
 msgid "About cell {cell}, run at {at}."
 msgstr ""
 
 #: src/renderer/views/notebook/noteWords.ts
 msgid "About cell {cell}."
+msgstr ""
+
+#. placeholder {0}: asked.claim.id
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "About claim {0}"
 msgstr ""
 
 #: src/renderer/views/notebook/noteWords.ts
@@ -1713,6 +1818,7 @@ msgid "Abstract only"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
@@ -1727,6 +1833,10 @@ msgstr ""
 msgid "Accept or keep the previous value of each updated field first"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Accept the draft first: a check is recorded on a claim."
+msgstr ""
+
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Accept the new {0}"
@@ -1734,6 +1844,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Accepted"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Accepted by {who}, version 1, {when}"
 msgstr ""
 
 #: src/renderer/views/library/term-editor.ts
@@ -1983,6 +2097,10 @@ msgstr ""
 msgid "Added to a library"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Added to Notes: {title}."
+msgstr ""
+
 #: src/renderer/views/library/taxonomy.ts
 msgid "added under {parent}"
 msgstr ""
@@ -2011,12 +2129,25 @@ msgstr ""
 msgid "After"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Against"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 msgid "Agent"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Agent conversation"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Agent proposes"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -2027,6 +2158,14 @@ msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "All {shown} rows are drawn."
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSummary.tsx
+msgid "All checks of this project"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "All claims"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -2127,6 +2266,10 @@ msgstr ""
 msgid "Also cited in {where}"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Also the reasons given before"
+msgstr ""
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Alt ↑"
 msgstr ""
@@ -2193,12 +2336,27 @@ msgstr ""
 msgid "Answer"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Answered"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Any"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Anything"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Appears together with"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Applies to"
 msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
@@ -2273,6 +2431,10 @@ msgstr ""
 msgid "Ask Crossref and OpenAlex for every field this DOI knows"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Ask me about this claim: what supports it, what contradicts it, or what is still missing."
+msgstr ""
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Ask something else…"
 msgstr ""
@@ -2290,6 +2452,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Ask the agent for words that mean the same"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Ask the agent to draft some"
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
@@ -2404,6 +2570,7 @@ msgstr ""
 msgid "Bars"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Before"
 msgstr ""
@@ -2446,6 +2613,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Both records"
+msgstr ""
+
+#: src/renderer/views/ledger/Damage.tsx
+msgid "Bring back the recorded text"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
@@ -2525,6 +2696,7 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/questions.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -2699,6 +2871,13 @@ msgstr ""
 msgid "Charts"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+#: src/renderer/views/ledger/LedgerSummary.tsx
+msgid "Check"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Check again"
 msgstr ""
@@ -2720,6 +2899,10 @@ msgstr ""
 msgid "Check the plan"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "checked again in version {confirmedOn}"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Checked now: bubblewrap is still not installed."
 msgstr ""
@@ -2729,7 +2912,13 @@ msgid "Checking the spelling…"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Checks"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSummary.tsx
+msgid "Checks of all claims, by kind"
 msgstr ""
 
 #: src/renderer/viewers/csv/ChartSide.tsx
@@ -2848,6 +3037,8 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 msgid "Claim"
 msgstr ""
 
@@ -2859,8 +3050,19 @@ msgstr ""
 msgid "Claim {id}"
 msgstr ""
 
+#: src/renderer/ui/ClaimChip.tsx
+msgid "Claim {id}, {words}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Claim options"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Claims"
 msgstr ""
@@ -2872,6 +3074,22 @@ msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Claims and checks"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Claims filters"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Claims side panel"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Claims that rest on it"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Claims to show"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -2899,6 +3117,8 @@ msgstr ""
 msgid "Clear all outputs"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -2961,6 +3181,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "Close to the right"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Closed"
 msgstr ""
 
 #: src/renderer/views/files/CloseAsk.tsx
@@ -3051,10 +3275,16 @@ msgstr ""
 msgid "Commands and keys"
 msgstr ""
 
+#. placeholder {0}: word.toLowerCase()
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Comment by {who}, {0}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Comment out with %"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Comments"
 msgstr ""
@@ -3217,6 +3447,7 @@ msgid "Copy path"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Copy the text"
 msgstr ""
 
@@ -3441,6 +3672,7 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -3452,6 +3684,7 @@ msgstr ""
 msgid "Different"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Discard"
@@ -3503,6 +3736,7 @@ msgstr ""
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Dock"
@@ -3511,6 +3745,7 @@ msgstr ""
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Dock panels"
@@ -3625,6 +3860,28 @@ msgstr ""
 msgid "Downloading the search model"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "Draft"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "Draft by the agent"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Drafted by the agent"
+msgstr ""
+
+#. placeholder {0}: relativeTime(claim.stagedAt)
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Drafted by the agent, {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Drafts to accept"
+msgstr ""
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Drag to change the order"
 msgstr ""
@@ -3647,6 +3904,10 @@ msgstr ""
 msgid "Each variant can have at most 200 characters."
 msgstr ""
 
+#: src/renderer/views/ledger/Damage.tsx
+msgid "earlier"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 msgid "Earlier"
 msgstr ""
@@ -3654,6 +3915,11 @@ msgstr ""
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Edit"
+msgstr ""
+
+#. placeholder {0}: claim.id
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Edit {0}"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -3683,6 +3949,10 @@ msgstr ""
 msgid "Edit preferred term"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Edit the claim…"
+msgstr ""
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Edit theme"
 msgstr ""
@@ -3691,6 +3961,7 @@ msgstr ""
 msgid "Edit theme…"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Edit…"
@@ -3795,6 +4066,11 @@ msgstr ""
 msgid "everywhere"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "Evidence"
+msgstr ""
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Evidence links: {links}"
 msgstr ""
@@ -3884,12 +4160,17 @@ msgid "failed"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/ui/claim-words.ts
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Failed"
 msgstr ""
 
 #: src/renderer/views/notebook/words.ts
 msgid "Failed after {time}"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Failed or inconclusive"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -3997,6 +4278,10 @@ msgstr ""
 msgid "Filter {name}"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Filter claims"
+msgstr ""
+
 #: src/renderer/views/library/KeywordPicker.tsx
 #: src/renderer/views/library/Keywords.tsx
 msgid "Filter keywords"
@@ -4014,6 +4299,7 @@ msgstr ""
 msgid "Filter…"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -4031,6 +4317,10 @@ msgstr ""
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Filters · {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Filters · {active}"
 msgstr ""
 
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -4211,6 +4501,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Folders of the libraries"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "For"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -4470,6 +4764,10 @@ msgstr ""
 msgid "Has changed files"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Has evidence against it"
+msgstr ""
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Has no name yet"
 msgstr ""
@@ -4539,6 +4837,7 @@ msgstr ""
 msgid "Histogram"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "History"
@@ -4738,6 +5037,11 @@ msgstr ""
 msgid "Incomplete."
 msgstr ""
 
+#: src/renderer/ui/claim-words.ts
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Inconclusive"
+msgstr ""
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Indentation"
 msgstr ""
@@ -4907,6 +5211,10 @@ msgstr ""
 msgid "It could not be copied."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "It fails"
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr ""
@@ -4958,9 +5266,17 @@ msgstr ""
 msgid "It is the default already"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "It needs a passage that was found in its source first."
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "It needs the desktop app"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "It passes"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -5048,6 +5364,10 @@ msgstr ""
 msgid "Journal article"
 msgstr ""
 
+#: src/renderer/ui/relativeTime.ts
+msgid "just now"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/Outputs.tsx
@@ -5088,6 +5408,10 @@ msgstr ""
 msgid "Keep previous"
 msgstr ""
 
+#: src/renderer/views/ledger/Damage.tsx
+msgid "Keep the change"
+msgstr ""
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Keep the header in view"
 msgstr ""
@@ -5113,6 +5437,10 @@ msgstr ""
 
 #: src/renderer/views/library/term-editor.ts
 msgid "Kept apart, but the preferred term was not saved: {reason}"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Kept as a new version of {id}. Its checks have to be done again."
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -5245,6 +5573,11 @@ msgstr ""
 msgid "Largest first"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Last check"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 msgid "LaTeX settings…"
 msgstr ""
@@ -5333,6 +5666,10 @@ msgstr ""
 
 #: src/renderer/ui/ThemeMenu.tsx
 msgid "Light"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Limits"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -5451,6 +5788,7 @@ msgstr ""
 #: src/renderer/App.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -5475,6 +5813,10 @@ msgstr ""
 msgid "Look for errors in these cells"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Look for the passages again"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Looking at this computer…"
@@ -5497,6 +5839,10 @@ msgstr ""
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
 msgstr ""
 
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Made by"
+msgstr ""
+
 #: src/renderer/views/files/FileTree.tsx
 msgid "made by the build"
 msgstr ""
@@ -5517,6 +5863,7 @@ msgstr ""
 msgid "Made with"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Make a note"
@@ -5605,6 +5952,23 @@ msgstr ""
 msgid "Maps · {0}"
 msgstr ""
 
+#. placeholder {0}: source.name
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Mark {0} as retracted?"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Mark as retracted"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Mark as retracted…"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Marked as retracted by you"
+msgstr ""
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Match case"
 msgstr ""
@@ -5641,6 +6005,14 @@ msgstr ""
 msgid "Merge with the one below"
 msgstr ""
 
+#: src/renderer/ui/claim-words.ts
+msgid "Method"
+msgstr ""
+
+#: src/renderer/ui/claim-words.ts
+msgid "Method is sound"
+msgstr ""
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing"
 msgstr ""
@@ -5659,6 +6031,7 @@ msgstr ""
 
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ChartBlock.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -5828,10 +6201,15 @@ msgstr ""
 msgid "My group"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "My view"
+msgstr ""
+
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -5879,6 +6257,12 @@ msgstr ""
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/Keywords.tsx
 msgid "New"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "New claim"
 msgstr ""
 
 #: src/renderer/views/scripts/menus.ts
@@ -6029,8 +6413,16 @@ msgstr ""
 msgid "No build has run in this session, so there is no log."
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "No claim matches these filters."
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No claim, map or manuscript uses it."
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "No claims yet"
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -6298,6 +6690,7 @@ msgstr ""
 msgid "Nobody has changed it."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "none"
@@ -6333,6 +6726,10 @@ msgstr ""
 msgid "none of this project"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "none recorded"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None reported"
 msgstr ""
@@ -6343,6 +6740,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "none with both"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "None yet"
 msgstr ""
 
 #: src/renderer/views/library/Taxonomy.tsx
@@ -6375,6 +6776,7 @@ msgstr ""
 msgid "not checked"
 msgstr ""
 
+#: src/renderer/ui/claim-words.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not checked"
 msgstr ""
@@ -6507,6 +6909,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Not sure: the answer changed when the two words were asked in the other order."
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Not yet"
 msgstr ""
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
@@ -6664,6 +7070,14 @@ msgstr ""
 msgid "Notification settings"
 msgstr ""
 
+#: src/renderer/ui/relativeTime.ts
+msgid "now"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "nowhere yet"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "of {works}"
 msgstr ""
@@ -6681,6 +7095,7 @@ msgstr ""
 msgid "Old files put away"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/settings/Permissions.tsx
 msgid "On"
 msgstr ""
@@ -6689,12 +7104,20 @@ msgstr ""
 msgid "On disk"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are."
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "One colour"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "One row per file"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "One sentence that evidence can support or contradict."
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
@@ -6713,6 +7136,14 @@ msgstr ""
 msgid "Only me"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Only mentions it"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Only the claim and its evidence"
+msgstr ""
+
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 #: src/renderer/views/files/menus.ts
 msgid "Only the desktop application can do this."
@@ -6720,6 +7151,11 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Only the file and its name are known."
+msgstr ""
+
+#. placeholder {0}: claims.length
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Only the first {0} claims are listed."
 msgstr ""
 
 #: src/renderer/viewers/shared/text/useWholeText.tsx
@@ -6730,6 +7166,7 @@ msgstr ""
 msgid "Only what the file says is known: no source had answered yet."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Open"
 msgstr ""
@@ -6745,6 +7182,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "Open as"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Open comments"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -6914,6 +7355,10 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Outcome"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/Outline.tsx
 msgid "Outline"
@@ -6965,6 +7410,10 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "page {page}"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Pages"
@@ -6978,9 +7427,14 @@ msgstr ""
 msgid "Parts of the theme"
 msgstr ""
 
+#: src/renderer/ui/claim-words.ts
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Passage"
+msgstr ""
+
+#: src/renderer/ui/claim-words.ts
+msgid "Passage found"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
@@ -6989,6 +7443,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Passages you noted"
+msgstr ""
+
+#: src/renderer/ui/claim-words.ts
+msgid "Passed"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -7326,6 +7784,10 @@ msgstr ""
 msgid "Real size"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Reason"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 msgid "Recent"
 msgstr ""
@@ -7333,6 +7795,18 @@ msgstr ""
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Recent projects"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Record"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Record a check"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Record what you checked…"
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -7416,6 +7890,7 @@ msgid "Regular expression"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Reject"
 msgstr ""
@@ -7510,6 +7985,10 @@ msgstr ""
 msgid "Renamed to {name}."
 msgstr ""
 
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Repeated"
+msgstr ""
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Replace"
 msgstr ""
@@ -7595,14 +8074,30 @@ msgstr ""
 msgid "Restore the layout (Esc)"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Rests on a retracted source"
+msgstr ""
+
+#: src/renderer/ui/claim-words.ts
+#: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Result"
 msgstr ""
 
+#: src/renderer/ui/claim-words.ts
+msgid "Result repeated"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Results"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Results claims rest on"
 msgstr ""
 
 #: src/renderer/views/scripts/ScriptShell.tsx
@@ -7618,12 +8113,21 @@ msgstr ""
 msgid "Retract it in the ledger and settle them first, or exclude it instead."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Retracted"
+msgstr ""
+
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Retracted, or reported as retracted"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Retraction"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Retraction notice, DOI or your own reason"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Preview.tsx
@@ -7682,6 +8186,7 @@ msgstr ""
 msgid "rows"
 msgstr ""
 
+#: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
@@ -7802,8 +8307,13 @@ msgstr ""
 msgid "running"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Runs claims rest on"
 msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
@@ -7816,6 +8326,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Runs with"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "said of version {raisedOn}, which has changed since"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -7846,6 +8360,7 @@ msgstr ""
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/questions.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
@@ -7859,6 +8374,10 @@ msgstr ""
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Save all"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Save as a draft"
 msgstr ""
 
 #: src/renderer/views/files/CloseAsk.tsx
@@ -7877,12 +8396,32 @@ msgstr ""
 msgid "Save the PDF as…"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Save this view"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Save this view…"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Save version {next}"
+msgstr ""
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Saved searches"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Saved views"
+msgstr ""
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Saving…"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Saw"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -8022,12 +8561,20 @@ msgstr ""
 msgid "Section, {place}line {line}"
 msgstr ""
 
+#: src/renderer/views/ledger/Damage.tsx
+msgid "See the change"
+msgstr ""
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "See the documents so far"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Seen at least"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "Select a claim to see its evidence and its checks."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -8401,8 +8948,20 @@ msgstr ""
 msgid "Something else…"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Sort by evidence against"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Sort by last check"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Sort by name"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
+msgid "Sort by number"
 msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
@@ -8410,7 +8969,20 @@ msgid "Sort by references"
 msgstr ""
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
+#: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Source"
+msgstr ""
+
+#: src/renderer/ui/claim-words.ts
+msgid "Source supports it"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Sources"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Sources claims rest on"
 msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
@@ -8456,6 +9028,10 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "State"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Statement"
 msgstr ""
 
 #: src/renderer/App.tsx
@@ -8576,6 +9152,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "Summarise"
+msgstr ""
+
+#: src/renderer/ui/claim-words.ts
+msgid "Support"
 msgstr ""
 
 #: src/renderer/viewers/csv/ChartSide.tsx
@@ -8708,6 +9288,7 @@ msgstr ""
 msgid "the agent"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "The agent"
@@ -8782,6 +9363,10 @@ msgstr ""
 msgid "The agent wrote a cell that has not run"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "The agent, after a separate reading"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "The agent’s commands cannot run isolated here"
 msgstr ""
@@ -8804,6 +9389,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "The application of your system"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "The application, by comparing the text"
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -8868,6 +9457,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker is not installed. Set it up in Settings, Writing."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "The claim has no passages."
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
@@ -9063,6 +9656,10 @@ msgstr ""
 msgid "The line that defines figures, tables and values is missing. Without it the build stops."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "The materials, specimens and conditions it is true for. Evidence is judged against this."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The method was reviewed"
 msgstr ""
@@ -9150,6 +9747,10 @@ msgstr ""
 msgid "The passage supports it"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "The passages of {id} were looked for again."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The PDF…"
 msgstr ""
@@ -9188,6 +9789,10 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "The reader"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "The recorded text of {id} is back."
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -9396,6 +10001,10 @@ msgstr ""
 msgid "There is nothing to keep, or it is kept already"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "These claims rest on it. They stay, and each one says so until you replace the evidence."
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "These columns do not make a surface"
 msgstr ""
@@ -9447,6 +10056,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "This cell has no record of a run"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "this claim"
 msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
@@ -9512,6 +10125,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "This library is empty"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "This makes version {next}. The checks have to be done again."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -9909,6 +10526,7 @@ msgstr ""
 msgid "Used"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Used in"
@@ -9969,8 +10587,21 @@ msgstr ""
 
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/settings/About.tsx
 msgid "Version"
+msgstr ""
+
+#. placeholder {0}: before.revision
+#. placeholder {0}: claim.revision
+#. placeholder {0}: now.revision ?? claim.revision
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "version {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr ""
 
 #: src/renderer/viewers/index.ts
@@ -10068,6 +10699,22 @@ msgstr ""
 msgid "What accepting does"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "What claims rest on"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What did you check?"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What did you find?"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What do you claim?"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
 msgstr ""
@@ -10100,6 +10747,10 @@ msgstr ""
 
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What it does not cover (optional)"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -10193,12 +10844,18 @@ msgstr ""
 msgid "While writing"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Who"
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Whole words"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Why"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -10294,6 +10951,10 @@ msgstr ""
 msgid "Written by the agent"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Written by you"
+msgstr ""
+
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -10321,6 +10982,18 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Yes, different result"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Yes, inconclusive"
+msgstr ""
+
+#: src/renderer/views/ledger/RecordsTable.tsx
+msgid "Yes, same result"
+msgstr ""
+
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
 msgstr ""
@@ -10333,10 +11006,12 @@ msgstr ""
 msgid "yesterday, {time}"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/library-import.ts
 msgid "you"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "You"
@@ -10410,6 +11085,10 @@ msgstr ""
 msgid "Your changes are still here and have not been saved."
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerShell.tsx
+msgid "your claims"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Your files were saved first. The PDF changes only if the build ends well."
 msgstr ""
@@ -10440,6 +11119,10 @@ msgstr ""
 
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Your references keep the words their authors printed."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Your result: {name}"
 msgstr ""
 
 #: src/renderer/views/files/FileViewer.tsx

@@ -17,6 +17,7 @@ export function MenuButton({
   children,
   onOpen,
   inline = false,
+  plain = false,
   buttonRef,
   disabled,
 }: {
@@ -37,6 +38,8 @@ export function MenuButton({
   onOpen?(): void;
   /** The menu is part of the region of its button (the side panel's "+"); the others belong to the page. */
   inline?: boolean;
+  /** The menu of mockup.css as it is, without the icon column of the context menus. */
+  plain?: boolean;
 }) {
   const own = useRef<HTMLButtonElement>(null);
   const button = buttonRef ?? own;
@@ -53,6 +56,7 @@ export function MenuButton({
   const menu = open ? (
     <ContextMenu
       label={menuLabel}
+      look={plain ? "plain" : "context"}
       x={0}
       y={0}
       anchor={button.current}

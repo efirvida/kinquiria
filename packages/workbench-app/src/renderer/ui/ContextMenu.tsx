@@ -95,8 +95,8 @@ export function ContextMenu({
   align = "start",
 }: {
   label: string;
-  /** `actions` is the menu of analysis.css (`.an-menu`): keys as `<kbd>`, marks, and submenus beside the menu. */
-  look?: "context" | "actions";
+  /** `plain` is mockup.css's `.menu` as it is: as wide as its words, with no icon column. `actions` is the menu of analysis.css (`.an-menu`): keys as `<kbd>`, marks, and submenus beside the menu. */
+  look?: "context" | "plain" | "actions";
   /**
    * The button the menu hangs from, instead of the point: it opens under it, and above it where there is no room. In the
    * `actions` look `align` says which of its edges they share.
@@ -241,7 +241,11 @@ export function ContextMenu({
     // The keys are handled on the menu, where they bubble up from the focused row.
     <div
       ref={menu}
-      className={`menu cm-menu${icons ? " has-icons" : ""} ctx-menu`}
+      className={
+        look === "plain"
+          ? "menu ctx-menu is-plain"
+          : `menu cm-menu${icons ? " has-icons" : ""} ctx-menu`
+      }
       role="menu"
       aria-label={label}
       style={{

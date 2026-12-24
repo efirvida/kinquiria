@@ -1,173 +1,360 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { takePendingClaim } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
-import { panelId, type TabSpec, Tabs } from "../../ui/Tabs";
-import { Unavailable } from "../../ui/Unavailable";
+import { type TabSpec, Tabs } from "../../ui/Tabs";
+import { DockAgent } from "../agent/DockAgent";
+import { NoteDialog } from "../analysis/NoteDialog";
+import { EditClaim, RecordCheck, RetractSource, SaveView } from "./ClaimDialogs";
 import { ClaimPanel } from "./ClaimPanel";
 import { ClaimsTable } from "./ClaimsTable";
-import { LedgerSidePanel } from "./LedgerSidePanel";
+import { ClaimsToolbar, type Columns } from "./ClaimsToolbar";
+import { Damage } from "./Damage";
+import { LedgerSidePanel, type Shown } from "./LedgerSidePanel";
 import { LedgerSummary } from "./LedgerSummary";
 import {
+  type ClaimDetail,
   type Filters,
   filtered,
   NO_FILTERS,
-  PAGE_SIZE,
-  SORTS,
+  readViews,
+  type SavedView,
   type SortId,
+  scopesOf,
   sorted,
+  storeViews,
 } from "./ledger-model";
+import { RecordsTable } from "./RecordsTable";
 
-type MainTab = "ledger" | "drafts";
-type DockTab = "agent" | "review" | "claim";
-
-const MAIN_TABS: readonly TabSpec<MainTab>[] = [
-  { id: "ledger", label: "Ledger", icon: "list-checks", closeLabel: "Close Ledger" },
-  { id: "drafts", label: "Drafts to promote", icon: "bookmark" },
-];
-const DOCK_TABS: readonly TabSpec<DockTab>[] = [
-  { id: "agent", label: "Agent", icon: "sparkle" },
-  { id: "review", label: "Review", icon: "comment" },
-  { id: "claim", label: "Claim", icon: "target" },
-];
+type DockTab = "agent" | "claim";
+type Asked =
+  | { readonly kind: "edit"; readonly claim?: ClaimDetail }
+  | { readonly kind: "check"; readonly id: string }
+  | { readonly kind: "note"; readonly claim: ClaimDetail }
+  | { readonly kind: "retract"; readonly ref: string }
+  | { readonly kind: "save" };
 
 /**
- * The Ledger page (ledger.html): the claims of the project's ledgers with one state per check dimension and never one
- * score (ADR-0001), their filters, and the chosen claim in the dock. It reads and never writes (ADR-0056 decision 9).
+ * Claims (ledger.html): the sentences the person wants to defend, with the evidence for and against each one and the
+ * state of its four checks, never one score (ADR-0001). What the person writes here goes into the record with their name.
  */
 export function LedgerShell() {
+  const { t } = useLingui();
   // ledger.html draws its dock 380 px wide.
   useDockDefault(380);
-  const claims = useRequest("ledger.claims", {});
-  useEvent("ledger.changed", claims.reload);
+  const bridge = useBridge();
+  const { data, error, reload } = useRequest("ledger.claims", {});
+  const records = useRequest("ledger.records", {});
+  const [selected, setSelected] = useState<string | undefined>(takePendingClaim);
+  const known = data?.claims.some(({ id }) => id === selected) === true;
+  const detail = useRequest(
+    "ledger.claim",
+    known && selected !== undefined ? { id: selected } : null,
+  );
+  useEvent("ledger.changed", () => {
+    reload();
+    records.reload();
+    detail.reload();
+  });
+  const project = useRequest("app.info", {}).data?.projectName;
+  const [kept, setKept] = useState<readonly SavedView[]>();
+  const views = kept ?? (project === undefined ? [] : readViews(project));
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [shown, setShown] = useState<Shown>({ part: "all" });
   const [sort, setSort] = useState<SortId>("id");
-  const [page, setPage] = useState(0);
-  // The claim another view asked for (the manuscript: "Open in Claims").
-  const [picked, setPicked] = useState<string | undefined>(takePendingClaim);
+  const [columns, setColumns] = useState<Columns>({ last: false, version: false });
   const [dock, setDock] = useState<DockTab>("claim");
-  const { data, error } = claims;
+  const [asked, setAsked] = useState<Asked>();
+  const [said, setSaid] = useState<string>();
+  const [settling, setSettling] = useState(false);
+  const [failure, setFailure] = useState<string>();
 
-  const rows = sorted(filtered(data?.claims ?? [], filters), sort);
-  // A reload or a filter can leave fewer pages than the one shown.
-  const shownPage = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
-  const selected = data?.claims.some((row) => row.id === picked) ? picked : rows[0]?.id;
-  const filter = (next: Filters) => {
-    setFilters(next);
-    setPage(0);
+  const claims = data?.claims ?? [];
+  const rows = sorted(filtered(claims, filters), sort);
+  const listed = "records" in shown ? shown.records : undefined;
+  // The answer about the last claim stays on screen until the one about this claim arrives.
+  const claim = known && detail.data?.id === selected ? detail.data : undefined;
+  const close = () => setAsked(undefined);
+  const show = (next: Shown) => {
+    setShown(next);
+    if ("part" in next) setFilters({ ...filters, view: next.part });
+    const view = "saved" in next ? views.find(({ name }) => name === next.saved) : undefined;
+    if (view !== undefined) {
+      setFilters(view.filters);
+      setSort(view.sort);
+    }
   };
-  const tab: MainTab = filters.view === "drafts" ? "drafts" : "ledger";
-  const nextSort = () => {
-    const at = SORTS.findIndex(({ id }) => id === sort);
-    setSort(SORTS[(at + 1) % SORTS.length]?.id ?? "id");
-    setPage(0);
+  const clear = () => {
+    setFilters(NO_FILTERS);
+    setShown({ part: "all" });
   };
+  const settle = async (id: string, keep: boolean) => {
+    setSettling(true);
+    setFailure(undefined);
+    try {
+      await bridge.request("ledger.claim.settle", { id, keep });
+      setSaid(
+        keep
+          ? t`Kept as a new version of ${id}. Its checks have to be done again.`
+          : t`The recorded text of ${id} is back.`,
+      );
+    } catch (refusal) {
+      setFailure(messageOf(refusal));
+    }
+    setSettling(false);
+  };
+  const retracting =
+    asked?.kind === "retract"
+      ? records.data?.sources.find(({ ref }) => ref === asked.ref)
+      : undefined;
+  const tabs: readonly TabSpec<DockTab>[] = [
+    { id: "agent", label: t`Agent`, icon: "sparkle" },
+    { id: "claim", label: t`Details`, icon: "target" },
+  ];
 
   return (
     <>
-      <LedgerSidePanel data={data} filters={filters} onFilters={filter} />
-      <main className="main" aria-label="Ledger">
-        <Tabs<MainTab>
-          prefix="ledger"
-          label="Open views"
-          tabs={MAIN_TABS}
-          selected={tab}
-          onSelect={(id) => filter({ ...filters, view: id === "drafts" ? "drafts" : "all" })}
+      <LedgerSidePanel
+        claims={claims}
+        records={records.data}
+        views={views}
+        shown={shown}
+        onShow={show}
+        onNew={() => setAsked({ kind: "edit" })}
+      />
+      <main className="main lg-main" aria-label={t`Claims`}>
+        <h1 className="sr-only">{t`Claims`}</h1>
+        <ClaimsToolbar
+          filters={filters}
+          scopes={scopesOf(claims)}
+          sort={sort}
+          columns={columns}
+          count={listed === undefined ? rows.length : (records.data?.[listed].length ?? 0)}
+          records={listed !== undefined}
+          onFilters={setFilters}
+          onClear={clear}
+          onSort={setSort}
+          onColumns={setColumns}
+          onSave={() => setAsked({ kind: "save" })}
         />
-        <div id={panelId("ledger", tab)} className="lg-panel">
-          {data !== undefined && <LedgerSummary counts={data.counts} />}
-          <div className="toolbar" role="toolbar" aria-label="Ledger filters">
-            <div className="field">
-              <Icon name="search" />
-              <input
-                className="input"
-                type="search"
-                placeholder="Filter claims"
-                aria-label="Filter claims"
-                value={filters.text}
-                onChange={(event) => filter({ ...filters, text: event.target.value })}
+        {data?.damaged.map((damaged) => (
+          <Damage
+            key={damaged.id}
+            damaged={damaged}
+            busy={settling}
+            onSettle={(keep) => void settle(damaged.id, keep)}
+          />
+        ))}
+        {(failure ?? error) !== undefined && (
+          <p className="notice is-error" role="alert">
+            <Icon name="alert" />
+            {failure ?? error}
+          </p>
+        )}
+        {data?.truncated === true && (
+          <p className="notice">
+            <Icon name="info" />
+            {t`Only the first ${claims.length} claims are listed.`}
+          </p>
+        )}
+        {said !== undefined && (
+          <p className="saved-line lg-fixed" role="status">
+            <Icon name="check-circle" />
+            <span>{said}</span>
+          </p>
+        )}
+        <section
+          className="table-scroll lg-table"
+          aria-label={t`Claims`}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+          tabIndex={0}
+        >
+          {data === undefined ? (
+            error === undefined && <p className="empty">{t`Loading…`}</p>
+          ) : listed !== undefined ? (
+            records.data !== undefined && (
+              <RecordsTable
+                kind={listed}
+                records={records.data}
+                onRetract={({ ref }) => setAsked({ kind: "retract", ref })}
               />
+            )
+          ) : claims.length === 0 ? (
+            <div className="lg-empty">
+              <h2>{t`No claims yet`}</h2>
+              <p>
+                {t`A claim is one sentence you want to defend, with the passages for and against it.`}
+              </p>
+              <p className="lg-empty-acts">
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => setAsked({ kind: "edit" })}
+                >
+                  {t`New claim`}
+                </button>
+                <a className="btn" href="#/agent">
+                  <Icon name="sparkle" className="ico-agent" />
+                  {t`Ask the agent to draft some`}
+                </a>
+              </p>
             </div>
-            {filters.claims && (
-              <button
-                className="chip chip-selected"
-                type="button"
-                aria-label="Kind: claims, remove this filter"
-                onClick={() => filter({ ...filters, claims: false })}
-              >
-                <Icon name="filter" />
-                Kind: claims <Icon name="x" />
-              </button>
-            )}
-            <span className="grow" />
-            <span className="meta tnum">
-              {rows.length} {rows.length === 1 ? "claim" : "claims"}
-            </span>
-            <button className="btn btn-sm btn-ghost" type="button" onClick={nextSort}>
-              <Icon name="sort" />
-              Sort: {SORTS.find(({ id }) => id === sort)?.label}
-            </button>
-          </div>
-          {error !== undefined ? (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
-              {error}
-            </p>
-          ) : data === undefined ? (
-            <p className="empty">Loading…</p>
           ) : (
             <>
-              {data.truncated && (
-                <p className="notice">
-                  <Icon name="info" />
-                  Only the first {data.claims.length} claims are listed.
-                </p>
-              )}
               <ClaimsTable
                 rows={rows}
-                page={shownPage}
                 selected={selected}
+                columns={columns}
                 onSelect={(id) => {
-                  setPicked(id);
+                  setSelected(id);
                   setDock("claim");
                 }}
-                onPage={setPage}
               />
+              {rows.length === 0 && (
+                <div className="lg-empty">
+                  <p>{t`No claim matches these filters.`}</p>
+                  <button className="btn btn-sm" type="button" onClick={clear}>
+                    {t`Clear filters`}
+                  </button>
+                </div>
+              )}
             </>
           )}
-        </div>
+        </section>
+        {data !== undefined && claims.length > 0 && <LedgerSummary counts={data.counts} />}
       </main>
-      <aside className="dock" aria-label="Dock">
+      <aside className="dock" aria-label={t`Dock`}>
         <Tabs<DockTab>
-          prefix="dock"
-          label="Dock panels"
-          tabs={DOCK_TABS}
+          prefix=""
+          label={t`Dock panels`}
+          tabs={tabs}
           selected={dock}
           onSelect={setDock}
         />
-        {dock === "claim" ? (
-          <ClaimPanel id={selected} onReview={() => setDock("review")} />
-        ) : (
-          <div
-            className="dock-body"
-            role="tabpanel"
-            id={`panel-dock-${dock}`}
-            aria-labelledby={`tab-dock-${dock}`}
+        <div
+          className="dock-body"
+          role="tabpanel"
+          id="panel-claim"
+          aria-labelledby="tab-claim"
+          hidden={dock !== "claim"}
+        >
+          <section
+            className="dock-scroll"
+            id="detail"
+            aria-label={t`Claim`}
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+            tabIndex={0}
           >
-            {dock === "review" ? (
-              <Unavailable title="Review">
-                Answering a finding has no server method. The Claim tab shows every finding and
-                where it stands.
-              </Unavailable>
+            {claim !== undefined ? (
+              <ClaimPanel
+                key={claim.id}
+                claim={claim}
+                onEdit={() => setAsked({ kind: "edit", claim })}
+                onCheck={() => setAsked({ kind: "check", id: claim.id })}
+                onNote={() => setAsked({ kind: "note", claim })}
+                onRetract={(ref) => setAsked({ kind: "retract", ref })}
+                onSay={setSaid}
+              />
             ) : (
-              <Unavailable title="Agent">
-                The agent cannot be asked about a claim from here. Ask it in the Agent view.
-              </Unavailable>
+              !known && (
+                <p className="lg-nothing">
+                  {t`Select a claim to see its evidence and its checks.`}
+                </p>
+              )
             )}
-          </div>
-        )}
+          </section>
+        </div>
+        <div
+          className="dock-body"
+          role="tabpanel"
+          id="panel-agent"
+          aria-labelledby="tab-agent"
+          hidden={dock !== "agent"}
+        >
+          <DockAgent
+            label={t`Agent conversation`}
+            about={
+              <p className="lg-about">
+                <Trans>
+                  About <b>{claim?.id ?? t`your claims`}</b>
+                </Trans>
+              </p>
+            }
+            told={(text) =>
+              claim === undefined ? text : `About claim ${claim.id}: "${claim.text}"\n\n${text}`
+            }
+          >
+            <div className="msg msg-agent">
+              <div className="msg-head">
+                <Icon name="sparkle" />
+                {t`Agent`}
+              </div>
+              <div className="msg-body">
+                <p>
+                  {t`Ask me about this claim: what supports it, what contradicts it, or what is still missing.`}
+                </p>
+              </div>
+            </div>
+          </DockAgent>
+        </div>
       </aside>
+      {asked?.kind === "edit" && (
+        <EditClaim
+          claim={asked.claim}
+          onCancel={close}
+          onDone={(id) => {
+            setSelected(id);
+            if (asked.claim === undefined) clear();
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "check" && <RecordCheck id={asked.id} onCancel={close} onDone={close} />}
+      {retracting !== undefined && (
+        <RetractSource
+          source={retracting}
+          claims={claims}
+          onCancel={close}
+          onDone={() => {
+            setSaid(t`${retracting.name} is marked as retracted.`);
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "save" && project !== undefined && (
+        <SaveView
+          suggested={t`My view`}
+          onCancel={close}
+          onSave={(name) => {
+            const next = [...views.filter((view) => view.name !== name), { name, filters, sort }];
+            setKept(next);
+            storeViews(project, next);
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "note" && (
+        <NoteDialog
+          suggested={asked.claim.text}
+          about={t`About claim ${asked.claim.id}`}
+          create={async ({ title, text, tags }) => {
+            const { path } = await bridge.request("references.create", {
+              from: "notebook",
+              title,
+              text: [text, `[[${asked.claim.id}]]`].filter(Boolean).join("\n\n"),
+              tags,
+            });
+            return { path };
+          }}
+          onCancel={close}
+          onMade={({ title }) => {
+            setSaid(t`Added to Notes: ${title}.`);
+            close();
+          }}
+        />
+      )}
     </>
   );
 }

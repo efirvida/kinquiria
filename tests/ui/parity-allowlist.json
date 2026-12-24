@@ -847,46 +847,25 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "ledger",
+    "screen": "claims",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
-    "screen": "ledger",
+    "screen": "claims",
     "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
   },
   {
-    "screen": "ledger",
+    "screen": "claims",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
-  },
-  {
-    "screen": "ledger",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "ledger",
-    "item": "list \"Lifecycle of F-#\" in complementary \"Dock\" > region \"Review findings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
-  },
-  {
-    "screen": "ledger",
-    "item": "button \"Open in Review\" in complementary \"Dock\" > region \"Review findings\" {} icons=[\"i-arrow-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "A draft is a staged file with no revisions, so it cannot carry the findings the mockup draws on draft C-019; the page draws them on an admitted claim (tests/ui/src/ledger.spec.ts)."
   },
   {
     "screen": "files table chart",
@@ -7971,5 +7950,54 @@
     "kind": "extra",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
     "reason": "The backslash was typed in the test, so the file has changed and its PDF is built after a pause; the page draws the list over a text at rest."
+  },
+  {
+    "screen": "claims",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "claims",
+    "item": "heading \"Only mentions it #\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "Not built: a draft with more than one piece of evidence. A draft is a staged file with one evidence link, so the draft of the test project has the passage for it and not the one that only mentions it."
+  },
+  {
+    "screen": "claims",
+    "item": "link \"Okonkwo et al. #\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "Not built: a draft with more than one piece of evidence. A draft is a staged file with one evidence link, so the draft of the test project has the passage for it and not the one that only mentions it."
+  },
+  {
+    "screen": "claims menu-options",
+    "item": "menuitem \"Add evidence…\" in menu \"Claim options\" {} icons=[\"i-quote\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: choosing a passage or a note as evidence from Claims. The mockup draws the entry and not what it opens."
+  },
+  {
+    "screen": "claims new",
+    "item": "button \"From a passage…\" in page {} icons=[\"i-quote\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: choosing a passage as evidence from Claims. The mockup draws the button and not what it opens."
+  },
+  {
+    "screen": "claims new",
+    "item": "button \"From a note…\" in page {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: choosing a note as evidence from Claims. The mockup draws the button and not what it opens."
+  },
+  {
+    "screen": "claims menu-check",
+    "item": "menuitem \"Have it reviewed…\" in menu \"Check\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Not built: a review that a person starts from the application, whose page says the cost first. The agent can run one inside a conversation."
   }
 ]

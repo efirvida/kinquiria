@@ -76,6 +76,7 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* The context menu of the reader and of the manuscript source (ui/ContextMenu), as context-menus.html draws .cm-menu and .cm-submenu. */
 .ctx-menu { position: fixed; z-index: 30; display: block; width: max-content; min-width: 236px; max-width: 100%; }
+.ctx-menu.is-plain { min-width: 168px; }
 .ctx-menu .menu-item { cursor: pointer; white-space: nowrap; }
 .ctx-menu .menu-item[aria-disabled="true"] { cursor: default; }
 .ctx-menu .menu-item.is-active { background: var(--sunken); }

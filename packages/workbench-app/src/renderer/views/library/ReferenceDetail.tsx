@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
-import { go, goFile } from "../../route";
+import { goClaim, goFile } from "../../route";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
@@ -429,7 +429,7 @@ function UsedIn({ reference }: { reference: string }) {
                     key={claim.id}
                     id={claim.id}
                     states={claim.states}
-                    onClick={() => go("ledger")}
+                    onClick={() => goClaim(claim.id)}
                   />
                 ))}
               </dd>
