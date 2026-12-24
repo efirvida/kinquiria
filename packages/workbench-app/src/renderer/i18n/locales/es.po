@@ -234,6 +234,11 @@ msgstr "{0, plural, one {# manuscrito} other {# manuscritos}}"
 msgid "{0, plural, one {# map} other {# maps}}"
 msgstr "{0, plural, one {# mapa} other {# mapas}}"
 
+#. placeholder {0}: outcome.count
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# mark found.} other {# marks found.}}"
+msgstr "{0, plural, one {Se encontró # marca.} other {Se encontraron # marcas.}}"
+
 #. placeholder {0}: doiCounts.by_title
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# matches only by title:} other {# match only by title:}}"
@@ -293,6 +298,18 @@ msgstr "{0, plural, one {# PDF} other {# PDF}}"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{0, plural, one {# place} other {# places}}"
 msgstr "{0, plural, one {# lugar} other {# lugares}}"
+
+#. placeholder {0}: outcome.count
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# point found.} other {# points found.}}"
+msgstr "{0, plural, one {Se encontró # punto.} other {Se encontraron # puntos.}}"
+
+#. placeholder {0}: points.length
+#. placeholder {0}: values.length
+#: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# point} other {# points}}"
+msgstr "{0, plural, one {# punto} other {# puntos}}"
 
 #. placeholder {0}: item.theme.evidence.length
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -366,6 +383,11 @@ msgstr "{0, plural, one {# fila} other {# filas}}"
 #: src/renderer/views/notebook/words.ts
 msgid "{0, plural, one {# second} other {# seconds}}"
 msgstr "{0, plural, one {# segundo} other {# segundos}}"
+
+#. placeholder {0}: chart.series.length
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "{0, plural, one {# series} other {# series}}"
+msgstr "{0, plural, one {# serie} other {# series}}"
 
 #. placeholder {0}: found.sources
 #. placeholder {0}: item.sources
@@ -443,6 +465,11 @@ msgstr "{0, plural, one {conexión} other {conexiones}}"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
 msgstr "{0, plural, one {Un juez leyó los informes, tu respuesta y las pruebas} =2 {Dos jueces leyeron los informes, tu respuesta y las pruebas} =3 {Tres jueces leyeron los informes, tu respuesta y las pruebas} other {# jueces leyeron los informes, tu respuesta y las pruebas}}"
+
+#. placeholder {0}: outcome.unsure
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.} other {# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.}}"
+msgstr "{0, plural, one {Un lugar no se pudo distinguir: está marcado con un círculo. Añade sus puntos a mano si puedes verlos.} other {# lugares no se pudieron distinguir: están marcados con un círculo. Añade sus puntos a mano si puedes verlos.}}"
 
 #. placeholder {0}: thin.count
 #: src/renderer/views/library/ThemePage.tsx
@@ -1296,6 +1323,10 @@ msgstr "{count} de ortografía y gramática"
 msgid "{count} more lines."
 msgstr "{count} líneas más."
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "{count} points, estimated"
+msgstr "{count} puntos, estimados"
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "{count} shown"
 msgstr "{count} a la vista"
@@ -1328,6 +1359,10 @@ msgstr "{counts} referencias, ninguna tiene las dos"
 #: src/renderer/ui/Diff.tsx
 msgid "{cut, plural, one {It is too long to show whole: # line is left out.} other {It is too long to show whole: # lines are left out.}}"
 msgstr "{cut, plural, one {Es demasiado largo para mostrarlo entero: falta # línea.} other {Es demasiado largo para mostrarlo entero: faltan # líneas.}}"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "{days} d"
+msgstr "{days} d"
 
 #: src/renderer/views/settings/Usage.tsx
 msgid "{days}, all projects. The cost is an estimate from list prices; a subscription is paid apart."
@@ -2160,6 +2195,10 @@ msgstr "{places, plural, one {{name}, # lugar} other {{name}, # lugares}}"
 msgid "{played, plural, =2 {Two reviewers} =3 {Three reviewers} =4 {Four reviewers} =5 {Five reviewers} other {# reviewers}} from {families, plural, one {# family} other {# families}} of models. They can share the same mistakes: when they agree it is not proof."
 msgstr "{played, plural, =2 {Dos revisores} =3 {Tres revisores} =4 {Cuatro revisores} =5 {Cinco revisores} other {# revisores}} de {families, plural, one {# familia} other {# familias}} de modelos. Pueden compartir los mismos errores: que coincidan no es una prueba."
 
+#: src/renderer/viewers/index.ts
+msgid "{points, plural, one {# point} other {# points}}"
+msgstr "{points, plural, one {# punto} other {# puntos}}"
+
 #. placeholder {0}: forms.length
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "{preferredLabel} is now {0, plural, one {# separate keyword} other {# separate keywords}}."
@@ -2335,6 +2374,14 @@ msgstr "{subject}, fijado el {day} a las {time}"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{supporting, plural, one {# passage for it} other {# passages for it}}"
 msgstr "{supporting, plural, one {# pasaje a favor} other {# pasajes a favor}}"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "{table} was changed by somebody after it was written, so it was left as it is."
+msgstr "Alguien cambió {table} después de escribirse, así que se dejó como está."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "{tag} is {far} pixels away from where the others put {value}. Correct the value, place it again, or change the scale."
+msgstr "{tag} está a {far} píxeles de donde los demás sitúan {value}. Corrige el valor, colócalo de nuevo o cambia la escala."
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{taxonomyCount, plural, one {# theme} other {# themes}}"
@@ -3026,6 +3073,14 @@ msgstr "Un juez"
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr "¿Falta una palabra clave? Añádela en <0>Palabras clave</0>."
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "A line of one colour"
+msgstr "Una línea de un color"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "A logarithmic axis has numbers above zero."
+msgstr "Un eje logarítmico tiene números mayores que cero."
+
 #. placeholder {0}: v("mean")
 #. placeholder {1}: v("n")
 #: src/renderer/views/files/check/words.ts
@@ -3438,6 +3493,8 @@ msgstr "Acciones de: {name}"
 msgid "Activities"
 msgstr "Actividades"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -3547,6 +3604,10 @@ msgstr "Añadir una clave para {name}"
 #: src/renderer/views/settings/Library.tsx
 msgid "Add a key…"
 msgstr "Añadir una clave…"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Add a known value"
+msgstr "Añadir un valor conocido"
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 #: src/renderer/views/map/PickDialog.tsx
@@ -3661,6 +3722,10 @@ msgstr "Añadir palabra clave"
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add library"
 msgstr "Añadir biblioteca"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Add points (A)"
+msgstr "Añadir puntos (A)"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Add references"
@@ -4226,6 +4291,10 @@ msgstr "Y"
 msgid "and {more} more values"
 msgstr "y {more} valores más"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Another chart of this figure"
+msgstr "Otro gráfico de esta figura"
+
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Another file…"
 msgstr "Otro archivo…"
@@ -4580,6 +4649,10 @@ msgstr "La compilación automática está desactivada."
 msgid "Automatic builds are off. The PDF shows the text of {at}."
 msgstr "La compilación automática está desactivada. El PDF muestra el texto de las {at}."
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Axes"
+msgstr "Ejes"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Back in {libraryName}."
 msgstr "De vuelta en {libraryName}."
@@ -4624,9 +4697,14 @@ msgstr "Volver a la página"
 msgid "Back to the session"
 msgstr "Volver a la sesión"
 
+#: src/renderer/viewers/chart-data/words.ts
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Bars"
 msgstr "Barras"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Bars of one colour"
+msgstr "Barras de un color"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -4824,6 +4902,7 @@ msgstr "¿Puede responderlo el diseño?"
 
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/ui/Asking.tsx
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -4933,6 +5012,10 @@ msgstr "Acciones de la tarjeta"
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Cards"
 msgstr "Tarjetas"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Categories"
+msgstr "Categorías"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "CC BY, by article"
@@ -5103,6 +5186,11 @@ msgstr "Canales de cada tipo"
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "Chart"
 msgstr "Gráfico"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/index.ts
+msgid "Chart data"
+msgstr "Datos del gráfico"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Charts"
@@ -5577,9 +5665,33 @@ msgstr "Se borra al guardar"
 msgid "Cleared."
 msgstr "Borrado."
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a colour, or drag over the part to look in"
+msgstr "Haz clic en un color o arrastra sobre la parte en que buscar"
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Click a figure, a table or an equation, or drag a box around one"
 msgstr "Pulsa una figura, una tabla o una ecuación, o arrastra un recuadro alrededor de una"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a known value of the horizontal axis"
+msgstr "Haz clic en un valor conocido del eje horizontal"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a known value of the vertical axis"
+msgstr "Haz clic en un valor conocido del eje vertical"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Click each point of {name}. The arrow keys move the last one by a pixel."
+msgstr "Haz clic en cada punto de {name}. Las flechas mueven el último un píxel."
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Click its colour on the picture, or drag over the part to look in"
+msgstr "Haz clic en su color en la imagen o arrastra sobre la parte en que buscar"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
+msgstr "Haz clic en lo alto de cada barra de {name}. Las flechas mueven la última un píxel."
 
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
@@ -5676,6 +5788,7 @@ msgstr "Reúne las conductividades iónicas publicadas de los electrolitos sóli
 msgid "Collection"
 msgstr "Colección"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/notes/NoteForm.tsx
@@ -5690,6 +5803,10 @@ msgstr "Color {colour}"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Colour theme"
 msgstr "Tema de color"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Colours of the picture"
+msgstr "Colores de la imagen"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Colours repeat after 8 themes."
@@ -6086,6 +6203,10 @@ msgstr "Copiar la imagen"
 msgid "Copy the text"
 msgstr "Copiar el texto"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Copy the values"
+msgstr "Copiar los valores"
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copy to this project"
 msgstr "Copiar a este proyecto"
@@ -6233,6 +6354,10 @@ msgstr "Oscuro"
 msgid "Dark background"
 msgstr "Fondo oscuro"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Data"
+msgstr "Datos"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Data {id}"
 msgstr "Datos {id}"
@@ -6252,6 +6377,10 @@ msgstr "Conjunto de datos"
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Date added"
 msgstr "Fecha en que se añadió"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Dates"
+msgstr "Fechas"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Days with quiet hours"
@@ -6282,6 +6411,7 @@ msgstr "Definición"
 msgid "definition changed"
 msgstr "definición cambiada"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -6290,6 +6420,7 @@ msgstr "definición cambiada"
 msgid "Del"
 msgstr "Supr"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
@@ -6343,6 +6474,10 @@ msgstr "Eliminar el enlace"
 #: src/renderer/views/map/MapShell.tsx
 msgid "Delete map…"
 msgstr "Eliminar mapa…"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Delete points (D)"
+msgstr "Borrar puntos (D)"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Delete row"
@@ -6778,6 +6913,10 @@ msgstr "Arrastra sobre el texto"
 msgid "Drag over text to note it"
 msgstr "Arrastra sobre el texto para anotarlo"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag the corners"
+msgstr "Arrastra las esquinas"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Drag to change the order"
 msgstr "Arrastra para cambiar el orden"
@@ -6823,6 +6962,10 @@ msgstr "Cada uno lo citan tres o más de estas referencias."
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Each project has its own."
 msgstr "Cada proyecto tiene los suyos."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Each series says which vertical axis it uses."
+msgstr "Cada serie dice qué eje vertical usa."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Each set of rules shows where it came from and when."
@@ -7085,6 +7228,10 @@ msgstr "Error"
 msgid "Esc closes it."
 msgstr "Esc la cierra."
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Estimated from a picture"
+msgstr "Estimado a partir de una imagen"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Even when the words match"
 msgstr "Aunque las palabras coincidan"
@@ -7295,6 +7442,11 @@ msgstr "Exportar las obras"
 #: src/renderer/views/settings/models.tsx
 msgid "Extra high"
 msgstr "Muy alto"
+
+#: src/renderer/viewers/image/ImageViewer.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Extract data…"
+msgstr "Extraer datos…"
 
 #: src/renderer/viewers/index.ts
 msgid "Facts about the file"
@@ -7543,6 +7695,7 @@ msgstr "Filtros · {count}"
 msgid "Filters · {on}"
 msgstr "Filtros · {on}"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/library/AddReference.tsx
@@ -7624,6 +7777,10 @@ msgstr "Buscar la carpeta de {wanted}"
 msgid "Find the folder…"
 msgstr "Buscar la carpeta…"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Find the points"
+msgstr "Buscar los puntos"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/fileMenu.ts
 msgid "Find where it is used"
@@ -7681,6 +7838,7 @@ msgstr "Primeras filas de {name}"
 msgid "First word"
 msgstr "Primera palabra"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fit"
 msgstr "Ajustar"
@@ -7696,6 +7854,10 @@ msgstr "Ajusta una tendencia a data/sst_monthly.csv y da el resultado con su inc
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Fit page"
 msgstr "Ajustar a la página"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Fit the picture (0)"
+msgstr "Ajustar la imagen (0)"
 
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Fit to content"
@@ -7966,6 +8128,7 @@ msgstr "Etiqueta libre: {0}"
 msgid "Fri"
 msgstr "Vie"
 
+#: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -8301,6 +8464,11 @@ msgstr "tenía una de sus palabras clave"
 msgid "Hand"
 msgstr "Mano"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Hard to read"
+msgstr "Difícil de leer"
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "has “{keyword}”"
 msgstr "tiene “{keyword}”"
@@ -8396,6 +8564,10 @@ msgstr "Ocultar la columna"
 msgid "Hide or show"
 msgstr "Ocultar o mostrar"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Hide the picture’s marks"
+msgstr "Ocultar las marcas de la imagen"
+
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Hide the small map"
 msgstr "Ocultar el mapa pequeño"
@@ -8480,6 +8652,10 @@ msgstr "Historial…"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Hold messages and sounds"
 msgstr "Retener mensajes y sonidos"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Horizontal axis"
+msgstr "Eje horizontal"
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "How it bears on the claim"
@@ -9747,6 +9923,10 @@ msgstr "Palabras clave de esta obra"
 msgid "Kind"
 msgstr "Tipo"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Kind of chart"
+msgstr "Tipo de gráfico"
+
 #: src/renderer/viewers/csv/tableLive.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Kind of file"
@@ -9805,9 +9985,14 @@ msgstr "Idiomas"
 msgid "Languages of the project"
 msgstr "Idiomas del proyecto"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Larger"
 msgstr "Más grande"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Larger (+)"
+msgstr "Más grande (+)"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Largest first"
@@ -10058,6 +10243,14 @@ msgstr "Línea de {0} a {1}"
 msgid "Line numbers"
 msgstr "Números de línea"
 
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Linear"
+msgstr "Lineal"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Lines"
+msgstr "Líneas"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Lines {from} to {to}"
 msgstr "Líneas {from} a {to}"
@@ -10181,6 +10374,18 @@ msgstr "Cargando…"
 msgid "Log"
 msgstr "Registro"
 
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Logarithmic"
+msgstr "Logarítmica"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Logarithmic, base 2"
+msgstr "Logarítmica, base 2"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Logarithmic, base e"
+msgstr "Logarítmica, base e"
+
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Long output of cell {cell}"
 msgstr "Salida larga de la celda {cell}"
@@ -10205,6 +10410,10 @@ msgstr "Buscar otra vez"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Look at the figure"
 msgstr "Ver la figura"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Look for"
+msgstr "Buscar"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Look for errors in these cells"
@@ -10581,6 +10790,10 @@ msgstr "Marcado como retractado por ti"
 msgid "Marking a source as retracted"
 msgstr "Marcar una fuente como retractada"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Marks of one colour"
+msgstr "Marcas de un color"
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Match case"
 msgstr "Distinguir mayúsculas"
@@ -10898,6 +11111,10 @@ msgstr "Más de la red"
 msgid "More for the selected text"
 msgstr "Más para el texto seleccionado"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "More for this chart"
+msgstr "Más para este gráfico"
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "More for this check"
 msgstr "Más para esta comprobación"
@@ -10953,6 +11170,7 @@ msgstr "Más formas de ejecutar"
 msgid "Most-cited works"
 msgstr "Obras más citadas"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/theme-parts.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Move"
@@ -10976,6 +11194,10 @@ msgstr "Mover ahora"
 msgid "Move or copy"
 msgstr "Mover o copiar"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Move points (V)"
+msgstr "Mover puntos (V)"
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Move the page"
 msgstr "Mover la página"
@@ -10987,6 +11209,10 @@ msgstr "Mover el vocabulario a sus bibliotecas"
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Move to another theme"
 msgstr "Mover a otro tema"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Move to series"
+msgstr "Mover a la serie"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Move to the left"
@@ -11074,6 +11300,10 @@ msgstr "Mi vista"
 msgid "Name"
 msgstr "Nombre"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Name and unit"
+msgstr "Nombre y unidad"
+
 #: src/renderer/viewers/csv/Grid.tsx
 msgid "Name of the column"
 msgstr "Nombre de la columna"
@@ -11081,6 +11311,10 @@ msgstr "Nombre de la columna"
 #: src/renderer/views/map/nodes.tsx
 msgid "Name of the group"
 msgstr "Nombre del grupo"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Name of the series"
+msgstr "Nombre de la serie"
 
 #: src/renderer/views/settings/page.tsx
 msgid "Name of the variable"
@@ -11355,6 +11589,14 @@ msgstr "Gráfica siguiente"
 msgid "Next time"
 msgstr "La próxima vez"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Next: data"
+msgstr "Siguiente: datos"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Next: series"
+msgstr "Siguiente: series"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "NLM terms"
 msgstr "Términos de la NLM"
@@ -11603,6 +11845,10 @@ msgstr "No hay notas sobre esta obra."
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "No notes yet"
 msgstr "Aún no hay notas"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "No numbers could be read in this picture. Click two places on each axis whose value you know, and type the values."
+msgstr "No se pudieron leer números en esta imagen. Haz clic en dos lugares de cada eje cuyo valor conozcas y escribe los valores."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "No open copy found. {tried, plural, one {# place was asked.} other {# places were asked.}}"
@@ -11946,6 +12192,10 @@ msgstr "Ninguna por confirmar."
 msgid "none with both"
 msgstr "ninguna con las dos"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "none yet"
+msgstr "ninguno aún"
+
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "None yet"
 msgstr "Ninguno todavía"
@@ -12226,6 +12476,10 @@ msgstr "no es texto: solo su nombre"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Not the agent's reasons, and not the other reports."
 msgstr "No las razones del agente, ni los demás informes."
+
+#: src/renderer/viewers/chart-data/Stage.tsx
+msgid "Not told apart: look at this place"
+msgstr "No se distingue: mira este lugar"
 
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "not used"
@@ -12536,6 +12790,10 @@ msgstr "Nada coincide con estos filtros."
 msgid "Nothing matches."
 msgstr "Nada coincide."
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Nothing of this colour was found. Pick it again, or put the points by hand."
+msgstr "No se encontró nada de este color. Tómalo de nuevo o pon los puntos a mano."
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Nothing of this kind was found in the text."
 msgstr "No se encontró nada de este tipo en el texto."
@@ -12740,6 +12998,10 @@ msgstr "Un color"
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "One concept each (and)"
 msgstr "Un concepto cada una (y)"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "One of the values is not a number."
+msgstr "Uno de los valores no es un número."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "One on each line, as “Data availability”."
@@ -13108,9 +13370,17 @@ msgstr "Abrir la página de la fuente"
 msgid "Open the PDF"
 msgstr "Abrir el PDF"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Open the PDF at this figure"
+msgstr "Abrir el PDF en esta figura"
+
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Open the review"
 msgstr "Abrir la revisión"
+
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Open the table"
+msgstr "Abrir la tabla"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Open the vocabulary"
@@ -13276,6 +13546,7 @@ msgstr "Salida de esta celda"
 #. placeholder {0}: item.anchor.page
 #. placeholder {0}: line.page
 #. placeholder {0}: made.page
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/notes/ClaimDetails.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
@@ -13473,6 +13744,10 @@ msgstr "RePág"
 msgid "Physical and earth sciences"
 msgstr "Física y ciencias de la Tierra"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Pick a colour first"
+msgstr "Toma antes un color"
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Pick at least two keywords below."
 msgstr "Elige al menos dos palabras clave abajo."
@@ -13481,6 +13756,10 @@ msgstr "Elige al menos dos palabras clave abajo."
 msgid "Pick keywords below."
 msgstr "Elige palabras clave abajo."
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Pick on the picture"
+msgstr "Tomar de la imagen"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Pick the references to add."
 msgstr "Elige las referencias que quieres añadir."
@@ -13488,6 +13767,10 @@ msgstr "Elige las referencias que quieres añadir."
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Picked: {label}"
 msgstr "Elegidas: {label}"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Picture of {name}"
+msgstr "Imagen de {name}"
 
 #: src/renderer/views/reader/HighlightColours.tsx
 msgid "Pink"
@@ -13518,6 +13801,14 @@ msgstr "pixi, desde conda-forge ({fromForge}) y PyPI ({fromPypi})"
 msgid "Place"
 msgstr "Lugar"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place {tag}"
+msgstr "Colocar {tag}"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place {tag} again"
+msgstr "Colocar {tag} de nuevo"
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Place in {name}"
 msgstr "Posición en {name}"
@@ -13525,6 +13816,14 @@ msgstr "Posición en {name}"
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Place in the text and kind of file"
 msgstr "Posición en el texto y tipo de archivo"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place it again on the picture"
+msgstr "Colocarlo de nuevo en la imagen"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place it on the picture"
+msgstr "Colocarlo en la imagen"
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Places in the side bar"
@@ -13571,6 +13870,10 @@ msgstr "Gráficas"
 msgid "Plugins found"
 msgstr "Complementos encontrados"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Point"
+msgstr "Punto"
+
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Point at another passage…"
 msgstr "Señalar otro pasaje…"
@@ -13584,6 +13887,7 @@ msgstr "Señalar el pasaje…"
 msgid "Pointed at by {0}."
 msgstr "Señalado por {0}."
 
+#: src/renderer/viewers/chart-data/words.ts
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Points"
@@ -13752,6 +14056,10 @@ msgstr "Ponerla en el manuscrito"
 msgid "Put the cursor in the cell first"
 msgstr "Pon antes el cursor en la celda"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Put the four corners on the corners of the chart. Use it for a scan that is turned or seen at an angle."
+msgstr "Pon las cuatro esquinas en las esquinas del gráfico. Sirve para un escaneo girado o visto en ángulo."
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Put the old files away"
 msgstr "Guardar aparte los archivos viejos"
@@ -13821,6 +14129,14 @@ msgstr "Leído por"
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Read by the agent"
 msgstr "Leídas por el agente"
+
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Read from a picture, not the authors’ numbers. ± comes from the pixel, the axes and the size of the marks."
+msgstr "Leído de una imagen, no son los números de los autores. ± viene del píxel, de los ejes y del tamaño de las marcas."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Read from the numbers printed beside the axes. Look at the marks, and correct what is wrong."
+msgstr "Leído de los números impresos junto a los ejes. Mira las marcas y corrige lo que esté mal."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
@@ -14172,6 +14488,7 @@ msgstr "Respuestas recordadas"
 msgid "Reminder"
 msgstr "Recordatorio"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -14217,6 +14534,10 @@ msgstr "¿Quitar {name} de este proyecto?"
 msgid "Remove {one}"
 msgstr "Quitar {one}"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Remove {tag}"
+msgstr "Quitar {tag}"
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Remove from map"
 msgstr "Quitar del mapa"
@@ -14251,6 +14572,10 @@ msgstr "Quitar la etiqueta {tag}"
 #: src/renderer/views/settings/Library.tsx
 msgid "Remove the key"
 msgstr "Quitar la clave"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Remove the series"
+msgstr "Quitar la serie"
 
 #: src/renderer/views/library/ReferenceDock.tsx
 msgid "Remove…"
@@ -15055,6 +15380,10 @@ msgstr "Guardar como un mapa que puedes editar"
 msgid "Save as a map you can edit…"
 msgstr "Guardar como un mapa que puedes editar…"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Save as CSV"
+msgstr "Guardar como CSV"
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Save changes to {name}?"
 msgstr "¿Guardar los cambios de {name}?"
@@ -15116,6 +15445,10 @@ msgstr "Guardar la versión {next}"
 msgid "Saved as {name}. It is in the side panel, with your other searches."
 msgstr "Guardada como {name}. Está en el panel lateral, con tus otras búsquedas."
 
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Saved as <0>{saved}</0>. You can go on correcting it."
+msgstr "Guardado como <0>{saved}</0>. Puedes seguir corrigiéndolo."
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Saved searches"
 msgstr "Búsquedas guardadas"
@@ -15144,6 +15477,10 @@ msgstr "Vio"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Say what to change. The agent answers with a new suggestion."
 msgstr "Di qué cambiar. El agente responde con una sugerencia nueva."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Scale"
+msgstr "Escala"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "science and statistics"
@@ -15403,6 +15740,10 @@ msgstr "Segundo"
 msgid "Second look"
 msgstr "Segunda mirada"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Second vertical axis"
+msgstr "Segundo eje vertical"
+
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "Section “{0}”: there"
@@ -15618,6 +15959,23 @@ msgstr "Enviado. Si no lo viste, mira los ajustes de tu sistema."
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Separator"
 msgstr "Separador"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Series"
+msgstr "Series"
+
+#. placeholder {0}: 1
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/image/ImageViewer.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Series {0}"
+msgstr "Serie {0}"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Series {number}"
+msgstr "Serie {number}"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Service"
@@ -15971,6 +16329,10 @@ msgstr "Mostrar los números"
 msgid "Show the PDF"
 msgstr "Mostrar el PDF"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Show the picture’s marks"
+msgstr "Mostrar las marcas de la imagen"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Show the reference"
 msgstr "Mostrar la referencia"
@@ -16051,9 +16413,14 @@ msgstr "Mapa pequeño"
 msgid "Small map of the whole canvas"
 msgstr "Mapa pequeño de todo el lienzo"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Smaller"
 msgstr "Más pequeño"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Smaller (-)"
+msgstr "Más pequeño (-)"
 
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Smaller groups"
@@ -16224,6 +16591,10 @@ msgstr "Separadas. Ambos registros están en {0}."
 msgid "Start"
 msgstr "Empezar"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Start again"
+msgstr "Empezar de nuevo"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Start from"
 msgstr "Empezar desde"
@@ -16283,6 +16654,7 @@ msgstr "Se queda"
 msgid "Step"
 msgstr "Paso"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Steps"
@@ -16353,6 +16725,15 @@ msgstr "Detenido. Lo encontrado se queda; si lo repites, se lo salta."
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Stops what the agent is doing"
 msgstr "Detiene lo que hace el agente"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Straighten"
+msgstr "Enderezar"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Straighten the picture"
+msgstr "Enderezar la imagen"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Strength"
@@ -17070,6 +17451,14 @@ msgstr "Los autores"
 msgid "the authors differ"
 msgstr "los autores son distintos"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "The axes cannot be read yet. Go back to the first step."
+msgstr "Los ejes aún no se pueden leer. Vuelve al primer paso."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The bars have error bars"
+msgstr "Las barras tienen barras de error"
+
 #: src/renderer/views/files/check/words.ts
 msgid "The bibliography is made from the library"
 msgstr "La bibliografía se hace desde la biblioteca"
@@ -17316,6 +17705,10 @@ msgstr "Se borran los archivos guardados de descargas anteriores: {files}. Los e
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The filter hides {0} more."
 msgstr "El filtro oculta otras {0}."
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "The first"
+msgstr "El primero"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "The first {matches} matches, in {files} files"
@@ -17646,9 +18039,21 @@ msgstr "No se pudo copiar la imagen."
 msgid "The picture could not be made."
 msgstr "No se pudo hacer la imagen."
 
+#: src/renderer/viewers/image/ImageViewer.tsx
+msgid "The picture is not on screen yet."
+msgstr "La imagen aún no está en pantalla."
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "The picture of this chart is not there"
+msgstr "Falta la imagen de este gráfico"
+
 #: src/renderer/views/settings/Disk.tsx
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
 msgstr "El pixi de este equipo guarda sus propias descargas en otra carpeta. Aquí no se cuentan."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The points have error bars"
+msgstr "Los puntos tienen barras de error"
 
 #: src/renderer/views/library/term-editor.ts
 msgid "The preferred term was saved, but not completely: {reason}"
@@ -17798,6 +18203,10 @@ msgstr "La búsqueda consulta el registro npm. Al instalar nunca se ejecutan los
 #: src/renderer/views/setup/setup-items.ts
 msgid "the search model"
 msgstr "el modelo de búsqueda"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "The second"
+msgstr "El segundo"
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The selected variable"
@@ -18077,6 +18486,10 @@ msgstr "Hay {0} tablas; la revista admite {1}"
 msgid "There are no themes yet."
 msgstr "Todavía no hay temas."
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "There are no values yet."
+msgstr "Aún no hay valores."
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There are no words here to comment on."
 msgstr "Aquí no hay palabras que comentar."
@@ -18328,9 +18741,17 @@ msgstr "Esta celda no tiene salida"
 msgid "This cell has no record of a run"
 msgstr "Esta celda no tiene registro de ejecución"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "This chart cannot be shown"
+msgstr "Este gráfico no se puede mostrar"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "this claim"
 msgstr "esta afirmación"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "This colour"
+msgstr "Este color"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "This computer could not be looked at: {error}"
@@ -18744,6 +19165,7 @@ msgstr "Títulos, años y autores: sin comprobar"
 msgid "to"
 msgstr "a"
 
+#: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "To"
 msgstr "Hasta"
@@ -18806,6 +19228,7 @@ msgstr "Tokens"
 msgid "Tokens and cost for each kind of work"
 msgstr "Tokens y coste de cada tipo de trabajo"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 #: src/renderer/views/settings/About.tsx
 msgid "Tool"
@@ -18814,6 +19237,10 @@ msgstr "Herramienta"
 #: src/renderer/views/settings/Disk.tsx
 msgid "Tools"
 msgstr "Herramientas"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Tools for the picture"
+msgstr "Herramientas de la imagen"
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Top level"
@@ -18841,6 +19268,10 @@ msgstr "Probarlo"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
 msgstr "Mar"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Two known values are the same, or on the same place."
+msgstr "Dos valores conocidos son iguales o están en el mismo lugar."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Two works"
@@ -18903,6 +19334,7 @@ msgstr "bajo {0}"
 msgid "under a theme that no longer exists"
 msgstr "bajo un tema que ya no existe"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/files/SearchFiles.tsx
@@ -18915,6 +19347,10 @@ msgstr "bajo un tema que ya no existe"
 #: src/renderer/views/settings/page.tsx
 msgid "Undo"
 msgstr "Deshacer"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Undo (Ctrl+Z)"
+msgstr "Deshacer (Ctrl+Z)"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Undo, redo"
@@ -19081,6 +19517,10 @@ msgstr "Usar como evidencia"
 msgid "Use as evidence…"
 msgstr "Usar como evidencia…"
 
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Use in a notebook"
+msgstr "Usar en un cuaderno"
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Use it by default"
 msgstr "Usarlo por defecto"
@@ -19158,6 +19598,10 @@ msgstr "Valor"
 msgid "Value {name}"
 msgstr "Valor {name}"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Value at {tag}"
+msgstr "Valor en {tag}"
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Value…"
 msgstr "Valor…"
@@ -19169,6 +19613,10 @@ msgstr "Valores de tus afirmaciones aceptadas"
 #: src/renderer/views/files/check/words.ts
 msgid "Values written with the claims cannot differ."
 msgstr "Los valores escritos con las afirmaciones no pueden ser distintos."
+
+#: src/renderer/viewers/chart-data/DataStep.tsx
+msgid "Values, {points}"
+msgstr "Valores, {points}"
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Variables"
@@ -19219,6 +19667,11 @@ msgstr "versión {0}"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr "Versión {revision}: cambió el texto o sus límites, {when}"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Vertical axis"
+msgstr "Eje vertical"
 
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "very high"
@@ -19846,6 +20299,10 @@ msgstr "Sin preguntar"
 msgid "Without latexmk, the application runs the engine and BibTeX in turn."
 msgstr "Sin latexmk, la aplicación ejecuta el motor y BibTeX por turnos."
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Without the second axis"
+msgstr "Sin el segundo eje"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Word to keep in the list"
 msgstr "Palabra que queda en la lista"
@@ -20023,6 +20480,10 @@ msgstr "Escribir una sección"
 msgid "Write an answer. @ mentions a person or the agent."
 msgstr "Escribe una respuesta. Con @ mencionas a una persona o al agente."
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Write dates as 2019, 2019-03 or 2019-03-21."
+msgstr "Escribe las fechas como 2019, 2019-03 o 2019-03-21."
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Write from 1 to 1440 min. The value was not saved."
 msgstr "Escribe de 1 a 1440 min. El valor no se guardó."
@@ -20038,6 +20499,10 @@ msgstr "Escribe con tus palabras. [[ enlaza con otra nota."
 #: src/renderer/views/discover/Builder.tsx
 msgid "Write it as text"
 msgstr "Escribirla como texto"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Write it over the changed table"
+msgstr "Escribir sobre la tabla cambiada"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write it yourself…"

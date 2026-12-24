@@ -55,9 +55,10 @@
 .rd-page > .rd-region, .rd-marks > .rd-region {
   position: absolute; margin: 0; padding: 0; border: 1.5px dashed transparent; border-radius: 3px; background: none;
 }
+.rd-marks { --fr: var(--hl-yellow-rule); }
 .rd-page > .rd-region { z-index: 3; }
 .rd-page > .rd-region.is-chosen { border: 1.5px solid var(--primary); z-index: 4; }
-.rd-marks > .rd-region.is-framed { border: 2px solid var(--fr, var(--hl-yellow-rule)); }
+.rd-marks > .rd-region.is-framed { border: 2px solid var(--fr); }
 .rd-marks > .rd-region:is(.is-active, :focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .rd-handle { touch-action: none; }
 

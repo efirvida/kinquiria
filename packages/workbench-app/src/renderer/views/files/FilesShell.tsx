@@ -57,7 +57,7 @@ import { useCloseAsk } from "./useCloseAsk";
 import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
-type DockTab = "agent" | "details" | "review";
+type DockTab = "agent" | "details" | "review" | "work";
 
 /** Only the desktop application can hand a file to another program or to the file manager. */
 const native = window.workbench as unknown as
@@ -193,7 +193,7 @@ export function FilesShell({
         },
         openAt: (path, line) => page.current?.openAt(path, line),
         openCheck: (path) => page.current?.openCheck(path),
-        leaveTo: (place, path) => page.current?.leaveTo(place, path),
+        leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
         search: (words) => page.current?.search(words),
         ask: (task, selection) => {
@@ -565,7 +565,9 @@ export function FilesShell({
   const review = live?.review;
   const dockTabs: readonly TabSpec<DockTab>[] = [
     { id: "agent", label: t`Agent`, icon: "sparkle" },
-    { id: "details", label: t`Details`, icon: "info" },
+    live?.work === undefined
+      ? { id: "details", label: t`Details`, icon: "info" }
+      : { id: "work", label: live.work.label, icon: live.work.icon },
     ...(review === undefined
       ? []
       : [{ id: "review", label: t`Review`, icon: "comment", count: review.count } as const]),
@@ -573,9 +575,11 @@ export function FilesShell({
   const dockTab =
     chosenDock !== undefined && dockTabs.some((tab) => tab.id === chosenDock)
       ? chosenDock
-      : review === undefined
-        ? "details"
-        : "review";
+      : live?.work !== undefined
+        ? "work"
+        : review === undefined
+          ? "details"
+          : "review";
 
   // "Ln 13, Col 38 · Plain text": where the caret is, when the text has one, and the kind of file.
   const kind = live?.kind?.text ?? described?.kind;
@@ -831,6 +835,8 @@ export function FilesShell({
               }}
               leaveFor={leaveFor}
             />
+          ) : dockTab === "work" ? (
+            live?.work?.panel
           ) : dockTab === "details" ? (
             <FileDetails document={doc} viewer={viewer} live={live} />
           ) : (

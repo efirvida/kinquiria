@@ -11,6 +11,7 @@ import { useLooking } from "../../shell/looking";
 import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuAction, type MenuPlace, type MenuRow, type MenuRows } from "../../ui/Menu";
+import { openInFiles } from "../../ui/open-file";
 import { togglePanel } from "../../ui/panels";
 import type { AgentAsk, AgentContext } from "../agent/DockAgent";
 import { ClaimFromDialog } from "../notes/ClaimFromDialog";
@@ -21,6 +22,7 @@ import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
 import { useTagSuggestions } from "../notes/useTagSuggestions";
 import { excerpt, findPassage } from "./anchor";
 import type { Under } from "./Beside";
+import { chartOfFigure } from "./chart-of-figure";
 import { EvidenceCard } from "./EvidenceCard";
 import { FigureBar } from "./FigureBar";
 import { FigurePicture } from "./FigurePicture";
@@ -42,7 +44,7 @@ import { FindBar, ReaderToolbar } from "./ReaderToolbar";
 import { placeAgain } from "./replace";
 import { SelectionBar } from "./SelectionBar";
 import { SharedNotes } from "./SharedNotes";
-import { useReaderPage, useReaderTarget } from "./target";
+import { inboxIdOf, useReaderPage, useReaderTarget } from "./target";
 import {
   type Annotation,
   type DetectedObject,
@@ -626,6 +628,48 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       { label: t`Ask the agent`, icon: "sparkle", run: () => askAgent(made) },
     ] satisfies MenuAction[] as readonly MenuAction[];
   };
+  /** The table or the equation that is chosen, by what the reader found on its page. */
+  const isPrinted = (made: Pending): boolean =>
+    (objects.get(made.page) ?? NONE).some(
+      (one) =>
+        (one.kind === "table" || one.kind === "formula") &&
+        made.rects[0] !== undefined &&
+        Math.abs(one.x - made.rects[0][0]) < 1 &&
+        Math.abs(one.y - made.rects[0][1]) < 1,
+    );
+  /** The data behind a chart (ADR-0082): a file of the project, which opens in Files. */
+  const extractData = async (made: Pending) => {
+    const rect = made.rects[0];
+    if (pdf === undefined || rect === undefined || target === undefined) return;
+    setChosen(undefined);
+    try {
+      const name = nameOn(made.page, made.rects);
+      const { chart, picture } = await chartOfFigure(
+        pdf.doc,
+        made.page,
+        rect,
+        {
+          name,
+          work: title,
+          sha256: pdf.byteHash,
+          ...("ref" in target
+            ? { ref: target.ref }
+            : inboxIdOf(target) === undefined
+              ? { path: target.path }
+              : {}),
+        },
+        t`Series ${1}`,
+      );
+      const { path } = await bridge.request("charts.create", {
+        name: `${title} ${name}`,
+        chart,
+        picture,
+      });
+      openInFiles(path);
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  };
   /** What a figure has besides its bar. */
   const figureRows = (made: Pending): readonly MenuRow[] => [
     {
@@ -652,6 +696,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           `${made.words.trim() || nameOn(made.page, made.rects)} (${title}, p. ${made.page})`,
         ),
     },
+    // A table or an equation is printed, not drawn: reading them is another task (ADR-0082).
+    ...(isPrinted(made)
+      ? []
+      : ([
+          "-",
+          { label: t`Extract data…`, icon: "table", run: () => void extractData(made) },
+        ] as const)),
   ];
   const pageRows = (): readonly MenuRow[] => [
     {

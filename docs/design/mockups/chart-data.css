@@ -24,7 +24,7 @@
 .cd-group h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-md); font-weight: 600; } .cd-group h2 .btn { margin-left: auto; }
 .cd-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-2); }
 .cd-two .input, .cd-two .select, .cd-group > .select { width: 100%; }
-.cd-known { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+.cd-known { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2); }
 .cd-known .cd-tag { min-width: 22px; font-weight: 600; font-size: var(--text-sm); }
 .cd-line-note { display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--text-sm); color: var(--ink-muted); } .cd-line-note .i { margin-top: 1px; }
 .cd-line-note.is-warn .i { color: var(--inconclusive); } .cd-line-note.is-ok .i { color: var(--supported); }
@@ -42,3 +42,11 @@
 .cd-table .unc { color: var(--ink-muted); }
 .cd-shot { display: grid; place-items: center; margin-top: var(--s-3); } .cd-shot .cd-pic { width: 320px; }
 .cd-hair { fill: none; stroke: var(--hl-pink-rule); stroke-width: .5; }
+.cd-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+/* The colours the picture has, offered to be taken without a click on it. */
+.cd-table thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; padding-block: 5px; }
+.cd-colours { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.cd-colours:empty { display: none; }
+.cd-colour { width: 24px; height: 24px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-control); }
+.cd-colour[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+.cd-colour { background: var(--c); }

@@ -1,6 +1,7 @@
 import type { TextEncoding } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
+import type { IconName } from "../ui/Icon";
 import type { MenuRow } from "../ui/Menu";
 import type { StatusItem } from "../ui/StatusBar";
 import type { Caret } from "../ui/TextEditor";
@@ -93,6 +94,8 @@ export interface LiveContributions {
   readonly facts?: readonly (readonly [string, string])[];
   /** What is selected in the file, in the Details above what is said of the file itself. */
   readonly details?: ReactNode;
+  /** The work of this viewer, in the place of the Details (the steps of a chart). It draws its own scroll and foot. */
+  readonly work?: { readonly label: string; readonly icon: IconName; readonly panel: ReactNode };
   /** What waits for a decision of the person in this file: the Review tab, there only while this is. */
   readonly review?: { readonly count: number; readonly panel: ReactNode } | undefined;
   /** The viewer saves the file after a pause: no Save button. */
@@ -139,7 +142,7 @@ export interface HostApi {
   /** Opens a file of the project at a line. */
   openAt(path: string, line: number): void;
   /** Takes the person to the place where a file is worked on, with the question the host asks for it. */
-  leaveTo(place: Workspace, path: string): void;
+  leaveTo(place: Workspace, path: string, make?: "notebook" | "script"): void;
   /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
   leaveFor(place: string, go: () => void): void;
   /** Opens the check before submitting of a manuscript, beside the tab of its file. */

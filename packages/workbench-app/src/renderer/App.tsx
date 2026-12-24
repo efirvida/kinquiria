@@ -30,6 +30,7 @@ import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
 import { useTimes } from "./shell/useTimes";
 import { ActivityBar } from "./ui/ActivityBar";
+import { onOpenFile } from "./ui/open-file";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
@@ -40,6 +41,7 @@ import { AgentShell } from "./views/agent/AgentShell";
 import { useAnalysis } from "./views/analysis/useAnalysis";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
+import { opened } from "./views/files/groups";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";
@@ -151,6 +153,16 @@ function Workbench({
     window.addEventListener("kinquiria-notebook", open);
     return () => window.removeEventListener("kinquiria-notebook", open);
   }, [openNotebook]);
+  // A file made in another place (the chart of a figure, in the reader) opens in Files.
+  const { change: changeFiles } = filesSession;
+  useEffect(
+    () =>
+      onOpenFile((path) => {
+        changeFiles((layout) => opened(layout, path));
+        go("files");
+      }),
+    [changeFiles],
+  );
   // A file of Files opened in its place of work (ADR-0060 §4a).
   const leaveFiles = ({ place, path, make }: Leaving) => {
     if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });

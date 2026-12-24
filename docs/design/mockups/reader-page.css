@@ -42,8 +42,9 @@ body { overflow: hidden; }
 .rd-handle.is-sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
 .rd-handle.is-se { right: -6px; bottom: -6px; cursor: nwse-resize; }
 /* What was marked has a frame in its colour: the picture under it keeps its own. */
-.rd-region.is-framed { border: 2px solid var(--fr, var(--hl-yellow-rule)); }
-.rd-frame-sign { position: absolute; top: -10px; right: -10px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid var(--fr, var(--hl-yellow-rule)); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); }
+.rd-page { --fr: var(--hl-yellow-rule); }
+.rd-region.is-framed { border: 2px solid var(--fr); }
+.rd-frame-sign { position: absolute; top: -10px; right: -10px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid var(--fr); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); }
 .rd-frame-sign .i { width: 12px; height: 12px; }
 /* The picture itself, in a note's card and in the list */
 .rd-pic { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--pdf-paper); color: var(--pdf-ink); }
