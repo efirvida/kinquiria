@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { AgentScript } from "@kinquiria/driver";
@@ -11,6 +11,7 @@ import {
   readSessionConstraints,
   recordExpansion,
   recordRun,
+  suggestNoteTags,
 } from "@kinquiria/harness";
 import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
@@ -658,6 +659,24 @@ test("every method's real response and every emitted event pass the protocol val
         assert.match(madeNote.path, /contract-free-note\.md$/);
         await exercise("notes.rename", { path: madeNote.path, title: "Contract note" });
         await exercise("notes.tag", { path: madeNote.path, tags: ["contract"] });
+        await exercise("notes.tags.offer", { label: "contract" });
+        const [offered] = (
+          (await exercise("notes.tags.list", {})) as Methods["notes.tags.list"]["result"]
+        ).proposals;
+        const about = { id: offered?.id as string, libraryId: offered?.libraryId as string };
+        await exercise("notes.tags.decide", { ...about, decision: "accept" });
+        await exercise("notes.tags.reopen", about);
+        const { suggested: tags } = suggestNoteTags(fixture.projectDir, {
+          note: basename(madeNote.path),
+          tags: [{ label: "from the agent" }],
+          model: "m",
+          ts: "2026-12-24T10:00:00.000Z",
+        });
+        await exercise("notes.suggestion.decide", {
+          path: madeNote.path,
+          id: tags[0]?.id as string,
+          decision: "accept",
+        });
         await exercise("notes.delete", { path: madeNote.path });
         const suggested = (await exercise("notes.tagSuggestions", {})) as {
           used: { label: string; count: number }[];

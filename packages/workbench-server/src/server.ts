@@ -631,6 +631,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     manuscripts: () => manuscriptsByNote(options.projectDir, scanner),
     claims: () => ledger.claimsByNote(),
     sourceName,
+    bind: (labels, held) => noteTags.bind(labels, held),
   });
   const noteTags = createNoteTagsService({
     projectDir: options.projectDir,
@@ -642,11 +643,32 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         return currentThemes(scope.root)
           .filter((theme) => !theme.reserved)
           .map(({ id, label, includes }) => ({
+            libraryId: scope.id,
             id,
             label,
             includes: includes.map((entry) => terms.get(entry) ?? entry),
           }));
       }),
+    review: {
+      scopes,
+      now,
+      person: personActorId,
+      forms: (libraryId) => keywordProvenance.forms(libraryId),
+      terms: (libraryId) =>
+        listConcepts(scopes.read(libraryId).root).map(({ id, preferredLabel }) => ({
+          id,
+          label: preferredLabel,
+        })),
+      select: (item, selected) =>
+        selected
+          ? keywordSelection.add({ items: [item] })
+          : keywordSelection.remove({ items: [item] }),
+      retag: (next) => notes.retag(next),
+      changed: () => {
+        emit({ event: "keywords.changed", data: {} });
+        emit({ event: "vocabulary.proposals.changed", data: {} });
+      },
+    },
   });
   const ledger = createLedgerService({
     libraries: () => library.ledgers(),
@@ -664,6 +686,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     changed: () => emit({ event: "annotations.changed", data: {} }),
     assertUnused: (path) => notes.assertUnused(path),
+    bind: (labels, held) => noteTags.bind(labels, held),
   });
 
   const agentOptions =
@@ -1057,6 +1080,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.rename": (params) => domainAsync(() => notes.rename(params)),
     "notes.tag": (params) => domainAsync(() => notes.tag(params)),
     "notes.delete": (params) => domainAsync(() => notes.delete(params.path)),
+    "notes.suggestion.decide": (params) => domainAsync(() => notes.decideSuggestion(params)),
+    "notes.tags.offer": (params) => noteTags.offer(params),
+    "notes.tags.list": () => noteTags.offered(),
+    "notes.tags.decide": (params) => noteTags.decide(params),
+    "notes.tags.reopen": (params) => noteTags.reopen(params),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "ledger.claims": () => domainAsync(() => ledger.claims()),
     "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
@@ -1143,7 +1171,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.variable": (params) => notebook.variable(params),
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
-    "references.create": (params) => references.create(params),
+    "references.create": (params) =>
+      references.create(
+        params.tags === undefined ? params : { ...params, tags: noteTags.bind(params.tags) },
+      ),
     "scripts.list": () => scripts.list(),
     "scripts.create": (params) => scripts.create(params),
     "scripts.asNotebook": ({ path }) => scripts.asNotebook(path),

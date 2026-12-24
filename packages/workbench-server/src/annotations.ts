@@ -17,6 +17,7 @@ import {
   parseAnnotation,
   readAnchor,
   slugOf,
+  tagLabel,
   tagsProblem,
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -39,6 +40,8 @@ export interface AnnotationsServiceOptions {
   readonly changed: () => void;
   /** Refuses to delete a note something uses (`notes.delete` says the same); absent, nothing is asked. */
   readonly assertUnused?: (path: string) => Promise<void>;
+  /** The tags a person gave, each as a note writes it (`notes-tags.ts`). */
+  readonly bind?: (labels: readonly string[], held?: readonly string[]) => string[];
 }
 
 const posix = (path: string) => path.split(sep).join("/");
@@ -95,14 +98,19 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     ...(record.ref === undefined ? {} : { ref: record.ref }),
     ...(record.file === undefined ? {} : { file: record.file }),
     ...(record.color === undefined ? {} : { color: record.color }),
-    ...(record.tags === undefined || record.tags.length === 0 ? {} : { tags: [...record.tags] }),
+    ...(record.tags === undefined || record.tags.length === 0
+      ? {}
+      : { tags: record.tags.map(tagLabel) }),
   });
 
-  const checkedTags = (tags: readonly string[] | undefined): string[] | undefined => {
+  const checkedTags = (
+    tags: readonly string[] | undefined,
+    held?: readonly string[],
+  ): string[] | undefined => {
     if (tags === undefined) return undefined;
     const problem = tagsProblem(tags);
     if (problem !== undefined) throw new InvalidParams(`params.tags: ${problem}`);
-    return cleanTags(tags);
+    return cleanTags(options.bind?.(cleanTags(tags), held) ?? tags);
   };
 
   const one = (params: { qualifiedRef?: string; path?: string }) => {
@@ -189,7 +197,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
       throw new MethodError("rejected", "a highlight has no text; make it a note");
     if (params.color !== undefined && !isAnnotationColor(params.color))
       throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
-    const tags = checkedTags(params.tags);
+    const tags = checkedTags(params.tags, record.tags);
     const anchor = params.anchor === undefined ? record.anchor : readAnchor(params.anchor);
     if (anchor === undefined) throw new InvalidParams("params.anchor: not a PDF anchor");
     const { tags: oldTags, ...rest } = record;

@@ -22,7 +22,7 @@ import {
   rejectProposal,
   reopenProposal,
   splitProposal,
-  withdrawInferredKeyword,
+  withdrawKeyword,
   withdrawProposal,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
@@ -359,7 +359,7 @@ export function createVocabularyProposalsService(options: {
           written[0]?.procedure === subjectOf(vocabulary) &&
           !listConcepts(scope.root).some((concept) => concept.forms.includes(form))
         )
-          await withdrawInferredKeyword(scope.root, { form, by: approvedBy, ts: ts() });
+          await withdrawKeyword(scope.root, { form, by: approvedBy, ts: ts() });
         options.vocabularyChanged();
         options.proposalsChanged();
         return { pending: view(scope).counts.pending };

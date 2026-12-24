@@ -11,7 +11,7 @@ import { extname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
 import { mediaTypeOf } from "@kinquiria/formats";
-import { workspacePath } from "@kinquiria/harness";
+import { NOTE_SUGGESTIONS_FILE, workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { searchLines, searchPattern } from "./file-search.js";
@@ -59,8 +59,9 @@ export interface FilesServiceOptions {
 
 const posix = (path: string) => path.split(sep).join("/");
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
-/** The notes are in the hidden folder (ADR-0067 d.4) and are the one thing in it whose changes views follow. */
-const isNote = (path: string) => path.startsWith(`${layoutRelative("notes")}/`);
+/** The notes are in the hidden folder (ADR-0067 d.4); they and the tags suggested for them are what views follow in it. */
+const isNote = (path: string) =>
+  path.startsWith(`${layoutRelative("notes")}/`) || path === NOTE_SUGGESTIONS_FILE;
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 /** A path that names nothing, or something under a file, is simply not found. */

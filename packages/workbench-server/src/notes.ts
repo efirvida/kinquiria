@@ -16,8 +16,8 @@ import {
   type Reference,
   validateReference,
 } from "@kinquiria/core";
-import { workspacePath } from "@kinquiria/harness";
-import { cleanTags, tagsProblem } from "@kinquiria/library";
+import { noteWords, suggestedTags, workspacePath } from "@kinquiria/harness";
+import { cleanTags, readTagsField, tagKey, tagLabel, tagsProblem } from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError, type NoteUse } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
@@ -47,19 +47,9 @@ const keyOf = (text: string): string =>
     .toLowerCase()
     .replace(/[\s_-]+/g, "-");
 
-/** The `tags` of a note's front matter, in either of YAML's list forms (or the JSON the app writes). */
-function tagsOf(front: readonly string[]): string[] {
-  const at = front.findIndex((line) => /^tags\s*:/.test(line));
-  if (at < 0) return [];
-  const inline = /^tags\s*:\s*\[(.*)\]\s*$/.exec(front[at] ?? "")?.[1];
-  const listed: string[] = [];
-  for (const line of front.slice(at + 1)) {
-    if (!/^\s+-\s/.test(line)) break;
-    listed.push(line.replace(/^\s*-\s*/, ""));
-  }
-  const raw = inline !== undefined ? inline.split(",") : listed;
-  return raw.map((tag) => tag.trim().replace(/^["']|["']$/g, "")).filter((tag) => tag !== "");
-}
+/** The `tags` of a note's front matter as they are written: free text, or bound to the vocabulary by an id. */
+const writtenTags = (text: string): string[] =>
+  readTagsField(splitFrontMatter(text).front.join("\n"));
 
 /** Where a note lives, for the tree's icon: the type its front matter says (ADR-0063), else a free note. */
 function originOf(front: readonly string[]): Origin {
@@ -162,7 +152,11 @@ export function createNotesService(options: {
   claims?: () => Promise<ReadonlyMap<string, readonly { id: string; text: string }[]>>;
   /** What a person calls a library source ("Okonkwo 2019"); undefined when it has no record. */
   sourceName?: (qualifiedRef: string) => string | undefined;
+  /** The tags a person gave, each as a note writes it: by the id of the vocabulary it is exactly (`notes-tags.ts`). */
+  bind?: (labels: readonly string[], held?: readonly string[]) => string[];
 }) {
+  const bind = (labels: readonly string[], held: readonly string[] = []): string[] =>
+    cleanTags(options.bind?.(cleanTags(labels), held) ?? labels);
   const folder = () => workspacePath(options.projectDir, layoutRelative("notes"));
 
   /** A note by a path `list` gave: one Markdown file directly in the notes folder, confined and never a symlink. */
@@ -287,7 +281,7 @@ export function createNotesService(options: {
       title: called,
       origin: originOf(front),
       by: reference?.origin.by ?? "person",
-      tags: tagsOf(front),
+      tags: writtenTags(text).map(tagLabel),
       text: words.slice(0, MAX_LISTED),
       updated,
       targets: wikilinkTargets(body),
@@ -326,6 +320,35 @@ export function createNotesService(options: {
       }),
     );
     return found.filter((note): note is Indexed => note !== undefined);
+  }
+
+  /** The tags the agent suggested and nobody decided, by the note's file name; dropped when the note's words changed. */
+  async function suggestions(): Promise<Map<string, NonNullable<Entry["suggested"]>>> {
+    const waiting = new Map<string, NonNullable<Entry["suggested"]>>();
+    const texts = new Map<string, string | undefined>();
+    for (const one of suggestedTags(options.projectDir).list()) {
+      if (one.state !== "pending") continue;
+      if (!texts.has(one.note))
+        texts.set(
+          one.note,
+          await bytesOf(layoutPath(options.projectDir, "notes", one.note)).then(
+            ({ bytes }) => bytes.toString("utf8"),
+            () => undefined,
+          ),
+        );
+      const text = texts.get(one.note);
+      if (text === undefined || noteWords(text) !== one.words) continue;
+      if (writtenTags(text).some((tag) => tagKey(tagLabel(tag)) === tagKey(one.label))) continue;
+      waiting.set(one.note, [
+        ...(waiting.get(one.note) ?? []),
+        {
+          id: one.id,
+          label: one.label,
+          ...(one.reason === undefined ? {} : { reason: one.reason }),
+        },
+      ]);
+    }
+    return waiting;
   }
 
   /** The note a `[[Target]]` names: by file name or by title. */
@@ -408,8 +431,10 @@ export function createNotesService(options: {
     async list(): Promise<Methods["notes.list"]["result"]> {
       const notes = await index();
       const used = await backlinksOf(notes);
+      const waiting = await suggestions();
       return {
         notes: notes.map((indexed) => {
+          const suggested = waiting.get(basename(indexed.path));
           const { targets: _, quote: __, id: ___, ...note } = indexed;
           const uses = used.get(note.path) ?? [];
           const map = uses.find((use) => use.kind === "map")?.path;
@@ -418,6 +443,7 @@ export function createNotesService(options: {
             uses: uses.length,
             links: linkedFrom(notes, indexed),
             ...(map === undefined ? {} : { map }),
+            ...(suggested === undefined ? {} : { suggested }),
           };
         }),
       };
@@ -499,7 +525,7 @@ export function createNotesService(options: {
       const path = await writeNote(options.projectDir, {
         title,
         text: params.text ?? "",
-        tags: cleanTags(params.tags ?? []),
+        tags: bind(params.tags ?? []),
         now,
         origin,
         from: "notes",
@@ -539,9 +565,52 @@ export function createNotesService(options: {
     async tag(params: Methods["notes.tag"]["params"]): Promise<Methods["notes.tag"]["result"]> {
       const problem = tagsProblem(params.tags);
       if (problem !== undefined) throw new InvalidParams(`params.tags: ${problem}`);
-      const tags = cleanTags(params.tags);
       const now = options.now().toISOString();
-      return { revision: await rewrite(params.path, (text) => retagged(text, tags, now)), tags };
+      let tags: string[] = [];
+      const revision = await rewrite(params.path, (text) => {
+        tags = bind(params.tags, writtenTags(text));
+        return retagged(text, tags, now);
+      });
+      return { revision, tags: tags.map(tagLabel) };
+    },
+
+    /** Gives every note whose tags change the ones `next` returns, as they are written. */
+    async retag(next: (tags: readonly string[]) => readonly string[]): Promise<void> {
+      const now = options.now().toISOString();
+      for (const { path } of await index()) {
+        const { bytes } = await bytesOf(confine(path).target);
+        const held = writtenTags(bytes.toString("utf8"));
+        if (held.length === 0 || next(held).every((tag, at) => tag === held[at])) continue;
+        await rewrite(path, (text) => retagged(text, next(writtenTags(text)), now));
+      }
+    },
+
+    /** A tag the agent suggested: accepted, it joins the note's; rejected, it is not suggested for it again. */
+    async decideSuggestion(
+      params: Methods["notes.suggestion.decide"]["params"],
+    ): Promise<Methods["notes.suggestion.decide"]["result"]> {
+      const { rel } = confine(params.path);
+      const waits = (await suggestions())
+        .get(basename(rel))
+        ?.find((suggested) => suggested.id === params.id);
+      if (waits === undefined) throw new MethodError("not_found", "This suggestion is gone.");
+      const now = options.now().toISOString();
+      if (params.decision === "accept")
+        await rewrite(rel, (text) => {
+          const held = writtenTags(text);
+          const labels = [...held.map(tagLabel), waits.label];
+          const problem = tagsProblem(labels);
+          if (problem !== undefined) throw new MethodError("rejected", problem);
+          return retagged(text, bind(labels, held), now);
+        });
+      suggestedTags(options.projectDir).decide(
+        params.id,
+        params.decision === "accept" ? "accepted" : "rejected",
+        noteOrigin(options.projectDir).actor.id,
+        now,
+      );
+      options.documents.announce(rel, revisionOf((await bytesOf(confine(rel).target)).bytes));
+      return {};
     },
 
     async delete(path: string): Promise<Methods["notes.delete"]["result"]> {
