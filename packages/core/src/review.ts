@@ -173,6 +173,8 @@ export interface Review {
   readonly reviewers: readonly Reviewer[];
   readonly judges: readonly Judge[];
   readonly rounds: readonly ReviewRound[];
+  /** What the proposal of the panel and the drafts of answers used, besides what the reviewers and judges did. */
+  readonly assistance?: { readonly tokens: number; readonly cost?: number };
   /** The checks of the ledger that hold what was found, when the person recorded them. */
   readonly recorded?: {
     readonly at: string;
@@ -234,6 +236,19 @@ export function editReview(
   at(review, "draft", "The review has started: who takes part can no longer change.");
   return { ...review, ...change };
 }
+
+/** What a call to a model for the person used; it changes nothing else. */
+export const addAssistance = (
+  review: Review,
+  used: { readonly tokens: number; readonly cost?: number },
+): Review => {
+  const before = review.assistance;
+  const cost =
+    before?.cost === undefined && used.cost === undefined
+      ? {}
+      : { cost: (before?.cost ?? 0) + (used.cost ?? 0) };
+  return { ...review, assistance: { tokens: (before?.tokens ?? 0) + used.tokens, ...cost } };
+};
 
 /** Why the review cannot start as it is, or undefined. */
 export function notReady(review: Review): string | undefined {
