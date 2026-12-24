@@ -10,7 +10,6 @@ export const askRow = (
 ): MenuRow => ({
   label: i18n._(msg`Ask the agent`),
   icon: "sparkle",
-  agent: true,
   sub: [
     ...tasks.map((task) => ({ label: task, run: () => ask(task) })),
     { label: i18n._(msg`Something else…`), run: () => ask(undefined) },

@@ -6,7 +6,7 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import type { GraphHandle } from "../../ui/GraphView";
 import { pageColours } from "../../ui/graph-picture";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { useDismiss } from "../../ui/useDismiss";
 import { useExpanded } from "../../ui/useExpanded";
 import { saveFile } from "./chart-export";
@@ -459,12 +459,12 @@ export function VocabularyMapMain({
         <MenuButton
           id="km-more"
           label={t`More`}
-          items={() => [
+          rows={() => [
             {
               label: t`Export as SVG`,
               icon: "download",
               run: download,
-              ...(ready ? {} : { blocked: t`Loading keywords…` }),
+              reason: ready ? undefined : t`Loading keywords…`,
             },
           ]}
         />

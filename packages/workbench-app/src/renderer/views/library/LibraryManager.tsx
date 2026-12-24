@@ -1,14 +1,12 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type DragEvent, type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useBridge } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { HREF } from "../../route";
-import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { DockScroll } from "./LibraryDock";
 import { ManagerDialogs } from "./ManagerDialogs";
@@ -35,11 +33,11 @@ function useCount() {
 function useLibraryRows(manager: LibraryManagerState) {
   const { t } = useLingui();
   const bridge = useBridge();
-  return (location: Location): readonly MenuItem[] => {
+  return (location: Location): readonly MenuRow[] => {
     const { here } = manager;
     const at = here.findIndex(({ id }) => id === location.id);
     const { root } = location;
-    const rows: MenuItem[] = [];
+    const rows: MenuRow[] = [];
     if (at > 0)
       rows.push({
         label: t`Move up`,
@@ -72,11 +70,10 @@ function useLibraryRows(manager: LibraryManagerState) {
         },
         { label: t`Share…`, icon: "share", run: () => manager.open("share") },
       );
-    rows.push({
+    rows.push("-", {
       label: t`Remove from this project…`,
       icon: "x",
       hint: t`Del`,
-      before: true,
       run: () => manager.open("remove"),
     });
     return rows;
@@ -89,7 +86,12 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
   const count = useCount();
   const rowsOf = useLibraryRows(manager);
   const list = useRef<HTMLOListElement>(null);
-  const [menuAt, setMenuAt] = useState<{ location: Location; x: number; y: number }>();
+  const [menuAt, setMenuAt] = useState<{
+    location: Location;
+    x: number;
+    y: number;
+    from: HTMLElement;
+  }>();
   const [dragged, setDragged] = useState<string>();
   const { here, out, selected, said } = manager;
 
@@ -119,10 +121,10 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
     }
     setDragged(undefined);
   };
-  const onContextMenu = (event: MouseEvent, location: Location) => {
+  const onContextMenu = (event: MouseEvent<HTMLElement>, location: Location) => {
     event.preventDefault();
     manager.select(location.id);
-    setMenuAt({ location, x: event.clientX, y: event.clientY });
+    setMenuAt({ location, x: event.clientX, y: event.clientY, from: event.currentTarget });
   };
 
   return (
@@ -136,7 +138,7 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
             id="add-library"
             className="btn btn-primary btn-sm"
             label={t`Add library`}
-            items={[
+            rows={[
               { label: t`New library…`, icon: "plus", run: () => manager.open("new") },
               {
                 label: t`Add an existing folder…`,
@@ -275,17 +277,17 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
           </Fold>
         )}
       </section>
-      {menuAt !== undefined &&
-        createPortal(
-          <ContextMenu
-            label={t`This library`}
-            x={menuAt.x}
-            y={menuAt.y}
-            items={rowsOf(menuAt.location)}
-            onClose={() => setMenuAt(undefined)}
-          />,
-          document.body,
-        )}
+      {menuAt !== undefined && (
+        <Menu
+          label={t`This library`}
+          at={menuAt}
+          rows={rowsOf(menuAt.location)}
+          onClose={(refocus) => {
+            setMenuAt(undefined);
+            if (refocus) menuAt.from.focus();
+          }}
+        />
+      )}
       <ManagerDialogs manager={manager} />
     </>
   );
@@ -323,10 +325,10 @@ export function LibraryDetails({
           <span className="grow" />
           <MenuButton
             id="lib-row-more"
-            label={t`More for this library`}
+            name={t`More for this library`}
             title={t`More`}
-            menuLabel={t`This library`}
-            items={() => rowsOf(location)}
+            label={t`This library`}
+            rows={() => rowsOf(location)}
           />
         </div>
         <h2 className="ref-title">{nameOf(location)}</h2>

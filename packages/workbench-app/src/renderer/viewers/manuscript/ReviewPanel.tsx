@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { Menu, type MenuPlace } from "../../ui/Menu";
+import { Menu, type MenuPoint } from "../../ui/Menu";
 import { isStale, type Suggestion } from "./suggestion";
 import type { Review, ReviewItem } from "./useReview";
 
@@ -63,7 +63,7 @@ const Failure = ({ text }: { text: string }) => (
 export function ReviewPanel({ review, onGo }: { review: Review; onGo(item: ReviewItem): void }) {
   const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ item: ReviewItem; at: MenuPlace; opener: HTMLElement }>();
+  const [menu, setMenu] = useState<{ item: ReviewItem; at: MenuPoint; opener: HTMLElement }>();
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
     if (event.target !== event.currentTarget) return;
     const cards = [...(list.current?.querySelectorAll<HTMLElement>(".rv") ?? [])];

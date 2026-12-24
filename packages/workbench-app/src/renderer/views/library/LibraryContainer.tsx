@@ -3,7 +3,7 @@ import { useDeferredValue, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { LibraryFilters, useChosenKeywords } from "./LibraryFilters";
 import { LibraryTable, type RowActions, useColumnLabels } from "./LibraryTable";
 import {
@@ -148,17 +148,17 @@ export function LibraryContainer({
           className="btn btn-sm btn-ghost btn-icon"
           id="lib-more"
           label={t`More`}
-          items={() => [
+          rows={() => [
             {
               label: all ? t`Complete your libraries…` : t`Complete this library…`,
               icon: "download",
               run: onComplete,
             },
+            "-",
             {
               label: t`Order by`,
               icon: "sort",
-              before: true,
-              children: ORDERS.map((by) => {
+              sub: ORDERS.map((by) => {
                 const name = by === "added" ? t`Date added` : labels[by];
                 return {
                   label: by !== sort.by ? name : `${name} ${sort.order === "desc" ? "↓" : "↑"}`,
@@ -169,9 +169,10 @@ export function LibraryContainer({
             {
               label: t`Columns`,
               icon: "columns",
-              children: COLUMNS.filter(({ id }) => id !== "added").map(({ id }) => ({
+              sub: COLUMNS.filter(({ id }) => id !== "added").map(({ id }) => ({
                 label: labels[id],
                 checked: columns.includes(id),
+                stays: true,
                 run: () => setColumn(id),
               })),
             },

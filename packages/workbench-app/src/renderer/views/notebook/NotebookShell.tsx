@@ -5,9 +5,9 @@ import { createPortal } from "react-dom";
 import { useBridge } from "../../bridge/bridge";
 import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
-import { ContextMenu } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
+import { Menu, type MenuPlace } from "../../ui/Menu";
 import { useDockDefault } from "../../ui/panels";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
@@ -19,7 +19,7 @@ import { documentPanelId } from "../analysis/OpenTabs";
 import { whereMenu, whereNote } from "../analysis/placeMenus";
 import { useKernel } from "../analysis/useKernel";
 import { Results, Variables } from "../analysis/Variables";
-import { CellView, type FocusRequest, type Made, type MenuPlace } from "./CellView";
+import { CellView, type FocusRequest, type Made } from "./CellView";
 import { agentWaiting, hasErrorOutput, richKind } from "./cellchrome";
 import {
   changeType,
@@ -590,7 +590,7 @@ export function NotebookShell({
     caretAt.current = caret.current?.();
     setSelection((prev) => (prev?.active === key ? prev : single(key)));
     setMenu((now) =>
-      now !== undefined && now.key === key && "anchor" in at ? undefined : { key, at, output },
+      now !== undefined && now.key === key && "opener" in at ? undefined : { key, at, output },
     );
   }, []);
   const onDetails = useCallback((key: string) => {
@@ -739,7 +739,7 @@ export function NotebookShell({
         {
           label: t`Restart and clear outputs…`,
           run: () => wantRestart("clearOutputs"),
-          ...(restartBlocked === undefined ? {} : { blocked: restartBlocked }),
+          reason: restartBlocked,
         },
       ],
       places: control.places,
@@ -944,7 +944,7 @@ export function NotebookShell({
                         onRun={run}
                         onRunCell={runCell}
                         onMenu={onMenu}
-                        menuOpen={menu?.key === row.key && "anchor" in menu.at}
+                        menuOpen={menu?.key === row.key && "opener" in menu.at}
                         complete={complete}
                         help={help}
                         keeping={artifacts.forCell(index)}
@@ -1013,13 +1013,12 @@ export function NotebookShell({
         </Results>
       </Dock>
       {menu !== undefined && (
-        <ContextMenu
+        <Menu
           key={`${menu.key}-${menu.output ?? ""}`}
-          look="actions"
+          look="analysis"
           label={menu.output === undefined ? t`Cell` : t`Output`}
-          {...("anchor" in menu.at ? { anchor: menu.at.anchor, x: 0, y: 0 } : menu.at)}
-          align="end"
-          items={
+          at={menu.at}
+          rows={
             menu.output === undefined
               ? cellMenu(actionsOn(menu.key), targetOf(menu.key))
               : outputMenu(actionsOn(menu.key, menu.output), targetOf(menu.key, menu.output))

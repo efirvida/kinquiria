@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { go } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
+import type { MenuRow } from "../../ui/Menu";
 import { CountryMap, countryRows } from "./BibliometricsCountries";
 import {
   type CountTable,
@@ -166,7 +166,7 @@ export function BibliometricsCharts({
     rows: readonly RankRow[],
     note: string,
     unit: "works" | "times",
-    extra: readonly MenuItem[] = [],
+    extra: readonly MenuRow[] = [],
   ) => {
     const head = unit === "works" ? t`Works` : t`Times`;
     return (
@@ -272,12 +272,14 @@ export function BibliometricsCharts({
             }}
             extra={data.choices.providers
               .filter((id) => id !== provider)
-              .map((id, index) => ({
-                label: t`Use the counts of ${providerName(id)}`,
-                icon: "refresh" as const,
-                before: index === 0,
-                run: () => state.setFilter("provider", id),
-              }))}
+              .flatMap((id, index) => [
+                ...(index === 0 ? ["-" as const] : []),
+                {
+                  label: t`Use the counts of ${providerName(id)}`,
+                  icon: "refresh" as const,
+                  run: () => state.setFilter("provider", id),
+                },
+              ])}
           >
             <MostCited
               rows={data.citations.rows}
@@ -294,10 +296,10 @@ export function BibliometricsCharts({
             data={numbers(countries, t`Times`)}
             drawn={numbers(open.has("countries") ? countries : countries.slice(0, TOP), t`Times`)}
             extra={[
+              "-",
               {
                 label: asList ? t`Show as a map` : t`Show as a list`,
                 icon: asList ? "compass" : "table",
-                before: true,
                 run: () => setAsList(!asList),
               },
             ]}
@@ -347,10 +349,10 @@ export function BibliometricsCharts({
             t`${keywords} of ${works} works; ${works - keywords} have none. One work can have several.`,
             "works",
             [
+              "-",
               {
                 label: t`Open in Vocabulary`,
                 icon: "tag",
-                before: true,
                 run: () => go("keywords"),
               },
             ],

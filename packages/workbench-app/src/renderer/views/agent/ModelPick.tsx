@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import type { ModelChoice, Models, Thinking } from "./useModels";
 
 /** How long a model thinks, in words. */
@@ -40,31 +40,28 @@ export function ModelPick({
   return (
     <MenuButton
       className="btn btn-ghost btn-sm model-pick"
-      labelled={false}
       label={label}
       title={label}
       disabled={disabled}
-      plain
-      inline
-      items={[
+      rows={[
         ...all.map((model) => ({
           label: model.label,
-          mark: "radio" as const,
-          on: now?.model.id === model.id && now.model.provider === model.provider,
+          radio: "end" as const,
+          checked: now?.model.id === model.id && now.model.provider === model.provider,
           run: () => {
             const { provider, id, family } = model;
             onChoose({ model: { provider, id, family }, thinking: now?.thinking ?? "medium" });
           },
         })),
-        ...levels.map((level, at) => {
+        "-",
+        ...levels.map((level) => {
           const how = words(level);
           return {
             label: t`Thinks: ${how}`,
-            mark: "radio" as const,
-            before: at === 0,
-            on: now?.thinking === level,
+            radio: "end" as const,
+            checked: now?.thinking === level,
             ...(now === undefined
-              ? { blocked: t`Choose a model first.` }
+              ? { reason: t`Choose a model first.` }
               : { run: () => onChoose({ model: now.model, thinking: level }) }),
           };
         }),

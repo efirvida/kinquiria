@@ -4,7 +4,7 @@ import { useState } from "react";
 import { HREF, mapHref, noteHref } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { Menu, MenuButton, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { KIND } from "./note-kind";
 import { kindOfNote, NO_FILTER, type NoteEntry, shownNotes } from "./note-list";
 import { mapName } from "./note-text";
@@ -40,7 +40,7 @@ export function NotesSide({
   const latest = shownNotes(notes, NO_FILTER, "when");
   const [menu, setMenu] = useState<{
     rows: readonly MenuRow[];
-    at: MenuPlace;
+    at: MenuPoint;
     from: HTMLElement;
   }>();
   const count = <span className="badge-count">{notes.length}</span>;

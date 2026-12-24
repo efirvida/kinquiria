@@ -105,6 +105,7 @@ export function FindBar({
         />
       </div>
       <MenuButton
+        align="start"
         className="btn btn-sm btn-ghost"
         title={t`How to look for it`}
         label={t`How to look for it`}

@@ -3,9 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { discoverHref, goBuild, takePendingKeyword } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails";
 import { type KeywordFilter, type KeywordListRow, rowMatches } from "./keyword-group-list";
 import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword";
@@ -90,22 +89,24 @@ export function useKeywordList(vocabulary: Vocabulary, scope: VocabularyScope | 
 export type KeywordList = ReturnType<typeof useKeywordList>;
 
 /** The Filters menu, in the order and words of keywords.html. */
-function useFilterRows(list: KeywordList): readonly MenuItem[] {
+function useFilterRows(list: KeywordList): readonly MenuRow[] {
   const { t } = useLingui();
-  const row = (key: KeywordFilter, label: string, before = false): MenuItem => ({
+  const row = (key: KeywordFilter, label: string): MenuRow => ({
     label,
-    before,
+    stays: true,
     checked: list.filters.has(key),
     run: () => list.toggle(key),
   });
   return [
-    { label: t`Given by`, note: true },
+    { note: t`Given by` },
     row("extracted", t`The authors`),
     row("inferred", t`The agent`),
     row("manual", t`You`),
-    row("loose", t`Not in a preferred term`, true),
+    "-",
+    row("loose", t`Not in a preferred term`),
     row("pending", t`Waiting for review`),
-    row("selected", t`Chosen for this project`, true),
+    "-",
+    row("selected", t`Chosen for this project`),
     row("cited", t`Cited in this project`),
   ];
 }
@@ -157,11 +158,10 @@ export function Keywords({
     );
     row?.scrollIntoView({ block: "nearest" });
   }, [primary, loading]);
-  const sortRow = (label: string, key: Sort, before = false): MenuItem => ({
+  const sortRow = (label: string, key: Sort): MenuRow => ({
     label,
-    before,
-    mark: "radio",
-    on: list.sort === key,
+    radio: "end",
+    checked: list.sort === key,
     run: () => list.setSort(key),
   });
   const terms = vocabulary.groups.filter((row) => row.kind === "term").length;
@@ -193,11 +193,11 @@ export function Keywords({
           />
         </div>
         <MenuButton
+          align="start"
           id="kt-filter"
           className={list.filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"}
-          label={list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`}
-          menuLabel={t`Filters`}
-          items={() => filterRows}
+          label={t`Filters`}
+          rows={() => filterRows}
         >
           <Icon name="filter" />
           <span>{list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`}</span>
@@ -208,7 +208,7 @@ export function Keywords({
           className="btn btn-sm btn-primary"
           label={t`New`}
           disabled={readOnly}
-          items={[
+          rows={[
             { label: t`New keyword…`, icon: "tag", run: () => setDialog("keyword") },
             { label: t`New preferred term…`, icon: "layers", run: () => setDialog("term") },
           ]}
@@ -220,20 +220,22 @@ export function Keywords({
         <MenuButton
           id="kt-more"
           label={t`More`}
-          items={() => [
+          rows={() => [
             {
               label: t`Show variants`,
               checked: showVariants,
+              stays: true,
               run: () => setShowVariants(!showVariants),
             },
-            sortRow(t`Sort by references`, "count", true),
+            "-",
+            sortRow(t`Sort by references`, "count"),
             sortRow(t`Sort by name`, "name"),
+            "-",
             {
               label: t`Suggest missing keywords…`,
               icon: "sparkle",
-              before: true,
               run: () => setDialog("suggest"),
-              ...(readOnly === undefined ? {} : { blocked: readOnly }),
+              reason: readOnly,
             },
           ]}
         />

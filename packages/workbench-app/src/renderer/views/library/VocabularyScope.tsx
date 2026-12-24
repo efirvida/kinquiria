@@ -1,9 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { useRequest } from "../../bridge/bridge";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Icon, type IconName } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { type MenuAction, MenuButton } from "../../ui/Menu";
 import { inProject } from "./project-selection";
 import { isReadOnly, type Location, nameOf } from "./types";
 
@@ -60,14 +59,14 @@ export function VocabularyScopeMenu({
   const counts = useCounts(path);
   const number = (count: number | undefined) =>
     count === undefined ? {} : { hint: count.toLocaleString(i18n.locale) };
-  const libraries: readonly (MenuItem & { scope: VocabularyScope })[] = path.map((location) => ({
+  const libraries: readonly (MenuAction & { scope: VocabularyScope })[] = path.map((location) => ({
     label: nameOf(location),
     icon: isReadOnly(location) ? "lock" : "library",
     scope: { kind: "library", id: location.id },
     ...(isReadOnly(location) ? { meta: t`Read-only` } : {}),
     ...number(project ? counts?.of(location.id) : undefined),
   }));
-  const rows: readonly (MenuItem & { scope: VocabularyScope })[] = [
+  const rows: readonly (MenuAction & { scope: VocabularyScope })[] = [
     ...(project
       ? [
           {
@@ -94,15 +93,15 @@ export function VocabularyScopeMenu({
   const on = rows.find((row) => same(row.scope, value)) ?? rows.at(-1);
   return (
     <MenuButton
+      align="start"
       id="kt-scope-button"
       className="btn btn-sm"
-      label={on?.label ?? ""}
-      menuLabel={t`Show from`}
-      items={rows.map(({ scope, ...row }) => ({
+      label={t`Show from`}
+      rows={rows.map(({ scope, ...row }) => ({
         ...row,
         ...(row.label === on?.label ? number(shown) : {}),
-        mark: "radio" as const,
-        on: row.label === on?.label,
+        radio: "end" as const,
+        checked: row.label === on?.label,
         run: () => onChange(scope),
       }))}
     >

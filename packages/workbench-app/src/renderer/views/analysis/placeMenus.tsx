@@ -2,16 +2,17 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { HREF } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
+import type { MenuRow } from "../../ui/Menu";
 import type { KernelInfo } from "../notebook/types";
 import { clock } from "../notebook/when";
 import { idleTime, shortVersion } from "../notebook/words";
 
 /** The menus that a script and a notebook share (analysis.html, notebook.html): New, and where the code runs. */
-export const newMenu = (make: { script(): void; notebook(): void }): MenuItem[] => [
-  { label: t`New script`, icon: "file-code", kbd: "Ctrl+Alt+N", run: make.script },
+export const newMenu = (make: { script(): void; notebook(): void }): MenuRow[] => [
+  { label: t`New script`, icon: "file-code", keys: "Ctrl+Alt+N", run: make.script },
   { label: t`New notebook`, icon: "notebook", run: make.notebook },
-  { label: t`Open from the project…`, icon: "folder-open", before: true, href: HREF.files },
+  "-",
+  { label: t`Open from the project…`, icon: "folder-open", href: HREF.files },
 ];
 
 /** An environment the code can run in. */
@@ -77,7 +78,7 @@ export function whereMenu({
   note: ReactNode;
   /** The key that restarts, where there is one. */
   key?: string;
-  own: readonly MenuItem[];
+  own: readonly MenuRow[];
   places: readonly Place[];
   /** Why the kernel cannot be restarted now, in words. */
   blocked: string | undefined;
@@ -86,44 +87,43 @@ export function whereMenu({
   onRestart(): void;
   onStop(): void;
   onUse(name: string): void;
-}): MenuItem[] {
-  const reason = (words: string | undefined) => (words === undefined ? {} : { blocked: words });
+}): MenuRow[] {
   return [
-    { label: t`Where this runs`, note: true, body: note },
+    { note },
+    "-",
     {
       label: t`Restart…`,
       icon: "refresh",
-      ...(key === undefined ? {} : { kbd: key }),
-      before: true,
+      ...(key === undefined ? {} : { keys: key }),
       run: onRestart,
-      ...reason(blocked),
+      reason: blocked,
     },
     ...own,
     {
       label: t`Stop and free the memory…`,
       run: onStop,
-      ...reason(blocked ?? (stopped ? t`The kernel is not running` : undefined)),
+      reason: blocked ?? (stopped ? t`The kernel is not running` : undefined),
     },
     ...(places.length === 0
       ? []
       : [
+          "-" as const,
           {
             label: t`Use another environment`,
             icon: "box" as const,
-            before: true,
-            children: places.map((place) => ({
+            sub: places.map((place) => ({
               label: place.name,
-              mark: "radio" as const,
-              on: place.current,
+              radio: true,
+              checked: place.current,
               ...(place.version === undefined ? {} : { hint: `Python ${place.version}` }),
               run: () => onUse(place.name),
             })),
           },
         ]),
+    ...(places.length === 0 ? ["-" as const] : []),
     {
       label: t`Manage environments…`,
       icon: "sliders",
-      before: places.length === 0,
       href: HREF.environments,
     },
   ];

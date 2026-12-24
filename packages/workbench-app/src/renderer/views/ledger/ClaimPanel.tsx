@@ -7,7 +7,7 @@ import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/
 import { copyText } from "../../ui/clipboard";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
 import { relativeTime } from "../../ui/relativeTime";
 import { setUpReview } from "../agent/review/review-model";
@@ -437,9 +437,8 @@ export function ClaimPanel({
           <DraftTag claim={claim} />
           <span className="grow" />
           <MenuButton
-            plain
             label={t`Claim options`}
-            items={[
+            rows={[
               { label: t`Edit…`, icon: "pencil", run: onEdit },
               { label: t`Add evidence…`, icon: "quote", run: onEdit },
               { label: t`Make a note`, icon: "comment", run: onNote },
@@ -447,10 +446,10 @@ export function ClaimPanel({
               ...(cited?.target.ref === undefined
                 ? []
                 : [
+                    "-" as const,
                     {
                       label: t`A source was retracted…`,
                       icon: "minus-circle" as const,
-                      before: true,
                       run: () => onRetract(cited.target.ref as string),
                     },
                   ]),
@@ -517,22 +516,21 @@ export function ClaimPanel({
         <div className="lg-sec">
           <h2 className="ref-label">{t`Checks`}</h2>
           <MenuButton
-            plain
             label={t`Check`}
             className="btn btn-sm"
-            items={[
+            rows={[
               {
                 label: t`Look for the passages again`,
                 icon: "search",
                 ...(claim.evidence.length === 0
-                  ? { blocked: t`The claim has no passages.` }
+                  ? { reason: t`The claim has no passages.` }
                   : { run: look }),
               },
               {
                 label: t`Record what you checked…`,
                 icon: "pencil",
                 ...(drafted
-                  ? { blocked: t`Accept the draft first: a check is recorded on a claim.` }
+                  ? { reason: t`Accept the draft first: a check is recorded on a claim.` }
                   : { run: onCheck }),
               },
               {
@@ -540,11 +538,9 @@ export function ClaimPanel({
                 icon: "sparkle",
                 ...(models
                   ? { run: () => void act(() => setUpReview(bridge, { kind: "claim", id })) }
-                  : { blocked: t`No model is connected.` }),
+                  : { reason: t`No model is connected.` }),
               },
-              ...(models
-                ? []
-                : [{ label: t`No model is connected. The rest works without one.`, note: true }]),
+              ...(models ? [] : [{ note: t`No model is connected. The rest works without one.` }]),
             ]}
           >
             {t`Check`}

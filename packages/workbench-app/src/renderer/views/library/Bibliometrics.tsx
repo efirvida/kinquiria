@@ -4,7 +4,7 @@ import { useState } from "react";
 import { HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { BibliometricsCharts } from "./BibliometricsCharts";
 import { BibliometricsNetwork } from "./BibliometricsNetwork";
 import {
@@ -176,7 +176,7 @@ function Toolbar({
         label={t`More`}
         id="bib-more"
         className="btn btn-sm btn-ghost btn-icon"
-        items={[
+        rows={[
           { label: t`Complete this library…`, icon: "download", run: onComplete },
           {
             label: t`Export the works`,

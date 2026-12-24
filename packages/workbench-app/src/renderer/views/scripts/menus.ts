@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { MenuItem } from "../../ui/ContextMenu";
+import type { MenuRow } from "../../ui/Menu";
 
 /** The menus of a script (analysis.html): the ways to run it, and the rest. The keys are Spyder's (ADR-0073 decision 3). */
 export interface ScriptActions {
@@ -19,39 +19,43 @@ export function runMenu(
   a: ScriptActions,
   blocked: string | undefined,
   clean: string | undefined,
-): MenuItem[] {
-  const why = blocked === undefined ? {} : { blocked };
-  const whyClean =
-    (blocked ?? clean) === undefined ? {} : { blocked: (blocked ?? clean) as string };
+): MenuRow[] {
   return [
-    { label: t`Run the file`, icon: "play", kbd: "F5", run: a.runFile, ...why },
+    { label: t`Run the file`, icon: "play", keys: "F5", run: a.runFile, reason: blocked },
     {
       label: t`Run this block`,
       icon: "square",
-      kbd: "Ctrl+Enter",
+      keys: "Ctrl+Enter",
       run: () => a.runBlock(false),
-      ...why,
+      reason: blocked,
     },
     {
       label: t`Run block and go on`,
       icon: "arrow-down",
-      kbd: "Shift+Enter",
+      keys: "Shift+Enter",
       run: () => a.runBlock(true),
-      ...why,
+      reason: blocked,
     },
-    { label: t`Run selection or line`, icon: "type", kbd: "F9", run: a.runSelection, ...why },
+    {
+      label: t`Run selection or line`,
+      icon: "type",
+      keys: "F9",
+      run: a.runSelection,
+      reason: blocked,
+    },
+    "-",
     {
       label: t`Run the file from a clean start…`,
       icon: "refresh",
-      before: true,
       run: a.cleanRun,
-      ...whyClean,
+      reason: blocked ?? clean,
     },
-    { label: t`Arguments and folder…`, icon: "sliders", before: true, run: a.arguments },
+    "-",
+    { label: t`Arguments and folder…`, icon: "sliders", run: a.arguments },
   ];
 }
 
-export const moreMenu = (a: ScriptActions): MenuItem[] => [
+export const moreMenu = (a: ScriptActions): MenuRow[] => [
   { label: t`Copy as a notebook`, icon: "notebook", run: a.asNotebook },
   { label: t`Show in Files`, icon: "folder", run: a.showInFiles },
   { label: t`Runs of this file…`, icon: "history", run: a.runs },
@@ -64,22 +68,22 @@ export const consoleItems = (
   blocked: string | undefined,
   add: () => void,
   use: (console: string) => void,
-): MenuItem[] => [
+): MenuRow[] => [
   {
     label: t`New console`,
     icon: "plus",
     run: add,
-    ...(blocked === undefined ? {} : { blocked }),
+    reason: blocked,
   },
   ...(consoles.length < 2
     ? []
     : [
         {
           label: t`Use another console`,
-          children: consoles.map((console) => ({
+          sub: consoles.map((console) => ({
             label: t`Console ${console}`,
-            mark: "radio" as const,
-            on: console === current,
+            radio: true,
+            checked: console === current,
             run: () => use(console),
           })),
         },

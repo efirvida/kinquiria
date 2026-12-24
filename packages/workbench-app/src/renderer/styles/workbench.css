@@ -74,27 +74,15 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .main > .empty { padding: var(--s-6); }
 
 
-/* The context menu of the reader and of the manuscript source (ui/ContextMenu), as context-menus.html draws .cm-menu and .cm-submenu. */
-.ctx-menu { position: fixed; z-index: 30; display: block; width: max-content; min-width: 236px; max-width: 100%; }
-.ctx-menu.is-plain { min-width: 168px; }
-/* The models of every provider can be more than the window is high. */
-.ctx-menu.is-plain:not(:has(.cm-host)) { max-height: calc(100vh - 12px); overflow-y: auto; }
-.ctx-menu .menu-item { cursor: pointer; white-space: nowrap; }
-.ctx-menu .menu-item[aria-disabled="true"] { cursor: default; }
-.ctx-menu .menu-item.is-active { background: var(--sunken); }
-.ctx-menu .menu-item.is-lead { font-weight: 600; }
-.ctx-menu .menu-item code { font-size: var(--text-sm); color: var(--ink-muted); margin-left: 2px; }
-.ctx-menu .menu-item .sub-arrow { margin-left: auto; width: 12px; height: 12px; color: var(--ink-muted); }
-.ctx-menu .menu-item .hint { padding-left: var(--s-4); }
-.ctx-menu .menu-item .hint + .sub-arrow { margin-left: var(--s-2); }
-.ctx-menu.has-icons .menu-item:not(.has-ico) { padding-left: calc(var(--s-2) + 16px + var(--s-2)); }
-.ctx-menu .menu-note { max-width: 260px; }
-/* A submenu opens to the right of its row. */
-.ctx-menu .cm-host { position: relative; }
-.ctx-menu .menu.cm-submenu { position: absolute; left: calc(100% + 3px); top: -5px; right: auto; z-index: 2; display: block; width: max-content; min-width: 196px; }
-.ctx-menu .menu.cm-submenu.is-left { left: auto; right: calc(100% + 3px); }
-.ctx-menu .cm-submenu.has-icons .menu-item:not(.has-ico) { padding-left: calc(var(--s-2) + 16px + var(--s-2)); }
-.ctx-menu .cm-host.is-up > .menu.cm-submenu { top: auto; bottom: -5px; }
+/* Menus (ui/Menu): files-shell.css draws `.fx-menu`. Here is what the menus of the other mockups draw beside it. */
+/* The models of every provider can be more than the window is high; a submenu would be cut. */
+.fx-menu:not(:has(.fx-host)) { max-height: calc(100vh - 12px); overflow-y: auto; }
+/* A note takes the width of the rows; it never makes the menu wider. */
+.menu.fx-menu:not(.an-menu) > .menu-note { width: 0; min-width: 100%; }
+.menu.fx-menu.an-menu { min-width: 200px; max-width: 340px; }
+/* One of a group takes the colour of what is chosen, except where a tick before its name says it (files-shell.css). */
+.fx-menu .menu-item[role="menuitemradio"][aria-checked="true"]:not(:has(.fx-tick)),
+.fx-menu.an-menu .menu-item[role="menuitemradio"][aria-checked="true"] { color: var(--primary); font-weight: 500; }
 
 
 /* Agent view: what the mockup's static page does not need. Indigo is what the agent wrote or does; teal is the person's. */

@@ -58,6 +58,7 @@ export function SelectionBar({
         <Trans>Ask the agent</Trans>
       </button>
       <MenuButton
+        align="start"
         className="btn btn-ghost btn-icon btn-sm"
         label={t`More for the selected text`}
         name={t`More for the selected text`}

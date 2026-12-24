@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { TagChips } from "./NoteParts";
 import { KIND } from "./note-kind";
 import { kindOfNote, type NoteEntry, type SortKey } from "./note-list";
@@ -71,7 +71,7 @@ export function NotesTable({
   const { t, i18n } = useLingui();
   const names = useColumnNames();
   const body = useRef<HTMLTableSectionElement>(null);
-  const [menu, setMenu] = useState<{ note: NoteEntry; at: MenuPlace; from: HTMLElement }>();
+  const [menu, setMenu] = useState<{ note: NoteEntry; at: MenuPoint; from: HTMLElement }>();
   const shown = COLUMNS.filter((column) => columns.has(column));
   const paths = notes.map(({ path }) => path);
   const entry = anchor !== undefined && paths.includes(anchor) ? anchor : paths[0];

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { MenuButton, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { MoreButton, RunSplit, WhereButton } from "../analysis/toolbar";
 import type { Whereabouts } from "./words";
 
@@ -23,7 +23,7 @@ export function Toolbar({
   runAllBlocked: string | undefined;
   restartBlocked: string | undefined;
   interruptible: boolean;
-  menus: Record<"run" | "add" | "where" | "more", () => readonly MenuItem[]>;
+  menus: Record<"run" | "add" | "where" | "more", () => readonly MenuRow[]>;
   onRunAll(): void;
   onInterrupt(): void;
   onRestart(): void;
@@ -59,10 +59,11 @@ export function Toolbar({
         <Icon name="refresh" />
       </button>
       <MenuButton
+        look="analysis"
         className="btn btn-sm btn-ghost"
-        menu={t`Add a cell`}
+        label={t`Add a cell`}
         title={t`Add a cell`}
-        items={menus.add}
+        rows={menus.add}
       >
         <Icon name="plus" />
         <Trans>Cell</Trans> <Icon name="chevron-down" size="sm" />

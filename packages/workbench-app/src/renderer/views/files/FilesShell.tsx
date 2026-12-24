@@ -6,7 +6,7 @@ import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
 import { placeIn, useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { Menu, MenuButton, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { togglePanel, useDockDefault } from "../../ui/panels";
 import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import type { Caret } from "../../ui/TextEditor";
@@ -89,7 +89,7 @@ export function FilesShell({
   const [menu, setMenu] = useState<{
     label: string;
     rows: readonly MenuRow[];
-    at: MenuPlace;
+    at: MenuPoint;
     opener: HTMLElement;
   }>();
   // What the person last chose in the tree: the file open, or a folder; New file and New folder start from it.
@@ -791,6 +791,7 @@ export function FilesShell({
                 )}
                 {live?.toolbar}
                 <MenuButton
+                  align="start"
                   className="btn btn-sm btn-ghost btn-icon"
                   name={live?.menu?.name ?? t`More for this file`}
                   title={t`More`}

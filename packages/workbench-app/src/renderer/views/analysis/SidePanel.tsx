@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MouseEvent } from "react";
 import { HREF } from "../../route";
-import { MenuButton } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
+import { MenuButton } from "../../ui/Menu";
 import { baseName, type NotebookFile, notebookName } from "../notebook/types";
 import { newMenu } from "./placeMenus";
 
@@ -46,11 +46,12 @@ export function SidePanel({
           <Trans>Analysis</Trans>
         </h2>
         <MenuButton
+          look="analysis"
           className="btn btn-ghost btn-icon btn-sm"
-          menu={t`New`}
           label={t`New`}
+          name={t`New`}
           title={t`New`}
-          items={() => newMenu(onCreate)}
+          rows={() => newMenu(onCreate)}
         >
           <Icon name="plus" />
         </MenuButton>

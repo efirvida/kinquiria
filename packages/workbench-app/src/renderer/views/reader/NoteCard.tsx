@@ -161,6 +161,7 @@ export function NoteCard({
           <Trans>Use as evidence…</Trans>
         </button>
         <MenuButton
+          align="start"
           className="btn btn-ghost btn-icon btn-sm"
           label={t`Note actions`}
           name={t`Note actions`}

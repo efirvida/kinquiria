@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { MenuRow } from "../src/renderer/ui/Menu.tsx";
+import type { MenuAction, MenuRow } from "../src/renderer/ui/Menu.tsx";
 import {
   type TabActions,
   type TreeActions,
@@ -34,7 +34,7 @@ const act: TreeActions & TabActions = {
 };
 const file = (path: string) => ({ kind: "file" as const, path });
 const names = (rows: readonly MenuRow[] | undefined) =>
-  rows?.map((row) => (row === "-" ? "-" : row.label));
+  rows?.map((row) => (row === "-" ? "-" : (row as MenuAction).label));
 const find = (rows: readonly MenuRow[], label: string) => {
   const row = rows.find((one) => one !== "-" && one.label === label);
   assert.ok(row !== undefined && row !== "-", label);

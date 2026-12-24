@@ -12,7 +12,7 @@ import {
   takePendingBuild,
   useHash,
 } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
+import type { MenuRow } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
 import { csvOf, fileStem, saveFile } from "../library/chart-export";
 import { LibraryChoice } from "../library/LibraryChoice";
@@ -556,7 +556,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
       ? t`The agent needs a question to judge by: search with one first`
       : undefined);
   const noList = works.length === 0 ? t`There is no list yet` : undefined;
-  const more: readonly MenuItem[] = [
+  const more: readonly MenuRow[] = [
     {
       label: t`Run again`,
       icon: "refresh",
@@ -596,10 +596,10 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
               : { reason: cannotAsk }),
           },
         ]),
+    "-",
     {
       label: t`Export the list…`,
       icon: "download",
-      before: true,
       ...(noList === undefined
         ? {
             run: () =>

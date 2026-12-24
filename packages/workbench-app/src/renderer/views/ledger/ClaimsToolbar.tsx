@@ -1,7 +1,7 @@
 import { Plural, useLingui } from "@lingui/react/macro";
 import { DIMENSIONS, OUTCOME_NAME, OUTCOMES } from "../../ui/claim-words";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { FilterPanel } from "../library/FilterPanel";
 import { type Filters, filterCount, type SortId } from "./ledger-model";
 
@@ -43,8 +43,8 @@ export function ClaimsToolbar({
   const active = filterCount(filters);
   const order = (id: SortId, label: string) => ({
     label,
-    mark: "radio" as const,
-    on: sort === id,
+    radio: "end" as const,
+    checked: sort === id,
     run: () => onSort(id),
   });
   return (
@@ -142,25 +142,27 @@ export function ClaimsToolbar({
         {records ? t`${count} shown` : <Plural value={count} one="# claim" other="# claims" />}
       </span>
       <MenuButton
-        plain
         label={t`More`}
         className="btn btn-sm btn-ghost btn-icon"
-        items={[
+        rows={[
           order("id", t`Sort by number`),
           order("last", t`Sort by last check`),
           order("against", t`Sort by evidence against`),
+          "-",
           {
             label: t`Last check`,
-            before: true,
             checked: columns.last,
+            stays: true,
             run: () => onColumns({ ...columns, last: !columns.last }),
           },
           {
             label: t`Version`,
             checked: columns.version,
+            stays: true,
             run: () => onColumns({ ...columns, version: !columns.version }),
           },
-          { label: t`Save this view…`, icon: "bookmark", before: true, run: onSave },
+          "-",
+          { label: t`Save this view…`, icon: "bookmark", run: onSave },
         ]}
       />
     </div>

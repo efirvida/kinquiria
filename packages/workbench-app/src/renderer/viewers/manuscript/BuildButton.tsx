@@ -69,6 +69,7 @@ export function BuildButton({
   return (
     <span style={{ display: "contents" }} onPointerEnter={() => setNow(new Date())}>
       <MenuButton
+        align="start"
         className={`btn btn-sm btn-ghost fx-state ${state.look}`.trimEnd()}
         label={t`PDF`}
         rows={rows}
