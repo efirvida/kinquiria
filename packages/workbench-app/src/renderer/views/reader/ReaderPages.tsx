@@ -9,14 +9,16 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Match } from "./anchor";
 import { PdfPage } from "./PdfPage";
 import "./reader.css";
-import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
+import type { Annotation, DetectedObject, PageActions, PageMatches, Pending, Tool } from "./types";
 
 /** The gap between two pages in the column, and how many pages beyond the ones in view are kept drawn. */
 export const PAGE_GAP = 12;
 const OVERSCAN = 1;
+/** How many pages keep their picture after they leave the view, and the most pixels they may hold between them. */
+const KEPT_PAGES = 10;
+const KEPT_PIXELS = 48_000_000;
 /** A jump shorter than this many screens scrolls smoothly; a longer one lands at once, so a far page does not draw the pages between. */
 const SMOOTH_SCREENS = 3;
 
@@ -83,7 +85,7 @@ export function ReaderPages({
   /** Asks the column to scroll a page to the top; a new `n` is a new request. */
   jump: { readonly page: number; readonly n: number } | undefined;
   annotationsOf(page: number): readonly Annotation[];
-  matchesOf(page: number): { matches: readonly Match[]; current: number | undefined };
+  matchesOf(page: number): PageMatches;
   activeId: string | undefined;
   pending: Pending | undefined;
   /** The page with most of its area in view, as the person scrolls. */
@@ -291,15 +293,35 @@ export function ReaderPages({
     }, 140);
   }, [jump, tops, scroller, base, measure]);
 
-  const drawnFrom = Math.max(1, view.first - OVERSCAN);
-  const drawnTo = Math.min(pages, view.last + OVERSCAN);
+  // The pages near the view, and those read last while they fit: going back to one does not draw it again.
+  const held = useRef<{ doc: PDFDocumentProxy; zoom: number; pages: readonly number[] }>(undefined);
+  const drawnPages = useMemo(() => {
+    const from = Math.max(1, view.first - OVERSCAN);
+    const to = Math.min(pages, view.last + OVERSCAN);
+    const near = Array.from({ length: Math.max(0, to - from + 1) }, (_, at) => from + at);
+    const ratio = window.devicePixelRatio || 1;
+    const pixels = (page: number) => {
+      const size = sizeOf(page);
+      return size.width * size.height * (zoom * ratio) ** 2;
+    };
+    let room = KEPT_PIXELS - near.reduce((sum, page) => sum + pixels(page), 0);
+    const before = held.current;
+    for (const page of before?.doc === doc && before.zoom === zoom ? before.pages : []) {
+      if (near.includes(page)) continue;
+      room -= pixels(page);
+      if (room < 0 || near.length >= KEPT_PAGES) break;
+      near.push(page);
+    }
+    held.current = { doc, zoom, pages: near };
+    return new Set(near);
+  }, [doc, pages, sizeOf, view.first, view.last, zoom]);
   return (
     <div className="rd-column" ref={column}>
       {Array.from({ length: pages }, (_, index) => {
         const number = index + 1;
         const size = sizeOf(number);
         const space = { width: size.width * zoom, height: size.height * zoom };
-        const drawn = number >= drawnFrom && number <= drawnTo;
+        const drawn = drawnPages.has(number);
         const shown = matchesOf(number);
         return (
           <div
@@ -318,18 +340,19 @@ export function ReaderPages({
                 name={name}
                 number={number}
                 scale={zoom}
-                pageBox={space}
+                width={space.width}
+                height={space.height}
                 visible={number >= view.first && number <= view.last}
                 tool={tool}
                 annotations={annotationsOf(number)}
                 objects={objectsOf(number)}
                 activeId={activeId}
-                pending={pending}
+                pending={pending?.page === number ? pending : undefined}
                 matches={shown.matches}
                 currentMatch={shown.current}
                 onSize={onSize}
                 actions={actions}
-                drawn={box}
+                drawn={box?.page === number ? box : undefined}
                 withText={withText}
               >
                 {overlay(number)}

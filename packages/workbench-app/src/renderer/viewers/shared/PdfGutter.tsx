@@ -1,12 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { FALLBACK_SIZE, ReaderPages, type Size } from "../../views/reader/ReaderPages";
-import { READS_ONLY } from "../../views/reader/types";
+import { NO_MATCHES, READS_ONLY } from "../../views/reader/types";
 import type { useOpenPdf } from "../../views/reader/useReader";
 
 /** What the Reader's page column asks of its owner, answered for a preview that only reads. */
-const NO_MATCHES = { matches: [], current: undefined } as const;
-const none = () => [];
+const NOTHING: readonly never[] = [];
+const none = () => NOTHING;
 const matchesNone = () => NO_MATCHES;
 const noOverlay = () => null;
 

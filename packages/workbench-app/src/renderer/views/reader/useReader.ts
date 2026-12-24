@@ -3,7 +3,8 @@ import { useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
-import { buildPageText, type PageText } from "./anchor";
+import type { PageText } from "./anchor";
+import { readPage, URGENCY, workOf } from "./page-work";
 import { isWhole } from "./passages";
 import { type OpenedPdf, openPdf } from "./pdf";
 import type { ReaderTarget } from "./target";
@@ -94,6 +95,8 @@ export function useAnnotations(target: ReaderTarget | undefined, byteHash: strin
 
 /** A PDF of at most this many pages has its text read in the background; a longer one only when something needs it. */
 export const SCAN_ALL_UP_TO = 60;
+/** How many pages are read before the reader hears of them. */
+const READ_STEP = 8;
 
 /**
  * The text of every page, read in the background: search, re-anchoring and the "text layer" status use it.
@@ -113,28 +116,31 @@ export function usePageTexts(doc: PDFDocumentProxy | undefined, enabled: boolean
   useEffect(() => {
     if (doc === undefined || !enabled) return;
     let live = true;
-    (async () => {
-      let found = 0;
-      for (let number = 1; number <= doc.numPages && live; number++) {
-        let text = texts.current.get(number);
-        if (text === undefined) {
-          const page = await doc.getPage(number);
-          const content = await page.getTextContent();
-          text = buildPageText(
-            content.items.filter((item): item is typeof item & { str: string } => "str" in item),
-          );
+    let found = 0;
+    let forget = () => {};
+    const read = (number: number) => {
+      forget = workOf(doc).add({
+        urgency: () => URGENCY.background,
+        run: async () => {
+          // A page that cannot be read is one without text.
+          const text = (await readPage(doc, number).catch(() => undefined))?.text;
           if (!live) return;
-          texts.current.set(number, text);
-        }
-        if (text.text.trim() !== "") found += 1;
-        if (live) {
-          setScanned(number);
-          setWithText(found);
-        }
-      }
-    })().catch(() => undefined);
+          if (text !== undefined) texts.current.set(number, text);
+          if (text !== undefined && text.text.trim() !== "") found += 1;
+          const last = number === doc.numPages;
+          // What was read is said now and then: each time, the whole reader is drawn again.
+          if (last || number % READ_STEP === 0) {
+            setScanned(number);
+            setWithText(found);
+          }
+          if (!last) read(number + 1);
+        },
+      });
+    };
+    read(1);
     return () => {
       live = false;
+      forget();
     };
   }, [doc, enabled]);
   return { texts: texts.current, scanned, withText };

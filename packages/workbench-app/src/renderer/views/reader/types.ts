@@ -33,6 +33,8 @@ export interface PageMatches {
   readonly current: number | undefined;
 }
 
+export const NO_MATCHES: PageMatches = { matches: [], current: undefined };
+
 /** What was under the pointer at a right click on a page. */
 export interface PageSpot {
   readonly x: number;

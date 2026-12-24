@@ -24,8 +24,10 @@ import type { Under } from "./Beside";
 import { EvidenceCard } from "./EvidenceCard";
 import { colourRows, useColourNames } from "./HighlightColours";
 import { NoteCard, NoteEditor } from "./NoteCard";
+import { URGENCY, workOf } from "./page-work";
 import { usePassageHighlight } from "./passage-highlight";
 import { byPage, isWhole, passagesOf, quoteIn } from "./passages";
+import type { OpenedPdf } from "./pdf";
 import { type DockTab, ReaderDock } from "./ReaderDock";
 import { ReaderNotes, usePlaceName } from "./ReaderNotes";
 import { ReaderNotice, ReplacedNotice } from "./ReaderNotice";
@@ -37,7 +39,14 @@ import { placeAgain } from "./replace";
 import { SelectionBar } from "./SelectionBar";
 import { SharedNotes } from "./SharedNotes";
 import { useReaderPage, useReaderTarget } from "./target";
-import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
+import {
+  type Annotation,
+  type DetectedObject,
+  NO_MATCHES,
+  type PageActions,
+  type Pending,
+  type Tool,
+} from "./types";
 import { useFind } from "./useFind";
 import { useHighlightColour } from "./useHighlightColour";
 import {
@@ -56,25 +65,36 @@ type Card =
   | { readonly kind: "new"; readonly made: Pending }
   | { readonly kind: "passage"; readonly made: Pending; note(): Promise<string> };
 
+const NONE: readonly never[] = [];
+
 /** Where on its page a note without a place shows its form. */
 const TOP_OF_PAGE: Pending["rects"] = [[40, 24, 0, 16]];
 
 /** The figures, tables and formulas the reader found in this PDF, by page. */
-function useObjects(handle: string | undefined): ReadonlyMap<number, readonly DetectedObject[]> {
+function useObjects(pdf: OpenedPdf | undefined): ReadonlyMap<number, readonly DetectedObject[]> {
   const bridge = useBridge();
+  const doc = pdf?.doc;
+  const handle = pdf?.handle;
   const [objects, setObjects] = useState<ReadonlyMap<number, readonly DetectedObject[]>>(new Map());
   useEffect(() => {
     setObjects(new Map());
-    if (handle === undefined) return;
+    if (doc === undefined || handle === undefined) return;
     let live = true;
-    bridge.request("reader.objects", { handle }).then(
-      (found) => live && setObjects(byPage(found.objects, ({ page }) => page)),
-      () => undefined, // No boxes is a reader without the shortcut: the text and the Area tool still work.
-    );
+    // The first page is on screen before the whole file is looked through.
+    const forget = workOf(doc).add({
+      urgency: () => URGENCY.background,
+      run: async () => {
+        bridge.request("reader.objects", { handle }).then(
+          (found) => live && setObjects(byPage(found.objects, ({ page }) => page)),
+          () => undefined, // No boxes is a reader without the shortcut: the text and the Area tool still work.
+        );
+      },
+    });
     return () => {
       live = false;
+      forget();
     };
-  }, [bridge, handle]);
+  }, [bridge, doc, handle]);
   return objects;
 }
 
@@ -88,7 +108,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const target = useReaderTarget();
   const opening = useOpenPdf(target);
   const pdf = opening.state === "ready" ? opening.pdf : undefined;
-  const objects = useObjects(pdf?.handle);
+  const objects = useObjects(pdf);
   const { items, error: listError, reload, where } = useAnnotations(target, pdf?.byteHash);
   const asked = useReaderPage();
   const title = useShortName(target, { title: pdf?.title, name: pdf?.name });
@@ -244,14 +264,16 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     if (finding) dismissCited();
   }, [finding, dismissCited]);
   const findMatchesOf = find.matchesOf;
+  const citedMatch = useMemo(
+    () => (passage === undefined ? NO_MATCHES : { matches: [passage.match], current: 0 }),
+    [passage],
+  );
   const matchesOf = useCallback(
     (number: number) => {
       if (finding || passage === undefined || !cited.shown) return findMatchesOf(number);
-      return passage.page === number
-        ? { matches: [passage.match], current: 0 }
-        : { matches: [], current: undefined };
+      return passage.page === number ? citedMatch : NO_MATCHES;
     },
-    [finding, passage, cited.shown, findMatchesOf],
+    [finding, passage, citedMatch, cited.shown, findMatchesOf],
   );
 
   // ---- the notes ----
@@ -269,8 +291,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     openId === undefined
       ? undefined
       : passages.find(({ item, also }) => [item.id, also?.id].includes(openId));
-  const annotationsOf = useCallback((number: number) => marks.get(number) ?? [], [marks]);
-  const objectsOf = useCallback((number: number) => objects.get(number) ?? [], [objects]);
+  const annotationsOf = useCallback((number: number) => marks.get(number) ?? NONE, [marks]);
+  const objectsOf = useCallback((number: number) => objects.get(number) ?? NONE, [objects]);
   const notes = useRequest("notes.list", {});
   useEvent("annotations.changed", notes.reload);
   useEvent("project.changed", notes.reload);
@@ -637,6 +659,20 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     },
   };
 
+  // The pages are drawn again when what is on them changes, not each time the reader is.
+  const doing = useRef(pageActions);
+  doing.current = pageActions;
+  const steadyActions = useMemo<PageActions>(
+    () => ({
+      onPending: (made) => doing.current.onPending(made),
+      onSelected: (made) => doing.current.onSelected(made),
+      onArea: (made, x, y) => doing.current.onArea(made, x, y),
+      onMenu: (spot) => doing.current.onMenu(spot),
+      onOpenAnnotation: (id) => doing.current.onOpenAnnotation(id),
+    }),
+    [],
+  );
+
   // ---- the keyboard ----
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || document.querySelector('[aria-modal="true"]') !== null) return;
@@ -932,7 +968,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
               matchesOf={matchesOf}
               activeId={openPassage?.item.id}
               pending={card !== undefined && "made" in card ? card.made : undefined}
-              actions={pageActions}
+              actions={steadyActions}
               box={box}
               withText={withText > 0 || opening.pdf.pages > SCAN_ALL_UP_TO}
               onPage={setPage}

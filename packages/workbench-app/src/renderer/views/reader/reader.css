@@ -14,12 +14,15 @@
 
 /* The page the PDF draws replaces the mockup's typeset page: its size is the PDF's, not min-height and padding. */
 .rd-page { padding: 0; min-height: 0; max-width: none; overflow: hidden; }
-.rd-canvas { position: absolute; inset: 0; display: block; }
+.rd-paper { position: absolute; inset: 0; }
+.rd-canvas { display: block; width: 100%; height: 100%; }
 .rd-marks { position: absolute; inset: 0; pointer-events: none; }
 .rd-marks > * { position: absolute; }
 
 /* The text layer is invisible text on the canvas, so words can be selected and found (pdf.js sets the spans). */
-.rd-text { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; z-index: 2; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+/* A page has a thousand of them, each turned and stretched: apart from the rest, and left out while the page is out of sight. */
+.rd-text { contain: strict; content-visibility: auto; }
+.rd-text { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; text-rendering: geometricPrecision; transform-origin: 0 0; z-index: 2; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
 .rd-text :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; user-select: text; }
 .rd-text > :not(.markedContent), .rd-text .markedContent span:not(.markedContent) {
   --font-height: 0; --scale-x: 1; --rotate: 0deg;
@@ -27,6 +30,8 @@
   transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
 .rd-text .markedContent { display: contents; }
+/* The hand moves the page and selects nothing: what it is over is the page. */
+.rd-page.is-hand .rd-text { pointer-events: none; }
 .rd-text ::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); color: transparent; }
 
 /* A highlight is drawn over the page; the mockup's .hl-person is for inline text, so a drawn one takes a box. */
