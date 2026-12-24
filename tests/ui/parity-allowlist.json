@@ -574,13 +574,6 @@
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
   },
   {
-    "screen": "discover",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
     "screen": "agent grounded",
     "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
     "kind": "missing",
@@ -8489,5 +8482,152 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "discover",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "discover",
+    "item": "button \"See and edit the # searches\" in main \"Discover\" > region \"Search results\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. With several searches it opens the list of them, so it says that it opens a menu; the mockup draws only the button."
+  },
+  {
+    "screen": "discover",
+    "item": "button \"See and edit the # searches\" in main \"Discover\" > region \"Search results\" {\"expanded\":false} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. With several searches it opens the list of them, so it says that it opens a menu; the mockup draws only the button."
+  },
+  {
+    "screen": "discover works",
+    "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {} icons=[\"i-library\",\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the list of libraries, as its chevron says; the mockup does not say it to a screen reader."
+  },
+  {
+    "screen": "discover works",
+    "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {\"expanded\":false} icons=[\"i-library\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the list of libraries, as its chevron says; the mockup does not say it to a screen reader."
+  },
+  {
+    "screen": "discover works",
+    "item": "button \"Use a .bib or PDFs…\" in main \"Discover\" > region \"New search\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
+  },
+  {
+    "screen": "discover works",
+    "item": "button \"Use a .bib or PDFs…\" in main \"Discover\" > region \"New search\" {\"expanded\":false} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
+  },
+  {
+    "screen": "discover works options",
+    "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {} icons=[\"i-library\",\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the list of libraries, as its chevron says; the mockup does not say it to a screen reader."
+  },
+  {
+    "screen": "discover works options",
+    "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {\"expanded\":false} icons=[\"i-library\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the list of libraries, as its chevron says; the mockup does not say it to a screen reader."
+  },
+  {
+    "screen": "discover works options",
+    "item": "button \"Use a .bib or PDFs…\" in main \"Discover\" > region \"New search\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
+  },
+  {
+    "screen": "discover works options",
+    "item": "button \"Use a .bib or PDFs…\" in main \"Discover\" > region \"New search\" {\"expanded\":false} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
+  },
+  {
+    "screen": "discover save",
+    "item": "checkbox \"Look for new works every week\" in menu \"Save this search\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-7",
+    "reason": "Not built: no server method watches a saved search every week."
+  },
+  {
+    "screen": "discover build",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build text",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build words",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build term",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build suggestions",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build ticked",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build theme",
+    "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build words",
+    "item": "ordering in menu \"Options of cohesive zone model\": [\"checkbox \\\"cohesive zone model\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"czm\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"cohesive zone modelling\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title and abstract now\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Abstract only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Author\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Leave it out\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Remove\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-2",
+    "reason": "The words of a preferred term are data: the vocabulary keeps them in alphabetical order, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "discover build words",
+    "item": "ordering in menu \"Options of cohesive zone model\": [\"checkbox \\\"cohesive zone model\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"cohesive zone modelling\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"czm\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title and abstract now\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Abstract only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Author\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Leave it out\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Remove\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-2",
+    "reason": "The words of a preferred term are data: the vocabulary keeps them in alphabetical order, and the fixture of the mockup writes them in another."
   }
 ]

@@ -307,7 +307,6 @@ export const test = base.extend<{
       ...(ltex ? { ltex } : {}),
     });
     try {
-      if (info.title === "parity discover") seedDiscover(app, undefined, true);
       await use(app);
     } finally {
       await app.close();
@@ -316,7 +315,7 @@ export const test = base.extend<{
 });
 
 /** Stored through the same append-only helpers as the server, never a second fixture record shape. */
-export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false, keywordChoices = false) {
+export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false, keywordChoices = false, sessionId?: string) {
   const titles = [
     "Cohesive-zone calibration under spectrum loading in joints",
     "Nonlinear damage accumulation in adhesively bonded T-joints",
@@ -335,7 +334,7 @@ export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR
   const entries = parsed.entries.map((entry, index) => keywordChoices && [0, 3].includes(index)
     ? { ...entry, fields: { ...entry.fields, keywords: ["fatigue", "C++", "café"] } } : entry);
   const works = entries.map((entry, index) => ({ ...(withRejected && index === 1 ? { doiStatus: "unverified" as const } : {}), ...(entry.fields.abstract ? { abstract: entry.fields.abstract } : {}), title: entry.fields.title as string, doi: entry.fields.doi as string, year: String(years[index]), venue: venues[index]!, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
-  const run = recordRun(app.fixture.projectDir, { ...(withRejected ? { rejected: [
+  const run = recordRun(app.fixture.projectDir, { ...(sessionId === undefined ? {} : { sessionId }), ...(withRejected ? { rejected: [
     { title: "Adaptive fatigue envelopes for bonded joints", year: "2021", venue: "J. Adhes. Sci. Technol.", doi: "10.1000/not-registered", provider: "openalex", reason: "doi_not_found" as const },
     { title: "Fatigue limits of hybrid bonded joints", year: "2022", doi: "10.1000/also-not-registered", provider: "openalex", reason: "doi_not_found" as const },
   ] } : {}), ts: new Date().toISOString(), origin: "agent", question: "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?", model: "test-model", queries: ["\"fatigue model\"", query, '"rainflow counting"'].map((text, i) => ({ query: text, yearFrom: 2015, yearTo: 2026, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: i === 1 ? works.length : 0 }], works: i === 1 ? works : [] })) });

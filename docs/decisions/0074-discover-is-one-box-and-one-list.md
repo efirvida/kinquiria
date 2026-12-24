@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted (2026-12-23: the owner asked the agent for the first proposal and approved it).
-**Implementation:** none. Mockup: [discover-search.html](../design/mockups/discover-search.html); a new search is `discover-search.html#start`.
+**Implementation:** built (`packages/workbench-app/src/renderer/views/discover/`, `discover.*.spec.ts`), except decision 7: nothing watches a saved search yet, so its tick is not drawn. Mockup: [discover-search.html](../design/mockups/discover-search.html); a new search is `discover-search.html#start`.
 **Supersedes:** the layout of the discovery modes in [ADR-0013](0013-desktop-workbench.md) decision 9, and `discover.html` and `discover-citations.html`
 **Related:** [ADR-0008](0008-external-discovery-connector.md), [ADR-0010](0010-acquisition-and-enrichment.md), [ADR-0020](0020-watching-the-literature-and-retractions.md), [ADR-0047](0047-discovery-and-indexing-after-claude-science.md)
 
@@ -40,5 +40,12 @@ What the records protect stays: the agent only suggests, nothing enters the libr
 
 - *Positive:* no method of the server is dropped; most of the change is in the view.
 - *Negative:* the builder shows more controls than the other two ways; it is for who asks for it. The two mockups and their tests are replaced. Watching still has to be built.
-- **To build:** a theme today searches only its own keywords, not those of the themes below; words cannot be unticked; Crossref is refused for any search with *or* or *not* and could be asked in several simple searches instead.
+- **Crossref** has no *or*: a search that is at most six simple ones is asked in that many requests; any other, and any with *not*, is not asked, and the page says so.
 - **Open:** how long unnamed searches are kept.
+
+## Amendment (2026-12-23): two things that the mockup does not draw
+
+Building the page showed two functions of the former one with no place. They fold into the new page, since simplifying must not take away what an expert uses (owner, 2026-12-23):
+
+- *Works that are not listed*, a closed line under the table of sources: which works were left out and why (their DOI does not exist).
+- *Ask the agent to assess them…* in the *…* menu, only for a list found from works, which nobody has assessed.

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "../agent/Composer";
@@ -15,7 +15,14 @@ export interface AgentContext {
  * The Agent tab of the Library dock. The first message starts a research session; the next ones go on with it. With
  * something selected as context, the agent is told what the question is about.
  */
-export function LibraryAgent({ about }: { about: AgentContext | undefined }) {
+export function LibraryAgent({
+  about,
+  children,
+}: {
+  about: AgentContext | undefined;
+  /** What the page says above the conversation. */
+  children?: ReactNode;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [sessionId, setSessionId] = useState<string>();
@@ -30,12 +37,13 @@ export function LibraryAgent({ about }: { about: AgentContext | undefined }) {
   if (sessionId !== undefined)
     return (
       <SessionTranscript sessionId={sessionId} about={context} prompt={told}>
-        {null}
+        {children}
       </SessionTranscript>
     );
   return (
     <>
       <div className="dock-scroll">
+        {children}
         {error !== undefined ? (
           <p className="notice is-error" role="alert">
             <Icon name="alert" />

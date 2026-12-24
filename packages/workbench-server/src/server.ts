@@ -3,7 +3,12 @@ import { basename, dirname, join, resolve } from "node:path";
 import { layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
-import { currentThemes, LIBRARY_REGISTRY_ENV, writeSessionConstraints } from "@kinquiria/harness";
+import {
+  currentThemes,
+  LIBRARY_REGISTRY_ENV,
+  MAX_SEARCH_LIMIT,
+  writeSessionConstraints,
+} from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createAnnotationsService } from "./annotations.js";
 import {
@@ -931,6 +936,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       validateYears(params);
       if (params.screenLimit !== undefined && (params.screenLimit < 0 || params.screenLimit > 5000))
         throw new InvalidParams("screenLimit must be from 0 to 5000");
+      if (params.limit !== undefined && (params.limit < 1 || params.limit > MAX_SEARCH_LIMIT))
+        throw new InvalidParams(`limit must be 1 to ${MAX_SEARCH_LIMIT}`);
       const constraints = askConstraints(params);
       const status = agent.status();
       if (!status.available)

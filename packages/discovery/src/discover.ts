@@ -187,8 +187,11 @@ export async function runDiscovery(input: {
     let detail: string | undefined;
     const sent: string[] = [];
     const queue = [...translation.requests];
+    const nextPages = new Set<string>();
     while (queue.length > 0 && sent.length < MAX_REQUESTS_PER_CONNECTOR) {
       const request = queue.shift() as string;
+      // The other parts of the search may have brought enough since this page was queued.
+      if (returned >= wanted && nextPages.has(request)) continue;
       sent.push(request);
       const authorized = connector.authorize?.(request, credentials) ?? { url: request };
       let response: HttpResponse | undefined;
@@ -236,7 +239,9 @@ export async function runDiscovery(input: {
         detail = `HTTP ${response.status}`;
         break;
       }
-      total = connector.total?.(response.body, request) ?? total;
+      // A search asked in parts has no total: the parts share works, and their sum would be a guess.
+      if (translation.requests.length === 1)
+        total = connector.total?.(response.body, request) ?? total;
       if (connector.keep?.(request) ?? true) {
         let text = response.body;
         let count = connector.count(text) ?? 0;
@@ -256,7 +261,10 @@ export async function runDiscovery(input: {
       queue.push(...(connector.followUp?.(response.body, request) ?? []));
       if (returned < wanted) {
         const next = connector.nextPage?.(response.body, request, { wanted });
-        if (next !== undefined) queue.push(next);
+        if (next !== undefined) {
+          queue.push(next);
+          nextPages.add(next);
+        }
       }
     }
     return finish({

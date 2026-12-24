@@ -75,12 +75,61 @@ export function themeTarget(
     : { libraryId: decodeURIComponent(libraryId), themeId: decodeURIComponent(themeId) };
 }
 
+/** A search whose results Discover can show again: the records of the project, by what made them. */
+export const DISCOVER_SHOWN = ["run", "session", "expansion", "citations", "saved"] as const;
+export interface DiscoverShown {
+  readonly kind: (typeof DISCOVER_SHOWN)[number];
+  readonly id: string;
+}
+export type DiscoverPlace =
+  | { readonly page: "question"; readonly options?: true }
+  | { readonly page: "works" }
+  /** `query`: one of the searches the agent wrote last, by its number. */
+  | { readonly page: "build"; readonly query?: number }
+  /** Without `shown`: the search that is running, else the newest one. */
+  | { readonly page: "results"; readonly shown?: DiscoverShown };
+
+/**
+ * Where in Discover an address is (ADR-0074): one of the three ways to start, or the results of a search. The addresses
+ * of the four earlier modes still open what they opened.
+ */
+export function discoverPlace(hash: string): DiscoverPlace | undefined {
+  const [, kind, id] = /^#\/discover\/results\/([a-z]+)\/([^/]+)$/.exec(hash) ?? [];
+  if (kind !== undefined && id !== undefined) {
+    const known = DISCOVER_SHOWN.find((item) => item === kind);
+    return known && { page: "results", shown: { kind: known, id: decodeURIComponent(id) } };
+  }
+  const [found, page = "ask", query] = /^#\/discover(?:\/([a-z]+)(?:-(\d+))?)?$/.exec(hash) ?? [];
+  if (found === undefined) return undefined;
+  if (query !== undefined) return page === "build" ? { page, query: Number(query) } : undefined;
+  switch (page) {
+    case "ask":
+      return { page: "question" };
+    case "options":
+      return { page: "question", options: true };
+    case "works":
+    case "sources":
+    case "citations":
+      return { page: "works" };
+    case "build":
+      return { page };
+    case "results":
+    case "details":
+      return { page: "results" };
+    default:
+      return undefined;
+  }
+}
+export const discoverHref = (page: "question" | "works" | "build" | "results"): string =>
+  page === "question" ? HREF.discover : `${HREF.discover}/${page}`;
+export const resultsHref = ({ kind, id }: DiscoverShown): string =>
+  `${discoverHref("results")}/${kind}/${encodeURIComponent(id)}`;
+
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
 export function parseRoute(hash: string): Route {
   // The reader's target travels in the hash (views/reader/target.ts), so a reload reopens the same PDF.
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
-  if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash))
-    return "discover";
+  if (discoverPlace(hash) !== undefined) return "discover";
   // Earlier names of two places of Settings, still found in links a person kept.
   if (hash === "#/settings/providers") return "settings-models";
   if (hash === "#/settings/tools") return "settings-notebooks";
@@ -110,8 +159,8 @@ const subscribe = (listener: () => void) => {
   return () => window.removeEventListener("hashchange", listener);
 };
 
-export const useRoute = (): Route =>
-  parseRoute(useSyncExternalStore(subscribe, () => window.location.hash));
+export const useHash = (): string => useSyncExternalStore(subscribe, () => window.location.hash);
+export const useRoute = (): Route => parseRoute(useHash());
 
 /** The part of the address after a Settings page: a place on it, or the question it opens with. */
 export const settingsPlace = (hash: string): string | undefined =>
@@ -179,20 +228,31 @@ export const takeNewFileAsked = (): boolean => {
 
 /**
  * What the search builder of Discover opens with: a keyword, a preferred term, a theme or several of them (ADR-0074
- * decision 2). Each one is a concept of the search. It travels here for the same reason as the import folder.
+ * decision 2). Together they are the first concept of the search. It travels here for the same reason as the import folder.
  */
 export interface BuildTerm {
   readonly name: string;
   readonly kind: "concept" | "keyword" | "theme";
-  /** A preferred term's other forms. */
+  /** The synonyms: a preferred term's other forms, and those of the keywords of a theme. */
   readonly labels?: readonly string[];
-  /** The keywords a theme searches. */
+  /** The keywords a theme searches: its own and those of the themes below it. */
   readonly members?: readonly string[];
 }
+/** A word Discover asks the Keywords page to add to the vocabulary; that page takes it when it opens. */
+let pendingKeyword: string | undefined;
+export const goNewKeyword = (word: string): void => {
+  pendingKeyword = word;
+  go("keywords");
+};
+export const takePendingKeyword = (): string | undefined => {
+  const word = pendingKeyword;
+  pendingKeyword = undefined;
+  return word;
+};
 let pendingBuild: readonly BuildTerm[] | undefined;
 export const goBuild = (terms: readonly BuildTerm[]): void => {
   pendingBuild = terms;
-  go("discover");
+  window.location.hash = discoverHref("build");
 };
 export const takePendingBuild = (): readonly BuildTerm[] | undefined => {
   const terms = pendingBuild;
@@ -208,6 +268,7 @@ export const resetProjectNavigation = (): void => {
   pendingReference = undefined;
   pendingClaim = undefined;
   pendingBuild = undefined;
+  pendingKeyword = undefined;
 };
 
 /**

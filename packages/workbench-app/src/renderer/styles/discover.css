@@ -1,39 +1,25 @@
-/* Live Discover uses the mockup's own styles; these restore its rules after shared view overrides. */
-.disc > [role="tabpanel"] { flex: none; }
-.disc [hidden] { display: none; }
-.disc .ask { display: block; border: 0; border-radius: 0; background: var(--surface); }
-/* startup.css styles the Start screen's .ask card; Discover's .ask is a plain section (discover.css). */
-.disc .ask:focus-within { box-shadow: none; }
-.disc .ask .textarea { display: inline-block; min-height: 60px; padding: var(--s-2); border: 1px solid var(--border); background: var(--sunken); box-shadow: none; line-height: 1.4; }
-.disc .ask .textarea:hover { border-color: var(--border-strong); }
-.disc .ask .textarea:focus-visible { border-color: var(--agent); box-shadow: var(--focus-ring); }
-.disc .ask .ask-go { margin-top: var(--s-2); }
-.disc .expand { padding-top: var(--s-3); }
-.disc .ref-label h3 { font: inherit; }
-.disc .concept-menu { position: relative; margin-left: auto; }
-.disc .concept-menu .pop { max-height: 320px; overflow: auto; }
-.disc .concept-menu .menu-item { flex: none; }
-.disc .destination-choice { position: relative; display: inline-flex; }
-.disc .drop .destination-choice .menu { top: calc(100% + 4px); }
-.disc .disc-relevance { width: 158px; }
-.disc .disc-seeds + .disc-relevance { width: 128px; }
-.disc .disc-actions { width: 132px; }
-.disc .disc-seeds { width: 96px; }
-.disc .report .report-line { margin: 0; }
-.disc .res-bar .destination-choice { margin-left: auto; }
-.disc .drop[aria-disabled="true"] { cursor: default; }
-.disc .dc tbody tr { cursor: pointer; }
-/* Restore the mockup's 14px relevance icons after shared stylesheet collisions. */
-.disc .rel-main .i { width: 14px; height: 14px; }
-.disc .lnk { font-weight: 500; }
-.discover-dock #rs-meta { margin-top: 4px; }
-.discover-dock #rs-abs, .discover-dock .proposal-note, .discover-dock .rel-decide { margin-top: 8px; }
-.discover-dock .rel-decide .field-label { margin: 0; }
-.discover-dock .rel-block + .rel-block { margin-top: var(--s-2); }
-.discover-dock .stage-entry { display: contents; }
+/* Discover is drawn by discover-search.css. These undo what the shared sheets add to its class names. */
+.lit-main .lnk { height: auto; }
+.lit-main .lnk:hover { color: var(--primary); }
+.lit-main .qb { display: block; }
+.lit-main .qb-join { display: block; height: auto; margin: 0; padding: 2px 6px; color: var(--ink-muted); }
+.lit-main button.qb-join { color: var(--primary); }
+.lit-main .qb-join.is-not { border: 0; color: var(--ink); cursor: default; }
+.lit-main span.qb-join { border: 0; background: none; cursor: default; }
+/* How deep a line of the vocabulary is; the page says it for each one. */
+.vd-row { --d: 0; }
+/* The line keeps its place until the server has said what each source can run. */
+#qb-say { min-height: 1lh; }
+/* The list of recent projects has the same class name as a row of "Your last searches". */
+.lit-recent .recent { padding: var(--s-3) var(--s-2); }
+ul.recent { display: block; border: 1px solid var(--border); }
+ul.recent:hover { background: var(--surface); }
+/* What the mockup has no drawing of: the steps of a search that is running, and a list of what is added. */
+.lit-main .srun-slot { margin: 0 var(--s-4); }
+.lit-start .srun-slot { margin: 0 0 var(--s-6); }
+.lit-adding { max-height: 180px; overflow: auto; margin: 0 0 var(--s-3); padding-left: var(--s-4); }
 .saved-search { width: 100%; border: 0; background: transparent; text-align: left; }
 .dock .composer > .col { width: auto; padding: 0; }
-.discover-dock .agent-unavailable { padding: 0; }
-
-
 .authors-detail { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+/* "Works that are not listed" is under the note of what each source gave. */
+.lit-cov .ref-fold { margin-top: var(--s-2); }

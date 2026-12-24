@@ -13,18 +13,22 @@ const chooseNote = "Choose the ones that matter to this project. Studying, mergi
 
 test("keywords choices import gate, keyboard, persistence and cross-work recognition", async ({ page, app }) => {
   const run = seedDiscover(app, undefined, false, true);
-  await openApp(page, app, "#/discover");
+  await openApp(page, app, `#/discover/results/run/${run.id}`);
+  const rows = page.getByRole("grid", { name: "Works found", exact: true }).locator("tbody tr");
+  const inDock = page.getByRole("complementary", { name: "Dock", exact: true });
   const list = page.locator("#kw-list");
-  await expect(list.getByRole("button")).toHaveCount(3);
-  for (const chip of await list.getByRole("button").all()) await expect(chip).toBeDisabled();
-  await expect(page.locator("#kw-note")).toHaveText("Import the work to choose its keywords for the project.");
-  await page.locator("#rs-import").click();
-  await expect(list.getByRole("button", { name: "fatigue", exact: true })).toBeEnabled();
+  // A work that is in no library says its keywords; they are chosen once it is in one.
+  await openKeywords(page);
+  await expect(inDock).toContainText("fatigue · C++ · café");
+  await expect(list).toHaveCount(0);
+  await inDock.getByRole("button", { name: "Add to library…" }).click();
+  await page.getByRole("dialog", { name: "Add to a library" }).getByRole("button", { name: "Add to library" }).click();
+  const fatigue = list.getByRole("button", { name: "fatigue", exact: true });
+  await expect(fatigue).toBeEnabled({ timeout: 20_000 });
   await expect(page.locator("#kw-note")).toHaveText(chooseNote);
   // Tab reaches the native button, then both activation keys toggle aria-pressed.
-  await page.locator(".abstract-more").focus();
+  await inDock.locator("summary", { hasText: "Keywords" }).focus();
   await page.keyboard.press("Tab");
-  const fatigue = list.getByRole("button", { name: "fatigue", exact: true });
   await expect(fatigue).toBeFocused();
   await page.keyboard.press("Space");
   await expect(fatigue).toHaveAttribute("aria-pressed", "true");
@@ -38,15 +42,18 @@ test("keywords choices import gate, keyboard, persistence and cross-work recogni
   await expect(page.locator("#kw-add")).toBeDisabled();
   await expect(page.locator("#kw-add")).toHaveText("Add to project keywords");
   await page.reload();
+  await openKeywords(page);
   await expect(list.locator("span.chip-selected")).toHaveCount(2, { timeout: 20_000 });
-  await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(4).click();
+  await app.call("discover.import", { keys: [run.keys[3]], libraryId: "thesis" });
+  await rows.nth(3).click();
+  await expect(rows.nth(3)).toContainText("In your library");
   await expect(list.locator("span.chip-selected")).toHaveCount(2);
   await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "In the project’s keywords");
   const stored = await app.call("keywords.selection.list", { libraryId: "thesis" }) as { items: { kind: string; id: string; addedBy: string }[] };
   expect(stored.items.map((item) => item.id).sort()).toEqual(["fatigue", normalizeKeyword("C++")].sort());
   expect(stored.items.every((item) => item.kind === "keyword" && item.addedBy === "person")).toBe(true);
-  await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(2).click();
-  await expect(page.locator("#kw-note")).toHaveText("The providers gave no keywords for this work.");
+  await rows.nth(1).click();
+  await expect(inDock).toContainText("The sources give no keywords of this work.");
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
   expect(run.keys.length).toBe(9);
@@ -105,19 +112,7 @@ test("keywords visual evidence app and mockup in both themes", async ({ page, ap
   const mockup = await context.newPage();
   try {
     await page.addInitScript((theme) => localStorage.setItem("gs-theme", theme), info.project.name);
-    await openApp(page, app, "#/discover");
-    await mockup.goto(`${server.origin}/mockups/discover.html?theme=${info.project.name}`);
-    await expect(page.locator("#kw-list button").first()).toBeDisabled();
-    await page.evaluate(() => document.fonts.ready);
-    await mockup.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: info.outputPath("discover-disabled-app.png") });
-    await mockup.screenshot({ path: info.outputPath("discover-disabled-mockup.png") });
-    await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(4).click();
-    await mockup.locator('tr[data-id="r4"]').click();
-    await expect(page.locator("#kw-list button").first()).toBeEnabled();
-    await page.screenshot({ path: info.outputPath("discover-library-app.png") });
-    await mockup.screenshot({ path: info.outputPath("discover-library-mockup.png") });
-    await page.evaluate(() => { location.hash = "#/library"; });
+    await openApp(page, app);
     await page.getByRole("searchbox", { name: "Search your references" }).fill("Rainflow counting");
     await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
     await openKeywords(page);

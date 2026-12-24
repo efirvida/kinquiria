@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useAskedHere } from "../../shell/asked";
 import { Icon } from "../../ui/Icon";
 import { Unavailable } from "../../ui/Unavailable";
 import { DialogRemember } from "./DialogRemember";
@@ -10,6 +11,7 @@ export function DialogCard(props: {
   busy: boolean;
   onAnswer(answer: Answer): void;
 }) {
+  useAskedHere(props.dialog.dialogId);
   const request = props.dialog.request;
   return request.kind === "confirm" && request.remember !== undefined ? (
     <DialogRemember {...props} />

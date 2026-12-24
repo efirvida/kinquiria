@@ -13,7 +13,15 @@ import {
 import { AppearanceSync } from "./appearance/sync";
 import { BridgeProvider, type Request, useBridge, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
-import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
+import {
+  discoverPlace,
+  go,
+  goFile,
+  mainManuscript,
+  resetProjectNavigation,
+  useHash,
+  useRoute,
+} from "./route";
 import { Bell, ForYouList } from "./shell/ForYou";
 import { useTellAgent } from "./shell/looking";
 import { Palette, usePaletteKey } from "./shell/Palette";
@@ -163,7 +171,11 @@ function Workbench({
   });
   const panels = usePanels();
   usePanelShortcuts();
+  // A new search has the page to itself; building one has the vocabulary beside it (discover-search.html#start).
+  const discovering = discoverPlace(useHash())?.page;
   const noDock =
+    discovering === "question" ||
+    discovering === "works" ||
     view === "start" ||
     view === "settings" ||
     view === "agent" ||

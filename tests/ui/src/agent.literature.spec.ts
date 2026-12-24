@@ -27,8 +27,8 @@ test.describe("literature searches in the Agent view", () => {
 
     // A search started from Discover.
     await openApp(page, app, "#/discover");
-    await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which fatigue models are validated?");
-    await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
+    await page.getByRole("textbox", { name: "Your question", exact: true }).fill("Which fatigue models are validated?");
+    await page.locator("#go").click();
 
     await openApp(page, app, "#/agent");
     const literature = page.getByRole("listbox", { name: "Literature searches", exact: true });

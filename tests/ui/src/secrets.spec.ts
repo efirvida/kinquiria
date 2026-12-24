@@ -152,7 +152,7 @@ test("a model key and a source key reach no trace, aria snapshot, page text, con
     expect(asked.some((url) => url.includes(SOURCE_KEY)), "the key was used for the provider's request, so the run below is not vacuous").toBe(true);
     const details = JSON.stringify([found, await app.call("discover.runs", {}), await app.call("sources.credentials.status", {}).catch(() => undefined), await app.call("settings.get", {}).catch(() => undefined)]);
 
-    for (const route of ["#/discover", "#/discover/sources", "#/settings", "#/agent"]) {
+    for (const route of ["#/discover", "#/discover/works", "#/settings", "#/agent"]) {
       await openApp(page, app, route);
       await page.evaluate(() => document.fonts.ready);
       await record();

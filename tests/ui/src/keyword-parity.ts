@@ -320,7 +320,7 @@ const FIXTURE_KEYWORDS: readonly [form: string, extracted: number, inferred: num
 ];
 
 /** [name, parent, includes (fixture normal forms), created on] of VocabularyFixture.themes, parents first. */
-const FIXTURE_THEMES: readonly [string, string | null, readonly string[], string][] = [
+export const FIXTURE_THEMES: readonly [string, string | null, readonly string[], string][] = [
   ["Fatigue models", null, ["s-n curve", "wohler curve"], "2026-08-20"],
   ["S–N and stress-life", "Fatigue models", ["s-n curve", "constant amplitude"], "2026-08-20"],
   ["Damage accumulation", "Fatigue models", ["damage accumulation", "stiffness degradation"], "2026-08-20"],

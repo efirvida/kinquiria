@@ -6,6 +6,7 @@ import { desktop, isDesktop } from "../bridge/native";
 import { PRODUCT_NAME } from "../product";
 import { Icon } from "../ui/Icon";
 import { channelsOf, type NoticeKind } from "./announce";
+import { isAskedHere } from "./asked";
 import type { ForYou, ForYouItem } from "./useForYou";
 
 /** How long a message stays when nothing went wrong and nothing waits. */
@@ -85,7 +86,7 @@ export function Toasts({ list }: { list: ForYou }) {
       const now = new Date();
       for (const notice of notices) {
         const to = channelsOf(notice.kind, values, now, document.hasFocus());
-        if (to.toast) setShown((all) => [...all.slice(-2), notice]);
+        if (to.toast && !isAskedHere(notice.key)) setShown((all) => [...all.slice(-2), notice]);
         if ((to.native || to.sound) && isDesktop())
           void desktop(bridge).request("shell.notify", {
             ...(to.native ? { title: notice.title, body: notice.meta ?? PRODUCT_NAME } : {}),

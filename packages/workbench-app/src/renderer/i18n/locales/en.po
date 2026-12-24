@@ -23,6 +23,10 @@ msgstr ", and {0} more"
 msgid ", largest first"
 msgstr ", largest first"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid ", not checked with the registry"
+msgstr ", not checked with the registry"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 msgstr ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
@@ -42,6 +46,10 @@ msgstr "“{name}” already exists in the project."
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "“{words}”: write <0>{fix}</0>"
 msgstr "“{words}”: write <0>{fix}</0>"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "“and” is applied before “or”."
+msgstr "“and” is applied before “or”."
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "({effective} px on screen)"
@@ -261,6 +269,11 @@ msgstr "{0, plural, one {# theme below it moves to the top level} other {# theme
 msgid "{0, plural, one {# variant} other {# variants}}"
 msgstr "{0, plural, one {# variant} other {# variants}}"
 
+#. placeholder {0}: sent.length
+#: src/renderer/views/discover/Builder.tsx
+msgid "{0, plural, one {# word} other {# words}}"
+msgstr "{0, plural, one {# word} other {# words}}"
+
 #. placeholder {0}: data.selectedWorks
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "{0, plural, one {# work} other {# works}}"
@@ -285,6 +298,16 @@ msgstr "{0, plural, one {It stays as it is, and its links are not updated.} othe
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{0, plural, one {link} other {links}}"
 msgstr "{0, plural, one {link} other {links}}"
+
+#. placeholder {0}: search.providers.length
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "{0, plural, one {Searching # source} other {Searching # sources}}"
+msgstr "{0, plural, one {Searching # source} other {Searching # sources}}"
+
+#. placeholder {0}: nameOf(location)
+#: src/renderer/views/discover/Start.tsx
+msgid "{0} · {count, plural, one {# work} other {# works}}"
+msgstr "{0} · {count, plural, one {# work} other {# works}}"
 
 #. placeholder {0}: value.id
 #: src/renderer/views/settings/models.tsx
@@ -349,6 +372,13 @@ msgstr "{0} et al."
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} failed"
 msgstr "{0} failed"
+
+#. placeholder {0}: count.toLocaleString(i18n.locale)
+#. placeholder {0}: found.toLocaleString(i18n.locale)
+#: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "{0} found"
+msgstr "{0} found"
 
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -458,6 +488,16 @@ msgstr "{0} of {works} have a year"
 msgid "{0} of {works} works; {1} have no year."
 msgstr "{0} of {works} works; {1} have no year."
 
+#. placeholder {0}: reached.citedBy
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "{0} of your works cite it, {steps}."
+msgstr "{0} of your works cite it, {steps}."
+
+#. placeholder {0}: d.pageCount
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "{0} pages"
+msgstr "{0} pages"
+
 #. placeholder {0}: number(terms)
 #. placeholder {1}: number(index?.labelCount ?? 0)
 #: src/renderer/views/library/Keywords.tsx
@@ -474,6 +514,12 @@ msgstr "{0} rows"
 msgid "{0} rows are still being read."
 msgstr "{0} rows are still being read."
 
+#. placeholder {0}: refused.running
+#. placeholder {1}: refused.most
+#: src/renderer/views/discover/Progress.tsx
+msgid "{0} searches are already running (at most {1} at once)."
+msgstr "{0} searches are already running (at most {1} at once)."
+
 #. placeholder {0}: textCounts.stored
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} stored"
@@ -483,6 +529,11 @@ msgstr "{0} stored"
 #: src/renderer/views/settings/Library.tsx
 msgid "{0} The key was not kept."
 msgstr "{0} The key was not kept."
+
+#. placeholder {0}: toDecide.toLocaleString(i18n.locale)
+#: src/renderer/views/discover/Start.tsx
+msgid "{0} to decide"
+msgstr "{0} to decide"
 
 #. placeholder {0}: textCounts.open_it_yourself
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -498,6 +549,25 @@ msgstr "{0} with both"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} with nothing new"
 msgstr "{0} with nothing new"
+
+#. placeholder {0}: number(limit)
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "{0} works at most, {used} until now"
+msgstr "{0} works at most, {used} until now"
+
+#. placeholder {0}: number(found)
+#. placeholder {1}: number(hits)
+#. placeholder {2}: number(Math.max(0, hits - found))
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "{0} works from {1} records: {2} were repeated"
+msgstr "{0} works from {1} records: {2} were repeated"
+
+#. placeholder {0}: number(suggested.length)
+#. placeholder {1}: number(titles)
+#. placeholder {2}: number(suggested.length - titles)
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "{0} works: {1} from the title only, {2} with the abstract"
+msgstr "{0} works: {1} from the title only, {2} with the abstract"
 
 #. placeholder {0}: item.label
 #. placeholder {1}: item.weight
@@ -556,9 +626,17 @@ msgstr "{added, plural, one {# entry added to this list.} other {# entries added
 msgid "{added, plural, one {# reference} other {# references}} added to {0}."
 msgstr "{added, plural, one {# reference} other {# references}} added to {0}."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
+msgstr "{added, plural, one {# work added to} other {# works added to}} {name}."
+
 #: src/renderer/views/library/taxonomy.ts
 msgid "{added} added by hand"
 msgstr "{added} added by hand"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "{added} of {total} added to {name}. {reasons}"
+msgstr "{added} of {total} added to {name}. {reasons}"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{answered} answered for DOI {shownDoi}. Every field it knows is marked From the record found; the ones you typed and the ones it does not know were left as they were."
@@ -567,6 +645,10 @@ msgstr "{answered} answered for DOI {shownDoi}. Every field it knows is marked F
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{answered} answered for DOI {shownDoi}. Nothing differs from what the reference already holds."
 msgstr "{answered} answered for DOI {shownDoi}. Nothing differs from what the reference already holds."
+
+#: src/renderer/views/discover/Results.tsx
+msgid "{answered} of {all} sources answered,"
+msgstr "{answered} of {all} sources answered,"
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "{at} of {count}"
@@ -587,6 +669,10 @@ msgstr "{bad} with an error"
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{batch, plural, one {# reference} other {# references}}"
 msgstr "{batch, plural, one {# reference} other {# references}}"
+
+#: src/renderer/views/discover/found.ts
+msgid "{capped} more that cite them are not listed: only the most cited ones of each work were read."
+msgstr "{capped} more that cite them are not listed: only the most cited ones of each work were read."
 
 #: src/renderer/viewers/index.ts
 msgid "{cards, plural, one {# card} other {# cards}}"
@@ -616,6 +702,10 @@ msgstr "{chosen, plural, one {# cell selected} other {# cells selected}}"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{cited} of {works} works; {0} have no count, which is not zero."
 msgstr "{cited} of {works} works; {0} have no count, which is not zero."
+
+#: src/renderer/views/discover/Results.tsx
+msgid "{cites, plural, one {cites # of yours} other {cites # of yours}}"
+msgstr "{cites, plural, one {cites # of yours} other {cites # of yours}}"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "{claims, plural, one {# claim} other {# claims}}"
@@ -712,6 +802,10 @@ msgstr "{count} in spelling and grammar"
 msgid "{count} more lines."
 msgstr "{count} more lines."
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "{count} ticked"
+msgstr "{count} ticked"
+
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references"
 msgstr "{counts} references"
@@ -723,6 +817,10 @@ msgstr "{counts} references, {inBoth, plural, one {# has both} other {# have bot
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references, none has both"
 msgstr "{counts} references, none has both"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "{depth, plural, one {# step away} other {# steps away}}"
+msgstr "{depth, plural, one {# step away} other {# steps away}}"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{done} of {total}"
@@ -749,6 +847,14 @@ msgstr "{entity}, {done} of 4 checks done"
 msgid "{extracted} by authors"
 msgstr "{extracted} by authors"
 
+#: src/renderer/views/discover/found.ts
+msgid "{failed} of {searches} searches:"
+msgstr "{failed} of {searches} searches:"
+
+#: src/renderer/views/discover/found.ts
+msgid "{failed} of your works could not be read: {why}"
+msgstr "{failed} of your works could not be read: {why}"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} changed outside the application. Choose a version first."
@@ -761,10 +867,15 @@ msgstr "{files, plural, one {# file} other {# files}}"
 msgid "{first} and {second}"
 msgstr "{first} and {second}"
 
+#: src/renderer/views/discover/found.ts
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/library-import.ts
 msgid "{first} et al."
 msgstr "{first} et al."
+
+#: src/renderer/views/discover/found.ts
+msgid "{frontierDropped} works were not followed to the next step."
+msgstr "{frontierDropped} works were not followed to the next step."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "{full, plural, one {# reference} other {# references}}"
@@ -778,9 +889,17 @@ msgstr "{good} yours"
 msgid "{groups}. The same data always gives the same groups."
 msgstr "{groups}. The same data always gives the same groups."
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "{held, plural, one {# word} other {# words}}"
+msgstr "{held, plural, one {# word} other {# words}}"
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "{here} stays open until the next one is ready."
 msgstr "{here} stays open until the next one is ready."
+
+#: src/renderer/views/discover/Results.tsx
+msgid "{hidden, plural, one {# more is not listed: its DOI does not exist.} other {# more are not listed: their DOI does not exist.}}"
+msgstr "{hidden, plural, one {# more is not listed: its DOI does not exist.} other {# more are not listed: their DOI does not exist.}}"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{hiddenCols, plural, one {# column hidden} other {# columns hidden}}"
@@ -999,6 +1118,10 @@ msgstr "{name} as text"
 msgid "{name} can be changed from this project."
 msgstr "{name} can be changed from this project."
 
+#: src/renderer/views/discover/Results.tsx
+msgid "{name} did not"
+msgstr "{name} did not"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "{name} did not answer."
 msgstr "{name} did not answer."
@@ -1168,6 +1291,14 @@ msgstr "{offer} · about {about}"
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "{others} did not"
+msgstr "{others} did not"
+
+#: src/renderer/views/discover/found.ts
+msgid "{outsideYears} more are outside these years."
+msgstr "{outsideYears} more are outside these years."
+
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "{page} of {pages}"
 msgstr "{page} of {pages}"
@@ -1213,6 +1344,10 @@ msgstr "{proposals} to review"
 msgid "{proposed} to confirm"
 msgstr "{proposed} to confirm"
 
+#: src/renderer/views/discover/found.ts
+msgid "{read} were read"
+msgstr "{read} were read"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "{readOnly}. You can choose its keywords for this project, but not change them."
 msgstr "{readOnly}. You can choose its keywords for this project, but not change them."
@@ -1241,6 +1376,15 @@ msgstr "{remaining, plural, one {# more is left for another time.} other {# more
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 msgstr "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
+msgstr "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
+
+#. placeholder {0}: number(asked)
+#: src/renderer/views/discover/Progress.tsx
+msgid "{returned} of {0}"
+msgstr "{returned} of {0}"
+
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
@@ -1267,9 +1411,17 @@ msgstr "{said} Nothing was saved."
 msgid "{scope} is read-only"
 msgstr "{scope} is read-only"
 
+#: src/renderer/views/discover/found.ts
+msgid "{seedsDropped} of your works were not asked about: too many at once."
+msgstr "{seedsDropped} of your works were not asked about: too many at once."
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{shown} rows of {total}"
 msgstr "{shown} rows of {total}"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "{sources, plural, one {# source} other {# sources}}"
+msgstr "{sources, plural, one {# source} other {# sources}}"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{sources, plural, one {The only reference} other {All # references}}"
@@ -1278,6 +1430,11 @@ msgstr "{sources, plural, one {The only reference} other {All # references}}"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
 msgstr "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "{steps, plural, one {# step} other {# steps}}"
+msgstr "{steps, plural, one {# step} other {# steps}}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{supporting, plural, one {# passage for it} other {# passages for it}}"
@@ -1339,6 +1496,14 @@ msgstr "{total, plural, one {# work} other {# works}} of this selection"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "{total} in the application’s folder, shared by all your projects."
 msgstr "{total} in the application’s folder, shared by all your projects."
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "{unlisted} more: find them by their name."
+msgstr "{unlisted} more: find them by their name."
+
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "{used} read"
+msgstr "{used} read"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{venues} of {works} have one"
@@ -1408,6 +1573,14 @@ msgstr "{who} reports a retraction."
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{without, plural, one {# reference without keywords} other {# references without keywords}}"
 msgstr "{without, plural, one {# reference without keywords} other {# references without keywords}}"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "{without} of the {all} works have no DOI and cannot be asked about."
+msgstr "{without} of the {all} works have no DOI and cannot be asked about."
+
+#: src/renderer/views/discover/found.ts
+msgid "{withoutDoi} of your works have no DOI and were not asked about."
+msgstr "{withoutDoi} of your works have no DOI and were not asked about."
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{withText} with full text"
@@ -1480,7 +1653,7 @@ msgid "<0>{0}</0> in no theme · <1>{1}</1> not sorted · <2>{2}</2> not looked 
 msgstr "<0>{0}</0> in no theme · <1>{1}</1> not sorted · <2>{2}</2> not looked at"
 
 #. placeholder {0}: number(rows.length)
-#. placeholder {1}: import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { goBuild, HREF } from "../../route"; import type { MenuItem } from "../../ui/ContextMenu"; import { Icon } from "../../ui/Icon"; import { MenuButton } from "../../ui/MenuButton"; import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails"; import { type KeywordFilter, type KeywordListRow, rowMatches } from "./keyword-group-list"; import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword"; import { ProjectBulk, ProjectCell } from "./ProjectToggle"; import type { ProjectItem } from "./project-selection"; import { EMPTY_SELECTION, move, pick, reconcile, type Selection } from "./selection"; import { termDraft } from "./term-editor"; import type { Location } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope"; import { EmptyList, Origin, SuggestKeywords, VocabularyDialog } from "./vocabulary-ui"; type Sort = "count" | "name"; type Dialog = "term" | "keyword" | "suggest"; /** * The list of keywords as the person left it, for the page and for its Details: what it shows, in what order, and what is * selected. */ export function useKeywordList(vocabulary: Vocabulary, scope: VocabularyScope | undefined) { const [filter, setFilter] = useState(""); const [filters, setFilters] = useState<ReadonlySet<KeywordFilter>>(new Set()); const [sort, setSort] = useState<Sort>("count"); const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION); const proposals = useRequest("vocabulary.proposals.list", { state: "pending", ...(vocabulary.libraryId === null ? {} : { libraryId: vocabulary.libraryId }), }); useEvent("vocabulary.proposals.changed", proposals.reload); // A form waits in a suggestion of the review queue. const pending = useMemo(() => { const held = new Map<string, number>(); for (const proposal of proposals.data?.proposals ?? []) for (const form of proposal.forms) held.set(form, (held.get(form) ?? 0) + 1); return held; }, [proposals.data]); const { groups, projectRows, projectItems } = vocabulary; const from = scope?.kind === "project" ? projectRows : groups; const rows = useMemo(() => { const shown = from.filter((row) => { const item = projectItems.get(row.id); return rowMatches(row, filter, filters, { selected: item?.state.selected ?? false, cited: item?.state.cited.length ?? 0, pending: row.forms.some((form) => pending.has(form)), }); }); return sort === "name" ? shown.sort((a, b) => a.label.localeCompare(b.label)) : shown; }, [from, projectItems, filter, filters, pending, sort]); const order = useMemo(() => rows.map((row) => row.id), [rows]); // The first row is selected when nothing is, as when the page opens. const active = useMemo(() => reconcile(selection, order), [selection, order]); return { filter, filters, sort, setSort, /** Every row of the scope, before the filters. */ from, rows, order, selection: active, select: setSelection, pendingOf: (row: KeywordListRow) => row.forms.reduce((total, form) => total + (pending.get(form) ?? 0), 0), search(text: string) { setFilter(text); setSelection(EMPTY_SELECTION); }, toggle(key: KeywordFilter) { const next = new Set(filters); if (!next.delete(key)) next.add(key); setFilters(next); setSelection(EMPTY_SELECTION); }, clear() { setFilter(""); setFilters(new Set()); }, }; } export type KeywordList = ReturnType<typeof useKeywordList>; /** The Filters menu, in the order and words of keywords.html. */ function useFilterRows(list: KeywordList): readonly MenuItem[] { const { t } = useLingui(); const row = (key: KeywordFilter, label: string, before = false): MenuItem => ({ label, before, checked: list.filters.has(key), run: () => list.toggle(key), }); return [ { label: t`Given by`, note: true }, row("extracted", t`The authors`), row("inferred", t`The agent`), row("manual", t`You`), row("loose", t`Not in a preferred term`, true), row("pending", t`Waiting for review`), row("selected", t`Chosen for this project`, true), row("cited", t`Cited in this project`), ]; } /** keywords.html: the keywords and preferred terms of the project, of a library or of all of them. */ export function Keywords({ path, vocabulary, scope, onScope, list, banner, old = false, }: { path: readonly Location[]; vocabulary: Vocabulary; scope: VocabularyScope; onScope(scope: VocabularyScope): void; list: KeywordList; /** Over the list: what an old project still has to do. */ banner?: ReactNode; /** The project has terms from an earlier version that wait to be moved. */ old?: boolean; }) { const { t, i18n } = useLingui(); const [showVariants, setShowVariants] = useState(false); const [dialog, setDialog] = useState<Dialog>(); const body = useRef<HTMLTableSectionElement>(null); const filterRows = useFilterRows(list); const { loading, readOnly, index } = vocabulary; const error = vocabulary.error ?? vocabulary.conceptsError; const { rows, selection, from } = list; const without = index?.withoutKeywords ?? 0; const number = (count: number) => count.toLocaleString(i18n.locale); const omitted = vocabulary.libraryId === null ? path.filter((item) => item.status !== "ok" && item.status !== "unnamed").length : 0; // Another row can be selected from Taxonomy, the map or the side panel: it is brought into view. const { primary } = selection; useEffect(() => { if (primary === undefined || loading) return; const row = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-id]") ?? [])].find( (element) => element.dataset.id === primary, ); row?.scrollIntoView({ block: "nearest" }); }, [primary, loading]); const sortRow = (label: string, key: Sort, before = false): MenuItem => ({ label, before, mark: "radio", on: list.sort === key, run: () => list.setSort(key), }); const terms = vocabulary.groups.filter((row) => row.kind === "term").length; return ( <> <h1 className="sr-only"> <Trans>Keywords</Trans> </h1> <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Keyword filters`}> <VocabularyScopeMenu path={path} value={scope} onChange={(next) => { onScope(next); list.select(EMPTY_SELECTION); }} shown={loading ? undefined : from.length} /> <div className="field"> <Icon name="search" /> <input className="input" type="search" placeholder={t`Filter keywords`} aria-label={t`Filter keywords`} value={list.filter} onChange={(event) => list.search(event.currentTarget.value)} /> </div> <MenuButton id="kt-filter" className={list.filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"} label={list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`} menuLabel={t`Filters`} items={() => filterRows} > <Icon name="filter" /> <span>{list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`}</span> </MenuButton> <span className="grow" /> <MenuButton id="kt-new" className="btn btn-sm btn-primary" label={t`New`} disabled={readOnly} items={[ { label: t`New keyword…`, icon: "tag", run: () => setDialog("keyword") }, { label: t`New preferred term…`, icon: "layers", run: () => setDialog("term") }, ]} > <Icon name="plus" /> <Trans>New</Trans> <Icon name="chevron-down" size="sm" /> </MenuButton> <MenuButton id="kt-more" label={t`More`} items={() => [ { label: t`Show variants`, checked: showVariants, run: () => setShowVariants(!showVariants), }, sortRow(t`Sort by references`, "count", true), sortRow(t`Sort by name`, "name"), { label: t`Suggest missing keywords…`, icon: "sparkle", before: true, run: () => setDialog("suggest"), ...(readOnly === undefined ? {} : { blocked: readOnly }), }, ]} /> </div> {readOnly !== undefined && ( <p className="vt-locked" id="kt-locked"> <Icon name="lock" /> <span> <Trans> {readOnly}. You can choose its keywords for this project, but not change them. </Trans> </span> </p> )} {banner} <div className="table-scroll"> {error !== undefined ? ( <p className="notice is-error" role="alert"> <Icon name="alert" /> {error} </p> ) : loading ? ( <p className="vt-empty" role="status"> <Trans>Loading keywords…</Trans> </p> ) : rows.length === 0 ? ( from.length > 0 ? ( <EmptyList action={{ label: t`Clear filters`, run: list.clear }}> <Trans>No keyword matches.</Trans> </EmptyList> ) : old ? ( <EmptyList> <Trans>The old keywords and terms show here after you move them.</Trans> </EmptyList> ) : ( <EmptyList action={ readOnly === undefined && without > 0 ? { label: t`Suggest keywords…`, icon: "sparkle", run: () => setDialog("suggest"), } : undefined } > <Trans> Keywords come from your references: the ones their authors print, the ones the agent suggests and you accept, and the ones you write. </Trans> </EmptyList> ) ) : ( <table className="table" aria-label={t`Keywords`}> <colgroup> <col /> <col style={{ width: 100 }} /> <col style={{ width: 260 }} /> <col style={{ width: 112 }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Keyword</Trans> </th> <th scope="col" className="r"> <Trans>References</Trans> </th> <th scope="col"> <Trans>Given by</Trans> </th> <th scope="col"> <Trans>Project</Trans> </th> </tr> </thead> <tbody id="keyword-rows" ref={body}> {rows.map((row) => ( <KeywordRow key={row.id} row={row} item={vocabulary.projectItems.get(row.id)} pending={list.pendingOf(row)} selected={selection.selected.includes(row.id)} current={selection.primary === row.id} showVariants={showVariants} onPick={(modifiers) => list.select(pick(selection, list.order, row.id, modifiers)) } onMove={(delta, extend) => { const next = move(selection, list.order, delta, extend); list.select(next); for (const element of body.current?.querySelectorAll<HTMLElement>( "tr[data-id]", ) ?? []) if (element.dataset.id === next.primary) element.focus(); }} /> ))} </tbody> </table> )} </div> <p className="foot-denom" id="kt-denom" role="status"> {!loading && error === undefined && ( <span title={t`${number(terms)} preferred terms · ${number(index?.labelCount ?? 0)} spellings as printed`} > <Trans> <b>{number(rows.length)}</b> of{" "} {plural(from.length, { one: "# keyword", other: "# keywords" })} ·{" "} <b>{number(index?.sourceCount ?? 0)}</b> references, {number(without)} without keywords </Trans> </span> )} {omitted > 0 && ( <span className="tag tag-warn"> {t`${plural(omitted, { one: "# library is unavailable; the totals may be incomplete", other: "# libraries are unavailable; the totals may be incomplete" })}`} </span> )} </p> {dialog === "term" && ( <KeywordTermEditor draft={termDraft([], vocabulary.concepts ?? [])} vocabulary={vocabulary} onClose={() => setDialog(undefined)} /> )} {dialog === "keyword" && ( <NewKeyword libraryId={vocabulary.libraryId} onClose={() => setDialog(undefined)} /> )} {dialog === "suggest" && ( <SuggestKeywords libraryId={vocabulary.libraryId} without={without} onClose={() => setDialog(undefined)} /> )} </> ); } /** One keyword or preferred term; with *Show variants*, a preferred term is followed by one row per variant. */ function KeywordRow({ row, item, pending, selected, current, showVariants, onPick, onMove, }: { row: KeywordListRow; item: ProjectItem | undefined; pending: number; selected: boolean; /** The one row Tab stops at. */ current: boolean; showVariants: boolean; onPick(modifiers: { toggle?: boolean; range?: boolean }): void; onMove(delta: 1 | -1, extend: boolean): void; }) { const { t } = useLingui(); const term = row.kind === "term"; return ( <> <tr data-id={row.id} aria-selected={selected} tabIndex={current ? 0 : -1} onClick={(event) => { event.currentTarget.focus(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); } else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); onMove(event.key === "ArrowDown" ? 1 : -1, event.shiftKey); } }} > <td> <span className="cell-lead"> <Icon name={term ? "layers" : "tag"} /> <span className="cell-title" title={row.label}> {row.label} </span> {term && ( <span className="cell-meta"> {t`${plural(row.members.length, { one: "# variant", other: "# variants" })}`} </span> )} {pending > 0 && ( <span className="kt-pending" title={t`${plural(pending, { one: "# suggestion waits in the review queue", other: "# suggestions wait in the review queue" })}`} > <Icon name="clock" /> <Trans>to review</Trans> </span> )} </span> </td> <td className="r tnum">{row.sourceCount}</td> <td> <Origin row={row} /> </td> <td>{item !== undefined && <ProjectCell item={item} />}</td> </tr> {term && showVariants && row.members.map((member) => ( <tr className="is-child" key={member.form}> <td> <span className="cell-lead"> <Icon name="corner-down" /> <span className="cell-title">{member.label}</span> </span> </td> <td className="r tnum">{member.count}</td> <td> <Origin row={member} /> </td> <td /> </tr> ))} </> ); } /** A keyword a person writes, checked against every keyword and preferred term first. */ function NewKeyword({ libraryId, onClose }: { libraryId: string | null; onClose(): void }) { const { t } = useLingui(); const bridge = useBridge(); const [label, setLabel] = useState(""); const [check, setCheck] = useState<{ readonly typed: string; readonly result: KeywordCheck }>(); const [failure, setFailure] = useState<string>(); const typed = label.trim(); useEffect(() => { if (typed === "") return; let current = true; checkKeyword((method, params) => bridge.request(method, params), typed, libraryId).then( (result) => current && setCheck({ typed, result }), (reason: unknown) => current && setFailure(messageOf(reason)), ); return () => { current = false; }; }, [bridge, typed, libraryId]); const line = check !== undefined && check.typed === typed ? checkLine(check.result) : undefined; return ( <VocabularyDialog title={t`New keyword`} note={t`It is marked as yours. Add it to references from their Details.`} ok={t`Add keyword`} disabled={line?.tone !== "ok"} onClose={onClose} onOk={() => createKeyword((method, params) => bridge.request(method, params), typed, libraryId) } > <div className="dialog-field"> <label className="field-label" htmlFor="keyword-name"> <Trans>Keyword</Trans> </label> <input className="input" id="keyword-name" data-autofocus autoComplete="off" required aria-invalid={line?.tone === "error"} aria-describedby="keyword-check" value={label} onChange={(event) => { setLabel(event.currentTarget.value); setFailure(undefined); }} /> <p className={line === undefined ? "kt-check" : `kt-check is-${line.tone}`} id="keyword-check" aria-live="polite" > {line !== undefined && ( <> <Icon name={line.tone === "ok" ? "check-circle" : "alert"} /> {line.text} </> )} {failure} </p> </div> </VocabularyDialog> ); } /** The Details of the Keywords page: the keyword selected, or what can be done with several. */ export function KeywordsDetails({ vocabulary, list, onShow, }: { vocabulary: Vocabulary; list: KeywordList; onShow(page: Exclude<KeywordPage, "taxonomy">, row: KeywordListRow): void; }) { const { t } = useLingui(); const [making, setMaking] = useState(false); const picked = list.rows.filter((row) => list.selection.selected.includes(row.id)); const { readOnly } = vocabulary; if (vocabulary.loading || picked.length === 1) return ( <KeywordDetails vocabulary={vocabulary} row={picked[0]} page="keywords" onShow={onShow} /> ); if (picked.length === 0) return ( <div className="vt-empty" id="kd-none"> <p> <Trans> Select a keyword to see its variants, its references and where it is used. Select several with Ctrl or Shift to join them. </Trans> </p> </div> ); const items = picked.flatMap((row) => vocabulary.projectItems.get(row.id) ?? []); return ( <div id="kd-multi"> <div className="dock-scroll ref-scroll"> <section className="ref-sec" aria-labelledby="kd-multi-title"> <h2 className="ref-title" id="kd-multi-title"> {t`${plural(picked.length, { one: "# keyword selected", other: "# keywords selected" })}`} </h2> <div className="ref-actions"> <button className="btn btn-primary" type="button" id="bind-selection" aria-haspopup="dialog" disabled={readOnly !== undefined} title={readOnly} onClick={() => setMaking(true)} > <Icon name="layers" /> <Trans>Make a preferred term…</Trans> </button> </div> <div className="ref-actions"> <ProjectBulk items={items} /> <a className="btn" id="kd-multi-search" href={HREF.discover} onClick={() => goBuild(picked.map(buildTermOf))} > <Trans>Search literature with them…</Trans> </a> <button className="btn btn-ghost" type="button" id="kd-clear" onClick={() => { const { primary } = list.selection; list.select( primary === undefined ? EMPTY_SELECTION : { selected: [primary], primary }, ); }} > <Trans>Clear selection</Trans> </button> </div> <ul className="kt-list" id="kd-multi-rows"> {picked.map((row) => ( <li key={row.id}> <span className="kt-li-name"> <Icon name={row.kind === "term" ? "layers" : "tag"} /> {row.label} </span> <span className="kt-count tnum">{row.sourceCount}</span> </li> ))} </ul> </section> </div> {making && ( <KeywordTermEditor draft={termDraft( picked.flatMap((row) => row.forms), vocabulary.concepts ?? [], )} vocabulary={vocabulary} onClose={() => setMaking(false)} onSaved={() => list.select(EMPTY_SELECTION)} /> )} </div> ); } 
+#. placeholder {1}: import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { discoverHref, goBuild, takePendingKeyword } from "../../route"; import type { MenuItem } from "../../ui/ContextMenu"; import { Icon } from "../../ui/Icon"; import { MenuButton } from "../../ui/MenuButton"; import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails"; import { type KeywordFilter, type KeywordListRow, rowMatches } from "./keyword-group-list"; import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword"; import { ProjectBulk, ProjectCell } from "./ProjectToggle"; import type { ProjectItem } from "./project-selection"; import { EMPTY_SELECTION, move, pick, reconcile, type Selection } from "./selection"; import { termDraft } from "./term-editor"; import type { Location } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope"; import { EmptyList, Origin, SuggestKeywords, VocabularyDialog } from "./vocabulary-ui"; type Sort = "count" | "name"; type Dialog = "term" | "keyword" | "suggest"; /** * The list of keywords as the person left it, for the page and for its Details: what it shows, in what order, and what is * selected. */ export function useKeywordList(vocabulary: Vocabulary, scope: VocabularyScope | undefined) { const [filter, setFilter] = useState(""); const [filters, setFilters] = useState<ReadonlySet<KeywordFilter>>(new Set()); const [sort, setSort] = useState<Sort>("count"); const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION); const proposals = useRequest("vocabulary.proposals.list", { state: "pending", ...(vocabulary.libraryId === null ? {} : { libraryId: vocabulary.libraryId }), }); useEvent("vocabulary.proposals.changed", proposals.reload); // A form waits in a suggestion of the review queue. const pending = useMemo(() => { const held = new Map<string, number>(); for (const proposal of proposals.data?.proposals ?? []) for (const form of proposal.forms) held.set(form, (held.get(form) ?? 0) + 1); return held; }, [proposals.data]); const { groups, projectRows, projectItems } = vocabulary; const from = scope?.kind === "project" ? projectRows : groups; const rows = useMemo(() => { const shown = from.filter((row) => { const item = projectItems.get(row.id); return rowMatches(row, filter, filters, { selected: item?.state.selected ?? false, cited: item?.state.cited.length ?? 0, pending: row.forms.some((form) => pending.has(form)), }); }); return sort === "name" ? shown.sort((a, b) => a.label.localeCompare(b.label)) : shown; }, [from, projectItems, filter, filters, pending, sort]); const order = useMemo(() => rows.map((row) => row.id), [rows]); // The first row is selected when nothing is, as when the page opens. const active = useMemo(() => reconcile(selection, order), [selection, order]); return { filter, filters, sort, setSort, /** Every row of the scope, before the filters. */ from, rows, order, selection: active, select: setSelection, pendingOf: (row: KeywordListRow) => row.forms.reduce((total, form) => total + (pending.get(form) ?? 0), 0), search(text: string) { setFilter(text); setSelection(EMPTY_SELECTION); }, toggle(key: KeywordFilter) { const next = new Set(filters); if (!next.delete(key)) next.add(key); setFilters(next); setSelection(EMPTY_SELECTION); }, clear() { setFilter(""); setFilters(new Set()); }, }; } export type KeywordList = ReturnType<typeof useKeywordList>; /** The Filters menu, in the order and words of keywords.html. */ function useFilterRows(list: KeywordList): readonly MenuItem[] { const { t } = useLingui(); const row = (key: KeywordFilter, label: string, before = false): MenuItem => ({ label, before, checked: list.filters.has(key), run: () => list.toggle(key), }); return [ { label: t`Given by`, note: true }, row("extracted", t`The authors`), row("inferred", t`The agent`), row("manual", t`You`), row("loose", t`Not in a preferred term`, true), row("pending", t`Waiting for review`), row("selected", t`Chosen for this project`, true), row("cited", t`Cited in this project`), ]; } /** keywords.html: the keywords and preferred terms of the project, of a library or of all of them. */ export function Keywords({ path, vocabulary, scope, onScope, list, banner, old = false, }: { path: readonly Location[]; vocabulary: Vocabulary; scope: VocabularyScope; onScope(scope: VocabularyScope): void; list: KeywordList; /** Over the list: what an old project still has to do. */ banner?: ReactNode; /** The project has terms from an earlier version that wait to be moved. */ old?: boolean; }) { const { t, i18n } = useLingui(); const [showVariants, setShowVariants] = useState(false); // A word Discover asked to add opens the dialog with it. const [asked, setAsked] = useState(takePendingKeyword); const [dialog, setDialog] = useState<Dialog | undefined>( asked === undefined ? undefined : "keyword", ); const body = useRef<HTMLTableSectionElement>(null); const filterRows = useFilterRows(list); const { loading, readOnly, index } = vocabulary; const error = vocabulary.error ?? vocabulary.conceptsError; const { rows, selection, from } = list; const without = index?.withoutKeywords ?? 0; const number = (count: number) => count.toLocaleString(i18n.locale); const omitted = vocabulary.libraryId === null ? path.filter((item) => item.status !== "ok" && item.status !== "unnamed").length : 0; // Another row can be selected from Taxonomy, the map or the side panel: it is brought into view. const { primary } = selection; useEffect(() => { if (primary === undefined || loading) return; const row = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-id]") ?? [])].find( (element) => element.dataset.id === primary, ); row?.scrollIntoView({ block: "nearest" }); }, [primary, loading]); const sortRow = (label: string, key: Sort, before = false): MenuItem => ({ label, before, mark: "radio", on: list.sort === key, run: () => list.setSort(key), }); const terms = vocabulary.groups.filter((row) => row.kind === "term").length; return ( <> <h1 className="sr-only"> <Trans>Keywords</Trans> </h1> <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Keyword filters`}> <VocabularyScopeMenu path={path} value={scope} onChange={(next) => { onScope(next); list.select(EMPTY_SELECTION); }} shown={loading ? undefined : from.length} /> <div className="field"> <Icon name="search" /> <input className="input" type="search" placeholder={t`Filter keywords`} aria-label={t`Filter keywords`} value={list.filter} onChange={(event) => list.search(event.currentTarget.value)} /> </div> <MenuButton id="kt-filter" className={list.filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"} label={list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`} menuLabel={t`Filters`} items={() => filterRows} > <Icon name="filter" /> <span>{list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`}</span> </MenuButton> <span className="grow" /> <MenuButton id="kt-new" className="btn btn-sm btn-primary" label={t`New`} disabled={readOnly} items={[ { label: t`New keyword…`, icon: "tag", run: () => setDialog("keyword") }, { label: t`New preferred term…`, icon: "layers", run: () => setDialog("term") }, ]} > <Icon name="plus" /> <Trans>New</Trans> <Icon name="chevron-down" size="sm" /> </MenuButton> <MenuButton id="kt-more" label={t`More`} items={() => [ { label: t`Show variants`, checked: showVariants, run: () => setShowVariants(!showVariants), }, sortRow(t`Sort by references`, "count", true), sortRow(t`Sort by name`, "name"), { label: t`Suggest missing keywords…`, icon: "sparkle", before: true, run: () => setDialog("suggest"), ...(readOnly === undefined ? {} : { blocked: readOnly }), }, ]} /> </div> {readOnly !== undefined && ( <p className="vt-locked" id="kt-locked"> <Icon name="lock" /> <span> <Trans> {readOnly}. You can choose its keywords for this project, but not change them. </Trans> </span> </p> )} {banner} <div className="table-scroll"> {error !== undefined ? ( <p className="notice is-error" role="alert"> <Icon name="alert" /> {error} </p> ) : loading ? ( <p className="vt-empty" role="status"> <Trans>Loading keywords…</Trans> </p> ) : rows.length === 0 ? ( from.length > 0 ? ( <EmptyList action={{ label: t`Clear filters`, run: list.clear }}> <Trans>No keyword matches.</Trans> </EmptyList> ) : old ? ( <EmptyList> <Trans>The old keywords and terms show here after you move them.</Trans> </EmptyList> ) : ( <EmptyList action={ readOnly === undefined && without > 0 ? { label: t`Suggest keywords…`, icon: "sparkle", run: () => setDialog("suggest"), } : undefined } > <Trans> Keywords come from your references: the ones their authors print, the ones the agent suggests and you accept, and the ones you write. </Trans> </EmptyList> ) ) : ( <table className="table" aria-label={t`Keywords`}> <colgroup> <col /> <col style={{ width: 100 }} /> <col style={{ width: 260 }} /> <col style={{ width: 112 }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Keyword</Trans> </th> <th scope="col" className="r"> <Trans>References</Trans> </th> <th scope="col"> <Trans>Given by</Trans> </th> <th scope="col"> <Trans>Project</Trans> </th> </tr> </thead> <tbody id="keyword-rows" ref={body}> {rows.map((row) => ( <KeywordRow key={row.id} row={row} item={vocabulary.projectItems.get(row.id)} pending={list.pendingOf(row)} selected={selection.selected.includes(row.id)} current={selection.primary === row.id} showVariants={showVariants} onPick={(modifiers) => list.select(pick(selection, list.order, row.id, modifiers)) } onMove={(delta, extend) => { const next = move(selection, list.order, delta, extend); list.select(next); for (const element of body.current?.querySelectorAll<HTMLElement>( "tr[data-id]", ) ?? []) if (element.dataset.id === next.primary) element.focus(); }} /> ))} </tbody> </table> )} </div> <p className="foot-denom" id="kt-denom" role="status"> {!loading && error === undefined && ( <span title={t`${number(terms)} preferred terms · ${number(index?.labelCount ?? 0)} spellings as printed`} > <Trans> <b>{number(rows.length)}</b> of{" "} {plural(from.length, { one: "# keyword", other: "# keywords" })} ·{" "} <b>{number(index?.sourceCount ?? 0)}</b> references, {number(without)} without keywords </Trans> </span> )} {omitted > 0 && ( <span className="tag tag-warn"> {t`${plural(omitted, { one: "# library is unavailable; the totals may be incomplete", other: "# libraries are unavailable; the totals may be incomplete" })}`} </span> )} </p> {dialog === "term" && ( <KeywordTermEditor draft={termDraft([], vocabulary.concepts ?? [])} vocabulary={vocabulary} onClose={() => setDialog(undefined)} /> )} {dialog === "keyword" && ( <NewKeyword libraryId={vocabulary.libraryId} word={asked} onClose={() => { setDialog(undefined); setAsked(undefined); }} /> )} {dialog === "suggest" && ( <SuggestKeywords libraryId={vocabulary.libraryId} without={without} onClose={() => setDialog(undefined)} /> )} </> ); } /** One keyword or preferred term; with *Show variants*, a preferred term is followed by one row per variant. */ function KeywordRow({ row, item, pending, selected, current, showVariants, onPick, onMove, }: { row: KeywordListRow; item: ProjectItem | undefined; pending: number; selected: boolean; /** The one row Tab stops at. */ current: boolean; showVariants: boolean; onPick(modifiers: { toggle?: boolean; range?: boolean }): void; onMove(delta: 1 | -1, extend: boolean): void; }) { const { t } = useLingui(); const term = row.kind === "term"; return ( <> <tr data-id={row.id} aria-selected={selected} tabIndex={current ? 0 : -1} onClick={(event) => { event.currentTarget.focus(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); } else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); onMove(event.key === "ArrowDown" ? 1 : -1, event.shiftKey); } }} > <td> <span className="cell-lead"> <Icon name={term ? "layers" : "tag"} /> <span className="cell-title" title={row.label}> {row.label} </span> {term && ( <span className="cell-meta"> {t`${plural(row.members.length, { one: "# variant", other: "# variants" })}`} </span> )} {pending > 0 && ( <span className="kt-pending" title={t`${plural(pending, { one: "# suggestion waits in the review queue", other: "# suggestions wait in the review queue" })}`} > <Icon name="clock" /> <Trans>to review</Trans> </span> )} </span> </td> <td className="r tnum">{row.sourceCount}</td> <td> <Origin row={row} /> </td> <td>{item !== undefined && <ProjectCell item={item} />}</td> </tr> {term && showVariants && row.members.map((member) => ( <tr className="is-child" key={member.form}> <td> <span className="cell-lead"> <Icon name="corner-down" /> <span className="cell-title">{member.label}</span> </span> </td> <td className="r tnum">{member.count}</td> <td> <Origin row={member} /> </td> <td /> </tr> ))} </> ); } /** A keyword a person writes, checked against every keyword and preferred term first. */ function NewKeyword({ libraryId, word = "", onClose, }: { libraryId: string | null; /** The word another page asked to add. */ word?: string | undefined; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const [label, setLabel] = useState(word); const [check, setCheck] = useState<{ readonly typed: string; readonly result: KeywordCheck }>(); const [failure, setFailure] = useState<string>(); const typed = label.trim(); useEffect(() => { if (typed === "") return; let current = true; checkKeyword((method, params) => bridge.request(method, params), typed, libraryId).then( (result) => current && setCheck({ typed, result }), (reason: unknown) => current && setFailure(messageOf(reason)), ); return () => { current = false; }; }, [bridge, typed, libraryId]); const line = check !== undefined && check.typed === typed ? checkLine(check.result) : undefined; return ( <VocabularyDialog title={t`New keyword`} note={t`It is marked as yours. Add it to references from their Details.`} ok={t`Add keyword`} disabled={line?.tone !== "ok"} onClose={onClose} onOk={() => createKeyword((method, params) => bridge.request(method, params), typed, libraryId) } > <div className="dialog-field"> <label className="field-label" htmlFor="keyword-name"> <Trans>Keyword</Trans> </label> <input className="input" id="keyword-name" data-autofocus autoComplete="off" required aria-invalid={line?.tone === "error"} aria-describedby="keyword-check" value={label} onChange={(event) => { setLabel(event.currentTarget.value); setFailure(undefined); }} /> <p className={line === undefined ? "kt-check" : `kt-check is-${line.tone}`} id="keyword-check" aria-live="polite" > {line !== undefined && ( <> <Icon name={line.tone === "ok" ? "check-circle" : "alert"} /> {line.text} </> )} {failure} </p> </div> </VocabularyDialog> ); } /** The Details of the Keywords page: the keyword selected, or what can be done with several. */ export function KeywordsDetails({ vocabulary, list, onShow, }: { vocabulary: Vocabulary; list: KeywordList; onShow(page: Exclude<KeywordPage, "taxonomy">, row: KeywordListRow): void; }) { const { t } = useLingui(); const [making, setMaking] = useState(false); const picked = list.rows.filter((row) => list.selection.selected.includes(row.id)); const { readOnly } = vocabulary; if (vocabulary.loading || picked.length === 1) return ( <KeywordDetails vocabulary={vocabulary} row={picked[0]} page="keywords" onShow={onShow} /> ); if (picked.length === 0) return ( <div className="vt-empty" id="kd-none"> <p> <Trans> Select a keyword to see its variants, its references and where it is used. Select several with Ctrl or Shift to join them. </Trans> </p> </div> ); const items = picked.flatMap((row) => vocabulary.projectItems.get(row.id) ?? []); return ( <div id="kd-multi"> <div className="dock-scroll ref-scroll"> <section className="ref-sec" aria-labelledby="kd-multi-title"> <h2 className="ref-title" id="kd-multi-title"> {t`${plural(picked.length, { one: "# keyword selected", other: "# keywords selected" })}`} </h2> <div className="ref-actions"> <button className="btn btn-primary" type="button" id="bind-selection" aria-haspopup="dialog" disabled={readOnly !== undefined} title={readOnly} onClick={() => setMaking(true)} > <Icon name="layers" /> <Trans>Make a preferred term…</Trans> </button> </div> <div className="ref-actions"> <ProjectBulk items={items} /> <a className="btn" id="kd-multi-search" href={discoverHref("build")} onClick={() => goBuild(picked.map(buildTermOf))} > <Trans>Search literature with them…</Trans> </a> <button className="btn btn-ghost" type="button" id="kd-clear" onClick={() => { const { primary } = list.selection; list.select( primary === undefined ? EMPTY_SELECTION : { selected: [primary], primary }, ); }} > <Trans>Clear selection</Trans> </button> </div> <ul className="kt-list" id="kd-multi-rows"> {picked.map((row) => ( <li key={row.id}> <span className="kt-li-name"> <Icon name={row.kind === "term" ? "layers" : "tag"} /> {row.label} </span> <span className="kt-count tnum">{row.sourceCount}</span> </li> ))} </ul> </section> </div> {making && ( <KeywordTermEditor draft={termDraft( picked.flatMap((row) => row.forms), vocabulary.concepts ?? [], )} vocabulary={vocabulary} onClose={() => setMaking(false)} onSaved={() => list.select(EMPTY_SELECTION)} /> )} </div> ); } 
 #. placeholder {2}: number(index?.sourceCount ?? 0)
 #. placeholder {3}: number(without)
 #: src/renderer/views/library/Keywords.tsx
@@ -1537,6 +1710,11 @@ msgstr "<0>{min}</0> {0}"
 msgid "<0>{name}</0> has changes that are not saved. If you close it without saving, they are lost."
 msgstr "<0>{name}</0> has changes that are not saved. If you close it without saving, they are lost."
 
+#. placeholder {0}: number(all)
+#: src/renderer/views/discover/Progress.tsx
+msgid "<0>{returned}</0> of {0}"
+msgstr "<0>{returned}</0> of {0}"
+
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
 msgstr "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
@@ -1548,6 +1726,14 @@ msgstr "<0>{shown}</0> is deleted from the project. Only an empty folder can be 
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project. This cannot be undone."
 msgstr "<0>{shown}</0> is deleted from the project. This cannot be undone."
+
+#: src/renderer/views/discover/Progress.tsx
+msgid "<0>{works}</0> works so far"
+msgstr "<0>{works}</0> works so far"
+
+#: src/renderer/views/discover/Progress.tsx
+msgid "<0>Cancelled</0>: nothing was kept. The works that had come were discarded, and your library is as it was."
+msgstr "<0>Cancelled</0>: nothing was kept. The works that had come were discarded, and your library is as it was."
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Citations.</0> How often other works cite a paper, as OpenAlex or Crossref say. The two are never added."
@@ -1599,6 +1785,10 @@ msgstr "<0>Read only.</0> Files over 2 MB open for reading. You can search and c
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 
+#: src/renderer/views/discover/Start.tsx
+msgid "0 is every work"
+msgstr "0 is every work"
+
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 cell holds more than one row; the number in brackets says how many."
 msgstr "1 cell holds more than one row; the number in brackets says how many."
@@ -1610,6 +1800,10 @@ msgstr "1 more line."
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 row"
 msgstr "1 row"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "1 source answered"
+msgstr "1 source answered"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "2 spaces"
@@ -1664,6 +1858,14 @@ msgstr "A file of the project"
 msgid "A file that another program opens is not seen here."
 msgstr "A file that another program opens is not seen here."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "A file with references, or a PDF…"
+msgstr "A file with references, or a PDF…"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "A folder of PDFs…"
+msgstr "A folder of PDFs…"
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr "A keyword is missing? Add it in <0>Keywords</0>."
@@ -1716,6 +1918,10 @@ msgstr "A project can have its own value instead."
 msgid "A project is a folder on this computer. Your files stay in it."
 msgstr "A project is a folder on this computer. Your files stay in it."
 
+#: src/renderer/views/discover/Start.tsx
+msgid "A question"
+msgstr "A question"
+
 #. placeholder {0}: number(summary.confirmedInMoreThanOneTheme)
 #. placeholder {1}: number(summary.confirmedInTheme)
 #. placeholder {2}: number(summary.confirmedAssignments)
@@ -1742,6 +1948,10 @@ msgstr "A run from a clean start does not depend on what ran before it."
 #: src/renderer/views/startup/Start.tsx
 msgid "A script or a notebook, in Python, R or Julia."
 msgstr "A script or a notebook, in Python, R or Julia."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "A search is running. Wait for it, or cancel it."
+msgstr "A search is running. Wait for it, or cancel it."
 
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "A source reports a retraction."
@@ -1844,12 +2054,14 @@ msgstr "About this script"
 msgid "abstract"
 msgstr "abstract"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Abstract"
 msgstr "Abstract"
 
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Abstract only"
@@ -1971,6 +2183,10 @@ msgstr "Add {name} to the project"
 msgid "Add {name} to this project"
 msgstr "Add {name} to this project"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Add {relevant} relevant to library…"
+msgstr "Add {relevant} relevant to library…"
+
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Add <0>{count} documents</0>? Each becomes one reference in the library you choose. The ones to confirm stay here."
 msgstr "Add <0>{count} documents</0>? Each becomes one reference in the library you choose. The ones to confirm stay here."
@@ -1986,6 +2202,14 @@ msgstr "Add a cell"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Add a column…"
 msgstr "Add a column…"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Add a concept"
+msgstr "Add a concept"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Add a key"
+msgstr "Add a key"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Add a key for {name}"
@@ -2014,9 +2238,17 @@ msgstr "Add a reference…"
 msgid "Add a tag"
 msgstr "Add a tag"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Add a term to {name}"
+msgstr "Add a term to {name}"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Add a word"
 msgstr "Add a word"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Add a word to search for."
+msgstr "Add a word to search for."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Add an existing folder…"
@@ -2034,9 +2266,21 @@ msgstr "Add and change"
 msgid "Add another citation…"
 msgstr "Add another citation…"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Add as a concept"
+msgstr "Add as a concept"
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Add as one concept (or)"
+msgstr "Add as one concept (or)"
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Add from a folder…"
 msgstr "Add from a folder…"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Add it to my vocabulary…"
+msgstr "Add it to my vocabulary…"
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "Add keyword"
@@ -2064,6 +2308,10 @@ msgstr "Add the line"
 msgid "Add the selected text to {0}"
 msgstr "Add the selected text to {0}"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Add the synonyms of my vocabulary"
+msgstr "Add the synonyms of my vocabulary"
+
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
 msgstr "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
@@ -2073,7 +2321,7 @@ msgstr "Add the works you read and cite. What you import waits in Documents to r
 msgid "Add to"
 msgstr "Add to"
 
-#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to a library"
 msgstr "Add to a library"
 
@@ -2081,10 +2329,11 @@ msgstr "Add to a library"
 msgid "Add to a term…"
 msgstr "Add to a term…"
 
-#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to library"
 msgstr "Add to library"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Add to library…"
 msgstr "Add to library…"
@@ -2194,6 +2443,7 @@ msgstr "After the last key you press."
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
@@ -2205,11 +2455,16 @@ msgstr "Agent"
 msgid "Agent and models"
 msgstr "Agent and models"
 
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "All"
 msgstr "All"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "all {all} sources answered"
+msgstr "all {all} sources answered"
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "All {shown} rows are drawn."
@@ -2248,6 +2503,7 @@ msgstr "All fields, with citations"
 msgid "All kinds"
 msgstr "All kinds"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/useVocabulary.ts
@@ -2262,6 +2518,14 @@ msgstr "All projects"
 #: src/renderer/views/library/vocabulary-migration.ts
 msgid "all the themes"
 msgstr "all the themes"
+
+#: src/renderer/views/discover/found.ts
+msgid "All were read"
+msgstr "All were read"
+
+#: src/renderer/views/discover/found.ts
+msgid "All were read, in {used} requests"
+msgstr "All were read, in {used} requests"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "All years, and undated"
@@ -2370,6 +2634,10 @@ msgstr "An even sample of {0} rows is drawn: there are too many to draw them all
 msgid "An idle kernel can wait from 1 to 360 min."
 msgstr "An idle kernel can wait from 1 to 360 min."
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "An open copy is known."
+msgstr "An open copy is known."
+
 #: src/renderer/viewers/manuscript/references.ts
 msgid "An SVG file: the build makes an image of it at 300 ppi"
 msgstr "An SVG file: the build makes an image of it at 300 ppi"
@@ -2396,6 +2664,7 @@ msgstr "Analysis"
 msgid "Analysis side panel"
 msgstr "Analysis side panel"
 
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "and"
 msgstr "and"
@@ -2452,6 +2721,10 @@ msgstr "arrays"
 #: src/renderer/views/library/library-remove.ts
 msgid "Artifacts: {artifacts}"
 msgstr "Artifacts: {artifacts}"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "arXiv"
+msgstr "arXiv"
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "As BibTeX"
@@ -2525,9 +2798,17 @@ msgstr "Ask the agent for variants"
 msgid "Ask the agent for words that mean the same"
 msgstr "Ask the agent for words that mean the same"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Ask the agent to assess them…"
+msgstr "Ask the agent to assess them…"
+
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Ask the agent to fix it"
 msgstr "Ask the agent to fix it"
+
+#: src/renderer/views/discover/found.ts
+msgid "Asked about {read} of your works"
+msgstr "Asked about {read} of your works"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "asked twice"
@@ -2536,6 +2817,10 @@ msgstr "asked twice"
 #: src/renderer/views/notebook/CellView.tsx
 msgid "asking"
 msgstr "asking"
+
+#: src/renderer/views/discover/Progress.tsx
+msgid "Asking"
+msgstr "Asking"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as they are until an answer arrives."
@@ -2549,9 +2834,17 @@ msgstr "asking for input"
 msgid "Asking the provider…"
 msgstr "Asking the provider…"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Asking who cites your works…"
+msgstr "Asking who cites your works…"
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking…"
 msgstr "Asking…"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Assess again with the abstract"
+msgstr "Assess again with the abstract"
 
 #. placeholder {0}: place.line
 #: src/renderer/views/scripts/Console.tsx
@@ -2561,6 +2854,10 @@ msgstr "at line {0} of {name}"
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "at line {line} of this cell"
 msgstr "at line {line} of this cell"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "at most"
+msgstr "at most"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "at the top level"
@@ -2578,6 +2875,7 @@ msgstr "Attach…"
 msgid "Audio"
 msgstr "Audio"
 
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/BibliometricsDock.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Author"
@@ -2587,6 +2885,7 @@ msgstr "Author"
 msgid "author not read"
 msgstr "author not read"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -2694,6 +2993,7 @@ msgid "Book chapter"
 msgstr "Book chapter"
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
+#: src/renderer/views/discover/Start.tsx
 msgid "Both"
 msgstr "Both"
 
@@ -2704,6 +3004,10 @@ msgstr "Both records"
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Build"
 msgstr "Build"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Build a search"
+msgstr "Build a search"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Build again"
@@ -2777,14 +3081,15 @@ msgstr "by you, no references yet"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/AddReference.tsx
-#: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/LibraryChoice.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
@@ -2817,6 +3122,7 @@ msgid "Cancel the download of {name}"
 msgstr "Cancel the download of {name}"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/discover/Progress.tsx
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -2907,6 +3213,10 @@ msgstr "Change {cell} of {name}?"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change {name}?"
 msgstr "Change {name}?"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Change between and / or"
+msgstr "Change between and / or"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
@@ -3047,6 +3357,10 @@ msgstr "Choose another figure…"
 msgid "Choose another value…"
 msgstr "Choose another value…"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Choose at least one source."
+msgstr "Choose at least one source."
+
 #: src/renderer/views/startup/Start.tsx
 msgid "Choose files…"
 msgstr "Choose files…"
@@ -3125,6 +3439,7 @@ msgstr "citations unknown"
 msgid "Cited"
 msgstr "Cited"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Cited by"
@@ -3144,6 +3459,10 @@ msgstr "Cited here"
 #: src/renderer/views/library/Keywords.tsx
 msgid "Cited in this project"
 msgstr "Cited in this project"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Cites in your library"
+msgstr "Cites in your library"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
@@ -3406,6 +3725,11 @@ msgstr "Complete, or indent"
 #: src/renderer/shell/useForYou.ts
 msgid "Completing the references"
 msgstr "Completing the references"
+
+#. placeholder {0}: groups.slice(0, row + 1).filter((item) => !item.not).length
+#: src/renderer/views/discover/Builder.tsx
+msgid "Concept {0}"
+msgstr "Concept {0}"
 
 #: src/renderer/views/library/library-import.ts
 msgid "Conference paper"
@@ -3701,6 +4025,10 @@ msgstr "Date added"
 msgid "Days with quiet hours"
 msgstr "Days with quiet hours"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "decided by you"
+msgstr "decided by you"
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "default"
 msgstr "default"
@@ -3803,6 +4131,8 @@ msgstr "Description of the project"
 msgid "Detail"
 msgstr "Detail"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -3817,9 +4147,25 @@ msgstr "Details"
 msgid "Dictionary"
 msgstr "Dictionary"
 
+#: src/renderer/views/discover/found.ts
+msgid "Did not answer"
+msgstr "Did not answer"
+
+#: src/renderer/views/discover/found.ts
+msgid "Did not answer: {detail}"
+msgstr "Did not answer: {detail}"
+
+#: src/renderer/views/discover/found.ts
+msgid "Did not answer: it limited the requests"
+msgstr "Did not answer: it limited the requests"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Different"
 msgstr "Different"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Direction"
+msgstr "Direction"
 
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/CellView.tsx
@@ -3860,7 +4206,7 @@ msgstr "Discipline of the examples"
 msgid "Disconnect"
 msgstr "Disconnect"
 
-#: src/renderer/views/library/LibraryShell.tsx
+#: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Discover"
 msgstr "Discover"
@@ -3883,18 +4229,18 @@ msgid "Do not ask me again"
 msgstr "Do not ask me again"
 
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
-#: src/renderer/views/library/LibraryShell.tsx
 msgid "Dock"
 msgstr "Dock"
 
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
-#: src/renderer/views/library/LibraryShell.tsx
 msgid "Dock panels"
 msgstr "Dock panels"
 
@@ -3919,6 +4265,14 @@ msgstr "Documents to review cannot be read right now. Nothing was changed."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Documents waiting for a library"
 msgstr "Documents waiting for a library"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "DOI"
+msgstr "DOI"
+
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "DOI checks"
+msgstr "DOI checks"
 
 #: src/renderer/views/library/library-import.ts
 msgid "DOI not found in the sources"
@@ -3956,7 +4310,12 @@ msgstr "Don’t ask again to run scripts"
 msgid "Don’t save"
 msgstr "Don’t save"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "done"
+msgstr "done"
+
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Writing.tsx
@@ -4046,6 +4405,10 @@ msgstr "Each channel"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Each channel, days, long tasks, test"
 msgstr "Each channel, days, long tasks, test"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Each one becomes a reference in the library you choose. Nothing else is added."
+msgstr "Each one becomes a reference in the library you choose. Nothing else is added."
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
@@ -4218,6 +4581,10 @@ msgstr "Equation, {place}line {line}"
 msgid "Esc closes it."
 msgstr "Esc closes it."
 
+#: src/renderer/views/discover/Start.tsx
+msgid "Even when the words match"
+msgstr "Even when the words match"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Every colour at least 7:1"
 msgstr "Every colour at least 7:1"
@@ -4225,6 +4592,14 @@ msgstr "Every colour at least 7:1"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Every file has a row here."
 msgstr "Every file has a row here."
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Every search is kept here with its results and what you decide."
+msgstr "Every search is kept here with its results and what you decide."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Every source chosen can run this search."
+msgstr "Every source chosen can run this search."
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Every update is decided. Nothing is saved until you press Save."
@@ -4237,6 +4612,14 @@ msgstr "Every value it ever had is kept."
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Every version"
 msgstr "Every version"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Every work has a DOI and can be asked about."
+msgstr "Every work has a DOI and can be asked about."
+
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "every work, {used} until now"
+msgstr "every work, {used} until now"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Everyone"
@@ -4338,6 +4721,10 @@ msgstr "Export as SVG"
 msgid "Export cancelled."
 msgstr "Export cancelled."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Export the list…"
+msgstr "Export the list…"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Export the works"
 msgstr "Export the works"
@@ -4359,6 +4746,7 @@ msgid "failed"
 msgstr "failed"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Failed"
 msgstr "Failed"
@@ -4370,6 +4758,10 @@ msgstr "Failed after {time}"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Field"
 msgstr "Field"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Fields"
+msgstr "Fields"
 
 #: src/renderer/views/settings/models.tsx
 msgid "Fifth"
@@ -4541,6 +4933,10 @@ msgstr "Find a dot or a link"
 msgid "Find a name"
 msgstr "Find a name"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Find a theme, term or keyword"
+msgstr "Find a theme, term or keyword"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -4558,6 +4954,10 @@ msgstr "Find evidence in the library"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Find in cells"
 msgstr "Find in cells"
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Find in your vocabulary"
+msgstr "Find in your vocabulary"
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Find plugins"
@@ -4660,6 +5060,7 @@ msgstr "Fix the error of this cell."
 msgid "Fix the error of what I ran in the console."
 msgstr "Fix the error of what I ran in the console."
 
+#: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Fold {name}"
 msgstr "Fold {name}"
@@ -4700,7 +5101,7 @@ msgstr "Folder"
 msgid "Folder it runs in"
 msgstr "Folder it runs in"
 
-#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/LibraryChoice.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Folder not found"
@@ -4717,6 +5118,10 @@ msgstr "Folders in the description"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Folders of the libraries"
 msgstr "Folders of the libraries"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Following the references of your works"
+msgstr "Following the references of your works"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "for <0/>"
@@ -4788,6 +5193,10 @@ msgstr "Formula on its own line"
 msgid "Found"
 msgstr "Found"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Found by"
+msgstr "Found by"
+
 #: src/renderer/views/library/library-import.ts
 msgid "Found by {scheme}"
 msgstr "Found by {scheme}"
@@ -4855,6 +5264,10 @@ msgstr "From {0} of {1} works; {2} lack the data. {3} of {4} dots and {5} of {6}
 msgid "From {FONT_MIN} to {FONT_MAX} px."
 msgstr "From {FONT_MIN} to {FONT_MAX} px."
 
+#: src/renderer/views/discover/found.ts
+msgid "from {from}"
+msgstr "from {from}"
+
 #: src/renderer/views/library/review-queue.ts
 msgid "from a tag of your notes"
 msgstr "from a tag of your notes"
@@ -4862,6 +5275,10 @@ msgstr "from a tag of your notes"
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "from claim {claim}"
 msgstr "from claim {claim}"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "From each source"
+msgstr "From each source"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "From first question to scientific work. Human-led. AI-assisted."
@@ -4892,9 +5309,14 @@ msgstr "From the record found"
 msgid "from their spelling"
 msgstr "from their spelling"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "From year"
 msgstr "From year"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "from your works"
+msgstr "from your works"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Full"
@@ -4912,6 +5334,10 @@ msgstr "Full texts"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Full: every pair counts 1."
 msgstr "Full: every pair counts 1."
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Funders"
+msgstr "Funders"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Get full text"
@@ -5181,6 +5607,10 @@ msgstr "How the application looks, on this computer."
 msgid "How the charts count"
 msgstr "How the charts count"
 
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "How the list was made"
+msgstr "How the list was made"
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
 msgstr "How to connect"
@@ -5196,6 +5626,10 @@ msgstr "Icons"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Icons and names"
 msgstr "Icons and names"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Id in the source"
+msgstr "Id in the source"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "identifiers, file, checks"
@@ -5302,6 +5736,10 @@ msgstr "in all projects"
 msgid "in for you"
 msgstr "in for you"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "In no theme"
+msgstr "In no theme"
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "In project"
 msgstr "In project"
@@ -5357,6 +5795,11 @@ msgstr "In this project, chosen by you"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "in this script"
 msgstr "in this script"
+
+#: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "In your library"
+msgstr "In your library"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/Taxonomy.tsx
@@ -5568,6 +6011,10 @@ msgstr "Isolation"
 msgid "Isolation of the agent’s commands"
 msgstr "Isolation of the agent’s commands"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "ISSN"
+msgstr "ISSN"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
 msgstr "It can also suggest to split a large theme."
@@ -5580,6 +6027,18 @@ msgstr "It cannot be accepted"
 msgid "It cannot go into a PDF"
 msgstr "It cannot go into a PDF"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "it cannot mix fields in one concept, or leave out by field"
+msgstr "it cannot mix fields in one concept, or leave out by field"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "it cannot run a search like this one"
+msgstr "it cannot run a search like this one"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "it cannot search in one field"
+msgstr "it cannot search in one field"
+
 #: src/renderer/viewers/manuscript/FigureCard.tsx
 msgid "It changed since it was kept, so the PDF shows ?? in its place."
 msgstr "It changed since it was kept, so the PDF shows ?? in its place."
@@ -5587,6 +6046,11 @@ msgstr "It changed since it was kept, so the PDF shows ?? in its place."
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It changed since it was kept. Keep it again in the notebook"
 msgstr "It changed since it was kept. Keep it again in the notebook"
+
+#. placeholder {0}: reached.cites
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "It cites {0} of your works, {steps}."
+msgstr "It cites {0} of your works, {steps}."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It could not be copied."
@@ -5701,13 +6165,25 @@ msgstr "It runs in the console, with your own permissions."
 msgid "It runs with your own permissions."
 msgstr "It runs with your own permissions."
 
+#: src/renderer/views/discover/Results.tsx
+msgid "It says it has"
+msgstr "It says it has"
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "It stays in the project while it is cited."
 msgstr "It stays in the project while it is cited."
 
+#: src/renderer/views/discover/found.ts
+msgid "It stopped after the {budget} requests it was given"
+msgstr "It stopped after the {budget} requests it was given"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It stopped before an open copy was found. Try again later."
 msgstr "It stopped before an open copy was found. Try again later."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "it takes only words joined by “and”"
+msgstr "it takes only words joined by “and”"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "It warns about every claim that rests on it."
@@ -5756,6 +6232,10 @@ msgstr "Its variables are gone; the text and the outputs are here. The next run 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Its words are not in the text any more."
 msgstr "Its words are not in the text any more."
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Joined with {joined}. Change"
+msgstr "Joined with {joined}. Change"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Joining a word to a concept of your vocabulary"
@@ -5828,6 +6308,7 @@ msgid "Keep this one too"
 msgstr "Keep this one too"
 
 #: src/renderer/viewers/manuscript/Preview.tsx
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Kept"
@@ -5889,6 +6370,11 @@ msgstr "key in {0}"
 msgid "Key in {0}"
 msgstr "Key in {0}"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Key N in the list"
+msgstr "Key N in the list"
+
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Key R in the list"
 msgstr "Key R in the list"
@@ -5909,6 +6395,11 @@ msgstr "key saved"
 msgid "Key saved"
 msgstr "Key saved"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Key U in the list"
+msgstr "Key U in the list"
+
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/BibliometricsDock.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -5940,6 +6431,7 @@ msgstr "Keyword of a theme"
 msgid "Keyword records"
 msgstr "Keyword records"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/KeywordPicker.tsx
@@ -6016,6 +6508,7 @@ msgid "Label"
 msgstr "Label"
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Language"
 msgstr "Language"
@@ -6058,6 +6551,19 @@ msgstr "LaTeX source"
 msgid "LaTeX: {0}"
 msgstr "LaTeX: {0}"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Leave it out"
+msgstr "Leave it out"
+
+#: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Leave out"
+msgstr "Leave out"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Leave out…"
+msgstr "Leave out…"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Leave the cell"
 msgstr "Leave the cell"
@@ -6077,6 +6583,10 @@ msgstr "Left out: not PDFs"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Legend"
 msgstr "Legend"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Length"
+msgstr "Length"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Let the agent’s commands run isolated"
@@ -6109,7 +6619,9 @@ msgstr "Libraries, in order"
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
-#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/discover/Start.tsx
+#: src/renderer/views/library/LibraryChoice.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -6223,6 +6735,7 @@ msgid "Lines {from} to {to} of {name}"
 msgstr "Lines {from} to {to} of {name}"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Link"
 msgstr "Link"
@@ -6298,6 +6811,7 @@ msgstr "Loading themes…"
 
 #: src/renderer/App.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -6555,6 +7069,10 @@ msgstr "Merge with the one above"
 msgid "Merge with the one below"
 msgstr "Merge with the one below"
 
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "Merged"
+msgstr "Merged"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "message in the window"
 msgstr "message in the window"
@@ -6587,6 +7105,7 @@ msgstr "Missing details"
 msgid "Missing is not zero: a work without a count may still be cited."
 msgstr "Missing is not zero: a work without a count may still be cited."
 
+#: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/startup/Start.tsx
 msgid "Model"
@@ -6639,6 +7158,7 @@ msgid "Monospace"
 msgstr "Monospace"
 
 #: src/renderer/views/analysis/toolbar.tsx
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ChartBlock.tsx
@@ -6837,6 +7357,7 @@ msgid "My group"
 msgstr "My group"
 
 #: src/renderer/views/analysis/Variables.tsx
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -6867,6 +7388,7 @@ msgstr "Named people"
 msgid "needed to run cells"
 msgstr "needed to run cells"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/settings/Library.tsx
 msgid "needs a key"
 msgstr "needs a key"
@@ -6999,6 +7521,11 @@ msgstr "New references are completed by themselves when they arrive. This asks a
 msgid "New script"
 msgstr "New script"
 
+#: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "New search"
+msgstr "New search"
+
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "New theme"
@@ -7052,6 +7579,14 @@ msgstr "No abstract in your library."
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "No accepted claim of this project has this value."
 msgstr "No accepted claim of this project has this value."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "No agent is connected."
+msgstr "No agent is connected."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "No agent took part in this search"
+msgstr "No agent took part in this search"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No build has run in this session, so there is no log."
@@ -7119,6 +7654,10 @@ msgstr "No label of this manuscript has this name."
 msgid "No LaTeX"
 msgstr "No LaTeX"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "No library"
+msgstr "No library"
+
 #: src/renderer/views/library/useBibImport.ts
 msgid "No library here can be added to."
 msgstr "No library here can be added to."
@@ -7126,6 +7665,10 @@ msgstr "No library here can be added to."
 #: src/renderer/views/library/AddReference.tsx
 msgid "No library here can be added to. <0>Manage libraries…</0>"
 msgstr "No library here can be added to. <0>Manage libraries…</0>"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "No library of this project can be added to: add or create one in Libraries"
+msgstr "No library of this project can be added to: add or create one in Libraries"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No line of the text was named. The end of the log says where it stopped."
@@ -7158,6 +7701,10 @@ msgstr "No notes on this work."
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "No open copy found. {tried, plural, one {# place was asked.} other {# places were asked.}}"
 msgstr "No open copy found. {tried, plural, one {# place was asked.} other {# places were asked.}}"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "No open copy is known."
+msgstr "No open copy is known."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No ORCID on record"
@@ -7248,6 +7795,10 @@ msgstr "No sections in this file."
 msgid "No setting matches “{0}”."
 msgstr "No setting matches “{0}”."
 
+#: src/renderer/views/discover/Results.tsx
+msgid "No source answered, so this does not say that nothing exists."
+msgstr "No source answered, so this does not say that nothing exists."
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "No source knows the DOI in its text."
 msgstr "No source knows the DOI in its text."
@@ -7329,6 +7880,14 @@ msgstr "No viewer"
 msgid "No work goes above it, whatever its own setting says."
 msgstr "No work goes above it, whatever its own setting says."
 
+#: src/renderer/views/discover/Results.tsx
+msgid "No work is in this state."
+msgstr "No work is in this state."
+
+#: src/renderer/views/discover/Results.tsx
+msgid "No work marked relevant is missing from your libraries"
+msgstr "No work marked relevant is missing from your libraries"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "No works in this selection."
 msgstr "No works in this selection."
@@ -7385,6 +7944,10 @@ msgstr "None known."
 msgid "None of the themes"
 msgstr "None of the themes"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "None of these works has a DOI."
+msgstr "None of these works has a DOI."
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "none of this project"
 msgstr "none of this project"
@@ -7411,6 +7974,10 @@ msgstr "None yet."
 msgid "None: a single reviewer"
 msgstr "None: a single reviewer"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "not"
+msgstr "not"
+
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: {message}"
 msgstr "Not added: {message}"
@@ -7418,6 +7985,30 @@ msgstr "Not added: {message}"
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: it is already in {holder}."
 msgstr "Not added: it is already in {holder}."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Not asked with this search: {refusing}."
+msgstr "Not asked with this search: {refusing}."
+
+#: src/renderer/views/discover/found.ts
+msgid "Not asked: {detail}"
+msgstr "Not asked: {detail}"
+
+#: src/renderer/views/discover/found.ts
+msgid "Not asked: it cannot run this search"
+msgstr "Not asked: it cannot run this search"
+
+#: src/renderer/views/discover/found.ts
+msgid "Not asked: it needs a key"
+msgstr "Not asked: it needs a key"
+
+#: src/renderer/views/discover/found.ts
+msgid "Not asked: there is no network access"
+msgstr "Not asked: there is no network access"
+
+#: src/renderer/views/discover/marks.tsx
+msgid "Not assessed"
+msgstr "Not assessed"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Not available"
@@ -7544,6 +8135,15 @@ msgstr "Not read"
 msgid "Not read."
 msgstr "Not read."
 
+#: src/renderer/views/discover/marks.tsx
+msgid "Not relevant"
+msgstr "Not relevant"
+
+#: src/renderer/views/discover/AgentTab.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "Not relevant if"
+msgstr "Not relevant if"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Not restored."
 msgstr "Not restored."
@@ -7557,6 +8157,10 @@ msgstr "not run"
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Not searchable yet"
 msgstr "Not searchable yet"
+
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "Not set"
+msgstr "Not set"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "not settled"
@@ -7715,6 +8319,10 @@ msgstr "Nothing runs."
 msgid "Nothing that this library can tell."
 msgstr "Nothing that this library can tell."
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Nothing ticked"
+msgstr "Nothing ticked"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
 msgstr "Nothing to review."
@@ -7743,6 +8351,14 @@ msgstr "Nothing was installed."
 msgid "Nothing was looked up."
 msgstr "Nothing was looked up."
 
+#: src/renderer/views/discover/Progress.tsx
+msgid "Nothing was started. Cancel one, or wait for one to finish, then try again."
+msgstr "Nothing was started. Cancel one, or wait for one to finish, then try again."
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Nothing with that word. You can still type it in the search."
+msgstr "Nothing with that word. You can still type it in the search."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "nothing yet"
 msgstr "nothing yet"
@@ -7755,6 +8371,10 @@ msgstr "Notification settings"
 #: src/renderer/views/settings/sections.ts
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "now"
+msgstr "now"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "ODC-BY"
@@ -7812,6 +8432,10 @@ msgstr "on this computer"
 msgid "One colour"
 msgstr "One colour"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "One concept each (and)"
+msgstr "One concept each (and)"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "One row per file"
 msgstr "One row per file"
@@ -7823,6 +8447,10 @@ msgstr "One theme is part of the other."
 #: src/renderer/views/notebook/menus.ts
 msgid "Only a figure or a table can be cited"
 msgstr "Only a figure or a table can be cited"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Only a search made of words can be saved. This one is kept in Your last searches."
+msgstr "Only a search made of words can be saved. This one is kept in Your last searches."
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Only changed files"
@@ -7896,6 +8524,7 @@ msgstr "Open as"
 msgid "Open copies, and what your network can already read"
 msgstr "Open copies, and what your network can already read"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Open DOI in browser"
 msgstr "Open DOI in browser"
@@ -7969,6 +8598,10 @@ msgstr "Open its PDF"
 msgid "Open its references"
 msgstr "Open its references"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Open on arXiv"
+msgstr "Open on arXiv"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -8006,6 +8639,10 @@ msgstr "Open the notebook"
 msgid "Open the notebook that made it"
 msgstr "Open the notebook that made it"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Open the page of the source"
+msgstr "Open the page of the source"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the PDF"
@@ -8027,6 +8664,10 @@ msgstr "Open theme"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Open these yourself"
 msgstr "Open these yourself"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "OpenAlex answers this only with a key: add it in Settings, Sources."
+msgstr "OpenAlex answers this only with a key: add it in Settings, Sources."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them."
@@ -8055,6 +8696,11 @@ msgstr "Optional: add these when you want them."
 msgid "Options"
 msgstr "Options"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Options of {name}"
+msgstr "Options of {name}"
+
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "or"
 msgstr "or"
@@ -8066,6 +8712,10 @@ msgstr "Or begin with"
 #: src/renderer/views/startup/Start.tsx
 msgid "Or try one of these"
 msgstr "Or try one of these"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "or…"
+msgstr "or…"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "ORCID known"
@@ -8146,6 +8796,7 @@ msgstr "Packages you can add"
 msgid "Page"
 msgstr "Page"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Pages"
@@ -8343,6 +8994,7 @@ msgstr "Points"
 msgid "Points need it."
 msgstr "Points need it."
 
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Preferred term"
@@ -8457,6 +9109,7 @@ msgstr "Provider plugins"
 msgid "Publications per year"
 msgstr "Publications per year"
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Publisher"
@@ -8496,6 +9149,10 @@ msgstr "Put the selected text in {0}"
 msgid "Python source"
 msgstr "Python source"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Query {which} of {all}."
+msgstr "Query {which} of {all}."
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Questions: {questions}"
 msgstr "Questions: {questions}"
@@ -8509,13 +9166,25 @@ msgstr "Queue filters"
 msgid "Quiet hours"
 msgstr "Quiet hours"
 
+#: src/renderer/views/discover/Progress.tsx
+msgid "Rate limited"
+msgstr "Rate limited"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3."
 msgstr "Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3."
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Read"
+msgstr "Read"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "Read a paper closely"
 msgstr "Read a paper closely"
+
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "Read by the agent"
+msgstr "Read by the agent"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
@@ -8539,7 +9208,7 @@ msgstr "Read-only"
 msgid "Read-only in this project"
 msgstr "Read-only in this project"
 
-#: src/renderer/views/library/AddToLibrary.tsx
+#: src/renderer/views/library/LibraryChoice.tsx
 msgid "Read-only: nothing can be added to it."
 msgstr "Read-only: nothing can be added to it."
 
@@ -8708,6 +9377,20 @@ msgstr "Rejected. The text did not change."
 msgid "Related, not the same"
 msgstr "Related, not the same"
 
+#: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Relevance"
+msgstr "Relevance"
+
+#: src/renderer/views/discover/marks.tsx
+msgid "Relevant"
+msgstr "Relevant"
+
+#: src/renderer/views/discover/AgentTab.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "Relevant if"
+msgstr "Relevant if"
+
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Reload theirs"
 msgstr "Reload theirs"
@@ -8716,6 +9399,7 @@ msgstr "Reload theirs"
 msgid "Remembered answers"
 msgstr "Remembered answers"
 
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ProjectToggle.tsx
 #: src/renderer/views/settings/About.tsx
@@ -8730,6 +9414,10 @@ msgstr "Remove"
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Remove {label}"
+msgstr "Remove {label}"
 
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
@@ -8844,6 +9532,14 @@ msgstr "Reported"
 msgid "Reproduce a result"
 msgstr "Reproduce a result"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "Requests"
+msgstr "Requests"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Requests used"
+msgstr "Requests used"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Reset"
 msgstr "Reset"
@@ -8931,6 +9627,10 @@ msgstr "Results of the kernel"
 #: src/renderer/views/library/library-remove.ts
 msgid "Retract it in the ledger and settle them first, or exclude it instead."
 msgstr "Retract it in the ledger and settle them first, or exclude it instead."
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Retracted"
+msgstr "Retracted"
 
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Retracted, or reported as retracted"
@@ -9036,6 +9736,10 @@ msgstr "Run {name}?"
 #: src/renderer/views/startup/Start.tsx
 msgid "Run a published analysis and compare the numbers."
 msgstr "Run a published analysis and compare the numbers."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Run again"
+msgstr "Run again"
 
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/notebook/Toolbar.tsx
@@ -9202,6 +9906,7 @@ msgid "Sat"
 msgstr "Sat"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/questions.tsx
@@ -9230,6 +9935,10 @@ msgstr "Save changes to {name}?"
 msgid "Save preferred term"
 msgstr "Save preferred term"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Save search"
+msgstr "Save search"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
 msgstr "Save the notebook"
@@ -9237,6 +9946,14 @@ msgstr "Save the notebook"
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 msgid "Save the PDF as…"
 msgstr "Save the PDF as…"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "Save this search"
+msgstr "Save this search"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Saved as {name}. It is in the side panel, with your other searches."
+msgstr "Saved as {name}. It is in the side panel, with your other searches."
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Saved searches"
@@ -9266,6 +9983,7 @@ msgstr "Scroll a long output"
 msgid "Scroll long outputs"
 msgstr "Scroll long outputs"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Search"
@@ -9290,9 +10008,17 @@ msgstr "Search and preview…"
 msgid "Search by meaning"
 msgstr "Search by meaning"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Search cancelled"
+msgstr "Search cancelled"
+
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search everything"
 msgstr "Search everything"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Search for it"
+msgstr "Search for it"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Search here and on the network"
@@ -9372,6 +10098,10 @@ msgstr "Search packages"
 msgid "Search plugins by service or company"
 msgstr "Search plugins by service or company"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Search results"
+msgstr "Search results"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Search services"
 msgstr "Search services"
@@ -9427,6 +10157,14 @@ msgstr "Second"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Section, {place}line {line}"
 msgstr "Section, {place}line {line}"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "See and edit the {many} searches"
+msgstr "See and edit the {many} searches"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "See and edit the search"
+msgstr "See and edit the search"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "See the documents so far"
@@ -9578,6 +10316,10 @@ msgstr "Set up LaTeX…"
 msgid "Set up what you need, now or later. You can already open a project."
 msgstr "Set up what you need, now or later. You can already open a project."
 
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "Set when you asked. It applies to every run of this search and cannot be changed here."
+msgstr "Set when you asked. It applies to every run of this search and cannot be changed here."
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/settings/SettingsShell.tsx
@@ -9629,6 +10371,7 @@ msgstr "Shared with: {label}."
 msgid "Shift+Tab again shows all of it. Esc closes it."
 msgstr "Shift+Tab again shows all of it. Esc closes it."
 
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -9647,6 +10390,7 @@ msgstr "Show all {0}"
 msgid "Show all {count}"
 msgstr "Show all {count}"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/Ranking.tsx
 msgid "Show all {total}"
 msgstr "Show all {total}"
@@ -9680,6 +10424,7 @@ msgstr "Show decided ones"
 msgid "Show everything"
 msgstr "Show everything"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
@@ -9895,9 +10640,16 @@ msgid "Sounds"
 msgstr "Sounds"
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/settings/About.tsx
 msgid "Source"
 msgstr "Source"
+
+#: src/renderer/views/discover/AgentTab.tsx
+#: src/renderer/views/discover/Progress.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "Sources"
+msgstr "Sources"
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Spaces removed"
@@ -9932,6 +10684,10 @@ msgstr "Split into {0} keywords"
 msgid "Start"
 msgstr "Start"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "Start from"
+msgstr "Start from"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Start import"
 msgstr "Start import"
@@ -9964,6 +10720,7 @@ msgstr "Stays"
 msgid "Step"
 msgstr "Step"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Steps"
 msgstr "Steps"
@@ -10029,6 +10786,10 @@ msgstr "Strength"
 msgid "subjects"
 msgstr "subjects"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Subjects"
+msgstr "Subjects"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Suggest keywords…"
 msgstr "Suggest keywords…"
@@ -10055,9 +10816,14 @@ msgstr "Suggest themes…"
 msgid "Suggested {0}"
 msgstr "Suggested {0}"
 
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "suggested by the agent"
 msgstr "suggested by the agent"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "Suggested by the agent"
+msgstr "Suggested by the agent"
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "Suggested by the agent and accepted by you. The authors did not print it."
@@ -10067,6 +10833,14 @@ msgstr "Suggested by the agent and accepted by you. The authors did not print it
 msgid "Suggested by the agent, accepted by {by}"
 msgstr "Suggested by the agent, accepted by {by}"
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "suggested by the agent, from the title and abstract"
+msgstr "suggested by the agent, from the title and abstract"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "suggested by the agent, from the title only"
+msgstr "suggested by the agent, from the title only"
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr "Suggested by the agent. Change what you need, then accept."
@@ -10074,6 +10848,10 @@ msgstr "Suggested by the agent. Change what you need, then accept."
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Suggested keywords"
 msgstr "Suggested keywords"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Suggestions"
+msgstr "Suggestions"
 
 #: src/renderer/views/files/menus.ts
 msgid "Summarise"
@@ -10185,6 +10963,10 @@ msgstr "Terms and limits of each service"
 msgid "Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted."
 msgstr "Terms and themes now live in the library they describe. The old ones do not show until you move them. No file is deleted."
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Terms of the search"
+msgstr "Terms of the search"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms, publisher rules"
 msgstr "Terms, publisher rules"
@@ -10286,10 +11068,19 @@ msgstr "The agent and Discover search these. Nothing enters your library until y
 msgid "The agent could not tell. It needs you."
 msgstr "The agent could not tell. It needs you."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "The agent ended without a search. Its conversation says why."
+msgstr "The agent ended without a search. Its conversation says why."
+
 #: src/renderer/shell/useForYou.ts
 #: src/renderer/views/settings/Notifications.tsx
 msgid "The agent finished"
 msgstr "The agent finished"
+
+#. placeholder {0}: wordOf(proposal.verdict)
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "The agent had suggested: {0}."
+msgstr "The agent had suggested: {0}."
 
 #: src/renderer/shell/useForYou.ts
 msgid "The agent has a question"
@@ -10327,13 +11118,26 @@ msgstr "The agent is waiting"
 msgid "The agent is waiting, or you have something to decide"
 msgstr "The agent is waiting, or you have something to decide"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "The agent is writing the searches. The works appear here as they come."
+msgstr "The agent is writing the searches. The works appear here as they come."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 msgstr "The agent looks for groups of references that no theme covers. Its suggestions wait in the review queue until you accept them."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "The agent needs a question to judge by: search with one first"
+msgstr "The agent needs a question to judge by: search with one first"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "The agent plans first and asks before it imports, edits or runs anything."
 msgstr "The agent plans first and asks before it imports, edits or runs anything."
+
+#: src/renderer/views/discover/AgentTab.tsx
+#: src/renderer/views/discover/Start.tsx
+msgid "The agent reads"
+msgstr "The agent reads"
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "The agent reads only their abstract."
@@ -10363,6 +11167,10 @@ msgstr "The agent suggests a sentence after line {line}"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent was not sure"
 msgstr "The agent was not sure"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "The agent writes the searches, runs them and suggests which works are relevant. You decide."
+msgstr "The agent writes the searches, runs them and suggests which works are relevant. You decide."
 
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "The agent wrote a cell that has not run"
@@ -10504,6 +11312,10 @@ msgstr "The document leaves Documents to review. The .bib file is not changed."
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 msgstr "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 
+#: src/renderer/views/discover/found.ts
+msgid "The DOI registry did not answer about {unverified} of them."
+msgstr "The DOI registry did not answer about {unverified} of them."
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The end of the log."
 msgstr "The end of the log."
@@ -10577,9 +11389,17 @@ msgstr "The first {matches} matches, in {files} files"
 msgid "The first {MAX_ROWS} of {total} rows are shown."
 msgstr "The first {MAX_ROWS} of {total} rows are shown."
 
+#: src/renderer/views/discover/found.ts
+msgid "The first {read} were read"
+msgstr "The first {read} were read"
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The first rows only."
 msgstr "The first rows only."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "The first year is after the last one."
+msgstr "The first year is after the last one."
 
 #: src/renderer/views/files/questions.tsx
 msgid "The folder could not be deleted"
@@ -10636,6 +11456,10 @@ msgstr "The last 256 KiB of the log. What came before was not kept."
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The last build failed. This PDF does not show your latest changes."
 msgstr "The last build failed. This PDF does not show your latest changes."
+
+#: src/renderer/views/discover/found.ts
+msgid "The last try failed, so this is the earlier answer: {why}"
+msgstr "The last try failed, so this is the earlier answer: {why}"
 
 #: src/renderer/views/library/bibliometrics.ts
 msgid "The libraries of the project changed during the export. Try again."
@@ -10776,6 +11600,14 @@ msgstr "The project does not say which notebook made it."
 msgid "the project folder"
 msgstr "the project folder"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "The project has no library that can be read"
+msgstr "The project has no library that can be read"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "The project has no library that can be read."
+msgstr "The project has no library that can be read."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "the project has no reference with this name"
 msgstr "the project has no reference with this name"
@@ -10821,6 +11653,10 @@ msgstr "The same"
 msgid "The same file is in {name}"
 msgstr "The same file is in {name}"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "The search as text"
+msgstr "The search as text"
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "The search asks the npm registry. Installing never runs a plugin’s install scripts."
 msgstr "The search asks the npm registry. Installing never runs a plugin’s install scripts."
@@ -10849,9 +11685,21 @@ msgstr "The sign-in did not finish."
 msgid "The sources did not answer. Try again in a minute."
 msgstr "The sources did not answer. Try again in a minute."
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "The sources give no abstract of this work."
+msgstr "The sources give no abstract of this work."
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "The sources give no keywords of this work."
+msgstr "The sources give no keywords of this work."
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The sources had nothing new for this reference."
 msgstr "The sources had nothing new for this reference."
+
+#: src/renderer/views/discover/Results.tsx
+msgid "The sources that answered have nothing with this search."
+msgstr "The sources that answered have nothing with this search."
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
@@ -10905,6 +11753,10 @@ msgstr "The whole log."
 msgid "The word you want to see in the list: one of the variants or a new one."
 msgstr "The word you want to see in the list: one of the variants or a new one."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "The work you select in the list is shown here."
+msgstr "The work you select in the list is shown here."
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "The works are being read."
 msgstr "The works are being read."
@@ -10914,6 +11766,7 @@ msgid "Their sites ask for a sign-in or a robot check. Open the page, then attac
 msgstr "Their sites ask for a sign-in or a robot check. Open the page, then attach the file it gives you."
 
 #: src/renderer/ui/ThemeMenu.tsx
+#: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/library/GraphCanvas.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/Taxonomy.tsx
@@ -10949,6 +11802,7 @@ msgstr "Theme: {0}"
 msgid "Theme: {name}, {held}"
 msgstr "Theme: {name}, {held}"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/theme-parts.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
@@ -10967,6 +11821,10 @@ msgstr "Themes and their references"
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Themes below"
 msgstr "Themes below"
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Themes, terms and keywords"
+msgstr "Themes, terms and keywords"
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "then by {column}"
@@ -11016,9 +11874,17 @@ msgstr "There is no kernel"
 msgid "There is no kernel, so there are no variables."
 msgstr "There is no kernel, so there are no variables."
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "There is no list yet"
+msgstr "There is no list yet"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "There is no network"
 msgstr "There is no network"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "There is no network access here."
+msgstr "There is no network access here."
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "There is no network, so {name} cannot be downloaded now."
@@ -11032,6 +11898,18 @@ msgstr "There is no network, so nothing was sent."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There is no PDF yet."
 msgstr "There is no PDF yet."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "There is no search here yet."
+msgstr "There is no search here yet."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "There is no search to save yet"
+msgstr "There is no search to save yet"
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "There is nothing here yet. You can still type it in the search."
+msgstr "There is nothing here yet. You can still type it in the search."
 
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
@@ -11146,6 +12024,10 @@ msgstr "Thinking: off"
 msgid "Third"
 msgstr "Third"
 
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "This cannot be read yet: look for a missing quote, bracket or word."
+msgstr "This cannot be read yet: look for a missing quote, bracket or word."
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "This cannot be turned off"
 msgstr "This cannot be turned off"
@@ -11227,6 +12109,10 @@ msgstr "This is not a text cell"
 msgid "This is not an email address. It was not saved."
 msgstr "This is not an email address. It was not saved."
 
+#: src/renderer/views/discover/found.ts
+msgid "This is what was known on {day}."
+msgstr "This is what was known on {day}."
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "This library"
 msgstr "This library"
@@ -11279,6 +12165,7 @@ msgstr "This PDF is older than the text."
 msgid "This preferred term is no longer available. Open the editor again."
 msgstr "This preferred term is no longer available. Open the editor again."
 
+#: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/VocabularyScope.tsx
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "This project"
@@ -11334,6 +12221,18 @@ msgstr "This reference is no longer in the library."
 msgid "This says who it is meant for. It does not lock the folder: whoever can open the folder can read it."
 msgstr "This says who it is meant for. It does not lock the folder: whoever can open the folder can read it."
 
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "This search did not record them"
+msgstr "This search did not record them"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "This search runs as written. It is too nested to show as rows."
+msgstr "This search runs as written. It is too nested to show as rows."
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "This search took the place of the one you were building."
+msgstr "This search took the place of the one you were building."
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "This source has no PDF."
 msgstr "This source has no PDF."
@@ -11354,6 +12253,10 @@ msgstr "This theme does not exist any more."
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Thu"
 msgstr "Thu"
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Tick what you want to search and add it."
+msgstr "Tick what you want to search and add it."
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Time"
@@ -11389,10 +12292,19 @@ msgstr "title"
 msgid "Title"
 msgstr "Title"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Title and abstract"
+msgstr "Title and abstract"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Title only"
+msgstr "Title only"
+
 #: src/renderer/views/library/library-import.ts
 msgid "Title only: no author, year or venue read"
 msgstr "Title only: no author, year or venue read"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/settings/Notifications.tsx
 msgid "to"
 msgstr "to"
@@ -11421,6 +12333,7 @@ msgstr "to review"
 msgid "To review"
 msgstr "To review"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "To year"
 msgstr "To year"
@@ -11464,6 +12377,7 @@ msgid "Tue"
 msgstr "Tue"
 
 #: src/renderer/views/analysis/Variables.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Type"
 msgstr "Type"
@@ -11496,10 +12410,12 @@ msgstr "Typed by {0} on {date}."
 msgid "Typed by you"
 msgstr "Typed by you"
 
+#: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Unavailable"
 msgstr "Unavailable"
 
+#: src/renderer/views/discover/marks.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Unclear"
 msgstr "Unclear"
@@ -11537,6 +12453,7 @@ msgstr "Undo: {label} goes back to {back}"
 msgid "Undone"
 msgstr "Undone"
 
+#: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Unfold {name}"
 msgstr "Unfold {name}"
@@ -11580,6 +12497,10 @@ msgstr "Unsaved changes"
 msgid "Unsaved changes. Ctrl+S saves; every run saves first"
 msgstr "Unsaved changes. Ctrl+S saves; every run saves first"
 
+#: src/renderer/views/discover/found.ts
+msgid "until {to}"
+msgstr "until {to}"
+
 #: src/renderer/views/setup/setup-items.ts
 msgid "Until then, manuscripts are not checked."
 msgstr "Until then, manuscripts are not checked."
@@ -11595,6 +12516,11 @@ msgstr "Until then, search matches words only."
 #: src/renderer/views/setup/setup-items.ts
 msgid "Until then, you can write but not make a PDF."
 msgstr "Until then, you can write but not make a PDF."
+
+#. placeholder {0}: options.each
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Up to {0} works from each source"
+msgstr "Up to {0} works from each source"
 
 #. placeholder {0}: import type { Methods, Task } from "@kinquiria/workbench-server/protocol"; import type { MessageDescriptor } from "@lingui/core"; import { msg, plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { Icon } from "../../ui/Icon"; import { SetupItem } from "../setup/SetupItem"; import { useSetup } from "../setup/useSetup"; import { Advanced, Block, KeyFields, keyFrom, More, PageHead, Row, Say, SetDialog, Subject, } from "./page"; import { useSettings } from "./shared"; import { useWork } from "./useWork"; type Credential = Methods["sources.credentials.list"]["result"]["credentials"][number]; interface Service { readonly name: string; readonly covers: MessageDescriptor; /** Which key it takes, if any. */ readonly key?: Credential["name"]; /** It answers without its key, more slowly. */ readonly open?: true; /** What a service with no key saved says, when it is not the usual. */ readonly needs?: MessageDescriptor; /** The connector its test asks; full texts have none. */ readonly connector?: string; readonly licence: MessageDescriptor; readonly wait: string; } const YOURS = msg`Licence of your institution`; const SERVICES: readonly Service[] = [ { name: "OpenAlex", covers: msg`All fields`, key: "OPENALEX_API_KEY", open: true, connector: "openalex", licence: msg({ message: "CC0" }), wait: "150 ms", }, { name: "Crossref", covers: msg`DOIs and publishers’ records`, connector: "crossref", licence: msg`Facts, free to reuse`, wait: "100 ms", }, { name: "arXiv", covers: msg`Preprints in physics, mathematics and computing`, connector: "arxiv", licence: msg`CC0 for the records`, wait: "3 s", }, { name: "Semantic Scholar", covers: msg`All fields, with citations`, key: "SEMANTIC_SCHOLAR_API_KEY", open: true, connector: "semanticscholar", licence: msg({ message: "ODC-BY" }), wait: "1.1 s", }, { name: "PubMed", covers: msg`Medicine and life sciences`, key: "NCBI_API_KEY", open: true, connector: "pubmed", licence: msg`NLM terms`, wait: "340 ms", }, { name: "IEEE Xplore", covers: msg`Engineering and computing`, key: "IEEE_XPLORE_API_KEY", connector: "ieee", licence: msg`Licence of your key`, wait: "500 ms", }, { name: "Web of Science", covers: msg`All fields`, key: "WOS_API_KEY", needs: msg`needs a key from your institution`, connector: "wos", licence: YOURS, wait: "1 s", }, { name: "Scopus", covers: msg`All fields`, key: "SCOPUS_API_KEY", needs: msg`needs a key from your institution`, connector: "scopus", licence: YOURS, wait: "500 ms", }, { name: "Springer Open Access", covers: msg`Open full texts`, key: "SPRINGER_OA_API_KEY", licence: msg`CC BY, by article`, wait: "—", }, ]; type Tested = { good: true } | { good: false; reason: string; refused: boolean }; /** One request to the service, only when the person asks for it. */ function useTest() { const { t } = useLingui(); const bridge = useBridge(); return async ({ connector, name }: Service): Promise<Tested> => { if (connector === undefined) return { good: true }; const answer = await bridge.request("discover.search", { query: "test", providers: [connector], limit: 1, }); const entry = answer.perProvider[0]; if (entry?.status === "ok") return { good: true }; const reason = entry?.reason ?? ""; // The service itself said no to the key; anything else says nothing about the key. const refused = /\b40[13]\b/.test(reason); return { good: false, refused, reason: refused ? t`${name} refused the key.` : entry?.status === "offline" ? t`There is no network, so nothing was sent.` : entry?.status === "inactive_no_key" ? t`It needs a key.` : reason || t`${name} did not answer.`, }; }; } function KeyDialog({ service, onClose, onChanged, }: { service: Service & { key: Credential["name"] }; onClose(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); // The test is a search, which needs a project. const { closed } = useSettings(); const tests = service.connector !== undefined && !closed; const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string>(); const save = async (form: HTMLFormElement) => { const credential = keyFrom(form); if (credential === undefined) return setProblem(t`Write the key, or the name of the variable that has it.`); setBusy(true); setProblem(undefined); try { await bridge.request("sources.credentials.set", { name: service.key, credential }); const answer = tests ? await test(service) : undefined; if (answer === undefined || answer.good || !answer.refused) return onClose(); await bridge.request("sources.credentials.clear", { name: service.key }); setProblem(t`${answer.reason} The key was not kept.`); } catch (error) { setProblem(messageOf(error)); } finally { setBusy(false); onChanged(); } }; return ( <SetDialog id="dlg-key" title={<Trans>Key for {service.name}</Trans>} onClose={onClose}> <form onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget); }} > <KeyFields first describedBy="src-key-note" /> <p className="meta result-line" id="src-key-note"> <Trans> Kept in a file only you can read. The agent can see that a key exists, never the key. </Trans> </p> <Say bad>{problem}</Say> <div className="dialog-actions"> <button className="btn" type="button" onClick={onClose}> <Trans>Cancel</Trans> </button> <button className="btn btn-primary" type="submit" disabled={busy}> {tests ? <Trans>Test and save</Trans> : <Trans>Save</Trans>} </button> </div> </form> </SetDialog> ); } function ServiceRow({ service, credential, onKey, onChanged, }: { service: Service; credential: Credential | undefined; onKey(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); const { closed } = useSettings(); const [said, setSaid] = useState<{ text: string; bad: boolean }>(); const { name, key, open } = service; const has = credential?.set === true; // A variable was named and it is not there now. const lost = !has && credential?.environment ? credential.environment : undefined; const access = key === undefined ? t`no key needed` : has ? credential?.environment ? t`key in ${credential.environment}` : t`key saved` : open ? t`works without a key, with lower limits` : service.needs ? t(service.needs) : t`needs a key`; const act = (work: () => Promise<{ text: string; bad: boolean }>) => { setSaid(undefined); work().then(setSaid, (error: unknown) => setSaid({ text: messageOf(error), bad: true })); }; const usable = open || key === undefined || has; return ( <li> <div className="grow"> <p className="row-title">{name}</p> <p className="meta"> {lost === undefined ? ( `${t(service.covers)} · ${access}` ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>The variable {lost} is empty, so its key is not used.</Trans> </span> )} </p> <Say bad={said?.bad ?? false}>{said?.text}</Say> </div> <div className="acts"> {!usable && ( <button className="btn btn-sm" type="button" aria-label={lost ? t`Replace the key for ${name}` : t`Add a key for ${name}`} onClick={onKey} > {lost ? <Trans>Replace the key…</Trans> : <Trans>Add a key…</Trans>} </button> )} {(usable || lost !== undefined) && ( <More name={name} rows={() => [ ...(usable && service.connector !== undefined && !closed ? [ { label: t`Test`, icon: "plug" as const, run: () => act(async () => { const answer = await test(service); return answer.good ? { text: t`Tested now: it works.`, bad: false } : { text: answer.reason, bad: true }; }), }, ] : []), ...(usable && key !== undefined ? [ { label: has ? t`Replace the key…` : t`Add a key…`, icon: "key" as const, run: onKey, }, ] : []), ...(key !== undefined && (has || lost !== undefined) ? [ { label: t`Remove the key`, icon: "trash" as const, run: () => act(async () => { await bridge.request("sources.credentials.clear", { name: key }); onChanged(); return { text: open ? t`Key removed.` : t`Key removed. This service is not used until you add one.`, bad: false, }; }), }, ] : []), ]} /> )} </div> </li> ); } function Services() { const { t } = useLingui(); const saved = useRequest("sources.credentials.list", {}); const [asked, setAsked] = useState<Service>(); return ( <Block id="services" title={t`Search services`} shared note={ <Trans> The agent and Discover search these. Nothing enters your library until you accept it. </Trans> } > <Say bad>{saved.error}</Say> <ul className="rows card" aria-label={t`Search services`}> {SERVICES.map((service) => ( <ServiceRow key={service.name} service={service} credential={saved.data?.credentials.find(({ name }) => name === service.key)} onKey={() => setAsked(service)} onChanged={saved.reload} /> ))} </ul> {asked?.key !== undefined && ( <KeyDialog service={{ ...asked, key: asked.key }} onClose={() => setAsked(undefined)} onChanged={saved.reload} /> )} </Block> ); } function Contact() { const { t } = useLingui(); const bridge = useBridge(); const { all } = useSettings(); const [problem, setProblem] = useState<string>(); const stored = all["sources.contactEmail"]?.value; const saved = typeof stored === "string" ? stored : undefined; const [kept, setKept] = useState<string>(); const now = kept ?? saved ?? ""; const save = (input: HTMLInputElement) => { const value = input.value.trim(); if (value === now) return; if (!input.checkValidity()) return setProblem(t`This is not an email address. It was not saved.`); // One person, one address: the services do not know of projects. bridge.request("settings.set", { scope: "user", key: "sources.contactEmail", value }).then( () => { setKept(value); setProblem(undefined); }, (error: unknown) => setProblem(messageOf(error)), ); }; return ( <Block id="contact" title={t`Contact email`} shared> <div className="card rows"> <Row label={t`Your email`} labelFor="contact-mail" note={ <Trans> OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them. </Trans> } below={<Say bad>{problem}</Say>} > <input className="input" id="contact-mail" type="email" autoComplete="off" key={saved} defaultValue={now} disabled={saved === undefined} onBlur={(event) => save(event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter") save(event.currentTarget); }} /> </Row> </div> </Block> ); } const isPreparing = (task: Task) => task.kind === "embedding" && task.phase === "embedding" && (task.state === "queued" || task.state === "running"); function SearchIndex() { const { t, i18n } = useLingui(); const bridge = useBridge(); const setup = useSetup(); const index = useRequest("settings.index", {}); const tasks = useRequest("tasks.list", {}); const { busy, problem, run } = useWork(); useEvent("task.updated", ({ task }) => { if (task.kind !== "embedding") return; tasks.reload(); if (task.state !== "queued" && task.state !== "running") index.reload(); }); const { data } = index; const missing = data?.outOfDate ?? 0; const full = data?.fullText ?? 0; const abstract = data?.abstractOnly ?? 0; const preparing = tasks.data?.tasks.find(isPreparing); const embedding = data?.embedding; const done = i18n.number(preparing?.progress?.done ?? embedding?.embedded ?? 0); const total = i18n.number(preparing?.progress?.total ?? embedding?.chunks ?? 0); const on = setup.found.data; return ( <Block id="index" title={t`Search in your library`}> <ul className="rows card" aria-label={t`Search in your library`}> <li> <div className="grow"> <p className="row-title"> <Trans>Search index</Trans> </p> <p className="meta"> {busy ? ( <Trans>Rebuilding. Search goes on working meanwhile.</Trans> ) : data === undefined ? ( (index.error ?? <Trans>Reading the search index…</Trans>) ) : data.status !== "available" || data.state === undefined ? ( data.reason ) : data.state === "not_built" ? ( <Trans>Not made yet.</Trans> ) : missing > 0 ? ( <span className="warn-line"> <Icon name="alert" /> <span> {plural(missing, { one: "Out of date: # reference is not in it yet, so a search can miss it.", other: "Out of date: # references are not in it yet, so a search can miss them.", })} </span> </span> ) : ( <Trans> Up to date. {plural(full, { one: "# reference", other: "# references" })} with full text, {abstract} with the abstract only. </Trans> )} </p> <Say bad>{problem}</Say> </div> <div className="acts"> {data?.state !== undefined && ( <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void run(() => bridge.request("settings.index.rebuild", {})).then(index.reload) } > <Trans>Rebuild</Trans> </button> )} </div> </li> {on !== undefined && ( <SetupItem id="meaning" on={on} setup={setup} ready={ preparing && ( <> <Trans> Preparing {done} of {total} passages. Those not ready yet are found by their words only. </Trans>{" "} <button className="btn btn-ghost btn-sm" type="button" onClick={() => void run(() => bridge.request("settings.index.embed.cancel", { taskId: preparing.id }), ).then(tasks.reload) } > <Trans>Stop</Trans> </button> </> ) } /> )} </ul> </Block> ); } function Terms() { const { t } = useLingui(); return ( <Subject id="terms" label={t`Terms and limits of each service`}> <div className="tbl"> <table className="table is-wrap" aria-label={t`Terms and limits`}> <colgroup> <col style={{ width: "190px" }} /> <col /> <col style={{ width: "110px" }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Service</Trans> </th> <th scope="col"> <Trans>Licence of its data</Trans> </th> <th scope="col"> <Trans>Wait between</Trans> </th> </tr> </thead> <tbody> {SERVICES.map(({ name, licence, wait }) => ( <tr key={name}> <td>{name}</td> <td>{t(licence)}</td> <td>{wait}</td> </tr> ))} </tbody> </table> </div> </Subject> ); } function PublisherRules() { const { t } = useLingui(); const bridge = useBridge(); const { data, error } = useRequest("library.fullTexts.rules", {}); const { problem, run } = useWork(); const own = data?.own ?? []; const bad = own.filter((rule) => rule.problem !== undefined).length; const included = data?.included ?? 0; const good = own.length - bad; const hint = [ t`${included} included`, ...(good > 0 ? [t`${good} yours`] : []), ...(bad > 0 ? [t`${bad} with an error`] : []), ].join(", "); const open = (path?: string) => void run(() => desktop(bridge).request("shell.openRules", path === undefined ? {} : { path })); return ( <Subject id="publishers" label={t`Publisher rules`} hint={data && hint}> <p className="meta"> <Trans> They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files. </Trans> </p> <Say bad>{problem ?? error}</Say> {own.length > 0 && ( <ul className="rows card" aria-label={t`Your publisher rules`}> {own.map((rule) => { const file = rule.path.replace(/^.*[\\/]/, ""); const where = rule.scope === "project" ? t`Only for this project` : t`For every project`; return ( <li key={rule.path}> <div className="grow"> <p className="row-title">{file}</p> <p className="meta"> {rule.problem === undefined ? ( [where, rule.name].filter(Boolean).join(" · ") ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>Not used: {rule.problem}</Trans> </span> )} </p> </div> {isDesktop() && ( <div className="acts"> <button className="btn btn-sm btn-ghost" type="button" aria-label={t`Open file ${file}`} onClick={() => open(rule.path)} > <Trans>Open file</Trans> </button> </div> )} </li> ); })} </ul> )} {isDesktop() ? ( <div className="adv-foot"> <button className="btn btn-sm" type="button" onClick={() => open()}> <Icon name="folder-open" /> <Trans>Open the folder</Trans> </button> </div> ) : ( data && <p className="meta mono">{data.folder}</p> )} </Subject> ); } /** Settings › Library and sources (settings-sources.html). */ export function Library() { const { t } = useLingui(); const { closed } = useSettings(); return ( <> <PageHead title={t`Library and sources`}> <Trans>Where papers are searched, and how your library is read and searched.</Trans> </PageHead> <Services /> <Contact /> {!closed && <SearchIndex />} <Advanced page="sources" hint={t`Terms, publisher rules`}> <Terms /> {!closed && <PublisherRules />} </Advanced> </> ); } 
 #: src/renderer/views/settings/Library.tsx
@@ -11620,6 +12546,10 @@ msgstr "Updating {name}"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Updating the project"
 msgstr "Updating the project"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Use a .bib or PDFs…"
+msgstr "Use a .bib or PDFs…"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "Use a name inside the project, not an absolute path."
@@ -11778,6 +12708,7 @@ msgstr "Vocabulary map: {drawn}, {links} of at least {min} shared references. Sc
 msgid "Vocabulary map: keywords linked by the references they share."
 msgstr "Vocabulary map: keywords linked by the references they share."
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
@@ -11858,6 +12789,10 @@ msgstr "Well-known schemes. Their contrast can be lower: the lowest of each is s
 msgid "What"
 msgstr "What"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "What a work must be about"
+msgstr "What a work must be about"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What accepting does"
 msgstr "What accepting does"
@@ -11870,6 +12805,10 @@ msgstr "What always asks"
 msgid "What do you want to find out?"
 msgstr "What do you want to find out?"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "What do you want to find?"
+msgstr "What do you want to find?"
+
 #: src/renderer/views/settings/sections.ts
 msgid "What each kind does"
 msgstr "What each kind does"
@@ -11877,6 +12816,10 @@ msgstr "What each kind does"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
 msgstr "What each place answered"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "What each source gave"
+msgstr "What each source gave"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "What fatigue models are used for bonded composite joints under variable-amplitude loading, and how were they validated?"
@@ -11939,6 +12882,14 @@ msgstr "What moves into each library"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent finds waits until you accept it."
 msgstr "What the agent finds waits until you accept it."
+
+#: src/renderer/views/discover/AgentTab.tsx
+msgid "What the agent looks for"
+msgstr "What the agent looks for"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "What the agent looks for…"
+msgstr "What the agent looks for…"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent may do on its own. What you run yourself is not limited here."
@@ -12055,6 +13006,10 @@ msgstr "Which references"
 msgid "Which services the agent uses, and which model does what. Changes apply to new work."
 msgstr "Which services the agent uses, and which model does what. Changes apply to new work."
 
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Which vocabulary"
+msgstr "Which vocabulary"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Which work"
 msgstr "Which work"
@@ -12115,14 +13070,23 @@ msgstr "Without latexmk, the application runs the engine and BibTeX in turn."
 msgid "Word to keep in the list"
 msgstr "Word to keep in the list"
 
+#: src/renderer/views/discover/Builder.tsx
+msgid "Word, phrase, theme or author"
+msgstr "Word, phrase, theme or author"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Words in your dictionary"
 msgstr "Words in your dictionary"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Words it searches"
+msgstr "Words it searches"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Words that mean the same"
 msgstr "Words that mean the same"
 
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Work"
 msgstr "Work"
@@ -12142,13 +13106,65 @@ msgstr "works"
 msgid "Works"
 msgstr "Works"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "works at most"
+msgstr "works at most"
+
 #: src/renderer/views/library/Ranking.tsx
 msgid "Works by number of citations"
 msgstr "Works by number of citations"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Works found"
+msgstr "Works found"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Works I have"
+msgstr "Works I have"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Works of your library that it cites"
+msgstr "Works of your library that it cites"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Works per year. The numbers are in More, Show the numbers"
 msgstr "Works per year. The numbers are in More, Show the numbers"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Works read"
+msgstr "Works read"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works that {library} cites"
+msgstr "Works that {library} cites"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "Works that are not listed"
+msgstr "Works that are not listed"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works that cite {library}"
+msgstr "Works that cite {library}"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works that cite {library}, and works it cites"
+msgstr "Works that cite {library}, and works it cites"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Works that cite them"
+msgstr "Works that cite them"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works that several sources have are counted once in the {found}."
+msgstr "Works that several sources have are counted once in the {found}."
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Works they cite"
+msgstr "Works they cite"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "Works to add"
+msgstr "Works to add"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "works without a key, with lower limits"
@@ -12182,6 +13198,10 @@ msgstr "Write from 1 to 1440 min. The value was not saved."
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Write in the cell"
 msgstr "Write in the cell"
+
+#: src/renderer/views/discover/Builder.tsx
+msgid "Write it as text"
+msgstr "Write it as text"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Write the key, or the name of the variable that has it."
@@ -12226,9 +13246,15 @@ msgstr "Year"
 msgid "year not read"
 msgstr "year not read"
 
+#: src/renderer/views/discover/AgentTab.tsx
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Years"
 msgstr "Years"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Years, sources and limits"
+msgstr "Years, sources and limits"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "yes"
@@ -12237,6 +13263,10 @@ msgstr "yes"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Yes"
 msgstr "Yes"
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Yes: this work was retracted"
+msgstr "Yes: this work was retracted"
 
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
@@ -12250,6 +13280,7 @@ msgstr "yesterday {time}"
 msgid "yesterday, {time}"
 msgstr "yesterday, {time}"
 
+#: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/library-import.ts
 msgid "you"
 msgstr "you"
@@ -12311,6 +13342,10 @@ msgstr "You have not noted a passage yet. Select one in the reader."
 msgid "You leave Files. It stays as it is, with its tabs and your place in the text."
 msgstr "You leave Files. It stays as it is, with its tabs and your place in the text."
 
+#: src/renderer/views/discover/Start.tsx
+msgid "You write the search and it runs as you write it. No agent takes part."
+msgstr "You write the search and it runs as you write it. No agent takes part."
+
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "You wrote this keyword; no reference prints it."
 msgstr "You wrote this keyword; no reference prints it."
@@ -12351,9 +13386,21 @@ msgstr "Your files were saved first. The PDF changes only if the build ends well
 msgid "Your files, your sources and the agent's answers are not translated."
 msgstr "Your files, your sources and the agent's answers are not translated."
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Your judgment"
+msgstr "Your judgment"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Your last changes are saved and built {quiet} s after you stop typing."
 msgstr "Your last changes are saved and built {quiet} s after you stop typing."
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Your last searches"
+msgstr "Your last searches"
+
+#: src/renderer/views/discover/DiscoverPage.tsx
+msgid "your library"
+msgstr "your library"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your library has no source yet."
@@ -12388,6 +13435,10 @@ msgstr "your own permissions; it is not a sandbox"
 msgid "Your publisher rules"
 msgstr "Your publisher rules"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "Your question"
+msgstr "Your question"
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "Your references keep the words their authors printed."
 msgstr "Your references keep the words their authors printed."
@@ -12407,6 +13458,10 @@ msgstr "Your text is still here and has not been saved. Cells do not run until y
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Your text is still here and has not been saved. The file does not run until you choose."
 msgstr "Your text is still here and has not been saved. The file does not run until you choose."
+
+#: src/renderer/views/discover/VocabularyDock.tsx
+msgid "Your vocabulary"
+msgstr "Your vocabulary"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Zoom"

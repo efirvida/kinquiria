@@ -75,6 +75,21 @@ export function validateKeys(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
 
+/** What a work's judgments say: the person's before the agent's, with the agent's proposal kept beside it. */
+export function judgedRelevance(
+  record: ReturnType<typeof readJudgment>,
+): DiscoverWork["relevance"] {
+  const proposal =
+    record?.agent === undefined ? undefined : (({ by: _by, ...rest }) => rest)(record.agent);
+  return {
+    by: "none",
+    ...effective(record),
+    ...(record?.person && record.agent
+      ? { proposal: proposal as NonNullable<DiscoverWork["relevance"]["proposal"]> }
+      : {}),
+  };
+}
+
 /** How many discovery operations (search, saved run, expansion) one server runs at once. */
 export const MAX_CONCURRENT_DISCOVERY = 4;
 
@@ -250,10 +265,6 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     const work = readWork(workspace, key);
     if (!work) throw new MethodError("not_found", "work not found");
     const f = work.fields ?? work.entry.fields;
-    const record = readJudgment(workspace, key);
-    const judgment = effective(record);
-    const proposal =
-      record?.agent === undefined ? undefined : (({ by: _by, ...rest }) => rest)(record.agent);
     const candidate = expansion?.candidates.find((candidate) => candidate.key === key);
     return {
       key,
@@ -262,13 +273,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       library: inLibrary(work, index),
       access: accessOf(work),
       details: detailsOf(work),
-      relevance: {
-        by: "none",
-        ...judgment,
-        ...(record?.person && record.agent
-          ? { proposal: proposal as NonNullable<DiscoverWork["relevance"]["proposal"]> }
-          : {}),
-      },
+      relevance: judgedRelevance(readJudgment(workspace, key)),
       ...(f.title === undefined ? {} : { title: f.title }),
       ...(f.authors === undefined ? {} : { authors: f.authors }),
       ...(f.year === undefined ? {} : { year: f.year }),
@@ -302,6 +307,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       origin: run.origin,
       ...(run.question === undefined ? {} : { question: run.question }),
       ...(run.model === undefined ? {} : { model: run.model }),
+      ...(run.sessionId === undefined ? {} : { sessionId: run.sessionId }),
       ...(run.doiChecks === undefined ? {} : { doiChecks: run.doiChecks }),
       queries: run.queries.map(({ keys, coverage, ...query }) => ({
         ...query,
@@ -334,7 +340,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     expansion: ExpansionRecord,
   ): Methods["discover.expand"]["result"]["expansion"] {
     const { id, ts, direction, depth, budget, used, seeds, stoppedBy, detail } = expansion;
-    const { seedsDropped, frontierDropped, doiChecks } = expansion;
+    const { seedsDropped, frontierDropped, doiChecks, libraryId, yearFrom, yearTo } = expansion;
     return {
       id,
       ts,
@@ -347,6 +353,9 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       ...(detail === undefined ? {} : { detail }),
       ...(seedsDropped === undefined ? {} : { seedsDropped }),
       ...(frontierDropped === undefined ? {} : { frontierDropped }),
+      ...(libraryId === undefined ? {} : { libraryId }),
+      ...(yearFrom === undefined ? {} : { yearFrom }),
+      ...(yearTo === undefined ? {} : { yearTo }),
       ...(doiChecks === undefined ? {} : { doiChecks }),
     };
   }
@@ -532,6 +541,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       if (params.depth < 1 || params.depth > 3) throw new InvalidParams("depth must be 1 to 3");
       if (params.budget < 1 || params.budget > 500)
         throw new InvalidParams("budget must be 1 to 500");
+      validateYears(params);
       const target = options.library.importTarget(params.libraryId);
       return domainAsync(async () => {
         checkDiscoverWorkspace(workspace);
@@ -603,6 +613,9 @@ export function createDiscoverState(options: DiscoverStateOptions) {
             ...expansionSummary(expansion),
             candidates: expansion.candidates.length,
             accepted: expansion.candidates.filter((candidate) => candidate.accepted).length,
+            undecided: expansion.candidates.filter(
+              ({ key }) => effective(readJudgment(workspace, key))?.verdict === undefined,
+            ).length,
           })),
       })),
     expansion: ({ expansionId }: Methods["discover.expansion"]["params"]) =>
@@ -648,9 +661,12 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       checked(() => {
         validateYears(params);
         const providers = validateDiscoveryQuery(params.query, params.providers);
+        const { runId, ...search } = params;
+        const run = runId === undefined ? undefined : runOf(runId);
         const saved = saveSavedSearch(workspace, {
-          ...params,
+          ...search,
           providers,
+          ...(run === undefined ? {} : { lastRunId: run.id, count: run.keys.length }),
           ts: options.now().toISOString(),
         });
         options.changed({});
