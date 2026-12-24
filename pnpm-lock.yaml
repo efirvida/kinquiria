@@ -70,6 +70,9 @@ importers:
       '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery
+      '@kinquiria/formats':
+        specifier: workspace:*
+        version: link:../formats
       '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger

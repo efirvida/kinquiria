@@ -25,6 +25,8 @@ export interface LayoutTable {
   readonly notes: string;
   /** The agent's proposals and decisions. */
   readonly proposals: string;
+  /** The comments on the manuscripts, one file for each conversation (ADR-0034, amendment of 2026-12-24). */
+  readonly comments: string;
   /** The keyword records: concepts, taxonomy, proposals, assertions. */
   readonly vocabulary: string;
   /** The libraries of the project before `project.yaml` held them (`libraries.json`); read, never written by default. */
@@ -63,6 +65,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   defaultLibrary: "library",
   notes: "notes",
   proposals: "proposals",
+  comments: ".workbench/comments",
   vocabulary: "vocabulary",
   librarySelection: "libraries.json",
   libraryRegistry: ".workbench/libraries.json",
@@ -97,6 +100,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   defaultLibrary: ".kinquiria/library",
   notes: ".kinquiria/notes",
   proposals: ".kinquiria/proposals",
+  comments: ".kinquiria/comments",
   vocabulary: ".kinquiria/vocabulary",
   librarySelection: ".kinquiria/libraries-selection.json",
   libraryRegistry: ".kinquiria/libraries.json",

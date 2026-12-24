@@ -15,6 +15,7 @@
     "@kinquiria/compute": "workspace:*",
     "@kinquiria/core": "workspace:*",
     "@kinquiria/discovery": "workspace:*",
+    "@kinquiria/formats": "workspace:*",
     "@kinquiria/ledger": "workspace:*",
     "@kinquiria/library": "workspace:*",
     "@kinquiria/writing": "workspace:*",
