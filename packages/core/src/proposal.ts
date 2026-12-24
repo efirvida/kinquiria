@@ -7,6 +7,9 @@
  * recorded revision still matches; otherwise the proposal is stale and says what changed, and
  * it is never applied to content the agent did not see. Proposals and decisions are separate,
  * append-only records: a decision never edits its proposal.
+ *
+ * A change of words with an `anchor` (the manuscripts, ADR-0034 amendment of 2026-12-24) is bound to those words in their
+ * place and not to the whole file. A person's own suggestion is a draft while it waits: it may be written again or taken back.
  */
 
 import type { ValidationProblem } from "./events.js";
@@ -30,6 +33,14 @@ export type ProposalChange =
     }
   | { readonly type: "create"; readonly content: string };
 
+/** Where the words of a change are: the quote and the position selectors of ADR-0006, on the text it was made on. */
+export interface ProposalAnchor {
+  readonly exact: string;
+  readonly prefix: string;
+  readonly suffix: string;
+  readonly start: number;
+}
+
 export interface ProposalRecord {
   readonly schemaVersion: 1;
   readonly kind: "proposal";
@@ -42,6 +53,10 @@ export interface ProposalRecord {
   /** Every item read, with its revision; must include the target. */
   readonly reads: readonly ProposalRead[];
   readonly rationale?: string;
+  /** With it a `replace` is bound to its words, not to the revision of the target. */
+  readonly anchor?: ProposalAnchor;
+  /** The person's own words that asked for a change a rewording may not make (a number, a citation). */
+  readonly asked?: string;
 }
 
 export interface ProposalDecisionRecord {
@@ -171,6 +186,15 @@ export function validateProposal(value: unknown): readonly ValidationProblem[] {
   }
 
   if (value.rationale !== undefined) text(value.rationale, "$.rationale", problems);
+  if (value.asked !== undefined) text(value.asked, "$.asked", problems, false);
+  if (value.anchor !== undefined) {
+    const anchor = isObject(value.anchor) ? value.anchor : {};
+    text(anchor.exact, "$.anchor.exact", problems, false);
+    text(anchor.prefix, "$.anchor.prefix", problems);
+    text(anchor.suffix, "$.anchor.suffix", problems);
+    if (!Number.isInteger(anchor.start) || (anchor.start as number) < 0)
+      problems.push({ path: "$.anchor.start", message: "must be an offset" });
+  }
   return problems;
 }
 

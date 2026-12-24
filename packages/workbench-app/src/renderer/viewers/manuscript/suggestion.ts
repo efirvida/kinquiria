@@ -1,11 +1,50 @@
+import {
+  findPlace,
+  offsetWith,
+  placeOfReplacement,
+  type TextEdit,
+  withEdits,
+} from "@kinquiria/formats";
 import type { Proposal } from "./types";
 
-/** What a suggestion of the agent changes, read against a text: what goes, what comes, and where it is in that text. */
+/** The text of the file, and the one on screen: the same, but for what the person is suggesting. */
+export interface OnScreen {
+  readonly base: string;
+  readonly shown: string;
+  /** What `shown` changes of `base`. */
+  readonly edits: readonly TextEdit[];
+}
+export const onScreen = (base: string, edits: readonly TextEdit[] = []): OnScreen => ({
+  base,
+  shown: edits.length === 0 ? base : withEdits(base, edits),
+  edits,
+});
+
+/** Words of the text on screen. */
+export interface Place {
+  readonly from: number;
+  readonly to: number;
+  /** 1-based. */
+  readonly line: number;
+}
+/** Where a range of the file is on screen. */
+export function placeOnScreen({ shown, edits }: OnScreen, from: number, to: number): Place {
+  const start = offsetWith(edits, from);
+  return {
+    from: start,
+    to: Math.max(start, offsetWith(edits, to)),
+    line: shown.slice(0, start).split("\n").length,
+  };
+}
+
+/** What a suggestion changes, read against a text: what goes, what comes, and where it is on screen. */
 export interface Suggestion {
   readonly removed: string;
   readonly added: string;
-  /** The offset and the 1-based line of what changes; absent when its words are not in the text, or are in it twice. */
-  readonly at?: { readonly from: number; readonly line: number };
+  /** The words that go; absent when they are not in their place any more. */
+  readonly at?: Place;
+  /** The line where its words were changed, when that can be told. */
+  readonly near?: number;
 }
 
 /** The longest start `a` and `b` share that ends between two words. */
@@ -21,28 +60,50 @@ function shared(a: string, b: string): number {
 }
 const reversed = (text: string): string => [...text].reverse().join("");
 
-/** The words that differ, not the whole passage the agent quoted to be found. */
-export function suggestionOf({ change }: Pick<Proposal, "change">, text: string): Suggestion {
-  if (change.type === "create") return { removed: "", added: change.content };
-  const { quote, replacement, prefix, suffix } = change;
-  const start = shared(quote, replacement);
-  const end = shared(reversed(quote.slice(start)), reversed(replacement.slice(start)));
-  const removed = quote.slice(start, quote.length - end);
-  const added = replacement.slice(start, replacement.length - end);
-  const whole = `${prefix}${quote}${suffix}`;
-  const found = text.indexOf(whole);
-  if (found < 0 || text.indexOf(whole, found + 1) >= 0) return { removed, added };
-  const from = found + prefix.length + start;
-  // A sentence added after a line is after that line, though it begins with the line break.
-  return { removed, added, at: { from, line: text.slice(0, from).split("\n").length } };
+/** The words that differ, not the whole passage that was quoted to be found. */
+export function differenceOf(
+  before: string,
+  after: string,
+): { readonly start: number; readonly removed: string; readonly added: string } {
+  const start = shared(before, after);
+  const end = shared(reversed(before.slice(start)), reversed(after.slice(start)));
+  return {
+    start,
+    removed: before.slice(start, before.length - end),
+    added: after.slice(start, after.length - end),
+  };
 }
 
-/** `inputsChanged` is the file having moved on since the proposal read it; the status turns stale once a decision finds out. */
+export function suggestionOf(
+  { change, anchor }: Pick<Proposal, "change" | "anchor">,
+  screen: OnScreen,
+): Suggestion {
+  if (change.type === "create") return { removed: "", added: change.content };
+  const { start, removed, added } = differenceOf(change.quote, change.replacement);
+  const place = placeOfReplacement(screen.base, change, anchor);
+  if (place === undefined) {
+    const edited = anchor && findPlace(screen.base, anchor);
+    return {
+      removed,
+      added,
+      ...(edited ? { near: placeOnScreen(screen, edited.from, edited.to).line } : {}),
+    };
+  }
+  const from = place.from + start;
+  // A sentence added after a line is after that line, though it begins with the line break.
+  return { removed, added, at: placeOnScreen(screen, from, from + removed.length) };
+}
+
+/** `inputsChanged` is its words having changed since it was made; the status turns stale once a decision finds out. */
 export const isStale = (proposal: Pick<Proposal, "status" | "inputsChanged">): boolean =>
   proposal.status === "stale" || proposal.inputsChanged;
 
 export const isWaiting = (proposal: Pick<Proposal, "status">): boolean =>
   proposal.status === "pending" || proposal.status === "stale";
+
+/** A sentence, or more, that takes nothing away: it is drawn between two lines. */
+export const isSentence = ({ removed, added }: Suggestion): boolean =>
+  removed.trim() === "" && /[.!?:][}\])'"’”]*\s*$/.test(added);
 
 /** What a proposal changes, so that two made at the same moment keep one order from load to load. */
 const changeKey = ({ change }: Proposal): string =>

@@ -1,9 +1,11 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { proposeChange } from "../../../packages/harness/dist/index.js";
+import { anchorOf } from "../../../packages/formats/dist/index.js";
+import { proposeChange, suggestChange } from "../../../packages/harness/dist/index.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 import { importBibliography } from "./bibliography-seed.ts";
@@ -130,32 +132,113 @@ export async function seedManuscript(
   await writeFile(changed.path, png(48, 91));
   keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: "batch,b,A,R²\nB1,-0.081,118.2,0.87\nB2,-0.092,131.0,0.90\nB3,-0.090,127.4,0.88\n" });
   keepPassage(h, { id: "R-b7d2e905", source: "thesis:S-0001", page: 7, title: "Stiffness loss once the load ratio drifts" });
-  if (options.proposals !== false) await proposeForPaper(app);
+  if (options.proposals !== false) await reviewPaper(app);
 }
 
-/** What the page's agent suggests: a sentence after line 15, and another word in it. */
-export async function proposeForPaper(app: LibraryApp): Promise<void> {
-  const common = {
+/** The place of some words of the paper, as a comment or a suggestion holds it. */
+export function placeInPaper(app: LibraryApp, words: string) {
+  const text = saved(app);
+  const at = text.indexOf(words);
+  if (at < 0) throw new Error(`the paper has no "${words}"`);
+  return anchorOf(text, at, at + words.length);
+}
+/** A replacement of some words of the paper: what `proposeChange` and `suggestChange` take. */
+const replacing = (app: LibraryApp, quote: string, replacement: string) => {
+  return {
     workspace: app.fixture.projectDir,
     proposalsRoot: layoutRelative("proposals"),
     target: "main.tex",
+    change: { type: "replace" as const, quote, prefix: "", suffix: "", replacement },
+    anchor: placeInPaper(app, quote),
   };
+};
+
+export interface SeededComment {
+  readonly by: string;
+  readonly words: string;
+  readonly text: string;
+  readonly about?: string;
+  readonly at?: string;
+  readonly answers?: readonly { readonly by: string; readonly text: string }[];
+  readonly resolved?: boolean;
+  /** Its words are in the text no more. */
+  readonly lost?: boolean;
+}
+/** A comment of somebody else on the paper, as their copy of the project keeps it. */
+export function seedComment(app: LibraryApp, comment: SeededComment): string {
+  const id = `C-${randomUUID()}`;
+  const at = comment.at ?? "2026-10-20T10:00:00.000Z";
+  const folder = join(app.fixture.projectDir, layoutRelative("comments"));
+  mkdirSync(folder, { recursive: true });
+  const { words } = comment;
+  const record = {
+    schemaVersion: 1,
+    kind: "manuscript-comment",
+    id,
+    path: "main.tex",
+    anchor: comment.lost
+      ? { exact: words, prefix: "In the first draft, ", suffix: " for all of them.", start: 400 }
+      : placeInPaper(app, words),
+    words,
+    about: comment.about ?? "comment",
+    by: `human:${comment.by}`,
+    at,
+    text: comment.text,
+    answers: (comment.answers ?? []).map(({ by, text }) => ({ id: `A-${randomUUID()}`, by: `human:${by}`, at, text })),
+    ...(comment.resolved ? { resolved: { by: `human:${comment.by}`, at } } : {}),
+  };
+  writeFileSync(join(folder, `${id}.json`), `${JSON.stringify(record, null, 2)}\n`);
+  return id;
+}
+
+/** What the page's agent suggests: a sentence after line 15, and a rewording that takes a number. */
+export async function proposeForPaper(app: LibraryApp): Promise<void> {
   const quote = "longer than the baseline layup.";
-  await proposeChange({
-    ...common,
-    change: {
-      type: "replace",
-      quote,
-      prefix: "",
-      suffix: "",
-      replacement: `${quote}\nFailure initiated at the adhesive interface in 41 of 48 coupons.`,
+  await proposeChange(
+    {
+      ...replacing(app, quote, `${quote}\nFailure initiated at the adhesive interface in 41 of 48 coupons.`),
+      rationale: "Rests on claim C-007.",
+      asked: "say how many failed at the interface",
     },
-    rationale: "Rests on claim C-007.",
-  });
+    { now: () => new Date("2026-10-19T10:00:00Z") },
+  );
   await proposeChange({
-    ...common,
-    change: { type: "replace", quote: "markedly", prefix: "", suffix: "", replacement: "substantially" },
+    ...replacing(app, "the layup is robust", "the layup is robust in 9 of 10 joints"),
     rationale: "",
+  });
+}
+/** The review of the page: the agent's suggestions, a person's, two open conversations, one that lost its place and a resolved one. */
+async function reviewPaper(app: LibraryApp): Promise<void> {
+  await proposeForPaper(app);
+  suggestChange(replacing(app, "markedly", "substantially"), {
+    author: "human:Tomás Herrera",
+    now: () => new Date("2026-10-20T10:00:00Z"),
+  });
+  seedComment(app, {
+    by: "Priya Nair",
+    words: "constant-amplitude tests",
+    text: "Can we cite the spectrum standard here? Reviewers will ask which one.",
+    answers: [{ by: "Tomás Herrera", text: "Fair. I will add the reference to the library." }],
+  });
+  seedComment(app, {
+    by: "Ines Karlsson",
+    words: "48 coupons",
+    about: "question",
+    text: "Table 2 lists 46 valid specimens. Is this count before or after exclusions?",
+    at: "2026-10-20T11:00:00.000Z",
+  });
+  seedComment(app, {
+    by: "Priya Nair",
+    words: "Cumulative fatigue damage",
+    text: "Say whose rule this is.",
+    resolved: true,
+  });
+  seedComment(app, {
+    by: "Tomás Herrera",
+    words: "the baseline layup shows a wide scatter band",
+    text: "Show the scatter as a range, not just the mean.",
+    at: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
+    lost: true,
   });
 }
 
@@ -247,6 +330,29 @@ async function rest(page: Page, what: Locator): Promise<void> {
   }).toPass({ timeout: 15_000 });
 }
 
+/** Selects words of a line with the keyboard, as a person does. */
+export async function selectWords(page: Page, line: number, what: string): Promise<void> {
+  const text = PAPER[line - 1] ?? "";
+  const at = text.indexOf(what);
+  if (at < 0) throw new Error(`line ${line} has no "${what}"`);
+  await caret(page, line, at + 1);
+  await page.keyboard.down("Shift");
+  for (const _ of what) await page.keyboard.press("ArrowRight");
+  await page.keyboard.up("Shift");
+}
+/** A new comment on the sentence that the page comments on. */
+async function composeOn(page: Page): Promise<void> {
+  await selectWords(page, 16, "These results shows that the layup is robust");
+  await page.keyboard.press("Control+Alt+m");
+  await expect(dock(page).getByRole("textbox", { name: "Comment" })).toBeFocused();
+}
+export async function suggestInstead(page: Page): Promise<void> {
+  await button(page, "More for this manuscript").click();
+  await page.getByRole("menuitemcheckbox", { name: "Suggest instead of editing" }).click();
+  await button(page, "Suggesting").waitFor();
+  await page.mouse.move(0, 0);
+}
+
 /** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
 export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   state("review", nothing),
@@ -262,6 +368,43 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await dock(page).getByRole("article").first().getByRole("button", { name: "Reject" }).click();
     await dock(page).getByText("Rejected. The text did not change.").waitFor();
     await page.mouse.move(0, 0);
+  }),
+  state("stale", async (page, app) => {
+    await writeFile(
+      join(app.fixture.projectDir, "main.tex"),
+      saved(app).replace("longer than the baseline layup.", "longer than the reference layup had."),
+    );
+    await dock(page).getByRole("article", { name: "A suggestion of the agent for an older text" }).click();
+    await page.mouse.move(0, 0);
+    await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 20_000 });
+  }),
+  state("blocked", async (page) => {
+    await dock(page).getByText("1 blocked suggestion").click();
+    await dock(page).getByRole("article", { name: "A blocked suggestion of the agent" }).click();
+    await page.mouse.move(0, 0);
+  }),
+  state("lost", async (page) => dock(page).getByRole("article", { name: "Comment by Tomás Herrera, its place was lost" }).click()),
+  state("resolved", async (page) => {
+    await button(page, "Show all").click();
+    await page.getByRole("menuitemradio", { name: "Resolved" }).click();
+  }),
+  state("comment", async (page) => composeOn(page)),
+  state("comment-empty", async (page) => {
+    await composeOn(page);
+    await dock(page).getByRole("article", { name: /^New comment/ }).getByRole("button", { name: "Comment" }).click();
+  }),
+  state("commented", async (page) => {
+    await composeOn(page);
+    await page.keyboard.type("Is this from claim C-004 or from the raw count?");
+    await page.keyboard.press("Control+Enter");
+    await dock(page).getByRole("article", { name: "Comment by You" }).waitFor();
+  }),
+  state("suggesting", suggestInstead),
+  state("suggested", async (page) => {
+    await suggestInstead(page);
+    await selectWords(page, 14, "yet");
+    await page.keyboard.type("but");
+    await dock(page).getByRole("article", { name: "You suggest a change" }).click();
   }),
   state("agent", async (page) => dock(page).getByRole("tab", { name: "Agent" }).click()),
   state("details", details),
@@ -293,6 +436,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await button(page, "More for this manuscript").click();
     await page.getByRole("menuitemcheckbox", { name: "Insert bar" }).click();
     await page.getByRole("toolbar", { name: "Insert from the project" }).waitFor({ state: "detached" });
+    await page.mouse.move(0, 0);
   }),
   state("hover", async (page) => {
     await caret(page, 28);
@@ -310,6 +454,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
       await insertBy(page, "Figure…");
       await button(page, "Insert").click();
       await button(page, "OK").waitFor();
+      await page.mouse.move(0, 0);
       await expect(buildState(page)).toHaveText("Builds when you pause");
       await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 20_000 });
     },

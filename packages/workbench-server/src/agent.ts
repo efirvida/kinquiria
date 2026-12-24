@@ -24,6 +24,8 @@ import {
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
+  type ManuscriptPort,
+  manuscriptExtension,
   modelCaller,
   type NotebookPermissions,
   type NotebookPort,
@@ -72,6 +74,8 @@ export interface AgentOptions {
     grounded?: GroundedPort,
     /** The model and the thinking the person chose for this session, over the route. */
     choice?: ModelChoice,
+    /** What the person wrote in this session, for a tool that has to know what they asked for. */
+    said?: () => readonly string[],
   ): PiDriver | Promise<PiDriver>;
   /** The model that kind of work runs with now, as it is said to the person. */
   routed?(work: WorkKind, choice?: ModelChoice): UsedModel | undefined;
@@ -183,6 +187,8 @@ export function configuredAgent(options: {
   scriptPort?: ScriptPort;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
   notebookPermissions?: NotebookPermissions;
+  /** The project's manuscripts, for a conversation in which the person said this. */
+  manuscriptPort?: (said: () => readonly string[]) => ManuscriptPort;
 }): AgentOptions {
   const thinkingOf = (route: Rows[number]): Thinking =>
     route.thinking.value ??
@@ -205,7 +211,7 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session, work, grounded, choice) {
+    async createDriver(onDialog, session, work, grounded, choice, said = () => []) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = choice?.model ?? route?.model.value;
       if (!model || !route) throw new Error("Choose a conversation model in Settings.");
@@ -241,7 +247,9 @@ export function configuredAgent(options: {
         harnessPackage,
         thinkingLevel: choice?.thinking ?? thinkingOf(route),
         ...(session ? { session } : {}),
-        ...(options.notebookPort === undefined && grounded === undefined
+        ...(options.notebookPort === undefined &&
+        options.manuscriptPort === undefined &&
+        grounded === undefined
           ? {}
           : {
               extensionFactory: piExtension(
@@ -249,6 +257,8 @@ export function configuredAgent(options: {
                 options.scriptPort,
                 options.notebookPermissions,
                 grounded,
+                // A grounded conversation answers from its sources and has nothing wider.
+                grounded === undefined ? options.manuscriptPort?.(said) : undefined,
               ),
             }),
         // The calculations handed to a helper use the same notebooks and scripts, and ask the person the same way.
@@ -329,15 +339,18 @@ function piExtension(
   scripts: ScriptPort | undefined,
   permissions: NotebookPermissions | undefined,
   grounded: GroundedPort | undefined,
+  manuscript?: ManuscriptPort,
 ): NonNullable<SdkDriverOptions["extensionFactory"]> {
   const notebook =
     port === undefined
       ? undefined
       : notebookExtension(port, permissions === undefined ? {} : { permissions }, scripts);
   const search = grounded === undefined ? undefined : groundedExtension(grounded);
+  const writing = manuscript === undefined ? undefined : manuscriptExtension(manuscript);
   return ((pi: never) => {
     notebook?.(pi);
     search?.(pi);
+    writing?.(pi);
   }) as NonNullable<SdkDriverOptions["extensionFactory"]>;
 }
 
@@ -697,6 +710,9 @@ export function createAgentService(options: {
         : {}),
     };
   };
+  /** The person's own messages of a session, in their words. */
+  const saidIn = (session: Session): string[] =>
+    session.items.flatMap((item) => (item.kind === "user_text" ? [item.text] : []));
   const portOf = (session: Session): GroundedPort | undefined =>
     session.grounded && sources
       ? { scope: () => scopeOf(session), handle: () => ++session.handleCounter }
@@ -1176,6 +1192,7 @@ export function createAgentService(options: {
           work,
           portOf(session),
           session.choice,
+          () => saidIn(session),
         );
         noteModel(session, work ?? "conversation");
         session.driver = driver;
@@ -1255,6 +1272,7 @@ export function createAgentService(options: {
           undefined,
           portOf(session),
           session.choice,
+          () => saidIn(session),
         ),
       ).then((driver) => {
         noteModel(session, "conversation");

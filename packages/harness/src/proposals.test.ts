@@ -3,7 +3,16 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { decideProposal, listProposals, proposeChange } from "./proposals.js";
+import {
+  decideProposal,
+  isBlocked,
+  listProposals,
+  moveProposals,
+  proposeChange,
+  suggestChange,
+  undoDecision,
+  withdrawSuggestion,
+} from "./proposals.js";
 
 let workspace: string;
 const asked: string[] = [];
@@ -196,5 +205,107 @@ describe("proposals", () => {
       propose({ target: "research/ledger/journal/x", change: { type: "create", content: "x" } }),
       /not a proposal target/,
     );
+  });
+});
+
+const PAPER =
+  "The mean life was 12 h \\cite{a}.\nThe joints broke in the adhesive.\nThe scatter was large.\n";
+describe("proposals for a manuscript", () => {
+  const paper = () => readFileSync(join(workspace, "main.tex"), "utf8");
+  const write = (text: string) => writeFileSync(join(workspace, "main.tex"), text);
+  const suggest = (quote: string, replacement: string, extra: object = {}) =>
+    proposeChange({
+      ...base(),
+      target: "main.tex",
+      change: { type: "replace", quote, prefix: "", suffix: "", replacement },
+      ...extra,
+    });
+  const accept = (proposalId: string) =>
+    decideProposal({ ...base(), proposalId, decision: "accept" }, { ui: person(true) });
+  const waiting = () => listProposals({ ...base(), status: "pending" }).proposals;
+  beforeEach(() => write(PAPER));
+
+  it("are bound to their words: one is accepted after another, and after edits elsewhere", async () => {
+    const first = await suggest("broke", "failed");
+    const second = await suggest("was large", "was small");
+    write(`An introduction.\n${PAPER}`);
+    assert.equal((await accept(first.proposal.id)).status, "accepted");
+    assert.equal(waiting()[0]?.inputsChanged, false);
+    assert.equal((await accept(second.proposal.id)).status, "accepted");
+    assert.equal(
+      paper(),
+      `An introduction.\n${PAPER}`.replace("broke", "failed").replace("was large", "was small"),
+    );
+  });
+
+  it("are out of date when their words changed, and are not applied", async () => {
+    const { proposal } = await suggest("broke", "failed");
+    write(PAPER.replace("broke", "split"));
+    assert.equal(waiting()[0]?.inputsChanged, true);
+    assert.equal((await accept(proposal.id)).status, "stale");
+    assert.equal(paper(), PAPER.replace("broke", "split"));
+  });
+
+  it("say what they change that a rewording may not, and are blocked unless the person asked", async () => {
+    const { proposal, invariants } = await suggest("12 h", "21 h");
+    assert.deepEqual(
+      invariants?.map((c) => `${c.change} ${c.item}`),
+      ["removed 12 h", "added 21 h"],
+    );
+    assert.equal(isBlocked(waiting()[0] as never), true);
+    await assert.rejects(accept(proposal.id), /may not/);
+    assert.equal(paper(), PAPER);
+    const asked = await suggest("12 h", "21 h", { asked: "it is 21 hours, not 12" });
+    assert.equal(isBlocked(asked), false);
+    assert.equal((await accept(asked.proposal.id)).status, "accepted");
+  });
+
+  it("an accepted one is undone after edits elsewhere, and is offered again", async () => {
+    const { proposal } = await suggest("broke ", "");
+    await accept(proposal.id);
+    write(`An introduction.\n${paper()}`);
+    const again = await undoDecision({ ...base(), proposalId: proposal.id }, { ui: person(true) });
+    assert.equal(paper(), `An introduction.\n${PAPER}`);
+    assert.equal(again.proposal.author.kind, "agent");
+    assert.equal(waiting()[0]?.inputsChanged, false);
+  });
+
+  it("a person writes over and takes back only their own that wait", async () => {
+    const from = PAPER.indexOf("broke");
+    const draft = (replacement: string, id?: string) => ({
+      ...base(),
+      ...(id === undefined ? {} : { id }),
+      target: "main.tex",
+      change: { type: "replace" as const, quote: "broke", prefix: "", suffix: "", replacement },
+      anchor: { exact: "broke", prefix: "The joints ", suffix: " in", start: from },
+    });
+    const me = { author: "human:ana" };
+    const mine = suggestChange(draft("failed"), me);
+    assert.equal(suggestChange(draft("split", mine.id), me).id, mine.id);
+    assert.equal(waiting().length, 1);
+    assert.equal(isBlocked(waiting()[0] as never), false);
+    assert.throws(() => suggestChange(draft("x", mine.id), { author: "human:eva" }), /somebody/);
+    assert.throws(() => withdrawSuggestion({ ...base(), id: mine.id }, { author: "human:eva" }));
+    const agents = await suggest("was large", "was small");
+    assert.throws(() => withdrawSuggestion({ ...base(), id: agents.proposal.id }, me), /somebody/);
+    withdrawSuggestion({ ...base(), id: mine.id }, me);
+    assert.deepEqual(
+      waiting().map((v) => v.proposal.id),
+      [agents.proposal.id],
+    );
+    const result = suggestChange(draft("split"), me);
+    const { decision } = await accept(result.id);
+    assert.equal(decision?.agentWritten, false);
+    assert.throws(() => suggestChange(draft("y", result.id), me), /decided/);
+  });
+
+  it("go with a file that gets another path", async () => {
+    await suggest("broke", "failed");
+    write(PAPER);
+    writeFileSync(join(workspace, "paper.tex"), PAPER);
+    rmSync(join(workspace, "main.tex"));
+    moveProposals(base(), (path) => (path === "main.tex" ? "paper.tex" : path));
+    assert.equal(waiting()[0]?.proposal.target.path, "paper.tex");
+    assert.equal(waiting()[0]?.inputsChanged, false);
   });
 });

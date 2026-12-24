@@ -224,8 +224,6 @@ export interface KernelGate {
 
 // Stored outputs can hold images: a notebook is allowed to be larger than a map.
 const MAX_NOTEBOOK_BYTES = 32 * 1024 * 1024;
-/** Names tried for a new notebook (`Untitled.ipynb`, `Untitled-2.ipynb`, ...). */
-const MAX_UNTITLED = 1000;
 
 export type RunStatus = Events["notebook.run.done"]["status"];
 

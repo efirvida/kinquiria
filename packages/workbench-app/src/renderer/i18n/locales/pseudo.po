@@ -132,6 +132,11 @@ msgstr ""
 msgid "{0, plural, one {# column} other {# columns}}"
 msgstr ""
 
+#. placeholder {0}: all.length
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "{0, plural, one {# comment on line {at}, by {who}} other {# comments on line {at}, by {who}}}"
+msgstr ""
+
 #. placeholder {0}: review.open
 #: src/renderer/views/agent/SessionList.tsx
 msgid "{0, plural, one {# concern open} other {# concerns open}}"
@@ -297,6 +302,11 @@ msgstr ""
 #. placeholder {0}: made.length
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{0, plural, one {# replaced} other {# replaced}}"
+msgstr ""
+
+#. placeholder {0}: review.resolved.length
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "{0, plural, one {# resolved} other {# resolved}}"
 msgstr ""
 
 #. placeholder {0}: shape[0] ?? 0
@@ -793,6 +803,10 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{batch, plural, one {# reference} other {# references}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "{blockedCount, plural, one {# blocked suggestion} other {# blocked suggestions}}"
 msgstr ""
 
 #: src/renderer/views/discover/found.ts
@@ -1313,6 +1327,10 @@ msgstr ""
 msgid "{modelCount, plural, one {Its model cannot be used now.} other {Its # models cannot be used now.}}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "{more, plural, one {and # change more} other {and # changes more}}"
+msgstr ""
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{more} more files are not listed."
 msgstr ""
@@ -1400,6 +1418,14 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "{name} source"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "{name} suggests"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "{name} suggests a change"
 msgstr ""
 
 #: src/renderer/views/library/useLibraryManager.ts
@@ -2154,6 +2180,10 @@ msgstr ""
 msgid "<0>{works}</0> works so far"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "<0>Blocked:</0> {changes}. Copy the words you want by hand."
+msgstr ""
+
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>Cancelled</0>: nothing was kept. The works that had come were discarded, and your library is as it was."
 msgstr ""
@@ -2196,8 +2226,12 @@ msgstr ""
 msgid "<0>Not saved.</0> The keyword <1>{0}</1> is already held by the library. A keyword is a declared label and cannot be attached to a second reference from here. Nothing was saved, not even the other changes."
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
-msgid "<0>Out of date:</0> the file changed after this suggestion, so it cannot be accepted as it is."
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "<0>Out of date:</0> line {near} changed after this suggestion, so it cannot be accepted as it is."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "<0>Out of date:</0> the text changed after this suggestion, so it cannot be accepted as it is."
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -2219,6 +2253,10 @@ msgstr ""
 #. placeholder {0}: concern.settles
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "<0>What would settle it:</0> {0}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "<0>You asked for this:</0> “{asked}”. Checked: {changes}, and nothing else of the citations, numbers and formulas."
 msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
@@ -2263,6 +2301,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A {sign} is missing"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "A blocked suggestion of the agent"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -2475,7 +2517,7 @@ msgstr ""
 msgid "A source was retracted…"
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "A suggestion of the agent for an older text"
 msgstr ""
 
@@ -2615,6 +2657,7 @@ msgid "Abstract only"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -2656,7 +2699,7 @@ msgstr ""
 msgid "Accepted, but these variants were not added: {forms}. {reason}"
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Accepted. It is in the text now."
 msgstr ""
 
@@ -3153,6 +3196,7 @@ msgstr ""
 msgid "Agent unavailable"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -3957,6 +4001,10 @@ msgstr ""
 msgid "By mean year"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "By person"
+msgstr ""
+
 #: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/notes/useNoteGraph.ts
 #: src/renderer/views/reader/ReaderNotes.tsx
@@ -3985,7 +4033,9 @@ msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/ui/Asking.tsx
+#: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -4290,6 +4340,10 @@ msgstr ""
 msgid "Checked now: bubblewrap is still not installed."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Checked: citations, numbers and formulas did not change."
+msgstr ""
+
 #: src/renderer/views/agent/AgentShell.tsx
 msgid "Checking the agent…"
 msgstr ""
@@ -4366,6 +4420,10 @@ msgstr ""
 
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Choose for the project’s keywords"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Choose its place…"
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -4791,6 +4849,28 @@ msgstr ""
 msgid "Commands and keys"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/commentKinds.ts
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Comment"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgctxt "to write one"
+msgid "Comment"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Comment added"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Comment by {name}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Comment by {name}, its place was lost"
+msgstr ""
+
 #. placeholder {0}: word.toLowerCase()
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Comment by {who}, {0}"
@@ -4804,6 +4884,11 @@ msgstr ""
 msgid "Comment out with %"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Comment…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Comments"
@@ -5045,6 +5130,7 @@ msgid "Copy path"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Copy the text"
 msgstr ""
@@ -5230,6 +5316,7 @@ msgid "Del"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
@@ -5257,6 +5344,10 @@ msgstr ""
 msgid "Delete column"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Delete comment…"
+msgstr ""
+
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Delete line"
 msgstr ""
@@ -5281,6 +5372,10 @@ msgstr ""
 msgid "Delete theme…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Delete this comment?"
+msgstr ""
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Delete this map?"
 msgstr ""
@@ -5295,6 +5390,14 @@ msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Delete this session?"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Delete your answer…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Delete your last answer?"
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
@@ -5423,6 +5526,10 @@ msgstr ""
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Discover"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Discuss"
 msgstr ""
 
 #: src/renderer/shell/Toasts.tsx
@@ -7669,6 +7776,30 @@ msgstr ""
 msgid "ISSN"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it adds the citation"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it adds the formula"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it adds the label"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it adds the number"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it adds the reference"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it adds the value"
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
 msgstr ""
@@ -7715,6 +7846,30 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It changed since it was kept. Keep it again in the notebook"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it changes the citation"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it changes the formula"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it changes the label"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it changes the number"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it changes the reference"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/invariants.ts
+msgid "it changes the value"
 msgstr ""
 
 #. placeholder {0}: reached.cites
@@ -7808,6 +7963,10 @@ msgstr ""
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "It is one of the keywords of this theme."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "It is taken out of the project. This cannot be undone."
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -8098,6 +8257,10 @@ msgstr ""
 msgid "Kept outputs"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Kept with the project, not in the .tex. It does not go along if you send only the folder of the paper."
+msgstr ""
+
 #: src/renderer/views/settings/page.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Key"
@@ -8238,6 +8401,7 @@ msgid "Keywords of this work"
 msgstr ""
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Kind"
@@ -8495,7 +8659,7 @@ msgstr ""
 msgid "Line {from}"
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "line {line}"
 msgstr ""
 
@@ -8721,6 +8885,7 @@ msgstr ""
 msgid "Looks in"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Lost its place"
 msgstr ""
@@ -9016,6 +9181,10 @@ msgstr ""
 
 #: src/renderer/views/settings/models.tsx
 msgid "Medium"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Writing.tsx
+msgid "Mention"
 msgstr ""
 
 #: src/renderer/views/agent/Composer.tsx
@@ -9501,6 +9670,14 @@ msgstr ""
 #: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "New claim from this passage…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "New comment"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "New comment on line {line}"
 msgstr ""
 
 #: src/renderer/views/scripts/menus.ts
@@ -10677,6 +10854,10 @@ msgstr ""
 msgid "Nothing here adds, edits or removes its references."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Nothing here."
+msgstr ""
+
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -10945,6 +11126,10 @@ msgstr ""
 msgid "Only mentions it"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Only mine"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Only the claim and its evidence"
 msgstr ""
@@ -10983,6 +11168,10 @@ msgstr ""
 msgid "Only when the groups are by connections"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Only who wrote it can delete it."
+msgstr ""
+
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Only you change these. The agent cannot."
 msgstr ""
@@ -11004,6 +11193,8 @@ msgstr ""
 msgid "Open a file from the tree to read it here."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Open again"
 msgstr ""
@@ -11297,6 +11488,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Other explanations."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Others answered it. You can resolve it."
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
@@ -11805,6 +12000,10 @@ msgstr ""
 msgid "Query {which} of {all}."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/commentKinds.ts
+msgid "Question"
+msgstr ""
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Questions: {questions}"
 msgstr ""
@@ -12077,6 +12276,7 @@ msgid "Regular expression"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -12091,7 +12291,7 @@ msgstr ""
 msgid "Rejected. The review stays in this session."
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Rejected. The text did not change."
 msgstr ""
 
@@ -12296,6 +12496,11 @@ msgstr ""
 msgid "Replace with “{word}”"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Reply"
+msgstr ""
+
 #: src/renderer/views/library/library-import.ts
 msgid "Report"
 msgstr ""
@@ -12337,8 +12542,19 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Resolve"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Resolved"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Resolved. It is still in Show, Resolved."
 msgstr ""
 
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -12903,6 +13119,10 @@ msgstr ""
 msgid "Saw"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Say what to change. The agent answers with a new suggestion."
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "science and statistics"
 msgstr ""
@@ -13260,6 +13480,10 @@ msgstr ""
 msgid "Select the notes first"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Select the words in the text, then press Enter"
+msgstr ""
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Select to the top, the end"
 msgstr ""
@@ -13451,6 +13675,7 @@ msgstr ""
 msgid "Shift+Tab again shows all of it. Esc closes it."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -13458,6 +13683,10 @@ msgstr ""
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Show"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Show all"
 msgstr ""
 
 #. placeholder {0}: items.length
@@ -13962,8 +14191,20 @@ msgstr ""
 msgid "Suggest a card from the library"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Suggest again"
+msgstr ""
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Suggest connections"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Suggest instead of editing"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Suggest it again for the text as it is now."
 msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
@@ -14033,6 +14274,15 @@ msgstr ""
 msgid "Suggested tags"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Suggesting"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/commentKinds.ts
+msgid "Suggestion"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Builder.tsx
 msgid "Suggestions"
 msgstr ""
@@ -14273,6 +14523,7 @@ msgstr ""
 msgid "the agent"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -14391,20 +14642,25 @@ msgid "The agent stopped unexpectedly."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent suggests"
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "The agent suggests a change"
 msgstr ""
 
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "The agent suggests a sentence"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "The agent suggests a sentence after line {line}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "The agent was asked. Its answer comes here as a suggestion."
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -15103,6 +15359,10 @@ msgstr ""
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "The text was changed and these words are no longer in it."
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "The theme includes this keyword."
 msgstr ""
@@ -15244,6 +15504,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "There are no themes yet."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "There are no words here to comment on."
 msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -15830,6 +16094,10 @@ msgstr ""
 msgid "To confirm"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/commentKinds.ts
+msgid "To do"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
 msgstr ""
@@ -15944,7 +16212,7 @@ msgid "under a theme that no longer exists"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
-#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/RemoveReference.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -16887,6 +17155,10 @@ msgstr ""
 msgid "Wrap long lines"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Write a comment. @ mentions a person or the agent."
+msgstr ""
+
 #: src/renderer/views/startup/Start.tsx
 msgid "Write a manuscript"
 msgstr ""
@@ -16904,6 +17176,10 @@ msgstr ""
 msgid "Write a section"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Write an answer. @ mentions a person or the agent."
+msgstr ""
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Write from 1 to 1440 min. The value was not saved."
 msgstr ""
@@ -16918,6 +17194,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Write it as text"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Writing.tsx
+msgid "Write something first."
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -17042,12 +17322,14 @@ msgstr ""
 msgid "yesterday, {time}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/library-import.ts
 msgid "you"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -17134,6 +17416,14 @@ msgstr ""
 msgid "You left it to the agent: {title}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "You suggest"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "You suggest a change"
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 msgid "You write the search and it runs as you write it. No agent takes part."
 msgstr ""
@@ -17146,6 +17436,8 @@ msgstr ""
 msgid "Your accepted claims have no value yet."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Your answer"
@@ -17165,6 +17457,18 @@ msgstr ""
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your changes are still here and have not been saved."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Your changes become suggestions"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Your changes become suggestions. Press to edit directly."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Your changes go straight into the text"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerShell.tsx

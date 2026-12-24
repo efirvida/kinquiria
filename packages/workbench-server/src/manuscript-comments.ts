@@ -1,0 +1,219 @@
+/**
+ * The comments on the manuscripts (ADR-0034, amendment of 2026-12-24): one JSON file for each conversation in the
+ * application's folder, written whole. The words a comment is on are found in the text by its anchor; the `.tex` holds nothing.
+ */
+import { randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { layoutPath } from "@kinquiria/core";
+import { anchorOf, placesIn, type TextAnchor } from "@kinquiria/formats";
+import { MethodError } from "./errors.js";
+import type { Methods } from "./methods.js";
+
+type Row = Methods["manuscript.comments"]["result"]["comments"][number];
+type Params<M extends keyof Methods> = Methods[M]["params"];
+
+interface Said {
+  readonly by: string;
+  readonly at: string;
+}
+interface CommentRecord extends Said {
+  readonly schemaVersion: 1;
+  readonly kind: "manuscript-comment";
+  readonly id: string;
+  readonly path: string;
+  readonly anchor: TextAnchor;
+  /** The words it was made on, as they were then. */
+  readonly words: string;
+  readonly about: Row["kind"];
+  readonly text: string;
+  readonly answers: readonly (Said & { readonly id: string; readonly text: string })[];
+  readonly resolved?: Said;
+}
+
+/** Who an actor id names, for the screen. */
+export const personOf = (actor: string): string => actor.replace(/^[a-z]+:/, "");
+
+export function createManuscriptComments(options: {
+  readonly projectDir: string;
+  readonly person: () => string;
+  readonly now: () => Date;
+  /** The text of a project file as it is on disk; nothing when it cannot be read. */
+  readonly textOf: (path: string) => string | undefined;
+  readonly changed: (path: string) => void;
+}) {
+  const folder = () => layoutPath(options.projectDir, "comments");
+  const fileOf = (id: string) => join(folder(), `${id}.json`);
+
+  /** A file that is not a comment is left alone and not shown. */
+  function load(name: string): CommentRecord | undefined {
+    try {
+      const value = JSON.parse(readFileSync(join(folder(), name), "utf8")) as CommentRecord;
+      const { anchor } = value;
+      return value.kind === "manuscript-comment" &&
+        value.schemaVersion === 1 &&
+        `${value.id}.json` === name &&
+        [value.path, value.by, value.at, value.text, value.words].every(
+          (v) => typeof v === "string",
+        ) &&
+        [anchor.exact, anchor.prefix, anchor.suffix].every((v) => typeof v === "string") &&
+        Number.isInteger(anchor.start) &&
+        Array.isArray(value.answers)
+        ? value
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  const all = (): CommentRecord[] =>
+    existsSync(folder())
+      ? readdirSync(folder())
+          .filter((name) => name.endsWith(".json"))
+          .flatMap((name) => load(name) ?? [])
+      : [];
+
+  function write(record: CommentRecord): void {
+    mkdirSync(folder(), { recursive: true });
+    const temporary = join(folder(), `.${record.id}.${randomUUID()}.tmp`);
+    writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`, { flag: "wx" });
+    renameSync(temporary, fileOf(record.id));
+  }
+
+  function one(id: string): CommentRecord {
+    const record = /^C-[0-9a-f-]+$/.test(id) ? load(`${id}.json`) : undefined;
+    if (record === undefined)
+      throw new MethodError("not_found", "this comment is not there any more");
+    return record;
+  }
+  const said = (): Said => ({ by: options.person(), at: options.now().toISOString() });
+  const save = (record: CommentRecord): void => {
+    write(record);
+    options.changed(record.path);
+  };
+
+  const who = ({ by, at }: Said) => ({
+    by: personOf(by),
+    at,
+    ...(by === options.person() ? { byYou: true as const } : {}),
+  });
+  const rowOf = (record: CommentRecord): Row => ({
+    id: record.id,
+    path: record.path,
+    kind: record.about,
+    ...who(record),
+    text: record.text,
+    words: record.words,
+    anchor: record.anchor,
+    answers: record.answers.map((answer) => ({ id: answer.id, text: answer.text, ...who(answer) })),
+    ...(record.resolved === undefined ? {} : { resolved: who(record.resolved) }),
+  });
+
+  /**
+   * The comments of a file that is not there any more follow it when all their words are, unchanged, in this one: it was
+   * renamed outside the application.
+   */
+  function adopt(path: string, records: readonly CommentRecord[]): boolean {
+    const gone = new Map<string, CommentRecord[]>();
+    for (const record of records)
+      if (record.path !== path && options.textOf(record.path) === undefined)
+        gone.set(record.path, [...(gone.get(record.path) ?? []), record]);
+    if (gone.size === 0) return false;
+    const text = options.textOf(path);
+    if (text === undefined) return false;
+    const find = placesIn(text);
+    let adopted = false;
+    for (const group of gone.values()) {
+      if (!group.every((record) => find(record.anchor)?.same === true)) continue;
+      for (const record of group) write({ ...record, path });
+      adopted = true;
+    }
+    return adopted;
+  }
+
+  return {
+    list(path: string): Row[] {
+      const records = all();
+      return (adopt(path, records) ? all() : records)
+        .filter((record) => record.path === path)
+        .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
+        .map(rowOf);
+    },
+    add({ path, anchor, kind, text }: Params<"manuscript.comment">): { id: string } {
+      const record: CommentRecord = {
+        schemaVersion: 1,
+        kind: "manuscript-comment",
+        id: `C-${randomUUID()}`,
+        path,
+        ...said(),
+        about: kind,
+        words: anchor.exact,
+        text: text.trim(),
+        anchor,
+        answers: [],
+      };
+      save(record);
+      return { id: record.id };
+    },
+    reply({ commentId, text }: Params<"manuscript.comment.reply">): { id: string } {
+      const record = one(commentId);
+      const answer = { id: `A-${randomUUID()}`, ...said(), text: text.trim() };
+      save({ ...record, answers: [...record.answers, answer] });
+      return { id: answer.id };
+    },
+    resolve({ commentId, resolved }: Params<"manuscript.comment.resolve">): void {
+      const { resolved: _before, ...record } = one(commentId);
+      save(resolved ? { ...record, resolved: said() } : record);
+    },
+    place({ commentId, anchor }: Params<"manuscript.comment.place">): void {
+      save({ ...one(commentId), anchor, words: anchor.exact });
+    },
+    remove({ commentId, answerId }: Params<"manuscript.comment.delete">): void {
+      const record = one(commentId);
+      const you = options.person();
+      if (answerId !== undefined) {
+        const answer = record.answers.find((candidate) => candidate.id === answerId);
+        if (answer === undefined)
+          throw new MethodError("not_found", "this answer is not there any more");
+        if (answer.by !== you) throw new MethodError("rejected", "only who wrote it deletes it");
+        save({ ...record, answers: record.answers.filter((candidate) => candidate !== answer) });
+        return;
+      }
+      if (record.by !== you) throw new MethodError("rejected", "only who wrote it deletes it");
+      if (record.answers.some((answer) => answer.by !== you))
+        throw new MethodError("rejected", "others answered it; it can be resolved");
+      rmSync(fileOf(record.id), { force: true });
+      options.changed(record.path);
+    },
+    /** These files changed: the anchors that still find their place are made again on the text there is now. */
+    follow(paths: readonly string[]): void {
+      const records = all().filter((record) => paths.includes(record.path));
+      for (const path of new Set(records.map((record) => record.path))) {
+        const text = options.textOf(path);
+        if (text === undefined) continue;
+        const find = placesIn(text);
+        for (const record of records) {
+          const place = record.path === path ? find(record.anchor) : undefined;
+          if (place === undefined) continue;
+          const anchor = anchorOf(text, place.from, place.to);
+          if (JSON.stringify(anchor) !== JSON.stringify(record.anchor))
+            write({ ...record, anchor });
+        }
+      }
+    },
+    /** A file or a folder got another path in the application. */
+    moved(newPath: (path: string) => string): void {
+      for (const record of all()) {
+        const path = newPath(record.path);
+        if (path !== record.path) write({ ...record, path });
+      }
+    },
+  };
+}
