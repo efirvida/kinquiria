@@ -103,6 +103,33 @@ test("conversations survive closing the server and can be continued", async () =
   await second.server.close();
 });
 
+test("a code session of before is still listed and read; work that was going when the application closed is shown as stopped", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-keep-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const ts = NOW.toISOString();
+  saveSession(layoutPath(fixture.projectDir, "sessions"), {
+    id: "s1",
+    kind: "code",
+    state: "working",
+    counter: 2,
+    title: "Fit the curve",
+    createdAt: ts,
+    items: [
+      { kind: "user_text", id: "u1", text: "Fit the curve", ts },
+      { kind: "work", id: "w1", label: "Reading", state: "running", ts },
+    ],
+  });
+  const rig = await open(fixture.projectDir, fixture.registry);
+  const [listed] = (await rig.call("agent.sessions", {})).sessions;
+  assert.equal(listed?.kind, "code");
+  assert.equal(listed?.title, "Fit the curve");
+  const { items } = await rig.call("agent.transcript", { sessionId: "s1" });
+  assert.equal(items.length, 2);
+  assert.ok(items[1]?.kind === "work");
+  assert.equal(items[1].state, "error");
+  await rig.server.close();
+});
+
 test("a damaged conversation file is skipped, not fatal", async () => {
   const dir = await mkdtemp(join(tmpdir(), "wb-keep-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
