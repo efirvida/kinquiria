@@ -4,26 +4,22 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Library side panel":
@@ -31,39 +27,20 @@
   - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /All libraries in the path \d+,\d+/ [level=1] [selected]
+    - treeitem /All libraries \d+,\d+/ [level=1] [selected]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link /Keywords \d+/:
-      - /url: keywords.html
-    - link /Review queue \d+/:
-      - /url: keyword-review.html
-    - link "Taxonomy 9":
-      - /url: taxonomy.html
-    - link "Vocabulary map":
-      - /url: vocabulary-map.html
-  - text: Imports
-  - navigation "Imports":
-    - link /Documents to review \d+/:
-      - /url: imports-inbox.html
+  - group: /Vocabulary \d+/
+  - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
-      - /url: discover.html
-  - text: Saved searches
-  - list "Saved searches":
-    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
-    - listitem: /scarf repair, review articles \d+/
-    - listitem: rainflow counting joints 9
-    - listitem: /adhesive ageing standards \d+/
+      - /url: discover-search.html#start
+  - group: Saved searches 3 new
 - main "Reader":
   - tablist "Library views":
     - tab "References"
     - tab "Bibliometrics"
-    - tab "Libraries"
-    - tab "Import"
     - tab /Okonkwo \d+ Close Okonkwo \d+/ [selected]:
       - text: ""
       - img /Close Okonkwo \d+/
@@ -160,7 +137,6 @@
     - tab "Agent"
     - tab "Reference" [selected]
     - tab "Annotations"
-    - tab "Review"
     - tab "Claim"
   - tabpanel "Reference":
     - region "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading":
@@ -258,9 +234,4 @@
   - button /Okonkwo \d+ · page 3 of \d+/
   - button /text layer · \d+ pages/
   - button "5 highlights · 1 suggestion · 1 table"
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
-  - button "Sandboxed"

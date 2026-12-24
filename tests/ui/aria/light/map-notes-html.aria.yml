@@ -4,30 +4,26 @@
   - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
-  - button "Search everything ⌘K"
-  - 'button "Notifications: 3 need you"'
+  - button "Search everything Ctrl K"
+  - 'button "For you: 5 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
     - /url: agent.html
   - link "Files":
     - /url: files.html
-  - link "Manuscripts":
-    - /url: manuscript.html
   - link "Library":
     - /url: library.html
-  - link "Maps and notes":
-    - /url: map.html
-  - link "Notebooks":
-    - /url: notebook.html
-  - link "Ledger":
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
     - /url: ledger.html
-  - link "Environments":
-    - /url: environments.html
   - link "Settings":
     - /url: settings-models.html
 - complementary "Maps and notes side panel":
-  - heading "Maps and notes" [level=2]
+  - heading "Notes" [level=2]
   - button "New map or note"
   - tree "All project notes":
     - treeitem "All notes 6" [level=1]
@@ -137,11 +133,6 @@
 - contentinfo "Status bar":
   - button "2 maps · 6 notes"
   - button /\d+ links · 1 unresolved/
-  - button "kernel idle"
-  - button "env base a1b2c3d4":
-    - text: ""
-    - code: a1b2c3d4
   - button "2 running"
   - button /JSON Canvas · \d+%/
   - button "Markdown"
-  - button "Sandboxed"
