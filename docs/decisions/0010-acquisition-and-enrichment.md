@@ -125,3 +125,7 @@ Built from the amendment of 2026-12-10 (all-records A10, and G2 in part): `packa
 - **The interface** is `library-enrichment.html`, an agent draft not reviewed by the owner.
 
 Not done: the live check of Unpaywall and Europe PMC.
+
+## Note 2026-12-24: retracted works are marked
+
+Built with ADR-0020 (all-records G4): one mark, `ui/RetractionMark.tsx`, in the Library, the reader, the manuscript (preview, window to insert a citation, details, completion) and the search of the application. A source's report reads "Retraction reported"; only what the person accepted reads "Retracted".

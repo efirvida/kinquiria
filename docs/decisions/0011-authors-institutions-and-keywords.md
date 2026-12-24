@@ -148,3 +148,7 @@ Complies with ADR-0005 (no name-only merges, explicit keyword equivalence), ADR-
 2. A merge of two authors by name alone stays a proposal for ever; only a shared ORCID or a person's approval binds them.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Note 2026-12-24: proposed joins of authors
+
+Built (all-records J6): names that may be one person wait in the group *People* of the review queue, with why. The person joins them or keeps them apart, and either answer is recorded. Bibliometrics counts a joined person once. A name alone never joins anybody.
