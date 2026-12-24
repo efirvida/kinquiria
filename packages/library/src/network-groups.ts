@@ -42,7 +42,12 @@ interface Node {
 }
 
 /** One level: every node moves to the neighbouring group that holds more of its links than chance would give. */
-function moveNodes(nodes: readonly Node[], total: number, random: () => number): number[] {
+function moveNodes(
+  nodes: readonly Node[],
+  total: number,
+  resolution: number,
+  random: () => number,
+): number[] {
   const groupOf = nodes.map((_, index) => index);
   const held = nodes.map((node) => node.strength);
   const order = shuffled(nodes.length, random);
@@ -58,7 +63,7 @@ function moveNodes(nodes: readonly Node[], total: number, random: () => number):
         votes.set(group, (votes.get(group) ?? 0) + weight);
       }
       const gain = (group: number) =>
-        (votes.get(group) ?? 0) - (node.strength * (held[group] as number)) / total;
+        (votes.get(group) ?? 0) - (resolution * node.strength * (held[group] as number)) / total;
       let best = own;
       let most = gain(own);
       for (const group of [...votes.keys()].sort((a, b) => a - b)) {
@@ -107,12 +112,12 @@ function numbered(groups: readonly number[]): number[] {
  * The groups the links alone make (Louvain: greedy modularity, and then the same among the groups found). The order in
  * which the items are asked is drawn from the seed, so the same network and seed always give the same groups, whatever
  * the order of the items and of the links. Numbered from 1 in the order of the items. An item with no link has a group
- * of its own.
+ * of its own. A higher `resolution` gives smaller groups.
  */
 export function groupByLinks(
   ids: readonly string[],
   links: readonly Link[],
-  seed: number = GROUP_SEED,
+  { seed = GROUP_SEED, resolution = 1 }: { seed?: number; resolution?: number } = {},
 ): ReadonlyMap<string, number> {
   const sorted = [...new Set(ids)].sort();
   const at = new Map(sorted.map((id, index) => [id, index]));
@@ -141,7 +146,7 @@ export function groupByLinks(
   const random = randomFrom(seed);
   let groups = sorted.map((_, index) => index);
   while (total > 0) {
-    const found = numbered(moveNodes(nodes, total, random));
+    const found = numbered(moveNodes(nodes, total, resolution, random));
     const count = new Set(found).size;
     if (count === nodes.length) break;
     groups = groups.map((group) => found[group] as number);
