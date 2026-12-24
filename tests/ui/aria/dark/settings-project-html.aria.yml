@@ -1,0 +1,80 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 6 waiting"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - text: Search settings
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Agent and models":
+      - /url: settings-models.html?theme=dark
+    - link "About the project":
+      - /url: settings-project.html?theme=dark
+    - link "Library and sources":
+      - /url: settings-sources.html?theme=dark
+    - link "Notebooks and environments":
+      - /url: settings-notebooks.html?theme=dark
+    - link "Writing":
+      - /url: settings-latex.html?theme=dark
+    - link "Appearance":
+      - /url: settings-appearance.html?theme=dark
+    - link "Notifications":
+      - /url: settings-notifications.html?theme=dark
+    - link "Permissions":
+      - /url: settings.html?theme=dark
+    - link "About":
+      - /url: settings-about.html?theme=dark
+  - paragraph: Only you change these. The agent cannot.
+- main "Settings":
+  - group "Which projects these settings are for":
+    - button "This project" [pressed]
+    - button "All projects" [disabled]
+  - status: What you change here is only for Blade fatigue study.
+  - heading "About the project" [level=1]
+  - paragraph: What the agent knows of your project before you ask. It reads it when a conversation starts, and again when it changes.
+  - region "The project":
+    - heading "The project" [level=2]
+    - paragraph: Title
+    - paragraph: Its folder keeps its own name.
+    - textbox "Title": Fatigue of blades in glass fibre
+    - paragraph: What it is about
+    - paragraph: The question, what you study and what you want to deliver.
+    - textbox "What it is about": How spectrum loading shortens the life of GFRP blades. Coupons from two batches and a finite element model of the root.
+  - region "Rules for the agent":
+    - heading "Rules for the agent" [level=2]
+    - paragraph: What it must always respect
+    - paragraph: "One on each line: units, names of samples, what must not be mixed."
+    - textbox "What it must always respect": "/Stress in MPa and life in cycles, never normalised Batch B2 was cured at \\d+ °C: do not pool it with B1 British spelling in the manuscript/"
+  - region "What each library is for":
+    - heading "What each library is for" [level=2]
+    - paragraph: So that the agent looks first in the right one.
+    - link "Choose the libraries":
+      - /url: library-manager.html
+    - paragraph: Fatigue of composites
+    - textbox "Fatigue of composites": Papers of this project
+    - paragraph: Lab library
+    - textbox "Lab library": Standards and test methods
+  - group: Advanced Field, languages, citation style
+- contentinfo "Status bar":
+  - button "2 running"

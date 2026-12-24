@@ -5,7 +5,7 @@ import { openApp, test, watch } from "./library-app.ts";
 import { HOST_ONLY, OF_THE_FRAME } from "./host-only.ts";
 
 interface Exchange { method: string; params: unknown; response: unknown }
-const ALLOWED = /^(app\.info|settings\.get|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|taxonomy\.(get|themes\.list)|imports\.list|keywords\.[a-zA-Z.]+|discover\.(concepts|parse|providers|runs|run|search|expansions|expansion|expand|saved\.list|citations)|library\.(people\.list|libraries|sources|source|importFile|bibliometrics))$/;
+const ALLOWED = /^(app\.info|notes\.tags\.list|settings\.get|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|taxonomy\.(get|themes\.list)|imports\.list|keywords\.[a-zA-Z.]+|discover\.(concepts|parse|providers|runs|run|search|expansions|expansion|expand|saved\.list|citations)|library\.(people\.list|libraries|sources|source|importFile|bibliometrics))$/;
 
 test("Discover public protocol walk searches with words and from the works of a library", async ({ page, app }) => {
   const seen = await watch(page, app.origin);

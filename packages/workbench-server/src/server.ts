@@ -72,7 +72,7 @@ import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { createPeopleService } from "./people.js";
 import { personActorId } from "./person.js";
-import { createDescriptorKeeper } from "./project-descriptor.js";
+import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
@@ -401,6 +401,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
+  const descriptorEditor = createDescriptorEditor({
+    projectDir: options.projectDir,
+    documents,
+    guard: (text) => {
+      if (credentials.secrets().some((secret) => text.includes(secret)))
+        throw new MethodError(
+          "rejected",
+          "This text has one of your keys in it. It was not saved.",
+        );
+    },
+    nameOf: (id) => library.libraries().path.find((one) => one.id === id)?.name,
+  });
 
   // Grammar and spelling of the manuscripts (M8b): one LTeX+ process at most, started by the first check and stopped when idle.
   const grammarLanguage = (): string => {
@@ -760,23 +772,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     bind: (labels, held) => noteTags.bind(labels, held),
   });
 
-  const agentOptions =
+  const agentOptions = application.usage.counted(
     options.agent ??
-    configuredAgent({
-      providers,
-      routing,
-      credentials,
-      subscriptionsPath: application.subscriptionsPath,
-      plugins: plugins.paths,
-      projectDir: options.projectDir,
-      // The agent's own Pi environment is configuration.
-      dataDir: configDir,
-      notebookPort: (conversation) => createNotebookPort(notebook, conversation),
-      manuscriptPort: manuscript.portFor,
-      suggestionPort: suggestions.portFor,
-      scriptPort: createScriptPort(scripts, documents, sessions.info),
-      notebookPermissions,
-    });
+      configuredAgent({
+        providers,
+        routing,
+        credentials,
+        subscriptionsPath: application.subscriptionsPath,
+        plugins: plugins.paths,
+        projectDir: options.projectDir,
+        // The agent's own Pi environment is configuration.
+        dataDir: configDir,
+        notebookPort: (conversation) => createNotebookPort(notebook, conversation),
+        manuscriptPort: manuscript.portFor,
+        suggestionPort: suggestions.portFor,
+        scriptPort: createScriptPort(scripts, documents, sessions.info),
+        notebookPermissions,
+      }),
+  );
+  // The calls that judge the works of a search are made by the harness itself, in this process.
+  (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.spent")] = application.usage.spent;
   const agent = createAgentService({
     sessionRun: discover.sessionRun,
     sources:
@@ -807,6 +822,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
     agent: agentOptions,
+    spent: application.usage.spent,
     routing,
     revision: () => projectRevision,
     freeze: {
@@ -1160,6 +1176,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return renamed;
     },
     "files.delete": (params) => documents.delete(params),
+    "project.descriptor.get": () => descriptorEditor.get(),
+    "project.descriptor.set": (params) => domainAsync(() => descriptorEditor.set(params)),
     "project.viewers.set": (params) => domainAsync(() => viewerSettings.set(params)),
     "reader.open": (params) => reader.open(params),
     "reader.read": (params) => reader.read(params),

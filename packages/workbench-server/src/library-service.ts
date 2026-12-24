@@ -11,7 +11,7 @@ import { layoutPath } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import {
   type AcrossHit,
-  catalogAcrossLibraries,
+  confinedLibraryRoot,
   createLibraryTool,
   importFolder,
   importPath,
@@ -484,10 +484,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
   function confined(location: LibraryLocation): LibraryLocation {
     if (location.root === undefined) return location;
     try {
-      catalogAcrossLibraries({
-        workspace,
-        libraries: [{ id: location.id, root: location.root, status: "missing" }],
-      });
+      confinedLibraryRoot(workspace, location.root, true);
       return location;
     } catch {
       return {

@@ -7728,13 +7728,6 @@
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
   },
   {
-    "screen": "Settings notifications",
-    "item": "combobox \"The agent started work on its own\" in main \"Settings\" > region \"When…\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
-  },
-  {
     "screen": "Settings latex",
     "item": "heading \"Help with the language\" in main \"Settings\" > region \"Help with the language\" {\"level\":2} icons=[]",
     "kind": "missing",
@@ -7747,13 +7740,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
-  },
-  {
-    "screen": "Settings models",
-    "item": "heading \"Usage this month\" in main \"Settings\" > region \"Usage this month\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: nothing adds up what the providers bill; the page draws it when a method can."
   },
   {
     "screen": "Settings permissions",
@@ -7903,13 +7889,6 @@
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
   },
   {
-    "screen": "Settings models",
-    "item": "region \"Usage this month\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: nothing adds up what the providers bill; the page draws it when a method can."
-  },
-  {
     "screen": "Settings permissions",
     "item": "region \"You decide\" in main \"Settings\" {} icons=[]",
     "kind": "missing",
@@ -7931,13 +7910,6 @@
     "reason": "Not built: the style and translation layers do not exist, so there is nothing to turn on."
   },
   {
-    "screen": "Settings notifications advanced",
-    "item": "switch \"Only what I started\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the work of other people and of remote computers does not reach this application."
-  },
-  {
     "screen": "Settings permissions",
     "item": "switch \"Require a review of calculations\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
     "kind": "missing",
@@ -7945,60 +7917,11 @@
     "reason": "Not built: neither choice is a setting that something reads."
   },
   {
-    "screen": "Settings notifications advanced",
-    "item": "switch \"The agent started work on its own: in for you\" in main \"Settings\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
-  },
-  {
-    "screen": "Settings notifications advanced",
-    "item": "switch \"The agent started work on its own: message in the window\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
-  },
-  {
-    "screen": "Settings notifications advanced",
-    "item": "switch \"The agent started work on its own: message on the desktop\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
-  },
-  {
-    "screen": "Settings notifications advanced",
-    "item": "switch \"The agent started work on its own: sound\" in main \"Settings\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the agent starts no work on its own, so there is no such event to tell."
-  },
-  {
-    "screen": "Settings notebooks",
-    "item": "textbox \"Stop a job after\" in main \"Settings\" > region \"Time limits\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
-    "reason": "Not built: there is no Jobs lane yet, so nothing reads the limits of a job (ADR-0053 decision 4)."
-  },
-  {
-    "screen": "Settings notebooks",
-    "item": "textbox \"Time a job has to finish\" in main \"Settings\" > region \"Time limits\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
-    "reason": "Not built: there is no Jobs lane yet, so nothing reads the limits of a job (ADR-0053 decision 4)."
-  },
-  {
     "screen": "Settings about",
     "item": "button \"Check for updates\" in main \"Settings\" > region \"Version\" {} icons=[\"i-refresh\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: the application does not look for new versions, of itself or of its tools."
-  },
-  {
-    "screen": "Settings about",
-    "item": "button \"Clean up #.# GB…\" in main \"Settings\" > region \"Disk\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
   },
   {
     "screen": "Settings about",
@@ -8034,20 +7957,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: the application does not look for new versions, of itself or of its tools."
-  },
-  {
-    "screen": "Settings about",
-    "item": "heading \"Disk\" in main \"Settings\" > region \"Disk\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
-  },
-  {
-    "screen": "Settings about",
-    "item": "region \"Disk\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
   },
   {
     "screen": "agent menu-kinds",
@@ -9406,5 +9315,47 @@
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The library that has the reference: the mockup's is Lab shared, the parity project's is Thesis."
+  },
+  {
+    "screen": "Settings project",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings project",
+    "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings project",
+    "item": "link \"<project>\" in banner \"\" {} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings project",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "Settings project",
+    "item": "link \"Welcome screen\" in banner \"\" {\"disabled\":true} icons=[\"mark\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "Settings project",
+    "item": "link \"<project>\" in banner \"\" {\"disabled\":true} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
   }
 ]

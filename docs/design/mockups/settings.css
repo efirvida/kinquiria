@@ -128,6 +128,12 @@ a.tree-row[aria-current="page"] .i { color: var(--primary); }
 .set-row + .set-row { border-top: 1px solid var(--border); }
 .set-row .ctl { display: flex; align-items: center; gap: var(--s-2); }
 .set-row .ctl .input { width: 260px; }
+/* A long text goes under its name */
+.set-row.is-text { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+.set-row.is-text .textarea { width: 100%; resize: vertical; }
+.set-page .rows > .np-notice { margin: 0 var(--s-4) var(--s-3); }
+.set-page .np-notice > div { flex: 1; min-width: 0; }
+.set-page .diff .ctx { display: block; }
 
 .empty { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-5) var(--s-4); }
 .empty .tile { width: 40px; height: 40px; }

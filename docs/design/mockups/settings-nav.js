@@ -1,8 +1,9 @@
 /* Settings: the side panel and the scope switch, ONE source for every Settings page. A page writes
      <aside class="sidepanel" aria-label="Settings sections" data-current="agent"></aside><script src="settings-nav.js"></script>
      <main class="main" aria-label="Settings"><div class="scope-bar" data-scope="both"></div><script src="settings-nav.js"></script> …
-   data-current: agent | library | notebooks | writing | appearance | notifications | permissions | about.
-   data-scope: both, or computer when nothing on the page can differ between projects (the switch then stays on All projects).
+   data-current: agent | project | library | notebooks | writing | appearance | notifications | permissions | about.
+   data-scope: both, computer when nothing on the page can differ between projects (the switch then stays on All projects), or
+   project when there is nothing for all of them (it stays on This project).
    ?project=none is Settings opened from Welcome: there is no project to change. settings.js gives the switch its work. */
 (() => {
   const host = document.currentScript.previousElementSibling;
@@ -11,12 +12,13 @@
   if (NONE) document.querySelectorAll('.project-switch').forEach((e) => { e.hidden = true; });
 
   if (host.classList.contains('scope-bar')) {
-    const fixed = NONE || host.dataset.scope === 'computer';
-    const why = NONE ? 'No project is open, so these are the settings of all your projects.' : 'These settings are the same in all your projects.';
+    const own = host.dataset.scope === 'project', fixed = NONE || own || host.dataset.scope === 'computer';
+    const why = NONE ? 'No project is open, so these are the settings of all your projects.' : own ? 'Each project has its own.' : 'These settings are the same in all your projects.';
+    const off = fixed ? ` disabled title="${why}"` : '';
     host.innerHTML = `
       <div class="seg" id="scope" role="group" aria-label="Which projects these settings are for">
-        <button type="button" data-to="project" aria-pressed="${!fixed}"${fixed ? ` disabled title="${why}"` : ''}>This project</button>
-        <button type="button" data-to="all" aria-pressed="${fixed}">All projects</button>
+        <button type="button" data-to="project" aria-pressed="${own || !fixed}"${own ? '' : off}>This project</button>
+        <button type="button" data-to="all" aria-pressed="${fixed && !own}"${own ? off : ''}>All projects</button>
       </div>
       <p class="meta" id="scope-note" role="status">${fixed ? why : ''}</p>`;
     return;
@@ -25,14 +27,17 @@
   /* id, page, name, icon, and what the search finds there: [words, place on the page]. */
   const ROWS = [
     ['agent', 'settings-models.html', 'Agent and models', 'bot', [['Model providers', 'providers'], ['Connect a provider', 'connect'], ['Model and thinking', 'model'], ['Usage and cost this month', 'usage'], ['Model for each kind of work', 'kinds'], ['Highest thinking level', 'ceiling'], ['Models of reviewers and judges', 'reviewers'], ['Provider plugins', 'plugins'], ['Other agents', 'agents'], ['What the agent remembers', 'memory']]],
+    ['project', 'settings-project.html', 'About the project', 'folder', [['Title and description of the project', 'about'], ['Rules for the agent', 'rules'], ['What each library is for', 'libraries'], ['Languages of the project', 'details'], ['Citation style', 'details']]],
     ['library', 'settings-sources.html', 'Library and sources', 'library', [['Search services and their keys', 'services'], ['Contact email', 'contact'], ['Search index', 'index'], ['Search by meaning', 'index'], ['PDF readers', 'readers'], ['Terms and limits of each service', 'terms'], ['Publisher rules', 'publishers'], ['Connectors (MCP)', 'connectors'], ['Keyword variants suggested by the model', 'variants']]],
-    ['notebooks', 'settings-notebooks.html', 'Notebooks and environments', 'notebook', [['Environments', 'environments'], ['pixi', 'environments'], ['Stop an idle kernel', 'limits'], ['Time limit for a cell', 'limits'], ['Time limit for a job', 'limits'], ['Package sources', 'packages'], ['Internal mirror', 'mirror']]],
+    ['notebooks', 'settings-notebooks.html', 'Notebooks and environments', 'notebook', [['Environments', 'environments'], ['pixi', 'environments'], ['Stop an idle kernel', 'limits'], ['Time limit for a cell', 'limits'], ['Mirror for the packages', 'mirror']]],
     ['writing', 'settings-latex.html', 'Writing', 'pencil', [['LaTeX', 'pdf'], ['Engine', 'pdf'], ['Build the PDF automatically', 'pdf'], ['Grammar and spelling', 'grammar'], ['Dictionary', 'grammar'], ['Help with the language', 'language-help'], ['Editor: tabs, wrapping, minimap', 'editor'], ['Keyboard shortcuts', 'keys'], ['Vim and Emacs keys', 'keys']]],
     ['appearance', 'settings-appearance.html', 'Appearance', 'palette', [['Language of the interface', 'language'], ['Theme', 'theme'], ['Side bar', 'side-bar'], ['Interface size', 'size'], ['Editor font size', 'font'], ['Editor colour scheme', 'scheme'], ['Colours of PDF pages', 'pages'], ['More colour schemes', 'schemes-more']]],
     ['notifications', 'settings-notifications.html', 'Notifications', 'bell', [['What each kind does', 'kinds'], ['Quiet hours', 'quiet'], ['Sounds', 'channels'], ['Long tasks', 'long-tasks']]],
     ['permissions', 'settings.html', 'Permissions', 'shield-check', [['Isolation of the agent’s commands', 'isolation'], ['What always asks', 'asks'], ['Remembered answers', 'remembered'], ['Hosts the agent can reach', 'hosts'], ['Folders the agent can use', 'folders']]],
     ['about', 'settings-about.html', 'About', 'info', [['Version and updates', 'version'], ['Installed tools', 'tools'], ['Disk use', 'disk'], ['Licences', 'licences'], ['File viewers', 'viewers']]],
   ];
+  // With no project open there is nothing of one to set.
+  if (NONE) ROWS.splice(ROWS.findIndex(([id]) => id === 'project'), 1);
   const q = location.search;
   const icon = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const current = host.dataset.current;

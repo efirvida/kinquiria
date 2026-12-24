@@ -382,6 +382,8 @@ test("a note opens from its card on the map, with its menu, Enter and a double c
     await page.goBack();
     await expect(card).toBeVisible();
   };
+  // The map opens whole, with the cards the person put in it and not only what is suggested for it.
+  await expect(card).toBeInViewport({ ratio: 1 });
   await card.locator(".nd-head").click({ button: "right" });
   await item(page, /^Open note/).click();
   await back();

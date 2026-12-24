@@ -726,6 +726,12 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 .callout p { max-width: 74ch; line-height: 1.5; }
 .callout .sandbox { display: inline-flex; font-size: inherit; vertical-align: -3px; }
 
+/* A question about a text that another program changed */
+.np-notice { display: flex; align-items: flex-start; gap: var(--s-2); flex: none; margin: var(--s-3); padding: var(--s-3); border: 1px solid var(--inconclusive); border-radius: var(--radius-card); background: var(--inconclusive-soft); }
+.np-notice[hidden] { display: none; }
+.np-notice > .i { flex: none; margin-top: 2px; color: var(--inconclusive); }
+.np-notice h2 { font-size: var(--text-md); font-weight: 600; }
+
 /* Secret entry: two columns, a notice that the agent never sees the value, and where it is kept */
 .keybox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-3); border-top: 1px solid var(--border); white-space: normal; }
 .keybox h3 { font-size: var(--text-md); font-weight: 600; }
