@@ -2,11 +2,6 @@
 name: scout
 description: Read-only literature exploration through provider searches and stored library and workspace queries. Returns pointers, not content; never imports or changes the scientific record.
 tools: read, grep, find, ls, capability_search, capability_describe, ledger_lineage, ledger_impact, ledger_stale, ledger_drift, discover_run, discover_get, discover_screen, discover_status, discovery_search, library_list_libraries, library_search_across, library_reference_tree, library_keyword_groups, library_author_proposals, library_keyword_candidates, library_bibliometrics, library_network, library_network_export, library_retrieve, library_candidates, library_plan_acquisition, workspace_search, workspace_read, workspace_neighbors, memory_search, memory_get
-thinking: low
-defaultContext: fresh
-inheritProjectContext: false
-inheritGlobalContext: false
-inheritSkills: false
 extensions: ../extensions/ledger.js, ../extensions/library.js, ../extensions/discover.js, ../extensions/discovery.js, ../extensions/workspace.js, ../extensions/memory.js, ../dist/delegation/scout.js
 ---
 

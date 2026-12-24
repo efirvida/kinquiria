@@ -43,7 +43,6 @@
     "@kinquiria/ledger": "workspace:*",
     "@kinquiria/library": "workspace:*",
     "@kinquiria/writing": "workspace:*",
-    "pi-subagents": "0.83.0",
     "sharp": "0.35.5"
   }
 }

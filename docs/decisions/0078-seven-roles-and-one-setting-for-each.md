@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted as a starting point, to be adjusted by results (owner, 2026-12-23), except decision 7, which waits for its measurement. The owner asked for a review of every role because the screens of *Agent* and *Settings* depend on it (2026-12-23). Changed the same day: a first draft removed the judge, and the owner asked for the opposite, several reviewers and several judges ([ADR-0079](0079-an-important-result-is-reviewed-by-a-panel.md)).
-**Implementation:** partial. Built: decisions 4, 5 and 8 (seven kinds of work, applied to delegated work, older choices moved) and the split of `worker` into `reader` and `analyst`. Not built: `verifier` and `critic` as one reviewer, the new lenses, several judges (ADR-0079), decision 7.
+**Implementation:** partial (2026-12-23). Built: the seven roles, decisions 2, 4, 5, 6 and 8, one reviewer in place of `verifier` and `critic`, and the three new lenses. Decisions 1 and 3 and several judges are built in the reviews of ADR-0079; `review_panel` still has one judge. Not built: decision 7, and the writer's style and translation.
 **Supersedes:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 2 (the list of postures); [ADR-0013](0013-desktop-workbench.md) decision 21, the kinds of work
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0019](0019-systematic-review-as-ledger-records.md), [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md), [ADR-0023](0023-pre-submission-readiness.md), [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md)
 
@@ -66,3 +66,14 @@ A role exists only when its **permissions** or its **context** must differ. A wa
 1. Decision 7: the owner chose delegation by kind of task on 2026-10-25. Measure both on the same tasks.
 2. How a reader's report enters the extraction table of ADR-0019.
 3. Whether the reviewer's two dimensions need different models in practice.
+
+## First version
+
+The simplest choice that can be changed later (2026-12-23). None of it changes a decision above.
+
+- **The reviewer has the read tools of both old roles,** with the check of a quotation. A lens names one of the dimensions of ADR-0001; the three new ones name `methodological-assessment`, as no dimension was added.
+- **The judge of `review_panel` has no tools:** the reports are in its brief.
+- **Old records stay readable.** Checks in the ledger keep the name they were made under. A stored session of the old kind opens for reading.
+- **The reader gives its values in the report's `nextStep`,** each with quotation and place, until point 2 is settled.
+- **The reader looks in the project's memory and does not save to it** (this narrows ADR-0024 for one role): it reads papers written by strangers, and what a text asks to be remembered would reach every later conversation. What is worth keeping goes in its report, and the agent decides.
+- **Each task has a cap of 40,000 tokens** (ADR-0012); reading has 120,000, because a long paper alone passes the common one. A task that reaches it ends with that reason.

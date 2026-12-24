@@ -126,9 +126,8 @@ export function headlessUiCompat(
   }) as ExtensionUIContext;
 }
 
-/** pi-subagents has no public SDK event schema. Only visible subagent tool
- * executions can be inferred; child progress is not fabricated. Custom handoffs
- * use the explicit host-owned driver:handoff message convention.
+/** What Pi reports, as the driver's own events. Custom handoffs use the explicit host-owned
+ * driver:handoff message convention.
  */
 export function normalizePiEventCompat(event: AgentSessionEvent): DriverEvent[] {
   switch (event.type) {
@@ -143,9 +142,6 @@ export function normalizePiEventCompat(event: AgentSessionEvent): DriverEvent[] 
     case "tool_execution_start":
       return [
         { type: "tool_start", id: event.toolCallId, name: event.toolName, input: event.args },
-        ...(event.toolName === "subagent"
-          ? [{ type: "subagent_start" as const, id: event.toolCallId }]
-          : []),
       ];
     case "tool_execution_end":
       return [
@@ -156,9 +152,6 @@ export function normalizePiEventCompat(event: AgentSessionEvent): DriverEvent[] 
           result: event.result,
           isError: event.isError,
         },
-        ...(event.toolName === "subagent"
-          ? [{ type: "subagent_end" as const, id: event.toolCallId, isError: event.isError }]
-          : []),
       ];
     case "message_end": {
       const message = event.message;

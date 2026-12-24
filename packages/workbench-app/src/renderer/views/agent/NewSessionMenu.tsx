@@ -2,7 +2,6 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { kindIcon, type StartableKind } from "./types";
 
-// The mockup's words: "Code session…" announces a repository step that the app does not have yet.
 const KINDS: readonly {
   kind: StartableKind;
   words: string;
@@ -12,7 +11,6 @@ const KINDS: readonly {
   { kind: "research", words: "Research session" },
   // A research session that answers from the person's sources and cites them (ADR-0029).
   { kind: "research", words: "Grounded research session", grounded: true, icon: "book-open" },
-  { kind: "code", words: "Code session…" },
 ];
 
 /** *New session* starts a research session; its caret opens the menu of kinds (agent.html's split button). */
@@ -111,13 +109,6 @@ export function NewSessionMenu({
               {words}
             </button>
           ))}
-          <hr className="menu-sep" />
-          <p className="menu-note">
-            A code session starts by choosing the code subject's repository.
-          </p>
-          <p className="menu-note">
-            Choosing the repository: not yet available. A code session is not bound to one.
-          </p>
         </div>
       )}
     </div>

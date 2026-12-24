@@ -36,7 +36,7 @@ export function useFileAgent() {
       try {
         let sessionId = known.current[path];
         if (sessionId === undefined) {
-          const created = await bridge.request("agent.session.create", { kind: "code" });
+          const created = await bridge.request("agent.session.create", { kind: "research" });
           sessionId = created.sessionId;
           const mine = sessionId;
           setSessions((current) => ({ ...current, [path]: mine }));

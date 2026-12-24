@@ -8,20 +8,32 @@
  */
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
 
 export const APPLICATION_FOLDER_REFUSAL =
   "This folder belongs to the application and is not edited as a file. Notes, the library and the ledger have their own tools.";
 
 /** The tools whose `path` is a file or folder to act on. */
-const PATH_TOOLS = new Set(["read", "write", "edit", "grep", "find", "ls"]);
+export const PATH_TOOLS: ReadonlySet<string> = new Set([
+  "read",
+  "write",
+  "edit",
+  "grep",
+  "find",
+  "ls",
+]);
 /** The tools that look through a folder: asked about the whole project they must not report the hidden folder. */
 const SEARCH_TOOLS = new Set(["grep", "find", "ls"]);
 
+const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
+
 /** The path as the tool will open it. */
 function asOpened(cwd: string, path: string): string {
-  const bare = path.startsWith("@") ? path.slice(1) : path;
+  const spaced = path.replace(UNICODE_SPACES, " ");
+  const bare = spaced.startsWith("@") ? spaced.slice(1) : spaced;
+  if (/^file:\/\//.test(bare)) return fileURLToPath(bare);
   const home =
     bare === "~" ? homedir() : bare.startsWith("~/") ? join(homedir(), bare.slice(2)) : bare;
   return resolve(cwd, home);
@@ -45,6 +57,14 @@ export function namesApplicationFolder(cwd: string, path: string): boolean {
   const lexical = relative(resolve(cwd), opened);
   const real = relative(root, realLocation(opened));
   return [lexical, real].some((rel) => !isAbsolute(rel) && isInsideApplicationFolder(rel));
+}
+
+/** Whether a path, as the agent wrote it, is the folder `cwd` or inside it, by name and once every symlink is followed. */
+export function isInsideFolder(cwd: string, path: string): boolean {
+  const opened = asOpened(cwd, path);
+  return [relative(resolve(cwd), opened), relative(realpathSync(cwd), realLocation(opened))].every(
+    (rel) => rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel),
+  );
 }
 
 /** Whether a path is the project folder itself: a search from there would walk into the hidden folder. */

@@ -19,7 +19,7 @@ const contract: TaskContract = {
 };
 const task = (service: DelegationService, brief = "Look.", model = "p/m") =>
   service.delegate({
-    posture: "critic",
+    posture: "reviewer",
     brief,
     model,
     thinking: "high",

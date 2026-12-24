@@ -67,7 +67,7 @@ export function PlaceAgent({
         busy={false}
         onSend={async (text) => {
           try {
-            const created = await bridge.request("agent.session.create", { kind: "code" });
+            const created = await bridge.request("agent.session.create", { kind: "research" });
             await bridge.request("agent.prompt", {
               sessionId: created.sessionId,
               text: `${subject}: ${text}`,

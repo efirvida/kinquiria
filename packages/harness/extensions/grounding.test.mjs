@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { codeDelegate } from "../dist/delegation/code.js";
-import { CODE_MODE_PROMPT, GROUNDING_BRIEF } from "../dist/delegation/grounding.js";
+import { GROUNDING_BRIEF } from "../dist/delegation/grounding.js";
 import { syncProject } from "../dist/index.js";
 import delegation from "./delegation.js";
 import grounding from "./grounding.js";
@@ -98,17 +98,3 @@ test("without a bound research workspace the grounding pack registers nothing", 
   });
 });
 
-test("a code session gives the orchestrator the code-mode prompt: it never writes code itself", () => {
-  assert.match(CODE_MODE_PROMPT, /never write code/i);
-  assert.match(CODE_MODE_PROMPT, /code_delegate/);
-  withEnv({ GS_SESSION_KIND: "code" }, () => {
-    const { pi, hooks } = host();
-    delegation(pi);
-    assert.match(hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt, /never write code/i);
-  });
-  withEnv({ GS_SESSION_KIND: undefined }, () => {
-    const { pi, hooks } = host();
-    delegation(pi);
-    assert.doesNotMatch(hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt, /Code session/);
-  });
-});

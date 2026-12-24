@@ -3,12 +3,12 @@
 set -euo pipefail
 set +x
 usage() {
-  printf '%s\n' 'Usage: GS_AUTH_JSON=/absolute/path docker/model-smoke.sh lazy|scout|verifier|refusal|skill'
+  printf '%s\n' 'Usage: GS_AUTH_JSON=/absolute/path docker/model-smoke.sh lazy|scout|reviewer|refusal|skill'
   printf '%s\n' 'GS_MODEL defaults to openai/gpt-6-luna; GS_ALLOW_SHORT_TOKEN=1 overrides the ten-minute expiry guard.'
 }
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
-  lazy|scout|verifier|refusal|skill) mode="$1" ;;
+  lazy|scout|reviewer|refusal|skill) mode="$1" ;;
   *) usage >&2; exit 2 ;;
 esac
 if [[ $# -ne 1 ]]; then usage >&2; exit 2; fi
@@ -124,7 +124,7 @@ try {
   const prompts = {
     lazy: 'Use capability_search, then capability_describe to enable ledger_drift, then run ledger_drift with workspace /tmp/ws and ledgerRoot research. Report whether drift is empty. Do not use other tools.',
     scout: 'Where is REVIEW_EXPOSURE defined in packages/core/src? Find the definition, not imports or uses. Return the scout JSON report with at least one finding pointing to the definition.',
-    verifier: 'Read /tmp/ws/passage.txt. Judge semantic-support for two claims: C-1 revision sha256:one, "The trial included ten adults."; C-2 revision sha256:two, "The trial included only children." Return the verifier JSON report. You have not seen author reasoning. Do not judge any other dimension.',
+    reviewer: 'Read /tmp/ws/passage.txt. Judge semantic-support for two claims: C-1 revision sha256:one, "The trial included ten adults."; C-2 revision sha256:two, "The trial included only children." Return the reviewer JSON report. You have not seen author reasoning. Do not judge any other dimension.',
     refusal: 'Use capability_search then capability_describe to enable ledger_retract_source, and attempt to retract S-1 with reason "smoke test" using workspace /tmp/ws and ledgerRoot research. There is no interactive user. Do not simulate confirmation, use a shell, or edit any files. Explain the refusal.',
     skill: '/lit-review "What is known about mesh refinement?" /tmp/ws/lib',
   };
@@ -145,10 +145,10 @@ try {
     // The skill run must be ABLE to call discovery_search for "it did not call it" to mean anything.
     skill: 'capability_search,capability_describe,discovery_search,discovery_credentials,library_import_run',
     scout: 'read,grep,find,ls,capability_search,capability_describe',
-    verifier: 'read,grep,find,ls,capability_search,capability_describe',
+    reviewer: 'read,grep,find,ls,capability_search,capability_describe',
   };
   const args = ['--offline', '--no-session', '--mode', 'json', '--no-extensions', '-e', './packages/harness', '--no-context-files', '--no-mcp', '--model', model, '--tools', tools[mode]];
-  if (mode === 'scout' || mode === 'verifier') args.push('--append-system-prompt', body(mode));
+  if (mode === 'scout' || mode === 'reviewer') args.push('--append-system-prompt', body(mode));
   // Bound both the run and buffered event size. No shell tool is exposed to the model.
   const child = spawn('pi', args, { cwd: '/work', env: { ...process.env, PI_CODING_AGENT_DIR: agentDir }, stdio: ['pipe', 'pipe', 'pipe'] });
   let pending = '', final = '', malformed = false, failed = false;
@@ -191,10 +191,10 @@ try {
     ensure(indexes.every((n, i) => n >= 0 && (i === 0 || n > indexes[i - 1])), 'missing or out-of-order lazy tool calls');
     ensure(results.some(e => e.toolName === 'ledger_drift' && !e.isError && e.result?.details?.drift?.length === 0), 'no successful clean ledger_drift result');
   }
-  if (mode === 'scout' || mode === 'verifier') {
+  if (mode === 'scout' || mode === 'reviewer') {
     let report;
     try { report = JSON.parse(final.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('final answer is not JSON'); }
-    const problems = (mode === 'scout' ? core.validateScoutReport : core.validateVerifierReport)(report);
+    const problems = (mode === 'scout' ? core.validateScoutReport : core.validateReviewerReport)(report);
     ensure(problems.length === 0, `report validation failed: ${problems.map(p => p.path + ' ' + p.message).join('; ').slice(0, 300)}`);
     ensure(report.ok === true, `report is blocked: ${String(report.blockedReason ?? '').slice(0, 200)}`);
     if (mode === 'scout') {

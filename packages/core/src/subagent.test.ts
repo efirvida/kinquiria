@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   SUBAGENT_REPORT_LIMITS,
+  validateReviewerReport,
   validateScoutReport,
   validateSubagentReport,
-  validateVerifierReport,
 } from "./index.js";
 import * as contracts from "./subagent.js";
 
@@ -76,7 +76,7 @@ function structuralMutations(s: contracts.ReportJsonSchema, value: unknown): unk
   return bad;
 }
 
-it("six posture schemas agree with validators on structural samples and bounds", () => {
+it("the posture schemas agree with validators on structural samples and bounds", () => {
   const c = contracts as unknown as Record<string, unknown>;
   const subject = { kind: "claim", id: "C-0001", revision: "sha256:a" };
   const judgement = {
@@ -90,12 +90,8 @@ it("six posture schemas agree with validators on structural samples and bounds",
     Worker: {},
     Scout: { findings: [{ ref: "a.ts:1", note: "n", symbol: "name" }] },
     Writer: { usedClaimIds: ["C-0001"], introducedNoNewClaims: true, ungrounded: ["unavailable"] },
-    Verifier: {
+    Reviewer: {
       judgements: [judgement],
-      separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
-    },
-    Critic: {
-      judgements: [{ ...judgement, dimension: "methodological-assessment" }],
       separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
     },
     Judge: {
@@ -257,7 +253,7 @@ describe("validateScoutReport", () => {
   });
 });
 
-describe("validateVerifierReport", () => {
+describe("validateReviewerReport", () => {
   const judgement = (extra: Record<string, unknown> = {}) => ({
     subject: { kind: "claim", id: "C-0001", revision: "sha256:abc" },
     dimension: "semantic-support",
@@ -266,25 +262,25 @@ describe("validateVerifierReport", () => {
     limitations: ["abstract only"],
     ...extra,
   });
-  const verifier = (
+  const reviewer = (
     judgements: unknown,
     separation: unknown = { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
   ) => ({ ...report(), judgements, separation });
 
   it("accepts judgements per dimension and version, with the separation that was actually in place", () => {
-    assert.deepEqual(validateVerifierReport(verifier([judgement()])), []);
+    assert.deepEqual(validateReviewerReport(reviewer([judgement()])), []);
   });
 
   it("uses the check vocabulary and nothing else: no global verdict, no unknown dimension or outcome", () => {
     assert.deepEqual(
-      paths(validateVerifierReport(verifier([judgement({ outcome: "verified" })]))),
+      paths(validateReviewerReport(reviewer([judgement({ outcome: "verified" })]))),
       ["$.judgements[0].outcome"],
     );
-    assert.deepEqual(paths(validateVerifierReport(verifier([judgement({ dimension: "truth" })]))), [
+    assert.deepEqual(paths(validateReviewerReport(reviewer([judgement({ dimension: "truth" })]))), [
       "$.judgements[0].dimension",
     ]);
     assert.deepEqual(
-      paths(validateVerifierReport({ ...verifier([judgement()]), verified: true })),
+      paths(validateReviewerReport({ ...reviewer([judgement()]), verified: true })),
       ["$.verified"],
     );
   });
@@ -292,35 +288,35 @@ describe("validateVerifierReport", () => {
   it("binds each judgement to a revision and requires a reason and limitations", () => {
     assert.deepEqual(
       paths(
-        validateVerifierReport(verifier([judgement({ subject: { kind: "claim", id: "C-0001" } })])),
+        validateReviewerReport(reviewer([judgement({ subject: { kind: "claim", id: "C-0001" } })])),
       ),
       ["$.judgements[0].subject.revision"],
     );
-    assert.deepEqual(paths(validateVerifierReport(verifier([judgement({ reason: "" })]))), [
+    assert.deepEqual(paths(validateReviewerReport(reviewer([judgement({ reason: "" })]))), [
       "$.judgements[0].reason",
     ]);
     assert.deepEqual(
-      paths(validateVerifierReport(verifier([judgement({ limitations: "none" })]))),
+      paths(validateReviewerReport(reviewer([judgement({ limitations: "none" })]))),
       ["$.judgements[0].limitations"],
     );
   });
 
   it("requires the separation to be declared honestly: unknown is allowed, absent is not", () => {
-    assert.deepEqual(paths(validateVerifierReport(verifier([judgement()], null))), [
+    assert.deepEqual(paths(validateReviewerReport(reviewer([judgement()], null))), [
       "$.separation",
     ]);
     assert.deepEqual(
       paths(
-        validateVerifierReport(
-          verifier([judgement()], { exposure: "blind", contextSeparated: true }),
+        validateReviewerReport(
+          reviewer([judgement()], { exposure: "blind", contextSeparated: true }),
         ),
       ),
       ["$.separation.sameModelFamily"],
     );
     assert.deepEqual(
       paths(
-        validateVerifierReport(
-          verifier([judgement()], {
+        validateReviewerReport(
+          reviewer([judgement()], {
             exposure: "psychic",
             contextSeparated: true,
             sameModelFamily: true,
@@ -330,8 +326,8 @@ describe("validateVerifierReport", () => {
       ["$.separation.exposure"],
     );
     assert.deepEqual(
-      validateVerifierReport(
-        verifier([judgement()], {
+      validateReviewerReport(
+        reviewer([judgement()], {
           exposure: "exposed",
           contextSeparated: false,
           sameModelFamily: true,
@@ -358,8 +354,8 @@ describe("new posture contracts and thinking audit", () => {
     );
     assert.ok(validators.validateWriterReport?.({ ...writer, usedClaimIds: [] }).length);
   });
-  it("accepts a critic bound to method dimension/revision and a judge map without a verdict", () => {
-    const critic = {
+  it("accepts a reviewer bound to dimension/revision and a judge map without a verdict", () => {
+    const review = {
       ...report(),
       judgements: [
         {
@@ -372,18 +368,18 @@ describe("new posture contracts and thinking audit", () => {
       ],
       separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
     };
-    assert.deepEqual(validators.validateCriticReport?.(critic), []);
+    assert.deepEqual(validators.validateReviewerReport?.(review), []);
     assert.ok(
-      validators.validateCriticReport?.({
-        ...critic,
-        judgements: [{ ...critic.judgements[0], dimension: "semantic-support" }],
+      validators.validateReviewerReport?.({
+        ...review,
+        judgements: [{ ...review.judgements[0], dimension: "methodological" }],
       }).length,
     );
     const judge = {
       ...report(),
       items: [
         {
-          subject: critic.judgements[0]?.subject,
+          subject: review.judgements[0]?.subject,
           dimension: "methodological-assessment",
           agreements: ["R1 and R2: inconclusive"],
           disagreements: [{ reviewer: "R3", position: "fail" }],

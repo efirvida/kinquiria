@@ -39,8 +39,26 @@ export type DriverEvent =
   | { type: "text"; text: string }
   | { type: "tool_start"; id: string; name: string; input: unknown }
   | { type: "tool_end"; id: string; name: string; result: unknown; isError: boolean }
-  | { type: "subagent_start"; id: string }
-  | { type: "subagent_end"; id: string; isError: boolean }
+  /** Work handed to a helper, by its kind (`reading`, `reviewing`…); who does it is not told. */
+  | { type: "subagent_start"; id: string; work?: string }
+  /** One call of a helper, once it ends. `item` and `revision` name what it looked at. */
+  | {
+      type: "subagent_step";
+      id: string;
+      tool: string;
+      input: unknown;
+      isError: boolean;
+      item?: string;
+      revision?: string;
+    }
+  | {
+      type: "subagent_end";
+      id: string;
+      isError: boolean;
+      reason?: string;
+      tokens?: number;
+      cost?: number;
+    }
   | { type: "handoff"; id: string; target: string }
   | { type: "dialog"; request: DialogRequest }
   | { type: "error"; message: string };
@@ -53,6 +71,49 @@ export interface PiDriver {
   steer(text: string): Promise<void>;
   abort(): Promise<void>;
   dispose(): Promise<void>;
+}
+
+export type WorkEvent = Extract<
+  DriverEvent,
+  { type: "subagent_start" | "subagent_step" | "subagent_end" }
+>;
+/** What a helper reports while it works. */
+export type HelperEvent =
+  | { type: "tool_start"; id: string; name: string; input: unknown }
+  | { type: "tool_end"; id: string; name: string; result: unknown; isError: boolean }
+  | { type: "usage"; tokens: number; cached: number; cost?: number }
+  | { type: "waiting"; waiting: boolean };
+/** What an extension of the session asks to open a helper with. The harness package states the same (ADR-0012). */
+export interface HelperRequest {
+  /** `provider/id` */
+  model: string;
+  thinking: NonNullable<SdkDriverOptions["thinkingLevel"]>;
+  /** The whole system prompt, but for the working folder that Pi adds. */
+  instructions: string;
+  cwd: string;
+  /** The complete list of its tools, those of its extensions and `own` included. */
+  tools: readonly string[];
+  /** Local files, or `application:<name>`. */
+  extensions: readonly string[];
+  /** Tools in Pi's own form, made for this helper. */
+  own: readonly unknown[];
+  /** Asked before each call: the reason to refuse it. */
+  refuse(tool: string, input: Record<string, unknown>): string | undefined;
+  on(event: HelperEvent): void;
+}
+export interface HelperSession {
+  prompt(text: string): Promise<{ text?: string; failure?: string }>;
+  thinking(): string;
+  setThinking(level: HelperRequest["thinking"]): void;
+  abort(): Promise<void>;
+  dispose(): Promise<void>;
+}
+export interface HelperHost {
+  open(request: HelperRequest): Promise<HelperSession>;
+  /** The person stopped the agent, or the session closes. */
+  onStop(listener: () => void): void;
+  /** What the work does, for the trace. */
+  announce(event: WorkEvent): void;
 }
 
 export interface SdkDriverOptions {
@@ -71,7 +132,8 @@ export interface SdkDriverOptions {
   /** Local installed package directories or extension files; never installed by the driver. */
   extensions?: string[];
   harnessPackage?: string;
-  subagentsPackage?: string;
+  /** Tools of the application for the helpers whose definition names them, as `application:<name>`. */
+  helperExtensions?: Readonly<Record<string, ExtensionFactory>>;
   extensionFactory?: ExtensionFactory;
   onDialog: DialogHandler;
   /** Explicit tool allowlist; default is no built-in tools. */

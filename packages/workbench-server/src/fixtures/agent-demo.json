@@ -28,19 +28,19 @@
       "event": {
         "type": "tool_start",
         "id": "call-2",
-        "name": "subagent",
-        "input": { "agent": "scout", "task": "find recent papers on adaptive meshes" }
+        "name": "delegate",
+        "input": { "posture": "scout", "brief": "find recent papers on adaptive meshes" }
       }
     },
-    { "action": "event", "event": { "type": "subagent_start", "id": "call-2" } },
+    { "action": "event", "event": { "type": "subagent_start", "id": "task-1", "work": "searching" } },
     { "action": "event", "event": { "type": "handoff", "id": "call-2", "target": "gentle-pi/scout" } },
-    { "action": "event", "event": { "type": "subagent_end", "id": "call-2", "isError": false } },
+    { "action": "event", "event": { "type": "subagent_end", "id": "task-1", "isError": false } },
     {
       "action": "event",
       "event": {
         "type": "tool_end",
         "id": "call-2",
-        "name": "subagent",
+        "name": "delegate",
         "result": { "content": [{ "type": "text", "text": "2 candidate papers" }] },
         "isError": false
       }

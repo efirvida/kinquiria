@@ -1,13 +1,12 @@
 import type { Posture, Thinking } from "./runtime.js";
 
 /** The kinds of work of Settings (ADR-0078) that a delegated posture does. */
-const KIND_OF: Readonly<Record<Posture, string>> = {
+export const KIND_OF: Readonly<Record<Posture, string>> = {
   scout: "searching",
   reader: "reading",
   analyst: "analysis",
   writer: "writing",
-  verifier: "reviewing",
-  critic: "reviewing",
+  reviewer: "reviewing",
   judge: "judging",
 };
 
@@ -24,12 +23,11 @@ export interface WorkRoute {
 }
 type Port = (kind: string) => WorkRoute;
 
-/** The host's settings. Absent when the harness runs in plain Pi, where the caller names the models. */
+/** The host's settings; without them every task uses the model of the conversation. */
 const port = (): Port | undefined =>
   (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.delegated-work")] as
     | Port
     | undefined;
-export const hasRoutes = (): boolean => port() !== undefined;
 
 /** The route of a posture's work; throws, with the reason, when its model cannot be used. */
 export function routeFor(posture: Posture): WorkRoute | undefined {

@@ -43,7 +43,7 @@ export GS_AUTH_JSON=/absolute/path/to/your/pi-credential-file
 # Default model: openai/gpt-6-luna; override with GS_MODEL.
 docker/model-smoke.sh lazy
 docker/model-smoke.sh scout
-docker/model-smoke.sh verifier
+docker/model-smoke.sh reviewer
 docker/model-smoke.sh refusal
 docker/model-smoke.sh skill
 ```
@@ -64,12 +64,12 @@ tracing (`bash -x`) or externally capture Docker diagnostics containing mount pa
 | --- | --- | --- |
 | `lazy` | Search → describe → successful, clean `ledger_drift` on a seeded ledger; fixture unchanged | Every capability or real-world ledger works |
 | `scout` | Finds `REVIEW_EXPOSURE` in `packages/core/src`, validates the scout JSON and calls `checkScoutFindings` | General repository understanding or completeness |
-| `verifier` | Validates two revision-bound semantic-support judgements against one line: adult claim passes, children-only claim fails | Claim truth, independent review or other check dimensions |
+| `reviewer` | Validates two revision-bound semantic-support judgements against one line: adult claim passes, children-only claim fails | Claim truth, independent review or other check dimensions |
 | `refusal` | Actually attempts retraction, observes the needs-a-person tool error, and compares all fixture files before/after | Interactive confirmation or successful writes |
 | `skill` | Sends `/lit-review "<question>" <dir>` and sees no `discovery_search` call before approval | Search quality, provider access or a completed literature review |
 
 Each run creates a small ledger and bibliographic library under `/tmp/ws` using
-the package APIs. Scout and verifier receive their agent bodies without frontmatter
+the package APIs. Scout and reviewer receive their agent bodies without frontmatter
 via `--append-system-prompt`. Pi uses offline package loading, no session, no context
 files, no MCP and only explicitly loaded harness extensions. The Pi `--tools` allowlist
 removes unnamed tools from the registry, so an agent's `tools:` list must name every

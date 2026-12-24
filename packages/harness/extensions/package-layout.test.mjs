@@ -22,7 +22,7 @@ test("prompt directories hold only prompt templates, not documentation", () => {
 });
 
 test("the manifest's resource directories exist, even while empty", () => {
-  for (const dir of [...manifest.prompts, ...manifest.skills, ...manifest.subagents.agents]) {
+  for (const dir of [...manifest.prompts, ...manifest.skills]) {
     assert.ok(readdirSync(join(root, dir)).length >= 1, `${dir} must exist and be tracked`);
   }
 });

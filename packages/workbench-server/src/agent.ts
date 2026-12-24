@@ -56,7 +56,8 @@ import type {
 } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService } from "./providers.js";
-import type { createRoutingService } from "./routing.js";
+import { type createRoutingService, WORK_LABELS } from "./routing.js";
+import { type WorkStep, workDetail } from "./work-trace.js";
 
 export interface AgentOptions {
   available?(): boolean;
@@ -184,11 +185,6 @@ export function configuredAgent(options: {
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
       // The research tools, skills and orchestrator prompt are a Pi package of ours, loaded like any plugin.
-      // Delegation runs on pi-subagents, pinned (ADR-0012) and installed with the app.
-      const subagentsPackage = join(
-        dirname(fileURLToPath(import.meta.resolve("pi-subagents"))),
-        "..",
-      );
       const harnessPackage = join(
         dirname(fileURLToPath(import.meta.resolve("@kinquiria/harness"))),
         "..",
@@ -215,7 +211,6 @@ export function configuredAgent(options: {
       return SdkDriver.create({
         ...sessionOf(options, model, provider.baseUrl, reach),
         harnessPackage,
-        subagentsPackage,
         thinkingLevel:
           route.thinking.value ??
           rowOf(options.routing.get({ scope: "project" }).rows, "conversation").thinking.value ??
@@ -230,6 +225,19 @@ export function configuredAgent(options: {
                 options.notebookPermissions,
                 grounded,
               ),
+            }),
+        // The calculations handed to a helper use the same notebooks and scripts, and ask the person the same way.
+        ...(options.notebookPort === undefined
+          ? {}
+          : {
+              helperExtensions: {
+                analysis: piExtension(
+                  options.notebookPort,
+                  options.scriptPort,
+                  options.notebookPermissions,
+                  undefined,
+                ),
+              },
             }),
         onDialog,
       });
@@ -326,17 +334,19 @@ export function parseAgentScript(text: string): AgentScript {
   return value as AgentScript;
 }
 
-/** What a delegated piece of work is called in the UI, keyed by the worker the harness chose. */
-const WORK_LABELS: Record<string, string> = {
-  scout: "Searching",
-  reader: "Reading",
-  analyst: "Analysis",
-  writer: "Writing",
-  critic: "Reviewing",
-  verifier: "Reviewing",
-  judge: "Judging",
-};
+/** What work handed over is called when its kind is not told. */
 const FALLBACK_LABEL = "Background work";
+const labelFor = (work: string | undefined): string =>
+  work !== undefined && Object.hasOwn(WORK_LABELS, work)
+    ? WORK_LABELS[work as WorkKind]
+    : FALLBACK_LABEL;
+/** The tools that hand work over: the trace draws the work, not them. */
+const HANDS_OVER: ReadonlySet<string> = new Set([
+  "delegate",
+  "delegate_wait",
+  "delegate_reply",
+  "review_panel",
+]);
 
 // Whole words only: "judged" or "writers" in the agent's own prose must stay readable.
 const FORBIDDEN = /\b(?:gentle-pi|posture|scout|worker|verifier|critic|judge|writer)\b/gi;
@@ -349,17 +359,6 @@ const PLUMBING_TOOLS: ReadonlySet<string> = new Set(["capability_search", "capab
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-function workerOf(input: unknown): string | undefined {
-  if (!isRecord(input)) return undefined;
-  if (typeof input.agent === "string") return input.agent;
-  const first = Array.isArray(input.tasks) ? input.tasks[0] : undefined;
-  return isRecord(first) && typeof first.agent === "string" ? first.agent : undefined;
-}
-
-const labelFor = (worker: string | undefined): string =>
-  (worker !== undefined && Object.hasOwn(WORK_LABELS, worker) ? WORK_LABELS[worker] : undefined) ??
-  FALLBACK_LABEL;
 
 function describeInput(input: unknown): string {
   if (!isRecord(input)) return "";
@@ -457,8 +456,10 @@ interface Session {
   /** The text item the current stretch of streamed text appends to. */
   text: Extract<AgentItem, { kind: "agent_text" }> | undefined;
   rawText: string;
-  /** The worker the harness chose for each delegation, until its work item exists. */
-  workers: Map<string, string | undefined>;
+  /** What each piece of work in progress has done so far. */
+  work: Map<string, WorkStep[]>;
+  /** A turn of the agent is in progress. Work handed over may outlive it. */
+  busy: boolean;
   counter: number;
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
@@ -480,9 +481,9 @@ interface Session {
 export interface AgentService {
   status(): Methods["agent.status"]["result"];
   sessions(): Methods["agent.sessions"]["result"];
-  /** `literature` is created only by Discover; the public method offers research and code. */
+  /** `literature` is created only by Discover; the public method offers research. */
   create(params: {
-    kind: AgentSession["kind"];
+    kind: Exclude<AgentSession["kind"], "code">;
     /** Makes a research session grounded (ADR-0029): see `agent.session.create`. */
     grounded?: Methods["agent.session.create"]["params"]["grounded"];
     /** A task of its own kind of work, routed in Settings › Models; the public method never sets it. */
@@ -571,11 +572,15 @@ export function createAgentService(options: {
       message: saved.message,
       driver: undefined,
       unsubscribe: undefined,
-      items: [...saved.items],
+      // Work ends with the application that ran it.
+      items: saved.items.map((item) =>
+        item.kind === "work" && item.state === "running" ? { ...item, state: "error" } : item,
+      ),
       dialogs: new Map(),
       text: undefined,
       rawText: "",
-      workers: new Map(),
+      work: new Map(),
+      busy: false,
       counter: saved.counter,
       failure: undefined,
       restored: true,
@@ -805,6 +810,17 @@ export function createAgentService(options: {
     );
   };
 
+  /** Work of this session that goes on, also when the agent has nothing to say. */
+  const working = (session: Session): boolean =>
+    session.items.some((item) => item.kind === "work" && item.state === "running");
+  /** The state once a turn or a question ends: work handed over may still be asking the person. */
+  const settle = (session: Session): void => {
+    if (session.dialogs.size > 0) setState(session, "needs_you");
+    else if (session.busy) setState(session, "working");
+    else if (session.failure === undefined) setState(session, "idle");
+    else setState(session, "error", session.failure);
+  };
+
   const onEvent = (session: Session, event: DriverEvent): void => {
     switch (event.type) {
       case "turn_start":
@@ -831,9 +847,8 @@ export function createAgentService(options: {
       }
       case "tool_start":
         session.text = undefined;
-        // The delegation is shown as work, not as the tool that starts it.
-        if (event.name === "subagent") session.workers.set(event.id, workerOf(event.input));
-        else if (session.grounded) {
+        if (HANDS_OVER.has(event.name)) return;
+        if (session.grounded) {
           session.calls.set(event.id, {
             name: event.name,
             input: event.input,
@@ -862,7 +877,7 @@ export function createAgentService(options: {
           });
         return;
       case "tool_end": {
-        if (event.name === "subagent") return;
+        if (HANDS_OVER.has(event.name)) return;
         if (session.grounded) {
           const call = session.calls.get(event.id);
           session.calls.delete(event.id);
@@ -929,29 +944,53 @@ export function createAgentService(options: {
         });
         return;
       }
-      case "subagent_start":
+      case "subagent_start": {
         session.text = undefined;
+        session.work.set(event.id, session.work.get(event.id) ?? []);
+        const before = itemOf(session, `work:${event.id}`);
+        // The same work again is work that goes on: its report is being written once more.
+        const { durationMs: _ended, ...going } =
+          before?.kind === "work" ? before : { durationMs: 0 };
         put(session, {
+          ...going,
           kind: "work",
           id: `work:${event.id}`,
-          label: labelFor(session.workers.get(event.id)),
+          label: labelFor(event.work),
           state: "running",
         });
         return;
+      }
+      case "subagent_step": {
+        const steps = session.work.get(event.id);
+        const before = itemOf(session, `work:${event.id}`);
+        const { type: _type, id, input: _input, ...step } = event;
+        logCall(session, { work: id, ...step });
+        if (steps === undefined || before?.kind !== "work" || event.isError) return;
+        steps.push(step);
+        const detail = workDetail(steps);
+        put(session, { ...before, ...(detail === undefined ? {} : { detail }) });
+        return;
+      }
       case "subagent_end": {
         const before = itemOf(session, `work:${event.id}`);
+        const detail = workDetail(
+          session.work.get(event.id) ?? [],
+          event.reason === undefined ? undefined : clean(shorten(event.reason, 300)),
+        );
+        const { type: _type, id, ...how } = event;
+        logCall(session, { work: id, ended: true, ...how });
         put(session, {
           kind: "work",
           id: `work:${event.id}`,
-          label: before?.kind === "work" ? before.label : labelFor(session.workers.get(event.id)),
+          label: before?.kind === "work" ? before.label : FALLBACK_LABEL,
           state: event.isError ? "error" : "done",
+          ...(detail === undefined ? {} : { detail }),
           ...(before?.ts === undefined
             ? {}
             : {
                 durationMs: Math.max(0, options.now().getTime() - new Date(before.ts).getTime()),
               }),
         });
-        session.workers.delete(event.id);
         return;
       }
       case "error":
@@ -975,7 +1014,9 @@ export function createAgentService(options: {
         signal.addEventListener(
           "abort",
           () => {
-            if (session.dialogs.delete(dialogId)) resolve(undefined);
+            if (!session.dialogs.delete(dialogId)) return;
+            if (!session.busy) settle(session);
+            resolve(undefined);
           },
           { once: true },
         );
@@ -1027,12 +1068,7 @@ export function createAgentService(options: {
       const session: Session = {
         id: `s${++created}`,
         kind,
-        title:
-          kind === "research"
-            ? "New research session"
-            : kind === "literature"
-              ? "New literature search"
-              : "New code session",
+        title: kind === "research" ? "New research session" : "New literature search",
         createdAt: options.now().toISOString(),
         state: "idle",
         message: undefined,
@@ -1042,7 +1078,8 @@ export function createAgentService(options: {
         dialogs: new Map(),
         text: undefined,
         rawText: "",
-        workers: new Map(),
+        work: new Map(),
+        busy: false,
         counter: 0,
         failure: undefined,
         ...(scope === undefined ? {} : { grounded: scope }),
@@ -1098,18 +1135,20 @@ export function createAgentService(options: {
         session.turnItemId = `g${++session.counter}`;
       }
       put(session, { kind: "user_text", id: `u${++session.counter}`, text: visible });
+      session.busy = true;
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) =>
         driver.prompt(sent).then(
           () => {
             finishTurn(session);
-            if (session.failure === undefined) setState(session, "idle");
+            session.busy = false;
+            settle(session);
           },
           (error: unknown) => {
             finishTurn(session);
-            const message = clean(safeMessage(error, "The agent stopped unexpectedly."));
-            session.failure = message;
-            setState(session, "error", message);
+            session.busy = false;
+            session.failure = clean(safeMessage(error, "The agent stopped unexpectedly."));
+            settle(session);
           },
         );
       if (session.driver) {
@@ -1121,6 +1160,7 @@ export function createAgentService(options: {
       const resumable = session.piFile !== undefined && existsSync(session.piFile);
       const failed = (error: unknown) => {
         finishTurn(session);
+        session.busy = false;
         const message = clean(safeMessage(error, "The agent could not be started."));
         session.failure = message;
         setState(session, "error", message);
@@ -1147,7 +1187,10 @@ export function createAgentService(options: {
     },
     async abort({ sessionId }) {
       const session = find(sessionId);
-      if (session.driver && (session.state === "working" || session.state === "needs_you")) {
+      if (
+        session.driver &&
+        (session.state === "working" || session.state === "needs_you" || working(session))
+      ) {
         try {
           await session.driver.abort();
         } catch (error) {
@@ -1164,7 +1207,7 @@ export function createAgentService(options: {
       const pending = session.dialogs.get(dialogId);
       if (!pending) throw new MethodError("not_found", "no such dialog");
       session.dialogs.delete(dialogId);
-      if (session.dialogs.size === 0) setState(session, "working");
+      if (session.dialogs.size === 0) settle(session);
       pending.resolve(answer === null ? undefined : answer);
       return {};
     },

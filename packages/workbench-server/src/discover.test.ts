@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import {
   DISCOVERY_PROVIDERS,
   judge,
-  recordExpansion,
   readSessionConstraints,
+  recordExpansion,
   recordRun,
   updateSavedSearch,
   writeSessionConstraints,
@@ -964,7 +964,11 @@ test("Discover expands canned OpenAlex seeds into ranked candidates with reached
       const narrow = await context.call("discover.expand", { ...ask, yearTo: 2023 });
       assert.deepEqual([narrow.candidates.length, narrow.expansion.yearTo], [0, 2023]);
       assert.equal(narrow.expansion.used, 3);
-      const crossed = await context.raw("discover.expand", { ...ask, yearFrom: 2024, yearTo: 2020 });
+      const crossed = await context.raw("discover.expand", {
+        ...ask,
+        yearFrom: 2024,
+        yearTo: 2020,
+      });
       assert.equal(errorOf(crossed).code, "invalid_params");
     },
     {

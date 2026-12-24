@@ -1187,6 +1187,7 @@ const groundedSummary = object({
 const sessionSummary = object(
   {
     id: nonEmpty(),
+    /** `code`: a session kept from before ADR-0077. It is read and written in like any other; none is created. */
     kind: oneOf(["research", "code", "literature"]),
     title: str(),
     state: sessionState,
@@ -1273,10 +1274,14 @@ const agentItem = tagged("kind", {
      */
     { detail: str(), ms: int(), ts: str() },
   ),
-  /** `ts` is when the work began; `durationMs` is set when it ends (the task row's "1:52"). */
+  /**
+   * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
+   * "1:52"). `detail` says what it did and, when it failed, why ("Read data/coupons.csv. It was stopped."); it grows
+   * while the work goes on, and is absent when there is nothing to say.
+   */
   work: object(
     { kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState },
-    { ts: str(), durationMs: int() },
+    { ts: str(), durationMs: int(), detail: str() },
   ),
   /**
    * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
@@ -2947,13 +2952,14 @@ export const METHODS = {
   },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
   /**
-   * `grounded` (research sessions only; a code session refuses it) makes the session a grounded one: it answers
+   * There is one kind to create: a session writes code when the work needs it (ADR-0077 decision 6).
+   * `grounded` makes the session a grounded one: it answers
    * from the scope, retrieves before answering and cites passages (ADR-0029). `{}` is the default scope: every
    * library of the project's path, and the project's notes. Naming `libraries` ticks exactly those (ids of the
    * path; an unknown id is `not_found`, an empty scope `invalid_params`). Without `grounded` nothing changes.
    */
   "agent.session.create": {
-    params: object({ kind: oneOf(["research", "code"]) }, { grounded: groundedScopeParams }),
+    params: object({ kind: oneOf(["research"]) }, { grounded: groundedScopeParams }),
     result: object(sessionRef),
   },
   /**

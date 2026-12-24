@@ -182,7 +182,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
   const launch = async (
     service: DelegationService,
     task: ReviewTask,
-    posture: "critic" | "judge",
+    posture: "reviewer" | "judge",
     model: ReviewModel,
     thinking: Thinking,
   ): Promise<{ runId: string }> => {
@@ -206,7 +206,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       const [model] = modelsOf("conversation") as [ReviewModel];
       needConnected(models, [model]);
       const service = delegation(id, models);
-      const { runId } = await launch(service, task, "critic", model, thinkingOf("conversation"));
+      const { runId } = await launch(service, task, "reviewer", model, thinkingOf("conversation"));
       const result = await service.wait(runId);
       if (result.usage !== undefined) update(id, (one) => addAssistance(one, usageOf(result)));
       if (result.status !== "completed")
@@ -322,7 +322,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
 
   interface StepWork {
     readonly task: (who: string, briefing: Briefing) => ReviewTask;
-    readonly posture: "critic" | "judge";
+    readonly posture: "reviewer" | "judge";
     readonly kind: WorkKind;
     readonly add: (review: Review, one: Contribution<never>) => Review;
   }
@@ -340,13 +340,13 @@ export function createReviewsService(options: ReviewServiceOptions) {
   const WORK: Readonly<Partial<Record<Review["step"], StepWork>>> = {
     reports: {
       task: (who, briefing) => refereeTask(briefing, reviewerOf(briefing.review, who)),
-      posture: "critic",
+      posture: "reviewer",
       kind: "reviewing",
       add: withReport,
     },
     second_reports: {
       task: (who, briefing) => secondReportTask(briefing, reviewerOf(briefing.review, who)),
-      posture: "critic",
+      posture: "reviewer",
       kind: "reviewing",
       add: addSecondReport,
     },

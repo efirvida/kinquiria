@@ -1,7 +1,7 @@
 import { type Methods, THINKING_LEVELS, WORK_KINDS, type WorkKind } from "./methods.js";
 import type { SettingsStore } from "./settings.js";
 
-const LABELS: Record<WorkKind, string> = {
+export const WORK_LABELS: Record<WorkKind, string> = {
   conversation: "Conversation",
   searching: "Searching",
   reading: "Reading",
@@ -54,7 +54,7 @@ export function createRoutingService(store: SettingsStore) {
         const families = new Set(models.value.map(({ family }) => family.toLowerCase()));
         return {
           kind,
-          label: LABELS[kind],
+          label: WORK_LABELS[kind],
           model,
           thinking,
           models,
