@@ -1,7 +1,7 @@
 ---
 name: reader
 description: Takes data out of explicitly declared papers and files, each value with its quotation and place; runs nothing and has no shell.
-tools: read, grep, find, ls, raise_thinking, memory_search, memory_get, memory_save
+tools: read, grep, find, ls, raise_thinking, memory_search, memory_get
 extensions: ../extensions/memory.js
 ---
 

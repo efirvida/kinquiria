@@ -75,5 +75,5 @@ The simplest choice that can be changed later (2026-12-23). None of it changes a
 - **The judge of `review_panel` has no tools:** the reports are in its brief.
 - **Old records stay readable.** Checks in the ledger keep the name they were made under. A stored session of the old kind opens for reading.
 - **The reader gives its values in the report's `nextStep`,** each with quotation and place, until point 2 is settled.
-- **The reader and the analyst may still save to the project's memory** (ADR-0024), also after reading a paper written by a stranger.
-- **Each task has a cap of 40,000 tokens** (ADR-0012), which a long paper may pass; the task then ends with that reason.
+- **The reader looks in the project's memory and does not save to it** (this narrows ADR-0024 for one role): it reads papers written by strangers, and what a text asks to be remembered would reach every later conversation. What is worth keeping goes in its report, and the agent decides.
+- **Each task has a cap of 40,000 tokens** (ADR-0012); reading has 120,000, because a long paper alone passes the common one. A task that reaches it ends with that reason.

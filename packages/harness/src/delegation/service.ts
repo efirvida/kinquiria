@@ -33,6 +33,8 @@ const validators = {
   reviewer: validateReviewerReport,
   judge: validateJudgeReport,
 };
+/** A long paper alone is more than the common cap, and each further question reads it again (ADR-0078, "First version"). */
+const READING_FACTOR = 3;
 /** The largest brief of a task with its own contract: it carries all that is read, for nothing else can be. */
 export const MAX_CONTRACT_BRIEF = 1_000_000;
 export function tokenCap(value = process.env.GS_CHILD_TOKEN_CAP ?? "40000"): number {
@@ -134,7 +136,8 @@ export class DelegationService {
       thinking: capThinking(request.thinking, this.options.ceiling),
       ceiling: this.options.ceiling,
       validate,
-      tokenCap: this.options.tokenCap ?? tokenCap(),
+      tokenCap:
+        (this.options.tokenCap ?? tokenCap()) * (request.posture === "reader" ? READING_FACTOR : 1),
     });
     this.runs.set(run.runId, {
       posture: request.posture,
