@@ -95,7 +95,10 @@ export function ScriptEditor({
       contribute: () => () => undefined,
       request: (method, params) => bridge.request(method, params),
       publishSelection: (selection) => selection !== undefined && latest.current.onCaret(selection),
-      ask: (task, selection) => latest.current.onAsk(task, selection),
+      ask: (task, selection) => {
+        latest.current.onAsk(task, selection);
+        return Promise.resolve(true);
+      },
       openInSystem: undefined,
     }),
     [bridge],

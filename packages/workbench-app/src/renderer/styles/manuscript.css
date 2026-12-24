@@ -81,3 +81,16 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
   background: var(--surface); color: var(--ink); font-size: var(--text-sm); cursor: pointer;
 }
 .cm-diagnosticAction:first-of-type { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+
+/* The words that a suggestion takes away and the ones it writes (mockup.css del.tc, ins.tc): the editor draws every word as a span. */
+/* Who wrote it gives the colour (`by-N`); the default is the ink. */
+.ed-monaco { --tc: var(--ink); }
+.ed-monaco .monaco-editor :is(.ms-ins, .ms-del) {
+  color: var(--tc); text-decoration-color: var(--tc); text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+  background: color-mix(in srgb, var(--tc) 9%, transparent);
+}
+.ed-monaco .monaco-editor .ms-ins { text-decoration-line: underline; }
+.ed-monaco .monaco-editor .ms-del { text-decoration-line: line-through; }
+.gm { cursor: pointer; }
+.comment-head { flex-wrap: wrap; }
+.ms-compose .note { padding: 0; max-width: none; font-family: inherit; line-height: inherit; }

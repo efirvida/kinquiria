@@ -166,7 +166,8 @@ export interface EditorMark {
   readonly from: number;
   readonly to: number;
   readonly className: string;
-  /** Written after the range, though it is not in the text. */
+  /** Written before the range, or after it, though it is not in the text. */
+  readonly before?: { readonly text: string; readonly className: string };
   readonly after?: { readonly text: string; readonly className: string };
   /** While the caret is in this range the text is shown as it is written, without this mark. */
   readonly unless?: { readonly from: number; readonly to: number };
@@ -271,6 +272,8 @@ export interface TextEditorHandle {
   ): void;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
+  /** The selection as offsets in the text; the two are the caret when nothing is selected. */
+  range(): { from: number; to: number } | undefined;
   /** The selection, 1-based; its two ends are the caret when nothing is selected. */
   selection():
     | {
@@ -383,12 +386,17 @@ export function TextEditor(props: TextEditorProps) {
           ({ unless, to }) =>
             to <= length && !(unless && caret >= unless.from && caret <= unless.to),
         )
-        .map(({ from, to, className, after }) => ({
+        .map(({ from, to, className, before, after }) => ({
           range: monaco.Range.fromPositions(model.getPositionAt(from), model.getPositionAt(to)),
           options: {
             inlineClassName: className,
             inlineClassNameAffectsLetterSpacing: true,
             stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+            // A place with no words of its own still draws what is written at it.
+            showIfCollapsed: true,
+            ...(before === undefined
+              ? {}
+              : { before: { content: before.text, inlineClassName: before.className } }),
             ...(after === undefined
               ? {}
               : { after: { content: after.text, inlineClassName: after.className } }),
@@ -879,6 +887,15 @@ export function TextEditor(props: TextEditorProps) {
               return;
             }
             void made.getAction(ACTIONS[command])?.run();
+          },
+          range() {
+            const selection = made.getSelection();
+            return selection
+              ? {
+                  from: model.getOffsetAt(selection.getStartPosition()),
+                  to: model.getOffsetAt(selection.getEndPosition()),
+                }
+              : undefined;
           },
           selection() {
             const selection = made.getSelection();

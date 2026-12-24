@@ -1,195 +1,289 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Ask } from "../../ui/Ask";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { Menu, type MenuPoint } from "../../ui/Menu";
-import { isStale, type Suggestion } from "./suggestion";
-import type { Review, ReviewItem } from "./useReview";
+import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { CommentCard, type CommentCardHandle } from "./CommentCard";
+import { type Commented, Compose } from "./Compose";
+import { type CardActs, Failure } from "./ReviewCard";
+import { Done, SuggestionCard } from "./SuggestionCard";
+import { isStale, type Place } from "./suggestion";
+import type { Comment } from "./types";
+import type { CommentItem, Review, SuggestionItem } from "./useReview";
 
-/** The words that go struck through, and the words that come after them. */
-const Diff = ({ suggestion: { removed, added } }: { suggestion: Suggestion }) => (
-  <div className="diff">
-    {removed.trim() !== "" && (
-      <>
-        <del className="tc by-agent">{removed.trim()}</del>{" "}
-      </>
-    )}
-    {added.trim() !== "" && <ins className="tc by-agent">{added.trim()}</ins>}
-  </div>
-);
+const FILTERS = ["all", "suggestions", "comments", "mine", "resolved"] as const;
+type Filter = (typeof FILTERS)[number];
+/** The agent among the people, by a name that nobody has. */
+const AGENT = "";
 
-/** What was just decided, and the way back. */
-function Done({ item, review }: { item: ReviewItem; review: Review }) {
-  const undo = useRef<HTMLButtonElement>(null);
-  // The card that had the focus is gone: its place in the list keeps it.
-  useEffect(() => {
-    if (document.activeElement === document.body) undo.current?.focus();
-  }, []);
-  const accepted = item.decided === "accept";
-  return (
-    <>
-      <p className="rv-done" role="status">
-        <Icon name={accepted ? "check" : "x"} />
-        <span>
-          {accepted ? (
-            <Trans>Accepted. It is in the text now.</Trans>
-          ) : (
-            <Trans>Rejected. The text did not change.</Trans>
-          )}
-        </span>
-        <button
-          className="btn btn-ghost btn-sm"
-          type="button"
-          ref={undo}
-          disabled={review.busy === item.proposal.id}
-          onClick={() => review.undo(item.proposal.id)}
-        >
-          <Trans>Undo</Trans>
-        </button>
-      </p>
-      {item.failure !== undefined && <Failure text={item.failure} />}
-    </>
-  );
+export interface ReviewActs {
+  /** Words chosen for a new comment; absent while none is being written. */
+  readonly composing: Commented | undefined;
+  post(text: string, kind: Comment["kind"]): Promise<void>;
+  cancel(): void;
+  go(at: Place): void;
+  /** What was just done, for the status bar. */
+  say(text: string): void;
+  discuss(item: SuggestionItem, text: string): void;
+  again(item: SuggestionItem): void;
+  /** Somebody mentioned the agent in a comment. */
+  ask(words: string, text: string): void;
+  /** The person chooses the words of a comment that lost its place. */
+  choosePlace(id: string): void;
 }
 
-const Failure = ({ text }: { text: string }) => (
-  <p className="rv-check is-warn" role="alert">
-    <Icon name="alert" />
-    <span>{text}</span>
-  </p>
-);
-
-/** The Review tab of the dock (files-manuscript.html #review): the agent's suggestions for the open file, decided with one press. */
-export function ReviewPanel({ review, onGo }: { review: Review; onGo(item: ReviewItem): void }) {
+/** The Review tab of the dock (files-manuscript.html #review): suggestions and comments on the open file, one list. */
+export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs }) {
   const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ item: ReviewItem; at: MenuPoint; opener: HTMLElement }>();
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
-    if (event.target !== event.currentTarget) return;
-    const cards = [...(list.current?.querySelectorAll<HTMLElement>(".rv") ?? [])];
-    const at = cards.indexOf(event.currentTarget);
-    if (event.key === "Enter") review.select(id);
-    else if (event.key === "ArrowDown") cards[at + 1]?.focus();
-    else if (event.key === "ArrowUp") cards[at - 1]?.focus();
-    else return;
-    event.preventDefault();
-  };
-  return (
-    <div style={{ display: "contents" }} ref={list}>
-      {review.error !== undefined && <Failure text={review.error} />}
-      {review.items.map((item) => {
-        const { proposal, suggestion } = item;
-        const { id } = proposal;
-        if (item.decided !== undefined) return <Done key={id} item={item} review={review} />;
-        const stale = isStale(proposal);
-        const current = id === review.current;
-        const line = suggestion.at?.line;
-        const busy = review.busy === id;
-        return (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: Enter does the same (`onKeyDown`).
-          <article
-            key={id}
-            className={current ? "proposal rv is-current" : "proposal rv"}
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: a card is chosen with the keyboard, as the mockup draws it.
-            tabIndex={0}
-            aria-current={current || undefined}
-            aria-label={
-              stale
-                ? t`A suggestion of the agent for an older text`
-                : suggestion.removed.trim() === ""
-                  ? t`The agent suggests a sentence`
-                  : t`The agent suggests a change`
-            }
-            onClick={() => review.select(id)}
-            onKeyDown={(event) => onKeyDown(event, id)}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              review.select(id);
-              setMenu({
-                item,
-                at: { x: event.clientX, y: event.clientY },
-                opener: event.currentTarget,
-              });
-            }}
-          >
-            <div className="proposal-head">
-              <Icon name="sparkle" className="ico-agent" />
-              <span className="label">
-                <Trans>The agent suggests</Trans>
-              </span>
-              {line !== undefined && (
-                <span className="when">
-                  <Trans>line {line}</Trans>
-                </span>
-              )}
-            </div>
-            <Diff suggestion={suggestion} />
-            {proposal.rationale !== undefined && !stale && (
-              <p className="rv-check">
-                <Icon name="list-checks" />
-                <span>{proposal.rationale}</span>
-              </p>
-            )}
-            {stale && (
-              <p className="rv-check is-warn">
-                <Icon name="alert" />
-                <span>
-                  <Trans>
-                    <b>Out of date:</b> the file changed after this suggestion, so it cannot be
-                    accepted as it is.
-                  </Trans>
-                </span>
-              </p>
-            )}
-            {item.failure !== undefined && <Failure text={item.failure} />}
-            <div className="card-actions">
-              {!stale && (
-                <button
-                  className="btn btn-sm btn-primary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => review.decide(id, "accept")}
-                >
-                  <Trans>Accept</Trans>
-                </button>
-              )}
-              <button
-                className="btn btn-sm"
-                type="button"
-                disabled={busy}
-                onClick={() => review.decide(id, "reject")}
-              >
-                <Trans>Reject</Trans>
-              </button>
-            </div>
-          </article>
+  const comments = useRef(new Map<string, CommentCardHandle>());
+  const [filter, setFilter] = useState<Filter>("all");
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [menu, setMenu] = useState<{ id: string; at: MenuPoint; opener: HTMLElement }>();
+  const [deleting, setDeleting] = useState<{ item: CommentItem; answerId?: string }>();
+
+  // A card that was answered or taken away had the focus: the next one takes it, and the keyboard goes on from there.
+  const inside = useRef(false);
+  useEffect(() => {
+    if (inside.current && document.activeElement === document.body)
+      list.current?.querySelector<HTMLElement>(".rv, .rv-head button")?.focus();
+  });
+
+  // What was chosen in the text, or was just written, is brought into view.
+  const { current } = review;
+  useEffect(() => {
+    if (!current) return;
+    const card = list.current?.querySelector(`.rv[data-id="${CSS.escape(current)}"]`);
+    const fold = card?.closest("details");
+    if (fold) fold.open = true;
+    card?.scrollIntoView({ block: "nearest" });
+  }, [current]);
+
+  const cards = useMemo<CardActs>(
+    () => ({
+      select: review.select,
+      menu: (id, at, opener) => setMenu({ id, at, opener }),
+      move(from, step) {
+        const all = [...(list.current?.querySelectorAll<HTMLElement>(".rv") ?? [])].filter((one) =>
+          one.checkVisibility(),
         );
-      })}
-      {menu && (
+        all[all.indexOf(from) + step]?.focus();
+      },
+    }),
+    [review.select],
+  );
+
+  const shows = (by: string, byYou: boolean) =>
+    !hidden.has(by) && (filter !== "mine" || byYou) && filter !== "resolved";
+  const suggested = ({ proposal: { by } }: SuggestionItem) =>
+    filter !== "comments" && shows(by.kind === "agent" ? AGENT : by.name, by.byYou === true);
+  const suggestions = review.suggestions.filter(suggested);
+  const blocked = review.blocked.filter(suggested);
+  const said =
+    filter === "resolved"
+      ? review.resolved.filter(({ comment }) => !hidden.has(comment.by))
+      : review.comments.filter(
+          ({ comment }) => filter !== "suggestions" && shows(comment.by, comment.byYou === true),
+        );
+  const nothing = suggestions.length + said.length === 0 && acts.composing === undefined;
+
+  const names: Record<Filter, string> = {
+    all: t`All`,
+    suggestions: t`Suggestions`,
+    comments: t`Comments`,
+    mine: t`Only mine`,
+    resolved: t`Resolved`,
+  };
+  const everyone = [
+    ...review.people.names,
+    ...([...review.suggestions, ...review.blocked].some(
+      ({ proposal }) => proposal.by.kind === "agent",
+    )
+      ? [AGENT]
+      : []),
+  ];
+  const showRows = (): readonly MenuRow[] => [
+    ...FILTERS.map((one) => ({
+      label: names[one],
+      radio: true,
+      checked: filter === one,
+      run: () => setFilter(one),
+    })),
+    ...(everyone.length === 0
+      ? []
+      : [
+          "-" as const,
+          {
+            label: t`By person`,
+            sub: everyone.map((name) => ({
+              label: name === AGENT ? t`The agent` : name,
+              checked: !hidden.has(name),
+              run: () =>
+                setHidden((all) =>
+                  all.has(name)
+                    ? new Set([...all].filter((other) => other !== name))
+                    : new Set([...all, name]),
+                ),
+            })),
+          },
+        ]),
+  ];
+
+  const goRow = (at: Place | undefined): MenuRow => ({
+    label: t`Go to its place`,
+    ...(at === undefined
+      ? { reason: t`Its words are not in the text any more.` }
+      : { run: () => acts.go(at) }),
+  });
+  const suggestionRows = ({ id, proposal, suggestion }: SuggestionItem): readonly MenuRow[] => [
+    ...(isStale(proposal) || proposal.blocked
+      ? []
+      : [{ label: t`Accept`, run: () => review.decide(id, "accept") }]),
+    { label: t`Reject`, run: () => review.decide(id, "reject") },
+    goRow(suggestion.at),
+    { label: t`Copy the text`, run: () => void copyText(suggestion.added.trim()) },
+  ];
+  const commentRows = (item: CommentItem): readonly MenuRow[] => {
+    const { id, comment, at } = item;
+    const mine = comment.answers.findLast(({ byYou }) => byYou === true);
+    const others = comment.answers.some(({ byYou }) => byYou !== true);
+    return [
+      ...(comment.resolved === undefined
+        ? [
+            { label: t`Reply`, keys: "R", run: () => comments.current.get(id)?.reply() },
+            {
+              label: t`Resolve`,
+              keys: "Ctrl+Enter",
+              run: () =>
+                void review
+                  .resolve(id, true)
+                  .then((done) => done && acts.say(t`Resolved. It is still in Show, Resolved.`)),
+            },
+          ]
+        : [{ label: t`Open again`, run: () => void review.resolve(id, false) }]),
+      goRow(at),
+      { label: t`Copy the text`, run: () => void copyText(comment.text) },
+      "-",
+      ...(mine === undefined
+        ? []
+        : [
+            {
+              label: t`Delete your answer…`,
+              danger: true,
+              run: () => setDeleting({ item, answerId: mine.id }),
+            },
+          ]),
+      {
+        label: t`Delete comment…`,
+        danger: true,
+        ...(comment.byYou !== true
+          ? { reason: t`Only who wrote it can delete it.` }
+          : others
+            ? { reason: t`Others answered it. You can resolve it.` }
+            : { run: () => setDeleting({ item }) }),
+      },
+    ];
+  };
+  const chosen =
+    menu === undefined
+      ? undefined
+      : (() => {
+          const suggestion = [...review.suggestions, ...review.blocked].find(
+            ({ id }) => id === menu.id,
+          );
+          if (suggestion) return suggestionRows(suggestion);
+          const comment = [...review.comments, ...review.resolved].find(({ id }) => id === menu.id);
+          return comment && commentRows(comment);
+        })();
+  const suggestionCard = (item: SuggestionItem): ReactNode =>
+    item.decided === undefined ? (
+      <SuggestionCard
+        key={item.id}
+        item={item}
+        review={review}
+        acts={cards}
+        onDiscuss={acts.discuss}
+        onAgain={acts.again}
+      />
+    ) : (
+      <Done key={item.id} item={item} review={review} />
+    );
+  const blockedCount = blocked.length;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only notes that the focus was in the list.
+    <div
+      style={{ display: "contents" }}
+      ref={list}
+      onFocus={() => {
+        inside.current = true;
+      }}
+      onBlur={(event) => {
+        // A card that goes away says nothing of where the focus went next.
+        inside.current = event.relatedTarget === null && !event.target.isConnected;
+      }}
+    >
+      {review.error !== undefined && <Failure text={review.error} />}
+      {acts.composing !== undefined && (
+        <Compose
+          key={`${acts.composing.anchor.start} ${acts.composing.anchor.exact}`}
+          on={acts.composing}
+          people={review.people}
+          onPost={acts.post}
+          onCancel={acts.cancel}
+        />
+      )}
+      {suggestions.map(suggestionCard)}
+      {said.map((item) => (
+        <CommentCard
+          key={item.id}
+          item={item}
+          review={review}
+          acts={cards}
+          handle={(card) => {
+            if (card) comments.current.set(item.id, card);
+            else comments.current.delete(item.id);
+          }}
+          onSay={acts.say}
+          onAsk={({ comment }, text) => acts.ask(comment.words, text)}
+          onPlace={({ id }) => acts.choosePlace(id)}
+        />
+      ))}
+      {nothing && filter !== "all" && (
+        <p className="fx-empty">
+          <Trans>Nothing here.</Trans>
+        </p>
+      )}
+      {blockedCount > 0 && (
+        <details className="rv-fold">
+          <summary>
+            <Icon name="chevron-right" size="sm" className="twisty" />
+            <span className="grow">
+              {plural(blockedCount, {
+                one: "# blocked suggestion",
+                other: "# blocked suggestions",
+              })}
+            </span>
+          </summary>
+          <div className="stack">{blocked.map(suggestionCard)}</div>
+        </details>
+      )}
+      <div className="rv-head">
+        <MenuButton className="btn btn-sm btn-ghost" label={t`Show`} rows={showRows}>
+          {filter === "all" ? t`Show all` : names[filter]}
+          <Icon name="chevron-down" size="sm" />
+        </MenuButton>
+        <span className="meta">
+          {review.resolved.length > 0 &&
+            plural(review.resolved.length, { one: "# resolved", other: "# resolved" })}
+        </span>
+      </div>
+      {menu && chosen && (
         <Menu
           label={t`Review`}
           at={menu.at}
-          rows={[
-            ...(isStale(menu.item.proposal)
-              ? []
-              : [
-                  {
-                    label: t`Accept`,
-                    run: () => review.decide(menu.item.proposal.id, "accept"),
-                  },
-                ]),
-            { label: t`Reject`, run: () => review.decide(menu.item.proposal.id, "reject") },
-            {
-              label: t`Go to its place`,
-              ...(menu.item.suggestion.at === undefined
-                ? { reason: t`Its words are not in the text any more.` }
-                : { run: () => onGo(menu.item) }),
-            },
-            {
-              label: t`Copy the text`,
-              run: () => void copyText(menu.item.suggestion.added.trim()),
-            },
-          ]}
+          rows={chosen}
           onClose={(refocus) => {
             const { opener } = menu;
             setMenu(undefined);
@@ -197,14 +291,34 @@ export function ReviewPanel({ review, onGo }: { review: Review; onGo(item: Revie
           }}
         />
       )}
+      {deleting && (
+        <Ask
+          title={
+            deleting.answerId === undefined ? t`Delete this comment?` : t`Delete your last answer?`
+          }
+          note={t`It is taken out of the project. This cannot be undone.`}
+          onCancel={() => setDeleting(undefined)}
+          actions={[
+            { label: t`Cancel`, focus: true, run: () => setDeleting(undefined) },
+            {
+              label: t`Delete`,
+              look: "danger",
+              run: () => {
+                setDeleting(undefined);
+                void review.remove(deleting.item.id, deleting.answerId);
+              },
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
 
 /** A sentence the agent adds, drawn between two lines of the text and in no line of the file (files-manuscript.html `.ms-ghost`). */
-export function Ghost({ item, review }: { item: ReviewItem; review: Review }) {
+export function Ghost({ item, review }: { item: SuggestionItem; review: Review }) {
   const { t } = useLingui();
-  const { id } = item.proposal;
+  const { id } = item;
   const line = item.suggestion.at?.line ?? 0;
   const busy = review.busy === id;
   return (

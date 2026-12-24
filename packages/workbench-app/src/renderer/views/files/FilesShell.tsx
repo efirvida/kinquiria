@@ -133,7 +133,7 @@ export function FilesShell({
     (path: string, task: string | undefined, selection?: string) => {
       setDockTab("agent");
       togglePanel("dock", false);
-      askAgent(path, task, selection);
+      return askAgent(path, task, selection);
     },
     [askAgent],
   );
@@ -151,7 +151,9 @@ export function FilesShell({
       leaveFor: (place, go) => page.current?.leaveFor(place, go),
       search: (words) => page.current?.search(words),
       ask: (task, selection) =>
-        activeRef.current !== undefined && askAbout(activeRef.current, task, selection),
+        activeRef.current === undefined
+          ? Promise.resolve(false)
+          : askAbout(activeRef.current, task, selection),
       openInSystem:
         native === undefined
           ? undefined

@@ -8,10 +8,15 @@ import { type ModelChoice, useFirstChoice } from "../agent/useModels";
 import { baseName } from "./types";
 
 /** What the agent is told a message is about. */
-const contextOf = (path: string, selection: string | undefined, line?: number): string =>
-  selection === undefined || selection.trim() === ""
-    ? `About the file ${path}${line === undefined ? "" : `, line ${line}`}.`
-    : `About this part of the file ${path}:\n\n${selection}`;
+const contextOf = (path: string, selection: string | undefined, line?: number): string => {
+  // A manuscript is changed only by suggestions that the person decides (ADR-0034), so the words of a change go there.
+  const change = /\.tex$/i.test(path)
+    ? " To change it, use manuscript_suggest: a new wording that is only in the answer cannot be accepted."
+    : "";
+  return selection === undefined || selection.trim() === ""
+    ? `About the file ${path}${line === undefined ? "" : `, line ${line}`}.${change}`
+    : `About this part of the file ${path}.${change}\n\n${selection}`;
+};
 
 /**
  * The conversations of Files, one per file: the first message starts a session that is told which file it is about.
@@ -63,9 +68,10 @@ export function useFileAgent() {
   );
   const ask = useCallback(
     (path: string, task: string | undefined, selection?: string) => {
-      if (task !== undefined) return void send(path, task, selection);
+      if (task !== undefined) return send(path, task, selection);
       setPart(selection === undefined ? undefined : { path, text: selection });
       setFocus({});
+      return Promise.resolve(true);
     },
     [send],
   );
