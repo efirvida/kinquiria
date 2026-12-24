@@ -1,0 +1,25 @@
+- heading "About the project" [level=1]
+- paragraph: What the agent knows of your project before you ask. It reads it when a conversation starts, and again when it changes.
+- region "The project":
+  - heading "The project" [level=2]
+  - paragraph: Title
+  - paragraph: Its folder keeps its own name.
+  - textbox "Title": project
+  - paragraph: What it is about
+  - paragraph: The question, what you study and what you want to deliver.
+  - textbox "What it is about"
+- region "Rules for the agent":
+  - heading "Rules for the agent" [level=2]
+  - paragraph: What it must always respect
+  - paragraph: "One on each line: units, names of samples, what must not be mixed."
+  - textbox "What it must always respect"
+- region "What each library is for":
+  - heading "What each library is for" [level=2]
+  - paragraph: So that the agent looks first in the right one.
+  - link "Choose the libraries":
+    - /url: "#/library/manage"
+  - paragraph: Thesis
+  - textbox "Thesis"
+  - paragraph: Lab shared
+  - textbox "Lab shared"
+- group: Advanced Field, languages, citation style

@@ -1,9 +1,10 @@
-import { chmod, mkdir, rm, truncate, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { binOf } from "./manuscript-build-fake.ts";
 import type { LibraryApp } from "./library-app.ts";
+import { NOW } from "../../../packages/workbench-server/src/test-support.ts";
 
 /** The pages of Settings and their states: the mockup's address, the folds a person opens, and what they press. */
 interface SettingsState {
@@ -19,6 +20,7 @@ interface SettingsState {
 export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models", mockup: "settings-models.html", route: "#/settings/models" },
   { screen: "Settings models none", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#none" },
+  { screen: "Settings models usage", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#usage-rows", folds: ["usage-rows"] },
   { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
   { screen: "Settings models advanced", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&plugins", folds: ["adv", "kinds", "plugins"] },
   { screen: "Settings models memory", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory", folds: ["adv", "memory"] },
@@ -27,10 +29,15 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models memory off", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-off", folds: ["adv", "memory"] },
   { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
   { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#plugins&dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
+  { screen: "Settings project", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#details", folds: ["adv", "details"] },
+  { screen: "Settings project conflict", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#conflict" },
+  { screen: "Settings project long", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#long" },
+  { screen: "Settings project broken", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#broken" },
   { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
   { screen: "Settings sources key", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#dlg-key", press: "Add a key for Scopus" },
   { screen: "Settings sources advanced", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#terms&publishers", folds: ["adv", "terms", "publishers"] },
   { screen: "Settings notebooks", mockup: "settings-notebooks.html", route: "#/settings/notebooks" },
+  { screen: "Settings notebooks advanced", mockup: "settings-notebooks.html", route: "#/settings/notebooks", mockupHash: "#mirror", folds: ["adv", "mirror"] },
   { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&latex-tools", folds: ["adv", "latex-tools"] },
   { screen: "Settings latex words", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&dlg-words", press: "See the words…" },
   { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&ltex=missing" },
@@ -44,11 +51,55 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings permissions", mockup: "settings.html", route: "#/settings/permissions" },
   { screen: "Settings permissions open", mockup: "settings.html", route: "#/settings/permissions", mockupHash: "#not-isolated&dlg-isolate", press: "Show how to fix it…" },
   { screen: "Settings about", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#more-tools&licences", folds: ["adv", "more-tools", "licences"] },
+  { screen: "Settings about clean", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#dlg-clean", press: /^Clean up/ },
 ];
 
 /** Puts reminders in what the agent remembers. */
 export function remember(app: LibraryApp, titles: readonly string[]): void {
   titles.forEach((title, at) => app.memory.observations.push({ id: at + 1, type: at === 2 ? "person" : "preference", title, content: title, updated_at: "2026-10-23 09:00:00" }));
+}
+
+/** `project.yaml` of settings-project.html and its states. */
+export async function seedProject(app: LibraryApp, screen = ""): Promise<void> {
+  const about = "How spectrum loading shortens the life of GFRP blades. Coupons from two batches and a finite element model of the root.";
+  const text = {
+    schema: "kinquiria.project/1",
+    project: { ...(screen.endsWith("broken") ? {} : { title: "Fatigue of blades in glass fibre" }), description: screen.endsWith("long") ? `${about} `.repeat(20) : about, field: "Mechanics of composite materials", languages: ["en", "es"] },
+    libraries: [{ id: "fatigue", name: "Fatigue of composites", description: "Papers of this project" }, { id: "lab", name: "Lab library", description: "Standards and test methods" }],
+    conventions: { citation_style: "Harvard", notes: ["Stress in MPa and life in cycles, never normalised", "Batch B2 was cured at 60 °C: do not pool it with B1", "British spelling in the manuscript"] },
+  };
+  // JSON is YAML too.
+  await writeFile(projectFile(app), JSON.stringify(text, null, 2));
+}
+export const projectFile = (app: LibraryApp): string => layoutPath(app.fixture.projectDir, "projectFile");
+/** Another program changes a word of the file. */
+export const changeByHand = async (app: LibraryApp, from: string, to: string): Promise<void> =>
+  writeFile(projectFile(app), (await readFile(projectFile(app), "utf8")).replace(from, to));
+
+/** What the models used this month, as settings-models.html draws it: [kind of work, tokens, cost in dollars]. */
+export async function seedUsage(app: LibraryApp, used: readonly (readonly [string, number, number?])[] = USED): Promise<void> {
+  const folder = join(dirname(app.fixture.registry), "usage");
+  await mkdir(folder, { recursive: true });
+  // The clock of the tests (`NOW`) says the month.
+  const at = NOW.toISOString();
+  await writeFile(join(folder, `${at.slice(0, 7)}.jsonl`), used.map(([work, tokens, cost]) => `${JSON.stringify({ at, work, tokens, ...(cost === undefined ? {} : { cost }) })}\n`).join(""));
+}
+const USED = [["conversation", 4_820_000, 18.4], ["reviewing", 4_710_000, 14.37], ["reading", 2_350_000, 4.71], ["writing", 1_640_000, 6.38], ["searching", 1_100_000], ["analysis", 1_080_000, 3.5], ["judging", 400_000, 0.96]] as const;
+
+/** The disk of settings-about.html: files with a size and nothing in them. Which pixi this computer has decides nothing here. */
+export async function seedDisk(app: LibraryApp, ownPixi = false): Promise<void> {
+  const data = dirname(app.fixture.registry);
+  for (const [path, bytes] of [["environments/fatigue/packages", 6.4e9], ["tools/other/program", 0.5e9], ["downloads/packages/archives", 1.9e9], ["tools/tectonic/cache/bundle", 0.4e9]] as const) {
+    await mkdir(dirname(join(data, path)), { recursive: true });
+    await writeFile(join(data, path), "");
+    await truncate(join(data, path), bytes);
+  }
+  const handle = app.server.handle.bind(app.server);
+  app.server.handle = async (request, ...rest) => {
+    const answer = await handle(request, ...rest);
+    if (request.method.startsWith("disk.") && answer.ok) (answer.result as { ownPixi: boolean }).ownPixi = ownPixi;
+    return answer;
+  };
 }
 
 /** What the page of a state needs to show what its mockup shows. */
@@ -60,7 +111,10 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     if (screen.endsWith("none")) {
       for (const id of ["anthropic", "openrouter", "ollama"]) await app.call("providers.disconnect", { id });
       await rm(join(binOf(app), "claude"), { force: true });
-    } else await seedSettingsModelsParity(app);
+    } else {
+      await seedSettingsModelsParity(app);
+      await seedUsage(app);
+    }
   }
   if (screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, screen.endsWith("large") ? "large" : screen.endsWith("classics") ? "classics" : "default");
   if (screen.startsWith("Settings latex")) {
@@ -71,7 +125,11 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     // The words are those of a language: the one just chosen.
     for (const word of ["Basquin", "delamination", "GFRP", "spectrum-loaded", "strain-gauge"]) await app.call("manuscript.grammar.addWord", { word });
   }
-  if (screen === "Settings about") await seedGrammarParity(app);
+  if (screen.startsWith("Settings project")) await seedProject(app, screen);
+  if (screen.startsWith("Settings about")) {
+    await seedGrammarParity(app);
+    await seedDisk(app);
+  }
   if (screen.startsWith("Settings sources")) {
     const rules = join(dirname(app.credentialsPath), "publisher-profiles");
     await mkdir(rules, { recursive: true });
@@ -100,7 +158,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
 }
 
 /** Opens the folds and the dialog of a state, as a person does. */
-export async function driveSettings(page: Page, screen: string): Promise<void> {
+export async function driveSettings(page: Page, screen: string, byHand?: () => Promise<void>): Promise<void> {
   const state = SETTINGS_STATES.find((one) => one.screen === screen);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   for (const id of state?.folds ?? []) {
@@ -111,6 +169,15 @@ export async function driveSettings(page: Page, screen: string): Promise<void> {
   // The mockup's address goes to the last place it opens.
   const last = state?.folds?.at(-1);
   if (last !== undefined) await page.locator(`details#${last}`).evaluate((element) => element.scrollIntoView({ block: "start" }));
+  if (screen.endsWith("project conflict")) {
+    // The person writes while the file is changed by hand, and then leaves the text.
+    const field = page.getByRole("textbox", { name: "What it is about" });
+    await field.press("End");
+    await field.pressSequentially(" ");
+    await byHand?.();
+    await field.blur();
+    await expect(page.getByRole("alert")).toContainText("This text was changed in the file");
+  }
   if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
   if (state?.item !== undefined) await page.getByRole("menuitem", { name: state.item }).click();
   if (screen === "Settings models find") {
