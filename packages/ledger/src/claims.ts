@@ -257,6 +257,11 @@ export class ClaimBook {
     return this.linksByClaim.get(claimId) ?? [];
   }
 
+  /** The admitted revision of an entity: what a check of it names. */
+  revisionOf(kind: string, id: string): string | undefined {
+    return this.entities.get(`${kind}:${id}`)?.byteHash;
+  }
+
   /** The newest applicable check of a dimension on one subject. */
   private latest(subject: EntityRef, dimension: CheckDimension): CheckRecord | undefined {
     const onSubject = this.checks.filter(

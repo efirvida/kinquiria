@@ -33,6 +33,8 @@ export interface PublisherProfile {
 
 export interface LoadedProfile extends PublisherProfile {
   readonly origin: ProfileOrigin;
+  /** The file it was read from. */
+  readonly path?: string;
 }
 
 /** What an attempt records of the profile that produced it. */

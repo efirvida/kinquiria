@@ -180,6 +180,30 @@ describe("the environments", () => {
     assert.deepEqual(validateResult("environments.status", status as never), []);
   });
 
+  it("answer at once without the sizes, and say when they are counted", async () => {
+    const root = mkdtempSync(join(dir, "size-"));
+    writeFileSync(join(root, "pixi"), "");
+    const prefix = join(root, "data", "environments", "big", ".pixi", "envs", "default");
+    mkdirSync(join(prefix, "bin"), { recursive: true });
+    writeFileSync(join(prefix, "bin", "python"), "x".repeat(1000));
+    writeFileSync(join(prefix, "library"), "x".repeat(500));
+    let told = () => {};
+    const counted = new Promise<void>((resolve) => {
+      told = resolve;
+    });
+    const environments = createEnvironments({
+      dataDir: join(root, "data"),
+      home: join(root, "home"),
+      env: { KINQUIRIA_PIXI: join(root, "pixi") },
+      platform: "linux",
+      exec: fakePixi().exec,
+      changed: () => told(),
+    });
+    assert.equal((await environments.status()).environments[0]?.sizeBytes, undefined);
+    await counted;
+    assert.equal((await environments.status()).environments[0]?.sizeBytes, 1500);
+  });
+
   it("leave nothing behind when pixi fails, and say what pixi said", async () => {
     const fake = fakePixi({ failAdd: "error: no match for `nosuchpackage`" });
     const root = mkdtempSync(join(dir, "fail-"));

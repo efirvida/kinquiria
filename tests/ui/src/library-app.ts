@@ -27,19 +27,19 @@ import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 /** Every hash route of the app, for the link checks: one pattern, so a new view does not break the others. */
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
-/** A script for each session, in the order they are made; the last one serves the sessions after it. "works on" never ends. */
+/** A script for each session, in the order they are made; the last one serves the sessions after it. "works on" never ends, "ends soon" works for a second. */
 export interface AgentScripts {
-  readonly each: readonly (AgentScript | "works on")[];
+  readonly each: readonly (AgentScript | "works on" | "ends soon")[];
 }
 function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAgent> {
   if (!("each" in given)) return scriptAgent(given);
   const agents = given.each.map((script): ReturnType<typeof scriptAgent> => {
-    if (script !== "works on") return scriptAgent(script);
+    if (typeof script === "object") return scriptAgent(script);
     const { createDriver } = scriptAgent({ version: 1, steps: [] });
     return {
       createDriver: async (...options) => {
         const driver = await createDriver(...options);
-        driver.prompt = () => new Promise(() => {});
+        driver.prompt = () => new Promise((done) => { if (script === "ends soon") setTimeout(done, 1000); });
         return driver;
       },
     };
@@ -250,12 +250,10 @@ export async function startLibraryApp(
     }
     await seed("providers.connect", { id: "ollama", authMethod: "local", baseUrl: `${fakeOrigin}/unreachable` });
     await seed("providers.test", { id: "ollama" });
-    for (const name of ["IEEE_XPLORE_API_KEY", "WOS_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
-    await seed("settings.set", { scope: "project", key: "packages.cranBioconductor", value: true });
-    await seed("settings.set", { scope: "project", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
+    for (const name of ["IEEE_XPLORE_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
+    await seed("settings.set", { scope: "user", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
     await seed("settings.set", { scope: "project", key: "notifications.longTaskMinutes", value: 5 });
     await seed("settings.set", { scope: "user", key: "sources.contactEmail", value: "researcher@lab.example" });
-    for (const kind of ["writing", "analysis"]) await seed("routing.set", { scope: "project", kind, model: { provider: "anthropic", id: "claude-opus", family: "claude" } });
   }
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
@@ -319,15 +317,15 @@ export const test = base.extend<{
       claudeOnly: /^parity (agent|notebook grounded)/.test(info.title),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
-      ...(/^parity (environments|notebook|script)/.test(info.title) ? { environments: true as const } : {}),
+      ...(/^parity (environments|notebook|script|Settings notebooks)/.test(info.title) ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),
       // The managed Tectonic's states (settings-latex.html) each need the release to behave one way.
-      ...(info.title === "parity Settings latex fetching" ? { tectonic: "slow" as const } : info.title === "parity Settings latex failed" ? { tectonic: "drop" as const } : info.title === "parity Settings latex offline" ? { tectonic: "offline" as const } : info.title === "parity Settings latex managed" ? { tectonic: "good" as const } : {}),
+      ...(/^parity Settings latex managed/.test(info.title) ? { tectonic: "good" as const } : {}),
       ...(tectonic ? { tectonic } : {}),
       // The grammar section's states (settings-latex.html, g=) each need the LTeX+ release to behave one way.
-      ...(info.title === "parity Settings latex grammar fetching" ? { ltex: "slow" as const } : info.title === "parity Settings latex grammar failed" ? { ltex: "drop" as const } : info.title === "parity Settings latex grammar offline" ? { ltex: "offline" as const } : info.title === "parity Settings latex grammar installed" ? { ltex: "good" as const } : {}),
+      ...(/^parity Settings (latex|about)/.test(info.title) ? { ltex: "good" as const } : {}),
       ...(ltex ? { ltex } : {}),
     });
     try {

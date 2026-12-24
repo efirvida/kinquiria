@@ -303,7 +303,9 @@ describe("the download", () => {
   it("status of a computer without it is plain: not installed, and what a download would be", async () => {
     const archive = good();
     const { tool, home } = toolOver(assetOf(archive, { programBytes: 123 }));
-    const status = await tool.status();
+    // Without a copy the languages are those the application knows, so one can be chosen before the download.
+    const { languages, ...status } = await tool.status();
+    assert.ok(languages?.some(({ code, name }) => code === "fr" && name === "French"));
     assert.deepEqual(status, {
       installed: false,
       keptIn: home,

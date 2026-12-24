@@ -92,13 +92,22 @@ test("the window never scrolls, and Welcome fits at 1280x720 and 960x700: the fi
   };
   await welcome(info.project.name, isolation, (page, app, _computer, shot) => fits(page, app, shot, "first"));
   await welcome(info.project.name, async (computer) => {
-    // Something needed is still missing. (With the agent, pixi and LaTeX all missing beside five projects, the mockup itself is 35 px too tall at 1280x720.)
+    // One needed thing is still missing.
     await recents(computer); await isolation(computer); await provider(computer); await program(computer.bin, "latexmk", "Latexmk, John Collins, version 4.86");
   }, (page, app, _computer, shot) => fits(page, app, shot, "recents"));
   await welcome(info.project.name, async (computer) => {
     await recents(computer); await provider(computer); await isolation(computer);
     await program(computer.bin, "pixi", "pixi 0.99.1"); await program(computer.bin, "latexmk", "Latexmk, John Collins, version 4.86");
   }, (page, app, _computer, shot) => fits(page, app, shot, "returning"));
+  // The two longest: five projects while the agent, pixi and LaTeX are missing, and a first run that cannot isolate either.
+  await welcome(info.project.name, async (computer) => { await recents(computer); await isolation(computer); }, async (page, app, _computer, shot) => {
+    await expect(inView(page)).toHaveText(["The agent", ...NEEDED]);
+    await fits(page, app, shot, "recents-missing");
+  });
+  await welcome(info.project.name, async () => {}, async (page, app, _computer, shot) => {
+    await expect(inView(page)).toHaveText(["The agent", "Isolation", ...NEEDED]);
+    await fits(page, app, shot, "first-no-isolation");
+  });
 });
 
 test("on an empty computer the needed things are in view, the optional ones are folded, and nothing is fetched", { tag: "@real" }, async ({}, info) => {
@@ -236,4 +245,57 @@ test("a project whose description has an error says the line, opens that file, a
     await card.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
   });
+});
+
+test("Welcome opens without a focus ring, and choosing a theme with the mouse leaves none", { tag: "@real" }, async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-welcome-"));
+  const app = await launchStartup(dir, join(dir, "global", "libraries.json"));
+  try {
+    // Not `startupPage`: it presses the theme button from a script, which is not what a person does.
+    const page = await app.firstWindow();
+    await page.waitForLoadState("load");
+    await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]!; window.setContentSize(1440, 900); window.showInactive(); });
+    await expect(page.getByRole("main", { name: "Welcome", exact: true })).toBeVisible();
+    const ring = () => page.evaluate(() => document.querySelector(":focus-visible")?.outerHTML.slice(0, 120) ?? null);
+    expect(await ring()).toBeNull();
+    await page.getByRole("button", { name: /^Theme:/ }).click();
+    await page.getByRole("menuitemradio", { name: info.project.name === "dark" ? "Dark" : "Light" }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect(await ring()).toBeNull();
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Switch project lists the other projects and never the open one, also when they have the same name", { tag: "@real" }, async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-welcome-"));
+  const app = await launchStartup(dir, join(dir, "global", "libraries.json"));
+  try {
+    const page = await startupPage(app, info.project.name);
+    const create = async (parent: string) => {
+      await mkdir(join(dir, parent));
+      await page.getByRole("button", { name: "New project…", exact: true }).last().click();
+      await page.getByRole("textbox", { name: "Name", exact: true }).fill("Untitled study");
+      await chooseNativeFolder(app, join(dir, parent));
+      await page.getByRole("button", { name: "Change…", exact: true }).click();
+      await page.getByRole("button", { name: "Create project", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator(".start-head code")).toContainText(`${parent}/Untitled study`);
+    };
+    const switcher = page.getByRole("dialog", { name: "Switch project" });
+    const paths = switcher.locator(".recent-path");
+    await create("one");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await create("two");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await expect(paths).toHaveText([/one\/Untitled study$/]);
+    await switcher.locator(".recent-row").click();
+    await expect(page.locator(".start-head code")).toContainText("one/Untitled study");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await expect(paths).toHaveText([/two\/Untitled study$/]);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
 });

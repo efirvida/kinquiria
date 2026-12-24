@@ -926,10 +926,10 @@ test.describe("Restart and run all, Restart and clear outputs (§3.4)", () => {
     await menu(page, "Where this runs", "Restart and clear outputs…");
     await expect.poll(restarts).toBe(3);
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
-    // Settings lists it next to the other remembered permissions, and Forget makes the question come back.
-    await openApp(page, app, "#/settings/tools");
-    await page.getByRole("button", { name: "Forget: restart the kernel everywhere", exact: true }).click();
-    await expect(page.getByText("Nothing remembered", { exact: true })).toBeVisible();
+    // Settings lists it with the other remembered answers, and Forget makes the question come back.
+    await openApp(page, app, "#/settings/permissions");
+    await page.getByRole("button", { name: "Forget: restart the kernel in all projects", exact: true }).click();
+    await expect(page.getByText("Nothing is remembered. The application asks each time.")).toBeVisible();
     await openApp(page, app, "#/notebook");
     await expect(cells(page)).toHaveCount(3);
     await cell(page, 1).focus();

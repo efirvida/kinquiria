@@ -98,7 +98,7 @@ for (const file of mockupPages) {
   });
 }
 
-const routes = ["agent", "files", "manuscript", "library", "map", "notebook", "settings/models", "settings/providers", "settings/sources", "settings/tools", "settings/notifications"];
+const routes = ["agent", "files", "manuscript", "library", "map", "notebook", "settings/models", "settings/sources", "settings/notebooks", "settings/latex", "settings/appearance", "settings/notifications", "settings/permissions", "settings/about"];
 for (const route of routes) {
   test(`app #/${route}: no control or chrome is selectable; fields and reading text are`, async ({ page, app }) => {
     await page.goto(`${app}/index.html#token=${token}`);

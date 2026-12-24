@@ -35,6 +35,7 @@ function loadPreload() {
         return true;
       },
     },
+    webUtils: { getPathForFile: (file: { name: string }) => `/from/${file.name}` },
   };
   const required: string[] = [];
   const module = { exports: {} };
@@ -102,6 +103,20 @@ describe("the preload bridge", () => {
     assert.equal(
       JSON.stringify(invoked),
       JSON.stringify([{ channel: "appearance.setZoom", params: { percent: 130 } }]),
+    );
+    assert.equal(port.sent.length, 0);
+  });
+
+  it("tells main where dropped files are, and asks for the dialog when there are none", async () => {
+    const { bridge, port, invoked } = loadPreload();
+    await bridge.request("files.add", { files: [{ name: "a.pdf" }, { name: "b.csv" }] });
+    await bridge.request("files.add", {});
+    assert.equal(
+      JSON.stringify(invoked),
+      JSON.stringify([
+        { channel: "files.add", params: { files: ["/from/a.pdf", "/from/b.csv"] } },
+        { channel: "files.add", params: {} },
+      ]),
     );
     assert.equal(port.sent.length, 0);
   });

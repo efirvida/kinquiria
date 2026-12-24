@@ -2,6 +2,7 @@ import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
 import type { MenuRow } from "../ui/Menu";
 import type { StatusItem } from "../ui/StatusBar";
+import type { Caret } from "../ui/TextEditor";
 
 /** What the server read a file as (`files.read2`): the variants are told apart by `format`. */
 export type DocumentRead = Methods["files.read2"]["result"];
@@ -119,7 +120,7 @@ export interface HostApi {
     params: Methods[M]["params"],
   ): Promise<Methods[M]["result"]>;
   /** Where the caret is, for the status bar's "Ln, Col" (1-based); `undefined` when the viewer has none to show. */
-  publishSelection(selection: { readonly line: number; readonly column: number } | undefined): void;
+  publishSelection(selection: Caret | undefined): void;
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. */
   ask(task: string | undefined, selection?: string): void;
   /** Shows a tab of the dock, also when the dock is hidden. */

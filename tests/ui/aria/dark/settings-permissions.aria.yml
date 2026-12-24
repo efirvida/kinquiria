@@ -1,0 +1,31 @@
+- heading "Permissions" [level=1]
+- paragraph: What the agent may do on its own. What you run yourself is not limited here.
+- region "Isolation":
+  - heading "Isolation" [level=2]
+  - list "Isolation":
+    - listitem:
+      - paragraph: The agent’s commands run isolated
+      - paragraph: They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them.
+      - text: "On"
+- region "The agent always asks before":
+  - heading "The agent always asks before" [level=2]
+  - list "The agent always asks before":
+    - listitem:
+      - paragraph: Making a claim final
+      - paragraph: Others can then cite it.
+      - text: Always
+    - listitem:
+      - paragraph: Marking a source as retracted
+      - paragraph: It warns about every claim that rests on it.
+      - text: Always
+    - listitem:
+      - paragraph: Adding a reference to your library
+      - paragraph: What the agent finds waits until you accept it.
+      - text: Always
+    - listitem:
+      - paragraph: Joining a word to a concept of your vocabulary
+      - text: Always
+- region "Answers you asked to remember":
+  - heading "Answers you asked to remember" [level=2]
+  - paragraph: Forget one, and the application asks again.
+  - status: Nothing is remembered. The application asks each time.

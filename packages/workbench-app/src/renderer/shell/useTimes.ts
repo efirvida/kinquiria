@@ -30,7 +30,7 @@ export function useTimes(list: ForYou): ForYou {
   const timed = (group: string, items: ForYouItem[]) =>
     items.map((item) => {
       const since = known.current?.get(`${group} ${item.key}`);
-      return since === undefined ? item : { ...item, since };
+      return since === undefined || item.since !== undefined ? item : { ...item, since };
     });
   return {
     ...list,

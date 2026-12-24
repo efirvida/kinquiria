@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { takePendingClaim } from "../../route";
+import { useLooking } from "../../shell/looking";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { type TabSpec, Tabs } from "../../ui/Tabs";
@@ -76,6 +77,7 @@ export function LedgerShell() {
   const listed = "records" in shown ? shown.records : undefined;
   // The answer about the last claim stays on screen until the one about this claim arrives.
   const claim = known && detail.data?.id === selected ? detail.data : undefined;
+  useLooking(claim === undefined ? {} : { ids: [claim.id] });
   const close = () => setAsked(undefined);
   const show = (next: Shown) => {
     setShown(next);

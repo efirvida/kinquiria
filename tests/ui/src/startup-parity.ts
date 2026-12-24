@@ -8,9 +8,9 @@ import { root } from "./fixtures.ts";
 import { legacyTwin } from "./legacy-twin.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnavailable } from "./parity-lib.ts";
 import { startServer } from "./server.ts";
-import { captureWindow, chooseNativeFolder, gatePreparation, launchStartup, linkIsolation, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
+import { captureWindow, chooseNativeFolder, connectModels, gatePreparation, launchStartup, linkIsolation, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
 
-export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "failed", "start", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
+export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "failed", "start", "start-asks", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
 
 // These are additional mapped states, not a weaker startup-specific comparator.
 test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
@@ -21,13 +21,13 @@ test("parity startup welcome selector form loading and start in real Electron", 
   const bin = join(dir, "bin");
   await mkdir(bin);
   await linkIsolation(bin);
-  const app = await launchStartup(dir, join(dir, "global", "libraries.json"), undefined, { PATH: bin });
+  let app = await launchStartup(dir, join(dir, "global", "libraries.json"), undefined, { PATH: bin });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const output = join(root, "tests/ui/test-results/startup-visual");
   const differences: { state: string; differences: ReturnType<typeof compare>; honestUnavailable: HonestUnavailable[] }[] = [];
   try {
     await mkdir(output, { recursive: true });
-    const page = await startupPage(app, theme);
+    let page = await startupPage(app, theme);
     const mockup = await context.newPage();
     const take = async (state: (typeof STARTUP_PARITY_STATES)[number], address: string) => {
       await mockup.goto("about:blank");
@@ -70,7 +70,7 @@ test("parity startup welcome selector form loading and start in real Electron", 
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app);
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
-    await take("start", "start.html");
+    await take("start", "start.html#no-model");
     const switcher = page.getByRole("dialog", { name: "Switch project" });
     const switchTo = async (folder: string) => {
       if ((await switcher.count()) === 0) await page.getByTitle("Switch project", { exact: true }).click();
@@ -122,6 +122,18 @@ test("parity startup welcome selector form loading and start in real Electron", 
     await page.getByTitle("Switch project", { exact: true }).click();
     await expect(switcher).toBeVisible();
     await take("selector", "welcome.html#selector");
+    // Start with a provider connected: the box to ask, and the examples.
+    await app.close();
+    await connectModels(join(dir, "global"));
+    const script = join(dir, "agent.json");
+    await writeFile(script, JSON.stringify({ version: 1, steps: [] }));
+    app = await launchStartup(dir, join(dir, "global", "libraries.json"), script, { PATH: bin });
+    page = await startupPage(app, theme);
+    await page.getByRole("button", { name: /^Untitled study/ }).last().click();
+    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
+    await page.getByRole("combobox", { name: "Model", exact: true }).selectOption({ label: "Sonnet 5.5" });
+    await page.getByRole("combobox", { name: "Thinking level" }).selectOption({ label: "Thinking: medium" });
+    await take("start-asks", "start.html");
   } finally {
     await writeFile(join(output, `parity-${theme}.json`), JSON.stringify(differences, null, 2));
     await context.close();

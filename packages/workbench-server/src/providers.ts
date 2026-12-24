@@ -170,8 +170,8 @@ class ProviderRequestError extends Error {
 
 /** Endpoints the person runs or names are app-owned; they have no Pi catalog entry. */
 const ENDPOINTS: Record<string, { name: string; method: "local" | "compatible" }> = {
-  ollama: { name: "Ollama (local)", method: "local" },
-  lmstudio: { name: "LM Studio (local)", method: "local" },
+  ollama: { name: "Ollama", method: "local" },
+  lmstudio: { name: "LM Studio", method: "local" },
   compatible: { name: "Other OpenAI-compatible endpoint", method: "compatible" },
 };
 const modelFamily = (id: string) =>

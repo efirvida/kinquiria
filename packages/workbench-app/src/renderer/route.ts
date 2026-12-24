@@ -23,9 +23,8 @@ export type Route =
   | "reader"
   | "settings"
   | "settings-models"
-  | "settings-providers"
   | "settings-sources"
-  | "settings-tools"
+  | "settings-notebooks"
   | "settings-latex"
   | "settings-appearance"
   | "settings-notifications"
@@ -55,9 +54,8 @@ export const HREF: Record<Route, string> = {
   reader: "#/reader",
   settings: "#/settings",
   "settings-models": "#/settings/models",
-  "settings-providers": "#/settings/providers",
   "settings-sources": "#/settings/sources",
-  "settings-tools": "#/settings/tools",
+  "settings-notebooks": "#/settings/notebooks",
   "settings-latex": "#/settings/latex",
   "settings-appearance": "#/settings/appearance",
   "settings-notifications": "#/settings/notifications",
@@ -83,6 +81,9 @@ export function parseRoute(hash: string): Route {
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
   if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash))
     return "discover";
+  // Earlier names of two places of Settings, still found in links a person kept.
+  if (hash === "#/settings/providers") return "settings-models";
+  if (hash === "#/settings/tools") return "settings-notebooks";
   if (themeTarget(hash) !== undefined) return "theme";
   // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
   const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
@@ -111,6 +112,15 @@ const subscribe = (listener: () => void) => {
 
 export const useRoute = (): Route =>
   parseRoute(useSyncExternalStore(subscribe, () => window.location.hash));
+
+/** The part of the address after a Settings page: a place on it, or the question it opens with. */
+export const settingsPlace = (hash: string): string | undefined =>
+  hash === "#/settings/providers" ? "connect" : /^#\/settings\/[a-z]+\/([a-z-]+)$/.exec(hash)?.[1];
+export const useSettingsPlace = (): string | undefined =>
+  settingsPlace(useSyncExternalStore(subscribe, () => window.location.hash));
+/** The address of a place of a Settings page. */
+export const settingsAt = (route: Extract<Route, `settings-${string}`>, place: string): string =>
+  `${HREF[route]}/${place}`;
 
 export const go = (route: Route): void => {
   window.location.hash = HREF[route];
@@ -155,6 +165,18 @@ export const takePendingFile = (): string | undefined => {
   return path;
 };
 
+/** Files opens with the field for the name of a new file (Start's "New file"). */
+let newFileAsked = false;
+export const goNewFile = (): void => {
+  newFileAsked = true;
+  go("files");
+};
+export const takeNewFileAsked = (): boolean => {
+  const asked = newFileAsked;
+  newFileAsked = false;
+  return asked;
+};
+
 /**
  * What the search builder of Discover opens with: a keyword, a preferred term, a theme or several of them (ADR-0074
  * decision 2). Each one is a concept of the search. It travels here for the same reason as the import folder.
@@ -181,6 +203,7 @@ export const takePendingBuild = (): readonly BuildTerm[] | undefined => {
 /** Pending cross-view handoffs are workspace-local, never carried into another project. */
 export const resetProjectNavigation = (): void => {
   importAsked = undefined;
+  newFileAsked = false;
   pendingFile = undefined;
   pendingReference = undefined;
   pendingClaim = undefined;

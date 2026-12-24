@@ -1,5 +1,7 @@
 /** Methods only the desktop host answers; over HTTP the web build asks once and carries on without them. */
 export const HOST_ONLY: ReadonlySet<string> = new Set([
+  // What the person has in front, told to the agent: the frame says it for every view (shell/looking.ts).
+  "agent.looking",
   "project.session",
   "project.open",
   "project.create",

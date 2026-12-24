@@ -142,7 +142,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
   mockup: "agent.html",
   mockupHash: state.hash ?? `#${name}`,
   route: "#/agent",
-  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on"] },
+  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"] },
   async seed(app) {
     await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // agent.html draws the models of one provider.
@@ -157,13 +157,18 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
       await ask(app, "Fatigue of glass laminates");
     }
   },
-  async open(page) {
+  async open(page, app) {
     if (state.empty === true) await expect(page.getByText("Your conversations with the agent are listed here.")).toBeVisible();
     if (state.session !== undefined) {
       await row(page, state.session);
       await expect(page.getByRole("heading", { level: 1, name: state.session, exact: true })).toBeVisible();
     }
     if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ })).toBeVisible();
+    if (state.busy === true) {
+      await ask(app, "Units of the coupons");
+      await expect(page.getByRole("status").filter({ hasText: "The agent finished" })).toBeVisible();
+      await page.getByRole("button", { name: "Dismiss toast" }).click();
+    }
     await state.drive?.(page);
   },
   ...(state.mock === undefined ? {} : { mock: state.mock }),

@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
-import type { TextEditorHandle } from "../../ui/TextEditor";
+import type { Caret, TextEditorHandle } from "../../ui/TextEditor";
 import { TextBody } from "../../viewers/shared/text/TextBody";
 import type { DocumentHandle, TextHost } from "../../viewers/types";
 import { FnHelp } from "../notebook/FnHelp";
@@ -30,7 +30,7 @@ export function ScriptEditor({
   starts,
   block,
   goTo,
-  onLine,
+  onCaret,
   onRun,
   onAsk,
 }: {
@@ -43,14 +43,14 @@ export function ScriptEditor({
   block: Lines | undefined;
   goTo: { readonly line: number } | undefined;
   /** The caret is in this line now. */
-  onLine(line: number): void;
+  onCaret(caret: Caret): void;
   onRun(key: RunKey): void;
   /** Asks the agent about the script, or about a part of it. */
   onAsk(task: string | undefined, selection?: string): void;
 }) {
   const bridge = useBridge();
-  const latest = useRef({ onLine, onRun, onAsk, text: document.text ?? "" });
-  latest.current = { onLine, onRun, onAsk, text: document.text ?? "" };
+  const latest = useRef({ onCaret, onRun, onAsk, text: document.text ?? "" });
+  latest.current = { onCaret, onRun, onAsk, text: document.text ?? "" };
 
   const { helping, onKey: helpKey } = useNameHelp(
     handle,
@@ -94,8 +94,7 @@ export function ScriptEditor({
     () => ({
       contribute: () => () => undefined,
       request: (method, params) => bridge.request(method, params),
-      publishSelection: (selection) =>
-        selection !== undefined && latest.current.onLine(selection.line),
+      publishSelection: (selection) => selection !== undefined && latest.current.onCaret(selection),
       ask: (task, selection) => latest.current.onAsk(task, selection),
       openInSystem: undefined,
     }),

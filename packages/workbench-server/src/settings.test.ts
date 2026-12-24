@@ -118,9 +118,11 @@ test("routing: seven kinds, the ceiling, several reviewers with their warning, a
     assert.equal((await row("writing"))?.thinking.value, null, "the same as the agent");
     const model = { provider: "openai", id: "gpt-fixture", family: "gpt" };
     await call("settings.set", { scope: "user", key: "thinkingCeiling", value: "low" });
-    // With no default to differ from, a project's own choice is not an override.
+    // The agent's own model has nothing to go back to; a kind of work goes back to the agent's.
+    await call("routing.set", { scope: "project", kind: "conversation", model });
+    assert.equal((await row("conversation"))?.model.overridden, false);
     await call("routing.set", { scope: "project", kind: "reading", model });
-    assert.equal((await row("reading"))?.model.overridden, false);
+    assert.equal((await row("reading"))?.model.overridden, true);
     await call("routing.set", {
       scope: "user",
       kind: "reviewing",

@@ -53,9 +53,8 @@ const SETTINGS: Entry = {
   active: [
     "settings",
     "settings-models",
-    "settings-providers",
     "settings-sources",
-    "settings-tools",
+    "settings-notebooks",
     "settings-latex",
     "settings-appearance",
     "settings-notifications",

@@ -90,6 +90,16 @@ const fontOptions = () => ({
   lineHeight: getAppearance().size * 1.5,
 });
 
+export interface Place {
+  readonly line: number;
+  readonly column: number;
+}
+/** Where the caret is and, when something is selected, its two ends. */
+export interface Caret extends Place {
+  readonly from?: Place;
+  readonly to?: Place;
+}
+
 export interface TextEditorProps {
   /** The path: one model per path, so undo history and the view are not shared between tabs. */
   path: string;
@@ -103,9 +113,9 @@ export interface TextEditorProps {
   label: string;
   onChange(text: string): void;
   onSave(): void;
-  /** 1-based; `undefined` when the editor is gone. */
+  /** 1-based, with the two ends of what is selected; `undefined` when the editor is gone. */
   /** `pressed`: the pointer put it there. */
-  onCursor(position: { line: number; column: number } | undefined, pressed?: boolean): void;
+  onCursor(position: Caret | undefined, pressed?: boolean): void;
   /** For a viewer that has to move the caret or draw something at it (the manuscript's outline and citation list). */
   handle?: RefObject<TextEditorHandle | null>;
   /** A key pressed in the editor; answering `true` takes it, and the editor does not act on it. */
@@ -657,12 +667,17 @@ export function TextEditor(props: TextEditorProps) {
           latest.current.onChange(text);
         }),
         // files-text.html draws no caret position, and no current line, for a text it only shows.
-        made.onDidChangeCursorPosition(({ position, source }) => {
-          if (!latest.current.readOnly)
-            latest.current.onCursor(
-              { line: position.lineNumber, column: position.column },
-              source === "mouse",
-            );
+        made.onDidChangeCursorSelection(({ selection, source }) => {
+          if (latest.current.readOnly) return;
+          const caret = { line: selection.positionLineNumber, column: selection.positionColumn };
+          const ends = {
+            from: { line: selection.startLineNumber, column: selection.startColumn },
+            to: { line: selection.endLineNumber, column: selection.endColumn },
+          };
+          latest.current.onCursor(
+            selection.isEmpty() ? caret : { ...caret, ...ends },
+            source === "mouse",
+          );
         }),
       );
       // A cell does not take Ctrl+S: it is the notebook's, and reaches it.

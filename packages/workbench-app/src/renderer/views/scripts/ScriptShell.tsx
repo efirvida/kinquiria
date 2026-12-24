@@ -4,8 +4,9 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createPortal } from "react-dom";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { go, goFile, HREF } from "../../route";
+import { placeIn, useLooking } from "../../shell/looking";
 import { Icon } from "../../ui/Icon";
-import type { TextEditorHandle } from "../../ui/TextEditor";
+import type { Caret, TextEditorHandle } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { Dock, type DockTab } from "../analysis/Dock";
@@ -75,7 +76,9 @@ export function ScriptShell({
   const shown = useMemo(() => entries.filter((entry) => entry.hidden !== true), [entries]);
 
   const editor = useRef<TextEditorHandle>(null);
-  const [line, setLine] = useState(1);
+  const [caret, setCaret] = useState<Caret>({ line: 1, column: 1 });
+  const { line } = caret;
+  useLooking({ file: placeIn(path, caret) });
   const starts = useMemo(() => blockStarts(text), [text]);
   const block = starts.length === 0 ? undefined : blockAt(text, line);
   const lineCount = text.split("\n").length;
@@ -353,7 +356,7 @@ export function ScriptShell({
               starts={starts}
               block={block}
               goTo={goTo}
-              onLine={setLine}
+              onCaret={setCaret}
               onRun={runPart}
               onAsk={ask}
             />

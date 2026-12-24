@@ -35,6 +35,8 @@ export function EnvironmentsShell() {
     environments.find((env) => env.name === picked) ??
     environments.find((env) => env.isDefault) ??
     environments[0];
+  // The sizes are counted apart: an answer without them is followed by one with them.
+  const counted = environments.every((env) => !env.ready || env.sizeBytes !== undefined);
   const total = size(environments.reduce((sum, env) => sum + (env.sizeBytes ?? 0), 0));
   const choose = (name: string) => {
     setMaking(false);
@@ -120,7 +122,9 @@ export function EnvironmentsShell() {
           <p className="env-foot meta">
             {environments.length === 0
               ? t`There is no environment yet.`
-              : t`${total} in the application’s folder, shared by all your projects.`}
+              : counted
+                ? t`${total} in the application’s folder, shared by all your projects.`
+                : t`In the application’s folder, shared by all your projects.`}
           </p>
         </div>
       </aside>

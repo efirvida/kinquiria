@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { go, HREF, type Route, takePendingReference, useRoute } from "../../route";
+import { useLooking } from "../../shell/looking";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
@@ -78,6 +79,7 @@ export function LibraryShell() {
   const [asked] = useState(takePendingReference);
   const [discoverBusy, setDiscoverBusy] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | undefined>(asked);
+  useLooking(selected === undefined ? {} : { ids: [selected] });
   const open = (ref: string) => {
     setSelected(ref);
     setDock("reference");

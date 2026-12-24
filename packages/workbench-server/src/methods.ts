@@ -34,6 +34,7 @@ import {
 } from "./methods/project-preparation.js";
 import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { READER_METHODS } from "./reader-methods.js";
+import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
 import {
   anything,
   array,
@@ -1410,6 +1411,7 @@ export const SETTING_KEYS = [
   "sources.contactEmail",
   "notifications.quietHours",
   "notifications.onlyMine",
+  "notifications.longTask",
   "notifications.longTaskMinutes",
   // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
   "notebook.idleSeconds",
@@ -1512,6 +1514,7 @@ const searchIndex = object(
     fullText: int(),
     abstractOnly: int(),
     notIndexed: int(),
+    outOfDate: int(),
     chunks: int(),
     backend: oneOf(["lexical", "hybrid"]),
     languages: array(object({ language: nonEmpty(), sources: int() })),
@@ -1570,6 +1573,9 @@ const projectKeyword = object({
 });
 const projectKeywordList = object({ keywords: array(projectKeyword) });
 
+/** A place in a text, 1-based. */
+const textPlace = object({ line: int(), column: int() });
+
 export const METHODS = {
   ...SERVER_PROJECT_METHODS,
   ...BIBLIOMETRIC_METHODS,
@@ -1590,6 +1596,7 @@ export const METHODS = {
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
+  ...REVIEW_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -1921,6 +1928,21 @@ export const METHODS = {
       { accepted: bool(), textStatus: str(), problems: array(str()) },
       { mediaType: str() },
     ),
+  },
+  // The rules that say where a publisher keeps the full text of an open article (ADR-0070): how many come with the
+  // application, and the person's own files with what is wrong in each. `folder` is where a person puts their own.
+  "library.fullTexts.rules": {
+    params: empty,
+    result: object({
+      included: int(),
+      folder: nonEmpty(),
+      own: array(
+        object(
+          { path: nonEmpty(), scope: oneOf(["project", "everywhere"]) },
+          { name: nonEmpty(), problem: nonEmpty() },
+        ),
+      ),
+    }),
   },
   "library.fullTexts.preview": {
     params: object({}, { libraryId }),
@@ -2899,6 +2921,20 @@ export const METHODS = {
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
+  /**
+   * What the person has in front, for the card the agent gets with each message (ADR-0014 decision 1): identifiers and
+   * places, never content. The last call stands; the server adds the revision of the file when a message is sent.
+   */
+  "agent.looking": {
+    params: object(
+      { view: nonEmpty() },
+      {
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        ids: array(nonEmpty()),
+      },
+    ),
+    result: empty,
+  },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
   /**
    * `grounded` makes the session a grounded one: it answers
@@ -3026,6 +3062,7 @@ export const EVENTS = {
   "console.cleared": object(inConsole),
   "console.kernel": object(inConsole),
   ...LEDGER_EVENTS,
+  ...REVIEW_EVENTS,
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs

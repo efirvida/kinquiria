@@ -44,6 +44,7 @@ import { createKeywordsService } from "./keywords.js";
 import { createLedgerService } from "./ledger-service.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
+import { createLooking } from "./looking.js";
 import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import { createManuscriptService } from "./manuscript.js";
@@ -67,6 +68,7 @@ import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } fro
 import { assetFile, createReaderService } from "./reader.js";
 import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
+import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
@@ -620,29 +622,53 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: () => emit({ event: "annotations.changed", data: {} }),
   });
 
+  const agentOptions =
+    options.agent ??
+    configuredAgent({
+      providers,
+      routing,
+      credentials,
+      subscriptionsPath: application.subscriptionsPath,
+      plugins: plugins.paths,
+      projectDir: options.projectDir,
+      // The agent's own Pi environment is configuration.
+      dataDir: configDir,
+      notebookPort: createNotebookPort(notebook),
+      scriptPort: createScriptPort(scripts, documents, sessions.info),
+      notebookPermissions,
+    });
   const agent = createAgentService({
     sessionRun: discover.sessionRun,
     sources:
       options.groundedSources ??
       createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
     ...(options.keepSessions ? { sessionsDir: layoutPath(options.projectDir, "sessions") } : {}),
-    agent:
-      options.agent ??
-      configuredAgent({
-        providers,
-        routing,
-        credentials,
-        subscriptionsPath: application.subscriptionsPath,
-        plugins: plugins.paths,
-        projectDir: options.projectDir,
-        // The agent's own Pi environment is configuration.
-        dataDir: configDir,
-        notebookPort: createNotebookPort(notebook),
-        scriptPort: createScriptPort(scripts, documents, sessions.info),
-        notebookPermissions,
-      }),
+    agent: agentOptions,
     now,
     emit,
+  });
+  // Read by the harness extension at each message, in this process.
+  const looking = createLooking(options.projectDir);
+  (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.looking")] = looking.state;
+  const reviews = createReviewsService({
+    projectDir: options.projectDir,
+    now,
+    emit,
+    agent: agentOptions,
+    routing,
+    revision: () => projectRevision,
+    freeze: {
+      documents,
+      structure: (path) => manuscript.structure({ path }),
+      lastCleanRun: scripts.lastCleanRun,
+      ledgers: () => library.ledgers(),
+      citable: () => library.citable(),
+    },
+    library: (limit) =>
+      library
+        .sources({ limit })
+        .rows.map(({ qualifiedRef, title }) => ({ ref: qualifiedRef, title })),
+    writable: (libraryId) => !library.importTarget(libraryId).readOnly,
   });
   const references = createReferencesService({
     projectDir: options.projectDir,
@@ -989,6 +1015,24 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
     "ledger.source.retract": (params) =>
       domainAsync(() => ledger.retract(params.ref, params.reason)),
+    "reviews.list": (params) => reviews.list(params),
+    "reviews.get": (params) => domainAsync(() => reviews.get(params)),
+    "reviews.text": (params) => reviews.text(params),
+    "reviews.create": (params) => reviews.create(params),
+    "reviews.propose": (params) => reviews.propose(params),
+    "reviews.edit": (params) => reviews.edit(params),
+    "reviews.discard": (params) => reviews.discard(params),
+    "reviews.start": (params) => reviews.start(params),
+    "reviews.cancel": (params) => reviews.cancel(params),
+    "reviews.resume": (params) => reviews.resume(params),
+    "reviews.report": (params) => reviews.report(params),
+    "reviews.secondReport": (params) => reviews.secondReport(params),
+    "reviews.skip": (params) => reviews.skip(params),
+    "reviews.answers.save": (params) => reviews.saveAnswers(params),
+    "reviews.answers.draft": (params) => reviews.draftAnswer(params),
+    "reviews.answers.send": (params) => reviews.sendAnswers(params),
+    "reviews.revise": (params) => reviews.revise(params),
+    "reviews.record": (params) => reviews.record(params),
     "annotations.list": (params) => annotations.list(params),
     "annotations.update": (params) => annotations.update(params),
     "annotations.delete": (params) => annotations.delete(params),
@@ -1008,6 +1052,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "manuscript.grammar.check": (params) => grammar.check(params),
     "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
+    "manuscript.grammar.words": () => grammar.words(),
+    "manuscript.grammar.removeWord": (params) => grammar.removeWord(params.word),
     "manuscript.grammar.ignoreRule": (params) => grammar.ignoreRule(params.rule),
     "map.list": () => map.list(),
     "map.read": (params) => map.read(params),
@@ -1064,6 +1110,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
+    "library.fullTexts.rules": () => fullText.rules(),
     "library.fullTexts.preview": (params) => fullText.preview(params),
     "library.fullTexts.start": (params) => fullText.start(params),
     "library.fullTexts.cancel": (params) => fullText.cancel(params),
@@ -1073,6 +1120,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.enrichments.start": (params) => enrichment.start(params),
     "library.enrichments.cancel": (params) => enrichment.cancel(params),
     "agent.status": () => agent.status(),
+    "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
     "agent.session.setScope": (params) => agent.setScope(params),
@@ -1118,6 +1166,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await enrichment.close();
       await grammar.close();
       await application.close();
+      await reviews.close();
       await agent.close();
       listeners.clear();
     },
