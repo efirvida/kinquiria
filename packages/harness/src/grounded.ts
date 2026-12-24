@@ -376,6 +376,7 @@ export function annotateResult(
   };
   const pool: { key: string; hit: Omit<GroundedHit, "handle">; raw: Record<string, unknown> }[] =
     [];
+  const unnamed: Record<string, unknown>[] = [];
   if (toolName === "workspace_search") {
     if (scope.notes !== undefined) {
       const terms = termsOf([String(input.query ?? "")]);
@@ -418,12 +419,19 @@ export function annotateResult(
       const library =
         toolName === "library_search_across"
           ? scope.libraries.find((l) => l.id === raw.libraryId)
-          : scope.libraries.find(
-              (l) =>
-                typeof input.libraryRoot === "string" &&
-                sameRoot(scope.workspace, input.libraryRoot, l.root),
-            );
-      if (library === undefined) continue; // not from a selected library: never returned
+          : typeof input.libraryRoot === "string"
+            ? scope.libraries.find((l) =>
+                sameRoot(scope.workspace, input.libraryRoot as string, l.root),
+              )
+            : // Without a folder the tool reads the project's only library.
+              scope.libraries.length === 1
+              ? scope.libraries[0]
+              : undefined;
+      if (library === undefined) {
+        // Not from a selected library: never returned. In a session without chosen sources it is only not named.
+        if (open) unnamed.push(raw);
+        continue;
+      }
       const { views } = openLibrary(library);
       const hit = passageOf(
         library,
@@ -438,7 +446,7 @@ export function annotateResult(
     const handle = `[[${plain.kind === "note" ? "n" : "h"}:${port.handle()}]]`;
     return { ...raw, ...plain, handle };
   });
-  if (open) return { ...details, hits, cite: CITE_OPEN };
+  if (open) return { ...details, hits: [...hits, ...unnamed], cite: CITE_OPEN };
   return {
     ...details,
     status: hits.length > 0 ? "ok" : "no_evidence",

@@ -504,18 +504,29 @@ test("a session not tied to chosen sources keeps every hit, with handles, and th
     ...hit,
     regions: [{ page: 4, x: 1, y: 1, width: 1, height: 1 }],
   }));
-  const out = (
-    hooks.tool_result as (e: unknown) => {
-      content: { text: string }[];
-      details: { hits: GroundedHit[] };
-    }
-  )({
-    toolName: "library_retrieve",
-    input: { libraryRoot: library.root },
-    isError: false,
-    details: { ...(details as object), hits },
-    content: [],
-  });
+  const search = (input: Record<string, unknown>) =>
+    (
+      hooks.tool_result as (e: unknown) => {
+        content: { text: string }[];
+        details: { hits: GroundedHit[] };
+      }
+    )({
+      toolName: "library_retrieve",
+      input,
+      isError: false,
+      details: { ...(details as object), hits },
+      content: [],
+    });
+  // The agent may leave the folder out (a live Haiku run did): the project's only library is meant.
+  const out = search({});
+  assert.ok(search({ libraryRoot: library.root }).details.hits[0]?.handle);
+  const elsewhere = search({ libraryRoot: "/elsewhere" }).details.hits;
+  assert.equal(
+    elsewhere.length,
+    hits.length,
+    "a passage of another library is kept, without a handle",
+  );
+  assert.equal(elsewhere[0]?.handle, undefined);
   assert.equal(out.details.hits.length, hits.length);
   assert.ok(out.details.hits.every(({ handle, block }) => handle !== undefined && block));
   assert.equal(out.details.hits[0]?.page, 4, "the page comes from where the PDF drew it");
