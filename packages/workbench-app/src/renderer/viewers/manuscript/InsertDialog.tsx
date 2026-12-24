@@ -5,6 +5,7 @@ import { messageOf } from "../../bridge/refusal";
 import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
+import { RetractionMark } from "../../ui/RetractionMark";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { Preview, type Shown, type SourceRow } from "./Preview";
@@ -102,6 +103,7 @@ export function InsertDialog({
                 title: row.title,
                 meta: [authorOf(row), row.year].filter(Boolean).join(", "),
                 insertion: `\\cite{${row.citeKey}}`,
+                retraction: row.retraction,
               })),
             }),
           (error: unknown) => live && setSources({ error: messageOf(error) }),
@@ -269,6 +271,7 @@ export function InsertDialog({
                 <b>{row.title}</b>
                 <span className="meta">{row.reason ?? row.meta}</span>
               </span>
+              <RetractionMark mark={row.retraction} />
               {row.value !== undefined && (
                 <span className="val" title={row.value}>
                   {grouped(row.value)}

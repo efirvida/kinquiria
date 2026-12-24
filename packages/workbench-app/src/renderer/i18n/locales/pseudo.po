@@ -1113,6 +1113,10 @@ msgstr ""
 msgid "{found} found"
 msgstr ""
 
+#: src/renderer/views/discover/Results.tsx
+msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
+msgstr ""
+
 #: src/renderer/views/discover/found.ts
 msgid "{frontierDropped} works were not followed to the next step."
 msgstr ""
@@ -1574,6 +1578,10 @@ msgstr ""
 msgid "{name}: none known"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
+msgid "{name}: some sources did not answer. It is tried again the next day."
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{name}. It becomes confirmed there."
 msgstr ""
@@ -1588,6 +1596,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "{names}, with your key."
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "{newCount, plural, one {# new work} other {# new works}}"
 msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
@@ -8572,6 +8584,10 @@ msgstr ""
 msgid "Last checked on {lastChecked}"
 msgstr ""
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Last looked: {looked}."
+msgstr ""
+
 #: src/renderer/views/settings/sections.ts
 msgid "LaTeX"
 msgstr ""
@@ -8938,6 +8954,10 @@ msgstr ""
 msgid "Look for matches"
 msgstr ""
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Look for new works every week"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Look for the passages again"
 msgstr ""
@@ -8969,6 +8989,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Looking for it on the network…"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "Looking for new works was not complete"
 msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
@@ -9757,6 +9781,11 @@ msgstr ""
 #: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/Keywords.tsx
+msgid "New"
+msgstr ""
+
+#: src/renderer/views/discover/Results.tsx
+msgctxt "a work"
 msgid "New"
 msgstr ""
 
@@ -12804,11 +12833,16 @@ msgid "Retract it in the ledger and settle them first, or exclude it instead."
 msgstr ""
 
 #: src/renderer/ui/RetractionMark.tsx
+#: src/renderer/viewers/manuscript/citations.ts
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Retracted"
+msgstr ""
+
+#: src/renderer/shell/Palette.tsx
+msgid "Retracted reference"
 msgstr ""
 
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -12829,6 +12863,7 @@ msgid "Retraction notice, DOI or your own reason"
 msgstr ""
 
 #: src/renderer/ui/RetractionMark.tsx
+#: src/renderer/viewers/manuscript/citations.ts
 msgid "Retraction reported"
 msgstr ""
 
@@ -14135,6 +14170,10 @@ msgstr ""
 
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Software"
+msgstr ""
+
+#: src/renderer/views/discover/Results.tsx
+msgid "Some sources did not answer: {failed}."
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
@@ -17172,6 +17211,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Which work"
+msgstr ""
+
+#: src/renderer/views/discover/Results.tsx
+msgid "While {PRODUCT_NAME} is open. New works wait here; nothing enters your library by itself."
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx

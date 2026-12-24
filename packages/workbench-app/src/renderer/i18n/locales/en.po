@@ -1113,6 +1113,10 @@ msgstr "{found, plural, one {# result} other {# results}}"
 msgid "{found} found"
 msgstr "{found} found"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
+msgstr "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
+
 #: src/renderer/views/discover/found.ts
 msgid "{frontierDropped} works were not followed to the next step."
 msgstr "{frontierDropped} works were not followed to the next step."
@@ -1574,6 +1578,10 @@ msgstr "{name}: {claims, plural, one {# claim rests on it} other {# claims rest 
 msgid "{name}: none known"
 msgstr "{name}: none known"
 
+#: src/renderer/shell/useForYou.ts
+msgid "{name}: some sources did not answer. It is tried again the next day."
+msgstr "{name}: some sources did not answer. It is tried again the next day."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{name}. It becomes confirmed there."
 msgstr "{name}. It becomes confirmed there."
@@ -1589,6 +1597,10 @@ msgstr "{names}, signed in with your account."
 #: src/renderer/views/startup/Welcome.tsx
 msgid "{names}, with your key."
 msgstr "{names}, with your key."
+
+#: src/renderer/shell/useForYou.ts
+msgid "{newCount, plural, one {# new work} other {# new works}}"
+msgstr "{newCount, plural, one {# new work} other {# new works}}"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{notClassified} not sorted yet and {notRun} not looked at."
@@ -8572,6 +8584,10 @@ msgstr "Last check"
 msgid "Last checked on {lastChecked}"
 msgstr "Last checked on {lastChecked}"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Last looked: {looked}."
+msgstr "Last looked: {looked}."
+
 #: src/renderer/views/settings/sections.ts
 msgid "LaTeX"
 msgstr "LaTeX"
@@ -8938,6 +8954,10 @@ msgstr "Look for errors in these cells"
 msgid "Look for matches"
 msgstr "Look for matches"
 
+#: src/renderer/views/discover/Results.tsx
+msgid "Look for new works every week"
+msgstr "Look for new works every week"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Look for the passages again"
 msgstr "Look for the passages again"
@@ -8970,6 +8990,10 @@ msgstr "Looking at this computer…"
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Looking for it on the network…"
 msgstr "Looking for it on the network…"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Looking for new works was not complete"
+msgstr "Looking for new works was not complete"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Looking in your {places}"
@@ -9757,6 +9781,11 @@ msgstr "new"
 #: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/Keywords.tsx
+msgid "New"
+msgstr "New"
+
+#: src/renderer/views/discover/Results.tsx
+msgctxt "a work"
 msgid "New"
 msgstr "New"
 
@@ -12804,12 +12833,17 @@ msgid "Retract it in the ledger and settle them first, or exclude it instead."
 msgstr "Retract it in the ledger and settle them first, or exclude it instead."
 
 #: src/renderer/ui/RetractionMark.tsx
+#: src/renderer/viewers/manuscript/citations.ts
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Retracted"
 msgstr "Retracted"
+
+#: src/renderer/shell/Palette.tsx
+msgid "Retracted reference"
+msgstr "Retracted reference"
 
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Retracted, or reported as retracted"
@@ -12829,6 +12863,7 @@ msgid "Retraction notice, DOI or your own reason"
 msgstr "Retraction notice, DOI or your own reason"
 
 #: src/renderer/ui/RetractionMark.tsx
+#: src/renderer/viewers/manuscript/citations.ts
 msgid "Retraction reported"
 msgstr "Retraction reported"
 
@@ -14136,6 +14171,10 @@ msgstr "Social sciences"
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Software"
 msgstr "Software"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "Some sources did not answer: {failed}."
+msgstr "Some sources did not answer: {failed}."
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Somebody did not hand in what was asked."
@@ -17173,6 +17212,10 @@ msgstr "Which vocabulary"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Which work"
 msgstr "Which work"
+
+#: src/renderer/views/discover/Results.tsx
+msgid "While {PRODUCT_NAME} is open. New works wait here; nothing enters your library by itself."
+msgstr "While {PRODUCT_NAME} is open. New works wait here; nothing enters your library by itself."
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "While writing"

@@ -1,8 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { Icon } from "./Icon";
 
+export type Retraction = "reported" | "retracted";
+
 /** How a reference is marked wherever it is shown (library.html): a report that waits, or a retraction they accepted. */
-export function RetractionMark({ mark }: { mark: "reported" | "retracted" | undefined }) {
+export function RetractionMark({ mark }: { mark: Retraction | undefined }) {
   const { t } = useLingui();
   if (mark === undefined) return null;
   return mark === "retracted" ? (

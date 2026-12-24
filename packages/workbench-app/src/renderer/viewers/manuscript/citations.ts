@@ -1,3 +1,7 @@
+import { msg } from "@lingui/core/runtime-macro";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { i18n } from "../../i18n/language.ts";
+
 /** What a library row says of a reference, as the server gives it (`library.sources`). */
 export interface CitedRow {
   /** The key the server cites the reference by: the one the build resolves (M1 of Phase M). */
@@ -6,6 +10,7 @@ export interface CitedRow {
   readonly authorCount?: number | undefined;
   readonly year?: number | undefined;
   readonly title: string;
+  readonly retraction?: "reported" | "retracted" | undefined;
 }
 
 /** The surname of "Okonkwo, A." or "Ana Gómez": before the comma, or the last word. */
@@ -35,7 +40,15 @@ export const authorOf = (row: Pick<CitedRow, "firstAuthor" | "authorCount">): st
 export const citeOption = (row: CitedRow): CiteOption => ({
   key: row.citeKey,
   title: row.title,
-  hint: [authorOf(row), row.year === undefined ? undefined : String(row.year)]
+  hint: [
+    authorOf(row),
+    row.year === undefined ? undefined : String(row.year),
+    row.retraction === undefined
+      ? undefined
+      : row.retraction === "retracted"
+        ? i18n._(msg`Retracted`)
+        : i18n._(msg`Retraction reported`),
+  ]
     .filter((part) => part !== undefined)
     .join(" · "),
 });

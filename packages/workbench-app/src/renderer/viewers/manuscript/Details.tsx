@@ -5,6 +5,7 @@ import { goClaim, goReference } from "../../route";
 import { DIMENSIONS, type Outcome, progressOf } from "../../ui/claim-words";
 import { Icon, type IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
+import { RetractionMark } from "../../ui/RetractionMark";
 import { passageHash, readerHref } from "../../views/reader/target";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
@@ -271,6 +272,11 @@ function CiteDetails({
       </p>
       <p className="fx-title">{source.title}</p>
       <p className="meta">{[by, source.venue].filter(Boolean).join(" · ")}</p>
+      {source.retraction !== undefined && (
+        <p>
+          <RetractionMark mark={source.retraction} />
+        </p>
+      )}
       <div className="det-actions">
         <button
           className="btn btn-sm"
