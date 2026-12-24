@@ -16,6 +16,7 @@
 @import url("../../../../docs/design/mockups/map.css");
 @import url("../../../../docs/design/mockups/map-notes.css");
 @import url("../../../../docs/design/mockups/agent.css");
+@import url("../../../../docs/design/mockups/reviewer-panel.css");
 @import url("../../../../docs/design/mockups/agent-dock-grounded.css");
 @import url("../../../../docs/design/mockups/vocabulary.css");
 @import url("../../../../docs/design/mockups/vocabulary-map.css");
@@ -35,6 +36,7 @@
 @import url("./styles/vocabulary.css");
 @import url("./styles/files.css");
 @import url("./styles/ledger.css");
+@import url("./styles/agent.css");
 
 /* System dark mode leaves data-theme unset: the mockup's dark faint text rules (mockup.css, :root[data-theme="dark"]) must apply there too. */
 @media (prefers-color-scheme: dark) {

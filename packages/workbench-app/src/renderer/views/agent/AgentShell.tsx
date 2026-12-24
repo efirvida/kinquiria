@@ -1,10 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { go, useReviewTarget } from "../../route";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { NewSessionMenu } from "./NewSessionMenu";
+import { ReviewPage } from "./review/ReviewPage";
+import { setUpReview } from "./review/review-model";
 import { SessionList } from "./SessionList";
 import { SessionView } from "./SessionView";
 import { StartPage } from "./StartPage";
@@ -24,6 +27,9 @@ export function AgentShell() {
   // The scope or the counts of a grounded session changed: its header says so.
   useEvent("agent.scope", sessions.reload);
   useEvent("discover.changed", sessions.reload);
+  const reviews = useRequest("reviews.list", {});
+  useEvent("review.changed", reviews.reload);
+  const review = useReviewTarget();
   const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN_SESSION) ?? undefined);
   /** A new session is being written: whether it will answer only from the person's sources. */
   const [fresh, setFresh] = useState<{ onlyMySources: boolean }>();
@@ -37,6 +43,7 @@ export function AgentShell() {
   useEffect(() => {
     const onChosen = (event: Event) => {
       setChosen((event as CustomEvent<string>).detail);
+      go("agent");
       setFresh(undefined);
       setProblem(undefined);
     };
@@ -65,7 +72,8 @@ export function AgentShell() {
   };
 
   let main = null;
-  if (status.data === undefined || (available && sessions.data === undefined)) {
+  if (review !== undefined) main = <ReviewPage key={review} id={review} />;
+  else if (status.data === undefined || (available && sessions.data === undefined)) {
     const error = status.error ?? sessions.error;
     main = (
       <p className="empty" role={error !== undefined ? "alert" : undefined}>
@@ -100,7 +108,20 @@ export function AgentShell() {
             <Trans>Agent</Trans>
           </h2>
         </div>
-        {available && <NewSessionMenu onNew={(onlyMySources) => setFresh({ onlyMySources })} />}
+        {available && (
+          <NewSessionMenu
+            onNew={(onlyMySources) => {
+              setFresh({ onlyMySources });
+              go("agent");
+            }}
+            onReview={(subject) =>
+              void setUpReview(bridge, subject).then(
+                () => setProblem(undefined),
+                (failure) => setProblem(messageOf(failure)),
+              )
+            }
+          />
+        )}
         <div className="panel-body">
           {problem !== undefined && (
             <p className="notice is-error" role="alert">
@@ -108,10 +129,18 @@ export function AgentShell() {
               {problem}
             </p>
           )}
-          <SessionList sessions={list} selected={current?.id} onSelect={chooseSession} />
+          <SessionList
+            sessions={list}
+            reviews={reviews.data?.reviews ?? []}
+            selected={review ?? current?.id}
+            onSelect={chooseSession}
+          />
         </div>
       </aside>
-      <main className="agent-main" aria-label={t`Agent session`}>
+      <main
+        className="agent-main"
+        aria-label={review === undefined ? t`Agent session` : t`Reviewer panel`}
+      >
         {main}
       </main>
     </>

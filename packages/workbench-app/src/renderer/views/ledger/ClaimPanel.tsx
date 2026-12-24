@@ -10,6 +10,7 @@ import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
 import { baseName } from "../../ui/paths";
 import { relativeTime } from "../../ui/relativeTime";
+import { setUpReview } from "../agent/review/review-model";
 import { passageHash, readerHref } from "../reader/target";
 import { DraftTag } from "./ClaimsTable";
 import { type ClaimDetail, standing } from "./ledger-model";
@@ -312,6 +313,7 @@ export function ClaimPanel({
         );
       else if (looked > 0) onSay(t`The passages of ${id} were looked for again.`);
     });
+  const models = useRequest("agent.status", {}).data?.available !== false;
   const drafted = claim.status === "draft";
   const byAgent = claim.drafter !== undefined;
   const cited = claim.evidence.find(({ target }) => target.ref !== undefined && !target.retracted);
@@ -418,6 +420,16 @@ export function ClaimPanel({
                   ? { blocked: t`Accept the draft first: a check is recorded on a claim.` }
                   : { run: onCheck }),
               },
+              {
+                label: t`Have it reviewed…`,
+                icon: "sparkle",
+                ...(models
+                  ? { run: () => void act(() => setUpReview(bridge, { kind: "claim", id })) }
+                  : { blocked: t`No model is connected.` }),
+              },
+              ...(models
+                ? []
+                : [{ label: t`No model is connected. The rest works without one.`, note: true }]),
             ]}
           >
             {t`Check`}

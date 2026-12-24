@@ -1,6 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent, ReactNode } from "react";
+import { reviewHref } from "../../route";
 import { Fold } from "../../ui/Fold";
+import { isUnderWay, type ReviewRow } from "./review/review-model";
 import type { Session } from "./types";
 import { sessionWhen } from "./when";
 
@@ -19,29 +21,92 @@ function Under({ session }: { session: Session }): ReactNode {
   return found === undefined ? null : <Trans>{found} found</Trans>;
 }
 
-/** The conversations of the project, the newest first, in one fold for each kind there is (agent-sidepanel.js). */
+/** What a review waits for, or what it left. */
+function UnderReview({ review }: { review: ReviewRow }): ReactNode {
+  const left = review.toAnswer ?? 0;
+  const waits =
+    review.step !== "answers" ? undefined : left === 0 ? (
+      <Trans>Waiting for your answers</Trans>
+    ) : (
+      <Plural value={left} one="# concern to answer" other="# concerns to answer" />
+    );
+  if (waits !== undefined || isUnderWay(review.step))
+    return (
+      <span className="sess-run">
+        <span className="adot" aria-hidden="true" />
+        {waits ?? <Trans>Reading</Trans>}
+      </span>
+    );
+  if (review.step === "cancelled") return <Trans>Cancelled</Trans>;
+  return review.open === undefined || review.open === 0 ? (
+    <Trans>Nothing open</Trans>
+  ) : (
+    <Plural value={review.open} one="# concern open" other="# concerns open" />
+  );
+}
+
+interface Row {
+  readonly id: string;
+  readonly title: string;
+  readonly when: string;
+  readonly under: ReactNode;
+  readonly current: boolean;
+  open(): void;
+}
+
+/** The conversations of the project and its reviews, the newest first, in one fold for each kind there is (agent-sidepanel.js). */
 export function SessionList({
   sessions,
+  reviews,
   selected,
   onSelect,
 }: {
   sessions: readonly Session[];
+  /** The newest first; one that is only being set up is not listed. */
+  reviews: readonly ReviewRow[];
+  /** The session or the review on screen. */
   selected: string | undefined;
   onSelect(id: string): void;
 }) {
   const { t } = useLingui();
   const newest = [...sessions].reverse();
+  const rowOf = (session: Session): Row => ({
+    id: session.id,
+    title: session.title,
+    when: session.createdAt,
+    under: <Under session={session} />,
+    current: session.id === selected,
+    open: () => onSelect(session.id),
+  });
   // A session that an earlier version kept as one about code is a conversation like the others (ADR-0077).
   const groups = [
     {
       label: t`Research`,
       list: t`Research sessions`,
-      rows: newest.filter((session) => session.kind !== "literature"),
+      rows: newest.filter((session) => session.kind !== "literature").map(rowOf),
     },
     {
       label: t`Literature searches`,
       list: t`Literature searches`,
-      rows: newest.filter((session) => session.kind === "literature"),
+      rows: newest.filter((session) => session.kind === "literature").map(rowOf),
+    },
+    {
+      label: t`Reviews`,
+      list: t`Reviews`,
+      rows: reviews
+        .filter(({ step }) => step !== "draft")
+        .map(
+          (review): Row => ({
+            id: review.id,
+            title: review.subject.title,
+            when: review.updatedAt,
+            under: <UnderReview review={review} />,
+            current: review.id === selected,
+            open: () => {
+              window.location.hash = reviewHref(review.id);
+            },
+          }),
+        ),
     },
   ].filter((group) => group.rows.length > 0);
   if (groups.length === 0)
@@ -67,22 +132,20 @@ export function SessionList({
       opened
     >
       <div className="sess-list" role="listbox" aria-label={group.list} onKeyDown={onKeyDown}>
-        {group.rows.map((session) => (
+        {group.rows.map((row) => (
           <button
-            key={session.id}
+            key={row.id}
             className="sess"
             type="button"
             role="option"
-            aria-selected={session.id === selected}
-            title={session.title}
-            onClick={() => onSelect(session.id)}
+            aria-selected={row.current}
+            title={row.title}
+            onClick={row.open}
           >
-            <span className="sess-title">{session.title}</span>
-            <span className="sess-when">{sessionWhen(session.createdAt)}</span>
+            <span className="sess-title">{row.title}</span>
+            <span className="sess-when">{sessionWhen(row.when)}</span>
             <span className="sess-sub">
-              <span>
-                <Under session={session} />
-              </span>
+              <span>{row.under}</span>
             </span>
           </button>
         ))}

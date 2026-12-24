@@ -11,6 +11,8 @@ import { Composer } from "./Composer";
 import { Conversation, type Said } from "./Conversation";
 import { scopeWords } from "./citations";
 import { answeredWords } from "./DialogRemember";
+import { setUpReview } from "./review/review-model";
+import { useSubjects } from "./review/useSubjects";
 import { type Answer, isBusy, type OpenDialog, type Session } from "./types";
 import { useConversation } from "./useConversation";
 import { useModels } from "./useModels";
@@ -28,6 +30,7 @@ export function SessionView({ session }: { session: Session }) {
   const models = useModels(session);
   const busy = isBusy(session.state);
   const { grounded, run } = session;
+  const subject = useSubjects()[0]?.subject;
 
   const attempt = async (work: () => Promise<unknown>): Promise<boolean> => {
     try {
@@ -123,6 +126,13 @@ export function SessionView({ session }: { session: Session }) {
                   icon: "pencil",
                   hint: "F2",
                   run: () => setAsking("rename"),
+                },
+                {
+                  label: t`Ask for an independent review`,
+                  icon: "list-checks",
+                  ...(subject === undefined
+                    ? { blocked: t`The project has no claim and no manuscript yet.` }
+                    : { run: () => void attempt(() => setUpReview(bridge, subject)) }),
                 },
                 {
                   label: t`Delete…`,

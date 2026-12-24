@@ -61,6 +61,11 @@ msgstr "{0, plural, =0 {No environments in this project} one {# environment in t
 msgid "{0, plural, =0 {Words you add are not marked as errors.} one {# word you added is not marked as an error.} other {# words you added are not marked as errors.}}"
 msgstr "{0, plural, =0 {Words you add are not marked as errors.} one {# word you added is not marked as an error.} other {# words you added are not marked as errors.}}"
 
+#. placeholder {0}: level === "review" ? readers : 2
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "{0, plural, =2 {Two reviewers on the same questions.} other {# reviewers on the same questions.}}"
+msgstr "{0, plural, =2 {Two reviewers on the same questions.} other {# reviewers on the same questions.}}"
+
 #. placeholder {0}: left.length
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {{names} is read-only and is left out.} other {{names} are read-only and are left out.}}"
@@ -102,6 +107,11 @@ msgstr "{0, plural, one {# claim} other {# claims}}"
 #: src/renderer/views/analysis/Variables.tsx
 msgid "{0, plural, one {# column} other {# columns}}"
 msgstr "{0, plural, one {# column} other {# columns}}"
+
+#. placeholder {0}: review.open
+#: src/renderer/views/agent/SessionList.tsx
+msgid "{0, plural, one {# concern open} other {# concerns open}}"
+msgstr "{0, plural, one {# concern open} other {# concerns open}}"
 
 #. placeholder {0}: data.confirmed
 #: src/renderer/views/library/theme-parts.tsx
@@ -314,6 +324,16 @@ msgstr "{0, plural, one {It stays as it is, and its links are not updated.} othe
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{0, plural, one {link} other {links}}"
 msgstr "{0, plural, one {link} other {links}}"
+
+#. placeholder {0}: concern.judgments.length
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
+msgstr "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
+
+#. placeholder {0}: reports.length
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{0, plural, one {The report} =2 {The two reports} =3 {The three reports} =4 {The four reports} =5 {The five reports} other {The # reports}}"
+msgstr "{0, plural, one {The report} =2 {The two reports} =3 {The three reports} =4 {The four reports} =5 {The five reports} other {The # reports}}"
 
 #. placeholder {0}: value.id
 #: src/renderer/views/settings/models.tsx
@@ -764,6 +784,10 @@ msgstr "{count, plural, one {line {list}} other {lines {list}}}"
 msgid "{count, plural, one {Refreshed now: # model.} other {Refreshed now: # models.}}"
 msgstr "{count, plural, one {Refreshed now: # model.} other {Refreshed now: # models.}}"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{count, plural, one {The other one does not hold it.} =2 {The other two do not hold it.} =3 {The other three do not hold it.} =4 {The other four do not hold it.} other {The other # do not hold it.}}"
+msgstr "{count, plural, one {The other one does not hold it.} =2 {The other two do not hold it.} =3 {The other three do not hold it.} =4 {The other four do not hold it.} other {The other # do not hold it.}}"
+
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "{count} in spelling and grammar"
 msgstr "{count} in spelling and grammar"
@@ -775,6 +799,10 @@ msgstr "{count} more lines."
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "{count} shown"
 msgstr "{count} shown"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{count}, no answer needed"
+msgstr "{count}, no answer needed"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "{counts} references"
@@ -822,6 +850,7 @@ msgid "{extracted} by authors"
 msgstr "{extracted} by authors"
 
 #: src/renderer/ui/ClaimChip.tsx
+#: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "{failed} failed"
 msgstr "{failed} failed"
@@ -973,9 +1002,17 @@ msgstr "{language}. The code runs with your own permissions, and stops by itself
 msgid "{language}. The code runs with your own permissions."
 msgstr "{language}. The code runs with your own permissions."
 
+#: src/renderer/views/agent/SessionList.tsx
+msgid "{left, plural, one {# concern to answer} other {# concerns to answer}}"
+msgstr "{left, plural, one {# concern to answer} other {# concerns to answer}}"
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{left, plural, one {# reference without a theme} other {# references without a theme}}"
 msgstr "{left, plural, one {# reference without a theme} other {# references without a theme}}"
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "{left} of {all} without an answer. They will be sent as not answered."
+msgstr "{left} of {all} without an answer. They will be sent as not answered."
 
 #. placeholder {0}: i18n.number(drawn.missing)
 #. placeholder {1}: i18n.number(drawn.notNumbers)
@@ -1049,6 +1086,7 @@ msgid "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} w
 msgstr "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} with {tool} in {time} s."
 
 #: src/renderer/ui/relativeTime.ts
+#: src/renderer/views/agent/review/UnderWay.tsx
 #: src/renderer/views/agent/when.ts
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -1246,6 +1284,10 @@ msgstr "{name}, the selected text"
 msgid "{name}, thinks {how}"
 msgstr "{name}, thinks {how}"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "{name}, with {given}."
+msgstr "{name}, with {given}."
+
 #. placeholder {0}: row.count
 #: src/renderer/views/library/BibliometricsCountries.tsx
 msgid "{name}: {0} times"
@@ -1258,6 +1300,10 @@ msgstr "{name}: none known"
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{name}. It becomes confirmed there."
 msgstr "{name}. It becomes confirmed there."
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{names} are the same family of models, {family}, not {count} experts."
+msgstr "{names} are the same family of models, {family}, not {count} experts."
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "{names}, signed in with your account."
@@ -1291,6 +1337,22 @@ msgstr "{offer} · about {about}"
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 
+#: src/renderer/shell/useForYou.ts
+msgid "{open, plural, one {# concern open} other {# concerns open}}"
+msgstr "{open, plural, one {# concern open} other {# concerns open}}"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{open, plural, one {One major concern is still open.} =2 {Two major concerns are still open.} =3 {Three major concerns are still open.} other {# major concerns are still open.}}"
+msgstr "{open, plural, one {One major concern is still open.} =2 {Two major concerns are still open.} =3 {Three major concerns are still open.} other {# major concerns are still open.}}"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{open, plural, one {The open concern stays on the claim until it is settled.} other {The open concerns stay on the claim until they are settled.}}"
+msgstr "{open, plural, one {The open concern stays on the claim until it is settled.} other {The open concerns stay on the claim until they are settled.}}"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{open} not checked"
+msgstr "{open} not checked"
+
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "{page} of {pages}"
 msgstr "{page} of {pages}"
@@ -1302,6 +1364,10 @@ msgstr "{pages, plural, one {# page.} other {# pages.}}"
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{pages, plural, one {# page} other {# pages}}"
 msgstr "{pages, plural, one {# page} other {# pages}}"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{passed} passed"
+msgstr "{passed} passed"
 
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
@@ -1318,6 +1384,10 @@ msgstr "{pendingProposals, plural, one {# proposal waits for a person} other {# 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "{places, plural, one {{name}, # place} other {{name}, # places}}"
 msgstr "{places, plural, one {{name}, # place} other {{name}, # places}}"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{played, plural, =2 {Two reviewers} =3 {Three reviewers} =4 {Four reviewers} =5 {Five reviewers} other {# reviewers}} from {families, plural, one {# family} other {# families}} of models. They can share the same mistakes: when they agree it is not proof."
+msgstr "{played, plural, =2 {Two reviewers} =3 {Three reviewers} =4 {Four reviewers} =5 {Five reviewers} other {# reviewers}} from {families, plural, one {# family} other {# families}} of models. They can share the same mistakes: when they agree it is not proof."
 
 #. placeholder {0}: forms.length
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -1368,6 +1438,10 @@ msgstr "{remaining, plural, one {# more is left for another time.} other {# more
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 msgstr "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "{reports, plural, one {The report is in:} =2 {The two reports are in:} =3 {The three reports are in:} =4 {The four reports are in:} =5 {The five reports are in:} other {The # reports are in:}} <0>{all, plural, one {# major concern} other {# major concerns}}</0> and {minor, plural, one {# minor one} other {# minor ones}}. Answer the major ones; each reviewer then reads your answer and the other reports."
+msgstr "{reports, plural, one {The report is in:} =2 {The two reports are in:} =3 {The three reports are in:} =4 {The four reports are in:} =5 {The five reports are in:} other {The # reports are in:}} <0>{all, plural, one {# major concern} other {# major concerns}}</0> and {minor, plural, one {# minor one} other {# minor ones}}. Answer the major ones; each reviewer then reads your answer and the other reports."
+
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
@@ -1394,6 +1468,10 @@ msgstr "{said} Nothing was saved."
 msgid "{scope} is read-only"
 msgstr "{scope} is read-only"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{settled, plural, one {One was settled with your answers.} =2 {Two were settled with your answers.} =3 {Three were settled with your answers.} other {# were settled with your answers.}}"
+msgstr "{settled, plural, one {One was settled with your answers.} =2 {Two were settled with your answers.} =3 {Three were settled with your answers.} other {# were settled with your answers.}}"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{shown} rows of {total}"
 msgstr "{shown} rows of {total}"
@@ -1405,6 +1483,10 @@ msgstr "{sources, plural, one {The only reference} other {All # references}}"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
 msgstr "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{subject}, frozen {day} at {time}"
+msgstr "{subject}, frozen {day} at {time}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{supporting, plural, one {# passage for it} other {# passages for it}}"
@@ -1441,6 +1523,10 @@ msgstr "{times, plural, one {Cited # time in this manuscript} other {Cited # tim
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
 msgstr "{title}: only in the desktop application"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "{tokens} tokens"
+msgstr "{tokens} tokens"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{tool} stopped after {time} s. No new PDF was made."
@@ -1516,9 +1602,41 @@ msgstr "{waitingDocuments, plural, one {# document waits for a person to add it 
 msgid "{wall}, {processor} of processor, {held} of memory"
 msgstr "{wall}, {processor} of processor, {held} of memory"
 
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · {ready} of {all} judges ready"
+msgstr "{what} · {ready} of {all} judges ready"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · {ready} of {all} reports ready"
+msgstr "{what} · {ready} of {all} reports ready"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · {ready} of {all} second reports ready"
+msgstr "{what} · {ready} of {all} second reports ready"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · Cancelled"
+msgstr "{what} · Cancelled"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · Finished {day}, {time}"
+msgstr "{what} · Finished {day}, {time}"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · Finished today, {time}"
+msgstr "{what} · Finished today, {time}"
+
 #: src/renderer/views/setup/setup-items.ts
 msgid "{what} · in the application’s folder"
 msgstr "{what} · in the application’s folder"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · Making the checks that need no opinion"
+msgstr "{what} · Making the checks that need no opinion"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "{what} · Waiting for your answers"
+msgstr "{what} · Waiting for your answers"
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "{what} · works without the network"
@@ -1663,6 +1781,10 @@ msgstr "<0>{0}</0> to confirm"
 msgid "<0>{0}</0>, the mark that each run keeps"
 msgstr "<0>{0}</0>, the mark that each run keeps"
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "<0>{all, plural, one {# concern was still open.} other {# concerns were still open.}}</0> The reviewers see what changed since. Answer again; each reviewer then reads your answer."
+msgstr "<0>{all, plural, one {# concern was still open.} other {# concerns were still open.}}</0> The reviewers see what changed since. Answer again; each reviewer then reads your answer."
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "<0>{confirmed}</0> confirmed · <1>{proposed}</1> to confirm"
 msgstr "<0>{confirmed}</0> confirmed · <1>{proposed}</1> to confirm"
@@ -1758,6 +1880,11 @@ msgstr "<0>Read only.</0> Files over 2 MB open for reading. You can search and c
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 
+#. placeholder {0}: concern.settles
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "<0>What would settle it:</0> {0}"
+msgstr "<0>What would settle it:</0> {0}"
+
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 cell holds more than one row; the number in brackets says how many."
 msgstr "1 cell holds more than one row; the number in brackets says how many."
@@ -1831,6 +1958,10 @@ msgstr "A file of the project"
 msgid "A file that another program opens is not seen here."
 msgstr "A file that another program opens is not seen here."
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "A judge"
+msgstr "A judge"
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr "A keyword is missing? Add it in <0>Keywords</0>."
@@ -1858,6 +1989,10 @@ msgstr "A name cannot have an empty part."
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A new PDF is being built. This is the last one."
 msgstr "A new PDF is being built. This is the last one."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "A panel has five reviewers at most."
+msgstr "A panel has five reviewers at most."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A PDF needs LaTeX, and none is set up on this computer."
@@ -1968,6 +2103,10 @@ msgstr "about {0}"
 msgid "About {0}"
 msgstr "About {0}"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "about {cost}, {tokens} tokens"
+msgstr "about {cost}, {tokens} tokens"
+
 #. placeholder {0}: claim?.id ?? t`your claims`
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "About <0>{0}</0>"
@@ -2050,6 +2189,7 @@ msgid "Abstract only"
 msgstr "Abstract only"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -2126,6 +2266,7 @@ msgstr "Actions for this table"
 msgid "Activities"
 msgstr "Activities"
 
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/LibraryManager.tsx
@@ -2212,6 +2353,14 @@ msgstr "Add a reference"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Add a reference…"
 msgstr "Add a reference…"
+
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
+msgid "Add a speciality"
+msgstr "Add a speciality"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Add a speciality…"
+msgstr "Add a speciality…"
 
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
@@ -2433,6 +2582,7 @@ msgstr "Agent and models"
 msgid "Agent conversation"
 msgstr "Agent conversation"
 
+#: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Agent proposes"
 msgstr "Agent proposes"
@@ -2506,6 +2656,10 @@ msgstr "All kinds"
 #: src/renderer/views/library/VocabularyScope.tsx
 msgid "All libraries"
 msgstr "All libraries"
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "All of them have an answer."
+msgstr "All of them have an answer."
 
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "All projects"
@@ -2594,6 +2748,10 @@ msgstr "Already moved"
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Also cited in {where}"
 msgstr "Also cited in {where}"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Also held by {with_}."
+msgstr "Also held by {with_}."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Also the reasons given before"
@@ -2690,6 +2848,11 @@ msgstr "Answer"
 msgid "Answer actions"
 msgstr "Answer actions"
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Answer with a result, a change in the text, or say that it is a limitation."
+msgstr "Answer with a result, a change in the text, or say that it is a limitation."
+
+#: src/renderer/views/agent/review/Answers.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Answered"
 msgstr "Answered"
@@ -2798,6 +2961,10 @@ msgstr "Ask about this. Type @ to mention a file, a claim or a reference."
 msgid "Ask about your references. The agent proposes; you decide."
 msgstr "Ask about your references. The agent proposes; you decide."
 
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "Ask again"
+msgstr "Ask again"
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Ask Crossref and OpenAlex again; the fields you typed stay"
 msgstr "Ask Crossref and OpenAlex again; the fields you typed stay"
@@ -2805,6 +2972,10 @@ msgstr "Ask Crossref and OpenAlex again; the fields you typed stay"
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Ask Crossref and OpenAlex for every field this DOI knows"
 msgstr "Ask Crossref and OpenAlex for every field this DOI knows"
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Ask for an independent review"
+msgstr "Ask for an independent review"
 
 #: src/renderer/views/agent/Composer.tsx
 msgid "Ask in your own words. Type @ to name a source, a note or a file."
@@ -2959,6 +3130,10 @@ msgstr "Back to the files (Esc)"
 msgid "Back to the page"
 msgstr "Back to the page"
 
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "Back to the session"
+msgstr "Back to the session"
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Bars"
 msgstr "Bars"
@@ -3100,9 +3275,28 @@ msgstr "By mean year"
 msgid "by you, no references yet"
 msgstr "by you, no references yet"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Calculation {id}"
+msgstr "Calculation {id}"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Calls to models: {least} to {most}. From {from} to {to} tokens."
+msgstr "Calls to models: {least} to {most}. From {from} to {to} tokens."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Calls to models: {least}. About {from} tokens."
+msgstr "Calls to models: {least}. About {from} tokens."
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Can the design answer it?"
+msgstr "Can the design answer it?"
+
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/ui/Asking.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
+#: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -3112,7 +3306,6 @@ msgstr "by you, no references yet"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/questions.tsx
-#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -3152,6 +3345,7 @@ msgid "Cancel the download of {name}"
 msgstr "Cancel the download of {name}"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/agent/SessionList.tsx
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -3167,6 +3361,10 @@ msgstr "Cannot be accepted"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Cannot be accepted: “{word}” is already a variant of {0}. A word belongs to one term only."
 msgstr "Cannot be accepted: “{word}” is already a variant of {0}. A word belongs to one term only."
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Cannot be settled"
+msgstr "Cannot be settled"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Cannot move"
@@ -3275,6 +3473,7 @@ msgstr "Change the rule…"
 msgid "Change to"
 msgstr "Change to"
 
+#: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -3306,6 +3505,10 @@ msgstr "changed since it was kept"
 #: src/renderer/views/files/FileTree.tsx
 msgid "Changed since the last snapshot"
 msgstr "Changed since the last snapshot"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Changed their mind"
+msgstr "Changed their mind"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Changes, newest first"
@@ -3356,6 +3559,10 @@ msgstr "Check the plan"
 msgid "checked again in version {confirmedOn}"
 msgstr "checked again in version {confirmedOn}"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Checked before anyone gave an opinion"
+msgstr "Checked before anyone gave an opinion"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Checked now: bubblewrap is still not installed."
 msgstr "Checked now: bubblewrap is still not installed."
@@ -3369,6 +3576,7 @@ msgid "Checking the spelling…"
 msgstr "Checking the spelling…"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Checks"
@@ -3447,6 +3655,10 @@ msgstr "Choosing a file needs the desktop app"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "Choosing the versions"
 msgstr "Choosing the versions"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Choosing who reads it…"
+msgstr "Choosing who reads it…"
 
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -3533,6 +3745,7 @@ msgid "claim {claim}"
 msgstr "claim {claim}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/agent/review/Draft.tsx
 msgid "Claim {id}"
 msgstr "Claim {id}"
 
@@ -3825,6 +4038,10 @@ msgstr "Complete your libraries"
 msgid "Complete your libraries…"
 msgstr "Complete your libraries…"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "complete, one by one"
+msgstr "complete, one by one"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Complete, or indent"
 msgstr "Complete, or indent"
@@ -4016,6 +4233,10 @@ msgstr "Copy the text"
 msgid "Correct the file and import it again; nothing is added twice."
 msgstr "Correct the file and import it again; nothing is added twice."
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Cost so far"
+msgstr "Cost so far"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "could not tell"
 msgstr "could not tell"
@@ -4122,6 +4343,10 @@ msgstr "Dark"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Dark background"
 msgstr "Dark background"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Data {id}"
+msgstr "Data {id}"
 
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Data as CSV"
@@ -4253,6 +4478,7 @@ msgstr "Description of the project"
 msgid "Detail"
 msgstr "Detail"
 
+#: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -4378,6 +4604,10 @@ msgstr "Documents to review cannot be read right now. Nothing was changed."
 msgid "Documents waiting for a library"
 msgstr "Documents waiting for a library"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Does the analysis support it?"
+msgstr "Does the analysis support it?"
+
 #: src/renderer/views/library/library-import.ts
 msgid "DOI not found in the sources"
 msgstr "DOI not found in the sources"
@@ -4481,6 +4711,10 @@ msgstr "Draft"
 msgid "Draft a section from my claims and notes, have it reviewed twice, and show me both."
 msgstr "Draft a section from my claims and notes, have it reviewed twice, and show me both."
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Draft an answer"
+msgstr "Draft an answer"
+
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Draft by the agent"
 msgstr "Draft by the agent"
@@ -4497,6 +4731,10 @@ msgstr "Drafted by the agent, {0}"
 #: src/renderer/views/agent/StartPage.tsx
 msgid "Drafted, reviewed twice, then you decide"
 msgstr "Drafted, reviewed twice, then you decide"
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Drafting an answer…"
+msgstr "Drafting an answer…"
 
 #: src/renderer/views/settings/models.tsx
 msgid "Drafts and rewrites text"
@@ -4552,12 +4790,17 @@ msgstr "earlier"
 msgid "Earlier"
 msgstr "Earlier"
 
+#: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Edit"
 msgstr "Edit"
 
 #. placeholder {0}: claim.id
+#. placeholder {0}: name(one.id)
+#. placeholder {0}: reviewer.name
+#: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Edit {0}"
 msgstr "Edit {0}"
@@ -4737,6 +4980,10 @@ msgstr "Every colour at least 7:1"
 msgid "Every file has a row here."
 msgstr "Every file has a row here."
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Every report is kept as its own check, also where they disagree."
+msgstr "Every report is kept as its own check, also where they disagree."
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Every update is decided. Nothing is saved until you press Save."
 msgstr "Every update is decided. Nothing is saved until you press Save."
@@ -4876,6 +5123,7 @@ msgstr "failed"
 
 #: src/renderer/shell/useForYou.ts
 #: src/renderer/ui/claim-words.ts
+#: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Failed"
 msgstr "Failed"
@@ -5496,6 +5744,7 @@ msgstr "Go back to {back}: {label}"
 msgid "Go back to the original appearance"
 msgstr "Go back to the original appearance"
 
+#: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Go on"
 msgstr "Go on"
@@ -5598,6 +5847,18 @@ msgstr "Has evidence against it"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Has no name yet"
 msgstr "Has no name yet"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "Have it reviewed"
+msgstr "Have it reviewed"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Have it reviewed…"
+msgstr "Have it reviewed…"
+
+#: src/renderer/views/agent/NewSessionMenu.tsx
+msgid "Have something reviewed…"
+msgstr "Have something reviewed…"
 
 #: src/renderer/views/notebook/words.ts
 msgid "heading"
@@ -5740,6 +6001,10 @@ msgstr "How the application looks, on this computer."
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "How the charts count"
 msgstr "How the charts count"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "How thoroughly"
+msgstr "How thoroughly"
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
@@ -6145,6 +6410,18 @@ msgstr "It can be changed when the agent has finished."
 msgid "It cannot be accepted"
 msgstr "It cannot be accepted"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "it cannot be told whether the analysis supports the conclusion"
+msgstr "it cannot be told whether the analysis supports the conclusion"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "it cannot be told whether the design answers the question"
+msgstr "it cannot be told whether the design answers the question"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "It cannot be told."
+msgstr "It cannot be told."
+
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It cannot go into a PDF"
 msgstr "It cannot go into a PDF"
@@ -6190,6 +6467,10 @@ msgstr "It has no references; nothing else changes"
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "It identifies the exact versions of every package"
 msgstr "It identifies the exact versions of every package"
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "It is a limitation"
+msgstr "It is a limitation"
 
 #. placeholder {0}: known.libraryName
 #: src/renderer/views/library/AddReference.tsx
@@ -6318,6 +6599,14 @@ msgstr "It was excluded from {library}, so it is deleted from there too."
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "its code"
+msgstr "its code"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "its data"
+msgstr "its data"
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Its description, {DESCRIPTION}, has an error in line {line}. Nothing was changed."
 msgstr "Its description, {DESCRIPTION}, has an error in line {line}. Nothing was changed."
@@ -6346,6 +6635,10 @@ msgstr "Its result comes to this conversation."
 msgid "Its result is in this conversation."
 msgstr "Its result is in this conversation."
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "its sources"
+msgstr "its sources"
+
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Its variables are gone; the text and the console are here. The next run starts it again, from a clean start."
 msgstr "Its variables are gone; the text and the console are here. The next run starts it again, from a clean start."
@@ -6367,6 +6660,15 @@ msgstr "Joining a word to a concept of your vocabulary"
 msgid "Journal article"
 msgstr "Journal article"
 
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "Judge {number}"
+msgstr "Judge {number}"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "Judges"
+msgstr "Judges"
+
 #: src/renderer/views/settings/models.tsx
 msgid "judging"
 msgstr "judging"
@@ -6374,6 +6676,10 @@ msgstr "judging"
 #: src/renderer/views/settings/models.tsx
 msgid "Judging"
 msgstr "Judging"
+
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "Judgment ready"
+msgstr "Judgment ready"
 
 #: src/renderer/ui/relativeTime.ts
 msgid "just now"
@@ -7065,6 +7371,10 @@ msgstr "Made from the library. Change the library, not this file."
 msgid "Made with"
 msgstr "Made with"
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Major concerns"
+msgstr "Major concerns"
+
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -7154,6 +7464,10 @@ msgstr "Manage libraries…"
 #: src/renderer/viewers/index.ts
 msgid "Manuscript"
 msgstr "Manuscript"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Manuscript {id}"
+msgstr "Manuscript {id}"
 
 #. placeholder {0}: manuscripts.length
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -7302,7 +7616,12 @@ msgstr "minimal"
 msgid "Minimal"
 msgstr "Minimal"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Minor concerns"
+msgstr "Minor concerns"
+
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/review/UnderWay.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing"
 msgstr "Missing"
@@ -7316,6 +7635,7 @@ msgid "Missing is not zero: a work without a count may still be cited."
 msgstr "Missing is not zero: a work without a count may still be cited."
 
 #: src/renderer/views/agent/Composer.tsx
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/startup/Start.tsx
 msgid "Model"
@@ -7358,6 +7678,10 @@ msgstr "Models for each kind of work, plugins"
 #: src/renderer/views/settings/sections.ts
 msgid "Models of reviewers and judges"
 msgstr "Models of reviewers and judges"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "models, versions, cost"
+msgstr "models, versions, cost"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Mon"
@@ -7615,6 +7939,10 @@ msgstr "needs a key"
 msgid "needs a key from your institution"
 msgstr "needs a key from your institution"
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Needs your answer"
+msgstr "Needs your answer"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Network"
 msgstr "Network"
@@ -7808,6 +8136,10 @@ msgstr "No accepted claim of this project has this value."
 msgid "No agent is connected."
 msgstr "No agent is connected."
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "no answer to what you wrote"
+msgstr "no answer to what you wrote"
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No build has run in this session, so there is no log."
 msgstr "No build has run in this session, so there is no log."
@@ -7856,6 +8188,10 @@ msgstr "No file is open to its right."
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "No folder chosen"
 msgstr "No folder chosen"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "no judgment"
+msgstr "no judgment"
 
 #: src/renderer/views/notebook/words.ts
 msgid "no kernel"
@@ -7910,6 +8246,10 @@ msgstr "no longer excludes {lost}"
 msgid "no longer includes {lost}"
 msgstr "no longer includes {lost}"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "No major concern is open."
+msgstr "No major concern is open."
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "No match"
 msgstr "No match"
@@ -7918,6 +8258,14 @@ msgstr "No match"
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "No model chosen"
 msgstr "No model chosen"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "No model is connected."
+msgstr "No model is connected."
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "No model is connected. The rest works without one."
+msgstr "No model is connected. The rest works without one."
 
 #: src/renderer/views/setup/SetupItem.tsx
 msgid "No network"
@@ -8006,6 +8354,10 @@ msgstr "No reference prints it."
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "No repeated rows"
 msgstr "No repeated rows"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "no report"
+msgstr "no report"
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "No row can be drawn"
@@ -8118,6 +8470,10 @@ msgstr "no year"
 msgid "No year"
 msgstr "No year"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "No."
+msgstr "No."
+
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Nobody has changed it since."
 msgstr "Nobody has changed it since."
@@ -8126,6 +8482,10 @@ msgstr "Nobody has changed it since."
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Nobody has changed it."
 msgstr "Nobody has changed it."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Nobody was suggested."
+msgstr "Nobody was suggested."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -8229,6 +8589,7 @@ msgid "not checked"
 msgstr "not checked"
 
 #: src/renderer/ui/claim-words.ts
+#: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not checked"
 msgstr "Not checked"
@@ -8273,6 +8634,10 @@ msgstr "Not found"
 #: src/renderer/views/library/library-import.ts
 msgid "Not found in the sources"
 msgstr "Not found in the sources"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Not given whole: {cut}."
+msgstr "Not given whole: {cut}."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Not in a library yet"
@@ -8376,10 +8741,18 @@ msgstr "not sure"
 msgid "Not sure: the answer changed when the two words were asked in the other order."
 msgstr "Not sure: the answer changed when the two words were asked in the other order."
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Not the agent's reasons, and not the other reports."
+msgstr "Not the agent's reasons, and not the other reports."
+
 #. placeholder {0}: rule.problem
 #: src/renderer/views/settings/Library.tsx
 msgid "Not used: {0}"
 msgstr "Not used: {0}"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "not whole"
+msgstr "not whole"
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Not yet"
@@ -8524,9 +8897,18 @@ msgstr "Nothing is seen this often. Lower the limits in Options."
 msgid "Nothing matches these filters."
 msgstr "Nothing matches these filters."
 
+#: src/renderer/shell/useForYou.ts
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Nothing open"
+msgstr "Nothing open"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Nothing runs."
 msgstr "Nothing runs."
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "Nothing starts until you say so."
+msgstr "Nothing starts until you say so."
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Nothing that this library can tell."
@@ -8643,6 +9025,14 @@ msgstr "Once accepted, with your name, you can cite it in a manuscript. Its chec
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "One colour"
 msgstr "One colour"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "One reviewer, a model. It is one opinion."
+msgstr "One reviewer, a model. It is one opinion."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "One reviewer. It is one opinion."
+msgstr "One reviewer. It is one opinion."
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "One row per file"
@@ -8966,6 +9356,10 @@ msgstr "Organisations"
 msgid "Other"
 msgstr "Other"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Other explanations."
+msgstr "Other explanations."
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Others can then cite it."
 msgstr "Others can then cite it."
@@ -9035,9 +9429,17 @@ msgstr "page {page}"
 msgid "Pages"
 msgstr "Pages"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Panel"
+msgstr "Panel"
+
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Parent theme"
 msgstr "Parent theme"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Partly."
+msgstr "Partly."
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Parts of the theme"
@@ -9074,6 +9476,7 @@ msgid "Passages you noted"
 msgstr "Passages you noted"
 
 #: src/renderer/ui/claim-words.ts
+#: src/renderer/views/agent/review/pieces.tsx
 msgid "Passed"
 msgstr "Passed"
 
@@ -9426,6 +9829,10 @@ msgstr "Re-run the mesh convergence study in the attached paper and compare my n
 msgid "Read a paper closely"
 msgstr "Read a paper closely"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Read by"
+msgstr "Read by"
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
 msgstr "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
@@ -9468,6 +9875,8 @@ msgstr "Reader"
 msgid "reading"
 msgstr "reading"
 
+#: src/renderer/views/agent/review/UnderWay.tsx
+#: src/renderer/views/agent/SessionList.tsx
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Reading"
 msgstr "Reading"
@@ -9540,9 +9949,17 @@ msgstr "Record"
 msgid "Record a check"
 msgstr "Record a check"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Record the review on {claim}?"
+msgstr "Record the review on {claim}?"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Record what you checked…"
 msgstr "Record what you checked…"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Recorded on <0>{claim}</0>, with {open, plural, one {# concern open} other {# concerns open}}"
+msgstr "Recorded on <0>{claim}</0>, with {open, plural, one {# concern open} other {# concerns open}}"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Records of kept outputs"
@@ -9634,6 +10051,7 @@ msgid "Regular expression"
 msgstr "Regular expression"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Reject"
@@ -9642,6 +10060,10 @@ msgstr "Reject"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Rejected"
 msgstr "Rejected"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Rejected. The review stays in this session."
+msgstr "Rejected. The review stays in this session."
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Rejected. The text did not change."
@@ -9659,6 +10081,7 @@ msgstr "Reload theirs"
 msgid "Remembered answers"
 msgstr "Remembered answers"
 
+#: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ProjectToggle.tsx
 #: src/renderer/views/settings/About.tsx
@@ -9669,7 +10092,9 @@ msgstr "Remembered answers"
 msgid "Remove"
 msgstr "Remove"
 
+#. placeholder {0}: name(one.id)
 #. placeholder {0}: nameOf(form)
+#: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
@@ -9790,6 +10215,10 @@ msgstr "Replace with “{word}”"
 msgid "Report"
 msgstr "Report"
 
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "Report ready"
+msgstr "Report ready"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Reported"
 msgstr "Reported"
@@ -9814,6 +10243,10 @@ msgstr "Research sessions"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Reset"
 msgstr "Reset"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Resolved"
+msgstr "Resolved"
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -9939,14 +10372,36 @@ msgstr "Retraction reported"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/VocabularyPages.tsx
 msgid "Review"
 msgstr "Review"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Review again"
+msgstr "Review again"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Review again what is open?"
+msgstr "Review again what is open?"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Review again what is open…"
+msgstr "Review again what is open…"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Review imported documents"
 msgstr "Review imported documents"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Review of {what}"
+msgstr "Review of {what}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Review of {what} finished"
+msgstr "Review of {what} finished"
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "review queue"
@@ -9970,6 +10425,16 @@ msgstr "Review the move…"
 msgid "Reviewed"
 msgstr "Reviewed"
 
+#: src/renderer/views/agent/AgentShell.tsx
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "Reviewer panel"
+msgstr "Reviewer panel"
+
+#: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "Reviewers"
+msgstr "Reviewers"
+
 #: src/renderer/views/settings/models.tsx
 msgid "reviewing"
 msgstr "reviewing"
@@ -9978,6 +10443,10 @@ msgstr "reviewing"
 #: src/renderer/views/settings/models.tsx
 msgid "Reviewing"
 msgstr "Reviewing"
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Reviews"
+msgstr "Reviews"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Robot check"
@@ -10222,6 +10691,7 @@ msgid "Sat"
 msgstr "Sat"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/questions.tsx
@@ -10287,6 +10757,7 @@ msgstr "Saved views"
 msgid "Saving…"
 msgstr "Saving…"
 
+#: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Saw"
 msgstr "Saw"
@@ -10489,6 +10960,10 @@ msgstr "Searching the literature"
 msgid "Second"
 msgstr "Second"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Second look"
+msgstr "Second look"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Section, {place}line {line}"
 msgstr "Section, {place}line {line}"
@@ -10628,6 +11103,10 @@ msgstr "Send a test"
 msgid "Send message"
 msgstr "Send message"
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Send the answers"
+msgstr "Send the answers"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
 msgstr "Sent. If you did not see it, look at your system’s settings."
@@ -10682,6 +11161,14 @@ msgstr "Settings of this library"
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Settings sections"
 msgstr "Settings sections"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Settled with your answers"
+msgstr "Settled with your answers"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Several specialists, your answer, and judges."
+msgstr "Several specialists, your answer, and judges."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Share {name}"
@@ -10949,6 +11436,10 @@ msgstr "Social sciences"
 msgid "Software"
 msgstr "Software"
 
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "Somebody did not hand in what was asked."
+msgstr "Somebody did not hand in what was asked."
+
 #: src/renderer/viewers/shared/askRow.ts
 msgid "Something else…"
 msgstr "Something else…"
@@ -11015,6 +11506,10 @@ msgstr "Sources claims rest on"
 msgid "Spaces removed"
 msgstr "Spaces removed"
 
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
+msgid "Speciality"
+msgstr "Speciality"
+
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Spelling and grammar"
 msgstr "Spelling and grammar"
@@ -11047,6 +11542,10 @@ msgstr "Start"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Start import"
 msgstr "Start import"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Start the review"
+msgstr "Start the review"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Starts with this reference as context"
@@ -11083,6 +11582,10 @@ msgstr "Step"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Steps"
 msgstr "Steps"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "Still open"
+msgstr "Still open"
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -11145,6 +11648,10 @@ msgstr "Stops what the agent is doing"
 msgid "Strength"
 msgstr "Strength"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Subject"
+msgstr "Subject"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "subjects"
 msgstr "subjects"
@@ -11190,6 +11697,10 @@ msgstr "Suggested by the agent, accepted by {by}"
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Suggested by the agent. Change what you need, then accept."
 msgstr "Suggested by the agent. Change what you need, then accept."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Suggested for this subject. Each one reads everything and writes a report, without seeing the others."
+msgstr "Suggested for this subject. Each one reads everything and writes a report, without seeing the others."
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Suggested keywords"
@@ -11526,6 +12037,22 @@ msgstr "The agent’s commands run isolated"
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
 msgstr "The agent's commands run isolated. Notebook cells run with your own rights."
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "the analysis does not support the conclusion"
+msgstr "the analysis does not support the conclusion"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "the analysis supports the conclusion"
+msgstr "the analysis supports the conclusion"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "the analysis supports the conclusion only in part"
+msgstr "the analysis supports the conclusion only in part"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "The answer is supported"
+msgstr "The answer is supported"
+
 #: src/renderer/views/settings/About.tsx
 msgid "The application keeps its own copies. Packages of a notebook are in its <0>environment</0>."
 msgstr "The application keeps its own copies. Packages of a notebook are in its <0>environment</0>."
@@ -11537,6 +12064,10 @@ msgstr "The application needs bubblewrap, a small program your system installs. 
 #: src/renderer/views/files/menus.ts
 msgid "The application of your system"
 msgstr "The application of your system"
+
+#: src/renderer/views/agent/review/ReviewPage.tsx
+msgid "The application was closed while they were reading."
+msgstr "The application was closed while they were reading."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The application, by comparing the text"
@@ -11630,6 +12161,10 @@ msgstr "The columns are under the files, on the left."
 msgid "The complete ones, installed with your system. Needed for minted and other special packages."
 msgstr "The complete ones, installed with your system. Needed for minted and other special packages."
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "The concern stands"
+msgstr "The concern stands"
+
 #: src/renderer/views/setup/setup-items.ts
 msgid "The connection to {from} closed. Nothing was installed."
 msgstr "The connection to {from} closed. Nothing was installed."
@@ -11645,6 +12180,18 @@ msgstr "The conversation is deleted. What it changed in the project stays."
 #: src/renderer/views/agent/Composer.tsx
 msgid "The conversation model is chosen in Settings, Models."
 msgstr "The conversation model is chosen in Settings, Models."
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "the design answers the question only in part"
+msgstr "the design answers the question only in part"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "the design can answer the question"
+msgstr "the design can answer the question"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "the design cannot answer the question"
+msgstr "the design cannot answer the question"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The dictionary takes one word, and this is more than one."
@@ -11958,6 +12505,11 @@ msgstr "The project does not say which notebook made it."
 msgid "the project folder"
 msgstr "the project folder"
 
+#: src/renderer/views/agent/NewSessionMenu.tsx
+#: src/renderer/views/agent/SessionView.tsx
+msgid "The project has no claim and no manuscript yet."
+msgstr "The project has no claim and no manuscript yet."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "the project has no reference with this name"
 msgstr "the project has no reference with this name"
@@ -11995,6 +12547,14 @@ msgstr "The reference leaves the library for good, and its PDF copy is removed."
 msgid "The result can be repeated"
 msgstr "The result can be repeated"
 
+#: src/renderer/shell/useForYou.ts
+msgid "The review of {what} waits for your answers"
+msgstr "The review of {what} waits for your answers"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "The reviewers agree that {both}."
+msgstr "The reviewers agree that {both}."
+
 #: src/renderer/views/files/questions.tsx
 msgid "The rule was not saved"
 msgstr "The rule was not saved"
@@ -12006,6 +12566,10 @@ msgstr "The same"
 #: src/renderer/views/library/folder-import.ts
 msgid "The same file is in {name}"
 msgstr "The same file is in {name}"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "The same reviewers see the open concerns, what changed since and your new answers."
+msgstr "The same reviewers see the open concerns, what changed since and your new answers."
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "The search asks the npm registry. Installing never runs a plugin’s install scripts."
@@ -12038,6 +12602,15 @@ msgstr "The sources did not answer. Try again in a minute."
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The sources had nothing new for this reference."
 msgstr "The sources had nothing new for this reference."
+
+#. placeholder {0}: listOf(others)
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "The subject, and {0}."
+msgstr "The subject, and {0}."
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "The subject."
+msgstr "The subject."
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
@@ -12242,6 +12815,10 @@ msgstr "These settings are the same in all your projects."
 #: src/renderer/views/library/term-editor.ts
 msgid "These variants belong to several preferred terms. Edit one of them to join the others to it."
 msgstr "These variants belong to several preferred terms. Edit one of them to join the others to it."
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "These words were not found in what the reviewer read"
+msgstr "These words were not found in what the reviewer read"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "These works have no links this strong. Lower the limits in Options."
@@ -13022,6 +13599,7 @@ msgstr "Wait between"
 msgid "waiting"
 msgstr "waiting"
 
+#: src/renderer/views/agent/review/UnderWay.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Waiting"
 msgstr "Waiting"
@@ -13041,6 +13619,10 @@ msgstr "Waiting for you to sign in in the browser."
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Waiting for you."
 msgstr "Waiting for you."
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Waiting for your answers"
+msgstr "Waiting for your answers"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Waiting to start"
@@ -13062,6 +13644,10 @@ msgstr "Was: {0}"
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Ways to run"
 msgstr "Ways to run"
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "We accept it, and the discussion now names it as a limitation."
+msgstr "We accept it, and the discussion now names it as a limitation."
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Wed"
@@ -13156,6 +13742,10 @@ msgstr "What goes into the text"
 msgid "What is a theme?"
 msgstr "What is a theme?"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "What is claimed."
+msgstr "What is claimed."
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "What is known"
 msgstr "What is known"
@@ -13170,9 +13760,21 @@ msgstr "What is known of these works"
 msgid "What is missing"
 msgstr "What is missing"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "What is missing."
+msgstr "What is missing."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "What is reviewed"
+msgstr "What is reviewed"
+
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "What is running stops."
 msgstr "What is running stops."
+
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
+msgid "What it always asks, one question on each line"
+msgstr "What it always asks, one question on each line"
 
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
@@ -13185,6 +13787,10 @@ msgstr "What it does not cover (optional)"
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr "What it had printed is kept. From 10 s to 24 h."
+
+#: src/renderer/views/agent/review/ReviewerDialog.tsx
+msgid "What it knows"
+msgstr "What it knows"
 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "What it read"
@@ -13205,6 +13811,14 @@ msgstr "What moves"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "What moves into each library"
 msgstr "What moves into each library"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "What must be done."
+msgstr "What must be done."
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "What nobody could judge"
+msgstr "What nobody could judge"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent finds waits until you accept it."
@@ -13237,6 +13851,10 @@ msgstr "What the application tells you, and how loudly. <0>For you</0> always li
 #: src/renderer/views/settings/Writing.tsx
 msgid "What this LaTeX provides"
 msgstr "What this LaTeX provides"
+
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "what to keep of this review"
+msgstr "what to keep of this review"
 
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
@@ -13346,6 +13964,10 @@ msgstr "While writing"
 msgid "Who"
 msgstr "Who"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Who reads it"
+msgstr "Who reads it"
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Whole words"
 msgstr "Whole words"
@@ -13421,6 +14043,7 @@ msgstr "Worked in the project"
 
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/views/agent/Conversation.tsx
+#: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/agent/SessionList.tsx
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Working"
@@ -13571,6 +14194,10 @@ msgstr "Yes, inconclusive"
 msgid "Yes, same result"
 msgstr "Yes, same result"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Yes."
+msgstr "Yes."
+
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
 msgstr "Yesterday"
@@ -13606,6 +14233,18 @@ msgstr "You can close this. It goes on, and For you shows how far it is."
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "You can go on working."
 msgstr "You can go on working."
+
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "You can go on working. When {count, plural, one {the report is} =2 {the two reports are} =3 {the three reports are} =4 {the four reports are} =5 {the five reports are} other {the # reports are}} ready you will find it in <0>For you</0>."
+msgstr "You can go on working. When {count, plural, one {the report is} =2 {the two reports are} =3 {the three reports are} =4 {the four reports are} =5 {the five reports are} other {the # reports are}} ready you will find it in <0>For you</0>."
+
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "You can go on working. When everybody has read your answers you will find it in <0>For you</0>."
+msgstr "You can go on working. When everybody has read your answers you will find it in <0>For you</0>."
+
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "You can go on working. When the judges have finished you will find it in <0>For you</0>."
+msgstr "You can go on working. When the judges have finished you will find it in <0>For you</0>."
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "You can leave this page: it goes on, and <0>For you</0> shows how far it is."
@@ -13664,6 +14303,7 @@ msgid "Your accepted claims have no value yet."
 msgstr "Your accepted claims have no value yet."
 
 #: src/renderer/views/agent/DialogCard.tsx
+#: src/renderer/views/agent/review/Answers.tsx
 msgid "Your answer"
 msgstr "Your answer"
 

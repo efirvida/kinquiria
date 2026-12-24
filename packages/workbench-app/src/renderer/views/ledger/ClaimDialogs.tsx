@@ -1,72 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { messageOf, useBridge } from "../../bridge/bridge";
+import { useRef, useState } from "react";
+import { useBridge } from "../../bridge/bridge";
+import { Asking } from "../../ui/Asking";
 import { DIMENSIONS, type Dimension } from "../../ui/claim-words";
-import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
 import type { ClaimDetail, ClaimRow, SourceRecord } from "./ledger-model";
-
-/** The frame of the dialogs of this page: what it asks, the refusal in words, Cancel and the one button that does it. */
-function Asking({
-  title,
-  note,
-  go,
-  danger = false,
-  onGo,
-  onCancel,
-  children,
-}: {
-  title: string;
-  note?: string;
-  /** The words of the button. */
-  go: string;
-  danger?: boolean;
-  /** Resolves false when something is still to be written. */
-  onGo(): Promise<unknown>;
-  onCancel(): void;
-  children: ReactNode;
-}) {
-  const { t } = useLingui();
-  const [working, setWorking] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  const act = async () => {
-    setWorking(true);
-    setFailure(undefined);
-    try {
-      await onGo();
-    } catch (error) {
-      setFailure(messageOf(error));
-    }
-    setWorking(false);
-  };
-  return createPortal(
-    <Modal title={title} className="is-modal lg-modal" onCancel={onCancel}>
-      {note !== undefined && <p className="dialog-note">{note}</p>}
-      {children}
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
-      <div className="dialog-actions">
-        <button className="btn" type="button" onClick={onCancel}>
-          {t`Cancel`}
-        </button>
-        <button
-          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
-          type="button"
-          disabled={working}
-          onClick={() => void act()}
-        >
-          {go}
-        </button>
-      </div>
-    </Modal>,
-    document.body,
-  );
-}
 
 /** A new claim, or the sentence and the limits of one that exists. */
 export function EditClaim({

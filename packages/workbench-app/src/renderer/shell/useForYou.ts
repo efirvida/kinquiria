@@ -3,8 +3,9 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
-import { goFile, HREF, settingsAt, useRoute } from "../route";
+import { goFile, HREF, reviewHref, settingsAt, useRoute } from "../route";
 import type { IconName } from "../ui/Icon";
+import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { NoticeKind } from "./announce";
 
 type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
@@ -138,6 +139,8 @@ export function useForYou(): ForYou {
 
   // Some decisions (a document discarded) send no event: going to another page asks again.
   const route = useRoute();
+  const reviews = useRequest("reviews.list", {});
+  useEvent("review.changed", reviews.reload);
   const again = useRef<() => void>(undefined);
   again.current = () => {
     documents.reload();
@@ -233,6 +236,19 @@ export function useForYou(): ForYou {
       href: HREF["review-queue"],
     });
 
+  const panel = reviews.data?.reviews ?? [];
+  for (const review of panel.filter(({ step }) => step === "answers")) {
+    const what = shortOf(review.subject);
+    decide.push({
+      key: `review ${review.id} ${review.rounds}`,
+      agent: true,
+      icon: "check-circle",
+      title: t`The review of ${what} waits for your answers`,
+      href: reviewHref(review.id),
+      since: latest([review.updatedAt]),
+    });
+  }
+
   const nameOf = (task: Task): Pick<ForYouItem, "title" | "icon" | "href"> => {
     switch (task.kind) {
       case "folder_import":
@@ -276,6 +292,19 @@ export function useForYou(): ForYou {
       progress: { label: session.title },
       cancel: () => act(bridge.request("agent.abort", { sessionId: session.id })),
     }));
+  for (const review of panel.filter(({ step }) => isUnderWay(step))) {
+    const what = shortOf(review.subject);
+    const { id } = review;
+    run.push({
+      key: `review ${id} ${review.step}`,
+      agent: true,
+      icon: "check-circle",
+      title: t`Review of ${what}`,
+      href: reviewHref(id),
+      progress: { label: t`Review of ${what}` },
+      cancel: () => act(bridge.request("reviews.cancel", { id })),
+    });
+  }
   for (const task of all.filter(live)) {
     const name = nameOf(task);
     const total = task.progress?.total ?? 0;
@@ -357,7 +386,28 @@ export function useForYou(): ForYou {
       },
     ];
   });
-  const ended = [...endedWork, ...endedTasks];
+  const wasUnderWay = useRef(new Set<string>());
+  for (const { id, step } of panel) if (isUnderWay(step)) wasUnderWay.current.add(id);
+  const endedReviews = panel
+    .filter(({ id, step }) => step === "finished" && wasUnderWay.current.has(id))
+    .map((review): ForYouItem => {
+      const what = shortOf(review.subject);
+      const open = review.open ?? 0;
+      return {
+        key: `review ${review.id} ${review.updatedAt}`,
+        agent: true,
+        icon: "check-circle",
+        title: t`Review of ${what} finished`,
+        meta:
+          open === 0
+            ? t`Nothing open`
+            : t`${plural(open, { one: "# concern open", other: "# concerns open" })}`,
+        href: reviewHref(review.id),
+        since: latest([review.updatedAt]),
+        kind: "agent_done",
+      };
+    });
+  const ended = [...endedReviews, ...endedWork, ...endedTasks];
   const settings = useRequest("settings.get", { scope: "project" });
   // biome-ignore lint/correctness/useExhaustiveDependencies: the page of the settings is left by a change of route.
   useEffect(settings.reload, [route]);

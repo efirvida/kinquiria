@@ -3,7 +3,8 @@ import { judge, recordRun } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selectFirstStatement, turn } from "./agent-grounded.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
-import type { AgentScript, LibraryApp } from "./library-app.ts";
+import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
+import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 type Steps = AgentScript["steps"];
@@ -135,6 +136,14 @@ const STATES: Record<string, State> = {
   empty: { empty: true },
 };
 
+/** The conversations of the side panel, one of each kind. */
+export async function seedSessions(app: LibraryApp): Promise<void> {
+  await seedSearch(app);
+  await ask(app, FIT);
+  await seedGrounded(app);
+}
+export const sessionScripts = (): AgentScripts => ({ each: [searchScript, analysisScript, groundedParityScript] });
+
 /** agent.html: a session of each kind at rest, and every state the application reaches. */
 export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(([name, state]) => ({
   screen: name === "" ? "agent" : `agent ${name}`,
@@ -142,15 +151,16 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
   mockup: "agent.html",
   mockupHash: state.hash ?? `#${name}`,
   route: "#/agent",
-  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"] },
+  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on", "ends soon"], openModels: panelModels() },
   async seed(app) {
     await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // agent.html draws the models of one provider.
     for (const id of ["openrouter", "ollama"]) await app.call("providers.disconnect", { id });
     if (state.empty === true) return;
-    await seedSearch(app);
-    await ask(app, FIT);
-    await seedGrounded(app);
+    await seedReviewers(app);
+    await seedReview(app, "finished", "C-011");
+    await seedReview(app, "answers");
+    await seedSessions(app);
     if (state.last !== undefined) await ask(app, state.last[0]);
     if (state.busy === true) {
       await seedInboxParity(app);
@@ -166,8 +176,9 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ })).toBeVisible();
     if (state.busy === true) {
       await ask(app, "Units of the coupons");
-      await expect(page.getByRole("status").filter({ hasText: "The agent finished" })).toBeVisible();
-      await page.getByRole("button", { name: "Dismiss toast" }).click();
+      const last = page.getByRole("option").filter({ hasText: "Units of the coupons" });
+      await expect(last).toContainText("Working");
+      await expect(last).not.toContainText("Working");
     }
     await state.drive?.(page);
   },

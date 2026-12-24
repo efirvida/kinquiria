@@ -27,9 +27,12 @@ import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 /** Every hash route of the app, for the link checks: one pattern, so a new view does not break the others. */
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
+export type PanelModels = ReturnType<typeof scriptAgent>["openModels"];
 /** A script for each session, in the order they are made; the last one serves the sessions after it. "works on" never ends, "ends soon" works for a second. */
 export interface AgentScripts {
   readonly each: readonly (AgentScript | "works on" | "ends soon")[];
+  /** The models that sit on a panel of reviewers (ADR-0079). */
+  readonly openModels?: PanelModels;
 }
 function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAgent> {
   if (!("each" in given)) return scriptAgent(given);
@@ -45,7 +48,10 @@ function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAge
     };
   });
   let made = 0;
-  return { createDriver: (...options) => agents[Math.min(made++, agents.length - 1)]!.createDriver(...options) };
+  return {
+    createDriver: (...options) => agents[Math.min(made++, agents.length - 1)]!.createDriver(...options),
+    ...(given.openModels === undefined ? {} : { openModels: given.openModels }),
+  };
 }
 
 export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|environments|ledger|settings)(\/[\w-]+)*$/;
@@ -312,7 +318,7 @@ export const test = base.extend<{
   ltex: [undefined, { option: true }],
   app: async ({ agent, kernel, environments, tectonic, ltex }, use, info) => {
     const app = await startLibraryApp({
-      settingsParity: info.title.startsWith("parity Settings") || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
+      settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
       // agent.html draws the three models of one provider.
       claudeOnly: /^parity (agent|notebook grounded)/.test(info.title),
       pluginsOnline: info.title.startsWith("Provider plugins"),

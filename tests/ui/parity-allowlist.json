@@ -7644,39 +7644,11 @@
     "reason": "Not built: choosing a note as evidence from Claims. The mockup draws the button and not what it opens."
   },
   {
-    "screen": "claims menu-check",
-    "item": "menuitem \"Have it reviewed…\" in menu \"Check\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: a review that a person starts from the application, whose page says the cost first. The agent can run one inside a conversation."
-  },
-  {
-    "screen": "agent menu-kinds",
-    "item": "menuitem \"Have something reviewed…\" in menu \"New session\" {} icons=[\"i-check-circle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
-  },
-  {
-    "screen": "agent menu-kinds",
-    "item": "separator \"\" in menu \"New session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
-  },
-  {
     "screen": "agent menu-kinds",
     "item": "menuitem \"Research session with Codex\" in menu \"New session\" {} icons=[\"i-external\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: the server has one agent; no other one can be chosen for a session."
-  },
-  {
-    "screen": "agent menu-kinds",
-    "item": "listbox \"Reviews\" in complementary \"Agent side panel\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
   },
   {
     "screen": "agent menu-kinds",
@@ -7698,13 +7670,6 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "agent",
-    "item": "listbox \"Reviews\" in complementary \"Agent side panel\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
   },
   {
     "screen": "agent",
@@ -7929,13 +7894,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
-  },
-  {
-    "screen": "agent menu-options",
-    "item": "menuitem \"Ask for an independent review\" in menu \"Session options\" {} icons=[\"i-list-checks\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
   },
   {
     "screen": "agent menu-options",
@@ -8818,5 +8776,215 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
     "reason": "Not built: nothing measures or cleans the space of the project as a whole; the packages of Tectonic are cleared in Writing."
+  },
+  {
+    "screen": "agent menu-kinds",
+    "item": "separator \"\" in menu \"New session\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "combobox \"Next time\" in main \"Agent session\" > region \"Research session\" > region \"Conversation\" {\"expanded\":false} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Not built: only a cell or a script can be allowed for the next times; the agent asks for anything else each time."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Attach a file\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: no server method takes a file with a message; \"@\" names a file of the project."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent for-you",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Change…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "The control opens the menu of what can be reviewed, so it says that it is a menu."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Second look One reviewer. It is one opinion. About $#.#.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Review Two reviewers on the same questions. About $#.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Panel Several specialists, your answer, and judges. $# to $#, about # minutes.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Add a speciality…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "The sample panel is full: with five reviewers, the most that a panel has, it is drawn disabled with the reason."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Invite a person…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: the review has no way for a person to hand in a report, and no mockup draws one."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in this moment of the review."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Change…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"expanded\":false} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "The control opens the menu of what can be reviewed, so it says that it is a menu."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Second look One reviewer. It is one opinion.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Review Two reviewers on the same questions.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"false\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "radio \"Panel Several specialists, your answer, and judges. Calls to models: # to #. From #,# to #,# tokens.\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample costs in money and minutes: before the start the page says the calls to models and the tokens, which is what the server knows (ADR-0079, first version)."
+  },
+  {
+    "screen": "reviewer-panel new",
+    "item": "button \"Add a speciality…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {\"disabled\":true} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "The sample panel is full: with five reviewers, the most that a panel has, it is drawn disabled with the reason."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "link \"sections/methods.tex, line #\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in this moment of the review."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviewer-panel outcome",
+    "item": "link \"C-#\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "link \"Moreau #, page #\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in this moment of the review."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "link \"C-#\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
+    "reason": "Sample data: the concern of the test project points at a passage of its claim."
+  },
+  {
+    "screen": "reviewer-panel running",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "claims no-model",
+    "item": "link \"Your result: life ratio\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
+    "reason": "Sample data: the claim of the test project rests on one source and on no result."
   }
 ]

@@ -115,6 +115,11 @@ test("a panel goes from the proposal to the letter, and a person starts, answers
     const saved = await call("reviews.answers.save", { id: draft.id, answers });
     assert.equal(saved.step, "answers");
     assert.equal(saved.rounds[0]?.answersSentAt, undefined);
+    assert.equal(
+      (await call("reviews.list", {})).reviews[0]?.toAnswer,
+      2,
+      "one of three has an answer",
+    );
     await call("reviews.answers.send", { id: draft.id, answers });
     const done = await settled(draft.id);
     assert.equal(done.step, "finished");
@@ -531,10 +536,10 @@ test("the evidence says what the application knows: a run of this version, a quo
       "failed",
     ]);
     const claim = await evidence("claim", "C-004");
-    assert.deepEqual(of(claim, "locator"), ["passed", "not_checked"]);
     assert.deepEqual(
-      of(claim, "quotation"),
-      ["failed", "failed"],
-      "the fixture's quotes are made up",
+      of(claim, "locator"),
+      ["passed"],
+      "its other evidence is a result, with no page",
     );
+    assert.deepEqual(of(claim, "quotation"), ["failed"], "the fixture's quotes are made up");
   }));
