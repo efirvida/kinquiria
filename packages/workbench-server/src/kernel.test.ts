@@ -312,6 +312,21 @@ describe("python kernel: results, limits and lifecycle", {
     assert.equal(failure.ename, "TimeoutError");
   });
 
+  it("keeps its names for the next cell when who asked stops listening before the interrupted cell ends", async () => {
+    const kernel = make({ cwd: dir });
+    const controller = new AbortController();
+    const cell = kernel
+      .run("import time\nheld = 5\nprint('on', flush=True)\ntime.sleep(300)", controller.signal)
+      [Symbol.asyncIterator]();
+    assert.equal((await cell.next()).done, false);
+    // As a cancelled run does (kernel-sessions.ts): it leaves with an output still on its way.
+    const pending = cell.next();
+    controller.abort();
+    void cell.return?.(undefined);
+    await pending;
+    assert.equal(text(await collect(kernel, "print(held)"), "stdout"), "5\n");
+  });
+
   it("keeps the output of a cell that answers the interrupt late", async () => {
     const kernel = make({ cwd: dir, wallSeconds: 1 });
     const outputs = await collect(

@@ -529,6 +529,38 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   const unreadable = (what: string): NbOutput[] => [errorOutput("KernelError", what, [])];
 
   /**
+   * Who asked for a cell stopped listening before its end, as a run that is cancelled does: what the worker still has to say of
+   * it is read here, or the next cell would take it for its own and the kernel, with its names, would be lost.
+   */
+  const settle = async (current: Session, id: string): Promise<void> => {
+    signalGroup(current.child, "SIGINT");
+    const end = Date.now() + GRACE_MS;
+    const exited = current.exited.then(() => undefined);
+    while (session === current) {
+      let timer: NodeJS.Timeout | undefined;
+      const text = await Promise.race([
+        current.lines.next(),
+        exited,
+        new Promise<undefined>((resolve) => {
+          timer = setTimeout(() => resolve(undefined), Math.max(0, end - Date.now()));
+        }),
+      ]);
+      clearTimeout(timer);
+      let line: WorkerLine | undefined;
+      try {
+        line = text === undefined ? undefined : (JSON.parse(text) as WorkerLine);
+      } catch {
+        line = undefined;
+      }
+      // It did not end in time, or is not speaking as it should.
+      if (line === undefined || line.id !== id) return stop();
+      if (line.event === "input_request")
+        current.child.stdin.write(`${JSON.stringify({ op: "input_reply", value: "" })}\n`);
+      else if (line.event === undefined) return;
+    }
+  };
+
+  /**
    * One cell. Outputs are yielded as the worker relays them, so a long cell shows what it has printed so far;
    * the run ends with the worker's `done` line. Interrupt (cancel, or the wall limit) keeps the namespace.
    */
@@ -550,6 +582,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     const wallSeconds = wallLimit();
     // A running cell is not idle: the timer is off until it ends.
     disarm();
+    /** The worker has the cell and has not said that it ended. */
+    let open = false;
     try {
       const notReady = await awaitReady(current, signal);
       if (notReady !== undefined) {
@@ -560,6 +594,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         `${JSON.stringify({ id, code: source, ...(hooks?.script === undefined ? {} : { script: hooks.script }) })}\n`,
       );
 
+      open = true;
       // A single pending read: a line is never asked for twice, so none is lost to an abandoned wait.
       let pending: Promise<string> | undefined;
       const deadline = Date.now() + wallSeconds * 1000;
@@ -651,6 +686,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
           return;
         }
         if (typeof line.kernel_pid === "number") current.kernelPid = line.kernel_pid;
+        if (line.event === undefined) open = false;
 
         if (line.event === "output" && line.output !== undefined) {
           // A cell cut short by the wall limit shows the limit, not the interrupt it was stopped with.
@@ -728,6 +764,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         return;
       }
     } finally {
+      if (open && session === current) await settle(current, id);
       if (session === current) arm();
     }
   }
