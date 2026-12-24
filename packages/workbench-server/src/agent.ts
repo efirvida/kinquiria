@@ -98,6 +98,8 @@ export interface ConversationFacts {
   readonly id: string;
   /** What the person wrote in it, for a tool that has to know what they asked for. */
   said(): readonly string[];
+  /** The model that answers in it, `provider/id`. */
+  model(): string | undefined;
 }
 
 type Thinking = NonNullable<AgentSession["thinking"]>;
@@ -199,7 +201,10 @@ export function configuredAgent(options: {
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
   notebookPermissions?: NotebookPermissions;
   /** The project's manuscripts, for a conversation in which the person said this. */
-  manuscriptPort?: (said: () => readonly string[]) => ManuscriptPort;
+  manuscriptPort?: (
+    said: () => readonly string[],
+    model: () => string | undefined,
+  ) => ManuscriptPort;
   /** The door through which the agent offers a file or a note to accept, from the conversation of that id. */
   suggestionPort?: (session: () => string) => SuggestionPort;
 }): AgentOptions {
@@ -277,7 +282,7 @@ export function configuredAgent(options: {
                 // A grounded conversation answers from its sources and has nothing wider.
                 ...(grounded === undefined && conversation !== undefined
                   ? {
-                      manuscript: options.manuscriptPort?.(conversation.said),
+                      manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
                     }
                   : {}),
@@ -556,7 +561,15 @@ interface Session {
   nested: Set<string>;
 }
 
+/** The models that worked in a session and the tools they called: what the statement on the use of AI is made from. */
+export interface SessionWork {
+  readonly models: readonly UsedModel[];
+  readonly tools: readonly string[];
+}
+
 export interface AgentService {
+  /** The work of every session that is kept, whether or not an agent is connected. */
+  work(): SessionWork[];
   status(): Methods["agent.status"]["result"];
   sessions(): Methods["agent.sessions"]["result"];
   /** `literature` is created only by Discover; the public method offers research. */
@@ -767,6 +780,7 @@ export function createAgentService(options: {
   const factsOf = (session: Session): ConversationFacts => ({
     id: session.id,
     said: () => saidIn(session),
+    model: () => options.agent?.routed?.("conversation", session.choice)?.model,
   });
   const portOf = (session: Session): GroundedPort | undefined =>
     session.grounded && sources
@@ -1222,6 +1236,11 @@ export function createAgentService(options: {
       });
 
   return {
+    work: () =>
+      [...sessions.values()].map(({ used, items }) => ({
+        models: used,
+        tools: items.flatMap((item) => (item.kind === "tool" ? [item.tool] : [])),
+      })),
     status: () =>
       options.agent && options.agent.available?.() !== false
         ? { available: true }

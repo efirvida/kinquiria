@@ -187,6 +187,8 @@ export async function proposeChange(
     readonly anchor?: ProposalAnchor;
     readonly asked?: string;
     readonly card?: ProposalCard;
+    readonly language?: string;
+    readonly model?: string;
   },
   context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
@@ -216,6 +218,8 @@ export async function proposeChange(
     ...(anchor === undefined ? {} : { anchor }),
     ...(request.asked === undefined ? {} : { asked: request.asked }),
     ...(request.card === undefined ? {} : { card: request.card }),
+    ...(request.language === undefined ? {} : { language: request.language }),
+    ...(request.model === undefined ? {} : { model: request.model }),
   });
   writeOnce(fileOf(request, proposal.id), proposal);
   return viewOf(request, proposal);
@@ -488,6 +492,8 @@ export async function undoDecision(
       ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
       ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
       ...(proposal.card === undefined ? {} : { card: proposal.card }),
+      ...(proposal.language === undefined ? {} : { language: proposal.language }),
+      ...(proposal.model === undefined ? {} : { model: proposal.model }),
     },
     { author: proposal.author, ...(context.now === undefined ? {} : { now: context.now }) },
   );

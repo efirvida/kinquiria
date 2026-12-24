@@ -74,6 +74,14 @@ const TITLE_SCAN_BYTES = 64 * 1024;
 
 type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" }>;
 
+/** What a path of the project is called after `files.rename` moved a file or a folder. */
+export function pathAfter({ from, to }: Methods["files.rename"]["params"]) {
+  const clean = (path: string) => posix(normalize(path)).replace(/\/$/, "");
+  const [old, next] = [clean(from), clean(to)];
+  return (path: string): string =>
+    path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
+}
+
 export interface ManuscriptServiceOptions {
   readonly projectDir: string;
   /** Workspace-relative proposals directory. Default `proposals`, the harness's. */
@@ -327,14 +335,17 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       return {};
     });
 
-  /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it. */
-  const portFor = (said: () => readonly string[]): ManuscriptPort => ({
+  /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it; `model`: who answers. */
+  const portFor = (
+    said: () => readonly string[],
+    model: () => string | undefined = () => undefined,
+  ): ManuscriptPort => ({
     list: async () => (await list()).files.map((file) => file.path),
     read: async (path) => {
       const { rel, target } = confine(path);
       return { path: rel, text: decode(await readTex(target)) };
     },
-    suggest: ({ path, quote, prefix, suffix, replacement, why, asked }) =>
+    suggest: ({ path, quote, prefix, suffix, replacement, why, asked, language }) =>
       serial(async () => {
         const flat = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
         // A letter or a word is in any message and asks for nothing: it is their whole message, or a phrase of it.
@@ -352,6 +363,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             change: { type: "replace", quote, prefix, suffix, replacement },
             rationale: why,
             ...(asked === undefined ? {} : { asked }),
+            ...(language === undefined ? {} : { language }),
+            ...((by) => (by === undefined ? {} : { model: by }))(model()),
           },
           { now: options.now },
         );
@@ -371,10 +384,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   /** `files.rename` moved a file or a folder: what is on a manuscript goes with it. */
   const moved = ({ from, to }: Methods["files.rename"]["params"]): Promise<void> =>
     serial(async () => {
-      const clean = (path: string) => posix(normalize(path)).replace(/\/$/, "");
-      const [old, next] = [clean(from), clean(to)];
-      const newPath = (path: string) =>
-        path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
+      const newPath = pathAfter({ from, to });
       comments.moved(newPath);
       moveProposals(where, newPath);
     });

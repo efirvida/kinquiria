@@ -71,6 +71,10 @@ export interface ProposalRecord {
   readonly asked?: string;
   /** The note goes on a map too. */
   readonly card?: ProposalCard;
+  /** The language the words were put into, as a code (`en`): the change says the same as its quote (ADR-0022 decision 1). */
+  readonly language?: string;
+  /** The model that wrote it, `provider/id`. */
+  readonly model?: string;
 }
 
 export interface ProposalDecisionRecord {
@@ -144,6 +148,10 @@ function header(value: Record<string, unknown>, kind: string, problems: Validati
   timestamp(value.ts, "$.ts", problems);
 }
 
+/** `en`, `pt-BR`. */
+export const isLanguageCode = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(value);
+
 /** Collects every problem; never throws. */
 export function validateProposal(value: unknown): readonly ValidationProblem[] {
   if (!isObject(value)) return [{ path: "$", message: "must be an object" }];
@@ -201,6 +209,9 @@ export function validateProposal(value: unknown): readonly ValidationProblem[] {
 
   if (value.rationale !== undefined) text(value.rationale, "$.rationale", problems);
   if (value.asked !== undefined) text(value.asked, "$.asked", problems, false);
+  if (value.language !== undefined && !isLanguageCode(value.language))
+    problems.push({ path: "$.language", message: "must be a language code" });
+  if (value.model !== undefined) text(value.model, "$.model", problems, false);
   if (value.card !== undefined) {
     const card = isObject(value.card) ? value.card : {};
     text(card.map, "$.card.map", problems);

@@ -125,6 +125,8 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
       ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
       ...(proposal.card === undefined ? {} : { map: proposal.card.map }),
+      ...(proposal.language === undefined ? {} : { language: proposal.language }),
+      ...(proposal.model === undefined ? {} : { model: proposal.model }),
       ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
       ...(isBlocked(view) ? { blocked: true as const } : {}),
       ...(decision?.reason === undefined ? {} : { reason: decision.reason }),

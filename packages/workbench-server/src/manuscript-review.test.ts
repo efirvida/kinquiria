@@ -177,13 +177,16 @@ test("what a person suggests is kept beside the text, written over, taken back a
     assert.equal(read(h), before.replace("50 coupons", "61 coupons"));
   }));
 
-const port = (h: Harness, said: readonly string[]) =>
+const port = (h: Harness, said: readonly string[], model?: string) =>
   createManuscriptService({
     projectDir: h.fixture.projectDir,
     proposalsRoot: h.fixture.proposalsRoot,
     now: () => new Date("2026-12-24T10:00:00Z"),
     changed: () => undefined,
-  }).portFor(() => said);
+  }).portFor(
+    () => said,
+    () => model,
+  );
 
 test("the agent's suggestion is checked; it is blocked unless the person's own words asked for it", () =>
   withHarness(async (h) => {
@@ -228,6 +231,39 @@ test("the agent's suggestion is checked; it is blocked unless the person's own w
     assert.equal(errorOf(refused).code, "rejected");
     assert.match(read(h), /50 coupons/);
     await assert.rejects(agent.read("../outside.tex"));
+  }));
+
+test("a paragraph put in another language keeps what the person wrote, its language and the model, and is checked the same", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    const own = "Las juntas fallan por daño acumulado \\cite{adaptive}.";
+    await save(h, replaced(h, "Joints fail by cumulative damage \\cite{adaptive}.", own));
+    const agent = port(h, [], "p/writer");
+    const change = { path, quote: own, prefix: "", suffix: "", why: "In English.", language: "en" };
+    const lost = await agent.suggest({ ...change, replacement: "Joints fail by damage." });
+    assert.equal(lost.blocked, true, "a citation is lost");
+    const { proposalId } = await agent.suggest({
+      ...change,
+      replacement: "Joints fail by cumulative damage \\cite{adaptive}.",
+    });
+    const row = async (id: string) =>
+      (await h.call("manuscript.proposals", { path })).proposals.find((one) => one.id === id);
+    assert.deepEqual(
+      [(await row(proposalId))?.language, (await row(proposalId))?.model],
+      ["en", "p/writer"],
+    );
+    await h.call("manuscript.decide", { proposalId, decision: "accept", confirmed: true });
+    const accepted = await row(proposalId);
+    assert.equal(accepted?.change.type === "replace" && accepted.change.quote, own);
+    // What was put in another language is said in the statement on the use of AI.
+    const { statement } = await h.call("submission.get", { path });
+    assert.equal(
+      statement.text,
+      "The authors used Kinquiria with the model writer (p) to suggest wording in the section “Introduction” and to put text of the authors into English. The authors decided on each suggestion, and the accepted ones are recorded.",
+    );
+    const back = await h.call("manuscript.undoDecision", { proposalId, confirmed: true });
+    assert.equal((await row(back.proposalId))?.language, "en");
+    await assert.rejects(agent.suggest({ ...change, replacement: own, language: "English!" }));
   }));
 
 test("a file that is not a comment is not shown and is left alone", () =>

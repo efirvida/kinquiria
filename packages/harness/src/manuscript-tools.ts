@@ -19,6 +19,8 @@ export interface ManuscriptPort {
     readonly why: string;
     /** Words the person wrote in this conversation; the port refuses any other. */
     readonly asked?: string;
+    /** The language the person's words were put into, as a code. */
+    readonly language?: string;
   }): Promise<{
     readonly proposalId: string;
     readonly blocked: boolean;
@@ -122,6 +124,12 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             description:
               "The person's exact words that ask for a citation, reference, label, value, formula or number to change",
           },
+          language: {
+            type: "string",
+            pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+            description:
+              "Only when the person asked to put their text in another language: the code of that language, for example en. Then quote the whole paragraph and give the whole paragraph in replacement, with every citation, label, macro, formula and number as it is. Their own words are kept beside it.",
+          },
         },
         required: ["path", "quote", "replacement", "why"],
         additionalProperties: false,
@@ -136,6 +144,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             replacement: String(params.replacement),
             why: String(params.why),
             ...(params.asked === undefined ? {} : { asked: String(params.asked) }),
+            ...(params.language === undefined ? {} : { language: String(params.language) }),
           });
           return answer(
             blocked
