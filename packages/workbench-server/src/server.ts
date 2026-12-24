@@ -84,6 +84,7 @@ import {
 import { createReferencesService } from "./references.js";
 import { createRetractionService } from "./retractions.js";
 import { createReviewsService } from "./reviews.js";
+import { createSavedWatch } from "./saved-watch.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
@@ -109,6 +110,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   watchFn?: typeof watch;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
+  /** When the searches that are watched every week are looked at (milliseconds); tests make it short. */
+  savedWatch?: { first?: number; every?: number };
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
   lookupHttp?: HttpClient;
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
@@ -275,6 +278,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (data) => emit({ event: "discover.changed", data }),
     progress: (data) => emit({ event: "discover.progress", data }),
   });
+  // Nothing is looked for by itself where the network is not granted.
+  const savedWatch =
+    options.http === undefined
+      ? undefined
+      : createSavedWatch({
+          now,
+          saved: () => discover.savedList().saved,
+          run: (id) => discover.savedRun({ id }, discover.search, true),
+          ...options.savedWatch,
+        });
   const citations = createCitationsService({
     projectDir: resolve(options.projectDir),
     library,
@@ -999,6 +1012,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.saved.save": (params) => discover.savedSave(params),
     "discover.saved.remove": (params) => discover.savedRemove(params),
     "discover.saved.run": (params) => discover.savedRun(params, discover.search),
+    "discover.saved.seen": (params) => discover.savedSeen(params),
     "discover.session": (params) => discover.session(params),
     "discover.concepts": (params) => discover.concepts(params),
     "discover.ask": async (params) => {
@@ -1268,6 +1282,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await fullText.close();
       await enrichment.close();
       await retractions.close();
+      await savedWatch?.close();
       await grammar.close();
       await application.close();
       await reviews.close();

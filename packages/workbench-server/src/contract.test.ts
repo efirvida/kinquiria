@@ -754,6 +754,7 @@ test("every method's real response and every emitted event pass the protocol val
         })) as { id: string };
         await exercise("discover.saved.list", {});
         await exercise("discover.saved.run", { ...saved, searchId: "contract-saved" });
+        await exercise("discover.saved.seen", saved);
         await exercise("discover.saved.remove", saved);
         // Citing works: the stored snapshot, then a refresh (offline here, so it answers blocked with its reason).
         await exercise("discover.citations", { libraryId: "thesis" });

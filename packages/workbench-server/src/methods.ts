@@ -1132,7 +1132,19 @@ const savedFields = { name: nonEmpty(), query: nonEmpty(), providers: array(prov
 const years = { yearFrom: int(), yearTo: int() };
 const savedSearch = object(
   { id: nonEmpty(), ...savedFields, ts: str() },
-  { ...years, lastRunId: str(), count: int(), newCount: int(), newKeys: array(str()) },
+  {
+    ...years,
+    lastRunId: str(),
+    count: int(),
+    /** The new works the person has not opened yet; `newKeys` stay marked until it runs again. */
+    newCount: int(),
+    newKeys: array(str()),
+    /** Since when they are new: the time of the run they were not in. */
+    newSince: nonEmpty(),
+    weekly: bool(),
+    checkedAt: nonEmpty(),
+    failure: object({ at: nonEmpty(), reason: str() }),
+  },
 );
 const searchResult = object(
   {
@@ -2449,10 +2461,15 @@ export const METHODS = {
   },
   "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
   "discover.saved.save": {
-    /** `runId`: the results on screen, which the saved search opens with. */
-    params: object(savedFields, { ...years, runId: nonEmpty() }),
+    /**
+     * `runId`: the results on screen, which the saved search opens with. `id`: a search that is saved already, to change its
+     * name or its week. `weekly`: look for new works every week, while the application is open.
+     */
+    params: object(savedFields, { ...years, runId: nonEmpty(), id: nonEmpty(), weekly: bool() }),
     result: object({ id: nonEmpty() }),
   },
+  /** The person opened the results of a saved search: its new works stay marked and are no news any more. */
+  "discover.saved.seen": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
   "discover.saved.run": {
     params: object(

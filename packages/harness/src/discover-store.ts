@@ -741,7 +741,14 @@ export interface SavedSearch {
   readonly yearTo?: number;
   readonly lastRunId?: string;
   readonly count?: number;
+  /** The new works the person has not opened yet. */
   readonly newCount?: number;
+  /** New works are looked for every week, while the application is open (ADR-0020, ADR-0074 decision 7). */
+  readonly weekly?: boolean;
+  /** The last time it was run and every source answered. */
+  readonly checkedAt?: string;
+  /** The last time it was run and some source did not answer; gone once all of them do. */
+  readonly failure?: { readonly at: string; readonly reason: string };
   readonly ts: string;
 }
 
@@ -767,11 +774,12 @@ export function saveSavedSearch(workspace: string, input: Omit<SavedSearch, "id"
 export function updateSavedSearch(
   workspace: string,
   id: string,
-  result: Pick<SavedSearch, "lastRunId" | "count" | "newCount">,
+  /** What changed; a field that is `undefined` is taken away. */
+  result: { readonly [K in keyof Omit<SavedSearch, "id" | "ts">]?: SavedSearch[K] | undefined },
 ): SavedSearch | undefined {
   const record = readSavedSearch(workspace, id);
   if (record === undefined) return undefined;
-  const next = { ...record, ...result };
+  const next = JSON.parse(JSON.stringify({ ...record, ...result })) as SavedSearch;
   writeJson(savedPath(workspace, id), next);
   return next;
 }
