@@ -1,8 +1,8 @@
 # ADR-0084 — A result of the person is evidence of a claim, and gives its values to the text
 
 **Date:** 2026-12-24
-**Status:** Proposed. Drafted while building [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md), whose decision 10 cannot be finished without it.
-**Implementation:** none (unit C9 of `odd/tasks/all-records.md`).
+**Status:** Accepted (2026-12-24, by the owner's order to build the proposed records that add value). Drafted while building [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md), whose decision 10 cannot be finished without it.
+**Implementation:** decisions 1 to 6 and 8 (unit C9 of `odd/tasks/all-records.md`). Decision 7, one value in the text, is not built.
 **Extends:** [ADR-0056](0056-pdf-reader-and-annotations.md) decision 9, [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md)
 **Changes, if accepted:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), which says that a kept output and an `artifact` of the ledger stay two things
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0002](0002-recoverable-portable-ledger.md), [ADR-0016](0016-ledger-and-code-harness.md), [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md)
@@ -15,9 +15,9 @@ Two more things wait for the same step. `\kqvalue` prints only what a ledger adm
 
 ## Decision
 
-1. **A result enters the ledger when it is used as evidence, and not before.** Picking a kept output for a claim admits it as an `artifact`, in the transaction that adds the evidence. Keeping an output stays what it is: a file and its record.
+1. **A result enters the ledger when it is used as evidence, and not before.** Picking a kept output for a claim admits it as an `artifact`, just before the evidence is added. It has its own transaction, because a draft claim has none, and admitting the same result again does nothing. Keeping an output stays what it is: a file and its record.
 2. **It is admitted in the ledger of the claim.** The same result under claims of two libraries is admitted in each, with the same id, so nothing is asked of the person.
-3. **The `artifact` says what it is and where it came from:** the `R-` reference, its title, its type, the hash of the bytes, and the origin its record already keeps (the notebook and cell with its environment, or the chart or table with its source). The file is not copied into the ledger.
+3. **The `artifact` says what it is and where it came from:** the `R-` reference, its title, its type, the hash of the bytes, and the origin its record already keeps (the notebook and cell or the chart or table with its source). The file is not copied into the ledger.
 4. **The check is mechanical.** "Found" means that the kept file is there and has the hash that was admitted. It never says that the result supports the claim (ADR-0029): that is a judgment, and a person makes it.
 5. **A result that changes does not change under a claim.** Keeping the output again makes another result. The claim goes on with the one it had, and says that there is a newer one.
 6. **An estimate stays an estimate.** The `artifact` of a table read from a chart says so. A claim with one among its evidence shows "Rests on estimated data" in its row, and the evidence shows it beside its name. It is a fact about the evidence, not a failed check, and it changes no state (ADR-0001). When the source of the chart is retracted, the claim is marked as any other that rests on it.

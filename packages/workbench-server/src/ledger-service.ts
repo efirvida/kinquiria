@@ -14,6 +14,7 @@ import {
   acceptDraft,
   addComment,
   addEvidence,
+  admitResult,
   type CheckableLink,
   type ClaimBasis,
   ClaimBook,
@@ -26,6 +27,7 @@ import {
   markComment,
   type NewEvidence,
   nextClaimId,
+  type OwnResult,
   recordCheck,
   recordPassageCheck,
   removeEvidence,
@@ -36,6 +38,7 @@ import {
 } from "@kinquiria/ledger";
 import { LibraryCatalog } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
+import type { KeptFile } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
 
 /** A person reads a sentence, not a file: the longest text served for a claim, a reason or a quote. */
@@ -45,9 +48,12 @@ const DEBOUNCE_MS = 200;
 const cut = (text: string): string =>
   text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1)}…` : text;
 
-/** The rules a passage is looked for with today. */
+/** How the file of a result is compared with what was kept: by its hash, and nothing else (ADR-0084 decision 4). */
+const KEPT_FILE = { id: "kept-file", version: "1" };
+
+/** The rules a passage, or a result, is looked for with today. */
 const RULES = new Set(
-  Object.values(LOCATOR_PROCEDURES).map(({ id, version }) => `${id} ${version}`),
+  [...Object.values(LOCATOR_PROCEDURES), KEPT_FILE].map(({ id, version }) => `${id} ${version}`),
 );
 
 export interface LedgerLibrary {
@@ -69,9 +75,19 @@ export interface NotedPassage {
 }
 type EvidenceFrom = Methods["ledger.claim.evidence"]["params"]["evidence"];
 
+/** A passage as the ledger keeps it, or a result that is admitted when it is added. */
+type PickedEvidence =
+  NewEvidence | { readonly relation: NewEvidence["relation"]; readonly result: OwnResult };
+
 export interface LedgerServiceOptions {
   /** The passages the project's notes and highlights are on. */
   readonly passages: () => Promise<readonly NotedPassage[]>;
+  /** A figure or a table the person kept, by its reference; its `source` is the qualified one. */
+  readonly result: (id: string) => OwnResult | undefined;
+  /** The kept file, when it still has the bytes of that hash. */
+  readonly kept: (file: string, hash: string) => Promise<KeptFile>;
+  /** What the same cell or chart gave after this file. */
+  readonly newerResult: (file: string) => string | undefined;
   /** What a person calls a reference ("Okonkwo 2019"); undefined when no library has it. */
   readonly sourceName: (qualifiedRef: string) => string | undefined;
   /** The libraries that may hold a ledger, in path order. */
@@ -89,7 +105,11 @@ export interface LedgerServiceOptions {
   readonly watchFn?: typeof fsWatch;
 }
 
-const shortened = <T extends { text: string }>(row: T): T => ({ ...row, text: cut(row.text) });
+const shortened = <T extends { text: string; estimated: boolean }>({ estimated, ...row }: T) => ({
+  ...row,
+  text: cut(row.text),
+  ...(estimated ? { estimated } : {}),
+});
 
 export function createLedgerService(options: LedgerServiceOptions) {
   const watchers = new Map<string, { folder: string; watcher: FSWatcher }>();
@@ -177,11 +197,50 @@ export function createLedgerService(options: LedgerServiceOptions) {
     return { ref, ...(name === undefined ? {} : { title: name }) };
   };
 
-  /** Looks for a passage in the text of its PDF, with no model; `undefined` when the library does not have the PDF. */
-  const lookFor = async (
+  /**
+   * Whether a kept file is there and is what was admitted. It says nothing of whether it supports the claim. `undefined` for a
+   * result that names no file: one that something other than this page put in the ledger.
+   */
+  const lookForResult = async (
     root: string,
     { link, subject, inputs }: CheckableLink,
   ): Promise<CheckRecord | undefined> => {
+    const { id } = link.target as { id: string };
+    const { file, byteHash } = JSON.parse(
+      await readFile(join(root, "artifacts", `${id}.json`), "utf8"),
+    ) as Partial<OwnResult>;
+    if (file === undefined || byteHash === undefined) return undefined;
+    const found = await options.kept(file, byteHash);
+    return {
+      id: `K-${randomUUID()}`,
+      dimension: "locator-validity",
+      subject,
+      inputs,
+      procedure: KEPT_FILE,
+      performedBy: { id: "claims-page", exposure: "mechanical" },
+      outcome: found.ok ? "pass" : "fail",
+      reason: found.ok
+        ? "The kept file is there, and it is what was kept."
+        : found.code === "changed"
+          ? `${file} changed since it was kept.`
+          : `${file} is not in the project.`,
+      limitations: ["It does not say whether the result supports the claim."],
+    };
+  };
+
+  const newerOf = (file: string | undefined) => {
+    const newer = file === undefined ? undefined : options.newerResult(file);
+    return newer === undefined ? {} : { newer };
+  };
+
+  /** Looks for a passage in the text of its PDF, with no model; `undefined` when the library does not have the PDF. */
+  const lookFor = async (
+    root: string,
+    checkable: CheckableLink,
+  ): Promise<CheckRecord | undefined> => {
+    const { link, subject, inputs } = checkable;
+    if ((link.target as { kind?: string } | undefined)?.kind === "artifact")
+      return lookForResult(root, checkable);
     const locator = link.locator as Locator | undefined;
     const file = locator === undefined ? "" : options.pdfFile(root, locator.assetId);
     if (locator === undefined || !existsSync(file)) return undefined;
@@ -206,15 +265,30 @@ export function createLedgerService(options: LedgerServiceOptions) {
 
   /**
    * The evidence a person picked, as the ledger keeps it, and the one library it is in. The address of the passage is
-   * the note's own: the page and the exact words (ADR-0006), never something the page sends.
+   * the note's own: the page and the exact words (ADR-0006), never something the page sends. A result is of the project,
+   * so it goes into whatever ledger the claim is in, and is admitted there when it is added.
    */
   const evidenceOf = async (
     picked: readonly EvidenceFrom[],
-  ): Promise<{ library: LedgerLibrary; evidence: NewEvidence[] } | undefined> => {
+  ): Promise<
+    | {
+        library: LedgerLibrary | undefined;
+        evidence: PickedEvidence[];
+      }
+    | undefined
+  > => {
     if (picked.length === 0) return undefined;
     const passages = await options.passages();
     let library: LedgerLibrary | undefined;
-    const evidence = picked.map(({ note, relation }): NewEvidence => {
+    const evidence = picked.map(({ note, result, relation }): PickedEvidence => {
+      if ((note === undefined) === (result === undefined))
+        throw new MethodError("rejected", "evidence is one passage or one result");
+      if (result !== undefined) {
+        const own = options.result(result);
+        if (own === undefined)
+          throw new MethodError("rejected", "that result is not one the project keeps");
+        return { relation, result: own };
+      }
       const passage = passages.find((one) => one.note === note || one.path === note);
       const from = options.libraries().find(({ id }) => passage?.ref.startsWith(`${id}:`));
       if (passage === undefined || from === undefined)
@@ -247,7 +321,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
         note: passage.note,
       };
     });
-    return { library: library as unknown as LedgerLibrary, evidence };
+    return { library, evidence };
   };
   /** Adds it to a claim that a library holds, which has to be the library of the evidence. */
   const add = async (
@@ -256,16 +330,31 @@ export function createLedgerService(options: LedgerServiceOptions) {
     picked: Awaited<ReturnType<typeof evidenceOf>>,
   ): Promise<void> => {
     if (picked === undefined) return;
-    if (picked.library.id !== holder.id)
+    if (picked.library !== undefined && picked.library.id !== holder.id)
       throw new MethodError(
         "rejected",
         `${id} is kept in ${holder.id}, and a claim rests on the references of its own library: that passage is in ${picked.library.id}`,
       );
-    await write(() =>
-      addEvidence(
+    await write(async () => {
+      const evidence: NewEvidence[] = [];
+      for (const one of picked.evidence) {
+        if (!("result" in one)) {
+          evidence.push(one);
+          continue;
+        }
+        const { source, ...own } = one.result;
+        const ours = source?.startsWith(`${holder.id}:`)
+          ? { source: source.slice(holder.id.length + 1) }
+          : {};
+        evidence.push({
+          relation: one.relation,
+          ...(await admitResult(holder.root, { ...own, ...ours }, by())),
+        });
+      }
+      await addEvidence(
         holder.root,
         id,
-        picked.evidence,
+        evidence,
         async (link) => {
           const check = await lookFor(holder.root, link);
           if (check === undefined)
@@ -276,8 +365,8 @@ export function createLedgerService(options: LedgerServiceOptions) {
           return check;
         },
         by(),
-      ),
-    );
+      );
+    });
   };
 
   /** The ids of the claims that rest on each reference, by qualified ref: a library's ledger names its own sources. */
@@ -389,6 +478,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
             target: {
               ...line.target,
               ...(line.target.kind === "source" ? referenceOf(library, line.target) : {}),
+              ...newerOf(line.target.file),
             },
             ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),
           })),
@@ -481,7 +571,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       if (first === undefined)
         throw new MethodError("rejected", "a claim is kept in a library, and the project has none");
       const holder =
-        picked === undefined
+        picked?.library === undefined
           ? (libraries.find((library) => !library.readOnly) ?? writable(first))
           : writable(picked.library);
       const taken: string[] = [];

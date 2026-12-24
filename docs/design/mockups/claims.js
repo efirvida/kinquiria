@@ -4,7 +4,8 @@
    States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #no-model, #filters, #empty,
    #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
    passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
-   #comments (a comment in each step). */
+   #comments (a comment in each step), #pick-result and #no-results (choosing a figure or a table of your own, ADR-0084),
+   #estimated (a claim on numbers read from a figure, and on a result that has a newer one). */
 (function () {
   'use strict';
   var DIMS = ['Passage found', 'Source supports it', 'Result repeated', 'Method is sound'];
@@ -12,7 +13,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var icon = AgentUI.icon;
 
-  /* evidence: [for | against | mentions, source, place, quote]; checks: outcome, who and when, reason, limits */
+  /* evidence: [for | against | mentions, source, place, quote, why it was not found, { estimate, newer }]; checks: outcome, who and when, reason, limits */
   var CLAIMS = [
     { id: 'C-004', text: 'Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading', scope: 'Single-lap', more: 'glass-fibre/epoxy, toughened adhesive, 23 °C', ver: 3, last: ['Result', '1 day', 1], checks: 'ppin', used: ['results.tex, 2 places', 'Fatigue models, map'],
       ev: [['for', 'Okonkwo et al. 2019', 'page 7', 'the mean life rose by 34 % with respect to the reference joints'], ['for', 'Your result: life ratio', 'fatigue-sn-fit', 'ratio 1.31, n = 46']],
@@ -36,6 +37,12 @@
     { src: 'Okonkwo et al. 2019', at: 'page 7', quote: 'the mean life rose by 34 % with respect to the reference joints', note: 'Holds only for spectrum B. Check the variance before citing.' },
     { src: 'Okonkwo et al. 2019', at: 'page 9', quote: 'stiffness fell in every specimen before a crack was seen', note: 'They saw it in every specimen, but the camera was on one side.' }
   ];
+  /* Or a figure or a table you kept: from a notebook, from a script, or read from a figure of a paper. */
+  var RESULTS = [
+    { name: 'Fatigue life of the coupons', at: 'fatigue-sn-fit, cell 3' },
+    { name: 'Stress against cycles, reference joints', at: 'Figure 5, Wang and Li 2022', estimate: true }
+  ];
+  var ESTIMATED = '<span class="st st-sm" title="Its numbers were read from a figure, not measured.">' + icon('info') + 'Estimated</span>';
   var LABEL = { 'for': 'For', against: 'Against', mentions: 'Only mentions it' };
   CLAIMS.forEach(function (c) { c.outs = c.checks.split(''); });
   var state = { view: 'all', sort: 'id', selected: 'C-019', open: '' };
@@ -74,7 +81,7 @@
     var rows = CLAIMS.filter(shown).sort(order);
     $('claims').tBodies[0].innerHTML = rows.map(function (c) {
       var against = count(c, 'against');
-      return '<tr data-id="' + c.id + '" aria-selected="' + (c.id === state.selected) + '" tabindex="' + (c.id === state.selected ? 0 : -1) + '"><td><span class="lg-text">' + c.text + '</span><span class="lg-meta"><span class="mono">' + c.id + '</span><span>' + c.scope + '</span>' + status(c) + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Rests on a retracted source</span>' : '') + '</span></td>' +
+      return '<tr data-id="' + c.id + '" aria-selected="' + (c.id === state.selected) + '" tabindex="' + (c.id === state.selected ? 0 : -1) + '"><td><span class="lg-text">' + c.text + '</span><span class="lg-meta"><span class="mono">' + c.id + '</span><span>' + c.scope + '</span>' + status(c) + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Rests on a retracted source</span>' : '') + (c.ev.some(function (e) { return e[5] && e[5].estimate; }) ? '<span class="st st-sm">' + icon('info') + 'Rests on estimated data</span>' : '') + '</span></td>' +
         '<td><span>' + count(c, 'for') + ' for</span><br><span class="' + (against ? 'lg-against' : 'muted') + '">' + against + ' against</span></td>' +
         '<td><span role="img" aria-label="' + spoken(c) + '" title="' + spoken(c) + '">' + dots(c) + '</span><span class="lg-prog">' + progress(c) + '</span></td>' +
         '<td data-c="last">' + (c.last ? c.last[0] + ', ' + c.last[1] : 'None yet') + '</td><td data-c="ver" class="tnum">' + c.ver + '</td></tr>';
@@ -108,7 +115,7 @@
       if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">none recorded</span></h3>';
       return '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta tnum">' + items.length + '</span></h3>' + items.map(function (e) {
         var own = e[1].indexOf('Your result') === 0;
-        return '<div class="lg-ev"><blockquote class="quote">“' + e[3] + '”</blockquote><a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + '</div>';
+        return '<div class="lg-ev">' + (e[3] ? '<blockquote class="quote">“' + e[3] + '”</blockquote>' : '') + '<a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + (e[5] && e[5].estimate ? ESTIMATED : '') + (e[5] && e[5].newer ? '<p class="meta">There is a newer one: ' + e[5].newer + '</p>' : '') + '</div>';
       }).join('');
     }).join('');
   }
@@ -176,22 +183,23 @@
     }).join('');
   }
   function openPick(kind, none) {
-    var notes = kind === 'note', search = notes ? 'Search your notes' : 'Search your passages';
-    picking = none ? [] : PASSAGES.filter(function (p) { return !notes || p.note; });
-    $('pick-title').textContent = notes ? 'Add a note' : 'Add a passage';
+    var notes = kind === 'note', own = kind === 'result', search = own ? 'Search your results' : notes ? 'Search your notes' : 'Search your passages';
+    picking = none ? [] : own ? RESULTS : PASSAGES.filter(function (p) { return !notes || p.note; });
+    $('pick-title').textContent = own ? 'Add a result' : notes ? 'Add a note' : 'Add a passage';
     $('pick-find').value = ''; $('pick-find').placeholder = search; $('pick-find').setAttribute('aria-label', search);
-    $('pick-list').innerHTML = picking.map(function (p, i) { return '<label class="np-choice"><input type="radio" name="pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + (notes ? p.note : '“' + p.quote + '”') + '</b><span class="meta">' + p.src + ', ' + p.at + '</span></span></label>'; }).join('');
+    $('pick-list').innerHTML = picking.map(function (p, i) { return '<label class="np-choice"><input type="radio" name="pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + (own ? p.name : notes ? p.note : '“' + p.quote + '”') + '</b><span class="meta">' + (own ? p.at + (p.estimate ? ', estimated' : '') : p.src + ', ' + p.at) + '</span></span></label>'; }).join('');
     $('pick-none').hidden = picking.length > 0;
-    $('pick-none').textContent = notes ? 'No notes on a passage yet. Open a PDF of your library, select some text and choose Note.' : 'No passages yet. Open a PDF of your library, select some text and choose Highlight.';
+    $('pick-none').textContent = own ? 'No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper.' : notes ? 'No notes on a passage yet. Open a PDF of your library, select some text and choose Note.' : 'No passages yet. Open a PDF of your library, select some text and choose Highlight.';
     $('pick-go').disabled = !picking.length;
     pick.open();
   }
   $('pick-find').addEventListener('input', function () { var q = this.value.toLowerCase(); $('pick-list').querySelectorAll('label').forEach(function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; }); });
-  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: ['for', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
+  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: p.name ? ['for', 'Your result: ' + p.name, p.at, '', '', { estimate: p.estimate }] : ['for', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
   $('e-ev').addEventListener('click', function (event) { var out = event.target.closest('[data-out]'); if (out) { lines.splice(out.dataset.out, 1); drawLines(); } });
   $('e-ev').addEventListener('change', function (event) { lines[[].indexOf.call($('e-ev').children, event.target.closest('li'))].ev[0] = event.target.value; });
   $('e-pass').addEventListener('click', function () { openPick('passage'); });
   $('e-note').addEventListener('click', function () { openPick('note'); });
+  $('e-result').addEventListener('click', function () { openPick('result'); });
   function openEdit(c) {
     editing = c || null;
     lines = c ? c.ev.map(function (ev) { return { ev: ev }; }) : [];
@@ -293,16 +301,22 @@
       state.selected = draft.id; draft.outs[0] = 'i'; draft.last = ['Passage', 'now', 0]; draft.why = ['The words of one passage are not on its page.', '', '', ''];
       draft.ev = [['for', 'Moreau et al. 2017', 'page 3', 'the slope changed by 6 % after conditioning'], ['against', 'Okonkwo et al. 2019', 'page 7', 'life fell with every added tenth of a millimetre', 'The words are not on this page.']];
     }
+    if (name === 'estimated') {
+      var own = CLAIMS.find(function (c) { return c.id === 'C-015'; });
+      state.selected = own.id; own.outs[0] = 'p'; own.last = ['Passage', 'now', 0];
+      own.ev = [['for', 'Your result: ' + RESULTS[1].name, RESULTS[1].at, '', '', { estimate: true }], ['for', 'Your result: ' + RESULTS[0].name, RESULTS[0].at, '', '', { newer: 'Fatigue life, all the coupons' }]];
+    }
     if (name === 'sources') { state.view = 'sources'; $('records').open = true; }
     if (name === 'empty') { CLAIMS.length = 0; state.selected = ''; }
     refresh();
     if (name === 'empty') { $('claims').hidden = $('none').hidden = $('summary').hidden = true; $('empty').hidden = false; $('records').hidden = $('saved').closest('details').hidden = true; document.querySelectorAll('[data-show] .badge-count').forEach(function (n) { n.textContent = '0'; }); }
     if (name === 'no-model') $('do').click();
     if (name === 'filters') $('filters').click();
-    if (['new', 'pick-passage', 'pick-note', 'no-passages', 'new-evidence'].indexOf(name) >= 0) openEdit();
+    if (['new', 'pick-passage', 'pick-note', 'pick-result', 'no-passages', 'no-results', 'new-evidence'].indexOf(name) >= 0) openEdit();
     if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
-    if (name === 'pick-passage' || name === 'pick-note') openPick(name.slice(5));
+    if (['pick-passage', 'pick-note', 'pick-result'].indexOf(name) >= 0) openPick(name.slice(5));
     if (name === 'no-passages') openPick('passage', true);
+    if (name === 'no-results') openPick('result', true);
     if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['for', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
     if (name === 'check') check.open();
     if (name === 'retract') openRetract('Haverkamp et al. 2018');

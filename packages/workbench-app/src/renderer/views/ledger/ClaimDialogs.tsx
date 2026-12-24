@@ -11,13 +11,13 @@ import {
   type Relation,
   type SourceRecord,
 } from "./ledger-model";
-import { PickEvidence } from "./PickEvidence";
+import { type EvidenceKind, PickEvidence, type Picked } from "./PickEvidence";
 import { useRelationNames } from "./useRelationNames";
 
-/** Evidence in the window of a claim: what it has (`id`), or what the person adds now (`note`). */
-type Line = { readonly place: string; readonly relation: string } & (
+/** Evidence in the window of a claim: what it has (`id`), or what the person adds now (`key`). */
+type Line = { readonly place: string; readonly relation: Relation } & (
   | { readonly id: string }
-  | { readonly note: string }
+  | Picked
 );
 
 /** A new claim, or the sentence, the limits and the evidence of one that exists. */
@@ -37,13 +37,19 @@ export function EditClaim({
   const names = useRelationNames();
   const [lines, setLines] = useState<readonly Line[]>(
     () =>
-      claim?.evidence.map(({ id, relation, target, page }) => {
+      claim?.evidence.map(({ id, relation, target, page }): Line => {
         const name = target.title ?? target.id;
-        return { id, relation, place: page === undefined ? name : t`${name}, page ${page}` };
+        const place =
+          target.kind === "artifact"
+            ? [t`Your result: ${name}`, target.from].filter(Boolean).join(", ")
+            : page === undefined
+              ? name
+              : t`${name}, page ${page}`;
+        return { id, relation: relation as Relation, place };
       }) ?? [],
   );
-  const [picking, setPicking] = useState<"passage" | "note">();
-  const added = lines.flatMap((line) => ("note" in line ? [line] : []));
+  const [picking, setPicking] = useState<EvidenceKind>();
+  const added = lines.flatMap((line) => ("key" in line ? [line] : []));
   const box = useRef<HTMLTextAreaElement>(null);
   const next = claim?.status === "promoted" ? claim.revision + 1 : undefined;
   return (
@@ -66,7 +72,9 @@ export function EditClaim({
             ...(claim === undefined ? {} : { id: claim.id }),
             text,
             ...(scope.trim() === "" ? {} : { scope }),
-            evidence: added.map(({ note, relation }) => ({ note, relation: relation as Relation })),
+            evidence: added.map(({ kind, key, relation }) =>
+              kind === "result" ? { result: key, relation } : { note: key, relation },
+            ),
             without: (claim?.evidence ?? [])
               .map(({ id }) => id)
               .filter((id) => !lines.some((line) => "id" in line && line.id === id)),
@@ -107,9 +115,9 @@ export function EditClaim({
           {lines.length > 0 && (
             <ul className="dialog-list" id="e-ev">
               {lines.map((line) => (
-                <li key={"id" in line ? line.id : line.note}>
+                <li key={"id" in line ? line.id : line.key}>
                   <span className="grow">{line.place}</span>
-                  {"note" in line ? (
+                  {"key" in line ? (
                     <select
                       className="select"
                       aria-label={t`How it bears on the claim`}
@@ -117,7 +125,9 @@ export function EditClaim({
                       onChange={(event) =>
                         setLines(
                           lines.map((one) =>
-                            one === line ? { ...one, relation: event.target.value } : one,
+                            one === line
+                              ? { ...one, relation: event.target.value as Relation }
+                              : one,
                           ),
                         )
                       }
@@ -129,9 +139,9 @@ export function EditClaim({
                       ))}
                     </select>
                   ) : (
-                    <span className="meta">{names[line.relation as Relation]}</span>
+                    <span className="meta">{names[line.relation]}</span>
                   )}
-                  {("note" in line || next === undefined) && (
+                  {("key" in line || next === undefined) && (
                     <button
                       className="btn btn-ghost btn-icon btn-sm"
                       type="button"
@@ -155,13 +165,17 @@ export function EditClaim({
               <Icon name="pencil" />
               {t`From a note…`}
             </button>
+            <button className="btn btn-sm" type="button" onClick={() => setPicking("result")}>
+              <Icon name="image" />
+              {t`From a result…`}
+            </button>
           </div>
         </div>
       </Asking>
       {picking !== undefined && (
         <PickEvidence
           kind={picking}
-          taken={added.map(({ note }) => note)}
+          taken={added.map(({ key }) => key)}
           onPick={(picked) => setLines([...lines, { ...picked, relation: "supports" }])}
           onClose={() => setPicking(undefined)}
         />

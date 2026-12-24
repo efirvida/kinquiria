@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
+import { goFile, HREF } from "../../route";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
 import { Fold } from "../../ui/Fold";
@@ -36,7 +37,16 @@ function EvidenceItem({ line }: { line: Evidence }) {
   return (
     <div className="lg-ev">
       {quote !== undefined && <blockquote className="quote">“{quote}”</blockquote>}
-      {href === undefined ? <span>{t`Your result: ${name}`}</span> : <a href={href}>{name}</a>}
+      {target.file !== undefined ? (
+        <a href={HREF.files} onClick={() => goFile(target.file as string)}>
+          {t`Your result: ${name}`}
+        </a>
+      ) : href === undefined ? (
+        <span>{t`Your result: ${name}`}</span>
+      ) : (
+        <a href={href}>{name}</a>
+      )}
+      {target.from !== undefined && <span className="meta">, {target.from}</span>}
       {page !== undefined && <span className="meta">, {t`page ${page}`}</span>}
       {target.retracted === true && (
         <span className="st st-sm lg-bad">
@@ -49,6 +59,15 @@ function EvidenceItem({ line }: { line: Evidence }) {
           <Icon name="alert" />
           {t`Not found`}
         </span>
+      )}
+      {target.estimate === true && (
+        <span className="st st-sm" title={t`Its numbers were read from a figure, not measured.`}>
+          <Icon name="info" />
+          {t`Estimated`}
+        </span>
+      )}
+      {target.newer !== undefined && (
+        <p className="meta">{t`There is a newer one: ${target.newer}`}</p>
       )}
     </div>
   );

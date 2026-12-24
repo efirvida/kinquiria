@@ -1494,6 +1494,10 @@ msgstr ""
 msgid "{from} to {to}"
 msgstr ""
 
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "{from}, estimated"
+msgstr ""
+
 #: src/renderer/views/discover/found.ts
 msgid "{frontierDropped} works were not followed to the next step."
 msgstr ""
@@ -3654,6 +3658,10 @@ msgstr ""
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/map/MapShell.tsx
 msgid "Add a reference…"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Add a result"
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
@@ -7281,6 +7289,10 @@ msgstr ""
 msgid "Esc closes it."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Estimated"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Estimated from a picture"
 msgstr ""
@@ -8240,6 +8252,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "From a passage…"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "From a result…"
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -9695,6 +9711,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Its name in LaTeX, as elsarticle-num."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Its numbers were read from a figure, not measured."
 msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
@@ -12073,6 +12093,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "no report"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper."
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
@@ -15005,6 +15029,10 @@ msgstr ""
 msgid "Rests on a retracted source"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "Rests on estimated data"
+msgstr ""
+
 #: src/renderer/ui/claim-words.ts
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -15889,6 +15917,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Search your references"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Search your results"
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -18735,6 +18767,11 @@ msgstr ""
 msgid "There are no words here to comment on."
 msgstr ""
 
+#. placeholder {0}: target.newer
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "There is a newer one: {0}"
+msgstr ""
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "There is already a folder with this name there."
 msgstr ""
@@ -21217,7 +21254,9 @@ msgstr ""
 msgid "Your references keep the words their authors printed."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Your result: {name}"
 msgstr ""
 

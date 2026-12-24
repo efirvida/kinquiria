@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { LEDGER_CLAIMS, seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import { CHART_PATH, writeChart } from "./chart-fixture.ts";
 import type { LibraryApp } from "./library-app.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
@@ -59,8 +61,33 @@ const PASSAGES = [
   { quote: "Adaptive mesh refinement" },
   { quote: "Fixture full text number 1 about wave propagation", text: "Holds only for one frequency." },
 ];
+/** Keeps the first output of the fixture's notebook, as a table that says `cycles`, and gives it a title. */
+async function keepTable(app: LibraryApp, title: string, cycles: number): Promise<string> {
+  const path = app.fixture.notebook;
+  const file = join(app.fixture.projectDir, path);
+  const notebook = JSON.parse(readFileSync(file, "utf8"));
+  notebook.cells[1].outputs[0].data["text/html"] = `<table><tr><th>cycles</th></tr><tr><td>${cycles}</td></tr></table>`;
+  writeFileSync(file, JSON.stringify(notebook));
+  const place = { cellIndex: 1, output: 0 };
+  const { artifact } = (await app.call("notebook.keepOutput", { path, ...place })) as { artifact: { name: string; file: string } };
+  // The clock of the application stands still in a test: what is kept first is the oldest.
+  const record = layoutPath(app.fixture.projectDir, "keptOutputRecords", `${artifact.file}.artifact.json`);
+  writeFileSync(record, JSON.stringify({ ...JSON.parse(readFileSync(record, "utf8")), createdAt: `2026-01-0${cycles}T00:00:00.000Z` }));
+  await app.call("references.create", { from: "notebook", title, text: "", tags: [], anchor: { notebook: path, ...place, artifact: artifact.name } });
+  return idOf(app, title);
+}
+async function idOf(app: LibraryApp, title: string): Promise<string> {
+  const { tables } = (await app.call("manuscript.references", { type: "table" })) as { tables: { id: string; title: string }[] };
+  return tables.find((one) => one.title === title)?.id as string;
+}
+/** A table read from a figure of a paper, and one kept from a notebook: the two kinds of result of one's own. */
+export async function seedResults(app: LibraryApp): Promise<string[]> {
+  writeChart(app);
+  const { reference } = (await app.call("charts.keep", { path: CHART_PATH, title: "Stress against cycles, reference joints" })) as { reference: string };
+  return [reference, await keepTable(app, "Fatigue life of the coupons", 5)];
+}
 /** The window of a claim, with its picker of evidence. */
-const choose = (kind: "passage" | "note") => async (page: Page) => {
+const choose = (kind: "passage" | "note" | "result") => async (page: Page) => {
   await menu(page, "New claim");
   await page.getByRole("button", { name: `From a ${kind}…` }).click();
   await expect(page.getByRole("dialog", { name: `Add a ${kind}` })).toBeVisible();
@@ -111,6 +138,16 @@ const STATES: Record<string, State> = {
   "pick-passage": { seed: seedPassages, async drive(page) { await choose("passage")(page); await expect(page.getByRole("radio")).toHaveCount(2); } },
   "pick-note": { seed: seedPassages, async drive(page) { await choose("note")(page); await expect(page.getByRole("radio")).toHaveCount(1); } },
   "no-passages": { drive: choose("passage") },
+  "pick-result": { seed: async (app) => void (await seedResults(app)), async drive(page) { await choose("result")(page); await expect(page.getByRole("radio")).toHaveCount(2); } },
+  "no-results": { drive: choose("result") },
+  estimated: {
+    claim: "C-015",
+    async seed(app) {
+      const results = await seedResults(app);
+      for (const result of results) await app.call("ledger.claim.evidence", { id: "C-015", evidence: { result, relation: "supports" } });
+      await keepTable(app, "Fatigue life, all the coupons", 7);
+    },
+  },
   "new-evidence": {
     seed: seedPassages,
     async drive(page) {

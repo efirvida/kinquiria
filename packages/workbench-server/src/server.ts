@@ -55,6 +55,7 @@ import { createKeywordProvenanceService } from "./keyword-provenance.js";
 import { createKeywordSelectionService } from "./keyword-selection.js";
 import { createKeywordVariantsService } from "./keyword-variants.js";
 import { createKeywordsService } from "./keywords.js";
+import { readKept } from "./kq-artifacts.js";
 import { createLedgerService } from "./ledger-service.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
@@ -76,6 +77,7 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
+import { newerThan, ownResult } from "./own-results.js";
 import { createPeopleService } from "./people.js";
 import { personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
@@ -806,6 +808,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     pdfFile: assetFile,
     passages: () => annotations.passages(),
+    result: (id) => ownResult(options.projectDir, id),
+    kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
+    newerResult: (file) => newerThan(options.projectDir, file),
     sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
