@@ -6,6 +6,8 @@
 .lit-main button.qb-join { color: var(--primary); }
 .lit-main .qb-join.is-not { border: 0; color: var(--ink); cursor: default; }
 .lit-main span.qb-join { border: 0; background: none; cursor: default; }
+/* How deep a line of the vocabulary is; the page says it for each one. */
+.vd-row { --d: 0; }
 /* The line keeps its place until the server has said what each source can run. */
 #qb-say { min-height: 1lh; }
 /* The list of recent projects has the same class name as a row of "Your last searches". */

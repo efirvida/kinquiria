@@ -82,10 +82,10 @@ export function themeBuildTerm(
   const synonyms = new Set<string>();
   const add = (of: ThemeView) => {
     for (const { entry, label } of of.includeForms) {
-      const known = rowOfEntry(vocabulary.rows, entry)?.members ?? [];
-      // As the sources print it: the theme can hold only its normal form.
-      members.add(known.find(({ form }) => form === entry)?.label ?? label);
-      for (const member of known) synonyms.add(member.label);
+      const row = rowOfEntry(vocabulary.rows, entry);
+      // The preferred term, or the keyword as the sources print it: the theme can hold only its normal form.
+      members.add(row?.label ?? label);
+      for (const member of row?.members ?? []) synonyms.add(member.label);
     }
     for (const child of themes) if (child.parentId === of.id) add(child);
   };
