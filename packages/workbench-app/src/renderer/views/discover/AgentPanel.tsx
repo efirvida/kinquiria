@@ -412,20 +412,14 @@ export function AgentPanel({
           {status.data?.available === false ? (
             <AgentUnavailable reason={status.data.reason ?? "No agent is connected."} />
           ) : (
-            <p className="empty">Start a new session to write to the agent.</p>
+            <p className="empty" id="agent-reason">
+              Start a new session to write to the agent.
+            </p>
           )}
         </div>
       )}
       {!sessionId && (
-        <Composer
-          dock
-          disabled
-          {...(status.data?.available ? { hint: "Start a new session first." } : {})}
-          reasonId="agent-reason"
-          working={false}
-          onSend={async () => false}
-          onStop={() => undefined}
-        />
+        <Composer place="dock" disabled reasonId="agent-reason" onSend={async () => false} />
       )}
     </>
   );

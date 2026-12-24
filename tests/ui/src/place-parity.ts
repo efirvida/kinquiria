@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
+import { AGENT_SCREENS } from "./agent-parity.ts";
 import { LEDGER_SCREENS } from "./ledger-parity.ts";
-import type { AgentScript, LibraryApp } from "./library-app.ts";
+import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
 
 /** One state of a page, as a person reaches it. A state shares the allowances of its page (`page`) and can have entries of its own. */
 export interface PlaceScreen {
@@ -11,7 +12,7 @@ export interface PlaceScreen {
   readonly mockupHash: string;
   readonly route: string;
   /** What the agent answers in this state. */
-  readonly script?: AgentScript;
+  readonly script?: AgentScript | AgentScripts;
   seed(app: LibraryApp): Promise<void>;
   open(page: Page, app: LibraryApp): Promise<void>;
   /** What is pressed in the mockup, when the state has no address of its own. */
@@ -19,4 +20,4 @@ export interface PlaceScreen {
 }
 
 /** The pages of Claims and of the Agent (U6). */
-export const PLACE_SCREENS: readonly PlaceScreen[] = LEDGER_SCREENS;
+export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...AGENT_SCREENS];

@@ -19,6 +19,8 @@ export interface ForYouItem {
   /** What to do before the page opens (choose the session that asks). */
   open?: (() => void) | undefined;
   failed?: boolean;
+  /** When it began to wait, began to run, or ended (milliseconds). */
+  since?: number | undefined;
   progress?: { label: string; percent?: number | undefined } | undefined;
   answer?: ((allow: boolean) => void) | undefined;
   cancel?: (() => void) | undefined;
@@ -31,6 +33,8 @@ export interface ForYou {
   /** What waits for the person: the number on the bell. */
   waiting: number;
   running: number;
+  /** Every list has been read once: what appears from now on is new. */
+  ready: boolean;
   /** What went wrong with an answer or a cancel given here. */
   problem: string | undefined;
 }
@@ -42,10 +46,16 @@ export function chooseSession(id: string): void {
   window.dispatchEvent(new CustomEvent("kinquiria-session", { detail: id }));
 }
 
+/** What a session asks, and when it last did something: it has waited since then. */
+interface Asked {
+  readonly dialogs: readonly OpenDialog[];
+  readonly since: number | undefined;
+}
+
 /** The dialogs of the sessions that wait for the person. */
-function useDialogs(sessions: readonly string[]): ReadonlyMap<string, readonly OpenDialog[]> {
+function useDialogs(sessions: readonly string[]): ReadonlyMap<string, Asked> {
   const bridge = useBridge();
-  const [dialogs, setDialogs] = useState<ReadonlyMap<string, readonly OpenDialog[]>>(new Map());
+  const [dialogs, setDialogs] = useState<ReadonlyMap<string, Asked>>(new Map());
   const [version, setVersion] = useState(0);
   useEvent("agent.dialog", () => setVersion((value) => value + 1));
   useEvent("agent.state", () => setVersion((value) => value + 1));
@@ -59,7 +69,11 @@ function useDialogs(sessions: readonly string[]): ReadonlyMap<string, readonly O
         const answer = await bridge
           .request("agent.transcript", { sessionId })
           .catch(() => undefined);
-        return [sessionId, answer?.dialogs ?? []] as const;
+        const last = Date.parse(answer?.items.at(-1)?.ts ?? "");
+        return [
+          sessionId,
+          { dialogs: answer?.dialogs ?? [], since: Number.isNaN(last) ? undefined : last },
+        ] as const;
       }),
     ).then((entries) => {
       if (current) setDialogs(new Map(entries));
@@ -84,6 +98,11 @@ const cancelOf = (task: Task) =>
       : "manuscript.ltex.cancel"
     : CANCEL[task.kind];
 
+/** The newest of some times. */
+const latest = (times: readonly string[]): number | undefined => {
+  const known = times.map((time) => Date.parse(time)).filter((time) => !Number.isNaN(time));
+  return known.length === 0 ? undefined : Math.max(...known);
+};
 const live = (task: Task) => task.state === "running" || task.state === "queued";
 
 /** Everything that waits for the person, everything that runs, and what ended since the project was opened. */
@@ -94,6 +113,7 @@ export function useForYou(): ForYou {
   const agent = useRequest("agent.status", {});
   const sessions = useRequest("agent.sessions", agent.data?.available === true ? {} : null);
   useEvent("agent.state", sessions.reload);
+  useEvent("agent.sessions.changed", sessions.reload);
   const tasks = useRequest("tasks.list", {});
   useEvent("task.updated", tasks.reload);
   const suggestions = useRequest("manuscript.proposals", {});
@@ -134,13 +154,15 @@ export function useForYou(): ForYou {
   }, []);
 
   const ask = asking.flatMap((session): ForYouItem[] => {
+    const asked = dialogs.get(session.id);
     const base = {
+      since: asked?.since,
       agent: true,
       icon: "sparkle",
       href: HREF.agent,
       open: () => chooseSession(session.id),
     } as const;
-    const open = dialogs.get(session.id) ?? [];
+    const open = asked?.dialogs ?? [];
     if (open.length === 0)
       return [
         { ...base, key: session.id, title: t`The agent has a question`, meta: session.title },
@@ -152,7 +174,7 @@ export function useForYou(): ForYou {
       meta: session.title,
       // A question that shows code or offers "Don't ask again" is read where it is asked.
       answer:
-        request.kind === "confirm" && request.remember === undefined && request.message === ""
+        request.kind === "confirm" && request.remember === undefined
           ? (allow: boolean) =>
               act(
                 bridge.request("agent.dialog.answer", {
@@ -166,11 +188,12 @@ export function useForYou(): ForYou {
   });
 
   const decide: ForYouItem[] = [];
-  const byFile = new Map<string, number>();
+  const byFile = new Map<string, string[]>();
   for (const proposal of suggestions.data?.proposals ?? [])
     if (proposal.status === "pending")
-      byFile.set(proposal.path, (byFile.get(proposal.path) ?? 0) + 1);
-  for (const [path, count] of byFile) {
+      byFile.set(proposal.path, [...(byFile.get(proposal.path) ?? []), proposal.ts]);
+  for (const [path, times] of byFile) {
+    const count = times.length;
     const file = path.split("/").at(-1) ?? path;
     decide.push({
       key: `suggestions ${path}`,
@@ -179,9 +202,11 @@ export function useForYou(): ForYou {
       title: t`${plural(count, { one: "# suggestion", other: "# suggestions" })} in ${file}`,
       href: HREF.files,
       open: () => goFile(path),
+      since: latest(times),
     });
   }
-  const toReview = (documents.data?.documents ?? []).filter((d) => d.state === "waiting").length;
+  const inbox = (documents.data?.documents ?? []).filter((d) => d.state === "waiting");
+  const toReview = inbox.length;
   if (toReview > 0)
     decide.push({
       key: "imports",
@@ -189,6 +214,7 @@ export function useForYou(): ForYou {
       icon: "library",
       title: t`${plural(toReview, { one: "# document to review", other: "# documents to review" })}`,
       href: HREF.imports,
+      since: latest(inbox.map((document) => document.importedAt)),
     });
   const pending = keywords.data?.counts.pending ?? 0;
   if (pending > 0)
@@ -286,5 +312,8 @@ export function useForYou(): ForYou {
     });
 
   const waiting = ask.length + decide.length;
-  return { ask, decide, run, earlier, waiting, running: run.length, problem };
+  const ready =
+    [agent, tasks, suggestions, documents, keywords].every(({ loading }) => !loading) &&
+    (agent.data?.available !== true || sessions.data !== undefined);
+  return { ask, decide, run, earlier, ready, waiting, running: run.length, problem };
 }

@@ -18,6 +18,7 @@ export function MenuButton({
   onOpen,
   inline = false,
   plain = false,
+  labelled = true,
   buttonRef,
   disabled,
 }: {
@@ -40,6 +41,8 @@ export function MenuButton({
   inline?: boolean;
   /** The menu of mockup.css as it is, without the icon column of the context menus. */
   plain?: boolean;
+  /** False when the button's own words are its name (`children`), and `label` names only the menu. */
+  labelled?: boolean;
 }) {
   const own = useRef<HTMLButtonElement>(null);
   const button = buttonRef ?? own;
@@ -71,7 +74,7 @@ export function MenuButton({
         className={className}
         type="button"
         id={id}
-        aria-label={label}
+        aria-label={labelled ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled !== undefined}

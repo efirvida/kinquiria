@@ -180,31 +180,4 @@ export async function selectFirstStatement(page: Page): Promise<void> {
     selection?.removeAllRanges();
     selection?.addRange(range);
   });
-  await expect(selectionBar(page)).toBeVisible();
-}
-
-export const selectionBar = (page: Page) => page.getByRole("toolbar", { name: "Selected text", exact: true });
-
-/** The dialog as the person fills it in agent.html: a title of their own, and a tag from the vocabulary. */
-async function fillNote(page: Page): Promise<void> {
-  await page.getByRole("textbox", { name: "Title", exact: true }).fill("Basquin exponent, Okonkwo 2019");
-  const tag = page.getByRole("combobox", { name: "Tags", exact: true });
-  await tag.fill("fatigue");
-  await tag.press("Enter");
-}
-
-/** What a person does to reach agent.html's state: a note made, then another being made, the statement selected. */
-export async function openGroundedParity(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { level: 1, name: GROUNDED_TITLE, exact: true })).toBeVisible();
-  await expect(page.locator("a.cite-n")).toHaveCount(3);
-  await selectFirstStatement(page);
-  await selectionBar(page).getByRole("button", { name: "Make a note", exact: true }).click();
-  await fillNote(page);
-  await page.getByRole("button", { name: "Create note", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: /^Created/ })).toBeVisible();
-  await selectFirstStatement(page);
-  await selectionBar(page).getByRole("button", { name: "Make a note", exact: true }).click();
-  await expect(page.getByRole("group", { name: "Make a note from the selected text", exact: true })).toBeVisible();
-  await fillNote(page);
-  await selectFirstStatement(page);
 }

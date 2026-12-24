@@ -1,18 +1,19 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { AskBox, type Draft } from "./AskBox";
 import type { Offer } from "./remember-rows";
-import { SessionTranscript } from "./SessionTranscript";
+import { GroundedDockBox, SessionTranscript } from "./SessionTranscript";
 
 /**
- * The agent's tab beside one thing on screen (a notebook, an environment): the first message starts a code session that is told what it
+ * The agent's tab beside one thing on screen (a notebook, an environment): the first message starts a session that is told what it
  * is about, and the tab then shows the conversation and the agent's questions.
  */
 export function PlaceAgent({
   placeholder,
   about,
+  here = about,
   subject,
   draft,
   onAsked,
@@ -20,6 +21,8 @@ export function PlaceAgent({
   placeholder: string;
   /** What it is about, for the person and for the agent. */
   about: string;
+  /** The same in fewer words, inside the message box. */
+  here?: string | undefined;
   subject: string;
   draft?: Draft | undefined;
   /** The agent asks to run or change a cell, or no longer does. */
@@ -29,21 +32,55 @@ export function PlaceAgent({
   const bridge = useBridge();
   const [sessionId, setSessionId] = useState<string>();
   const [failure, setFailure] = useState<string>();
+  // What the next question is not about: the person took it off the box. Another selection is asked about again.
+  const [without, setWithout] = useState<string>();
+  const [focus, setFocus] = useState<object>();
   const label = t`Conversation with the agent`;
   if (sessionId !== undefined)
     return (
       <SessionTranscript
         sessionId={sessionId}
         label={label}
-        box={(busy, send) => (
-          <AskBox
-            placeholder={placeholder}
-            about={about}
-            draft={draft}
-            busy={busy}
-            onSend={(text) => send(`${subject}: ${text}`)}
-          />
-        )}
+        box={(busy, send, session) =>
+          session?.grounded === undefined ? (
+            <AskBox
+              placeholder={placeholder}
+              about={about}
+              draft={draft}
+              busy={busy}
+              onSend={(text) => send(text, [], subject)}
+            />
+          ) : (
+            <GroundedDockBox
+              session={session}
+              inside={
+                without !== subject && (
+                  <p className="dk-about">
+                    <Trans>
+                      About <b>{here}</b>
+                    </Trans>
+                    <button
+                      className="btn btn-ghost btn-icon btn-sm"
+                      type="button"
+                      aria-label={t`Do not send ${here}`}
+                      title={t`Do not send ${here}`}
+                      onClick={() => {
+                        setWithout(subject);
+                        setFocus({});
+                      }}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </p>
+                )
+              }
+              focus={focus}
+              send={(text, mentions) =>
+                send(text, mentions, without === subject ? undefined : subject)
+              }
+            />
+          )
+        }
         {...(onAsked === undefined ? {} : { onAsked })}
       >
         {null}
@@ -67,10 +104,11 @@ export function PlaceAgent({
         busy={false}
         onSend={async (text) => {
           try {
-            const created = await bridge.request("agent.session.create", { kind: "code" });
+            const created = await bridge.request("agent.session.create", { kind: "research" });
             await bridge.request("agent.prompt", {
               sessionId: created.sessionId,
-              text: `${subject}: ${text}`,
+              text,
+              about: subject,
             });
             setSessionId(created.sessionId);
             return true;

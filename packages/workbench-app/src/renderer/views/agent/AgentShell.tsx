@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
@@ -6,80 +7,86 @@ import { Composer } from "./Composer";
 import { NewSessionMenu } from "./NewSessionMenu";
 import { SessionList } from "./SessionList";
 import { SessionView } from "./SessionView";
-import type { StartableKind } from "./types";
+import { StartPage } from "./StartPage";
+import type { Mention } from "./types";
 import { Unavailable } from "./Unavailable";
+import type { ModelChoice } from "./useModels";
 
-/** The Agent activity: sessions in the side panel, the conversation across the main area. */
+/** The Agent place: the sessions in the side panel, one conversation in the main area. */
 export function AgentShell() {
+  const { t } = useLingui();
   const bridge = useBridge();
   const status = useRequest("agent.status", {});
   const available = status.data?.available === true;
   const sessions = useRequest("agent.sessions", available ? {} : null);
   useEvent("agent.state", sessions.reload);
-  // The scope or the counts of a grounded session changed: the header and the list row say so.
+  useEvent("agent.sessions.changed", sessions.reload);
+  // The scope or the counts of a grounded session changed: its header says so.
   useEvent("agent.scope", sessions.reload);
   useEvent("discover.changed", sessions.reload);
   const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN_SESSION) ?? undefined);
+  /** A new session is being written: whether it will answer only from the person's sources. */
+  const [fresh, setFresh] = useState<{ onlyMySources: boolean }>();
   const [problem, setProblem] = useState<string>();
 
   const list = sessions.data?.sessions ?? [];
-  const current = list.find((session) => session.id === chosen) ?? list[0];
+  const current =
+    fresh !== undefined ? undefined : (list.find(({ id }) => id === chosen) ?? list.at(-1));
 
   // Another place can choose the session too: the search box and the "For you" list.
   useEffect(() => {
-    const onChosen = (event: Event) => setChosen((event as CustomEvent<string>).detail);
+    const onChosen = (event: Event) => {
+      setChosen((event as CustomEvent<string>).detail);
+      setFresh(undefined);
+      setProblem(undefined);
+    };
     window.addEventListener("kinquiria-session", onChosen);
     return () => window.removeEventListener("kinquiria-session", onChosen);
   }, []);
-  const choose = chooseSession;
-  const create = async (kind: StartableKind, grounded = false) => {
+  const start = async (
+    text: string,
+    mentions: readonly Mention[],
+    choice: ModelChoice | undefined,
+  ): Promise<boolean> => {
     try {
       const { sessionId } = await bridge.request("agent.session.create", {
-        kind,
-        ...(grounded ? { grounded: {} } : {}),
+        kind: "research",
+        ...choice,
+        ...(fresh?.onlyMySources === true ? { grounded: {} } : {}),
       });
-      setProblem(undefined);
-      choose(sessionId);
+      await bridge.request("agent.prompt", { sessionId, text, mentions: [...mentions] });
       sessions.reload();
+      chooseSession(sessionId);
+      return true;
     } catch (failure) {
       setProblem(messageOf(failure));
+      return false;
     }
   };
 
   let main = null;
-  if (status.data === undefined) {
+  if (status.data === undefined || (available && sessions.data === undefined)) {
+    const error = status.error ?? sessions.error;
     main = (
-      <p className="empty" role={status.error !== undefined ? "alert" : undefined}>
-        {status.error ?? "Checking the agent…"}
+      <p className="empty" role={error !== undefined ? "alert" : undefined}>
+        {error ?? t`Checking the agent…`}
       </p>
     );
   } else if (!available) {
     main = (
       <>
-        <Unavailable reason={status.data.reason ?? "No agent is connected."} />
+        <Unavailable reason={status.data.reason ?? t`No agent is connected.`} />
         <div className="agent-split" />
-        <Composer
-          disabled
-          reasonId="agent-reason"
-          working={false}
-          onSend={async () => false}
-          onStop={() => undefined}
-        />
+        <Composer place="page" disabled reasonId="agent-reason" onSend={async () => false} />
       </>
     );
   } else if (current === undefined) {
     main = (
-      <>
-        <p className="empty">Start a new session to write to the agent.</p>
-        <div className="agent-split" />
-        <Composer
-          disabled
-          hint="Start a new session first."
-          working={false}
-          onSend={async () => false}
-          onStop={() => undefined}
-        />
-      </>
+      <StartPage
+        key={fresh?.onlyMySources === true ? "sources" : "all"}
+        onlyMySources={fresh?.onlyMySources === true}
+        onStart={start}
+      />
     );
   } else {
     main = <SessionView key={current.id} session={current} />;
@@ -87,11 +94,13 @@ export function AgentShell() {
 
   return (
     <>
-      <aside className="sidepanel" aria-label="Agent side panel">
+      <aside className="sidepanel" aria-label={t`Agent side panel`}>
         <div className="panel-head">
-          <h2 className="panel-title">Agent</h2>
+          <h2 className="panel-title">
+            <Trans>Agent</Trans>
+          </h2>
         </div>
-        {available && <NewSessionMenu onCreate={(kind, grounded) => void create(kind, grounded)} />}
+        {available && <NewSessionMenu onNew={(onlyMySources) => setFresh({ onlyMySources })} />}
         <div className="panel-body">
           {problem !== undefined && (
             <p className="notice is-error" role="alert">
@@ -99,18 +108,10 @@ export function AgentShell() {
               {problem}
             </p>
           )}
-          {available ? (
-            <SessionList sessions={list} selected={current?.id} onSelect={choose} />
-          ) : (
-            <p className="empty">Sessions appear here once the agent is connected.</p>
-          )}
-        </div>
-        <div className="panel-foot">
-          <Icon name="info" />
-          <span>The dock's Agent tab follows the session you open here.</span>
+          <SessionList sessions={list} selected={current?.id} onSelect={chooseSession} />
         </div>
       </aside>
-      <main className="agent-main" aria-label="Agent session">
+      <main className="agent-main" aria-label={t`Agent session`}>
         {main}
       </main>
     </>

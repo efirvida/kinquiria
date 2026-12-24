@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { CitationMark, UnresolvedCitation } from "../../ui/Citation";
 import { Icon } from "../../ui/Icon";
@@ -5,21 +6,25 @@ import { MarkdownText } from "../../ui/Markdown";
 import {
   type AnswerSelection,
   answerPlain,
-  draftFromCitation,
+  draftFromAnswer,
   draftFromSelection,
   type NoteDraft,
 } from "./answer-notes";
-import { counted, distinctSources, splitLabel } from "./citations";
+import { readLabel, splitLabel } from "./citations";
 import { passageHref } from "./passage-href";
 import type { AnswerText, Citation, GroundedTurnItem } from "./types";
 import "./grounded.css";
 
-/** What the grounded turns draw and do: the selection in the answers, and the ways to leave a note. */
+/** What the grounded turns can do: keep a part of an answer, copy it, and ask again in the sources. */
 export interface GroundedContext {
   selection: AnswerSelection | undefined;
   /** Absent in a dock: notes from an answer are made in the session page only (ADR-0029 amendment 13). */
   onNote: ((draft: NoteDraft) => void) | undefined;
-  onCopy(text: string): void;
+  /** Absent in a dock. */
+  onCopy: ((text: string) => void) | undefined;
+  onLook: (() => void) | undefined;
+  /** The conversation is a part of the page under a heading of its own. */
+  inDock?: boolean;
 }
 
 /** An answer's text as Markdown with each citation where the agent wrote it (`segments`, never parsed handles). */
@@ -36,22 +41,15 @@ function markdownOf(item: AnswerText): string {
     .join("");
 }
 
-/**
- * The text of one grounded answer: the statement, the numbered citations with their passage cards, and the
- * selection toolbar over a selection of it (agent.html `.sel-bar`).
- */
+/** The text of one grounded answer: the statement and the numbered citations with their passage cards. */
 export function GroundedText({
   item,
   citations,
-  grounded,
 }: {
   item: AnswerText;
   citations: readonly Citation[];
-  grounded: GroundedContext;
 }) {
   const text = useMemo(() => markdownOf(item), [item]);
-  const selection = grounded.selection?.messageId === item.id ? grounded.selection : undefined;
-  const onNote = grounded.onNote;
   return (
     <div className="msg-body" data-message={item.id}>
       <MarkdownText
@@ -63,45 +61,16 @@ export function GroundedText({
             <CitationMark
               citation={{
                 n: found.n,
-                label: found.label,
+                label: readLabel(found.label),
                 quote: found.quote,
                 stale: found.stale,
+                note: found.kind === "note",
                 href: passageHref(found),
               }}
-              notes={onNote !== undefined}
-              onNote={() => onNote?.(draftFromCitation(item.id, found))}
             />
           );
         }}
       />
-      {selection !== undefined && (
-        <span
-          className="sel-bar"
-          role="toolbar"
-          aria-label="Selected text"
-          data-keeps-selection
-          style={{ left: selection.left, top: selection.top, bottom: "auto" }}
-        >
-          <button
-            className="btn btn-sm btn-primary"
-            type="button"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onNote?.(draftFromSelection(selection, citations))}
-          >
-            <Icon name="pencil" />
-            Make a note
-          </button>
-          <button
-            className="btn btn-sm btn-ghost"
-            type="button"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => grounded.onCopy(selection.text)}
-          >
-            <Icon name="copy" />
-            Copy
-          </button>
-        </span>
-      )}
     </div>
   );
 }
@@ -114,16 +83,20 @@ export function GapLines({ turn }: { turn: GroundedTurnItem }) {
         <p className="gap">
           <Icon name="alert" />
           <span>
-            <b>Not from the selected sources:</b> the agent answered without searching them, so
-            nothing here rests on a cited passage.
+            <Trans>
+              <b>Not from the selected sources:</b> the agent answered without looking in them, so
+              nothing here rests on a passage.
+            </Trans>
           </span>
         </p>
       )}
-      {turn.gaps.map((gap) => (
-        <p className="gap" key={gap.text}>
+      {turn.gaps.map(({ text }) => (
+        <p className="gap" key={text}>
           <Icon name="alert" />
           <span>
-            <b>Not found in the selected sources:</b> {gap.text}
+            <Trans>
+              <b>Not found in the selected sources:</b> {text}
+            </Trans>
           </span>
         </p>
       ))}
@@ -131,61 +104,48 @@ export function GapLines({ turn }: { turn: GroundedTurnItem }) {
   );
 }
 
-/** "Cited in this answer": one row per citation, to open at the passage or to make a note from it. */
+/** "Cited in this answer": one row for each citation, which opens the source at the passage. */
 export function CitedList({
   turn,
-  messageId,
   grounded,
 }: {
   turn: GroundedTurnItem;
-  messageId: string;
   grounded: GroundedContext;
 }) {
+  const { t } = useLingui();
   if (turn.citations.length === 0) return null;
-  const onNote = grounded.onNote;
+  const Heading = grounded.inDock === true ? "h3" : "h2";
   return (
-    <section className="sources" aria-label="Sources cited in this answer">
-      <div className="trace-label">
-        <Icon name="quote" />
-        Cited in this answer
-        <span className="rest tnum">
-          {counted(distinctSources(turn.citations), "source", "sources")}
-        </span>
-      </div>
+    <section className="sources" aria-label={t`Sources cited in this answer`}>
+      <Heading className="ag-h">
+        <Trans>Cited in this answer</Trans>
+      </Heading>
       <ol className="source-list">
         {turn.citations.map((citation) => {
           const { title, where } = splitLabel(citation.label);
+          const { n } = citation;
           return (
-            <li key={citation.n}>
-              <span className="n tnum">{citation.n}</span>
+            <li key={n}>
+              <span className="n tnum">{n}</span>
               <span className="src-main">
-                <span className="src-title">{title}</span>
+                <a
+                  className="src-title"
+                  href={passageHref(citation)}
+                  aria-label={t`Open source ${n} at the passage: ${title}`}
+                >
+                  {title}
+                </a>
                 <span className="src-loc">{where}</span>
               </span>
-              <button
-                className="btn btn-ghost btn-icon btn-sm"
-                type="button"
-                aria-label={`Open source ${citation.n} at the passage`}
-                title="Open at the passage"
-                onClick={() => {
-                  window.location.hash = passageHref(citation);
-                }}
-              >
-                <Icon name="external" />
-              </button>
-              {onNote !== undefined && (
-                <button
-                  className="btn btn-ghost btn-icon btn-sm"
-                  type="button"
-                  aria-label={`Make a note from the passage of source ${citation.n}`}
-                  title="Make a note from the passage"
-                  {...(citation.stale ? { "aria-disabled": true } : {})}
-                  onClick={() => {
-                    if (!citation.stale) onNote(draftFromCitation(messageId, citation));
-                  }}
-                >
-                  <Icon name="pencil" />
-                </button>
+              {citation.stale && (
+                <span className="st st-sm ag-lost">
+                  <Icon name="alert" />
+                  {citation.kind === "note" ? (
+                    <Trans>Passage not found in the note now</Trans>
+                  ) : (
+                    <Trans>Passage not found in the new PDF</Trans>
+                  )}
+                </span>
               )}
             </li>
           );
@@ -195,7 +155,7 @@ export function CitedList({
   );
 }
 
-/** Copy the answer; make a note from the text selected in it (unavailable while nothing is). */
+/** Copy the answer, or make a note from it or from the text selected in it; look in the sources when it did not. */
 export function AnswerActions({
   texts,
   turn,
@@ -205,36 +165,49 @@ export function AnswerActions({
   turn: GroundedTurnItem;
   grounded: GroundedContext;
 }) {
-  const selection = grounded.selection;
-  const onNote = grounded.onNote;
-  const selected = selection !== undefined && texts.some((t) => t.id === selection.messageId);
+  const { t } = useLingui();
+  const { selection, onNote, onCopy, onLook } = grounded;
+  if (turn.state === "ungrounded" ? onLook === undefined : onCopy === undefined) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the actions as a div with role="group"
-    <div className="msg-actions" role="group" aria-label="Answer actions" data-keeps-selection>
-      <button
-        className="btn btn-ghost btn-sm"
-        type="button"
-        onClick={() =>
-          grounded.onCopy(texts.map((t) => answerPlain(t, turn.citations)).join("\n\n"))
-        }
-      >
-        <Icon name="copy" />
-        Copy
-      </button>
-      <button
-        className="btn btn-ghost btn-sm"
-        type="button"
-        title="Select text in the answer, then make a note from it"
-        {...(selected ? {} : { "aria-disabled": true })}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          if (selection !== undefined && selected)
-            onNote?.(draftFromSelection(selection, turn.citations));
-        }}
-      >
-        <Icon name="pencil" />
-        Make a note from selection
-      </button>
+    <div className="msg-actions" role="group" aria-label={t`Answer actions`} data-keeps-selection>
+      {turn.state === "ungrounded" ? (
+        <button className="btn btn-sm" type="button" onClick={onLook}>
+          <Icon name="book-open" />
+          <Trans>Look in my sources</Trans>
+        </button>
+      ) : (
+        <>
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            onClick={() =>
+              onCopy?.(texts.map((text) => answerPlain(text, turn.citations)).join("\n\n"))
+            }
+          >
+            <Icon name="copy" />
+            <Trans>Copy</Trans>
+          </button>
+          {onNote !== undefined && (
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              title={t`Select text first to keep only that part`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() =>
+                onNote(
+                  selection !== undefined && texts.some((text) => text.id === selection.messageId)
+                    ? draftFromSelection(selection, turn.citations)
+                    : draftFromAnswer(texts, turn.citations),
+                )
+              }
+            >
+              <Icon name="pencil" />
+              <Trans>Make a note</Trans>
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -1076,7 +1076,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
     "agent.session.setScope": (params) => agent.setScope(params),
-    "agent.prompt": (params) => agent.prompt(params),
+    "agent.session.rename": (params) => agent.rename(params),
+    "agent.session.delete": (params) => agent.remove(params),
+    "agent.session.setModel": (params) => agent.setModel(params),
+    "agent.session.about": (params) => agent.about(params),
+    "agent.prompt": ({ mentions = [], about, ...params }) =>
+      agent.prompt({
+        ...params,
+        shown: params.text,
+        text: [
+          ...(about === undefined ? [] : [about]),
+          params.text,
+          ...(mentions.length === 0
+            ? []
+            : [
+                `Named in this message:\n${mentions
+                  .map(({ name, kind, ref }) => `- @${name}: ${kind} ${ref}`)
+                  .join("\n")}`,
+              ]),
+        ].join("\n\n"),
+      }),
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
     "agent.transcript": (params) => agent.transcript(params),

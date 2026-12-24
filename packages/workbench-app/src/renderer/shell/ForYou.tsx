@@ -1,8 +1,10 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { HREF } from "../route";
 import { Icon } from "../ui/Icon";
+import { useElapsedWords } from "../views/agent/WorkRows";
+import { sessionWhen } from "../views/agent/when";
 import type { ForYou, ForYouItem } from "./useForYou";
 
 function Progress({ item }: { item: ForYouItem }) {
@@ -29,12 +31,24 @@ function Progress({ item }: { item: ForYouItem }) {
   );
 }
 
-function Row({ item, onClose }: { item: ForYouItem; onClose(): void }) {
+/** What ended and was already on screen in an open list: it is no news the next time. */
+const seen = new Set<string>();
+
+function Row({ item, read, onClose }: { item: ForYouItem; read: boolean; onClose(): void }) {
   const { t } = useLingui();
-  const { answer, cancel, open } = item;
+  const { answer, cancel, open, since, progress } = item;
+  const elapsed = useElapsedWords(since, progress !== undefined);
+  const time =
+    progress?.percent !== undefined
+      ? `${progress.percent}%`
+      : progress !== undefined
+        ? elapsed
+        : since === undefined
+          ? ""
+          : sessionWhen(new Date(since).toISOString());
   return (
     <li
-      className={`nt item-bar${item.agent ? " is-agent-item" : ""}${item.failed ? " is-failed-item" : ""}`}
+      className={`nt item-bar${item.agent ? " is-agent-item" : ""}${item.failed ? " is-failed-item" : ""}${read ? " is-read" : ""}`}
     >
       <Icon name={item.icon} />
       <div>
@@ -53,9 +67,7 @@ function Row({ item, onClose }: { item: ForYouItem; onClose(): void }) {
               {item.title}
             </a>
           )}
-          {item.progress?.percent !== undefined && (
-            <span className="nt-time">{item.progress.percent}%</span>
-          )}
+          {time !== "" && <span className="nt-time">{time}</span>}
         </div>
         {item.meta !== undefined && <p className="nt-meta">{item.meta}</p>}
         <Progress item={item} />
@@ -90,6 +102,7 @@ function Group({
   items,
   counted = false,
   live = "polite",
+  read,
   onClose,
 }: {
   id: string;
@@ -97,6 +110,7 @@ function Group({
   items: readonly ForYouItem[];
   counted?: boolean;
   live?: "polite" | "off";
+  read?: ReadonlySet<string>;
   onClose(): void;
 }) {
   if (items.length === 0) return null;
@@ -113,7 +127,7 @@ function Group({
       </h3>
       <ul aria-live={live}>
         {items.map((item) => (
-          <Row key={item.key} item={item} onClose={onClose} />
+          <Row key={item.key} item={item} read={read?.has(item.key) === true} onClose={onClose} />
         ))}
       </ul>
     </section>
@@ -147,6 +161,10 @@ export function ForYouList({ list, onClose }: { list: ForYou; onClose(focus?: bo
       document.removeEventListener("keydown", key);
     };
   }, []);
+  const [read] = useState(() => new Set(seen));
+  useEffect(() => {
+    for (const { key } of list.earlier) seen.add(key);
+  }, [list.earlier]);
   const waiting = list.waiting;
   const running = list.running;
   const nothing = waiting + running + list.earlier.length === 0;
@@ -218,7 +236,13 @@ export function ForYouList({ list, onClose }: { list: ForYou; onClose(focus?: bo
           live="off"
           onClose={shut}
         />
-        <Group id="earlier" label={<Trans>Earlier</Trans>} items={list.earlier} onClose={shut} />
+        <Group
+          id="earlier"
+          label={<Trans>Earlier</Trans>}
+          items={list.earlier}
+          read={read}
+          onClose={shut}
+        />
       </div>
     </section>
   );

@@ -21,7 +21,7 @@ export function LibraryAgent({ about }: { about: AgentContext | undefined }) {
           </p>
         )
       }
-      told={(text) => (about === undefined ? text : `${about.told}\n\n${text}`)}
+      context={about?.told}
     >
       <p className="muted">
         <Trans>Ask about your references. The agent proposes; you decide.</Trans>

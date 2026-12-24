@@ -118,11 +118,14 @@ export function ContextMenu({
   useLayoutEffect(() => {
     const card = menu.current;
     if (look === "actions" || !card || !anchor) return;
-    const at = anchor.getBoundingClientRect();
+    // A button that is the end of a row (`data-menu-row`: "New session" and its caret) opens a menu as wide as the row.
+    const row = anchor.closest<HTMLElement>("[data-menu-row]");
+    const at = (row ?? anchor).getBoundingClientRect();
+    if (row !== null) card.style.minWidth = `${at.width}px`;
     const { offsetWidth: width, offsetHeight: height } = card;
     const right = at.right - width;
     const left = right < at.left && at.left < window.innerWidth / 2 ? at.left : right;
-    const under = at.bottom + 4;
+    const under = at.bottom + (row === null ? 4 : 6);
     const top = under + height > window.innerHeight - 6 ? at.top - height - 4 : under;
     card.style.left = `${Math.max(6, Math.min(left, window.innerWidth - width - 6))}px`;
     card.style.top = `${Math.max(6, top)}px`;

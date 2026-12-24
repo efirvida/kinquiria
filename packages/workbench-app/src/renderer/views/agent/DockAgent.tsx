@@ -6,16 +6,19 @@ import { SessionTranscript } from "./SessionTranscript";
 
 /**
  * The Agent tab of a dock. The first message starts a session; the next ones go on with it. The agent is told what the
- * question is about (`told`); the person reads it over the message box (`about`).
+ * question is about (`context`); the person reads it over the message box (`about`).
  */
 export function DockAgent({
   about,
-  told,
+  inBox = false,
+  context,
   label,
   children,
 }: {
   about?: ReactNode;
-  told(text: string): string;
+  /** That line is inside the box, which has nothing but Send (ledger.html). */
+  inBox?: boolean;
+  context: string | undefined;
   /** The name of the conversation's region, where the mockup gives it one before the first message. */
   label?: string;
   /** What the tab says before the first message. */
@@ -26,7 +29,7 @@ export function DockAgent({
   const [error, setError] = useState<string>();
   if (sessionId !== undefined)
     return (
-      <SessionTranscript sessionId={sessionId} about={about} prompt={told}>
+      <SessionTranscript sessionId={sessionId} about={about} inBox={inBox} context={context}>
         {null}
       </SessionTranscript>
     );
@@ -50,14 +53,15 @@ export function DockAgent({
         </section>
       )}
       <Composer
-        dock
-        about={about}
-        disabled={false}
-        working={false}
+        {...(inBox ? { place: "plain", inside: about } : { place: "dock", about })}
         onSend={async (text) => {
           try {
             const session = await bridge.request("agent.session.create", { kind: "research" });
-            await bridge.request("agent.prompt", { ...session, text: told(text) });
+            await bridge.request("agent.prompt", {
+              ...session,
+              text,
+              ...(context === undefined ? {} : { about: context }),
+            });
             setSessionId(session.sessionId);
             setError(undefined);
             return true;
@@ -66,7 +70,6 @@ export function DockAgent({
             return false;
           }
         }}
-        onStop={() => undefined}
       />
     </>
   );

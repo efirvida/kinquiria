@@ -1,30 +1,170 @@
 import { expect, type Page } from "@playwright/test";
-import type { AgentScript } from "./library-app.ts";
+import { judge, recordRun } from "../../../packages/harness/dist/index.js";
+import { ingestProviderJson } from "../../../packages/library/dist/index.js";
+import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selectFirstStatement, turn } from "./agent-grounded.ts";
+import { seedInboxParity } from "./inbox-parity.ts";
+import type { AgentScript, LibraryApp } from "./library-app.ts";
+import type { PlaceScreen } from "./place-parity.ts";
 
-/** The prompt that names the session: the app titles a session by its first message, and agent.html's code session is "Basquin S–N fit". */
-export const AGENT_PARITY_TITLE = "Basquin S–N fit";
+type Steps = AgentScript["steps"];
+const script = (...steps: Steps): AgentScript => ({ version: 1, steps });
+const event = (value: object) => ({ action: "event", event: value }) as Steps[number];
+const said = (text: string) => event({ type: "text", text });
+const used = (id: string, name: string, words: string): Steps => [
+  event({ type: "tool_start", id, name, input: { query: words } }),
+  event({ type: "tool_end", id, name, result: { content: [{ type: "text", text: words }] }, isError: false }),
+];
+const begin: Steps = [{ action: "prompt", text: "*" }, event({ type: "turn_start" })];
+const end = event({ type: "turn_end" });
 
-/** Test data: the scripted agent answers the one prompt of the parity session. */
-export const agentParityScript: AgentScript = {
-  version: 1,
-  steps: [
-    { action: "prompt", text: AGENT_PARITY_TITLE },
-    { action: "event", event: { type: "turn_start" } },
-    {
-      action: "event",
-      event: { type: "text", text: "The fit follows Basquin's relation, with the parameters from the sources." },
+const SEARCH_QUESTION = "Which fatigue models are validated for bonded joints?";
+/** The search that agent.html lists: 64 works, 31 of them judged. */
+const searchScript = script(
+  ...begin,
+  event({ type: "tool_start", id: "w", name: "subagent", input: { agent: "scout" } }),
+  event({ type: "subagent_start", id: "w" }),
+  event({ type: "subagent_end", id: "w", isError: false }),
+  said("I found 64 works and judged 31 so far: 9 relevant, 14 not relevant, 8 unclear. The clearest case is the block-spectrum test of Haverkamp et al. 2018."),
+  end,
+);
+const looked: Steps = [
+  ...used("t1", "library_retrieve", "Searched the library for a fatigue limit of glass laminates: nothing."),
+  ...used("t2", "ledger_claims", "Searched the claims: nothing."),
+];
+const FIT = "Basquin S–N fit";
+const LIMIT = "Fatigue limit, GFRP laminate";
+const analysisScript = script(
+  ...begin,
+  ...used("t1", "workspace_search", "Searched notes and highlights for “Basquin”: 4 found."),
+  ...used("t2", "library_retrieve", "Searched the thesis library: 3 passages. The best is Okonkwo et al. 2019, page 7."),
+  ...used("t3", "claim_read", "Read claim C-004 and its checks."),
+  said("The fit follows Basquin's relation as given in Okonkwo et al. 2019, §4.1, eq. (7), the source behind C-004.\n\nFrom Table 3, page 7: `σ′f = 548 MPa` · `b = −0.092` · load ratio `R = 0.1`"),
+  ...used("t4", "script_write", "Wrote analysis/sn_fit.py, 11 lines."),
+  end,
+);
+const asks = (request: object, answer: string | boolean): AgentScript =>
+  script(
+    ...begin,
+    ...looked,
+    event({ type: "tool_start", id: "w", name: "subagent", input: { agent: "scout" } }),
+    event({ type: "subagent_start", id: "w" }),
+    said("Two works give a value and neither is in your library. Values for glass laminates are often quoted between 20 and 30 % of the static strength."),
+    { action: "dialog", request, answer } as Steps[number],
+    end,
+  );
+const questionScript = asks({ kind: "select", title: "Which load ratio should count?", options: ["Only R = 0.1", "Any ratio, and say which"] }, "Only R = 0.1");
+const commandScript = asks(
+  {
+    kind: "confirm",
+    title: "May the agent download from data.mendeley.com?",
+    message: "It wants one file, coupons_2021.csv (1.8 MB), to compare run-outs.",
+  },
+  true,
+);
+
+/** A search started from Discover, with what it found and what the agent judged of it. */
+export async function seedSearch(app: LibraryApp): Promise<string> {
+  const { sessionId } = (await app.call("discover.ask", { question: SEARCH_QUESTION })) as { sessionId: string };
+  const parsed = ingestProviderJson(
+    JSON.stringify({ results: Array.from({ length: 64 }, (_, i) => ({ id: `https://openalex.org/W${i + 1}`, doi: `https://doi.org/10.5555/session.${i}`, title: `Paper ${i}`, authorships: [] })) }),
+    { provider: "openalex" },
+  );
+  const works = parsed.entries.map((entry) => ({ ...entry.fields, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
+  const run = recordRun(app.fixture.projectDir, { ts: new Date().toISOString(), origin: "agent", sessionId, queries: [0, 1, 2].map(() => ({ query: "fatigue", providers: ["openalex"], coverage: [], works })) } as never);
+  for (const key of run.keys.slice(0, 31)) judge(app.fixture.projectDir, key, { by: "agent", verdict: "unclear", ts: new Date().toISOString() } as never);
+  return sessionId;
+}
+async function ask(app: LibraryApp, text: string): Promise<void> {
+  const { sessionId } = (await app.call("agent.session.create", { kind: "research" })) as { sessionId: string };
+  await app.call("agent.prompt", { sessionId, text });
+}
+const row = (page: Page, title: string) => page.getByRole("complementary", { name: "Agent side panel" }).getByRole("option").filter({ hasText: title }).click();
+const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+const model = (page: Page) => page.getByTitle("Model, and how long it thinks", { exact: true }).filter({ visible: true }).click();
+
+interface State {
+  /** The session the mockup shows, by its title; none for a page without one. */
+  readonly session?: string;
+  /** The session that comes last, with its script. */
+  readonly last?: readonly [string, AgentScript];
+  readonly empty?: boolean;
+  /** Another session works meanwhile, and documents wait to be reviewed. */
+  readonly busy?: boolean;
+  readonly hash?: string;
+  /** Another grounded answer than the one with its citations. */
+  readonly answer?: AgentScript;
+  drive?(page: Page): Promise<void>;
+  mock?(mockup: Page): Promise<void>;
+}
+const pressed = (hash: string, press: (page: Page) => Promise<void>, rest: State): State => ({ ...rest, hash, drive: press, mock: press });
+const research: State = { session: LIMIT, last: [LIMIT, questionScript] };
+const grounded: State = { session: GROUNDED_TITLE };
+const unsourced = script(...turn({ search: false, text: "For glass/epoxy the Basquin exponent is usually between −0.07 and −0.12." }));
+const STATES: Record<string, State> = {
+  // The suggestion the mockup asks about here is not built (ADR-0035): the conversation above it is what is compared.
+  "": { session: FIT, hash: "" },
+  question: research,
+  command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
+  literature: { session: SEARCH_QUESTION },
+  repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
+  grounded,
+  unsourced: { ...grounded, answer: unsourced },
+  "make-note": {
+    ...grounded,
+    async drive(page) {
+      await selectFirstStatement(page);
+      await press(page, "Make a note");
+      const note = page.getByRole("group", { name: "Make a note", exact: true });
+      const tags = note.getByRole("combobox", { name: "Tags" });
+      for (const tag of ["fatigue", "basquin"]) {
+        await tags.fill(tag);
+        await tags.press("Enter");
+      }
+      await note.getByRole("textbox", { name: "Title" }).focus();
     },
-    { action: "event", event: { type: "turn_end" } },
-  ],
+  },
+  mention: { ...grounded, drive: (page) => page.getByRole("textbox", { name: "Ask your sources" }).pressSequentially("@") },
+  "about-grounded": pressed("#grounded", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), grounded),
+  "about-literature": pressed("#literature", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), { session: SEARCH_QUESTION }),
+  "menu-kinds": pressed("#grounded", (page) => press(page, "Choose the kind of session"), grounded),
+  "menu-options": pressed("#grounded", (page) => press(page, "Session options"), grounded),
+  "menu-model": pressed("#grounded", model, grounded),
+  // The list of what waits and what runs (notify.js), the same on every page.
+  "for-you": pressed("#permission", (page) => page.getByRole("button", { name: /^For you/ }).click(), { session: LIMIT, last: [LIMIT, commandScript], busy: true }),
+  start: { drive: (page) => press(page, "New session") },
+  empty: { empty: true },
 };
 
-/** What a person does to reach agent.html's state: a code session from the kind menu, and its first message. */
-export async function openAgentParity(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Choose the kind of session", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Code session…", exact: true }).click();
-  const box = page.getByRole("textbox", { name: "Message the agent", exact: true });
-  await expect(box).toBeVisible();
-  await box.fill(AGENT_PARITY_TITLE);
-  await box.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: AGENT_PARITY_TITLE, exact: true })).toBeVisible();
-}
+/** agent.html: a session of each kind at rest, and every state the application reaches. */
+export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(([name, state]) => ({
+  screen: name === "" ? "agent" : `agent ${name}`,
+  page: "agent",
+  mockup: "agent.html",
+  mockupHash: state.hash ?? `#${name}`,
+  route: "#/agent",
+  script: { each: [searchScript, analysisScript, state.answer ?? groundedParityScript, state.last?.[1] ?? analysisScript, "works on"] },
+  async seed(app) {
+    await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
+    // agent.html draws the models of one provider.
+    for (const id of ["openrouter", "ollama"]) await app.call("providers.disconnect", { id });
+    if (state.empty === true) return;
+    await seedSearch(app);
+    await ask(app, FIT);
+    await seedGrounded(app);
+    if (state.last !== undefined) await ask(app, state.last[0]);
+    if (state.busy === true) {
+      await seedInboxParity(app);
+      await ask(app, "Fatigue of glass laminates");
+    }
+  },
+  async open(page) {
+    if (state.empty === true) await expect(page.getByText("Your conversations with the agent are listed here.")).toBeVisible();
+    if (state.session !== undefined) {
+      await row(page, state.session);
+      await expect(page.getByRole("heading", { level: 1, name: state.session, exact: true })).toBeVisible();
+    }
+    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ })).toBeVisible();
+    await state.drive?.(page);
+  },
+  ...(state.mock === undefined ? {} : { mock: state.mock }),
+}));

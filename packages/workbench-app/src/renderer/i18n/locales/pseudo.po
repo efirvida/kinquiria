@@ -23,6 +23,10 @@ msgstr ""
 msgid ", largest first"
 msgstr ""
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid ". Support not checked."
+msgstr ""
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 msgstr ""
@@ -159,6 +163,11 @@ msgstr ""
 msgid "{0, plural, one {# not read} other {# not read}}"
 msgstr ""
 
+#. placeholder {0}: item.count
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{0, plural, one {# note} other {# notes}}"
+msgstr ""
+
 #. placeholder {0}: preview.nonPdf
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{0, plural, one {# other file is not a PDF and stays out.} other {# other files are not PDFs and stay out.}}"
@@ -172,6 +181,11 @@ msgstr ""
 #. placeholder {0}: detail.fullText.pages
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# page} other {# pages}}"
+msgstr ""
+
+#. placeholder {0}: read.length
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{0, plural, one {# passage} other {# passages}}"
 msgstr ""
 
 #. placeholder {0}: preview.pdfs
@@ -240,6 +254,11 @@ msgstr ""
 #. placeholder {0}: Math.round(seconds)
 #: src/renderer/views/notebook/words.ts
 msgid "{0, plural, one {# second} other {# seconds}}"
+msgstr ""
+
+#. placeholder {0}: item.sources
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{0, plural, one {# source} other {# sources}}"
 msgstr ""
 
 #. placeholder {0}: data.proposed
@@ -543,6 +562,10 @@ msgstr ""
 msgid "{a} under {b}"
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{abstractOnly, plural, one {# source has no full text. Only its abstract is searched, and the answer says so.} other {# sources have no full text. Only their abstract is searched, and the answer says so.}}"
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{added, plural, one {# entry added to this list.} other {# entries added to this list.}}"
 msgstr ""
@@ -654,6 +677,10 @@ msgstr ""
 msgid "{count, plural, one {# keyword in view} other {# keywords in view}}"
 msgstr ""
 
+#: src/renderer/views/agent/citations.ts
+msgid "{count, plural, one {# library} other {# libraries}}"
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "{count, plural, one {# line} other {# lines}}"
@@ -669,6 +696,10 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-map.ts
 msgid "{count, plural, one {# shared reference} other {# shared references}}"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "{count, plural, one {# step} other {# steps}}"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -768,6 +799,22 @@ msgstr ""
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/library-import.ts
 msgid "{first} et al."
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{found, plural, one {# item} other {# items}}"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "{found, plural, one {# passage} other {# passages}}"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{found, plural, one {# result} other {# results}}"
+msgstr ""
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "{found} found"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -886,6 +933,10 @@ msgstr ""
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr ""
 
+#: src/renderer/views/agent/citations.ts
+msgid "{libraries} and your notes"
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 msgid "{links, plural, one {# link} other {# links}}"
 msgstr ""
@@ -940,6 +991,7 @@ msgid "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} w
 msgstr ""
 
 #: src/renderer/ui/relativeTime.ts
+#: src/renderer/views/agent/when.ts
 msgid "{minutes} min"
 msgstr ""
 
@@ -1098,6 +1150,10 @@ msgstr ""
 
 #: src/renderer/views/files/FileAgent.tsx
 msgid "{name}, the selected text"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{name}, thinks {how}"
 msgstr ""
 
 #. placeholder {0}: row.count
@@ -1390,6 +1446,14 @@ msgstr ""
 msgid "{without, plural, one {# reference without keywords} other {# references without keywords}}"
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{without}: it has no key"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "{without}: they have no key"
+msgstr ""
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{withText} with full text"
 msgstr ""
@@ -1542,6 +1606,14 @@ msgstr ""
 msgid "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "<0>Not found in the selected sources:</0> {text}"
+msgstr ""
+
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "<0>Not from the selected sources:</0> the agent answered without looking in them, so nothing here rests on a passage."
+msgstr ""
+
 #. placeholder {0}: refusal.message
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "<0>Not saved.</0> {0}"
@@ -1598,6 +1670,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "4 spaces"
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "A .bib file or a folder of PDFs"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -1692,6 +1768,10 @@ msgstr ""
 msgid "A run from a clean start does not depend on what ran before it."
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "A script or a notebook"
+msgstr ""
+
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "A source reports a retraction."
 msgstr ""
@@ -1729,6 +1809,7 @@ msgstr ""
 msgid "A theme needs a name."
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/settings/About.tsx
 msgid "About"
 msgstr ""
@@ -1747,6 +1828,10 @@ msgstr ""
 #. placeholder {0}: claim?.id ?? t`your claims`
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "About <0>{0}</0>"
+msgstr ""
+
+#: src/renderer/views/agent/PlaceAgent.tsx
+msgid "About <0>{here}</0>"
 msgstr ""
 
 #: src/renderer/views/notebook/noteWords.ts
@@ -1800,6 +1885,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Notice.tsx
 msgid "About this script"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "About this session"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -1972,6 +2061,7 @@ msgstr ""
 msgid "Add a reference…"
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Add a tag"
 msgstr ""
@@ -2060,6 +2150,10 @@ msgstr ""
 msgid "Add to the library"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Add your references"
+msgstr ""
+
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "Add…"
 msgstr ""
@@ -2095,6 +2189,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Added to a library"
+msgstr ""
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Added to Notes:"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -2134,6 +2232,8 @@ msgid "Against"
 msgstr ""
 
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/agent/AgentShell.tsx
+#: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -2142,12 +2242,25 @@ msgstr ""
 msgid "Agent"
 msgstr ""
 
+#: src/renderer/views/agent/SessionTranscript.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "Agent conversation"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Agent proposes"
+msgstr ""
+
+#: src/renderer/views/agent/AgentShell.tsx
+msgid "Agent session"
+msgstr ""
+
+#: src/renderer/views/agent/AgentShell.tsx
+msgid "Agent side panel"
+msgstr ""
+
+#: src/renderer/views/agent/Unavailable.tsx
+msgid "Agent unavailable"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -2205,8 +2318,14 @@ msgid "All years, and undated"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/agent/DialogRemember.tsx
+#: src/renderer/views/agent/SessionView.tsx
 msgid "Allow"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Allowed: {title}"
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
@@ -2258,6 +2377,10 @@ msgstr ""
 msgid "Already in a library?"
 msgstr ""
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Already in Notes:"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Already moved"
 msgstr ""
@@ -2303,9 +2426,14 @@ msgstr ""
 msgid "An SVG file: the build makes an image of it at 300 ppi"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Analyse data"
+msgstr ""
+
 #: src/renderer/App.tsx
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/menus.ts
@@ -2332,12 +2460,30 @@ msgstr ""
 msgid "Another subject"
 msgstr ""
 
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Answer"
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Answer actions"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Answered"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Answered: {words}"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Answers come only from these"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Answers only from {scope}"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
@@ -2431,6 +2577,10 @@ msgstr ""
 msgid "Ask Crossref and OpenAlex for every field this DOI knows"
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "Ask in your own words. Type @ to name a source, a note or a file."
+msgstr ""
+
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "Ask me about this claim: what supports it, what contradicts it, or what is still missing."
 msgstr ""
@@ -2441,6 +2591,7 @@ msgstr ""
 
 #: src/renderer/viewers/shared/askRow.ts
 #: src/renderer/views/agent/AskBox.tsx
+#: src/renderer/views/agent/StartPage.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Ask the agent"
@@ -2460,6 +2611,14 @@ msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Ask the agent to fix it"
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Ask your sources"
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Ask your sources. Type @ to name a source, a note, a claim or a file."
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -2689,6 +2848,9 @@ msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+#: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -2718,6 +2880,10 @@ msgstr ""
 #. placeholder {0}: item.title
 #: src/renderer/shell/ForYou.tsx
 msgid "Cancel {0}"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Cancel {what}"
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -2774,6 +2940,10 @@ msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "cell {number}"
+msgstr ""
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "cell {place}"
 msgstr ""
 
 #: src/renderer/views/notebook/NotebookShell.tsx
@@ -2907,6 +3077,10 @@ msgstr ""
 msgid "Checked now: bubblewrap is still not installed."
 msgstr ""
 
+#: src/renderer/views/agent/AgentShell.tsx
+msgid "Checking the agent…"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Checking the spelling…"
 msgstr ""
@@ -2927,6 +3101,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Choose a column for {what}"
+msgstr ""
+
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "Choose a model first."
 msgstr ""
 
 #: src/renderer/views/analysis/AnalysisShell.tsx
@@ -2951,6 +3129,10 @@ msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
+msgstr ""
+
+#: src/renderer/views/agent/NewSessionMenu.tsx
+msgid "Choose the kind of session"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -3011,6 +3193,10 @@ msgstr ""
 msgid "citations unknown"
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "cited"
+msgstr ""
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Cited"
 msgstr ""
@@ -3029,6 +3215,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Cited here"
+msgstr ""
+
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Cited in this answer"
 msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
@@ -3058,8 +3248,13 @@ msgstr ""
 msgid "Claim options"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "claims"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
@@ -3220,6 +3415,10 @@ msgstr ""
 msgid "Code cell {number}"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Collect the reported conductivities of sulfide electrolytes in a table."
+msgstr ""
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Collection"
 msgstr ""
@@ -3355,6 +3554,10 @@ msgstr ""
 msgid "Connect a model provider, with a key or your account."
 msgstr ""
 
+#: src/renderer/views/agent/Unavailable.tsx
+msgid "Connect a provider to use the agent"
+msgstr ""
+
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Connect…"
 msgstr ""
@@ -3387,6 +3590,11 @@ msgstr ""
 msgid "contains"
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Conversation"
+msgstr ""
+
 #: src/renderer/views/agent/PlaceAgent.tsx
 msgid "Conversation with the agent"
 msgstr ""
@@ -3402,6 +3610,7 @@ msgstr ""
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Copy"
 msgstr ""
@@ -3513,6 +3722,7 @@ msgstr ""
 msgid "Create an environment…"
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Create note"
 msgstr ""
@@ -3568,6 +3778,10 @@ msgstr ""
 msgid "Date added"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Decide in Discover"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "default"
 msgstr ""
@@ -3591,6 +3805,7 @@ msgid "Del"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -3631,6 +3846,11 @@ msgstr ""
 msgid "Delete this reference?"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Delete this session?"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Delete…"
@@ -3653,7 +3873,9 @@ msgid "Density"
 msgstr ""
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/agent/DialogRemember.tsx
+#: src/renderer/views/agent/SessionView.tsx
 msgid "Deny"
 msgstr ""
 
@@ -3733,6 +3955,10 @@ msgstr ""
 msgid "Do not ask me again"
 msgstr ""
 
+#: src/renderer/views/agent/PlaceAgent.tsx
+msgid "Do not send {here}"
+msgstr ""
+
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -3806,6 +4032,7 @@ msgid "Don’t save"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Done"
 msgstr ""
@@ -3865,6 +4092,10 @@ msgstr ""
 msgid "Draft"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Draft a section from my claims and notes, have it reviewed twice, and show me both."
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Draft by the agent"
 msgstr ""
@@ -3876,6 +4107,10 @@ msgstr ""
 #. placeholder {0}: relativeTime(claim.stagedAt)
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Drafted by the agent, {0}"
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Drafted, reviewed twice, then you decide"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
@@ -4004,6 +4239,10 @@ msgstr ""
 msgid "Enter to rename, Esc to cancel"
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "Enter to send · Shift+Enter for a new line"
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Environment"
@@ -4028,6 +4267,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Equation, {place}line {line}"
+msgstr ""
+
+#: src/renderer/views/agent/SessionState.tsx
+msgid "Error"
 msgstr ""
 
 #: src/renderer/views/notebook/FnHelp.tsx
@@ -4232,6 +4475,7 @@ msgid "File viewer"
 msgstr ""
 
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryTable.tsx
@@ -4381,6 +4625,10 @@ msgstr ""
 msgid "Find where it is used"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Find works and decide which matter"
+msgstr ""
+
 #: src/renderer/views/setup/setup-items.ts
 msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
 msgstr ""
@@ -4419,6 +4667,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fit"
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Fit a trend to data/sst_monthly.csv and report it with an uncertainty."
 msgstr ""
 
 #: src/renderer/viewers/image/ImageViewer.tsx
@@ -4513,6 +4765,10 @@ msgstr ""
 
 #: src/renderer/views/files/questions.tsx
 msgid "For every file of this kind in this project."
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "For example"
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -4736,6 +4992,10 @@ msgstr ""
 msgid "Grammar: “{words}”"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Grounded research session"
+msgstr ""
+
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "Group"
 msgstr ""
@@ -4831,6 +5091,10 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "Hide this message"
+msgstr ""
+
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "high"
 msgstr ""
 
 #: src/renderer/viewers/csv/ChartSide.tsx
@@ -5191,6 +5455,10 @@ msgstr ""
 msgid "It can also suggest to split a large theme."
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "It can be changed when the agent has finished."
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It cannot be accepted"
 msgstr ""
@@ -5209,6 +5477,10 @@ msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "It could not be copied."
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "It failed."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -5279,6 +5551,10 @@ msgstr ""
 msgid "It passes"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "It ran at {at} and found {found} works. The same search again will probably find the same, and it uses the model once more."
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It read the titles and the abstracts."
 msgstr ""
@@ -5315,6 +5591,10 @@ msgstr ""
 msgid "It stopped before an open copy was found. Try again later."
 msgstr ""
 
+#: src/renderer/views/agent/SessionList.tsx
+msgid "It stopped with an error"
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It was asked with the words in each order."
 msgstr ""
@@ -5345,6 +5625,14 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "Its file is missing"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Its result comes to this conversation."
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Its result is in this conversation."
 msgstr ""
 
 #: src/renderer/views/analysis/Notice.tsx
@@ -5632,6 +5920,10 @@ msgstr ""
 msgid "Libraries, in order"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "library"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -5755,6 +6047,14 @@ msgstr ""
 msgid "List"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Literature search"
+msgstr ""
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Literature searches"
+msgstr ""
+
 #. placeholder {0}: caret.line
 #. placeholder {1}: caret.column
 #: src/renderer/views/files/FilesShell.tsx
@@ -5817,6 +6117,22 @@ msgstr ""
 msgid "Look for the passages again"
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Look in my sources"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Look in my sources and answer my last question from them."
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looked in your {places}"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looked in your sources"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Looking at this computer…"
@@ -5826,9 +6142,25 @@ msgstr ""
 msgid "Looking for it on the network…"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looking in your {places}"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looking in your sources"
+msgstr ""
+
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Looks in"
+msgstr ""
+
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "low"
 msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
@@ -5863,6 +6195,8 @@ msgstr ""
 msgid "Made with"
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
@@ -5973,6 +6307,10 @@ msgstr ""
 msgid "Match case"
 msgstr ""
 
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "maximum"
+msgstr ""
+
 #. placeholder {0}: short(mean)
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "mean {0}"
@@ -5984,6 +6322,14 @@ msgstr ""
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "Mean {y} for each {x}"
+msgstr ""
+
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "medium"
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Mention something in the project"
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -6005,6 +6351,14 @@ msgstr ""
 msgid "Merge with the one below"
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "Message the agent"
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Message the agent. Type @ to name a source, a note, a claim or a file."
+msgstr ""
+
 #: src/renderer/ui/claim-words.ts
 msgid "Method"
 msgstr ""
@@ -6013,6 +6367,11 @@ msgstr ""
 msgid "Method is sound"
 msgstr ""
 
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "minimal"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing"
 msgstr ""
@@ -6023,6 +6382,14 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing is not zero: a work without a count may still be cited."
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Model"
+msgstr ""
+
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "Model, and how long it thinks"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -6205,6 +6572,7 @@ msgstr ""
 msgid "My view"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -6359,6 +6727,11 @@ msgstr ""
 msgid "New script"
 msgstr ""
 
+#: src/renderer/views/agent/NewSessionMenu.tsx
+#: src/renderer/views/agent/StartPage.tsx
+msgid "New session"
+msgstr ""
+
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "New theme"
@@ -6409,6 +6782,10 @@ msgstr ""
 msgid "No accepted claim of this project has this value."
 msgstr ""
 
+#: src/renderer/views/agent/AgentShell.tsx
+msgid "No agent is connected."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No build has run in this session, so there is no log."
 msgstr ""
@@ -6429,8 +6806,16 @@ msgstr ""
 msgid "No command matches."
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "No conversation model is chosen in Settings, Models."
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "No counts in this selection."
+msgstr ""
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "No details were reported."
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -6497,6 +6882,11 @@ msgstr ""
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "No match"
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "No model chosen"
 msgstr ""
 
 #: src/renderer/views/setup/SetupItem.tsx
@@ -6752,12 +7142,20 @@ msgstr ""
 msgid "None yet."
 msgstr ""
 
+#: src/renderer/ui/Citation.tsx
+msgid "Not a source"
+msgstr ""
+
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: {message}"
 msgstr ""
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: it is already in {holder}."
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Not allowed: {title}"
 msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
@@ -6877,6 +7275,10 @@ msgstr ""
 msgid "Not read."
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Not repeated."
+msgstr ""
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Not restored."
 msgstr ""
@@ -6916,6 +7318,8 @@ msgid "Not yet"
 msgstr ""
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+#: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Note"
 msgstr ""
@@ -6958,7 +7362,12 @@ msgstr ""
 msgid "Notebooks stay in the default environment until you choose another. Nothing is downloaded until you press Create."
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "notes"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -6982,6 +7391,10 @@ msgstr ""
 msgid "Nothing excluded."
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "nothing found"
+msgstr ""
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Nothing found"
 msgstr ""
@@ -6992,6 +7405,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Nothing here adds, edits or removes its references."
+msgstr ""
+
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "Nothing in particular"
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -7071,6 +7488,7 @@ msgid "Notification settings"
 msgstr ""
 
 #: src/renderer/ui/relativeTime.ts
+#: src/renderer/views/agent/when.ts
 msgid "now"
 msgstr ""
 
@@ -7084,6 +7502,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "of {works} · {source}"
+msgstr ""
+
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "off"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
@@ -7130,6 +7552,14 @@ msgstr ""
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Only changed files"
+msgstr ""
+
+#: src/renderer/views/agent/NewSessionMenu.tsx
+msgid "Only from my sources"
+msgstr ""
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Only from your sources"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -7264,6 +7694,10 @@ msgstr ""
 msgid "Open project…"
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Open source {n} at the passage: {title}"
+msgstr ""
+
 #: src/renderer/views/library/AddToLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -7304,6 +7738,10 @@ msgstr ""
 msgid "Open these yourself"
 msgstr ""
 
+#: src/renderer/views/agent/SessionTranscript.tsx
+msgid "Open this conversation in Agent"
+msgstr ""
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Opening {name}"
 msgstr ""
@@ -7329,6 +7767,14 @@ msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "or"
+msgstr ""
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Or answer in your words"
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Or begin with"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -7410,6 +7856,7 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
+#: src/renderer/views/agent/citations.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "page {page}"
 msgstr ""
@@ -7437,8 +7884,20 @@ msgstr ""
 msgid "Passage found"
 msgstr ""
 
+#: src/renderer/ui/Citation.tsx
+msgid "Passage found. Support not checked."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Passage from a source…"
+msgstr ""
+
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Passage not found in the new PDF"
+msgstr ""
+
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Passage not found in the note now"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
@@ -7732,12 +8191,20 @@ msgstr ""
 msgid "Queue filters"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Ran a calculation"
+msgstr ""
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
 msgstr ""
 
 #: src/renderer/viewers/index.ts
 msgid "Read only · {language}"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Read sources"
 msgstr ""
 
 #: src/renderer/views/files/FilesShell.tsx
@@ -7758,12 +8225,24 @@ msgstr ""
 msgid "Read-only: nothing can be added to it."
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "read, not cited"
+msgstr ""
+
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Reader"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Reading"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Reading of sources"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Reading sources"
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -7832,6 +8311,7 @@ msgstr ""
 msgid "Reference to a label…"
 msgstr ""
 
+#: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -7951,10 +8431,12 @@ msgstr ""
 msgid "Remove spaces around values"
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Remove tag {tag}"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Rename"
 msgstr ""
@@ -7972,6 +8454,11 @@ msgstr ""
 msgid "Rename library"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Rename the session"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Rename…"
@@ -8015,6 +8502,19 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Reported"
+msgstr ""
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Research"
+msgstr ""
+
+#: src/renderer/views/agent/NewSessionMenu.tsx
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Research session"
+msgstr ""
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Research sessions"
 msgstr ""
 
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -8136,6 +8636,7 @@ msgid "Retraction reported"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/VocabularyPages.tsx
 msgid "Review"
@@ -8157,6 +8658,14 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Review the move…"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Reviewed"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Reviewing"
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -8290,6 +8799,10 @@ msgstr ""
 msgid "Run the file from a clean start…"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Run the same search again?"
+msgstr ""
+
 #: src/renderer/views/scripts/menus.ts
 msgid "Run this block"
 msgstr ""
@@ -8305,6 +8818,14 @@ msgstr ""
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "running"
+msgstr ""
+
+#: src/renderer/views/agent/SessionState.tsx
+msgid "Running"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Running a calculation"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
@@ -8448,6 +8969,10 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Search again"
+msgstr ""
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search and commands"
@@ -8525,12 +9050,20 @@ msgstr ""
 msgid "Search literature…"
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Search of the literature"
+msgstr ""
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Search options"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Search packages"
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Search the literature"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -8553,8 +9086,16 @@ msgstr ""
 msgid "Search your references"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Searched the literature"
+msgstr ""
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Searches"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Searching the literature"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -8629,6 +9170,10 @@ msgstr ""
 msgid "Select more cells"
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Select text first to keep only that part"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Select text in the PDF first"
 msgstr ""
@@ -8674,12 +9219,24 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "Send (Enter)"
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "Send message"
+msgstr ""
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Separator"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
 msgid "Session"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Session options"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
@@ -8981,6 +9538,10 @@ msgstr ""
 msgid "Sources"
 msgstr ""
 
+#: src/renderer/views/agent/GroundedAnswer.tsx
+msgid "Sources cited in this answer"
+msgstr ""
+
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Sources claims rest on"
 msgstr ""
@@ -9094,6 +9655,10 @@ msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Stopped. What was found stays; running it again skips it."
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Stops what the agent is doing"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -9216,6 +9781,7 @@ msgstr ""
 msgid "Tabs"
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Tags"
 msgstr ""
@@ -9294,6 +9860,14 @@ msgstr ""
 msgid "The agent"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "The agent asks before it adds, changes or runs anything."
+msgstr ""
+
+#: src/renderer/ui/Citation.tsx
+msgid "The agent cited a passage that none of its searches returned."
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent could not tell. It needs you."
 msgstr ""
@@ -9336,6 +9910,10 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them."
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "The agent stopped unexpectedly."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -9485,6 +10063,14 @@ msgstr ""
 
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "The console"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "The conversation is deleted. What it changed in the project stays."
+msgstr ""
+
+#: src/renderer/views/agent/Composer.tsx
+msgid "The conversation model is chosen in Settings, Models."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -9691,6 +10277,18 @@ msgstr ""
 msgid "The newest one is from {0}."
 msgstr ""
 
+#: src/renderer/ui/Citation.tsx
+msgid "The note changed, and this passage was not found in it."
+msgstr ""
+
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "The note keeps that the agent wrote the text, and that the passage was found but its support was not checked."
+msgstr ""
+
+#: src/renderer/views/agent/NoteFromAnswer.tsx
+msgid "The note keeps that the agent wrote the text."
+msgstr ""
+
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "The notebook has no code to run"
 msgstr ""
@@ -9749,6 +10347,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The passages of {id} were looked for again."
+msgstr ""
+
+#: src/renderer/ui/Citation.tsx
+msgid "The PDF was replaced, and this passage was not found in the new one."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -10042,6 +10644,10 @@ msgstr ""
 msgid "They stay, but their sources cannot be opened until you add it again."
 msgstr ""
 
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "Thinks: {how}"
+msgstr ""
+
 #: src/renderer/views/notebook/menus.ts
 msgid "This cell did not fail"
 msgstr ""
@@ -10258,6 +10864,7 @@ msgstr ""
 msgid "title"
 msgstr ""
 
+#: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -10270,6 +10877,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-import.ts
 msgid "Title only: no author, year or venue read"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "titles and abstracts"
 msgstr ""
 
 #: src/renderer/viewers/csv/FilterBox.tsx
@@ -10604,6 +11215,10 @@ msgstr ""
 msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr ""
 
+#: src/renderer/views/agent/ModelPick.tsx
+msgid "very high"
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 msgid "Video"
 msgstr ""
@@ -10658,6 +11273,10 @@ msgstr ""
 msgid "Waiting for review"
 msgstr ""
 
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Waiting for you"
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Waiting for you."
 msgstr ""
@@ -10681,6 +11300,18 @@ msgstr ""
 
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Ways to run"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Weighed the reviews"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Weighing of the reviews"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Weighing the reviews"
 msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
@@ -10715,8 +11346,16 @@ msgstr ""
 msgid "What do you claim?"
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "What do you want to find out?"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "What each place answered"
+msgstr ""
+
+#: src/renderer/views/agent/StartPage.tsx
+msgid "What fatigue models are used for bonded joints, and how were they validated?"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -10753,6 +11392,10 @@ msgstr ""
 msgid "What it does not cover (optional)"
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "What it read"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "What moved"
 msgstr ""
@@ -10771,6 +11414,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What the agent suggests about your keywords and themes waits here until you accept or reject it."
+msgstr ""
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "What the agent writes appears in this conversation."
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -10833,6 +11480,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Where this value comes from"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Which model did what"
 msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
@@ -10898,8 +11549,23 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Worked"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Worked in the project"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/views/agent/Conversation.tsx
+#: src/renderer/views/agent/SessionList.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 msgid "Working"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Working in the project"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -10934,12 +11600,22 @@ msgstr ""
 msgid "Write a name."
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
+msgid "Write a section"
+msgstr ""
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Write in the cell"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+#: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 msgid "Writing"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Writing in the project"
 msgstr ""
 
 #: src/renderer/views/notebook/words.ts
@@ -10953,6 +11629,14 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Written by you"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Wrote"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Wrote in the project"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -11011,6 +11695,7 @@ msgstr ""
 msgid "you"
 msgstr ""
 
+#: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -11053,6 +11738,10 @@ msgstr ""
 msgid "You can use a LaTeX of your own instead."
 msgstr ""
 
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "You decide"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not kept a figure yet. Keep one in a notebook."
 msgstr ""
@@ -11069,12 +11758,20 @@ msgstr ""
 msgid "You leave Files. It stays as it is, with its tabs and your place in the text."
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "You left it to the agent: {title}"
+msgstr ""
+
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "You wrote this keyword; no reference prints it."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your accepted claims have no value yet."
+msgstr ""
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Your answer"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -11089,6 +11786,10 @@ msgstr ""
 msgid "your claims"
 msgstr ""
 
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Your conversations with the agent are listed here."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Your files were saved first. The PDF changes only if the build ends well."
 msgstr ""
@@ -11101,12 +11802,24 @@ msgstr ""
 msgid "Your last changes are saved and built {quiet} s after you stop typing."
 msgstr ""
 
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Your library first, then works online"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your library has no source yet."
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Your note"
+msgstr ""
+
+#: src/renderer/views/agent/citations.ts
+msgid "your notes"
+msgstr ""
+
+#: src/renderer/views/agent/AboutSession.tsx
+msgid "Your notes"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts

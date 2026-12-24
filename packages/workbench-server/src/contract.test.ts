@@ -1123,6 +1123,14 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("agent.sessions", {});
     await exercise("agent.abort", { sessionId });
     await exercise("agent.transcript", { sessionId });
+    await exercise("agent.session.rename", { sessionId, title: "Mesh" });
+    await exercise("agent.session.setModel", {
+      sessionId,
+      model: { provider: "local", id: "small", family: "small" },
+      thinking: "low",
+    });
+    await exercise("agent.session.about", { sessionId });
+    await exercise("agent.session.delete", { sessionId });
     assert.deepEqual(
       [...seen].sort(),
       Object.keys(METHODS).filter(isAgent).sort(),

@@ -1,6 +1,8 @@
-/* The grounded session (agent.html #session-grounded). Everything else is mockup.css and agent.css. */
+/* "About this session" is a page of text: discover.css draws every .pop as a narrow column of fields. */
+.s-head .pop { display: block; top: calc(100% + 6px); width: 400px; padding: var(--s-3) var(--s-4); z-index: 20; }
+
+/* files.css tints the code of a message in the Files dock; agent.html does not. */
+.agent-main .msg-body code, .dock-head ~ .dock-scroll .msg-body code { padding: 0; font-size: inherit; background: none; }
+
 /* A citation the server could not resolve: struck, as the mockup draws an unresolved tag, and it leads nowhere. */
 .cite-unresolved { color: var(--ink-muted); text-decoration: line-through; cursor: help; }
-/* The toolbar sits over the first line of the selection, from the top of the answer. */
-.sel-bar { transform: translateY(calc(-100% - 6px)); }
-.trace-label .rest .i { vertical-align: -2px; }

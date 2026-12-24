@@ -95,3 +95,33 @@ test("the interface speaks Spanish at once, keeps it over a reload, and goes bac
   await page.getByRole("combobox", { name: "Idioma de la interfaz" }).selectOption("en");
   await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible();
 });
+
+test.describe("with a session that asks and one that works", () => {
+  test.use({ agent: { each: [
+    { version: 1, steps: [
+      { action: "prompt", text: "*" },
+      { action: "event", event: { type: "turn_start" } },
+      { action: "dialog", request: { kind: "confirm", title: "May the agent download it?", message: "One file." }, answer: true },
+      { action: "event", event: { type: "turn_end" } },
+    ] },
+    "works on",
+  ] } });
+
+  test("For you says since when, answers a permission in place, and counts the time of what runs", async ({ page, app }) => {
+    for (const text of ["Find the data", "Read the papers"]) {
+      const { sessionId } = await app.call("agent.session.create", { kind: "research" }) as { sessionId: string };
+      await app.call("agent.prompt", { sessionId, text });
+      if (text === "Find the data") await openApp(page, app);
+    }
+    await expect(page.getByRole("contentinfo", { name: "Status bar" }).getByRole("button", { name: /1 running/ })).toBeVisible();
+    await page.getByRole("button", { name: /^For you: \d+ waiting$/ }).click();
+    const list = page.getByRole("dialog", { name: "For you" });
+    const asks = list.getByRole("listitem").filter({ hasText: "May the agent download it?" });
+    await expect(asks.locator(".nt-time")).not.toBeEmpty();
+    const works = list.getByRole("region", { name: /^Working/ }).getByRole("listitem");
+    await expect(works).toContainText("Read the papers");
+    await expect(works.locator(".nt-time")).toHaveText(/^\d+:\d\d$/);
+    await asks.getByRole("button", { name: "Allow", exact: true }).click();
+    await expect(asks).toHaveCount(0);
+  });
+});

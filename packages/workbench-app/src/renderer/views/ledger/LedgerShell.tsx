@@ -275,6 +275,7 @@ export function LedgerShell() {
         >
           <DockAgent
             label={t`Agent conversation`}
+            inBox
             about={
               <p className="lg-about">
                 <Trans>
@@ -282,9 +283,7 @@ export function LedgerShell() {
                 </Trans>
               </p>
             }
-            told={(text) =>
-              claim === undefined ? text : `About claim ${claim.id}: "${claim.text}"\n\n${text}`
-            }
+            context={claim === undefined ? undefined : `About claim ${claim.id}: "${claim.text}"`}
           >
             <div className="msg msg-agent">
               <div className="msg-head">

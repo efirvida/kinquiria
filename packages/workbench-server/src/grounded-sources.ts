@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { layoutPath, parseNote } from "@kinquiria/core";
-import { currentTextAssets, readProject } from "@kinquiria/harness";
+import { currentTextAssets, readProject, sourceTextHolds } from "@kinquiria/harness";
 import { LibraryCatalog, readLibraryManifest, sourceViews } from "@kinquiria/library";
 
 export interface GroundedLibraryInfo {
@@ -26,6 +26,8 @@ export interface GroundedSources {
   readonly workspace: string;
   /** The text asset hash the library holds now for each source (absent: the source has none). */
   textAssets(libraryId: string, sourceIds: readonly string[]): Promise<Map<string, string>>;
+  /** Whether the text the library holds now for a source, after its PDF was replaced, still has this passage. */
+  sourceHolds(libraryId: string, sourceId: string, text: string): Promise<boolean>;
   /** Whether the note file still holds this text. */
   noteHolds(notePath: string, text: string): boolean;
 }
@@ -71,6 +73,16 @@ export function createGroundedSources(options: {
         workspace: options.projectDir,
         libraryRoot: scope.root,
         sourceIds,
+      });
+    },
+    async sourceHolds(libraryId, sourceId, text) {
+      const scope = options.scopes().find((s) => s.id === libraryId);
+      if (scope === undefined) return false;
+      return sourceTextHolds({
+        workspace: options.projectDir,
+        libraryRoot: scope.root,
+        sourceId,
+        text,
       });
     },
     noteHolds(notePath, text) {

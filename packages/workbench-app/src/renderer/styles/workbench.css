@@ -77,6 +77,8 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* The context menu of the reader and of the manuscript source (ui/ContextMenu), as context-menus.html draws .cm-menu and .cm-submenu. */
 .ctx-menu { position: fixed; z-index: 30; display: block; width: max-content; min-width: 236px; max-width: 100%; }
 .ctx-menu.is-plain { min-width: 168px; }
+/* The models of every provider can be more than the window is high. */
+.ctx-menu.is-plain:not(:has(.cm-host)) { max-height: calc(100vh - 12px); overflow-y: auto; }
 .ctx-menu .menu-item { cursor: pointer; white-space: nowrap; }
 .ctx-menu .menu-item[aria-disabled="true"] { cursor: default; }
 .ctx-menu .menu-item.is-active { background: var(--sunken); }
@@ -97,8 +99,6 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* Agent view: what the mockup's static page does not need. Indigo is what the agent wrote or does; teal is the person's. */
 .st.is-agent { color: var(--agent); }
-.msg-user .msg-head .i { color: var(--primary); }
-.convo > .col > .empty { padding: 0; }
 .agent-main > .empty { padding: var(--s-6); }
 .agent-split { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .agent-unavailable { width: 100%; max-width: 860px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
@@ -106,21 +106,10 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .agent-unavailable .head { display: flex; align-items: center; gap: var(--s-2); }
 .agent-unavailable .head .i { color: var(--inconclusive); }
 .agent-unavailable .connect { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-muted); }
-.newsess-wrap .menu-item[tabindex] { height: 32px; }
-.sess-state { display: flex; align-items: center; gap: 6px; }
-.work-row {
-  display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2);
-  border: 1px solid var(--border); border-left: 3px solid var(--agent); border-radius: var(--radius-control);
-  background: var(--surface); font-size: var(--text-sm); color: var(--agent);
-}
-.work-row .i { flex: none; }
-.work-row .end { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .trace > summary .end .st { font-weight: 400; }
 .dialog-field { margin-top: var(--s-3); }
 .dialog-field .select, .dialog-field .input, .dialog-field .textarea { width: 100%; }
-.dialog-message { margin-top: var(--s-2); }
-.composer-reason { margin-top: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
-.s-composer .composer-bar .grow { flex: 1; }
+.dialog-note.is-lines { white-space: pre-line; }
 .dialog-label { display: block; margin-bottom: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
 fieldset.dialog { margin: 0; min-width: 0; }
 .agent-split { flex: 1; }
@@ -207,6 +196,7 @@ p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled
 .md blockquote { margin: var(--s-2) 0; padding-left: var(--s-3); border-left: 2px solid var(--border); color: var(--ink-muted); }
 .md hr { margin: var(--s-3) 0; border: 0; border-top: 1px solid var(--border); }
 .md a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.md a.cite-n:not(:hover, :focus-visible) { text-decoration: none; }
 .md table { margin: var(--s-2) 0; border-collapse: collapse; font-size: var(--text-sm); display: block; overflow-x: auto; }
 .md th, .md td { padding: 4px var(--s-2); border: 1px solid var(--border); text-align: left; }
 .md th { background: var(--sunken); font-weight: 600; }

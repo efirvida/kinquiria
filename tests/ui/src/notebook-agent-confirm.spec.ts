@@ -66,13 +66,10 @@ const scriptFor = (
     ],
   }) as AgentScript;
 
-const convo = (page: Page) => page.getByRole("log", { name: "Conversation" });
+const convo = (page: Page) => page.getByRole("region", { name: "Conversation", exact: true });
 
 async function ask(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Choose the kind of session" }).click();
-  await page.getByRole("menuitem", { name: "Code session" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
-  const composer = page.getByRole("textbox", { name: "Message the agent" });
+  const composer = page.getByRole("textbox", { name: "Ask the agent" });
   await composer.fill("Run the bootstrap");
   await composer.press("Enter");
 }
@@ -262,10 +259,10 @@ test.describe("every other confirmation", () => {
     await openApp(page, app, "#/agent");
     await ask(page);
     const card = convo(page).getByRole("group", { name: "Go on" });
-    await expect(card.getByRole("button", { name: "Confirm" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
     await expect(card.getByRole("checkbox")).toHaveCount(0);
     await expect(card.getByRole("radio")).toHaveCount(0);
-    await card.getByRole("button", { name: "Confirm" }).click();
+    await card.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(card).toHaveCount(0);
   });
 });
