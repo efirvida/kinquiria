@@ -1,4 +1,4 @@
-name: Installers
+name: Linux application
 
 on:
   push:
@@ -22,9 +22,7 @@ jobs:
           node-version: "24.x"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: What makes an rpm
-        run: sudo apt-get update -q && sudo apt-get install -yq rpm
-      - name: Build the installers
+      - name: Build the AppImage
         run: |
           pnpm exec tsc --build
           pnpm --filter @kinquiria/workbench-app package:linux
@@ -32,14 +30,11 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: kinquiria-linux
-          path: |
-            packages/workbench-app/release/*.AppImage
-            packages/workbench-app/release/*.deb
-            packages/workbench-app/release/*.rpm
+          path: packages/workbench-app/release/*.AppImage
           if-no-files-found: error
           compression-level: 0
 
-  # A system with nothing of ours in it: only what the package asks for gets installed.
+  # A system with nothing of ours in it: only what any desktop has gets installed.
   clean:
     needs: linux
     runs-on: ubuntu-24.04
@@ -53,17 +48,13 @@ jobs:
         with:
           name: kinquiria-linux
           path: pkg
-      - name: Install it and start it
+      - name: Start it
         run: docker run --rm --privileged --shm-size=1g -v "$PWD/pkg:/pkg:ro" -v "$PWD/scripts/try-installed.sh:/try.sh:ro" ${{ matrix.system }} sh /try.sh
 
   # The journey of the package on Ubuntu as it comes, with its restrictions on.
   journey:
     needs: linux
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [deb, AppImage]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -76,15 +67,9 @@ jobs:
         with:
           name: kinquiria-linux
           path: pkg
-      - name: Put the package in its place
+      - name: Name the file
         run: |
-          if [ "${{ matrix.kind }}" = deb ]; then
-            sudo apt-get update -q && sudo apt-get install -yq ./pkg/*.deb
-            echo "KINQUIRIA_PACKAGED=/opt/Kinquiria/kinquiria" >> "$GITHUB_ENV"
-          else
-            chmod +x pkg/*.AppImage
-            echo "KINQUIRIA_PACKAGED=$(realpath pkg/*.AppImage)" >> "$GITHUB_ENV"
-            echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
-          fi
-      - name: Library, text, PDF, notebook and letters, from the installed package
+          chmod +x pkg/*.AppImage
+          echo "KINQUIRIA_PACKAGED=$(realpath pkg/*.AppImage)" >> "$GITHUB_ENV"
+      - name: Library, text, PDF, notebook and letters, from the AppImage
         run: pnpm --filter @kinquiria/ui-tests exec playwright test src/packaged.spec.ts --project=light

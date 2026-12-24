@@ -33,11 +33,12 @@ test("the package carries the product name from product.ts, and its pieces are t
   ]);
 });
 
-test("the deb and the rpm name the programs the agent's sandbox runs on (ADR-0013 decision 13)", () => {
-  const [, deb = "", rpm = ""] = read("electron-builder.yml").split(/^(?:deb|rpm):$/m);
-  for (const list of [deb, rpm])
-    for (const dependency of ["bubblewrap", "socat", "ripgrep"])
-      assert.match(list, new RegExp(`^ {4}- ${dependency}$`, "m"));
+test("Linux gets one file for every distribution (owner, 2026-12-24)", () => {
+  const targets = [...read("electron-builder.yml").matchAll(/^ {4}- target: (.+)$/gm)];
+  assert.deepEqual(
+    targets.map(([, name]) => name),
+    ["AppImage"],
+  );
 });
 
 test("IBM Plex comes from the package's own files, with the mockups' weights and no network address", () => {

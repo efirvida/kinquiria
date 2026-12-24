@@ -37,13 +37,11 @@ files:
 # name `app.asar/...`, which no child process or dlopen can open (probed: "vec0.so.so: Not a directory", "libvips-cpp.so.8.18.7:
 # cannot open shared object file"), and asarUnpack does not change the path the modules see. Loose files do.
 asar: false
+# One file for every distribution (owner, 2026-12-24). It cannot ask for bubblewrap, socat and ripgrep, which isolate the
+# agent's commands (ADR-0013 s.13): the application says when they are missing, and does not run those commands.
 linux:
   target:
     - target: AppImage
-      arch: [x64]
-    - target: deb
-      arch: [x64]
-    - target: rpm
       arch: [x64]
   icon: assets/icon.png
   executableName: kinquiria
@@ -52,36 +50,3 @@ linux:
   description: Literature, notes, data, claims and the manuscript in one place, joined to each other.
   maintainer: Eduardo Firvida
 artifactName: ${productName}-${version}-${arch}.${ext}
-deb:
-  packageName: kinquiria
-  # electron-builder's own list for an Electron app, plus the three programs the agent's sandbox runs on Linux
-  # (ADR-0013 s.13: bubblewrap, socat, ripgrep; compute/src/local.ts asks SandboxManager.checkDependenciesAsync when a
-  # run is requested). Setting `depends` replaces the default list, so it is repeated here.
-  depends:
-    - libgtk-3-0
-    - libnotify4
-    - libnss3
-    - libxss1
-    - libxtst6
-    - xdg-utils
-    - libatspi2.0-0
-    - libuuid1
-    - libsecret-1-0
-    - bubblewrap
-    - socat
-    - ripgrep
-rpm:
-  packageName: kinquiria
-  # The same, with the names of Fedora. electron-builder's list also names openSUSE's.
-  depends:
-    - gtk3
-    - libnotify
-    - nss
-    - libXScrnSaver
-    - (libXtst or libXtst6)
-    - xdg-utils
-    - at-spi2-core
-    - (libuuid or libuuid1)
-    - bubblewrap
-    - socat
-    - ripgrep
