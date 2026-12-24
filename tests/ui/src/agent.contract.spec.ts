@@ -104,6 +104,8 @@ test.describe("with a scripted agent", () => {
     await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("improves accuracy.");
     // A reload starts a new event stream, so keep what this page received first.
     const before = await log.events();
+    // The body of a request still in flight when the page is left never ends to arrive.
+    await log.settle();
     // A reload asks for the transcript again.
     await page.reload({ waitUntil: "load" });
     await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("improves accuracy.");

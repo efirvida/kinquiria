@@ -156,6 +156,8 @@ export function createNotesService(options: {
   documents: DocumentService;
   /** The files the project's maps put on a canvas, by path: the maps that name each. */
   mapFiles(): Promise<ReadonlyMap<string, readonly string[]>>;
+  /** The manuscripts that name each note, by the id of the note. */
+  manuscripts?: () => Promise<ReadonlyMap<string, readonly string[]>>;
   /** The claims that have evidence made from each note, by the id of the note (ADR-0056, amendment 1). */
   claims?: () => Promise<ReadonlyMap<string, readonly { id: string; text: string }[]>>;
   /** What a person calls a library source ("Okonkwo 2019"); undefined when it has no record. */
@@ -343,7 +345,7 @@ export function createNotesService(options: {
 
   const mapTitle = (path: string): string => basename(path).replace(/\.canvas$/i, "");
 
-  /** What puts a note to use: the maps that have it on a canvas, the notes that link to it and the claims it is evidence of. */
+  /** What puts a note to use: the maps that have it on a canvas, the notes that link to it, the manuscripts that name it and the claims it is evidence of. */
   async function backlinksOf(notes: readonly Indexed[]): Promise<Map<string, NoteUse[]>> {
     const used = new Map<string, NoteUse[]>();
     const add = (path: string, link: NoteUse) => used.set(path, [...(used.get(path) ?? []), link]);
@@ -352,6 +354,11 @@ export function createNotesService(options: {
     for (const note of notes)
       for (const path of linkedFrom(notes, note))
         add(path, { kind: "note", path: note.path, title: note.title });
+    const manuscripts = await options.manuscripts?.();
+    if (manuscripts !== undefined && manuscripts.size > 0)
+      for (const { path, id } of notes)
+        for (const file of (id === undefined ? undefined : manuscripts.get(id)) ?? [])
+          add(path, { kind: "manuscript", path: file, title: basename(file) });
     const claims = await options.claims?.();
     if (claims !== undefined && claims.size > 0)
       for (const { path, id } of notes)

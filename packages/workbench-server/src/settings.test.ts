@@ -834,6 +834,7 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       overridden: false,
     });
     const good: [string, string | number | boolean][] = [
+      ["files.openWithoutAsking", "analysis,notes"],
       ["appearance.theme", "dark"],
       ["appearance.interfaceScale", 150],
       ["appearance.editorFontSize", 32],

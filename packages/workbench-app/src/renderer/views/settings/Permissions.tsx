@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
 import { HREF, useSettingsPlace } from "../../route";
 import { Icon } from "../../ui/Icon";
+import type { Place } from "../files/menus";
+import { placesIn, REMEMBERED } from "../files/places";
 import { Block, PageHead, Say, SetDialog } from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
@@ -201,7 +203,7 @@ function useAnswerWords() {
   };
 }
 
-/** The questions the person asked not to hear again (ADR-0052, ADR-0064), each with its way back. */
+/** The questions the person asked not to hear again (ADR-0052, ADR-0060, ADR-0064), each with its way back. */
 function Remembered() {
   const { t } = useLingui();
   const bridge = useBridge();
@@ -212,28 +214,61 @@ function Remembered() {
   const answers = ["notebook", "project", "everywhere"].flatMap((scope) =>
     (list.data?.permissions ?? []).filter((one) => one.scope === scope),
   );
-  const forget = (rows: readonly Answer[]) =>
+  // The places Files goes to without asking belong to the person (ADR-0060 §4b).
+  const settings = useSettings();
+  const places = placesIn(settings.all[REMEMBERED]?.value);
+  const placeWords: Record<Place, string> = {
+    analysis: t`Go to Analysis to open a notebook`,
+    notes: t`Go to Notes to open a map`,
+    reader: t`Go to the reader to open a PDF`,
+    claims: t`Go to Claims from a manuscript`,
+    library: t`Go to Library from a manuscript`,
+  };
+  const forget = (gone: { answers?: readonly Answer[]; places?: readonly Place[] }) =>
     void run(async () => {
-      for (const { kind, scope, notebook } of rows)
+      for (const { kind, scope, notebook } of gone.answers ?? [])
         await bridge.request("notebook.permissions.forget", {
           kind,
           scope,
           ...(notebook === undefined ? {} : { notebook }),
         });
-    }).then(list.reload);
+      if (gone.places !== undefined && gone.places.length > 0)
+        await bridge.request("settings.set", {
+          scope: "user",
+          key: REMEMBERED,
+          value: places.filter((place) => !gone.places?.includes(place)).join(","),
+        });
+    }).then(() => {
+      list.reload();
+      settings.reload();
+    });
+  const rows = [
+    ...answers.map((answer) => ({
+      id: `${answer.kind}:${answer.scope}:${answer.notebook ?? ""}`,
+      what: words(answer),
+      how: t`Allowed without asking`,
+      forget: () => forget({ answers: [answer] }),
+    })),
+    ...places.map((place) => ({
+      id: place,
+      what: placeWords[place],
+      how: t`Without asking`,
+      forget: () => forget({ places: [place] }),
+    })),
+  ];
   return (
     <Block
       id="remembered"
       title={t`Answers you asked to remember`}
       note={<Trans>Forget one, and the application asks again.</Trans>}
       action={
-        answers.length > 0 && (
+        rows.length > 0 && (
           <button
             className="btn btn-sm btn-ghost"
             type="button"
             id="forget-all"
             disabled={busy}
-            onClick={() => forget(answers)}
+            onClick={() => forget({ answers, places })}
           >
             <Trans>Forget all</Trans>
           </button>
@@ -241,18 +276,15 @@ function Remembered() {
       }
     >
       <Say bad>{problem ?? list.error}</Say>
-      {answers.length > 0 ? (
+      {rows.length > 0 ? (
         <ul className="rows card" aria-label={t`Answers you asked to remember`}>
-          {answers.map((answer) => {
-            const what = words(answer);
+          {rows.map(({ id, what, how, forget: forgetIt }) => {
             const inside = what.charAt(0).toLowerCase() + what.slice(1);
             return (
-              <li key={`${answer.kind}:${answer.scope}:${answer.notebook ?? ""}`}>
+              <li key={id}>
                 <div className="grow">
                   <p className="row-title">{what}</p>
-                  <p className="meta">
-                    <Trans>Allowed without asking</Trans>
-                  </p>
+                  <p className="meta">{how}</p>
                 </div>
                 <div className="acts">
                   <button
@@ -260,7 +292,7 @@ function Remembered() {
                     type="button"
                     aria-label={t`Forget: ${inside}`}
                     disabled={busy}
-                    onClick={() => forget([answer])}
+                    onClick={forgetIt}
                   >
                     <Trans>Forget</Trans>
                   </button>

@@ -162,11 +162,19 @@ test("the scripts are the project's .py files in any folder; a new one never tak
     const paths = async () =>
       valid("scripts.list", await scripts.list()).scripts.map((row) => row.path);
     assert.deepEqual(await paths(), [FIT, "setup.py"]);
-    const first = valid("scripts.create", await scripts.create());
+    const first = valid("scripts.create", await scripts.create({}));
     assert.equal(first.path, "analysis/Untitled.py");
-    assert.equal((await scripts.create()).path, "analysis/Untitled-2.py");
+    assert.equal((await scripts.create({})).path, "analysis/Untitled-2.py");
     assert.equal(await readFile(join(dir, first.path), "utf8"), "");
     await assert.rejects(scripts.read("analysis/fit.ipynb"), /not a \.py file/);
+    // Made for a table, it reads it; anything else is refused and leaves no file.
+    await writeFile(join(dir, "lives.csv"), "a,b\n1,2\n");
+    const reading = await scripts.create({ data: "lives.csv" });
+    assert.equal(
+      await readFile(join(dir, reading.path), "utf8"),
+      'import pandas as pd\n\ndata = pd.read_csv("lives.csv")\ndata.head()\n',
+    );
+    await assert.rejects(scripts.create({ data: "setup.py" }), /not a CSV or TSV file/);
   }));
 
 test("the file runs whole from disk with its arguments and folder; the console keeps what it printed", () =>

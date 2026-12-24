@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import {
-  nextOf,
-  passes,
-  type QueueFilter,
-  type QueueItem,
-  type QueueKind,
-  queueItems,
-} from "./review-queue";
-
-export const QUEUE_KINDS: readonly QueueKind[] = ["same", "keyword", "theme"];
+import { nextOf, passes, type QueueFilter, type QueueItem, queueItems } from "./review-queue";
 
 /**
  * The suggestions about the vocabulary that wait for the person, and the ones decided. The Library owns it: the side
@@ -86,7 +77,7 @@ export function useReviewQueue(active: boolean) {
 }
 export type ReviewQueue = ReturnType<typeof useReviewQueue>;
 export const libraryOf = (item: QueueItem, queue: ReviewQueue): string | undefined =>
-  item.kind === "same"
+  "pair" in item
     ? queue.libraryId
     : item.kind === "keyword"
       ? item.keyword.libraryId

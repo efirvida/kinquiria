@@ -211,3 +211,29 @@ test("progress is told for every page fetched", async () => {
     assert.deepEqual((events[0] as { kind: string }).kind, "page");
   });
 });
+
+test("a work the library cites keeps which of its references cite it, by DOI", async () => {
+  await withSeeds(2, async (workspace) => {
+    const seed = (i: number, refs: number[]) => ({
+      ...node(i, refs),
+      doi: `https://doi.org/10.5555/SEED.${i}`,
+    });
+    const record = await expandFromSeeds(
+      base(workspace, {
+        get: async (url) =>
+          body(
+            new URL(url).searchParams.get("filter")?.startsWith("doi:")
+              ? [seed(0, [7, 8]), seed(1, [7])]
+              : [node(7), node(8)],
+          ),
+      }),
+    );
+    assert.deepEqual(
+      record.candidates.map(({ citedBy, citedByDois }) => [citedBy, citedByDois]),
+      [
+        [2, ["10.5555/seed.0", "10.5555/seed.1"]],
+        [1, ["10.5555/seed.0"]],
+      ],
+    );
+  });
+});

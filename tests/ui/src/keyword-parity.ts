@@ -69,14 +69,14 @@ const procedure = { proposedBy: "procedure:keyword-groups", ts: TS } as const;
 /**
  * The review queue of keyword-review.html: seven pairs of the mockup, three more behind "Show more", written
  * the way a decision model and the procedures write them (the harness API, one line per proposal).
- * Only the pairs exist: no procedure proposes inferred keywords or vocabulary imports yet.
+ * The last two are what importing a vocabulary leaves: subjects that a keyword of the library is another name of.
  */
 function reviewQueuePairs(): ProposeInput[] {
   const probes = (first: string, second: string, ...outcomes: ("same_concept" | "different" | "cannot_tell")[]) =>
     [first, second].slice(0, outcomes.length).map((shownFirst, at) => ({ shownFirst, outcome: outcomes[at]! }));
   return [
     { ...decisionModel, forms: ["spectrum loading", "variable amplitude loading"], labels: ["spectrum loading", "variable amplitude loading"], preferredLabel: "variable amplitude loading", sourceCounts: [11, 14], inBoth: 4, evidence: "Agent: both labels describe a load history whose amplitude varies; 4 sources use them interchangeably in the abstract." },
-    { ...procedure, origin: "note-tag", forms: ["wöhler curve", "s n curve"], labels: ["Wöhler curve", "S–N curve"], preferredLabel: "S–N curve", sourceCounts: [6, 19], inBoth: 3, evidence: "listed as aliases of one topic" },
+    { proposedBy: "procedure:vocabulary OpenAlex", ts: TS, origin: "vocabulary", vocabulary: { name: "OpenAlex" }, forms: ["wöhler curve", "s n curve"], labels: ["Wöhler curve", "S–N curve"], preferredLabel: "S–N curve", sourceCounts: [6, 19], inBoth: 3, evidence: "OpenAlex lists them as names of one subject" },
     { ...procedure, origin: "normal-form-variant", forms: ["glass fibre", "glass fiber"], labels: ["glass fibre", "glass fiber"], preferredLabel: "glass fibre", sourceCounts: [12, 4], inBoth: 0, evidence: "one word differs by a letter" },
     { ...decisionModel, forms: ["rainflow counting", "rainflow cycle counting"], labels: ["rainflow counting", "rainflow cycle counting"], preferredLabel: "rainflow counting", sourceCounts: [12, 3], inBoth: 2, evidence: "Both labels name the same counting method.", decision: { outcome: "same_concept", packet: "with abstract", probes: probes("rainflow counting", "rainflow cycle counting", "same_concept", "same_concept") } },
     { ...decisionModel, forms: ["debonding", "delamination"], labels: ["debonding", "delamination"], preferredLabel: "delamination", sourceCounts: [5, 22], inBoth: 1, evidence: "Read the titles of the sources that use either label.", decision: { outcome: "same_concept", packet: "titles only", probes: probes("debonding", "delamination", "same_concept", "different") },
@@ -90,13 +90,15 @@ function reviewQueuePairs(): ProposeInput[] {
     { ...procedure, origin: "note-tag", forms: ["crack growth", "crack propagation"], labels: ["crack growth", "crack propagation"], preferredLabel: "crack growth", sourceCounts: [30, 21], inBoth: 8, evidence: "tagged together in one note" },
     { ...procedure, origin: "similarity", forms: ["bonded joint", "adhesive bonded joint"], labels: ["bonded joint", "adhesive bonded joint"], preferredLabel: "bonded joint", sourceCounts: [9, 4], inBoth: 0, evidence: "the same words without the first" },
     { ...decisionModel, forms: ["stiffness degradation", "stiffness loss"], labels: ["stiffness degradation", "stiffness loss"], preferredLabel: "stiffness degradation", sourceCounts: [8, 5], inBoth: 1, evidence: "Both labels describe a falling stiffness.", decision: { outcome: "same_concept", packet: "with abstract", probes: probes("stiffness degradation", "stiffness loss", "same_concept", "same_concept") } },
+    { proposedBy: "procedure:vocabulary MSC2020", ts: TS, origin: "vocabulary", vocabulary: { name: "MSC2020", code: "74R20", adds: "anelastic fracture and damage" }, forms: ["anelastic fracture and damage", "anelastic damage"], labels: ["Anelastic fracture and damage", "anelastic damage"], preferredLabel: "Anelastic fracture and damage", sourceCounts: [0, 5], evidence: "MSC2020 lists them as names of one subject" },
+    { proposedBy: "procedure:vocabulary OpenAlex", ts: TS, origin: "vocabulary", vocabulary: { name: "OpenAlex", adds: "fatigue and fracture mechanics" }, forms: ["fatigue and fracture mechanics", "fatigue life"], labels: ["Fatigue and fracture mechanics", "fatigue life"], preferredLabel: "Fatigue and fracture mechanics", sourceCounts: [0, 38], evidence: "OpenAlex lists them as names of one subject" },
   ];
 }
 
 /** Seed the review queue; the dock opens on the unstable pair, as keyword-review.html does. */
 export async function seedReviewQueueParity(app: LibraryApp): Promise<void> {
   // A preferred term binds keywords its library has (ADR-0038): the sources that print them come first.
-  const printed = ["spectrum loading", "variable amplitude loading", "fem", "finite element method", "finite element", "finite element analysis", "delamination", "interlaminar failure"];
+  const printed = ["spectrum loading", "variable amplitude loading", "fem", "finite element method", "finite element", "finite element analysis", "delamination", "interlaminar failure", "fatigue life", "fatigue life prediction", "anelastic damage"];
   const bibtex = printed.map((label, index) =>
     `@article{queue-seed-${index},\n  title={Review queue seed ${index + 1}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/queue-seed.${index + 1}},\n  keywords={${label}}\n}`).join("\n\n");
   await writeFile(join(app.fixture.projectDir, "queue-seed.bib"), bibtex);
@@ -104,6 +106,7 @@ export async function seedReviewQueueParity(app: LibraryApp): Promise<void> {
   await app.call("vocabulary.concept.bind", { forms: ["fem", "finite element method"], preferredLabel: "finite element method" });
   await app.call("vocabulary.concept.bind", { forms: ["finite element", "finite element analysis"], preferredLabel: "finite element analysis" });
   await app.call("vocabulary.concept.bind", { forms: ["delamination", "interlaminar failure"], preferredLabel: "delamination" });
+  await app.call("vocabulary.concept.bind", { forms: ["fatigue life", "fatigue life prediction"], preferredLabel: "fatigue life prediction" });
   for (const pair of reviewQueuePairs()) await proposeSameConcept(libraryDir(app), pair);
 }
 

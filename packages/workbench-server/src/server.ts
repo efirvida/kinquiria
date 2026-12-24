@@ -72,7 +72,14 @@ import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
-import { apaText, bibtexOf, claimUses, manuscriptsCiting, mapsNaming } from "./reference-uses.js";
+import {
+  apaText,
+  bibtexOf,
+  claimUses,
+  manuscriptsByNote,
+  manuscriptsCiting,
+  mapsNaming,
+} from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createReviewsService } from "./reviews.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
@@ -314,6 +321,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const vocabularyProposals = createVocabularyProposalsService({
+    projectDir: options.projectDir,
     scopes,
     now,
     sources: (params) => library.sources(params),
@@ -350,6 +358,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     changed: (paths, revisions) => {
       void scanner.changed(paths);
+      void manuscript.followed(paths);
       emit({ event: "files.changed", data: { paths: [...paths], revisions: { ...revisions } } });
       for (const path of paths) {
         const revision = revisions[path] as string;
@@ -399,6 +408,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     citable: () => library.citable(),
     ledgerRoots: () => library.ledgerRoots(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
+    reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
   });
 
   const map = createMapService({
@@ -583,6 +593,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (paths) => {
       emit({ event: "files.changed", data: { paths } });
       void scanner.changed(paths);
+      void manuscript.followed(paths);
       void manuscript.noteChanged(paths);
       void map.noteChanged(paths);
       void notebook.noteChanged(paths);
@@ -617,6 +628,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     documents,
     mapFiles: () => map.filesNamed(),
+    manuscripts: () => manuscriptsByNote(options.projectDir, scanner),
     claims: () => ledger.claimsByNote(),
     sourceName,
   });
@@ -666,6 +678,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       // The agent's own Pi environment is configuration.
       dataDir: configDir,
       notebookPort: createNotebookPort(notebook),
+      manuscriptPort: manuscript.portFor,
       scriptPort: createScriptPort(scripts, documents, sessions.info),
       notebookPermissions,
     });
@@ -816,6 +829,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "vocabulary.migration.cleanup": (params) => migration.cleanup(params),
     "vocabulary.proposals.list": (params) => vocabularyProposals.list(params),
     "vocabulary.proposals.generate": (params) => vocabularyProposals.generate(params),
+    "vocabulary.importFile": (params) => vocabularyProposals.importFile(params),
     "vocabulary.proposal.accept": (params) => vocabularyProposals.accept(params),
     "vocabulary.proposal.reject": (params) => vocabularyProposals.reject(params),
     "vocabulary.proposal.split": (params) => vocabularyProposals.split(params),
@@ -953,6 +967,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.import": (params) => discover.import(params),
     "discover.expand": (params) => discover.expand(params),
     "discover.expansions": () => discover.expansions(),
+    "discover.citedOutside": (params) => discover.citedOutside(params),
     "discover.expansion": (params) => discover.expansion(params),
     "discover.accept": (params) => discover.accept(params),
     "discover.citations": (params) => citations.read(params),
@@ -1025,7 +1040,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.write": (params) => documents.write(params),
     "files.create": (params) => documents.create(params),
     "files.mkdir": (params) => documents.mkdir(params),
-    "files.rename": (params) => documents.rename(params),
+    "files.rename": async (params) => {
+      const renamed = await documents.rename(params);
+      await manuscript.moved(params);
+      return renamed;
+    },
     "files.delete": (params) => documents.delete(params),
     "project.viewers.set": (params) => domainAsync(() => viewerSettings.set(params)),
     "reader.open": (params) => reader.open(params),
@@ -1083,6 +1102,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.proposals": (params) => manuscript.proposals(params),
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.undoDecision": (params) => manuscript.undoDecision(params),
+    "manuscript.suggest": (params) => manuscript.suggest(params),
+    "manuscript.comments": (params) => manuscript.comments(params),
+    "manuscript.comment": (params) => manuscript.comment(params),
+    "manuscript.comment.reply": (params) => manuscript.reply(params),
+    "manuscript.comment.resolve": (params) => manuscript.resolve(params),
+    "manuscript.comment.place": (params) => manuscript.place(params),
+    "manuscript.comment.delete": (params) => manuscript.deleteComment(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.definitions": (params) => manuscript.definitions(params),
@@ -1105,7 +1131,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.list": () => notebook.list(),
     "notebook.read": (params) => notebook.read(params),
     "notebook.save": (params) => notebook.save(params),
-    "notebook.create": () => notebook.create(),
+    "notebook.create": (params) => notebook.create(params),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
     "notebook.input": (params) => notebook.input(params),
@@ -1119,7 +1145,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "references.create": (params) => references.create(params),
     "scripts.list": () => scripts.list(),
-    "scripts.create": () => scripts.create(),
+    "scripts.create": (params) => scripts.create(params),
     "scripts.asNotebook": ({ path }) => scripts.asNotebook(path),
     "scripts.read": ({ path }) => scripts.read(path),
     "scripts.configure": (params) => scripts.configure(params),

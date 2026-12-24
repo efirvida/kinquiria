@@ -85,15 +85,10 @@ export function useNotesDesk({
     { label: t`New map…`, icon: "network", run: () => newMap() },
   ];
   const makeMap = async (name: string, notes: readonly NoteEntry[]) => {
-    const made = await bridge.request("map.create", { name: `${name}.canvas` });
-    if (notes.length > 0) {
-      const { canvas, revision } = await bridge.request("map.read", { path: made.path });
-      await bridge.request("map.save", {
-        path: made.path,
-        canvas: { ...canvas, nodes: cardsOf(notes) },
-        baseRevision: revision,
-      });
-    }
+    const made = await bridge.request("map.create", {
+      name: `${name}.canvas`,
+      canvas: { nodes: cardsOf(notes), edges: [] },
+    });
     window.location.hash = mapHref(made.path);
   };
   const dialog: ReactNode = (

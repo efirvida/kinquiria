@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 
 import { projectCache } from "./project-cache";
 
-/** What puts a note to use: a map that has it on its canvas, or another note that links to it. */
+/** What puts a note to use: a map, another note, a manuscript or a claim. */
 export type NoteUse = Methods["notes.read"]["result"]["backlinks"][number];
 
 const BridgeContext = createContext<WorkbenchBridge | null>(null);

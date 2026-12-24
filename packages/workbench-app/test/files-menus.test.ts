@@ -12,7 +12,7 @@ import { checkRename, followRename } from "../src/renderer/views/files/newEntry.
 const calls: string[] = [];
 const did = (name: string) => () => void calls.push(name);
 const act: TreeActions & TabActions = {
-  leaveTo: (place) => void calls.push(`leave ${place}`),
+  leaveTo: (place, _, make) => void calls.push(`leave ${place}${make ? ` ${make}` : ""}`),
   openInSystem: did("system"),
   showInSystem: undefined,
   openAs: (_, viewer) => void calls.push(`as ${viewer}`),
@@ -73,9 +73,18 @@ describe("the menu of a row of the tree (files-shell.js)", () => {
       "Notes",
       "The application of your system",
     ]);
-    assert.deepEqual(names(find(treeRows(file("a.csv"), act), "Open in").sub), [
+    assert.deepEqual(names(find(treeRows(file("a.txt"), act), "Open in").sub), [
       "The application of your system",
     ]);
+  });
+
+  it("a table goes into a new notebook or a new script", () => {
+    const { sub = [] } = find(treeRows(file("data/a.csv"), act), "Open in");
+    assert.deepEqual(names(sub), ["A notebook", "A new script", "The application of your system"]);
+    calls.length = 0;
+    find(sub, "A notebook").run?.();
+    find(sub, "A new script").run?.();
+    assert.deepEqual(calls, ["leave analysis notebook", "leave analysis script"]);
   });
 
   it("what this computer cannot do is drawn without an action and says why", () => {

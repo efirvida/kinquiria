@@ -199,6 +199,8 @@ export interface ExpansionRecord {
     readonly key: string;
     /** Seeds that cite it. */
     readonly citedBy: number;
+    /** The DOIs of the library's own references that cite it. Absent when none does, and in older walks. */
+    readonly citedByDois?: readonly string[];
     /** Seeds it cites. */
     readonly cites: number;
     readonly depth: number;

@@ -7,6 +7,9 @@
  * stale with what changed and applies nothing. Proposals and decisions are create-only files, so
  * history is never rewritten. A decision never edits its proposal. Undoing a decision is one more
  * act of the person: `undoDecision` puts the text back and offers the same change as a new proposal.
+ *
+ * In a manuscript (`.tex`) a change is bound to its words and not to the whole file, a person may suggest too, and what the
+ * agent suggests is checked against the text before and after it (ADR-0034, amendment of 2026-12-24; ADR-0022 decision 2).
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -16,10 +19,12 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
+  type ProposalAnchor,
   type ProposalChange,
   type ProposalDecisionRecord,
   type ProposalRead,
@@ -27,6 +32,12 @@ import {
   validateProposal,
   validateProposalDecision,
 } from "@kinquiria/core";
+import {
+  anchorOf,
+  type InvariantChange,
+  invariantChanges,
+  placeOfReplacement,
+} from "@kinquiria/formats";
 import { workspacePath } from "./pdf.js";
 import type { ConfirmUi } from "./write-tools.js";
 
@@ -39,7 +50,13 @@ export interface ProposalView {
   readonly decision?: ProposalDecisionRecord;
   /** For a pending proposal: true when some read item no longer has its recorded revision. */
   readonly inputsChanged?: boolean;
+  /** For a waiting change of the agent to a manuscript, in its place: what it changes that a rewording may not. */
+  readonly invariants?: readonly InvariantChange[];
 }
+
+/** It changes something a rewording may not, and no words of the person asked for it: it cannot be accepted. */
+export const isBlocked = (view: ProposalView): boolean =>
+  (view.invariants?.length ?? 0) > 0 && view.proposal.asked === undefined;
 
 interface Location {
   readonly workspace: string;
@@ -85,22 +102,36 @@ function checkTarget(location: Location, target: string): string {
   return file;
 }
 
-/** Index of the quote with its context; it must occur exactly once. */
-function locate(content: string, change: Extract<ProposalChange, { type: "replace" }>): number {
-  const needle = change.prefix + change.quote + change.suffix;
-  const first = content.indexOf(needle);
-  if (first < 0) throw new Error("the quoted text was not found in the target");
-  if (content.indexOf(needle, first + 1) >= 0)
-    throw new Error("the quoted text occurs more than once; add prefix or suffix context");
-  return first + change.prefix.length;
+type Bound = Pick<ProposalRecord, "target" | "change" | "reads" | "anchor">;
+
+/** Where the quote is: once in the text with its context or, with an anchor, in its place. */
+function locate(
+  content: string,
+  change: Extract<ProposalChange, { type: "replace" }>,
+  anchor: ProposalAnchor | undefined,
+): number {
+  const place = placeOfReplacement(content, change, anchor);
+  if (place !== undefined) return place.from;
+  throw new Error(
+    content.includes(change.prefix + change.quote + change.suffix)
+      ? "the quoted text occurs more than once; add prefix or suffix context"
+      : "the quoted text was not found in the target",
+  );
 }
 
-function apply(content: string | undefined, change: ProposalChange): string {
+function apply(
+  content: string | undefined,
+  { change, anchor }: Pick<Bound, "change" | "anchor">,
+): string {
   if (change.type === "create") return change.content;
   if (content === undefined) throw new Error("the target does not exist");
-  const at = locate(content, change);
+  const at = locate(content, change, anchor);
   return content.slice(0, at) + change.replacement + content.slice(at + change.quote.length);
 }
+
+const isManuscript = (path: string) => path.toLowerCase().endsWith(".tex");
+const textOf = (file: string): string | undefined =>
+  existsSync(file) ? readFileSync(file, "utf8") : undefined;
 
 function load<T>(dir: string, validate: (v: unknown) => readonly unknown[]): T[] {
   if (!existsSync(dir)) return [];
@@ -111,7 +142,7 @@ function load<T>(dir: string, validate: (v: unknown) => readonly unknown[]): T[]
     .filter((record) => validate(record).length === 0);
 }
 
-function changedReads(location: Location, reads: readonly ProposalRead[]) {
+function changedRevisions(location: Location, reads: readonly ProposalRead[]) {
   return reads
     .map((read) => ({
       path: read.path,
@@ -121,6 +152,29 @@ function changedReads(location: Location, reads: readonly ProposalRead[]) {
     .filter((r) => r.recorded !== r.current);
 }
 
+/** What changed of what the proposal was made on: an anchored change asks of its target only that the words are there. */
+function changedReads(location: Location, { target, change, reads, anchor }: Bound) {
+  return changedRevisions(location, reads).filter(({ path }) => {
+    if (path !== target.path || anchor === undefined || change.type !== "replace") return true;
+    const text = textOf(workspacePath(location.workspace, path));
+    return text === undefined || placeOfReplacement(text, change, anchor) === undefined;
+  });
+}
+
+/** The revision of every item a change was made on, the target first. */
+const readsOf = (location: Location, paths: readonly string[]): ProposalRead[] =>
+  paths
+    .filter((path, i, all) => all.indexOf(path) === i)
+    .map((path) => ({ path, revision: revisionOf(workspacePath(location.workspace, path)) }));
+
+function checked(proposal: ProposalRecord): ProposalRecord {
+  const problems = validateProposal(proposal);
+  if (problems.length) throw new Error(`invalid proposal: ${JSON.stringify(problems)}`);
+  return proposal;
+}
+
+const fileOf = (location: Location, id: string) => join(dirs(location).proposals, `${id}.json`);
+
 export async function proposeChange(
   request: Location & {
     readonly target: string;
@@ -128,32 +182,121 @@ export async function proposeChange(
     /** Other workspace files the proposal was based on; their revisions are recorded too. */
     readonly alsoRead?: readonly string[];
     readonly rationale?: string;
+    /** The place of the quote, when the caller knows it; a manuscript's is made from its only place otherwise. */
+    readonly anchor?: ProposalAnchor;
+    readonly asked?: string;
   },
-  context: { readonly now?: () => Date; readonly author?: string } = {},
+  context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
   const file = checkTarget(request, request.target);
   const current = existsSync(file) ? readFileSync(file, "utf8") : undefined;
   if (request.change?.type === "create" && current !== undefined)
     throw new Error("the target already exists; propose a replace instead");
-  apply(current, request.change); // fails now if the change has no unique place to go
-  const reads: ProposalRead[] = [request.target, ...(request.alsoRead ?? [])]
-    .filter((path, i, all) => all.indexOf(path) === i)
-    .map((path) => ({ path, revision: revisionOf(workspacePath(request.workspace, path)) }));
-  const proposal: ProposalRecord = {
+  const { change, target } = request;
+  apply(current, request); // fails now if the change has no unique place to go
+  const anchor =
+    request.anchor ??
+    (change.type === "replace" && current !== undefined && isManuscript(target)
+      ? ((at: number) => anchorOf(current, at, at + change.quote.length))(
+          locate(current, change, undefined),
+        )
+      : undefined);
+  const proposal = checked({
     schemaVersion: 1,
     kind: "proposal",
     id: `P-${randomUUID()}`,
     ts: (context.now?.() ?? new Date()).toISOString(),
-    author: { id: context.author ?? PROPOSAL_ACTOR, kind: "agent" },
+    author: context.author ?? { id: PROPOSAL_ACTOR, kind: "agent" },
+    target: { path: target },
+    change,
+    reads: readsOf(request, [target, ...(request.alsoRead ?? [])]),
+    ...(request.rationale ? { rationale: request.rationale } : {}),
+    ...(anchor === undefined ? {} : { anchor }),
+    ...(request.asked === undefined ? {} : { asked: request.asked }),
+  });
+  writeOnce(fileOf(request, proposal.id), proposal);
+  return viewOf(request, proposal);
+}
+
+/** A waiting proposal as it stands now against the files. */
+function viewOf(location: Location, proposal: ProposalRecord): ProposalView {
+  const inputsChanged = changedReads(location, proposal).length > 0;
+  const { author, target } = proposal;
+  if (inputsChanged || author.kind !== "agent" || !isManuscript(target.path))
+    return { proposal, status: "pending", inputsChanged };
+  const before = textOf(workspacePath(location.workspace, target.path));
+  return {
+    proposal,
+    status: "pending",
+    inputsChanged,
+    ...(before === undefined
+      ? {}
+      : { invariants: invariantChanges(before, apply(before, proposal)) }),
+  };
+}
+
+/** The person's own proposal that still waits; one of somebody else, or decided, is not theirs to change. */
+function ownWaiting(location: Location, id: string, author: string): ProposalRecord {
+  const view = listProposals(location).proposals.find((one) => one.proposal.id === id);
+  if (view === undefined) throw new Error(`no proposal ${id}`);
+  if (view.decision) throw new Error(`proposal ${id} is already decided (${view.status})`);
+  if (view.proposal.author.kind !== "person" || view.proposal.author.id !== author)
+    throw new Error(`proposal ${id} is of somebody else`);
+  return view.proposal;
+}
+
+/**
+ * What a person suggests instead of editing (ADR-0034, amendment of 2026-12-24): a draft of theirs, so with `id` it is written
+ * over the one there is. It is kept also when its words are not in the text any more; it is out of date then, and nothing
+ * the person wrote is lost.
+ */
+export function suggestChange(
+  request: Location & {
+    readonly id?: string;
+    readonly target: string;
+    readonly change: Extract<ProposalChange, { type: "replace" }>;
+    readonly anchor: ProposalAnchor;
+  },
+  context: { readonly author: string; readonly now?: () => Date },
+): ProposalRecord {
+  checkTarget(request, request.target);
+  const earlier =
+    request.id === undefined ? undefined : ownWaiting(request, request.id, context.author);
+  const proposal = checked({
+    schemaVersion: 1,
+    kind: "proposal",
+    id: earlier?.id ?? `P-${randomUUID()}`,
+    ts: earlier?.ts ?? (context.now?.() ?? new Date()).toISOString(),
+    author: { id: context.author, kind: "person" },
     target: { path: request.target },
     change: request.change,
-    reads,
-    ...(request.rationale ? { rationale: request.rationale } : {}),
-  };
-  const problems = validateProposal(proposal);
-  if (problems.length) throw new Error(`invalid proposal: ${JSON.stringify(problems)}`);
-  writeOnce(join(dirs(request).proposals, `${proposal.id}.json`), proposal);
-  return { proposal, status: "pending" };
+    reads: readsOf(request, [request.target]),
+    anchor: request.anchor,
+  });
+  if (earlier === undefined) writeOnce(fileOf(request, proposal.id), proposal);
+  else writeAtomic(fileOf(request, proposal.id), `${JSON.stringify(proposal, null, 2)}\n`);
+  return proposal;
+}
+
+/** A person takes back a suggestion of theirs that nobody decided. */
+export function withdrawSuggestion(
+  request: Location & { readonly id: string },
+  context: { readonly author: string },
+): void {
+  rmSync(fileOf(request, ownWaiting(request, request.id, context.author).id));
+}
+
+/** A file of the project got another path: the proposals that wait go with it. Their words stay as they were. */
+export function moveProposals(request: Location, moved: (path: string) => string): void {
+  for (const { proposal } of listProposals({ ...request, status: "pending" }).proposals) {
+    const next = {
+      ...proposal,
+      target: { path: moved(proposal.target.path) },
+      reads: proposal.reads.map((read) => ({ ...read, path: moved(read.path) })),
+    };
+    if (JSON.stringify(next) !== JSON.stringify(proposal))
+      writeAtomic(fileOf(request, proposal.id), `${JSON.stringify(checked(next), null, 2)}\n`);
+  }
 }
 
 export function listProposals(request: Location & { readonly status?: ProposalStatus }): {
@@ -166,11 +309,7 @@ export function listProposals(request: Location & { readonly status?: ProposalSt
   const views = load<ProposalRecord>(proposals, validateProposal).map((proposal): ProposalView => {
     const decision = decided.get(proposal.id);
     if (decision) return { proposal, status: decision.decision, decision };
-    return {
-      proposal,
-      status: "pending",
-      inputsChanged: changedReads(request, proposal.reads).length > 0,
-    };
+    return viewOf(request, proposal);
   });
   return { proposals: request.status ? views.filter((v) => v.status === request.status) : views };
 }
@@ -210,17 +349,21 @@ export async function decideProposal(
   } as const;
 
   if (request.decision === "accept") {
-    const changed = changedReads(request, proposal.reads);
+    const changed = changedReads(request, proposal);
     if (changed.length)
       return {
         status: "stale",
         decision: record({ ...header, decidedBy: "system", decision: "stale", changed }),
       };
+    if (isBlocked(view))
+      throw new Error(
+        "it changes something a rewording may not, and the person did not ask for it",
+      );
   }
 
   const file = checkTarget(request, proposal.target.path);
   const before = existsSync(file) ? readFileSync(file, "utf8") : undefined;
-  const after = request.decision === "accept" ? apply(before, proposal.change) : undefined;
+  const after = request.decision === "accept" ? apply(before, proposal) : undefined;
   const summary =
     proposal.change.type === "replace"
       ? `${proposal.target.path}\n\n- ${proposal.change.quote}\n+ ${proposal.change.replacement}`
@@ -244,13 +387,17 @@ export async function decideProposal(
     };
 
   // Re-check after the dialog: the file may have changed while the person was deciding.
-  const late = changedReads(request, proposal.reads);
+  const late = changedReads(request, proposal);
   if (late.length)
     return {
       status: "stale",
       decision: record({ ...header, decidedBy: "system", decision: "stale", changed: late }),
     };
-  writeAtomic(file, after as string);
+  // An anchored change goes into the text as it is now, which may have moved around its words.
+  writeAtomic(
+    file,
+    proposal.anchor === undefined ? (after as string) : apply(textOf(file), proposal),
+  );
   return {
     status: "accepted",
     decision: record({
@@ -266,7 +413,7 @@ export async function decideProposal(
 
 /**
  * A person takes back their decision. An accepted change is taken out of the file, only while the file is exactly as the
- * decision left it; a rejected one touches nothing. Either way the same change is proposed again as a new record: the old
+ * decision left it or, for an anchored change, while its words are still in their place; a rejected one touches nothing. Either way the same change is proposed again as a new record: the old
  * proposal and its decision stay as they were. A change that made a file, and one decided by the system (stale), have no way
  * back here.
  */
@@ -285,19 +432,44 @@ export async function undoDecision(
   const file = checkTarget(request, target.path);
   const reverted = decision.decision === "accepted";
   const others = proposal.reads.filter((read) => !reverted || read.path !== target.path);
+  const untouched = revisionOf(file) === decision.resultRevision;
   if (
-    changedReads(request, others).length > 0 ||
-    (reverted && revisionOf(file) !== decision.resultRevision)
+    changedRevisions(request, others).length > 0 ||
+    (reverted && !untouched && proposal.anchor === undefined)
   )
     throw new Error("the text changed after the decision, so it cannot be undone");
   if (reverted) {
     const after = readFileSync(file, "utf8");
     // The change was made at the one place its context was, and the file has not moved since.
-    const back = [...occurrences(after, change.prefix + change.replacement + change.suffix)]
-      .map((at) => at + change.prefix.length)
+    // The words now there, with what was around them on one side at least when that is known.
+    const { prefix, suffix } = proposal.anchor ?? change;
+    const [before, behind] = proposal.anchor
+      ? [prefix.slice(-24), suffix.slice(0, 24)]
+      : [prefix, suffix];
+    const sides = proposal.anchor
+      ? [
+          [before, ""],
+          ["", behind],
+        ]
+      : [[before, behind]];
+    const back = sides
+      .flatMap(([left = "", right = ""]) =>
+        left + change.replacement + right === ""
+          ? []
+          : [...occurrences(after, left + change.replacement + right)].map(
+              (at) => at + left.length,
+            ),
+      )
       .map((at) => after.slice(0, at) + change.quote + after.slice(at + change.replacement.length))
-      .find((before) => apply(before, change) === after);
-    if (back === undefined) throw new Error("the accepted text was not found in the file");
+      .find((before) => {
+        try {
+          return apply(before, proposal) === after;
+        } catch {
+          return false; // Another place of the same words.
+        }
+      });
+    if (back === undefined)
+      throw new Error("the text changed after the decision, so it cannot be undone");
     if (!(await context.ui.confirm("Undo the accepted change?", target.path)))
       throw new Error("not confirmed");
     writeAtomic(file, back);
@@ -310,8 +482,10 @@ export async function undoDecision(
       change,
       alsoRead: proposal.reads.map((read) => read.path),
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
+      ...(proposal.anchor === undefined ? {} : { anchor: proposal.anchor }),
+      ...(proposal.asked === undefined ? {} : { asked: proposal.asked }),
     },
-    { author: proposal.author.id, ...(context.now === undefined ? {} : { now: context.now }) },
+    { author: proposal.author, ...(context.now === undefined ? {} : { now: context.now }) },
   );
   return { proposal: again.proposal, reverted };
 }

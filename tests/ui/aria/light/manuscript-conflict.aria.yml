@@ -58,6 +58,13 @@
       - button "Use the other version"
       - button "Keep mine"
     - region "LaTeX source":
+      - toolbar "Insert from the project":
+        - button "Citation"
+        - button "Passage"
+        - button "Label"
+        - button "Value"
+        - button "Figure"
+        - button "Table"
       - code:
         - textbox "main.tex source"
     - region "PDF preview":
@@ -69,17 +76,20 @@
     - tab "Details"
     - tab "Review 2" [selected]
   - tabpanel "Review 2":
-    - article "A suggestion of the agent for an older text":
+    - article "The agent suggests a change":
       - text: The agent suggests line 8
       - deletion: Joints
       - insertion: Bonded joints
-      - paragraph: "Out of date: the file changed after this suggestion, so it cannot be accepted as it is."
+      - paragraph: Say which joints.
+      - paragraph: "Checked: citations, numbers and formulas did not change."
+      - button "Accept"
       - button "Reject"
     - article "A suggestion of the agent for an older text":
       - text: /The agent suggests line \d+/
       - deletion: was long
       - insertion: rose markedly
-      - paragraph: "Out of date: the file changed after this suggestion, so it cannot be accepted as it is."
+      - paragraph: "/Out of date: line \\d+ changed after this suggestion, so it cannot be accepted as it is\\./"
+    - button "Show all"
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project

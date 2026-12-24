@@ -1,52 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { type LibraryApp, openApp, test, token, watch } from "./library-app.ts";
+import { openApp, standInDesktop, test, watch } from "./library-app.ts";
 
 const NEEDS_DESKTOP = "Choosing a file needs the desktop app";
-
-/**
- * The desktop preload's bridge (packages/workbench-app/src/renderer/transport.ts): the same `request`
- * and `subscribe`, with the system's file chooser answering `picked`. The browser build has no chooser,
- * so this stands in for Electron only; every other method still reaches the real server over /rpc.
- */
-async function desktop(page: Page, app: LibraryApp, picked: string | null) {
-  await page.addInitScript(
-    ({ token, picked }) => {
-      sessionStorage.setItem("workbench.token", token);
-      let counter = 0;
-      const listeners = new Set<(event: unknown) => void>();
-      let source: EventSource | undefined;
-      (window as unknown as { workbench: unknown }).workbench = {
-        async request(method: string, params: unknown) {
-          if (method === "dialog.chooseFile") return picked;
-          const response = await fetch("/rpc", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ id: `d${++counter}`, method, params }),
-          });
-          const message = await response.json();
-          if (message.ok) return message.result;
-          throw message.error;
-        },
-        subscribe(listener: (event: unknown) => void) {
-          listeners.add(listener);
-          if (!source) {
-            source = new EventSource(`/events?token=${encodeURIComponent(token)}`);
-            source.onmessage = (message: MessageEvent<string>) => {
-              const event: unknown = JSON.parse(message.data);
-              for (const each of [...listeners]) each(event);
-            };
-          }
-          return () => {
-            listeners.delete(listener);
-          };
-        },
-      };
-    },
-    { token, picked },
-  );
-}
 
 async function importBib(page: Page) {
   await page.getByRole("button", { name: "Add to the library", exact: true }).click();
@@ -83,7 +40,7 @@ test("with the desktop chooser, a .bib import ends with its report in Documents 
     ].join("\n"),
   );
   const before = (await app.call("library.sources", { libraryId: "thesis" })) as { total: number };
-  await desktop(page, app, file);
+  await standInDesktop(page, { "dialog.chooseFile": file });
   await openApp(page, app, "#/library");
   await importBib(page);
   // The report is on the page where the entries wait.

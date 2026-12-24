@@ -3,7 +3,6 @@ import { layoutPath } from "@kinquiria/core";
 import { InvalidParams, MethodError } from "./errors.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import {
-  APPEARANCE_KEYS,
   BUILT_IN_SCHEMES,
   CLASSIC_SCHEMES,
   INTERFACE_LANGUAGES,
@@ -11,6 +10,8 @@ import {
   METHODS,
   type Methods,
   NOTIFICATION_KINDS,
+  PERSONAL_KEYS,
+  REMEMBERED_PLACES,
   SETTING_KEYS,
   THINKING_LEVELS,
   type WorkKind,
@@ -32,6 +33,7 @@ const defaults: Record<string, Value> = {
   "appearance.language": "system",
   "appearance.sideNames": false,
   "appearance.pdfPages": "theme",
+  "files.openWithoutAsking": "",
   thinkingCeiling: "high",
   "packages.condaForge": true,
   "packages.juliaForge": true,
@@ -93,8 +95,14 @@ for (const kind of NOTIFICATION_KINDS) {
   defaults[`notifications.${kind}.sound`] = false;
 }
 
-const isAppearance = (name: string): boolean =>
-  (APPEARANCE_KEYS as readonly string[]).includes(name);
+const isPersonal = (name: string): boolean => (PERSONAL_KEYS as readonly string[]).includes(name);
+
+/** A comma-separated list of some of `known`, each once. */
+const isListOf = (value: unknown, known: readonly string[]): boolean => {
+  if (typeof value !== "string") return false;
+  const ids = value === "" ? [] : value.split(",");
+  return ids.every((id) => known.includes(id)) && new Set(ids).size === ids.length;
+};
 
 export function validateSetting(key: string, value: unknown): void {
   if (!SETTING_KEYS.includes(key)) throw new InvalidParams("Unknown non-secret setting.");
@@ -121,13 +129,9 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "appearance.editorScheme")
     valid =
       value === "default" || [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never);
-  else if (key === "appearance.installedSchemes") {
-    const ids = typeof value === "string" && value !== "" ? value.split(",") : [];
-    valid =
-      typeof value === "string" &&
-      ids.every((id) => CLASSIC_SCHEMES.includes(id as never)) &&
-      new Set(ids).size === ids.length;
-  } else if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
+  else if (key === "appearance.installedSchemes") valid = isListOf(value, CLASSIC_SCHEMES);
+  else if (key === "files.openWithoutAsking") valid = isListOf(value, REMEMBERED_PLACES);
+  else if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
   else if (key === "notifications.quietHours") {
     const v = value as { enabled?: unknown; start?: unknown; end?: unknown; days?: unknown } | null;
     const time = (s: unknown) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -249,10 +253,10 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
         throw new MethodError("rejected", "Invalid settings file.");
     for (const [key, value] of Object.entries(v.values ?? {})) {
       validateSetting(key, value);
-      if (scope === "project" && isAppearance(key))
+      if (scope === "project" && isPersonal(key))
         throw new MethodError(
           "rejected",
-          "Appearance settings are personal: a project file cannot hold them.",
+          "This setting is personal: a project file cannot hold it.",
         );
     }
     const routing = currentRoutes(v.routing ?? {});
@@ -297,8 +301,8 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
       if ((params.reset === true) === (params.value !== undefined))
         throw new InvalidParams("Provide a value or reset, not both.");
       // ADR-0065 decision 1: appearance is a property of the person's eyes and screen, not of a project.
-      if (params.scope === "project" && isAppearance(params.key))
-        throw new InvalidParams("Appearance settings are personal: they have no project level.");
+      if (params.scope === "project" && isPersonal(params.key))
+        throw new InvalidParams("This setting is personal: it has no project level.");
       const data = read(params.scope);
       if (params.reset) delete data.values[params.key];
       else {

@@ -19,7 +19,7 @@ const notePlace = object(
 const noteAuthor = oneOf(["person", "agent"]);
 /** What puts a note to use: a map that has it on its canvas, another note that links to it, or a claim (`path` is its id) it is evidence of. */
 const noteUse = object({
-  kind: oneOf(["map", "note", "claim"]),
+  kind: oneOf(["map", "note", "manuscript", "claim"]),
   path: nonEmpty(),
   title: nonEmpty(),
 });

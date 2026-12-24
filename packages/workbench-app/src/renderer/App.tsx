@@ -152,19 +152,23 @@ function Workbench({
     return () => window.removeEventListener("kinquiria-notebook", open);
   }, [openNotebook]);
   // A file of Files opened in its place of work (ADR-0060 §4a).
-  const leaveFiles = ({ place, path }: Leaving) => {
+  const leaveFiles = ({ place, path, make }: Leaving) => {
     if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });
     else if (place === "notes") {
       if (path !== undefined) window.location.hash = mapHref(path);
       else go("notes");
     } else {
-      if (path !== undefined) analysis.open(path);
-      // A new notebook is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
+      if (path !== undefined && make === undefined) analysis.open(path);
+      // What is new is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
       else
-        void bridge.request("notebook.create", {}).then(
-          (made) => analysis.open(made.path),
-          () => undefined,
-        );
+        void bridge
+          .request(make === "script" ? "scripts.create" : "notebook.create", {
+            ...(path === undefined ? {} : { data: path }),
+          })
+          .then(
+            (made) => analysis.open(made.path),
+            () => undefined,
+          );
       go("notebook");
     }
   };

@@ -107,7 +107,13 @@ test("expansion uses real OpenAlex filter URLs, ranks distinct links, excludes l
   assert.equal(result.used, urls.length);
   assert.equal(result.seeds, 2);
   assert.equal(result.candidates.length, 3);
-  assert.deepEqual(result.candidates[0], { key: "doi:10.1000/w3", citedBy: 2, cites: 2, depth: 1 });
+  assert.deepEqual(result.candidates[0], {
+    key: "doi:10.1000/w3",
+    citedBy: 2,
+    cites: 2,
+    depth: 1,
+    citedByDois: ["10.1000/w1", "10.1000/w2"],
+  });
   const stored = h.readWork(workspace, result.candidates[0].key);
   assert.equal(stored.abstract, "Some evidence");
   assert.equal(stored.venue, "Journal");

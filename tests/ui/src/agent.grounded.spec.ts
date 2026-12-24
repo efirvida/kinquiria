@@ -269,8 +269,11 @@ test.describe("a citation no search returned", () => {
     const unresolved = convo(page).locator(".cite-unresolved");
     await expect(unresolved).toHaveText("[?]");
     await expect(unresolved).not.toHaveAttribute("href", /.+/);
-    await unresolved.focus();
-    await expect(convo(page).getByRole("tooltip").filter({ hasText: "Not a source" })).toBeVisible();
+    // The answer may be drawn again once more when the turn ends, which takes the focus away.
+    await expect(async () => {
+      await unresolved.focus();
+      await expect(convo(page).getByRole("tooltip").filter({ hasText: "Not a source" })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     // Only the real citation is listed.
     await expect(convo(page).locator("ol.source-list > li")).toHaveCount(1);
   });

@@ -110,6 +110,7 @@
       - text: /The agent suggests line \d+/
       - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
       - paragraph: /Rests on claim C-\d+\. 3 of 4 checks done, the method is not settled\./
+      - paragraph: "/You asked for this: “say how many failed at the interface”\\. Checked: it adds the number \\d+, it adds the number \\d+, and nothing else of the citations, numbers and formulas\\./"
       - button "Accept"
       - button "Reject"
     - article "Tomás Herrera suggests a change":
@@ -122,14 +123,14 @@
       - paragraph: Can we cite the spectrum standard here? Reviewers will ask which one.
       - paragraph: Tomás Herrera Fair. I will add the reference to the library.
     - article "Comment by Ines Karlsson":
-      - text: /Ines Karlsson line \d+/
+      - text: /Ines Karlsson Question line \d+/
       - blockquote: /\d+ coupons/
       - paragraph: /Table 2 lists \d+ valid specimens\. Is this count before or after exclusions\?/
     - article "Comment by Tomás Herrera, its place was lost":
       - text: Tomás Herrera Lost its place 3 days ago
       - blockquote: the baseline layup shows a wide scatter band
       - paragraph: Show the scatter as a range, not just the mean.
-      - paragraph: The text was changed outside the application and these words are no longer in it.
+      - paragraph: The text was changed and these words are no longer in it.
     - group: 1 blocked suggestion
     - button "Show all"
     - text: /\d+ resolved/

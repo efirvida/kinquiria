@@ -254,3 +254,56 @@ test("a decision model's probes are listed with the proposal and counted as unst
       "decision model · selection",
     );
   }));
+
+/** A vocabulary of three subjects, as a table: two names of the library's own, one name it lacks, and nothing of it. */
+const SUBJECTS = `code,name,synonyms
+74S05,Finite element method,FEM
+74A45,Cycle counting,Rainflow counting
+99Z99,Stochastic calculus,Itô calculus
+`;
+
+test("a vocabulary the person chose finds two names of one subject, and the subject one keyword belongs to", () =>
+  withHarness(async (h) => {
+    await seed(h);
+    const path = join(h.fixture.projectDir, "msc.csv");
+    writeFileSync(path, SUBJECTS);
+    assert.deepEqual(await h.call("vocabulary.importFile", { path }), {
+      vocabulary: "msc",
+      subjects: 3,
+      proposed: 2,
+      known: 0,
+    });
+    assert.deepEqual((await h.call("vocabulary.concepts.list", {})).concepts, [], "binds nothing");
+    const { proposals } = await h.call("vocabulary.proposals.list", { state: "pending" });
+    const [pair, subject] = proposals;
+    assert.deepEqual(pair?.forms, ["finite element method", "fem"]);
+    assert.deepEqual(pair?.vocabulary, { name: "msc", code: "74S05" });
+    assert.equal(pair?.inBoth, 1);
+    assert.deepEqual(subject?.labels, ["Cycle counting", "rainflow counting"]);
+    assert.deepEqual(subject?.sourceCounts, [0, 1]);
+    assert.deepEqual(subject?.vocabulary, { name: "msc", code: "74A45", adds: "cycle counting" });
+    assert.equal(subject?.inBoth, undefined);
+    assert.equal((await h.call("vocabulary.importFile", { path })).known, 2, "asks once");
+
+    const forms = async () =>
+      (await h.call("keywords.provenance", {})).keywords.map((entry) => entry.normalForm);
+    const proposalId = subject?.id ?? "";
+    await h.call("vocabulary.proposal.accept", { proposalId });
+    const [term] = (await h.call("vocabulary.concepts.list", {})).concepts;
+    assert.equal(term?.preferredLabel, "Cycle counting");
+    assert.deepEqual([...(term?.forms ?? [])], ["cycle counting", "rainflow counting"]);
+    assert.ok((await forms()).includes("cycle counting"));
+    await h.call("vocabulary.proposal.reopen", { proposalId });
+    assert.deepEqual((await h.call("vocabulary.concepts.list", {})).concepts, []);
+    assert.ok(!(await forms()).includes("cycle counting"), "the name it wrote is gone too");
+  }));
+
+test("a file that is no vocabulary, or is not there, is refused in words", () =>
+  withHarness(async (h) => {
+    const path = join(h.fixture.projectDir, "data.csv");
+    writeFileSync(path, "x,y\n1,2\n");
+    const refused = errorOf(await h.raw("vocabulary.importFile", { path }));
+    assert.equal(refused.code, "not_a_vocabulary");
+    assert.match(refused.message, /no column for the name/);
+    errorOf(await h.raw("vocabulary.importFile", { path: `${path}.missing` }));
+  }));

@@ -136,6 +136,12 @@ export function useNotes(enabled = true) {
     else void load(disk.path);
   });
 
+  // A change told while the note was being read again: nothing is unsaved, so there is no question, only a newer file.
+  useEffect(() => {
+    if (conflict === undefined || conflict.revision === "absent") return;
+    if (disk !== undefined && disk.path === path && !dirty) void load(disk.path);
+  }, [conflict, disk, path, dirty, load]);
+
   /** Make a free note with this title; the path it was given. The caller opens it (and asks first about what is open). */
   const create = useCallback(
     async (title: string): Promise<string> => {

@@ -15,6 +15,8 @@ const Context = createContext<{
   closed: boolean;
   busy: boolean;
   set(key: string, value?: SettingValue): Promise<void>;
+  /** Reads the settings again, after a change made another way. */
+  reload(): void;
 } | null>(null);
 
 export function SettingsValues({
@@ -31,6 +33,10 @@ export function SettingsValues({
   const shared = useRequest("settings.get", { scope: "user" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const reload = () => {
+    request.reload();
+    shared.reload();
+  };
   const set = async (key: string, value?: SettingValue) => {
     setBusy(true);
     try {
@@ -40,8 +46,7 @@ export function SettingsValues({
         ...(value === undefined ? { reset: true } : { value }),
       });
       setError(undefined);
-      request.reload();
-      shared.reload();
+      reload();
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -57,6 +62,7 @@ export function SettingsValues({
         closed,
         busy: busy || request.loading,
         set,
+        reload,
       }}
     >
       {(error ?? request.error) && (

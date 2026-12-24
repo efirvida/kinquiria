@@ -229,12 +229,13 @@ test("accepting the stale proposal marks it stale and changes no file", () =>
     assert.equal(stale?.changed?.[0]?.path, h.fixture.manuscript);
   }));
 
-test("a proposal made stale by a save after listing applies nothing", () =>
+test("a proposal made stale by a save of its words after listing applies nothing", () =>
   withHarness(async (h) => {
     const before = await h.call("manuscript.read", { path: h.fixture.manuscript });
+    const newer = before.text.replace("Joints fail", "Joints break");
     const saved = await h.call("manuscript.save", {
       path: h.fixture.manuscript,
-      text: `${before.text}% newer\n`,
+      text: newer,
       baseRevision: before.revision,
     });
     const result = await h.call("manuscript.decide", {
@@ -243,7 +244,7 @@ test("a proposal made stale by a save after listing applies nothing", () =>
       confirmed: true,
     });
     assert.equal(result.status, "stale");
-    assert.equal(read(h), `${before.text}% newer\n`);
+    assert.equal(read(h), newer);
     assert.equal(manuscriptEvents(h).length, 1);
     assert.equal(manuscriptEvents(h)[0]?.data.revision, saved.revision);
   }));
@@ -452,7 +453,7 @@ test("undoing a rejection offers the change again and changes no file", () =>
     assert.equal(proposals.find((p) => p.id === undone.proposalId)?.status, "pending");
   }));
 
-test("a decision is not undone without the person, when none was made, nor once the text has moved on", () =>
+test("a decision is not undone without the person, when none was made, nor once its words have changed", () =>
   withHarness(async (h) => {
     const proposalId = h.fixture.freshProposalId;
     const refused = async (confirmed?: boolean) =>
@@ -466,7 +467,7 @@ test("a decision is not undone without the person, when none was made, nor once 
     await decide(h, proposalId, "accept");
     assert.equal(await refused(), "confirmation_required");
     const doc = await h.call("manuscript.read", { path: h.fixture.manuscript });
-    const text = `${doc.text}% newer\n`;
+    const text = doc.text.replace("Bonded joints fail", "Bonded joints break");
     await h.call("manuscript.save", {
       path: h.fixture.manuscript,
       text,

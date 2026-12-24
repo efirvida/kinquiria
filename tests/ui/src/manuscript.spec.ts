@@ -358,7 +358,7 @@ test("a suggestion for an older text says so and can only be rejected", async ({
   await openManuscript(page, app);
   const card = staleCard(page);
   await card.click();
-  await expect(card.getByText("Out of date: the file changed after this suggestion")).toBeVisible();
+  await expect(card.getByText("Out of date:")).toBeVisible();
   await expect(card.getByRole("button", { name: "Accept" })).toHaveCount(0);
   const before = disk(app);
   await card.getByRole("button", { name: "Reject" }).click();

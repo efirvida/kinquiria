@@ -36,7 +36,7 @@
       body: '<p>Adhesive failure at the interface, cohesive failure inside the bond line, and mixed. Batch B2 is almost all interface.</p>' },
     { id: 'okonkwo', title: 'Load ratio drifts between blocks', kind: 'source', on: 'Okonkwo 2019 · p. 3', href: 'reader.html#note=okonkwo', by: 'agent', when: '13 Oct · 09:20', tags: [v('fatigue'), v('S–N curve'), f('check-later')], answer: true,
       quote: 'Stiffness loss accelerated once the load ratio drifted between blocks.',
-      used: [link('Residuals of batch B2', 'residuals')],
+      used: [link('Residuals of batch B2', 'residuals'), ['file-code', 'main.tex', 'manuscript', 'files-manuscript.html']],
       body: '<p>The authors see faster stiffness loss when R changes from one block to the next. They do not say by how much.</p>' },
     { id: 'execution', title: 'Reproduce the ratio of C-004', kind: 'claim', on: 'C-004 · Mean life to failure', href: 'ledger.html', by: 'you', when: '12 Oct · 14:05', tags: [v('fatigue'), f('check-later')], used: [],
       body: '<p>The 1.38 comes from Table 2. Run it again from the raw coupons before citing it.</p>' },

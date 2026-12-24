@@ -300,6 +300,11 @@ test("every method's real response and every emitted event pass the protocol val
           preferredLabel: "T concept",
         });
         await exercise("vocabulary.proposal.reopen", { proposalId: third.proposalId });
+        writeFileSync(
+          join(fixture.projectDir, "subjects.csv"),
+          "code,name,synonyms\nX1,A subject,\n",
+        );
+        await exercise("vocabulary.importFile", { path: join(fixture.projectDir, "subjects.csv") });
         await exercise("vocabulary.migration.plan", {});
         await exercise("vocabulary.migration.run", {});
         await exercise("vocabulary.migration.cleanup", {});
@@ -738,6 +743,7 @@ test("every method's real response and every emitted event pass the protocol val
           stoppedBy: "done",
           candidates: [{ key, citedBy: 1, cites: 0, depth: 1 }],
         });
+        await exercise("discover.citedOutside", { libraryId: "thesis", refs: [], atLeast: 3 });
         await exercise("discover.expansions", {});
         await exercise("discover.expansion", { expansionId: expansion.id });
         await exercise("discover.accept", { expansionId: expansion.id, key, libraryId: "thesis" });
@@ -782,6 +788,30 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.undoDecision", {
           proposalId: fixture.freshProposalId,
           confirmed: true,
+        });
+        // A person's comment and suggestion on the same words.
+        const anchor = { exact: "We tested", prefix: "", suffix: "", start: 0 };
+        const path = fixture.manuscript;
+        const { id: commentId } = (await exercise("manuscript.comment", {
+          path,
+          anchor,
+          kind: "comment",
+          text: "Say how.",
+        })) as { id: string };
+        await exercise("manuscript.comment.reply", { commentId, text: "In air." });
+        await exercise("manuscript.comment.resolve", { commentId, resolved: true });
+        await exercise("manuscript.comment.place", { commentId, anchor });
+        await exercise("manuscript.comments", { path });
+        await exercise("manuscript.comment.delete", { commentId });
+        await exercise("manuscript.suggest", {
+          path,
+          suggestions: [
+            {
+              anchor,
+              change: { quote: "We tested", prefix: "", suffix: "", replacement: "We broke" },
+            },
+          ],
+          withdrawn: [],
         });
         // A person's edit of a map, and a new one: each announces the file.
         const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {

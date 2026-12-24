@@ -27,6 +27,8 @@ export interface TextActions {
   /** Chooses another one for the object the menu is about. */
   replace(kind: InsertKind): void;
   ask(task: string | undefined): void;
+  /** Absent when there are no words to comment on. */
+  comment: (() => void) | undefined;
   fix(text: string): void;
   ignoreRule(): void;
   addWord(): void;
@@ -114,7 +116,14 @@ export function textMenu(
     keys: "Ctrl+C",
     run: () => editor?.run("copy"),
   };
-  const rest: readonly MenuRow[] = ["-", copy, asks(act.ask)];
+  const comment: MenuRow = {
+    label: i18n._(msg`Comment…`),
+    keys: "Ctrl+Alt+M",
+    ...(act.comment === undefined
+      ? { reason: i18n._(msg`There are no words here to comment on.`) }
+      : { run: act.comment }),
+  };
+  const rest: readonly MenuRow[] = ["-", copy, comment, asks(act.ask)];
   if (target.kind === "finding") {
     const { words } = target;
     return {
@@ -205,6 +214,7 @@ export function textMenu(
       insertRow(act.insert),
       formatRow(editor),
       "-",
+      comment,
       asks(act.ask),
     ],
   };
@@ -217,6 +227,8 @@ export const moreRows = (
     save(): void;
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
+    suggesting: boolean;
+    suggest(on: boolean): void;
     bar: boolean;
     showBar(shown: boolean): void;
   },
@@ -228,6 +240,11 @@ export const moreRows = (
     run: () => act.editor?.run("findReplace"),
   },
   "-",
+  {
+    label: i18n._(msg`Suggest instead of editing`),
+    checked: act.suggesting,
+    run: () => act.suggest(!act.suggesting),
+  },
   { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
   "-",
   {

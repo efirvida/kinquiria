@@ -1,10 +1,14 @@
 import {
+  anchorOf,
   DEFINITIONS_INPUT,
   definitionsPlace,
+  findPlace,
   inputsDefinitions,
+  offsetWithout,
   scanLatex,
 } from "@kinquiria/formats";
-import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -23,6 +27,7 @@ import type { ViewerProps } from "../types";
 import { BuildButton } from "./BuildButton";
 import { pdfOf, problemsOf, stateOf } from "./build";
 import { CitePopup } from "./CitePopup";
+import type { Commented } from "./Compose";
 import { Details, openPdf, type Subject, sourceOf } from "./Details";
 import {
   FirstUseNotice,
@@ -42,12 +47,16 @@ import { PdfPane } from "./PdfPane";
 import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
 import { grouped, type RowView } from "./references";
-import { isStale } from "./suggestion";
+import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
+import { isSentence, isStale, placeOnScreen } from "./suggestion";
+import type { Comment } from "./types";
 import { type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
 import { useManuscript } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
-import { type ReviewItem, useReview } from "./useReview";
+import { type SuggestionItem, useReview, useReviewData } from "./useReview";
+import { useSuggesting } from "./useSuggesting";
+import { asksAgent } from "./Writing";
 
 /** What the pointer rests on, and where it is on the screen. */
 interface Resting {
@@ -87,19 +96,27 @@ export default function ManuscriptViewer(props: ViewerProps) {
   return props.document.text === undefined ? (
     <TextBody {...props} kind="LaTeX" />
   ) : (
-    <Manuscript {...props} text={props.document.text} />
+    <Manuscript {...props} />
   );
 }
 
-function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string }) {
-  const { t } = useLingui();
+/** What was just done is said for this long. */
+const SAID_MS = 4000;
+
+function Manuscript({ document, host, goTo }: ViewerProps) {
+  const { t, i18n } = useLingui();
   const { path } = document;
+  const reviewData = useReviewData(host, document);
+  const suggesting = useSuggesting(host, document, reviewData.proposals);
+  const { screen } = suggesting;
+  /** The text on screen: the file, or the file with what the person is suggesting. */
+  const text = screen.shown;
   const name = baseName(path);
   const editor = useRef<TextEditorHandle>(null);
   const [line, setLine] = useState(1);
   const { structure, session, build } = useManuscript(host, document);
   const { root, outline } = structure;
-  const review = useReview(host, document);
+  const review = useReview(host, document, reviewData, suggesting);
   const openWindow = useCallback(
     (kind: InsertKind, typed: Typed) => setInserting({ kind, typed }),
     [],
@@ -125,6 +142,77 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
     object?: TextObject;
   }>();
   const [firstUse, setFirstUse] = useState<number>();
+  /** What was just done, for the status bar. */
+  const [said, setSaid] = useState("");
+  useEffect(() => {
+    if (said === "") return;
+    const timer = setTimeout(() => setSaid(""), SAID_MS);
+    return () => clearTimeout(timer);
+  }, [said]);
+
+  /** The words a comment is being written on, and the comment that waits for the person to choose its words. */
+  const [composing, setComposing] = useState<Commented>();
+  const [placing, setPlacing] = useState<string>();
+  /** The words of the text on screen as a comment holds them: a place of the file. */
+  const commentedAt = (from: number, to: number): Commented | undefined => {
+    const words = wordsAt(text, from, to);
+    if (words === undefined) return undefined;
+    const { base, edits } = screen;
+    const start = offsetWithout(edits, words.from)[0];
+    const end = offsetWithout(edits, words.to)[1];
+    // Words that are only a suggestion yet are not in the file: the comment is on the sentence they are in.
+    const inFile = end > start ? { from: start, to: end } : wordsAt(base, start, start);
+    return (
+      inFile && {
+        anchor: anchorOf(base, inFile.from, inFile.to),
+        line: text.slice(0, words.from).split("\n").length,
+      }
+    );
+  };
+  const chosenWords = (): Commented | undefined => {
+    const range = editor.current?.range();
+    return range && commentedAt(range.from, range.to);
+  };
+  const comment = (words = chosenWords()) => {
+    if (words === undefined) return;
+    setComposing(words);
+    host.showDock("review");
+  };
+  const stopComposing = () => {
+    setComposing(undefined);
+    editor.current?.focus();
+  };
+
+  // The agent was asked from here: when its suggestion comes, the review shows it.
+  const awaited = useRef<ReadonlySet<string>>(undefined);
+  const agentSuggestions = reviewData.proposals.filter(({ by }) => by.kind === "agent");
+  const askAgent = (task: string | undefined, selection?: string) => {
+    if (task !== undefined) awaited.current = new Set(agentSuggestions.map(({ id }) => id));
+    return host.ask(task, selection);
+  };
+  /** Asked from a card: the person stays in the review, unless the agent could not be asked, which its tab says. */
+  const askFromReview = (task: string, selection?: string) => {
+    void askAgent(task, selection).then((asked) => asked || host.showDock("agent"));
+    host.showDock("review");
+  };
+  const fresh =
+    awaited.current && agentSuggestions.find(({ id }) => awaited.current?.has(id) === false)?.id;
+  const { select } = review;
+  useEffect(() => {
+    if (fresh === undefined) return;
+    awaited.current = undefined;
+    select(fresh);
+    host.showDock("review");
+  }, [fresh, select, host]);
+
+  // The editor of the mode is another one, with its own undo: it opens where the person was.
+  const back = useRef<number>(undefined);
+  const suggest = (on: boolean) =>
+    void suggesting.turn(on).then((now) => {
+      if (now !== on) return host.showDock("review");
+      back.current = line;
+      setSaid(on ? t`Your changes become suggestions` : t`Your changes go straight into the text`);
+    });
 
   const { objects, labels } = useMemo(() => objectsOf(text), [text]);
   const values = useReferenceList(
@@ -247,7 +335,14 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
   };
   const press = (offset: number) => {
     const object = objectAt(objects, offset);
-    if (object?.kind === "value" || object?.kind === "cite") show(object.kind, object.name);
+    if (object?.kind === "value" || object?.kind === "cite") return show(object.kind, object.name);
+    const card = [...review.comments, ...review.suggestions].find((item) => {
+      const at = "comment" in item ? item.at : item.suggestion.at;
+      return at !== undefined && offset >= at.from && offset <= at.to;
+    });
+    if (card === undefined) return;
+    review.select(card.id);
+    host.showDock("review");
   };
   /** The place of a label, in the text on screen or in another file of the manuscript. */
   const definitionOf = (label: string): (() => void) | undefined => {
@@ -265,7 +360,7 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
   };
   const ask = (task: string | undefined, at?: TextObject) => {
     const selected = editor.current?.selected();
-    host.ask(task, selected || (at && text.split("\n")[at.line - 1]) || undefined);
+    askAgent(task, selected || (at && text.split("\n")[at.line - 1]) || undefined);
   };
   const openMenu = (request: { x: number; y: number; offset: number }) => {
     setResting(undefined);
@@ -306,26 +401,42 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
   const save =
     pdf && (() => void pdf.doc.getData().then((bytes) => download(baseName(pdfOf(root)), bytes)));
   // What the head and the dock draw is made again only when what it shows changes; what it does is read when it is used.
-  const act = useRef({ save, review });
-  act.current = { save, review };
+  const saveText = () =>
+    void (suggesting.on ? suggesting.flush().catch(() => undefined) : document.save());
+  const act = useRef({ save, suggest });
+  act.current = { save, suggest };
   const hasPdf = pdf !== undefined;
   const toolbar = useMemo(
     () => (
-      <BuildButton
-        build={build}
-        conflict={conflict}
-        pages={pages}
-        pdfShown={pdfShown}
-        act={{
-          build: () => session.build(),
-          setAuto: (on) => session.setAuto(on),
-          problems: () => setPanel("build"),
-          showPdf: setPdfShown,
-          savePdf: hasPdf ? () => act.current.save?.() : undefined,
-        }}
-      />
+      <>
+        {suggesting.on && (
+          <button
+            className="btn btn-sm btn-ghost"
+            type="button"
+            title={t`Your changes become suggestions. Press to edit directly.`}
+            onClick={() => act.current.suggest(false)}
+          >
+            <Icon name="pencil" />
+            <Trans>Suggesting</Trans>
+            <Icon name="x" size="sm" />
+          </button>
+        )}
+        <BuildButton
+          build={build}
+          conflict={conflict}
+          pages={pages}
+          pdfShown={pdfShown}
+          act={{
+            build: () => session.build(),
+            setAuto: (on) => session.setAuto(on),
+            problems: () => setPanel("build"),
+            showPdf: setPdfShown,
+            savePdf: hasPdf ? () => act.current.save?.() : undefined,
+          }}
+        />
+      </>
     ),
-    [build, conflict, pages, pdfShown, session, hasPdf],
+    [build, conflict, pages, pdfShown, session, hasPdf, suggesting.on, t],
   );
   const current = outline.findLastIndex((item) => item.file === path && item.line <= line);
   const goToLine = useCallback((target: number) => editor.current?.goToLine(target), []);
@@ -344,16 +455,66 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
     ],
     [outline, current, goToPlace, t],
   );
-  const goToItem = useCallback(
-    (item: ReviewItem) => item.suggestion.at && goToLine(item.suggestion.at.line),
-    [goToLine],
-  );
+  /** The words a suggestion is about, for the agent that is asked to make it another way. */
+  const askAbout = (task: string, { proposal: { change } }: SuggestionItem) =>
+    askFromReview(
+      task,
+      change.type === "replace"
+        ? `${change.quote}\n\nThe suggestion that was made for it:\n\n${change.replacement}`
+        : undefined,
+    );
+  const reviewActs = {
+    async post(words: string, kind: Comment["kind"]) {
+      if (composing === undefined) return;
+      const { anchor } = composing;
+      const { id } = await host.request("manuscript.comment", { path, anchor, kind, text: words });
+      stopComposing();
+      review.select(id);
+      setSaid(t`Comment added`);
+      if (asksAgent(words)) askFromReview(words, anchor.exact);
+    },
+    discuss: (item: SuggestionItem, words: string) => askAbout(words, item),
+    again(item: SuggestionItem) {
+      askAbout(t`Suggest it again for the text as it is now.`, item);
+      review.replace(item.id);
+    },
+    ask: (about: string, words: string) => askFromReview(words, about),
+  };
+  const latestActs = useRef(reviewActs);
+  latestActs.current = reviewActs;
   const reviewed = useMemo(
     () =>
-      review.items.length === 0 && review.error === undefined
+      review.waiting + review.resolved.length + review.suggestions.length === 0 &&
+      review.error === undefined &&
+      composing === undefined
         ? undefined
-        : { count: review.waiting, panel: <ReviewPanel review={review} onGo={goToItem} /> },
-    [review, goToItem],
+        : {
+            count: review.waiting,
+            panel: (
+              <ReviewPanel
+                review={review}
+                acts={{
+                  composing,
+                  post: (words, kind) => latestActs.current.post(words, kind),
+                  cancel: () => {
+                    setComposing(undefined);
+                    editor.current?.focus();
+                  },
+                  go: ({ line: at }) => editor.current?.goToLine(at),
+                  say: setSaid,
+                  discuss: (item, words) => latestActs.current.discuss(item, words),
+                  again: (item) => latestActs.current.again(item),
+                  ask: (about, words) => latestActs.current.ask(about, words),
+                  choosePlace: (id) => {
+                    setPlacing(id);
+                    setSaid(t`Select the words in the text, then press Enter`);
+                    editor.current?.focus();
+                  },
+                }}
+              />
+            ),
+          },
+    [review, composing, t],
   );
   const lines = useMemo(
     () =>
@@ -399,35 +560,61 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
         details,
         review: reviewed,
         savesItself,
-        status: writing === undefined ? [] : [writing],
+        status: [
+          ...(writing === undefined ? [] : [writing]),
+          ...(said === "" ? [] : [{ text: said, title: "", said: true }]),
+        ],
         menu: {
           name: t`More for this manuscript`,
           rows: (own) =>
             moreRows(own, {
-              save: () => void document.save(),
+              save: saveText,
               editor: editor.current,
               exportPdf: save,
+              suggesting: suggesting.on,
+              suggest,
               bar,
               showBar,
             }),
         },
       },
       nodes: [sections, toolbar, details, reviewed],
-      key: JSON.stringify([savesItself, writing, bar]),
+      key: JSON.stringify([savesItself, writing, bar, said, suggesting.on]),
     },
   });
 
-  // Ctrl+Alt+B builds from wherever the focus is.
+  // Ctrl+Alt+B builds and Ctrl+Alt+M comments from wherever the focus is.
+  const commentKey = useRef(comment);
+  commentKey.current = comment;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || !event.altKey || event.key.toLowerCase() !== "b") return;
+      if (!event.ctrlKey || !event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "b") session.build();
+      else if (key === "m") commentKey.current();
+      else return;
       event.preventDefault();
-      session.build();
     };
     window.document.addEventListener("keydown", onKeyDown);
     return () => window.document.removeEventListener("keydown", onKeyDown);
   }, [session]);
   const onKey = (event: KeyboardEvent): boolean => {
+    if (placing !== undefined && (event.key === "Enter" || event.key === "Escape")) {
+      const range = editor.current?.range();
+      const words =
+        event.key === "Enter" && range !== undefined && range.to > range.from
+          ? commentedAt(range.from, range.to)
+          : undefined;
+      if (event.key === "Enter" && words === undefined) {
+        setSaid(t`Select the words in the text, then press Enter`);
+        return true;
+      }
+      setPlacing(undefined);
+      if (words === undefined) return true;
+      review.select(placing);
+      void review.place(placing, words.anchor);
+      return true;
+    }
     if (event.ctrlKey && event.altKey && event.key.toLowerCase() === "c") {
       setInserting({ kind: "citation" });
       return true;
@@ -444,7 +631,25 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
     );
   };
 
-  const marks = useMemo<readonly EditorMark[]>(
+  const reviewMarks = useMemo<readonly EditorMark[]>(() => {
+    const { comments, suggestions, people, current: chosen } = review;
+    const written = composing && findPlace(screen.base, composing.anchor);
+    const words = written && placeOnScreen(screen, written.from, written.to);
+    return [
+      ...(suggesting.on
+        ? ownMarks(
+            screen,
+            people.colour({ by: "", byYou: true }),
+            suggestions.find(({ id, proposal }) => id === chosen && proposal.by.byYou)?.suggestion
+              .at,
+          )
+        : []),
+      ...suggestionMarks(suggestions, people, chosen, suggesting.on),
+      ...commentMarks(comments, people, chosen),
+      ...(words === undefined ? [] : [{ from: words.from, to: words.to, className: "sel" }]),
+    ];
+  }, [review, composing, screen, suggesting.on]);
+  const objectMarks = useMemo<readonly EditorMark[]>(
     () =>
       objects.flatMap(({ kind, name: of, from, to, start, end }): EditorMark[] => {
         if (kind === "cite" || kind === "figure" || kind === "table" || kind === "passage")
@@ -467,18 +672,20 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
       }),
     [objects, values],
   );
-  const blocks = review.items.flatMap((item): EditorPlace[] => {
-    const { at, removed } = item.suggestion;
+  const marks = useMemo(() => [...objectMarks, ...reviewMarks], [objectMarks, reviewMarks]);
+  const blocks = review.suggestions.flatMap((item): EditorPlace[] => {
+    const { at } = item.suggestion;
     return at === undefined ||
+      item.proposal.by.kind !== "agent" ||
       item.decided !== undefined ||
-      removed.trim() !== "" ||
+      !isSentence(item.suggestion) ||
       isStale(item.proposal)
       ? []
       : [{ id: item.proposal.id, line: at.line, node: <Ghost item={item} review={review} /> }];
   });
   // A problem in a file this one brings in is marked where it is brought in, while the text is the one that was built.
   const { result } = build;
-  const beside = useMemo<readonly EditorPlace[]>(() => {
+  const problemsBeside = useMemo<readonly EditorPlace[]>(() => {
     if (result.state !== "failed" || build.stale) return [];
     const folder = root.slice(0, root.lastIndexOf("/") + 1);
     const problems = problemsOf(result, root).filter(({ icon }) => icon === "x-circle");
@@ -509,6 +716,47 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
     });
   }, [result, build.stale, root, text, t]);
 
+  // How many wrote on a line, and who: a press shows it.
+  const commentsBeside = useMemo<readonly EditorPlace[]>(() => {
+    const { comments, people, select: choose } = review;
+    return byLine(comments).map(({ line: at, id, said: all }) => {
+      const names = [...new Set(all.map(({ by, byYou }) => (byYou ? t`you` : by)))];
+      const who = new Intl.ListFormat(i18n.locale).format(names);
+      const name = plural(all.length, {
+        one: `# comment on line ${at}, by ${who}`,
+        other: `# comments on line ${at}, by ${who}`,
+      });
+      const colour = all[0] && people.colour(all[0]);
+      return {
+        id: `comments ${at}`,
+        line: at,
+        node: (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the card in the Review tab is reached with the keyboard.
+          <span
+            className={`gm ${colour}`}
+            role="img"
+            aria-label={name}
+            title={name}
+            onClick={() => {
+              choose(id);
+              host.showDock("review");
+              requestAnimationFrame(() =>
+                window.document.querySelector<HTMLElement>(`.rv[data-id="${id}"]`)?.focus(),
+              );
+            }}
+          >
+            <Icon name="comment" />
+            <span className="n">{all.length}</span>
+          </span>
+        ),
+      };
+    });
+  }, [review, host, t, i18n]);
+  const beside = useMemo(
+    () => [...problemsBeside, ...commentsBeside],
+    [problemsBeside, commentsBeside],
+  );
+
   const card = resting?.figure && figures?.find(({ id }) => id === resting.figure);
   const box = card
     ? window.document.querySelector(".ms-source")?.getBoundingClientRect()
@@ -527,7 +775,13 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
             <div className="ed-scroll ms-source">
               <TextEditor
                 {...tools.editorProps}
-                path={path}
+                key={String(suggesting.on)}
+                path={suggesting.on ? `${path}#suggesting` : path}
+                onReady={() => {
+                  tools.editorProps.onReady();
+                  if (back.current !== undefined) editor.current?.goToLine(back.current);
+                  back.current = undefined;
+                }}
                 value={text}
                 readOnly={false}
                 marksMargin
@@ -539,8 +793,8 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
                 beside={beside}
                 onHover={rest}
                 onPress={press}
-                onChange={document.setText}
-                onSave={() => void document.save()}
+                onChange={suggesting.on ? suggesting.type : document.setText}
+                onSave={saveText}
                 onKey={onKey}
                 onCursor={(position, pressed) => {
                   host.publishSelection(position);
@@ -629,6 +883,10 @@ function Manuscript({ document, host, goTo, text }: ViewerProps & { text: string
             replace: (kind) =>
               setInserting({ kind, ...(menu.object === undefined ? {} : { over: menu.object }) }),
             ask: (task) => ask(task, menu.object),
+            comment: (() => {
+              const words = chosenWords();
+              return words && (() => comment(words));
+            })(),
             fix: (fix) =>
               menu.finding && editor.current?.replaceRange(menu.finding.from, menu.finding.to, fix),
             ignoreRule: () => menu.finding && grammar.act.ignoreRule(menu.finding.rule),

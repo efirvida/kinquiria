@@ -120,3 +120,19 @@ test("Vocabulary map: a keyword goes to its row in Keywords, and the picture is 
   await expect(title(page, "cohesive zone model")).toBeVisible();
   await expect(page.locator('#keyword-rows tr[aria-selected="true"]')).toContainText("cohesive zone model");
 });
+
+test("Vocabulary map: it is saved as a map the person edits, and that map opens", async ({ page, app }) => {
+  await seedKeywordMapParity(app);
+  await openApp(page, app, ROUTE);
+  const drawn = await nodes(page).count();
+  await page.locator("#km-more").click();
+  await page.getByRole("menuitem", { name: "Save as a map you can edit…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save as a map you can edit" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill("Our words");
+  await dialog.getByRole("button", { name: "Save map" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.locator("#vt-say").getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Our words" })).toBeVisible();
+  await expect.poll(() => page.locator(".react-flow__node").count()).toBeGreaterThanOrEqual(drawn);
+  await expect(page.locator(".react-flow__node").filter({ hasText: "cohesive zone model" }).first()).toBeVisible();
+});

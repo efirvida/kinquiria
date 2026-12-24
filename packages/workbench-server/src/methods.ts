@@ -4,7 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
-import { FORMAT_IDS } from "@kinquiria/formats";
+import { FORMAT_IDS, INVARIANT_KINDS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -1127,6 +1127,32 @@ const proposalChange = tagged("type", {
   }),
   create: object({ type: lit("create"), content: str() }),
 });
+const replaceChange = object({
+  quote: str(),
+  prefix: str(),
+  suffix: str(),
+  replacement: str(),
+});
+/** The place of a passage in a text that goes on changing (`text-anchor.ts` of the formats). */
+const textAnchor = object({ exact: nonEmpty(), prefix: str(), suffix: str(), start: int() });
+/** Who said something and when; `byYou`: the person at the keyboard. */
+const saidBy = { by: nonEmpty(), at: str() };
+const byYou = { byYou: lit(true) };
+const commentKind = oneOf(["comment", "question", "suggestion", "todo"]);
+const manuscriptComment = object(
+  {
+    id: nonEmpty(),
+    path: nonEmpty(),
+    kind: commentKind,
+    ...saidBy,
+    text: str(),
+    /** The words it was made on, as they were then. */
+    words: str(),
+    anchor: textAnchor,
+    answers: array(object({ id: nonEmpty(), ...saidBy, text: str() }, byYou)),
+  },
+  { ...byYou, resolved: object(saidBy, byYou) },
+);
 const manuscriptProposal = object(
   {
     id: nonEmpty(),
@@ -1135,11 +1161,28 @@ const manuscriptProposal = object(
     /** True when something the proposal read has changed since: always so for a stale one. */
     inputsChanged: bool(),
     ts: str(),
-    author: str(),
+    /** Who suggests it: the agent, or a person by name. */
+    by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
     change: proposalChange,
   },
   {
     rationale: str(),
+    /** Where its words are; absent in a record made before suggestions had a place of their own. */
+    anchor: textAnchor,
+    /**
+     * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
+     * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
+     */
+    invariants: array(
+      object({
+        kind: oneOf(INVARIANT_KINDS),
+        change: oneOf(["added", "removed"]),
+        item: str(),
+      }),
+    ),
+    blocked: lit(true),
+    /** The person's words that asked for that change. */
+    asked: str(),
     /** The person's reason, when the decision carries one. */
     reason: str(),
     /** Files that changed since the proposal read them, when it went stale. */
@@ -1409,8 +1452,16 @@ export const APPEARANCE_KEYS = [
 /** The languages of the interface; `system` follows the computer. */
 export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
 export const INTERFACE_SCALES = [85, 100, 115, 130, 150] as const;
-export const SETTING_KEYS = [
+/** The places Files goes to without asking once the person said so (ADR-0060 §4b). The reader never asks. */
+export const REMEMBERED_PLACES = ["analysis", "notes", "claims", "library"] as const;
+/** Settings that belong to the person and never to a project. */
+export const PERSONAL_KEYS = [
   ...APPEARANCE_KEYS,
+  /** The places above the person asked to remember, comma-separated. */
+  "files.openWithoutAsking",
+] as const;
+export const SETTING_KEYS = [
+  ...PERSONAL_KEYS,
   "thinkingCeiling",
   "packages.condaForge",
   "packages.juliaForge",
@@ -1743,6 +1794,11 @@ export const METHODS = {
         searchable,
         /** References that carry one of these keywords, whatever the case and the accents. */
         keywords: array(nonEmpty()),
+        /**
+         * References that carry any keyword of one of these preferred terms (`C-nnnn`), each in its own library: a term
+         * groups the keywords of its library only (ADR-0038). With `keywords`, either is enough.
+         */
+        terms: array(object({ libraryId, id: nonEmpty() })),
         /** References assigned to a theme of a library's taxonomy. */
         theme: object({ libraryId, themeId: nonEmpty() }),
         usedInClaim: bool(),
@@ -2221,6 +2277,14 @@ export const METHODS = {
       ),
     }),
   },
+  /**
+   * The works at least `atLeast` of these references cite and their library does not have, from the last time the
+   * references of that library were followed. No network. Without an `expansionId` they never were.
+   */
+  "discover.citedOutside": {
+    params: object({ libraryId, refs: array(nonEmpty()), atLeast: int() }),
+    result: object({ works: int() }, { expansionId: nonEmpty() }),
+  },
   "discover.expansion": { params: object({ expansionId: nonEmpty() }), result: expansionResult },
   "discover.accept": {
     params: object({ expansionId: nonEmpty(), key: nonEmpty(), libraryId }),
@@ -2404,6 +2468,44 @@ export const METHODS = {
   "manuscript.undoDecision": {
     params: object({ proposalId: nonEmpty() }, { confirmed: bool() }),
     result: object({ proposalId: nonEmpty(), reverted: bool() }),
+  },
+  // Suggesting instead of editing: what the person's text changes of the file, kept as suggestions of theirs. One with an `id`
+  // is written over the one that waits; `withdrawn` are taken back. The answer names each suggestion, in order.
+  "manuscript.suggest": {
+    params: object({
+      path: nonEmpty(),
+      suggestions: array(object({ change: replaceChange, anchor: textAnchor }, { id: nonEmpty() })),
+      withdrawn: array(nonEmpty()),
+    }),
+    result: object({ ids: array(nonEmpty()) }),
+  },
+  // The comments on a manuscript, the resolved ones included (ADR-0034, amendment of 2026-12-24).
+  "manuscript.comments": {
+    params: object({ path: nonEmpty() }),
+    /** `you`: the name of the person at the keyboard, as others see it on their comments. */
+    result: object({ you: nonEmpty(), comments: array(manuscriptComment) }),
+  },
+  "manuscript.comment": {
+    params: object({ path: nonEmpty(), anchor: textAnchor, kind: commentKind, text: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "manuscript.comment.reply": {
+    params: object({ commentId: nonEmpty(), text: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "manuscript.comment.resolve": {
+    params: object({ commentId: nonEmpty(), resolved: bool() }),
+    result: empty,
+  },
+  /** The person chose the place again of a comment that lost it. */
+  "manuscript.comment.place": {
+    params: object({ commentId: nonEmpty(), anchor: textAnchor }),
+    result: empty,
+  },
+  /** One's own comment nobody else answered, or with `answerId` one's own answer. */
+  "manuscript.comment.delete": {
+    params: object({ commentId: nonEmpty() }, { answerId: nonEmpty() }),
+    result: empty,
   },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
@@ -2638,9 +2740,10 @@ export const METHODS = {
     params: object({ path: nonEmpty(), canvas, baseRevision: nonEmpty() }),
     result: object({ revision }),
   },
-  // A new empty map at `path`, or, given a bare `name`, in the folder new maps go in (`locations.maps`, else `maps/`).
+  // A new map at `path`, or, given a bare `name`, in the folder new maps go in (`locations.maps`, else `maps/`). It
+  // holds `canvas`, and nothing without it.
   "map.create": {
-    params: object({}, { path: nonEmpty(), name: nonEmpty() }),
+    params: object({}, { path: nonEmpty(), name: nonEmpty(), canvas }),
     result: object({ path: nonEmpty(), revision }),
   },
   // The map's file under another name in the same folder; a map already called so is refused.
@@ -2680,7 +2783,11 @@ export const METHODS = {
   },
   // A new empty notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`), named
   // `untitled.ipynb` or the first free `untitled-N.ipynb`.
-  "notebook.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  // `data`: a CSV or TSV file of the project the new notebook reads in its first cell.
+  "notebook.create": {
+    params: object({}, { data: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
   "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
   // The person's answer to the `input()` / `getpass()` a running cell is waiting on (event `notebook.input.request`).
@@ -2847,7 +2954,11 @@ export const METHODS = {
     result: object({ scripts: array(object({ path: nonEmpty() })) }, { truncated: lit(true) }),
   },
   // A new empty script in the folder new notebooks go in, named `Untitled.py` or the first free `Untitled-N.py`.
-  "scripts.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  // `data`: a CSV or TSV file of the project the new script reads.
+  "scripts.create": {
+    params: object({}, { data: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
   // A notebook with the script's code beside it, one cell for each `# %%`; the script stays.
   "scripts.asNotebook": {
     params: object({ path: nonEmpty() }),
@@ -3083,6 +3194,8 @@ export const EVENTS = {
   "files.changed": object({ paths: array(nonEmpty()) }, { revisions: record(nonEmpty()) }),
   "annotations.changed": object({}),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
+  /** A comment or a suggestion on this manuscript was made, changed or decided: read them again. */
+  "manuscript.review.changed": object({ path: nonEmpty() }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */

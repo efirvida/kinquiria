@@ -67,6 +67,12 @@ export function isInsideFolder(cwd: string, path: string): boolean {
   );
 }
 
+/** Whether a path, as the agent wrote it, is a file with this ending, by name or once every symlink is followed. */
+export function opensFileEnding(cwd: string, path: string, ending: string): boolean {
+  const opened = asOpened(cwd, path);
+  return [opened, realLocation(opened)].some((file) => file.toLowerCase().endsWith(ending));
+}
+
 /** Whether a path is the project folder itself: a search from there would walk into the hidden folder. */
 function isProjectRoot(cwd: string, path: string | undefined): boolean {
   return path === undefined || realLocation(asOpened(cwd, path)) === realpathSync(cwd);

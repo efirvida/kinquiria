@@ -491,6 +491,17 @@ test("maps are found by type in any folder, with no configuration, and one made 
     assert.equal(made.path, "maps/fresh.canvas");
     assert.equal(read(h, made.path), serializeCanvas({ nodes: [], edges: [] }));
     assert.ok((await h.call("map.list", {})).maps.some((r) => r.path === made.path));
+    // A map can be made with what it holds: all of it or none.
+    const canvas = {
+      nodes: [{ id: "a", type: "text", text: "fatigue", x: 0, y: 0, width: 180, height: 48 }],
+      edges: [],
+    } as const;
+    const full = await h.call("map.create", { name: "full.canvas", canvas });
+    assert.equal(read(h, full.path), serializeCanvas(canvas));
+    const wrong = { nodes: [{ ...canvas.nodes[0], x: 0.5 }], edges: [] };
+    const refused = errorOf(await h.raw("map.create", { name: "wrong.canvas", canvas: wrong }));
+    assert.equal(refused.code, "invalid_params");
+    assert.ok(!(await h.call("map.list", {})).maps.some((r) => r.path.includes("wrong")));
     for (const params of [{}, { path: "x.canvas", name: "y.canvas" }])
       assert.equal(errorOf(await h.raw("map.create", params)).code, "invalid_params");
   }));

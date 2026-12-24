@@ -12,8 +12,8 @@ import type { DocumentRead, HostRows, Workspace } from "../../viewers/types";
 
 /** What a menu of Files can do with a file, wherever the menu is opened from: the tree, a tab or the "…". */
 export interface FileActions {
-  /** Go to the place of work of this kind of file. */
-  leaveTo(place: Workspace, path: string): void;
+  /** Go to the place of work of this kind of file, or make something there that reads it. */
+  leaveTo(place: Workspace, path: string, make?: Making): void;
   /** Hand it to the application of the system, or show it in the file manager; absent in the browser. */
   readonly openInSystem: ((path: string) => void) | undefined;
   readonly showInSystem: ((path: string) => void) | undefined;
@@ -25,6 +25,9 @@ export interface FileActions {
   viewerOf(path: string): string | undefined;
   readOf(path: string): DocumentRead | undefined;
 }
+
+/** What Analysis makes for a table: a notebook or a script that reads it. */
+export type Making = "notebook" | "script";
 
 const say = (message: MessageDescriptor): string => i18n._(message);
 const DESKTOP = msg`Only the desktop application can do this.`;
@@ -45,13 +48,20 @@ const PLACES: Record<string, Workspace> = {
 export const placeOf = (path: string): Workspace | undefined =>
   PLACES[extensionOf(path).toLowerCase()];
 
+const NAMES = {
+  analysis: msg`Analysis`,
+  notes: msg`Notes`,
+  reader: msg`The reader`,
+  claims: msg`Claims`,
+  library: msg`Library`,
+} as const;
+/** A place of the application that Files can be left for. */
+export type Place = keyof typeof NAMES;
 /** The name of the application's place in "Open in …". */
-export const placeName = (place: Workspace): string =>
-  place === "analysis"
-    ? say(msg`Analysis`)
-    : place === "notes"
-      ? say(msg`Notes`)
-      : say(msg`The reader`);
+export const placeName = (place: Place): string => say(NAMES[place]);
+/** The place that has this name; a viewer names the place it asks for. */
+export const placeNamed = (name: string): Place | undefined =>
+  (Object.keys(NAMES) as Place[]).find((place) => placeName(place) === name);
 
 export function openInRow(path: string, act: FileActions): MenuRow {
   const place = placeOf(path);
@@ -62,6 +72,18 @@ export function openInRow(path: string, act: FileActions): MenuRow {
       ...(place === undefined
         ? []
         : [{ label: placeName(place), run: () => act.leaveTo(place, path) }]),
+      ...(formatOf(path) === "csv"
+        ? [
+            {
+              label: say(msg`A notebook`),
+              run: () => act.leaveTo("analysis", path, "notebook"),
+            },
+            {
+              label: say(msg`A new script`),
+              run: () => act.leaveTo("analysis", path, "script"),
+            },
+          ]
+        : []),
       {
         label: say(msg`The application of your system`),
         ...(system === undefined ? { reason: say(DESKTOP) } : { run: () => system(path) }),

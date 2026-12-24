@@ -10,23 +10,39 @@ import {
   NO_FILTERS,
   nextSort,
   tableWidth,
+  termValue,
 } from "../src/renderer/views/library/reference-filters.ts";
 
+const NOTHING = { keywords: [], terms: [] };
+
 test("only the filters that are set are asked, and a year once it has four digits", () => {
-  assert.deepEqual(filterParams(NO_FILTERS, ["fatigue"]), {});
-  assert.deepEqual(filterParams({ ...NO_FILTERS, from: "201", to: "2020" }, []), { yearTo: 2020 });
+  assert.deepEqual(filterParams(NO_FILTERS, { keywords: ["fatigue"], terms: [] }), {});
+  assert.deepEqual(filterParams({ ...NO_FILTERS, from: "201", to: "2020" }, NOTHING), {
+    yearTo: 2020,
+  });
   assert.deepEqual(
     filterParams(
       { ...NO_FILTERS, keyword: CHOSEN, theme: "thesis/T-1", claims: true, notEnriched: true },
-      ["fatigue", "joint"],
+      { keywords: ["fatigue", "joint"], terms: [{ libraryId: "thesis", id: "C-0001" }] },
     ),
     {
       keywords: ["fatigue", "joint"],
+      terms: [{ libraryId: "thesis", id: "C-0001" }],
       theme: { libraryId: "thesis", themeId: "T-1" },
       usedInClaim: true,
       notEnriched: true,
     },
   );
+});
+
+test("a preferred term is asked by its id, which stands for its variants, and a keyword only by itself", () => {
+  const term = { libraryId: "a/b", id: "C-0002" };
+  assert.deepEqual(filterParams({ ...NO_FILTERS, keyword: termValue(term) }, NOTHING), {
+    terms: [term],
+  });
+  assert.deepEqual(filterParams({ ...NO_FILTERS, keyword: "fatigue" }, NOTHING), {
+    keywords: ["fatigue"],
+  });
 });
 
 test("the two years count as one filter", () => {

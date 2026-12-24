@@ -157,6 +157,7 @@ export {
   WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
+export { type ManuscriptPort, manuscriptExtension, manuscriptTools } from "./manuscript-tools.js";
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {
   EngramMemory,
@@ -246,10 +247,14 @@ export * from "./project-selection.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export {
   decideProposal,
+  isBlocked,
   listProposals,
+  moveProposals,
   PROPOSAL_ACTOR,
   proposeChange,
+  suggestChange,
   undoDecision,
+  withdrawSuggestion,
 } from "./proposals.js";
 export type {
   LoadedProfiles,
@@ -317,6 +322,7 @@ export {
 export * from "./theme-proposals.js";
 export * from "./vocabulary.js";
 export * from "./vocabulary-index.js";
+export * from "./vocabulary-matches.js";
 export * from "./vocabulary-migration.js";
 export * from "./vocabulary-proposals.js";
 export * from "./vocabulary-refs.js";

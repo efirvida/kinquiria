@@ -482,6 +482,25 @@ export function createDocumentService(options: DocumentServiceOptions) {
       : "not a valid document";
 
   /** Where the rows of the table being looked at begin: one file, until it changes. */
+  const delimiterIn = async (target: string, rel: string, size: number): Promise<string> =>
+    sniffDelimiter(
+      (await readHead(target, Math.min(size, SNIFF_BYTES))).toString("utf8"),
+      delimiterOf(rel) as "," | "\t",
+    );
+
+  /** The code that reads a table of the project, for the first cell of a notebook or the first lines of a script. */
+  const codeReading = (path: string): Promise<string> =>
+    domainAsync(async () => {
+      const { target, rel } = confine(path);
+      const stat = await lstat(target);
+      if (!stat.isFile() || !/\.(csv|tsv)$/i.test(rel))
+        throw new MethodError("rejected", "not a CSV or TSV file");
+      const delimiter = await delimiterIn(target, rel, stat.size);
+      const sep = delimiter === "," ? "" : `, sep=${JSON.stringify(delimiter)}`;
+      // The code runs in the project's folder, so the path is the project's own.
+      return `import pandas as pd\n\ndata = pd.read_csv(${JSON.stringify(rel)}${sep})\ndata.head()\n`;
+    });
+
   let rowIndex: Promise<RowIndex & { delimiter: string; revision: string }> | undefined;
   let rowKey = "";
 
@@ -502,8 +521,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       if (rowIndex === undefined || rowKey !== key) {
         rowKey = key;
         rowIndex = (async () => {
-          const head = (await readHead(target, Math.min(stat.size, SNIFF_BYTES))).toString("utf8");
-          const delimiter = sniffDelimiter(head, delimiterOf(rel) as "," | "\t");
+          const delimiter = await delimiterIn(target, rel, stat.size);
           const [index, revision] = await Promise.all([
             indexRows(target, delimiter),
             hashFile(target),
@@ -761,6 +779,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     write,
     create,
     createFree,
+    codeReading,
     mkdir: makeFolder,
     rename: renamePath,
     delete: remove,

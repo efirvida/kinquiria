@@ -93,6 +93,7 @@ const KEYWORDS: Record<string, State> = {
     hash: "#suggest",
     drive: (page) => toolbarMenu(page, "More", "Suggest missing keywords…"),
   },
+  import: { hash: "#import", drive: (page) => toolbarMenu(page, "New", "Import a vocabulary…") },
   empty: {
     hash: "#empty",
     bare: true,
@@ -122,6 +123,7 @@ const REVIEW: Record<string, State> = {
   blocked: { hash: "#blocked", drive: (page) => queueRow(page, "FEM and finite elements") },
   keyword: { hash: "#keyword", drive: (page) => queueRow(page, "load sequence effects") },
   theme: { hash: "#theme", drive: (page) => queueRow(page, "Finite element modelling") },
+  import: { hash: "#import", drive: (page) => queueRow(page, "Anelastic fracture and damage") },
   filters: { hash: "#filters", drive: openFilters },
   edit: { hash: "#edit", drive: (page) => dockMenu(page, "Edit before accepting…") },
   empty: { hash: "#empty", bare: true, drive: nothing },

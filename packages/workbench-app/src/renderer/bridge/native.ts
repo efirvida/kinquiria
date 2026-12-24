@@ -3,7 +3,11 @@ import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 /** What only the desktop application can do. It travels through the bridge as requests of its own (main.ts), outside the server's methods. */
 interface Desktop {
   request(
-    method: "dialog.chooseFolder" | "dialog.chooseFile" | "dialog.chooseDocument",
+    method:
+      | "dialog.chooseFolder"
+      | "dialog.chooseFile"
+      | "dialog.chooseDocument"
+      | "dialog.chooseVocabulary",
     params: object,
   ): Promise<string | null>;
   request(method: "shell.openExternal", params: { url: string }): Promise<boolean>;

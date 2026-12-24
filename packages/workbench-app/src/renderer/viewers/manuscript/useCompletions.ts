@@ -182,16 +182,19 @@ export function useCompletions(
       const chosen = open?.options[index];
       const caret = editor.current?.caret();
       const window = open?.windows[index - open.options.length];
+      // The answer to the last key may be on its way: the list is still that of the text before it.
+      const typed = open && caret?.before.slice(open.column - 1).trimStart();
       if (open && caret && window) {
         settled.current = caret.before;
         close();
         onWindow(window, {
           length: caret.column - open.column,
-          ...(open.list === "insert" ? {} : { name: open.query }),
+          ...(open.list === "insert" ? {} : { name: typed ?? open.query }),
         });
         return;
       }
-      if (!open || !caret || !chosen || chosen.disabled) return;
+      // A key chosen for other words than those typed would cite another work.
+      if (!open || !caret || !chosen || chosen.disabled || typed !== open.query) return;
       settled.current = caret.before.slice(0, open.column - 1) + chosen.key;
       close();
       editor.current?.replaceBeforeCaret(open.column, chosen.key);

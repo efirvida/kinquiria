@@ -7,8 +7,10 @@ import type { ThemeProposalView } from "./taxonomy";
 export type ProposalView = Methods["vocabulary.proposals.list"]["result"]["proposals"][number];
 export type InferredView = Methods["keywords.infer.list"]["result"]["proposals"][number];
 
-/** What the queue holds: two words that mean the same, a keyword the agent read in a reference, a new theme. */
-export type QueueKind = "same" | "keyword" | "theme";
+/** What the queue holds: two words that mean the same, a keyword the agent read in a reference, a new theme, a subject of a vocabulary. */
+export type QueueKind = "same" | "keyword" | "theme" | "import";
+/** The groups of the queue, in their order. */
+export const QUEUE_KINDS: readonly QueueKind[] = ["same", "keyword", "theme", "import"];
 /** The Filters menu: any of the kinds switched on, and any of the two flags. */
 export type QueueFilter = QueueKind | "unsure" | "blocked";
 export type QueueState = "waiting" | "accepted" | "rejected" | "apart";
@@ -41,6 +43,8 @@ interface Common {
 export type QueueItem = Common &
   (
     | { readonly kind: "same"; readonly pair: ProposalView }
+    /** The subject a keyword belongs to in a controlled vocabulary: its name joins the preferred terms. */
+    | { readonly kind: "import"; readonly pair: ProposalView }
     | { readonly kind: "keyword"; readonly keyword: InferredGroup }
     | { readonly kind: "theme"; readonly theme: ThemeProposalView }
   );
@@ -49,9 +53,20 @@ export type QueueItem = Common &
 export const titleOf = (item: QueueItem): string =>
   item.kind === "same"
     ? item.pair.labels.join(" = ")
-    : item.kind === "keyword"
-      ? item.keyword.label
-      : item.theme.name;
+    : item.kind === "import"
+      ? subjectOf(item.pair).name
+      : item.kind === "keyword"
+        ? item.keyword.label
+        : item.theme.name;
+
+/** The subject of an `import` suggestion, and the keyword of the library that is another name of it. */
+export const subjectOf = (pair: ProposalView) => ({
+  name: pair.preferredLabel,
+  word: pair.labels.find((_, at) => pair.forms[at] !== pair.vocabulary?.adds) ?? "",
+  references: Math.max(0, ...pair.sourceCounts),
+  /** The preferred term that has the keyword already. */
+  term: pair.rules.find((rule) => rule.conceptLabel !== undefined)?.conceptLabel,
+});
 
 /** Suggested keywords, one entry per keyword and library, in the order they first appear. A withdrawn one is not kept. */
 function keywordItems(views: readonly InferredView[]): QueueItem[] {
@@ -98,7 +113,7 @@ export function queueItems(
         : [
             {
               id: pair.id,
-              kind: "same",
+              kind: pair.vocabulary?.adds === undefined ? "same" : "import",
               pair,
               state: PAIR_STATE[pair.state],
               decidedBy: pair.decidedBy,
@@ -127,7 +142,7 @@ export function queueItems(
 }
 
 export function passes(item: QueueItem, filters: ReadonlySet<QueueFilter>): boolean {
-  const kinds = (["same", "keyword", "theme"] as const).filter((kind) => filters.has(kind));
+  const kinds = QUEUE_KINDS.filter((kind) => filters.has(kind));
   if (kinds.length > 0 && !kinds.includes(item.kind)) return false;
   const unsure = item.flag === "unsure" || item.flag === "cannot-tell";
   const flags = filters.has("unsure") || filters.has("blocked");
@@ -159,14 +174,34 @@ export function pairOrigin(pair: ProposalView): string | undefined {
       return i18n._(msg`from similar words`);
     case "note-tag":
       return i18n._(msg`from a tag of your notes`);
+    case "vocabulary":
+      return i18n._(msg`from ${{ vocabulary: pair.vocabulary?.name ?? "" }}`);
     default:
       return i18n._(msg`from their spelling`);
   }
 }
 
+/** Why a pair was suggested, in words; what a model or a procedure wrote is shown as it is. */
+export function pairReason(pair: ProposalView): string {
+  if (pair.vocabulary === undefined) return pair.evidence;
+  const { name: vocabulary, code, adds } = pair.vocabulary;
+  if (adds === undefined) return i18n._(msg`${{ vocabulary }} lists them as names of one subject.`);
+  const { word, references } = subjectOf(pair);
+  const other = i18n._(
+    msg`“${{ word }}” is another name of it, in ${plural({ references }, { one: "# reference", other: "# references" })}.`,
+  );
+  return code === undefined ? other : `${i18n._(msg`Subject ${{ code }}.`)} ${other}`;
+}
+
 /** What accepting a pair does: a new preferred term, or the words it adds to the one that has some of them. */
 export function pairEffect(pair: ProposalView): string {
-  const owner = pair.rules.find((rule) => rule.conceptLabel !== undefined)?.conceptLabel;
+  const { term: owner, word } = subjectOf(pair);
+  if (pair.vocabulary?.adds !== undefined)
+    return owner === undefined
+      ? i18n._(
+          msg`Adds the subject as a preferred term, with “${{ word }}” as its variant. Your references keep their own keywords.`,
+        )
+      : i18n._(msg`Adds one variant to the term. Nothing else changes.`);
   if (owner === undefined)
     return i18n._(
       msg`Makes one preferred term with these words. Your references keep the words their authors printed.`,

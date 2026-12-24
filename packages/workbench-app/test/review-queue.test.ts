@@ -8,6 +8,7 @@ import {
   type ProposalView,
   pairEffect,
   pairOrigin,
+  pairReason,
   passes,
   type QueueFilter,
   queueItems,
@@ -168,4 +169,45 @@ test("the selection stays; when its item is gone it falls to the next that waits
   assert.equal(nextOf(items, "P-9")?.id, "P-2");
   assert.equal(nextOf(items.slice(0, 1), undefined)?.id, "P-1");
   assert.equal(nextOf([], "P-1"), undefined);
+});
+
+test("a vocabulary: two names of one subject are a pair, and the subject one keyword belongs to is its own group", () => {
+  const pair = proposal({ origin: "vocabulary", vocabulary: { name: "MSC2020" } });
+  const subject = proposal({
+    id: "P-9",
+    origin: "vocabulary",
+    forms: ["cycle counting", "rainflow counting"],
+    labels: ["Cycle counting", "rainflow counting"],
+    sourceCounts: [0, 12],
+    preferredLabel: "Cycle counting",
+    vocabulary: { name: "MSC2020", code: "74A45", adds: "cycle counting" },
+    rules: [
+      { form: "cycle counting", label: "Cycle counting" },
+      { form: "rainflow counting", label: "rainflow counting" },
+    ],
+  });
+  const items = queueItems([pair, subject], [], []);
+  assert.deepEqual(
+    items.map((item) => item.kind),
+    ["same", "import"],
+  );
+  assert.equal(titleOf(items[1] as (typeof items)[number]), "Cycle counting");
+  assert.equal(pairOrigin(pair), "from MSC2020");
+  assert.equal(pairReason(pair), "MSC2020 lists them as names of one subject.");
+  assert.equal(
+    pairReason(subject),
+    "Subject 74A45. “rainflow counting” is another name of it, in 12 references.",
+  );
+  assert.match(pairEffect(subject), /^Adds the subject as a preferred term, with “rainflow/);
+  const owned = {
+    ...subject,
+    rules: subject.rules.map((rule) =>
+      rule.form === "rainflow counting"
+        ? { ...rule, conceptId: "C-1", conceptLabel: "Rain" }
+        : rule,
+    ),
+  };
+  assert.equal(pairEffect(owned), "Adds one variant to the term. Nothing else changes.");
+  assert.equal(passes(items[1] as (typeof items)[number], new Set<QueueFilter>(["import"])), true);
+  assert.equal(passes(items[0] as (typeof items)[number], new Set<QueueFilter>(["import"])), false);
 });

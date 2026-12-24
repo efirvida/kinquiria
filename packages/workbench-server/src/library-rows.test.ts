@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { HttpClient } from "@kinquiria/discovery";
 import { LibraryCatalog } from "@kinquiria/library";
+import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { seedLedger } from "./ledger-test-fixture.js";
 import { retractionOf } from "./library-rows.js";
 import { readSought } from "./reference-find.js";
@@ -34,6 +35,33 @@ test("library.sources narrows by year, text state and keyword, and counts what i
     assert.ok(meshes.total > 0);
     assert.ok(refs(meshes).includes("thesis:S-0001"));
     assert.equal((await call("library.sources", { keywords: ["no such keyword"] })).total, 0);
+  }));
+
+test("library.sources filters by a preferred term: every variant of it, in its own library only", () =>
+  withHarness(async ({ call }) => {
+    const [one, other] = ["Scarf repair", "Meshes"];
+    await call("keywords.manual.create", { label: one, refs: ["thesis:S-0009"] });
+    const of = async (...words: string[]) =>
+      refs(await call("library.sources", { libraryId: "thesis", keywords: words }));
+    const both = await of(one, other);
+    assert.ok(both.length > (await of(one)).length, "the two keywords are on different references");
+    const { conceptId } = await call("vocabulary.concept.bind", {
+      libraryId: "thesis",
+      preferredLabel: one,
+      forms: [normalizeKeyword(one), normalizeKeyword(other)],
+    });
+    const asked = { terms: [{ libraryId: "thesis", id: conceptId }] };
+    assert.deepEqual(refs(await call("library.sources", asked)), both);
+    // A keyword stands only for itself, and a term that is gone finds nothing.
+    assert.ok((await of(one)).length < both.length);
+    assert.equal(
+      (await call("library.sources", { terms: [{ libraryId: "thesis", id: "C-9999" }] })).total,
+      0,
+    );
+    assert.equal(
+      (await call("library.sources", { terms: [{ libraryId: "gone", id: conceptId }] })).total,
+      0,
+    );
   }));
 
 test("library.sources orders by a column both ways, and a row without the value is always last", () =>

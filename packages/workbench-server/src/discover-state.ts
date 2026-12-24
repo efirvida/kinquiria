@@ -34,8 +34,9 @@ import {
   screenedInSession,
   updateSavedSearch,
   validateRunSessionId,
+  workKey,
 } from "@kinquiria/harness";
-import { LibraryCatalog } from "@kinquiria/library";
+import { LibraryCatalog, qualifyRef } from "@kinquiria/library";
 import { NO_KEY_REASON, openAlexKey } from "./citations.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
@@ -618,6 +619,35 @@ export function createDiscoverState(options: DiscoverStateOptions) {
             ).length,
           })),
       })),
+    citedOutside: ({ libraryId, refs, atLeast }: Methods["discover.citedOutside"]["params"]) =>
+      checked(() => {
+        const last = listExpansions(workspace).find(
+          (expansion) =>
+            expansion.libraryId === libraryId &&
+            expansion.candidates.some((candidate) => candidate.citedByDois !== undefined),
+        );
+        if (last === undefined) return { works: 0 };
+        const catalog = LibraryCatalog.open(options.library.importTarget(libraryId).root);
+        const asked = new Set(refs);
+        const doisOf = (source: (typeof catalog.state.sources)[number]) =>
+          source.externalIds.flatMap(({ scheme, value }) =>
+            scheme === "doi" ? [value.toLowerCase()] : [],
+          );
+        const citing = new Set(
+          catalog.state.sources
+            .filter((source) => asked.has(qualifyRef(libraryId, source.id)))
+            .flatMap(doisOf),
+        );
+        // A work added since then is not missing any more.
+        const held = new Set(catalog.state.sources.flatMap(doisOf).map((doi) => workKey({ doi })));
+        const works = last.candidates.filter(
+          ({ key, accepted, citedByDois = [] }) =>
+            accepted !== true &&
+            !held.has(key) &&
+            citedByDois.filter((doi) => citing.has(doi)).length >= atLeast,
+        ).length;
+        return { works, expansionId: last.id };
+      }),
     expansion: ({ expansionId }: Methods["discover.expansion"]["params"]) =>
       checked(() => expansionResult(expansionOf(expansionId))),
     async accept(

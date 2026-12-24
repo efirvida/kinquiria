@@ -27,7 +27,14 @@ const proposal = object(
     labels: array(str()),
     sourceCounts: array(int()),
     preferredLabel: str(),
-    origin: oneOf(["normal-form-variant", "acronym", "similarity", "agent", "note-tag"]),
+    origin: oneOf([
+      "normal-form-variant",
+      "acronym",
+      "similarity",
+      "agent",
+      "note-tag",
+      "vocabulary",
+    ]),
     evidence: str(),
     proposedBy: str(),
     ts: str(),
@@ -43,6 +50,8 @@ const proposal = object(
     decision,
     /** What an agent read when its proposal has no decision: titles only, with abstract. */
     packet: str(),
+    /** The controlled vocabulary that says so; `adds`: the form that accepting writes as a new keyword. */
+    vocabulary: object({ name: nonEmpty() }, { code: nonEmpty(), adds: nonEmpty() }),
     decidedBy: str(),
     decidedTs: str(),
     reason: str(),
@@ -68,6 +77,20 @@ export const VOCABULARY_PROPOSALS_METHODS = {
   "vocabulary.proposals.generate": {
     params: object({}, { libraryId }),
     result: object({ groups: int(), proposed: int(), known: int(), withdrawn: int() }),
+  },
+  /**
+   * Match a controlled vocabulary the person chose (SKOS, or a table) with the library's keywords. What it finds waits as
+   * proposals; nothing is bound and nothing of the file is kept but the names it gave.
+   */
+  "vocabulary.importFile": {
+    params: object({ path: nonEmpty() }, { libraryId }),
+    result: object({
+      vocabulary: nonEmpty(),
+      subjects: int(),
+      proposed: int(),
+      /** Matches that were already suggested, or are already one term. */
+      known: int(),
+    }),
   },
   /** A person approves: the forms are bound as a concept and the decision is recorded. */
   "vocabulary.proposal.accept": {

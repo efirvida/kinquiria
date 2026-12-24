@@ -1,59 +1,73 @@
+import { placesIn, type TextAnchor } from "@kinquiria/formats";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { DocumentHandle, HostApi } from "../types";
-import { inOrder, isWaiting, type Suggestion, suggestionOf } from "./suggestion";
-import type { Proposal } from "./types";
+import { type People, peopleOf } from "./people";
+import {
+  inOrder,
+  isWaiting,
+  type Place,
+  placeOnScreen,
+  type Suggestion,
+  suggestionOf,
+} from "./suggestion";
+import type { Comment, Proposal } from "./types";
+import type { Suggesting } from "./useSuggesting";
 
 /** After a decision no card is the chosen one, until the person chooses another. */
 const NONE = "";
 
-/** One line of the review: a suggestion that waits, or one just decided, which can be undone. */
-export interface ReviewItem {
+/** A suggestion that waits, or one just decided, which can be undone. */
+export interface SuggestionItem {
+  readonly id: string;
   readonly proposal: Proposal;
   readonly suggestion: Suggestion;
   readonly decided?: "accept" | "reject";
   /** What was asked did not happen, in words. */
   readonly failure?: string;
 }
-
-export interface Review {
-  readonly items: readonly ReviewItem[];
-  readonly waiting: number;
-  readonly current: string | undefined;
-  /** What was asked of a suggestion is under way. */
-  readonly busy: string | undefined;
-  readonly error: string | undefined;
-  select(id: string): void;
-  decide(id: string, decision: "accept" | "reject"): void;
-  undo(id: string): void;
+export interface CommentItem {
+  readonly id: string;
+  readonly comment: Comment;
+  /** Absent: it lost its place. */
+  readonly at?: Place;
+  readonly failure?: string;
 }
 
-/**
- * The agent's suggestions for the open file and what the person does with them: one press decides, and a decision can be undone
- * (`manuscript.undoDecision`). They are read again when the file changes, by whoever, and when a proposal is made.
- */
-export function useReview(host: HostApi, document: DocumentHandle): Review {
-  const { path, revision, text } = document;
+export interface ReviewData {
+  readonly proposals: readonly Proposal[];
+  readonly comments: readonly Comment[];
+  readonly you: string;
+  readonly error: string | undefined;
+  reload(): void;
+}
+
+/** What was suggested and said on a file, read again when somebody changes the file, a suggestion or a comment. */
+export function useReviewData(host: HostApi, document: DocumentHandle): ReviewData {
+  const { path, revision } = document;
   const [proposals, setProposals] = useState<readonly Proposal[]>([]);
+  const [{ you, comments }, setSaid] = useState<Methods["manuscript.comments"]["result"]>({
+    you: "",
+    comments: [],
+  });
   const [error, setError] = useState<string>();
   const [again, setAgain] = useState(0);
-  const [decided, setDecided] = useState<ReadonlyMap<string, "accept" | "reject">>(new Map());
-  const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map());
-  const [chosen, setChosen] = useState<string>();
-  const [busy, setBusy] = useState<string>();
-  // An agent proposes while the file is open: a proposal is a file of the project, and the server announces files that change.
-  useEvent(
-    "files.changed",
-    useCallback(() => setAgain((n) => n + 1), []),
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` and `again` are what make the list stale.
+  const reload = useCallback(() => setAgain((n) => n + 1), []);
+  useEvent("files.changed", reload);
+  useEvent("manuscript.review.changed", reload);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` and `again` are what make the lists stale.
   useEffect(() => {
     let live = true;
-    host.request("manuscript.proposals", { path }).then(
-      (result) => {
+    Promise.all([
+      host.request("manuscript.proposals", { path }),
+      host.request("manuscript.comments", { path }),
+    ]).then(
+      ([suggested, said]) => {
         if (!live) return;
-        setProposals(result.proposals);
+        setProposals(suggested.proposals);
+        setSaid(said);
         setError(undefined);
       },
       (failure: unknown) => live && setError(messageOf(failure)),
@@ -62,63 +76,145 @@ export function useReview(host: HostApi, document: DocumentHandle): Review {
       live = false;
     };
   }, [host, path, revision, again]);
+  return useMemo(
+    () => ({ proposals, comments, you, error, reload }),
+    [proposals, comments, you, error, reload],
+  );
+}
 
-  const items = useMemo(
+export interface Review {
+  /** The ones that can be decided, then those out of date; one just decided keeps its place until the list is left. */
+  readonly suggestions: readonly SuggestionItem[];
+  readonly blocked: readonly SuggestionItem[];
+  /** The open ones by their place, then those that lost it. */
+  readonly comments: readonly CommentItem[];
+  readonly resolved: readonly CommentItem[];
+  readonly people: People;
+  /** What waits for the person: every open card. */
+  readonly waiting: number;
+  readonly current: string | undefined;
+  /** What was asked of a card is under way. */
+  readonly busy: string | undefined;
+  readonly error: string | undefined;
+  select(id: string): void;
+  decide(id: string, decision: "accept" | "reject"): void;
+  undo(id: string): void;
+  /** Takes away a suggestion that the agent is asked to make again. */
+  replace(id: string): void;
+  /** Each resolves to whether it was done; why not is said on the card. */
+  reply(id: string, text: string): Promise<boolean>;
+  resolve(id: string, resolved: boolean): Promise<boolean>;
+  place(id: string, anchor: TextAnchor): Promise<boolean>;
+  /** The comment, or one answer of it. */
+  remove(id: string, answerId?: string): Promise<boolean>;
+}
+
+/** What waits for the person in the open file, where it is on screen, and what they do with it. */
+export function useReview(
+  host: HostApi,
+  document: DocumentHandle,
+  data: ReviewData,
+  { screen, flush, error: notKept }: Suggesting,
+): Review {
+  const { path } = document;
+  const { proposals, comments, you, reload } = data;
+  const [decided, setDecided] = useState<ReadonlyMap<string, "accept" | "reject">>(new Map());
+  const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map());
+  const [chosen, setChosen] = useState<string>();
+  const [busy, setBusy] = useState<string>();
+
+  const suggested = useMemo(
     () =>
       inOrder(proposals.filter((one) => decided.has(one.id) || isWaiting(one))).map(
-        (proposal): ReviewItem => {
-          const decision = decided.get(proposal.id);
-          const failure = failures.get(proposal.id);
+        (proposal): SuggestionItem => {
+          const { id } = proposal;
+          const decision = decided.get(id);
+          const failure = failures.get(id);
           return {
+            id,
             proposal,
-            suggestion: suggestionOf(proposal, text ?? ""),
+            suggestion: suggestionOf(proposal, screen),
             ...(decision === undefined ? {} : { decided: decision }),
             ...(failure === undefined ? {} : { failure }),
           };
         },
       ),
-    [proposals, decided, failures, text],
+    [proposals, decided, failures, screen],
+  );
+  const said = useMemo(() => {
+    const find = placesIn(screen.base);
+    return comments
+      .map((comment): CommentItem => {
+        const place = find(comment.anchor);
+        const failure = failures.get(comment.id);
+        return {
+          id: comment.id,
+          comment,
+          ...(place === undefined ? {} : { at: placeOnScreen(screen, place.from, place.to) }),
+          ...(failure === undefined ? {} : { failure }),
+        };
+      })
+      .sort((a, b) => (a.at?.from ?? Infinity) - (b.at?.from ?? Infinity) || 0);
+  }, [comments, failures, screen]);
+  const people = useMemo(
+    () =>
+      peopleOf(you, [
+        ...proposals.flatMap(({ by, ts }) =>
+          by.kind === "person" ? [{ by: by.name, at: ts, byYou: by.byYou }] : [],
+        ),
+        ...comments.flatMap((comment) => [comment, ...comment.answers]),
+      ]),
+    [you, proposals, comments],
   );
 
-  /** One request at a time about one suggestion; what is refused is said on its card. */
+  /** One request at a time about one card; what is refused is said on it. */
   const act = useCallback(
-    async (id: string, run: () => Promise<void>) => {
+    async (id: string, run: () => Promise<unknown>): Promise<boolean> => {
       setBusy(id);
       setFailures((all) => new Map([...all].filter(([other]) => other !== id)));
       try {
-        // What is being decided is a change of the file: the text on screen is in it first, so nothing typed is lost.
-        const blocked = await host.files.saveAll([path]);
-        if (blocked === undefined || blocked.reason !== "") {
-          if (blocked !== undefined) throw new Error(blocked.reason);
-          await run();
-        }
+        await run();
+        return true;
       } catch (failure) {
         setFailures((all) => new Map(all).set(id, messageOf(failure)));
+        return false;
       } finally {
         setBusy(undefined);
-        setAgain((n) => n + 1);
+        reload();
       }
     },
-    [host, path],
+    [reload],
+  );
+  /** What is decided is a change of the file: the text on screen is in it first, so nothing typed is lost. */
+  const onFile = useCallback(
+    (id: string, run: () => Promise<void>) =>
+      void act(id, async () => {
+        await flush();
+        const blocked = await host.files.saveAll([path]);
+        if (blocked === undefined) await run();
+        // A file with a conflict says so by itself.
+        else if (blocked.reason !== "") throw new Error(blocked.reason);
+      }),
+    [act, flush, host, path],
   );
   const decide = useCallback(
     (id: string, decision: "accept" | "reject") =>
-      void act(id, async () => {
+      onFile(id, async () => {
         const { status } = await host.request("manuscript.decide", {
           proposalId: id,
           decision,
           confirmed: true,
         });
-        // The file had changed: the list says so when it is read again.
+        // The text had changed: the list says so when it is read again.
         if (status === "stale") return;
         setDecided((all) => new Map(all).set(id, decision));
         setChosen(NONE);
       }),
-    [act, host],
+    [onFile, host],
   );
   const undo = useCallback(
     (id: string) =>
-      void act(id, async () => {
+      onFile(id, async () => {
         const back = await host.request("manuscript.undoDecision", {
           proposalId: id,
           confirmed: true,
@@ -126,20 +222,57 @@ export function useReview(host: HostApi, document: DocumentHandle): Review {
         setDecided((all) => new Map([...all].filter(([other]) => other !== id)));
         setChosen(back.proposalId);
       }),
+    [onFile, host],
+  );
+  const comment = useMemo(
+    () => ({
+      replace: (id: string) =>
+        void act(id, () =>
+          host.request("manuscript.decide", {
+            proposalId: id,
+            decision: "reject",
+            reason: "asked for again",
+            confirmed: true,
+          }),
+        ),
+      reply: (id: string, text: string) =>
+        act(id, () => host.request("manuscript.comment.reply", { commentId: id, text })),
+      resolve: (id: string, resolved: boolean) =>
+        act(id, () => host.request("manuscript.comment.resolve", { commentId: id, resolved })),
+      place: (id: string, anchor: TextAnchor) =>
+        act(id, () => host.request("manuscript.comment.place", { commentId: id, anchor })),
+      remove: (id: string, answerId?: string) =>
+        act(id, () =>
+          host.request("manuscript.comment.delete", {
+            commentId: id,
+            ...(answerId === undefined ? {} : { answerId }),
+          }),
+        ),
+    }),
     [act, host],
   );
   // One object until something in it changes: the dock draws it, and is told of each new one.
   return useMemo(() => {
-    const waiting = items.filter((item) => item.decided === undefined);
+    const suggestions = suggested.filter(({ proposal }) => !proposal.blocked);
+    const blocked = suggested.filter(
+      ({ proposal, decided: done }) => proposal.blocked && done === undefined,
+    );
+    const open = said.filter((item) => item.comment.resolved === undefined);
+    const undecided = suggestions.filter((item) => item.decided === undefined);
     return {
-      items,
-      waiting: waiting.length,
-      current: chosen ?? waiting[0]?.proposal.id,
+      suggestions,
+      blocked,
+      comments: open,
+      resolved: said.filter((item) => item.comment.resolved !== undefined),
+      people,
+      waiting: undecided.length + blocked.length + open.length,
+      current: chosen ?? undecided[0]?.id ?? open[0]?.id,
       busy,
-      error,
+      error: notKept ?? data.error,
       select: setChosen,
       decide,
       undo,
+      ...comment,
     };
-  }, [items, chosen, busy, error, decide, undo]);
+  }, [suggested, said, people, chosen, busy, notKept, data.error, decide, undo, comment]);
 }
