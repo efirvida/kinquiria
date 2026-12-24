@@ -39,7 +39,9 @@ import json  # noqa: E402
 import os  # noqa: E402
 import queue  # noqa: E402
 import re  # noqa: E402
+import shutil  # noqa: E402
 import sys  # noqa: E402
+import tempfile  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
 
@@ -388,6 +390,7 @@ class Bridge:
         self.km = None
         self.kc = None
         self.helper = False
+        self.sockets = None
         self.current = None
 
     # lifecycle
@@ -419,8 +422,12 @@ class Bridge:
     def start(self):
         from jupyter_client.manager import KernelManager  # noqa: PLC0415
 
-        if self.name is None:
-            km = KernelManager(kernel_name="python3", transport="ipc" if os.name == "posix" else "tcp")
+        if self.name is None and os.name == "posix":
+            # Without an address the sockets are made in the working folder, which is the person's project.
+            self.sockets = tempfile.mkdtemp(prefix="kinquiria-kernel-")
+            km = KernelManager(kernel_name="python3", transport="ipc", ip=os.path.join(self.sockets, "k"))
+        elif self.name is None:
+            km = KernelManager(kernel_name="python3", transport="tcp")
         else:
             from jupyter_client.kernelspec import KernelSpecManager  # noqa: PLC0415
 
@@ -437,6 +444,7 @@ class Bridge:
         except Exception:
             kc.stop_channels()
             km.shutdown_kernel(now=True)
+            self.forget_sockets()
             raise
         self.km, self.kc, self.helper = km, kc, False
 
@@ -453,6 +461,12 @@ class Bridge:
                 km.shutdown_kernel(now=True)
         except Exception:  # noqa: BLE001
             pass
+        self.forget_sockets()
+
+    def forget_sockets(self):
+        folder, self.sockets = self.sockets, None
+        if folder is not None:
+            shutil.rmtree(folder, ignore_errors=True)
 
     def ensure(self):
         if not self.alive():

@@ -107,7 +107,7 @@ Kinquiria is young, and you should know it before you trust it with your thesis:
 
 - It works on **Linux, started from its source code**. There is no installer to download yet, and it has not been tried on Windows or macOS.
 - It has a large set of automatic tests, but **few people have used it for a real investigation**. Keep a copy of your work.
-- On its way: your own results as evidence of a claim, more kinds of charts, installers, and working together with the AI assistant you already use. An idea under study is checking derivations with [Lean](https://lean-lang.org/).
+- On its way: more kinds of charts, installers, and working together with the AI assistant you already use. An idea under study is checking derivations with [Lean](https://lean-lang.org/).
 
 If you can live with that, [**get started**](docs/getting-started.md).
 

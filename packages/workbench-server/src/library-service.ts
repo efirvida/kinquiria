@@ -20,6 +20,7 @@ import {
   libraryIndexStatus,
   listConcepts,
   listKeywordAssertions,
+  readProject,
   readProjectLibraries,
   rebuildLibraryIndex,
   recordManualKeyword,
@@ -68,6 +69,7 @@ import {
   originalAsset,
   overlayTypedIdentifications,
   parseQualifiedRef,
+  plainText,
   qualifyRef,
   readLibraryManifest,
   readLibraryRegistry,
@@ -479,6 +481,12 @@ function withManualKeywords(
   return labels;
 }
 
+/** Libraries of before keep the marks of the publisher in their abstracts: they are taken out when it is shown. */
+function abstractOf(catalog: LibraryCatalog, sourceId: string): string | undefined {
+  const marked = catalog.versionsOf(sourceId).find((v) => v.abstract !== undefined)?.abstract;
+  return marked === undefined ? undefined : plainText(marked);
+}
+
 export function createLibraryService(options: LibraryServiceOptions) {
   const workspace = options.projectDir;
   /** The person at the keyboard, as the Keywords view names them (ADR-0011). */
@@ -537,6 +545,34 @@ export function createLibraryService(options: LibraryServiceOptions) {
       };
     }
     return inspected;
+  }
+
+  /**
+   * The library every project has (ADR-0067) is made, empty and with the name of the project, when a project that names no
+   * library is prepared and has none: what a person adds has a place without their making one. A folder that holds a library
+   * without a name is an old project's, and stays as it is. Where nothing can be written, the project opens without one.
+   */
+  function makeDefault(): void {
+    const root = resolve(workspace, options.defaultLibraryRoot);
+    if (!pathState().defaultUnnamed) return;
+    try {
+      let id = readLibraryManifest(root)?.id;
+      if (id === undefined) {
+        if (existsSync(root)) return;
+        const name = readProject(workspace)?.project.title ?? DEFAULT_LIBRARY_NAME;
+        id = freshId(name);
+        createLibraryTool({ workspace, libraryRoot: root, id, name }, { now: options.now });
+      }
+      registerLibrary({ registry: options.registry, root });
+      writeProjectLibraryPath({
+        projectDir: workspace,
+        registry: options.registry,
+        resolution: [id],
+      });
+      shareRoots();
+    } catch {
+      // The page of libraries says that there is none, and offers to make one.
+    }
   }
 
   async function indexOf(rebuild: boolean): Promise<Methods["settings.index"]["result"]> {
@@ -1049,7 +1085,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       authors: view.authors,
       venue: view.venue,
       year: view.year,
-      abstract: catalog.versionsOf(source.id).find((v) => v.abstract !== undefined)?.abstract,
+      abstract: abstractOf(catalog, source.id),
       searchable: view.searchable as Searchable,
       hasPdf: view.hasPdf,
       importedFrom: view.importedFrom,
@@ -1062,28 +1098,37 @@ export function createLibraryService(options: LibraryServiceOptions) {
   type Described = ReturnType<typeof describe>;
   const name = (d: Described) => d.location.name ?? d.location.id;
 
-  /** The table's free-text filter, in the library's query language: any of these fields contains it. */
+  /** More words than these say nothing more, and a query has a limit of clauses. */
+  const FILTER_WORDS = 8;
+
+  /**
+   * The free-text filter, in the library's query language: every word is in one of these fields, in any order, as a person
+   * remembers a paper ("savage 2008", "scaling mammals").
+   */
   const filterQuery = (
     filter: string | undefined,
     keyed: Readonly<Record<string, { readonly key: string }>>,
   ): SourceFilter | undefined => {
-    const text = filter?.trim() ?? "";
-    if (text === "") return undefined;
-    // The citation key a person types in `\cite{…}` finds its source too (M1 of Phase M).
-    const lower = text.toLowerCase();
-    const byKey = Object.entries(keyed)
-      .filter(([, held]) => held.key.toLowerCase().includes(lower))
-      .map(([ref]) => ref);
-    return {
-      $or: [
-        ...(byKey.length === 0 ? [] : [{ qualifiedRef: { $in: byKey } }]),
-        { sourceId: { $contains: text } },
-        { title: { $contains: text } },
-        { venue: { $contains: text } },
-        { authors: { $contains: text } },
-        ...(/^\d{4}$/.test(text) ? [{ year: Number(text) }] : []),
-      ],
+    const words = (filter ?? "").split(/\s+/).filter((word) => word !== "");
+    if (words.length === 0) return undefined;
+    const has = (word: string): SourceFilter => {
+      // The citation key a person types in `\cite{…}` finds its source too (M1 of Phase M).
+      const lower = word.toLowerCase();
+      const byKey = Object.entries(keyed)
+        .filter(([, held]) => held.key.toLowerCase().includes(lower))
+        .map(([ref]) => ref);
+      return {
+        $or: [
+          ...(byKey.length === 0 ? [] : [{ qualifiedRef: { $in: byKey } }]),
+          { sourceId: { $contains: word } },
+          { title: { $contains: word } },
+          { venue: { $contains: word } },
+          { authors: { $contains: word } },
+          ...(/^\d{4}$/.test(word) ? [{ year: Number(word) }] : []),
+        ],
+      };
     };
+    return { $and: words.slice(0, FILTER_WORDS).map(has) };
   };
 
   /** The ISSN and language the descriptors state (.bib, providers); absent when none does. */
@@ -1685,6 +1730,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
         options.changed(params.resolution[0] ?? DEFAULT_LIBRARY_ID);
         return { path };
       }),
+
+    makeDefault,
 
     create: (params: Methods["library.create"]["params"]) =>
       domain(() => {

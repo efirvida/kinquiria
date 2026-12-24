@@ -108,8 +108,8 @@ export interface TarSpec {
   readonly type?: string;
   readonly link?: string;
   readonly mode?: number;
-  /** Written as a pax extended header (`path=`) instead of the 100-byte name field. */
-  readonly pax?: boolean;
+  /** `true`: the name goes in a pax extended header (`path=`). `"time"`: the header says only when the file was changed. */
+  readonly pax?: boolean | "time";
 }
 
 function block(name: string, size: number, type: string, link: string, mode: number): Buffer {
@@ -138,8 +138,8 @@ export function tarTree(entries: readonly TarSpec[]): Buffer {
   for (const entry of entries) {
     const type = entry.type ?? (entry.name.endsWith("/") ? "5" : "0");
     const body = Buffer.from(entry.body ?? "");
-    if (entry.pax === true) {
-      const record = ` path=${entry.name}\n`;
+    if (entry.pax) {
+      const record = entry.pax === "time" ? " mtime=1797261592.1300776\n" : ` path=${entry.name}\n`;
       let length = record.length + 1;
       while (`${length}${record}`.length !== length) length = `${length}${record}`.length;
       parts.push(
@@ -250,7 +250,8 @@ export async function serveFakePixiRelease(mode: FakeMode): Promise<FakeRelease>
   ]);
   return serveArchive({
     archive: tarGzTree([
-      { name: mode === "bad-entry" ? "not-pixi" : "pixi", body: program, mode: 0o755 },
+      // The real archive begins with a header that says only the time of the file.
+      { name: mode === "bad-entry" ? "not-pixi" : "pixi", body: program, mode: 0o755, pax: "time" },
     ]),
     mode,
     envName: PIXI_RELEASE_OVERRIDE_ENV,

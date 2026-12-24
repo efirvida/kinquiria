@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
+import { sha, writeReference } from "./kq-test-support.js";
 import { seedLedger } from "./ledger-test-fixture.js";
-import { errorOf, withHarness } from "./test-support.js";
+import { listReferences } from "./reference-index.js";
+import { errorOf, type Harness, withHarness } from "./test-support.js";
 
 test("ledger.claims is empty while no library holds a claim", () =>
   withHarness(async ({ call }) => {
@@ -269,4 +272,170 @@ test("looking for a passage again says how many had no PDF to look in", () =>
   withHarness(async ({ call, fixture }) => {
     await seedLedger(fixture.thesisRoot);
     assert.deepEqual(await call("ledger.claim.look", { id: "C-011" }), { looked: 0, missing: 3 });
+  }));
+
+test("a table the person kept is evidence of a claim: admitted when it is used, found by its hash, and never followed", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const place = { cellIndex: 1, output: 0 };
+    const gives = (cycles: number) => {
+      const path = join(fixture.projectDir, fixture.notebook);
+      const notebook = JSON.parse(readFileSync(path, "utf8"));
+      notebook.cells[1].outputs[0].data["text/html"] =
+        `<table><tr><th>cycles</th></tr><tr><td>${cycles}</td></tr></table>`;
+      writeFileSync(path, JSON.stringify(notebook));
+    };
+    gives(5);
+    // As the notebook does it: the output is kept, and a reference with its title is made from it.
+    const keep = async (title: string) => {
+      const { artifact } = await call("notebook.keepOutput", { path: fixture.notebook, ...place });
+      await call("references.create", {
+        from: "notebook",
+        title,
+        text: "",
+        tags: [],
+        anchor: { notebook: fixture.notebook, ...place, artifact: artifact.name },
+      });
+      const made = listReferences(fixture.projectDir).find((one) => one.title === title);
+      return {
+        reference: made?.id as string,
+        artifact: { path: `artifacts/${artifact.file}`, hash: artifact.hash },
+      };
+    };
+    const { reference, artifact } = await keep("Lives of the coupons");
+    const admitted = join(fixture.thesisRoot, "artifacts", `${reference}.json`);
+    assert.equal(existsSync(admitted), false, "keeping it puts nothing in the ledger");
+
+    const evidence = { result: reference, relation: "supports" } as const;
+    const { id } = await call("ledger.claim.save", { text: "It holds", evidence: [evidence] });
+    const read = async (claim = id) =>
+      (await call("ledger.claim", { id: claim })).evidence.find(
+        ({ target }) => target.kind === "artifact",
+      );
+    const line = await read();
+    assert.deepEqual(line?.target, {
+      kind: "artifact",
+      id: reference,
+      title: "Lives of the coupons",
+      file: artifact.path,
+      from: line?.target.from,
+    });
+    assert.match(line?.target.from ?? "", /, cell 2$/);
+    assert.equal(line?.validity.outcome, "pass");
+    assert.deepEqual(JSON.parse(readFileSync(admitted, "utf8")).byteHash, artifact.hash);
+    assert.match(
+      errorOf(await raw("ledger.claim.evidence", { id, evidence })).message,
+      /that result is already evidence/,
+    );
+    await call("ledger.claim.accept", { id });
+    assert.equal((await call("ledger.claim", { id })).status, "promoted");
+    // Under a second claim it is the same record, and the records of the ledger name both.
+    await call("ledger.claim.evidence", { id: "C-007", evidence });
+    const { results } = await call("ledger.records", {});
+    assert.deepEqual(results.find((one) => one.id === reference)?.claims, ["C-007", id]);
+
+    for (const wrong of [
+      { relation: "supports" },
+      { relation: "supports", result: reference, note: "x" },
+      { relation: "supports", result: "R-00000000" },
+    ] as const)
+      assert.equal(
+        errorOf(await raw("ledger.claim.evidence", { id, evidence: wrong })).code,
+        "rejected",
+      );
+
+    // The file changes: the claim says it was not found, and stays as it was accepted.
+    const file = join(fixture.projectDir, artifact.path);
+    const bytes = readFileSync(file);
+    writeFileSync(file, "a,b\n9,9\n");
+    await call("ledger.claim.look", { id });
+    assert.deepEqual((await read())?.validity, {
+      outcome: "fail",
+      reason: `${artifact.path} changed since it was kept.`,
+    });
+    writeFileSync(file, bytes);
+    await call("ledger.claim.look", { id });
+    const found = await call("ledger.claim", { id });
+    assert.equal(found.states["locator-validity"], "pass");
+    assert.ok(found.checks.every((check) => check.older === undefined));
+    assert.equal((await read())?.target.newer, undefined);
+
+    // The cell gives something else and it is kept: the claim goes on with what it had, and says there is a newer one.
+    // The clock of the harness stands still, so the first one is put a day before.
+    const kept = `${artifact.path.split("/").at(-1)}.artifact.json`;
+    const record = layoutPath(fixture.projectDir, "keptOutputRecords", kept);
+    const createdAt = "2020-01-01T00:00:00.000Z";
+    const older = { ...JSON.parse(readFileSync(record, "utf8")), createdAt };
+    writeFileSync(record, JSON.stringify(older));
+    gives(7);
+    const later = await keep("Lives, again");
+    assert.notEqual(later.reference, reference);
+    assert.equal((await read())?.target.newer, "Lives, again");
+    assert.equal((await read())?.target.id, reference);
+  }));
+
+/** A table read from a figure of a paper, as `charts.keep` leaves it: the kept file, its record and its reference. */
+function keepEstimate(projectDir: string, ref: string): string {
+  const id = "R-0e571a7e";
+  const bytes = "Cycles,Stress\n1000,40\n";
+  const hash = sha(Buffer.from(bytes));
+  const chart = "analysis/data/sn.chart.json";
+  for (const folder of ["keptOutputs", "keptOutputRecords"] as const)
+    mkdirSync(layoutPath(projectDir, folder), { recursive: true });
+  writeFileSync(layoutPath(projectDir, "keptOutputs", "sn.csv"), bytes);
+  const record = {
+    schemaVersion: 1,
+    name: "sn",
+    file: "sn.csv",
+    kind: "table",
+    mime: "text/csv",
+    bytes: bytes.length,
+    hash,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    source: { chart, figure: "Figure 5", work: "Wang and Li 2022", ref },
+  };
+  writeFileSync(
+    layoutPath(projectDir, "keptOutputRecords", "sn.csv.artifact.json"),
+    JSON.stringify(record),
+  );
+  writeReference(
+    { fixture: { projectDir } } as Harness,
+    {
+      id,
+      type: "table",
+      created: "2026-12-07T10:00:00Z",
+      origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "files" },
+      title: "Stress against cycles",
+      anchor: { artifact: "artifacts/sn.csv", hash, chart },
+    },
+    `${id}.md`,
+  );
+  return id;
+}
+
+test("a table read from a chart marks its claim as resting on estimated data, and falls with its source", () =>
+  withHarness(async ({ call, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const reference = keepEstimate(fixture.projectDir, "thesis:S-0001");
+    const { id } = await call("ledger.claim.save", {
+      text: "Lives fall with stress",
+      evidence: [{ result: reference, relation: "supports" }],
+    });
+    const row = async () =>
+      (await call("ledger.claims", {})).claims.find((claim) => claim.id === id);
+    assert.deepEqual([(await row())?.estimated, (await row())?.retracted], [true, false]);
+    const [line] = (await call("ledger.claim", { id })).evidence;
+    assert.deepEqual(
+      [line?.target.estimate, line?.target.from],
+      [true, "Figure 5, Wang and Li 2022"],
+    );
+    await call("ledger.source.retract", { ref: "thesis:S-0001", reason: "Withdrawn." });
+    assert.equal((await row())?.retracted, true, "as a draft");
+    await call("ledger.claim.accept", { id });
+    assert.deepEqual([(await row())?.estimated, (await row())?.retracted], [true, true]);
+    assert.equal((await call("ledger.claim", { id })).evidence[0]?.target.retracted, true);
+    assert.equal(
+      (await call("ledger.claims", {})).claims.find((claim) => claim.id === "C-007")?.estimated,
+      undefined,
+    );
   }));

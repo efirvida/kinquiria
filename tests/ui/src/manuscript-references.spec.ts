@@ -133,6 +133,25 @@ test("a citation, a passage and a label go in from the same window; Ctrl+Alt+C o
   await expect.poll(() => typed(page)).toContain("\\eqref{eq:miner}\\kqcite{R-b7d2e905}");
 });
 
+test("a citation in a manuscript that names only its own bibliography adds the one of the library, in one step", async ({ page, app }) => {
+  await seedReferencesParity(app);
+  await fakeLatexmk(app, "built");
+  const own = `${disk(app).replace(/\\(bibliography|addbibresource)\{[^}]*\}\n?/g, "").replace("\\end{document}", "\\bibliography{mine}\n\\end{document}")}`;
+  writeFileSync(join(app.fixture.projectDir, FILE), own);
+  await openApp(page, app, "#/manuscript");
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Fatigue life of bonded joints");
+  await caret(page, 3);
+  await page.keyboard.press("Control+Alt+c");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("option").first().click();
+  await dialog.getByRole("button", { name: "Insert" }).click();
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => disk(app)).toContain("\\bibliography{mine,refs}");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => disk(app)).toBe(own);
+});
+
 test("Choose another value puts the new name in the place of the old one", async ({ page, app }) => {
   await openState(page, app, "review");
   await words(page, "C-004/mean").click({ button: "right" });

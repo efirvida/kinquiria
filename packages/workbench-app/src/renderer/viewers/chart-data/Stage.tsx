@@ -24,6 +24,8 @@ export type Held =
 
 /** How near, in pixels of the screen, a press takes a mark. */
 const REACH = 9;
+/** The same with the tool that adds: marks that touch are added one by one, so only a press on a mark itself takes it. */
+const REACH_ADDING = 4;
 const CROSS = "M-7 0h14M0 -7v14";
 /** How many pixels of the picture the magnifier shows. */
 const LOUPE = 28;
@@ -83,7 +85,7 @@ export function Stage(props: StageProps) {
   );
   const near = (place: Place): Held | undefined => {
     let best: Held | undefined;
-    let distance = REACH * unit;
+    let distance = (mode === "add" ? REACH_ADDING : REACH) * unit;
     const offer = (at: Place, one: Held) => {
       const far = Math.hypot(at[0] - place[0], at[1] - place[1]);
       if (far > distance) return;

@@ -1,48 +1,56 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
-import { ChooseDialog } from "../notes/ChooseDialog";
+import { type KeptChoice, madeBy } from "../../viewers/manuscript/references";
+import { type Choice, ChooseDialog } from "../notes/ChooseDialog";
 import { normalForm } from "../notes/note-tags";
 
-/** What was chosen as evidence: the note it is marked with, and where it is ("Okonkwo 2019, page 7"). */
+/** A passage by its words, a passage by what was noted on it, or a figure or a table the person kept (ADR-0084). */
+export type EvidenceKind = "passage" | "note" | "result";
+
+/** What was chosen: the note a passage is marked with, or the reference of a result; and where it is. */
 export interface Picked {
-  readonly note: string;
+  readonly kind: EvidenceKind;
+  readonly key: string;
+  /** "Okonkwo 2019, page 7" */
   readonly place: string;
 }
 
-/** Chooses evidence for a claim (ledger.html #pick-passage, #pick-note): a passage by its words, or by what was noted on it. */
-export function PickEvidence({
+interface PickProps {
+  /** What is already in the list of the claim, by its key. */
+  readonly taken: readonly string[];
+  onPick(picked: Picked): void;
+  onClose(): void;
+}
+
+/** Chooses evidence for a claim (ledger.html #pick-passage, #pick-note, #pick-result). */
+export function PickEvidence({ kind, ...props }: { kind: EvidenceKind } & PickProps) {
+  return kind === "result" ? <PickResult {...props} /> : <PickPassage kind={kind} {...props} />;
+}
+
+function PickPassage({
   kind,
   taken,
   onPick,
   onClose,
-}: {
-  kind: "passage" | "note";
-  /** The notes that are already in the list of the claim. */
-  taken: readonly string[];
-  onPick(picked: Picked): void;
-  onClose(): void;
-}) {
+}: { kind: Exclude<EvidenceKind, "result"> } & PickProps) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
   const { data, loading, error } = useRequest("ledger.passages", {});
-  const rows = useMemo(() => {
-    const wanted = normalForm(query);
-    return (data?.passages ?? []).flatMap(({ note, source, page, quote, text }) => {
-      const words = kind === "note" ? text : quote && `“${quote}”`;
-      const meta = t`${source}, page ${page}`;
-      if (words === undefined || taken.includes(note)) return [];
-      return normalForm(`${words} ${meta}`).includes(wanted)
-        ? [{ key: note, name: words, meta }]
-        : [];
-    });
-  }, [data, kind, query, taken, t]);
+  const rows = useMemo(
+    () =>
+      (data?.passages ?? []).flatMap(({ note, source, page, quote, text }): Choice[] => {
+        const name = kind === "note" ? text : quote && `“${quote}”`;
+        return name === undefined ? [] : [{ key: note, name, meta: t`${source}, page ${page}` }];
+      }),
+    [data, kind, t],
+  );
   return (
     <ChooseDialog
       title={kind === "note" ? t`Add a note` : t`Add a passage`}
       search={kind === "note" ? t`Search your notes` : t`Search your passages`}
       action={t`Add`}
-      rows={rows}
+      rows={offered(rows, query, taken)}
       query={query}
       onQuery={setQuery}
       loading={loading}
@@ -52,8 +60,60 @@ export function PickEvidence({
           ? t`No notes on a passage yet. Open a PDF of your library, select some text and choose Note.`
           : t`No passages yet. Open a PDF of your library, select some text and choose Highlight.`
       }
-      onPick={({ key, meta }) => onPick({ note: key, place: meta })}
+      onPick={({ key, meta }) => onPick({ kind, key, place: meta })}
       onClose={onClose}
     />
   );
 }
+
+/** What the project keeps, as the manuscript lists it; one whose file is gone or changed is not offered. */
+function PickResult({ taken, onPick, onClose }: PickProps) {
+  const { t } = useLingui();
+  const [query, setQuery] = useState("");
+  const figures = useRequest("manuscript.references", { type: "figure" });
+  const tables = useRequest("manuscript.references", { type: "table" });
+  const rows = useMemo(() => {
+    const kept: readonly KeptChoice[] = [
+      ...(figures.data?.type === "figure" ? figures.data.figures : []),
+      ...(tables.data?.type === "table" ? tables.data.tables : []),
+    ];
+    return kept
+      .filter(({ state }) => state !== "missing" && state !== "changed")
+      .map((row) => {
+        const from = madeBy(row);
+        const estimated = "estimate" in row && row.estimate !== undefined;
+        return {
+          key: row.id,
+          name: row.title,
+          from,
+          meta: estimated ? t`${from}, estimated` : from,
+        };
+      });
+  }, [figures.data, tables.data, t]);
+  return (
+    <ChooseDialog
+      title={t`Add a result`}
+      search={t`Search your results`}
+      action={t`Add`}
+      rows={offered(rows, query, taken)}
+      query={query}
+      onQuery={setQuery}
+      loading={figures.loading || tables.loading}
+      failure={figures.error ?? tables.error}
+      empty={t`No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper.`}
+      onPick={({ key, name }) => {
+        const from = rows.find((row) => row.key === key)?.from;
+        const place = [t`Your result: ${name}`, from].filter(Boolean).join(", ");
+        onPick({ kind: "result", key, place });
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+const offered = (rows: readonly Choice[], query: string, taken: readonly string[]) => {
+  const wanted = normalForm(query);
+  return rows.filter(
+    ({ key, name, meta }) => !taken.includes(key) && normalForm(`${name} ${meta}`).includes(wanted),
+  );
+};

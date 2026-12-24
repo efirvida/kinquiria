@@ -37,10 +37,12 @@ export type {
   ClaimWords,
   DamagedClaim,
   NewEvidence,
+  OwnResult,
 } from "./claim-writes.js";
 export {
   acceptDraft,
   addEvidence,
+  admitResult,
   ClaimRefusal,
   discardDraft,
   linksOf,

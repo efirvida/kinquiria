@@ -150,7 +150,7 @@ const cstring = (bytes: Buffer): string => {
 };
 
 /** `path`, `linkpath` and `size` from a pax extended header ("<length> <key>=<value>\n" records). */
-function paxRecords(body: Buffer): Record<string, string> {
+export function paxRecords(body: Buffer): Record<string, string> {
   const records: Record<string, string> = {};
   let at = 0;
   while (at < body.length) {

@@ -39,6 +39,20 @@ export interface BibliographyOutcome {
 const BLOCKED =
   "A refs.bib that the application did not generate is beside the manuscript, so it was left as it is and the bibliography was not written. Rename it, or point \\bibliography at another name.";
 
+const UNNAMED =
+  "This manuscript cites sources of your library, and \\bibliography does not name refs, the file where they are written, so they print as a question mark. Add refs to \\bibliography.";
+
+/** The keys that the other bibliographies of the manuscript define: BibTeX stops at a key that is defined twice. */
+async function keysOfOthers(folder: string, files: readonly string[]): Promise<Set<string>> {
+  const keys = new Set<string>();
+  for (const file of files) {
+    const text = await readFile(join(folder, file), "utf8").catch(() => "");
+    for (const [, kind = "", key = ""] of text.matchAll(/@(\w+)\s*[{(]\s*([^,\s{}()]+)\s*,/g))
+      if (!/^(string|comment|preamble)$/i.test(kind)) keys.add(key.toLowerCase());
+  }
+  return keys;
+}
+
 const isGenerated = (text: string): boolean => text.split(/\r?\n/, 1)[0] === GENERATED_MARK;
 
 export async function writeBibliography(options: {
@@ -67,7 +81,12 @@ export async function writeBibliography(options: {
   // Nothing cited and nothing of ours to bring up to date: no file, and no look at the libraries.
   const extra = options.extraKeys ?? [];
   // A bibliography command that names it with no citation still needs the file: BibTeX stops without it.
-  const named = found.bibliographies.some((name) => name.replace(/^\.\//, "") === "refs.bib");
+  const isOurs = (name: string) => name.replace(/^\.\//, "") === "refs.bib";
+  const named = found.bibliographies.some(isOurs);
+  const others = await keysOfOthers(
+    dirname(options.manuscript),
+    found.bibliographies.filter((name) => !isOurs(name)),
+  );
   if (
     found.keys.length === 0 &&
     !found.nociteAll &&
@@ -82,7 +101,7 @@ export async function writeBibliography(options: {
   const unresolved: BibliographyOutcome["unresolved"] = [];
   const seen = new Set<string>();
   const request = (name: string, place: { libraryRoot: string; sourceId: string }) => {
-    if (seen.has(name.toLowerCase())) return;
+    if (seen.has(name.toLowerCase()) || others.has(name.toLowerCase())) return;
     seen.add(name.toLowerCase());
     requests.push({ ...place, key: name });
   };
@@ -108,6 +127,7 @@ export async function writeBibliography(options: {
     if (place !== undefined) request(typed, place);
   }
 
+  if (requests.length > 0 && !named && found.bibliographies.length > 0) notes.push(UNNAMED);
   if (foreign) {
     notes.push(BLOCKED);
     return { unresolved, notes };

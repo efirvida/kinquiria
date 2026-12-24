@@ -119,6 +119,7 @@ export {
   sniff,
   validateContent,
 } from "./formats.js";
+export { bibliographyPlace, type MissingBibliography } from "./latex-bibliography.js";
 export {
   abstractOf,
   argumentsOf,

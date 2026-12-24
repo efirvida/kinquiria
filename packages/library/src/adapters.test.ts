@@ -47,7 +47,7 @@ describe("ris ingest", () => {
 
   it("records format, adapter version, payload hash and input name", () => {
     assert.equal(result.format, "ris");
-    assert.equal(result.adapterVersion, "adapter.ris.v1");
+    assert.equal(result.adapterVersion, "adapter.ris.v2");
     assert.equal(result.payloadHash, hashText(RIS_SAMPLE));
     assert.equal(result.inputName, "refs.ris");
     assert.deepEqual(result.problems, []);

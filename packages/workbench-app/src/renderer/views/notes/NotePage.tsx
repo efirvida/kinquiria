@@ -88,6 +88,7 @@ export function NotePage({
             <h1>{disk.title}</h1>
             <div data-body="">
               <NoteBody
+                path={disk.path}
                 text={proseOf(text, disk.title)}
                 links={disk.links}
                 claims={claims}

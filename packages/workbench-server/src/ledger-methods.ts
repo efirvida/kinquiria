@@ -33,15 +33,20 @@ const claimRow = {
 const claimRowOptional = {
   scope: nonEmpty(),
   drafter: nonEmpty(),
+  /** Some of its evidence is numbers read from a drawing: a fact about the evidence, not a check (ADR-0084). */
+  estimated: lit(true),
   last: object({ dimension, by: nonEmpty(), at: nonEmpty() }),
 };
 
 const commentStatus = oneOf(["open", "answered", "closed"]);
-/** A passage taken as evidence: the note or the highlight it is marked with, and how it bears on the claim. */
-const evidenceFrom = object({
-  note: nonEmpty(),
-  relation: oneOf(["supports", "refutes", "mentions"]),
-});
+/**
+ * What is taken as evidence, one of two, and how it bears on the claim: `note`, a passage by the note or the highlight it
+ * is marked with; `result`, a figure or a table the person kept, by its reference (ADR-0084).
+ */
+const evidenceFrom = object(
+  { relation: oneOf(["supports", "refutes", "mentions"]) },
+  { note: nonEmpty(), result: nonEmpty() },
+);
 
 export const LEDGER_METHODS = {
   /**
@@ -91,10 +96,21 @@ export const LEDGER_METHODS = {
             {
               id: nonEmpty(),
               relation: str(),
-              /** `ref`: the source as the library names it, to open it in the reader. */
+              /**
+               * `ref`: the source as the library names it, to open it in the reader. Of a result of the person: the kept
+               * file, what made it, whether it is an estimate, and `newer`, what the same cell or chart gave since.
+               */
               target: object(
                 { kind: str(), id: str() },
-                { title: str(), ref: nonEmpty(), retracted: lit(true) },
+                {
+                  title: str(),
+                  ref: nonEmpty(),
+                  retracted: lit(true),
+                  file: nonEmpty(),
+                  from: nonEmpty(),
+                  estimate: lit(true),
+                  newer: str(),
+                },
               ),
               validity: object({ outcome }, { reason: str() }),
             },
@@ -213,8 +229,9 @@ export const LEDGER_METHODS = {
     result: object({ id: nonEmpty() }),
   },
   /**
-   * Adds a passage to a claim. It is looked for in its PDF, with no model, as it is added: a draft keeps it whatever that
-   * found; an accepted claim takes it only when it was found, else `rejected` with what was found instead.
+   * Adds a passage or a result to a claim. A passage is looked for in its PDF, and the file of a result is compared with
+   * what was kept, with no model: a draft keeps it whatever that found; an accepted claim takes it only when it was found,
+   * else `rejected` with what was found instead. A result enters the ledger of the claim here, and not before.
    */
   "ledger.claim.evidence": {
     params: object({ id: nonEmpty(), evidence: evidenceFrom }),

@@ -104,6 +104,12 @@ export function ClaimsTable({
                       {t`Rests on a retracted source`}
                     </span>
                   )}
+                  {row.estimated && (
+                    <span className="st st-sm">
+                      <Icon name="info" />
+                      {t`Rests on estimated data`}
+                    </span>
+                  )}
                 </span>
               </td>
               <td>

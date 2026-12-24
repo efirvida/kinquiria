@@ -2381,6 +2381,34 @@
   },
   {
     "screen": "imports inbox add ready",
+    "item": "radio \"<library>\" in page {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#compliance",
+    "reason": "ADR-0067, amendment of 2026-12-24: the parity project has one library that can be written, so it is chosen already; the mockup draws several."
+  },
+  {
+    "screen": "imports inbox add ready",
+    "item": "button \"Add to library\" in page {\"disabled\":true} icons=[\"i-library\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#compliance",
+    "reason": "ADR-0067, amendment of 2026-12-24: the parity project has one library that can be written, so it is chosen already; the mockup draws several."
+  },
+  {
+    "screen": "imports inbox add ready",
+    "item": "radio \"<library>\" in page {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#compliance",
+    "reason": "ADR-0067, amendment of 2026-12-24: the parity project has one library that can be written, so it is chosen already; the mockup draws several."
+  },
+  {
+    "screen": "imports inbox add ready",
+    "item": "button \"Add to library\" in page {} icons=[\"i-library\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#compliance",
+    "reason": "ADR-0067, amendment of 2026-12-24: the parity project has one library that can be written, so it is chosen already; the mockup draws several."
+  },
+  {
+    "screen": "imports inbox add ready",
     "item": "radio \"Review #\" in page {\"checked\":\"false\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",

@@ -7,7 +7,14 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CheckDimension, CheckOutcome, CheckRecord, EntityKind } from "@kinquiria/core";
+import {
+  type CheckDimension,
+  type CheckOutcome,
+  type CheckRecord,
+  type EntityKind,
+  type EntityRef,
+  FRAGMENT_SPEC,
+} from "@kinquiria/core";
 import { removeComments } from "./comments.js";
 import {
   DraftClaims,
@@ -57,11 +64,12 @@ async function commit(
   ledger: FileLedger,
   { actor, now }: ClaimActor,
   instrument: string,
-  kind: "claim" | "check",
+  kind: "claim" | "check" | "artifact",
   record: Record<string, unknown> & { readonly id: string },
   base?: string,
-): Promise<void> {
-  const path = `${kind === "claim" ? "claims" : "checks"}/${record.id}.json`;
+  used: readonly EntityRef[] = [],
+): Promise<string> {
+  const path = `${kind}s/${record.id}.json`;
   const bytes = bytesOf(record);
   const id = `tx-${randomUUID()}`;
   const ts = now.toISOString();
@@ -91,11 +99,11 @@ async function commit(
       ts,
       type: "derivation",
       activity: {
-        kind: kind === "check" ? "verification" : "synthesis",
+        kind: kind === "check" ? "verification" : kind === "claim" ? "synthesis" : "computation",
         instrument,
         capabilityVersion: "1",
       },
-      used: [],
+      used,
       generated: [{ kind, id: record.id }],
       agent: { id: actor },
       outcome: "success",
@@ -103,6 +111,7 @@ async function commit(
     contents: { [path]: bytes },
   });
   if (!result.accepted) throw new ClaimRefusal(result.problems.join("; "));
+  return sha256Hex(bytes);
 }
 
 async function openLedger(root: string): Promise<FileLedger> {
@@ -138,6 +147,54 @@ export function writeDraft(root: string, id: string, words: ClaimWords, author: 
   );
 }
 
+/** A figure or a table the person kept, as a ledger records it when a claim rests on it (ADR-0084). */
+export interface OwnResult {
+  /** The id of its reference in the project (`R-…`). */
+  readonly id: string;
+  readonly title: string;
+  readonly type: "figure" | "table";
+  /** The kept file, as a path of the project, and the hash of its bytes. The file is not copied into the ledger. */
+  readonly file: string;
+  readonly byteHash: string;
+  /** What made it, in words: "fatigue-sn-fit.ipynb, cell 5", or "Figure 5, Wang and Li 2022". */
+  readonly from?: string;
+  /** Its numbers were read from a drawing (ADR-0082). */
+  readonly estimate?: true;
+  /** The reference of this library it was read from: when that one is retracted, the result falls with it. */
+  readonly source?: string;
+}
+
+/** Admits a result, once, and gives the evidence it is: the record of the ledger that names the kept file. */
+export async function admitResult(
+  root: string,
+  { source, ...result }: OwnResult,
+  by: ClaimActor,
+): Promise<Omit<NewEvidence, "relation">> {
+  const ledger = await openLedger(root);
+  const { id } = result;
+  if (!SAFE_ID.test(id)) throw new ClaimRefusal(`no result ${id}`);
+  const revision =
+    ledger.entityByRef("artifact", id)?.byteHash ??
+    (await commit(
+      ledger,
+      by,
+      "claims-page",
+      "artifact",
+      { schemaVersion: 1, kind: "artifact", ...result },
+      undefined,
+      source !== undefined && ledger.entityByRef("source", source) !== undefined
+        ? [{ kind: "source", id: source }]
+        : [],
+    ));
+  return {
+    target: { kind: "artifact", id },
+    locator: {
+      assetId: revision,
+      selectors: [{ type: "FragmentSelector", conformsTo: FRAGMENT_SPEC.json, value: "/byteHash" }],
+    },
+  };
+}
+
 /** Evidence as a person picks it: how it bears on the claim, the record it is in and the address of the passage. */
 export type NewEvidence = Omit<EvidenceLinkRecord, "id" | "claimId">;
 
@@ -167,14 +224,18 @@ export async function addEvidence(
     if (revision === undefined) throw new ClaimRefusal(`the library has no reference ${id}`);
     const link: EvidenceLinkRecord = { id: `E-${randomUUID()}`, claimId, ...one };
     if (taken.has(place({ ...link })))
-      throw new ClaimRefusal(`that passage is already evidence of ${claimId}`);
+      throw new ClaimRefusal(
+        `that ${kind === "artifact" ? "result" : "passage"} is already evidence of ${claimId}`,
+      );
     taken.add(place({ ...link }));
     const subject = linkRevision(link);
     const target = { ...one.target, revision };
     const locatorCheck = await look({ link: { ...link }, subject, inputs: [target] });
     if (!isDraft && locatorCheck.outcome !== "pass")
       throw new ClaimRefusal(
-        `an accepted claim takes only passages that were found in their source: ${locatorCheck.reason}`,
+        kind === "artifact"
+          ? `an accepted claim takes only results that are as they were kept: ${locatorCheck.reason}`
+          : `an accepted claim takes only passages that were found in their source: ${locatorCheck.reason}`,
       );
     entries.push({ evidence: link, subject, target, locatorCheck });
   }

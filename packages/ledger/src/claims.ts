@@ -47,6 +47,8 @@ export interface ClaimRow {
   readonly states: DimensionStates;
   /** It rests on a source that was retracted, directly or through a result. */
   readonly retracted: boolean;
+  /** Some of its evidence is numbers that were read from a drawing (ADR-0084 decision 6). It is no failed check. */
+  readonly estimated: boolean;
   /** Evidence links by relation; links that only mention the claim are in neither count. */
   readonly supporting: number;
   readonly refuting: number;
@@ -59,7 +61,14 @@ export interface ClaimRow {
 export interface EvidenceLine {
   readonly id: string;
   readonly relation: string;
-  readonly target: EntityRef & { readonly title?: string; readonly retracted?: true };
+  readonly target: EntityRef & {
+    readonly title?: string;
+    readonly retracted?: true;
+    /** Of a result of the person: the kept file, what made it, and whether its numbers are an estimate. */
+    readonly file?: string;
+    readonly from?: string;
+    readonly estimate?: true;
+  };
   /** The page of a PDF locator, when the locator has one. */
   readonly page?: string;
   /** The quoted passage, evidence of misplacement when it is not where the locator says (ADR-0006). */
@@ -477,6 +486,7 @@ export class ClaimBook {
       revision: Math.max(1, revisions.length),
       states: this.states(subjects),
       retracted: (await this.stale()).has(id),
+      estimated: links.some((link) => this.isEstimate(link.record.target)),
       supporting: links.filter((link) => link.record.relation === "supports").length,
       refuting: links.filter((link) => link.record.relation === "refutes").length,
       ...(newest === undefined
@@ -495,6 +505,28 @@ export class ClaimBook {
   private waiting(id: string, findings: readonly FindingLine[]): ClaimRow["findings"] {
     const said = [...findings, ...commentsOf(this.ledger.root, id)];
     return { open: said.filter(({ status }) => status === "open").length, total: said.length };
+  }
+
+  /** The target of a link was retracted, or was made from something that was. */
+  private hasFallen(target: unknown): boolean {
+    if (!isRecord(target)) return false;
+    if (target.kind !== "artifact") return this.retractions.has(String(target.id));
+    return this.ledger
+      .indexedEvents()
+      .some(
+        (event) =>
+          event.type !== "retraction" &&
+          event.generated.some(({ kind, id }) => kind === "artifact" && id === target.id) &&
+          event.used.some(({ id }) => this.retractions.has(id)),
+      );
+  }
+
+  private isEstimate(target: unknown): boolean {
+    return (
+      isRecord(target) &&
+      target.kind === "artifact" &&
+      this.content("artifact", String(target.id))?.record.estimate === true
+    );
   }
 
   /** The evidence of a draft whose links can be read. */
@@ -538,7 +570,8 @@ export class ClaimBook {
       ...(drafter === undefined ? {} : { drafter }),
       revision: 1,
       states,
-      retracted: evidence.some(({ evidence: link }) => this.retractions.has(link.target?.id)),
+      retracted: evidence.some(({ evidence: link }) => this.hasFallen(link.target)),
+      estimated: evidence.some(({ evidence: link }) => this.isEstimate(link.target)),
       supporting: count("supports"),
       refuting: count("refutes"),
       // The checks are kept with the draft, in the same file: that is when the last was made.
@@ -707,14 +740,19 @@ export class ClaimBook {
         const madeBy = events
           .find((event) => event.generated.some((ref) => ref.kind === kind && ref.id === id))
           ?.used.find((ref) => ref.kind === "run")?.id;
-        const run = madeBy === undefined ? undefined : this.titleOf("run", madeBy);
+        const run =
+          madeBy === undefined
+            ? kind === "artifact"
+              ? this.resultOf(id).from
+              : undefined
+            : (this.titleOf("run", madeBy) ?? madeBy);
         return {
           id,
           name: title ?? id,
           claims: [...on].sort(),
           ...(retracted === undefined ? {} : { retracted }),
           ...(repeated === undefined ? {} : { repeated }),
-          ...(madeBy === undefined ? {} : { madeBy: run ?? madeBy }),
+          ...(run === undefined ? {} : { madeBy: run }),
         };
       })
       .sort((a, b) => (a.claims[0] as string).localeCompare(b.claims[0] as string));
@@ -783,6 +821,16 @@ export class ClaimBook {
     };
   }
 
+  /** What the ledger recorded of a result when it was put under a claim. */
+  private resultOf(id: string): { file?: string; from?: string; estimate?: true } {
+    const { file, from, estimate } = this.content("artifact", id)?.record ?? {};
+    return {
+      ...(typeof file === "string" ? { file } : {}),
+      ...(typeof from === "string" ? { from } : {}),
+      ...(estimate === true ? { estimate } : {}),
+    };
+  }
+
   private evidenceLine(
     id: string,
     link: Record<string, unknown>,
@@ -810,9 +858,8 @@ export class ClaimBook {
       target: {
         kind: kind as EntityRef["kind"],
         id: targetId,
-        ...(kind === "source" && this.retractions.has(targetId)
-          ? { retracted: true as const }
-          : {}),
+        ...(this.hasFallen(target) ? { retracted: true as const } : {}),
+        ...(kind === "artifact" ? this.resultOf(targetId) : {}),
         ...(title === undefined ? {} : { title }),
       },
       ...(page === undefined ? {} : { page }),

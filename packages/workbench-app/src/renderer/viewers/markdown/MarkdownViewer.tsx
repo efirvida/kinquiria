@@ -1,34 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { MarkdownText } from "../../ui/Markdown";
-import { baseName, dirName } from "../../ui/paths";
+import { ProjectImage } from "../../ui/ProjectImage";
+import { baseName } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
-import { useLegacyRead } from "../shared/legacyRead";
 import { useTextTools } from "../shared/text/useTextTools";
 import { useWholeText } from "../shared/text/useWholeText";
-import type { HostApi, ViewerProps } from "../types";
+import type { ViewerProps } from "../types";
 
 type Mode = "page" | "source" | "both";
 /** How each file was last shown, while the application is open. */
 const shown = new Map<string, Mode>();
-
-/** The project path an image of the text names, or nothing for an address outside the project. */
-function imagePath(from: string, src: string): string | undefined {
-  if (/^([a-z][a-z0-9+.-]*:|\/)/i.test(src)) return undefined;
-  const parts = dirName(from) === "" ? [] : dirName(from).split("/");
-  for (const part of decodeURI(src.split(/[?#]/)[0] ?? "").split("/")) {
-    if (part === "..") {
-      if (parts.pop() === undefined) return undefined;
-    } else if (part !== "." && part !== "") parts.push(part);
-  }
-  return parts.join("/");
-}
-
-/** An image of the project, read through the bridge; where there is none to draw, its words stand for it. */
-function PageImage({ host, path, alt }: { host: HostApi; path: string | undefined; alt: string }) {
-  const { read } = useLegacyRead(host, path ?? "", "", path !== undefined && path !== "");
-  return read?.kind === "image" ? <img src={read.dataUrl} alt={alt} /> : <span>{alt}</span>;
-}
 
 /** Markdown as a page, as its text, or both side by side (files-text.html #markdown). It is written in the text. */
 export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
@@ -113,9 +95,7 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
                 page
                 math
                 text={text}
-                image={(src, alt) => (
-                  <PageImage host={host} path={imagePath(path, src)} alt={alt} />
-                )}
+                image={(src, alt) => <ProjectImage from={path} src={src} alt={alt} />}
               />
             </div>
           </div>

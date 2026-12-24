@@ -1,5 +1,6 @@
 import {
   anchorOf,
+  bibliographyPlace,
   DEFINITIONS_INPUT,
   definitionsPlace,
   findPlace,
@@ -255,15 +256,14 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       ? undefined
       : definitionsPlace(text);
   /** Writes at the caret, and the line of the preamble in the same edit the first time something needs it. */
-  const write = (added: string, block: boolean, needs: boolean, over = 0) => {
+  const write = (added: string, block: boolean, needs: boolean, over = 0, cites = false) => {
     const place = needs ? preamble() : undefined;
-    editor.current?.insert(added, {
-      block,
-      over,
-      ...(place === undefined
-        ? {}
-        : { also: [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }] }),
-    });
+    const list = cites ? bibliographyPlace(text) : undefined;
+    const also = [
+      ...(place === undefined ? [] : [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }]),
+      ...(list === undefined ? [] : [list]),
+    ];
+    editor.current?.insert(added, { block, over, also });
     if (place !== undefined) setFirstUse(place.line);
   };
   const insert = (row: RowView) => {
@@ -273,13 +273,15 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       const line = lineForBlock(text, editor.current?.offset() ?? 0);
       if (line !== undefined) editor.current?.goToLine(line);
     }
-    if (typed?.name !== undefined) write(row.name, false, kind !== "citation", typed.length);
+    if (typed?.name !== undefined)
+      write(row.name, false, kind !== "citation", typed.length, kind === "citation");
     else if (over === undefined)
       write(
         row.insertion ?? "",
         kind === "figure" || kind === "table",
         kind !== "citation" && kind !== "label",
         typed?.length,
+        kind === "citation" || kind === "passage",
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
     else {

@@ -779,7 +779,7 @@ export class LibraryCatalog {
         const origin = this.state.imports.find(
           (record) => record.id === author.provenance.importId,
         );
-        const bibtex = origin?.format === "bibtex" && origin.adapterVersion === "adapter.bibtex.v2";
+        const bibtex = origin?.format === "bibtex" && origin.adapterVersion !== "adapter.bibtex.v1";
         if (personNameKey(author.displayName, bibtex) === personNameKey(name, bibtex)) return true;
         // Structured lookup is authorized only for corrected BibTeX provenance.
         // Legacy and other formats retain their original display-key behavior.

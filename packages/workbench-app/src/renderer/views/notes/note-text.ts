@@ -17,6 +17,15 @@ export function proseOf(text: string, title: string): string {
     : body;
 }
 
+/** The first words of a note, for a card of a map: without headings, and without the pictures, which are no words. */
+export const wordsOf = (text: string): string =>
+  bodyOf(text)
+    .replace(/^#{1,6}[ \t].*$/gm, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+
 /** A map's name: its file, without the folder and the extension. */
 export const mapName = (path: string): string =>
   path.slice(path.lastIndexOf("/") + 1).replace(/\.canvas$/i, "");

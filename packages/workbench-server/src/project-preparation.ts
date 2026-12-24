@@ -16,6 +16,8 @@ export function createProjectPreparation(options: {
     method: M,
     params: Methods[M]["params"],
   ): Promise<Methods[M]["result"]>;
+  /** Makes the library of the project, when it is new and has none. */
+  makeDefaultLibrary(): void;
   emit(event: WorkbenchEvent): void;
   revision(): number;
 }) {
@@ -45,6 +47,7 @@ export function createProjectPreparation(options: {
       announce(done);
     };
     await load("libraries", async () => {
+      options.makeDefaultLibrary();
       const libraries = await read("library.libraries", {});
       // Match the table's first-page request, for the aggregate and each switcher choice.
       // The first page of each choice, and the detail of its rows, is what a view opens on. Later pages

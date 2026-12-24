@@ -3,6 +3,18 @@ export const baseName = (path: string): string => path.slice(path.lastIndexOf("/
 export const dirName = (path: string): string =>
   path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
 
+/** The project path that an address written in a file names, or nothing for one outside the project. */
+export function pathFrom(file: string, address: string): string | undefined {
+  if (/^([a-z][a-z0-9+.-]*:|\/)/i.test(address)) return undefined;
+  const parts = dirName(file) === "" ? [] : dirName(file).split("/");
+  for (const part of decodeURI(address.split(/[?#]/)[0] ?? "").split("/")) {
+    if (part === "..") {
+      if (parts.pop() === undefined) return undefined;
+    } else if (part !== "." && part !== "") parts.push(part);
+  }
+  return parts.join("/");
+}
+
 const UNITS = ["B", "kB", "MB", "GB"] as const;
 export function formatBytes(bytes: number): string {
   let value = bytes;

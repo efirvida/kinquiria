@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import {
   go,
@@ -230,9 +230,20 @@ export function LibraryShell() {
   // The PDF shown is the selected tab on the reader route; on every other route the PDFs are links back to their pages.
   const reading = route === "reader";
   const tabs = useViewTabs(route);
+  const strip = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the strip is looked at again when what is shown changes
+  useEffect(() => {
+    strip.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [route, pdfs.active, pdfs.tabs.length]);
   const viewsNav = (
     <nav
+      ref={strip}
       className="tabbar library-views"
+      onWheel={(event) => {
+        if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
+      }}
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this nav as role=tablist (docs/design/mockups/library.html)
       role="tablist"
       aria-label={t`Library views`}

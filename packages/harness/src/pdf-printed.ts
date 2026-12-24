@@ -17,6 +17,7 @@ import {
   UNIT,
 } from "@kinquiria/formats";
 import { PDF_LIMITS } from "./pdf.js";
+import { textOfGlyph } from "./pdf-sign.js";
 import { loadPdfjs } from "./pdfjs.js";
 
 export interface PageBox {
@@ -41,12 +42,14 @@ const HANGS = /CMEX|MTEX/i;
 const MOST_SIGNS = 20_000;
 
 interface Glyph {
+  readonly fontChar?: string;
   readonly unicode?: string;
   readonly originalCharCode?: number;
   readonly width?: number;
   readonly isSpace?: boolean;
 }
 interface Font {
+  readonly loadedName?: string;
   readonly name?: string;
   readonly fontMatrix?: readonly number[];
   readonly vertical?: boolean;
@@ -115,6 +118,20 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
       line = times(line, [1, 0, 0, 1, x, y]);
       at = line;
     };
+    const outlines = new Map<string, string>();
+    /** What the glyph draws, when the PDF names it as another sign (see pdf-sign.ts). */
+    const textOf = (glyph: Glyph, font: Font | undefined): string => {
+      const named = glyph.unicode ?? "";
+      const id = `${font?.loadedName}_path_${glyph.fontChar}`;
+      const known = outlines.get(id);
+      if (known !== undefined) return known;
+      const outline = page.commonObjs.has(id)
+        ? (page.commonObjs.get(id) as { path?: ArrayLike<number> } | undefined)?.path
+        : undefined;
+      const text = textOfGlyph(named, outline);
+      outlines.set(id, text);
+      return text;
+    };
     const show = (glyphs: readonly (Glyph | number)[]) => {
       const { font, size, spacing, word, scale, rise } = state;
       const unit = font?.fontMatrix?.[0] ?? 0.001;
@@ -125,7 +142,7 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
         }
         const wide = (glyph.width ?? 0) * unit * size * scale;
         const placed = times(viewport, times(state.ctm, times(at, [1, 0, 0, 1, 0, rise])));
-        const text = glyph.unicode ?? "";
+        const text = textOf(glyph, font);
         const high = Math.hypot(placed[2], placed[3]) * Math.abs(size);
         const width = Math.hypot(placed[0], placed[1]) * Math.abs(wide);
         // Text that is turned (the name of an axis, a stamp at the side) is not of the line.
