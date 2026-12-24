@@ -89,6 +89,7 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0081 — Things are put into the text by looking at them](0081-put-things-into-the-text-by-looking-at-them.md) | Accepted (built) | One window with a preview; reached from the completion, a bar over the text and the menus |
 | [0082 — The data behind a chart are read from its drawing](0082-the-data-behind-a-chart-are-read-from-its-drawing.md) | Accepted as a starting point (points, lines and bars built) | Points from the geometry, never from a model; axes, series, uncertainty; one CSV for each chart, always marked as estimated |
 | [0083 — An outside agent can work with a project](0083-an-outside-agent-can-work-with-a-project.md) | Proposed (asked by the owner, to be built last; not built) | An MCP server over one project: the same services, proposals and permissions; bringing a project from another agent |
+| [0084 — A result of the person is evidence of a claim](0084-a-result-of-the-person-is-evidence-of-a-claim.md) | Proposed (found while building ADR-0082, 2026-12-24) | none |
 
 The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 
