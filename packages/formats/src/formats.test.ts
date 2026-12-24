@@ -12,7 +12,19 @@ import {
 test("every format id of the MVP exists", () => {
   assert.deepEqual(
     [...FORMAT_IDS],
-    ["text", "markdown", "latex", "csv", "ipynb", "canvas", "image", "pdf", "media", "binary"],
+    [
+      "text",
+      "markdown",
+      "latex",
+      "csv",
+      "ipynb",
+      "canvas",
+      "chart",
+      "image",
+      "pdf",
+      "media",
+      "binary",
+    ],
   );
 });
 

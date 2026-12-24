@@ -19,6 +19,7 @@ export const DEFAULT_VIEWERS: Readonly<Record<FormatId, string>> = {
   csv: "csv",
   ipynb: "notebook-preview",
   canvas: "map-preview",
+  chart: "chart-data",
   image: "image",
   pdf: "pdf",
   media: "media",

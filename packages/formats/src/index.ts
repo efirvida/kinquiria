@@ -7,6 +7,7 @@ export {
   DEFAULT_VIEWERS,
   viewerFormat,
 } from "./associations.js";
+export { type PrintedWord, proposeAxes } from "./chart-axes.js";
 export {
   type AxisProblem,
   type Chart,
@@ -30,6 +31,19 @@ export {
   valuesOf,
   written,
 } from "./chart-data.js";
+export {
+  CHART_SUFFIX,
+  type ChartFile,
+  type ChartFileSeries,
+  type ChartSource,
+  chartOrigin,
+  chartTable,
+  chartTablePath,
+  isChartFile,
+  parseChart,
+  serializeChart,
+  validateChart,
+} from "./chart-file.js";
 export {
   type Area,
   type Colour,

@@ -236,16 +236,19 @@ test("one row for each point, from left to right, with its uncertainty and where
     chartCsv(chart, axes, "Figure 5, doi:10.1/x"),
     [
       "series,x,y,x_uncertainty,y_uncertainty,y_low,y_high,estimated_from",
-      '"T1, ""new""",10000,400,200,1.3,380,420,"Figure 5, doi:10.1/x"',
-      '"T1, ""new""",100000,300,2000,1.3,,,"Figure 5, doi:10.1/x"',
+      '"T1, ""new""",10000,400,270,1.8,380,420,"Figure 5, doi:10.1/x"',
+      '"T1, ""new""",100000,300,2700,1.8,,,"Figure 5, doi:10.1/x"',
       "",
     ].join("\n"),
   );
 });
 
 test("a drawing in the PDF is exact to its line, and a wrong known value makes every point less sure", () => {
-  const value = (made: "hand" | "drawn", third?: string) => {
-    const known = [...chart.y.known, ...(third ? [{ at: [90, 210] as Place, value: third }] : [])];
+  const value = (made: "hand" | "drawn", third?: string, spread?: number) => {
+    const known = [
+      ...chart.y.known.map((one) => (spread === undefined ? one : { ...one, spread })),
+      ...(third ? [{ at: [90, 210] as Place, value: third }] : []),
+    ];
     const other: Chart = {
       ...chart,
       y: { ...chart.y, known },
@@ -255,8 +258,10 @@ test("a drawing in the PDF is exact to its line, and a wrong known value makes e
     assert.ok("straight" in axes);
     return valuesOf(other, axes)[0]?.yUncertainty ?? 0;
   };
-  assert.ok(value("drawn") < 1e-9);
-  near(value("hand"), Math.hypot(0.5, 1) * (400 / 340), 1e-6);
+  // The known values that a person put are as exact as a click; those read with the drawing are as exact as it.
+  near(value("drawn"), 400 / 340, 1e-6);
+  assert.ok(value("drawn", undefined, 0) < 1e-9);
+  near(value("hand"), Math.hypot(0.5, 1, 1) * (400 / 340), 1e-6);
   assert.ok(value("hand", "350") > 10 * value("hand"));
 });
 
@@ -265,4 +270,17 @@ test("a value has the digits its uncertainty allows", () => {
   assert.equal(written(43519.2, 565), "43520");
   assert.equal(written(0.0012345, 0.00002), "0.001234");
   assert.equal(written(5, undefined), "5");
+});
+
+test("the known value that is blamed: of three the last added, of four the one that is wrong", () => {
+  const worst = (...known: [number, string][]) => {
+    const read = readAxis(
+      { label: "", scale: "linear", known: known.map(([y, value]) => ({ at: [0, y], value })) },
+      1,
+    );
+    assert.ok(typeof read === "object");
+    return [read.worst, Math.round(read.off[read.worst] ?? 0)];
+  };
+  assert.deepEqual(worst([380, "100"], [40, "500"], [210, "350"]), [2, 43]);
+  assert.deepEqual(worst([380, "100"], [40, "550"], [210, "300"], [295, "200"]), [1, 43]);
 });

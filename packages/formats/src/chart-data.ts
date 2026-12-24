@@ -8,10 +8,12 @@ export type Place = readonly [x: number, y: number];
 
 export type ChartScale = "linear" | "log10" | "log2" | "ln" | "date" | "category";
 
-/** A place of an axis whose value is known, as it was typed. */
+/** A place of an axis whose value is known, as it was typed; without a place until it is put on the picture. */
 export interface KnownValue {
-  readonly at: Place;
+  readonly at?: Place;
   readonly value: string;
+  /** How far, in pixels, the place can be from the true one, when it was not chosen by a person. */
+  readonly spread?: number;
 }
 export interface ChartAxis {
   readonly label: string;
@@ -117,8 +119,12 @@ export interface ReadAxis {
   place(value: number | string): number | undefined;
   /** How far each known value lies, in pixels, from where the others put it. Two always agree. */
   readonly off: readonly number[];
-  /** The greatest of them. */
+  /** Which known value agrees least with the others. Of three, any could be the wrong one: the last that was added is said. */
+  readonly worst: number;
+  /** How far, in pixels, the line of the axis passes from the known value it misses most. */
   readonly residual: number;
+  /** How well, in pixels, its known values are placed: that of the worst of them. */
+  readonly placing: number;
 }
 
 const forward: Record<Exclude<ChartScale, "category">, (value: number) => number> = {
@@ -152,11 +158,12 @@ export function readAxis(
   direction: 0 | 1,
   straight: (place: Place) => Place = (place) => place,
 ): ReadAxis | AxisProblem {
-  const alongs = axis.known.map((known) => straight(known.at)[direction]);
+  const placed = axis.known.filter((known) => known.at !== undefined);
+  const alongs = placed.map((known) => straight(known.at ?? [0, 0])[direction]);
   if (axis.scale === "category") {
-    if (axis.known.length === 0) return "few";
-    if (axis.known.some((known) => known.value.trim() === "")) return "value";
-    const names = axis.known.map((known) => known.value.trim());
+    if (placed.length === 0) return "few";
+    if (placed.some((known) => known.value.trim() === "")) return "value";
+    const names = placed.map((known) => known.value.trim());
     if (new Set(names).size < names.length) return "same";
     return {
       value: (along) => {
@@ -168,14 +175,16 @@ export function readAxis(
       },
       uncertainty: () => undefined,
       place: (value) => alongs[names.indexOf(String(value))],
-      off: alongs.map(() => 0),
+      off: axis.known.map(() => 0),
+      worst: 0,
       residual: 0,
+      placing: 0,
     };
   }
-  if (axis.known.length < 2) return "few";
+  if (placed.length < 2) return "few";
   const { scale } = axis;
   const values: number[] = [];
-  for (const known of axis.known) {
+  for (const known of placed) {
     const value = scale === "date" ? chartDate(known.value) : chartNumber(known.value);
     if (value === undefined) return "value";
     const turned = forward[scale](value);
@@ -192,7 +201,21 @@ export function readAxis(
     if (others.length < 2 || new Set(others.map(([v]) => v)).size < 2) return 0;
     return Math.abs(line(others).at(value) - along);
   });
+  const offOf = (known: KnownValue) => off[placed.indexOf(known)] ?? 0;
   const residual = Math.max(...pairs.map(([value, along]) => Math.abs(fit.at(value) - along)));
+  // Each miss against how much its own value holds the line: a value at an end pulls it more than one in the middle.
+  const middle = values.reduce((sum, v) => sum + v, 0) / values.length;
+  const wide = values.reduce((sum, v) => sum + (v - middle) ** 2, 0);
+  let worst = 0;
+  let most = 0;
+  pairs.forEach(([value, along], i) => {
+    const free = 1 - 1 / pairs.length - (value - middle) ** 2 / wide;
+    const miss = free > 1e-9 ? Math.abs(fit.at(value) - along) / Math.sqrt(free) : 0;
+    if (miss >= most * (1 - 1e-6)) {
+      worst = i;
+      most = Math.max(most, miss);
+    }
+  });
   const turned = (along: number) => fit.middle + (along - fit.height) / fit.slope;
   return {
     value: (along) => back[scale](turned(along)),
@@ -206,8 +229,10 @@ export function readAxis(
       typeof value === "number" && Number.isFinite(forward[scale](value))
         ? fit.at(forward[scale](value))
         : undefined,
-    off,
+    off: axis.known.map(offOf),
+    worst: axis.known.indexOf(placed[worst] as KnownValue),
     residual,
+    placing: Math.max(...placed.map((known) => known.spread ?? CHOOSING.hand)),
   };
 }
 
@@ -317,8 +342,8 @@ export function pointValue(read: ReadChart, series: ChartSeries, point: ChartPoi
   const axis = series.axis === "y2" ? (read.y2 ?? read.y) : read.y;
   const [across, down] = read.straight(point.at);
   const grid = point.made === "drawn" ? 0 : GRID;
-  const pixels = (residual: number, spread = 0) =>
-    Math.hypot(grid, CHOOSING[point.made], residual, spread);
+  const pixels = (of: ReadAxis, spread = 0) =>
+    Math.hypot(grid, CHOOSING[point.made], of.residual, of.placing, spread);
   const end = (height: number | undefined) => {
     if (height === undefined) return undefined;
     const value = axis.value(read.straight([point.at[0], height])[1]);
@@ -328,8 +353,8 @@ export function pointValue(read: ReadChart, series: ChartSeries, point: ChartPoi
     series: series.name,
     x: read.x.value(across),
     y: axis.value(down),
-    xUncertainty: read.x.uncertainty(across, pixels(read.x.residual)),
-    yUncertainty: axis.uncertainty(down, pixels(axis.residual, point.spread)),
+    xUncertainty: read.x.uncertainty(across, pixels(read.x)),
+    yUncertainty: axis.uncertainty(down, pixels(axis, point.spread)),
     yLow: end(point.low),
     yHigh: end(point.high),
     hard: point.hard === true,
