@@ -101,6 +101,13 @@ export function LibraryShell() {
     route === "library" && selected !== undefined ? { qualifiedRef: selected } : null,
   );
   useEvent("library.changed", chosen.reload);
+  // A link may name a reference by a record that was joined with another one: the one it is part of is selected.
+  const merges = useRequest("library.merge.list", {});
+  useEvent("library.changed", merges.reload);
+  const partOf = merges.data?.joined.find(({ others }) => others.includes(selected ?? ""));
+  useEffect(() => {
+    if (partOf !== undefined) setSelected(partOf.qualifiedRef);
+  }, [partOf]);
   const looked = chosen.data?.qualifiedRef === selected ? chosen.data : undefined;
   const reported = looked?.metadata.retraction?.mark === "reported" ? looked : undefined;
   const match = reported === undefined ? looked?.metadata.doiMatch : undefined;

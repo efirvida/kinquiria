@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
 import { goClaim, goFile, goReference } from "../../route";
@@ -315,6 +315,17 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
 function Abstract({ text }: { text: string | undefined }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
+  // A short abstract is whole already: there is nothing more to show.
+  const [cut, setCut] = useState(false);
+  const shown = useRef<HTMLParagraphElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another text is measured again
+  useEffect(() => {
+    const element = shown.current;
+    if (element === null || open) return;
+    const watch = new ResizeObserver(() => setCut(element.scrollHeight > element.clientHeight + 1));
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [text, open]);
   return (
     <section className="ref-sec" aria-labelledby="abs-label">
       <h3 className="ref-label" id="abs-label">
@@ -326,19 +337,21 @@ function Abstract({ text }: { text: string | undefined }) {
         </p>
       ) : (
         <>
-          <p className={`abstract${open ? "" : " is-clamped"}`} id="abstract-text">
+          <p className={`abstract${open ? "" : " is-clamped"}`} id="abstract-text" ref={shown}>
             {text}
           </p>
-          <button
-            className="btn btn-ghost btn-sm abstract-more"
-            type="button"
-            aria-expanded={open}
-            aria-controls="abstract-text"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? t`Show less` : t`Show more`}
-            <Icon name="chevron-down" size="sm" />
-          </button>
+          {(cut || open) && (
+            <button
+              className="btn btn-ghost btn-sm abstract-more"
+              type="button"
+              aria-expanded={open}
+              aria-controls="abstract-text"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? t`Show less` : t`Show more`}
+              <Icon name="chevron-down" size="sm" />
+            </button>
+          )}
         </>
       )}
     </section>
@@ -385,7 +398,11 @@ function Notes({ detail }: { detail: Detail }) {
   const notes = useNotes(detail);
   const [error, setError] = useState<string>();
   const hasPdf = detail.files.some((file) => file.kind === "PDF");
+  const several = detail.files.length > 1;
   const reader = readerHref({ ref: detail.qualifiedRef });
+  /** The page a note is on, in its own file when the reference has several. */
+  const place = (note: Annotation) =>
+    `${several ? readerHref({ ref: detail.qualifiedRef, byteHash: note.anchor.asset }) : reader}&page=${note.anchor.page}`;
   const add = async () => {
     if (hasPdf) {
       window.location.hash = reader;
@@ -421,7 +438,7 @@ function Notes({ detail }: { detail: Detail }) {
                 )}
               </span>
               <span className="loc">{pageLabel(note.anchor.page)}</span>
-              <a className="text" href={`${reader}&page=${note.anchor.page}`}>
+              <a className="text" href={place(note)}>
                 {excerpt(note.text === "" ? quote(note) : note.text)}
               </a>
             </li>
@@ -541,10 +558,11 @@ function Facts({
 }) {
   const { t, i18n } = useLingui();
   const { metadata, files } = detail;
+  const pdfs = files.filter((file) => file.kind === "PDF");
   const doi = identifier(metadata, "doi");
   const openAlex = identifier(metadata, "openalex");
   const arxiv = identifier(metadata, "arxiv");
-  const { retraction, enrichment, citedBy, typed } = metadata;
+  const { retraction, enrichment, citedBy, typed, joined } = metadata;
   const native = isDesktop();
   const copyButton = (label: string, value: string) => (
     <button
@@ -661,6 +679,15 @@ function Facts({
             )}
           </span>
         </dd>
+        {joined !== undefined && (
+          <>
+            <dt>{t`Records`}</dt>
+            <dd>
+              {t`${joined.records} joined`}{" "}
+              <span className="muted">{t`· by you, ${joined.at.slice(0, 10)}`}</span>
+            </dd>
+          </>
+        )}
         <dt>{t`File`}</dt>
         <dd>
           {files.length === 0 ? (
@@ -668,16 +695,28 @@ function Facts({
           ) : (
             <>
               <span className="ft-chips" id="ft-chips">
-                {files.map((file) => (
-                  <span
-                    className="chip"
-                    key={file.byteHash}
-                    title={file.byteHash.replace(":", " ")}
-                  >
-                    <Icon name="paperclip" />
-                    {t`${file.kind} attached`}
-                  </span>
-                ))}
+                {files.map((file) =>
+                  file.kind === "PDF" && pdfs.length > 1 ? (
+                    <a
+                      className="chip"
+                      key={file.byteHash}
+                      title={file.byteHash.replace(":", " ")}
+                      href={readerHref({ ref: detail.qualifiedRef, byteHash: file.byteHash })}
+                    >
+                      <Icon name="paperclip" />
+                      {t`PDF ${pdfs.indexOf(file) + 1}`}
+                    </a>
+                  ) : (
+                    <span
+                      className="chip"
+                      key={file.byteHash}
+                      title={file.byteHash.replace(":", " ")}
+                    >
+                      <Icon name="paperclip" />
+                      {t`${file.kind} attached`}
+                    </span>
+                  ),
+                )}
               </span>
               {detail.fullText?.pages !== undefined && (
                 <span className="muted">

@@ -10,6 +10,7 @@
      #complete, #complete-running, #complete-waiting, #complete-done, #complete-cancelled, #complete-offline
                                   Complete this library. The older names #get-full-texts… and #enrich-library… open the same.
      #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
+     #two-pdfs                    a reference with several PDFs: each opens from Details
      #history, #merge, #split     the history of a reference, and joining or separating records
      #edit…                       reference-editor.js      #excluded…, #delete…   remove-dialogs.js */
 (() => {
@@ -376,6 +377,7 @@
     if (hash === 'retracted') decide(true);
     if (hash === 'filters') filterPopover.set(true);
     if (hash === 'ref-menu' || hash === 'remove-menu') $('ref-more').click();
+    if (hash === 'two-pdfs') { $('ref-details').open = true; if (!$('ft-pdf-2')) $('ft-chips').innerHTML = [1, 2].map(n => '<a class="chip" id="ft-pdf-' + n + '" href="reader.html">' + icon('paperclip') + 'PDF ' + n + '</a>').join(''); }
     if (hash === 'two-files') { $('ref-details').open = true; if (!$('ft-xml')) $('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip" id="ft-xml">' + icon('paperclip') + 'XML attached</span>'); }
     if (/^(complete|get-full-texts|enrich-library)/.test(hash)) complete({ running: 'running', waiting: 'waiting', done: 'done', cancelled: 'cancelled', failed: 'offline', offline: 'offline' }[hash.split('-').pop()] || (hash === 'complete' ? 'ready' : 'running'));
     if (hash.startsWith('add-')) addReference({ 'add-found': 'found', 'add-known': 'known', 'add-nothing': 'nothing' }[hash]);

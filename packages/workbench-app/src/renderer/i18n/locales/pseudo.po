@@ -35,6 +35,11 @@ msgstr ""
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 msgstr ""
 
+#. placeholder {0}: joined.at.slice(0, 10)
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "· by you, {0}"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "· read-only"
 msgstr ""
@@ -273,7 +278,9 @@ msgid "{0, plural, one {# passage} other {# passages}}"
 msgstr ""
 
 #. placeholder {0}: preview.pdfs
+#. placeholder {0}: record.files
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/MergeReference.tsx
 msgid "{0, plural, one {# PDF} other {# PDFs}}"
 msgstr ""
 
@@ -417,6 +424,11 @@ msgstr ""
 msgid "{0, plural, one {It stays as it is, and its links are not updated.} other {They stay as they are, and their links are not updated.}}"
 msgstr ""
 
+#. placeholder {0}: record.notes
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0, plural, one {keeps the note made since} other {keeps the # notes made since}}"
+msgstr ""
+
 #. placeholder {0}: graph.edges.length
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{0, plural, one {link} other {links}}"
@@ -440,6 +452,11 @@ msgstr ""
 #. placeholder {0}: reports.length
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{0, plural, one {The report} =2 {The two reports} =3 {The three reports} =4 {The four reports} =5 {The five reports} other {The # reports}}"
+msgstr ""
+
+#. placeholder {0}: differ.length
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 msgstr ""
 
 #. placeholder {0}: nameOf(location)
@@ -493,6 +510,16 @@ msgstr ""
 #. placeholder {0}: checks.checked
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} checked"
+msgstr ""
+
+#. placeholder {0}: claims.join(", ")
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0} cite the other record. Their checks of the passage have to be done again."
+msgstr ""
+
+#. placeholder {0}: claims[0]
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0} cites the other record. Its check of the passage has to be done again."
 msgstr ""
 
 #. placeholder {0}: detailCounts.enriched
@@ -560,6 +587,11 @@ msgstr ""
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} is read-only: nothing is added to it here."
+msgstr ""
+
+#. placeholder {0}: joined.records
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0} joined"
 msgstr ""
 
 #. placeholder {0}: graph.edges.length
@@ -843,6 +875,10 @@ msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added} of {total} added to {name}. {reasons}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "{after} joined"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderNotice.tsx
@@ -4477,6 +4513,7 @@ msgstr ""
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryChoice.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/library/MergeReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
 #: src/renderer/views/library/TermEditor.tsx
@@ -6811,6 +6848,10 @@ msgstr ""
 msgid "Fields"
 msgstr ""
 
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Fields that differ"
+msgstr ""
+
 #: src/renderer/views/settings/models.tsx
 msgid "Fifth"
 msgstr ""
@@ -7278,6 +7319,10 @@ msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "For example: thesis"
+msgstr ""
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 msgstr ""
 
 #: src/renderer/views/settings/Agent.tsx
@@ -9935,6 +9980,10 @@ msgstr ""
 msgid "Mentions it"
 msgstr ""
 
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Merge"
+msgstr ""
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge and split"
 msgstr ""
@@ -9942,6 +9991,14 @@ msgstr ""
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge the selected cells"
+msgstr ""
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Merge with another reference"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Merge with another…"
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -9956,6 +10013,10 @@ msgstr ""
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Merged"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Merged. <0>Split them again</0>"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -11725,6 +11786,7 @@ msgstr ""
 msgid "Nothing matches these filters."
 msgstr ""
 
+#: src/renderer/views/library/MergeReference.tsx
 #: src/renderer/views/notes/ChooseDialog.tsx
 msgid "Nothing matches."
 msgstr ""
@@ -12538,6 +12600,11 @@ msgstr ""
 msgid "PDF"
 msgstr ""
 
+#. placeholder {0}: pdfs.indexOf(file) + 1
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "PDF {0}"
+msgstr ""
+
 #: src/renderer/views/settings/Writing.tsx
 #: src/renderer/views/setup/setup-items.ts
 msgid "PDF of your manuscripts"
@@ -13060,6 +13127,11 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Recorded on <0>{claim}</0>, with {open, plural, one {# concern open} other {# concerns open}}"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Records"
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -13942,6 +14014,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Same capitals"
+msgstr ""
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "same first author"
 msgstr ""
 
 #: src/renderer/views/settings/page.tsx
@@ -15092,6 +15168,10 @@ msgstr ""
 msgid "Spelling: “{words}”"
 msgstr ""
 
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Split"
+msgstr ""
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Split at the cursor"
@@ -15100,6 +15180,19 @@ msgstr ""
 #. placeholder {0}: row.forms.length
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "Split into {0} keywords"
+msgstr ""
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Split into 2 records?"
+msgstr ""
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Split into 2 records…"
+msgstr ""
+
+#. placeholder {0}: libraryName(ref)
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Split. Both records are in {0}."
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -16305,6 +16398,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
 msgid "The ones you read and write, with commas between them."
+msgstr ""
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "The other reference"
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
@@ -18747,6 +18844,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not noted a passage yet. Select one in the reader."
+msgstr ""
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "You joined them on {day}. Each record goes back to what it was."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx

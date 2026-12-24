@@ -1,13 +1,14 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { goReference } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import type { MenuRow } from "../../ui/Menu";
 import type { RowActions } from "./LibraryTable";
+import { MergeDialog, SplitDialog } from "./MergeReference";
 import type { DetailActions } from "./ReferenceDetail";
 import { AcceptedReferenceEditor, type EditorLayout } from "./ReferenceEditor";
 import { ReferenceHistory } from "./ReferenceHistory";
@@ -46,7 +47,14 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
   const native = desktop(bridge);
   const labels = useFieldLabels();
   const libraries = useRequest("library.libraries", {});
-  const [dialog, setDialog] = useState<{ kind: "edit" | "history"; ref: string }>();
+  const [dialog, setDialog] = useState<{
+    kind: "edit" | "history" | "merge" | "split";
+    ref: string;
+  }>();
+  // Which references a person joined, and can split again.
+  const merges = useRequest("library.merge.list", {});
+  useEvent("library.changed", merges.reload);
+  const joined = merges.data?.joined ?? [];
   const [said, setSaid] = useState<{ ref: string; notice: ReactNode }>();
   const [busy, setBusy] = useState<DetailActions["busy"]>();
   const locationOf = (ref: string) =>
@@ -200,6 +208,17 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       { label: t`Edit metadata…`, icon: "pencil", hint: "E", run: () => edit(ref) },
       { label: t`Complete this reference`, icon: "download", run: () => complete(ref) },
       history,
+      joined.some(({ qualifiedRef }) => qualifiedRef === ref)
+        ? {
+            label: t`Split into 2 records…`,
+            icon: "split",
+            run: () => setDialog({ kind: "split", ref }),
+          }
+        : {
+            label: t`Merge with another…`,
+            icon: "merge",
+            run: () => setDialog({ kind: "merge", ref }),
+          },
       ...browser,
       "-",
       ...removeItems(ref),
@@ -253,10 +272,61 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
             onClose={() => setDialog(undefined)}
           />
         )}
+        {(dialog?.kind === "merge" || dialog?.kind === "split") && (
+          <JoinDialog
+            kind={dialog.kind}
+            qualifiedRef={dialog.ref}
+            onClose={() => setDialog(undefined)}
+            onDone={() => {
+              const { kind, ref } = dialog;
+              setDialog(undefined);
+              say(
+                ref,
+                kind === "merge" ? (
+                  <ActNotice>
+                    <Trans>
+                      Merged.{" "}
+                      <button
+                        className="link"
+                        type="button"
+                        onClick={() => setDialog({ kind: "split", ref })}
+                      >
+                        Split them again
+                      </button>
+                    </Trans>
+                  </ActNotice>
+                ) : (
+                  <ActNotice>{t`Split. Both records are in ${libraryName(ref)}.`}</ActNotice>
+                ),
+              );
+            }}
+          />
+        )}
         {removal.dialog}
       </>
     ),
   };
+}
+
+/** Merging a reference with another one, or splitting it, once what it says is read. */
+function JoinDialog({
+  kind,
+  qualifiedRef,
+  onDone,
+  onClose,
+}: {
+  kind: "merge" | "split";
+  qualifiedRef: string;
+  onDone(): void;
+  onClose(): void;
+}) {
+  const detail = useRequest("library.source", { qualifiedRef }).data;
+  if (detail === undefined) return null;
+  return kind === "merge" ? (
+    <MergeDialog detail={detail} onMerged={onDone} onClose={onClose} />
+  ) : (
+    <SplitDialog detail={detail} onSplit={onDone} onClose={onClose} />
+  );
 }
 
 /** What came of looking for a full text; when nothing was found, what each place answered can be opened. */

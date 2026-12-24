@@ -95,6 +95,22 @@ async function reviewRetraction(page: Page, app: LibraryApp): Promise<void> {
   await page.getByRole("button", { name: "Dismiss toast" }).click();
 }
 
+/** A reference is in its library a second time, as an earlier conference paper a claim rests on. */
+export async function secondRecord(app: LibraryApp, start = "Reduced order models"): Promise<{ qualifiedRef: string; otherRef: string }> {
+  type Rows = { rows: { qualifiedRef: string; libraryId: string; title: string }[] };
+  const { rows } = (await app.call("library.sources", {})) as Rows;
+  const mine = rows.find(({ title }) => title.startsWith(start));
+  if (mine === undefined) throw new Error("the fixture has no reference");
+  const { metadata } = (await app.call("library.source", { qualifiedRef: mine.qualifiedRef })) as { metadata: { authors: string[]; venue?: string } };
+  await writeFile(join(app.fixture.projectDir, "second.bib"), `@inproceedings{second, title={${mine.title.replace(" for ", " of ")}}, author={${metadata.authors.join(" and ")}}, booktitle={${metadata.venue}}, year={2018}}`);
+  const { documentIds } = (await app.call("library.importFile", { path: "second.bib", libraryId: mine.libraryId })) as { documentIds: string[] };
+  const { sourceId } = (await app.call("imports.promote", { id: documentIds[0], libraryId: mine.libraryId })) as { sourceId: string };
+  await seedLedger(app.fixture.thesisRoot, new Date(), [
+    { id: "C-0011", text: "The reduced model keeps the flow", scope: "Flows", revisions: 1, links: ["supports"], from: [sourceId as never], checks: [] },
+  ]);
+  return { qualifiedRef: mine.qualifiedRef, otherRef: `${mine.libraryId}:${sourceId}` };
+}
+
 const LIBRARY: Record<string, State> = {
   filters: {
     hash: "#filters",
@@ -167,6 +183,46 @@ const LIBRARY: Record<string, State> = {
     },
   },
   history: { hash: "#history", drive: (page) => act(page, "History…") },
+  "two pdfs": {
+    hash: "#two-pdfs",
+    async drive(page, app) {
+      // The mockup's reference has an OpenAlex id too.
+      await page.route("**/rpc", async (route) => {
+        if (route.request().postDataJSON().method !== "project.prepare") return route.fallback();
+        const response = await route.fetch();
+        const id = JSON.stringify({ scheme: "openalex", value: "W2951234567", origin: "openalex" });
+        await route.fulfill({ response, body: (await response.text()).replaceAll('"identifiers":[{', `"identifiers":[${id},{`) });
+      });
+      const { rows } = (await app.call("library.sources", {})) as { rows: { libraryId: string; sourceId: string; title: string }[] };
+      const mine = rows.find(({ title }) => title.startsWith("Reduced order models"));
+      await writeFile(join(app.fixture.projectDir, "other.pdf"), fixturePdf("The joints were tested until they failed. ".repeat(4)));
+      await app.call("library.attachFile", { libraryId: mine?.libraryId, sourceId: mine?.sourceId, path: join(app.fixture.projectDir, "other.pdf") });
+      await dock(page).locator("#ref-details > summary").click();
+      await expect(dock(page).getByRole("link", { name: "PDF 2" })).toBeVisible();
+    },
+  },
+  merge: {
+    hash: "#merge",
+    async drive(page, app) {
+      await secondRecord(app);
+      await act(page, "Merge with another…");
+      await expect(page.getByRole("dialog").getByText(/^They differ in/)).toBeVisible();
+    },
+  },
+  split: {
+    hash: "#split",
+    async drive(page, app) {
+      // One with no file and a short abstract, as the mockup's.
+      const { qualifiedRef, otherRef } = await secondRecord(app, "Immersed boundary methods");
+      await app.call("library.source.edit", { qualifiedRef, fields: { abstract: "Eleven boundary methods are compared by how they treat a moving wall.", doi: "10.5555/immersed.1" } });
+      const [libraryId, sourceId] = qualifiedRef.split(":");
+      await app.call("library.enrich", { libraryId, sourceId });
+      await app.call("library.merge", { qualifiedRef, otherRef, keep: [] });
+      await grid(page).getByRole("row", { name: /^Immersed boundary methods/ }).click();
+      await act(page, "Split into 2 records…");
+      await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(2);
+    },
+  },
   edit: { hash: "#edit", drive: (page) => act(page, "Edit metadata…") },
   excluded: { hash: "#excluded", drive: (page) => act(page, "Exclude from library") },
   delete: { hash: "#delete", drive: (page) => act(page, "Delete…") },

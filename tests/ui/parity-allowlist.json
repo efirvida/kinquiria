@@ -2541,13 +2541,6 @@
     "reason": "The gate runs the renderer in a browser, which has no folder dialog: the folder is typed there. The desktop app draws the button of the mockup (FolderField.tsx)."
   },
   {
-    "screen": "library ref menu",
-    "item": "menuitem \"Merge with another…\" in menu \"This reference\" {} icons=[\"i-merge\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0005-canonical-bibliographic-ingestion.md#identity-and-admission",
-    "reason": "Not built: no method merges two references of a library; ADR-0005 resolves identity before a work is admitted."
-  },
-  {
     "screen": "notebook",
     "item": "link \"Welcome screen\" in banner \"\" {} icons=[\"mark\"]",
     "kind": "missing",
@@ -9147,5 +9140,19 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
+  },
+  {
+    "screen": "library two pdfs",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library two pdfs",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
   }
 ]

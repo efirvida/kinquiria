@@ -35,6 +35,11 @@ msgstr ". Support not checked."
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 msgstr ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 
+#. placeholder {0}: joined.at.slice(0, 10)
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "· by you, {0}"
+msgstr "· by you, {0}"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "· read-only"
 msgstr "· read-only"
@@ -273,7 +278,9 @@ msgid "{0, plural, one {# passage} other {# passages}}"
 msgstr "{0, plural, one {# passage} other {# passages}}"
 
 #. placeholder {0}: preview.pdfs
+#. placeholder {0}: record.files
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/MergeReference.tsx
 msgid "{0, plural, one {# PDF} other {# PDFs}}"
 msgstr "{0, plural, one {# PDF} other {# PDFs}}"
 
@@ -417,6 +424,11 @@ msgstr "{0, plural, one {If you accept, the claim needs its checks again. Nothin
 msgid "{0, plural, one {It stays as it is, and its links are not updated.} other {They stay as they are, and their links are not updated.}}"
 msgstr "{0, plural, one {It stays as it is, and its links are not updated.} other {They stay as they are, and their links are not updated.}}"
 
+#. placeholder {0}: record.notes
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0, plural, one {keeps the note made since} other {keeps the # notes made since}}"
+msgstr "{0, plural, one {keeps the note made since} other {keeps the # notes made since}}"
+
 #. placeholder {0}: graph.edges.length
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{0, plural, one {link} other {links}}"
@@ -441,6 +453,11 @@ msgstr "{0, plural, one {Searching # source} other {Searching # sources}}"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{0, plural, one {The report} =2 {The two reports} =3 {The three reports} =4 {The four reports} =5 {The five reports} other {The # reports}}"
 msgstr "{0, plural, one {The report} =2 {The two reports} =3 {The three reports} =4 {The four reports} =5 {The five reports} other {The # reports}}"
+
+#. placeholder {0}: differ.length
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
+msgstr "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/discover/Start.tsx
@@ -494,6 +511,16 @@ msgstr "{0} cells hold more than one row; the number in brackets says how many."
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} checked"
 msgstr "{0} checked"
+
+#. placeholder {0}: claims.join(", ")
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0} cite the other record. Their checks of the passage have to be done again."
+msgstr "{0} cite the other record. Their checks of the passage have to be done again."
+
+#. placeholder {0}: claims[0]
+#: src/renderer/views/library/MergeReference.tsx
+msgid "{0} cites the other record. Its check of the passage has to be done again."
+msgstr "{0} cites the other record. Its check of the passage has to be done again."
 
 #. placeholder {0}: detailCounts.enriched
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -561,6 +588,11 @@ msgstr "{0} is read-only: its references cannot be edited or removed here."
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} is read-only: nothing is added to it here."
 msgstr "{0} is read-only: nothing is added to it here."
+
+#. placeholder {0}: joined.records
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "{0} joined"
+msgstr "{0} joined"
 
 #. placeholder {0}: graph.edges.length
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -844,6 +876,10 @@ msgstr "{added} added by hand"
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added} of {total} added to {name}. {reasons}"
 msgstr "{added} of {total} added to {name}. {reasons}"
+
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "{after} joined"
+msgstr "{after} joined"
 
 #: src/renderer/views/reader/ReaderNotice.tsx
 msgid "{all, plural, one {The file of this source was replaced, and # note is not at its old place} other {The file of this source was replaced, and # notes are not at their old place}}"
@@ -4477,6 +4513,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryChoice.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/library/MergeReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
 #: src/renderer/views/library/TermEditor.tsx
@@ -6811,6 +6848,10 @@ msgstr "Field, languages, citation style"
 msgid "Fields"
 msgstr "Fields"
 
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Fields that differ"
+msgstr "Fields that differ"
+
 #: src/renderer/views/settings/models.tsx
 msgid "Fifth"
 msgstr "Fifth"
@@ -7279,6 +7320,10 @@ msgstr "For example: the notice is about another version"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "For example: thesis"
 msgstr "For example: thesis"
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
+msgstr "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
@@ -9935,6 +9980,10 @@ msgstr "Mention something in the project"
 msgid "Mentions it"
 msgstr "Mentions it"
 
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Merge"
+msgstr "Merge"
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge and split"
 msgstr "Merge and split"
@@ -9943,6 +9992,14 @@ msgstr "Merge and split"
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge the selected cells"
 msgstr "Merge the selected cells"
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Merge with another reference"
+msgstr "Merge with another reference"
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Merge with another…"
+msgstr "Merge with another…"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
@@ -9957,6 +10014,10 @@ msgstr "Merge with the one below"
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Merged"
 msgstr "Merged"
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Merged. <0>Split them again</0>"
+msgstr "Merged. <0>Split them again</0>"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "message in the window"
@@ -11725,6 +11786,7 @@ msgstr "Nothing it remembers has those words."
 msgid "Nothing matches these filters."
 msgstr "Nothing matches these filters."
 
+#: src/renderer/views/library/MergeReference.tsx
 #: src/renderer/views/notes/ChooseDialog.tsx
 msgid "Nothing matches."
 msgstr "Nothing matches."
@@ -12538,6 +12600,11 @@ msgstr "Pause {name}"
 msgid "PDF"
 msgstr "PDF"
 
+#. placeholder {0}: pdfs.indexOf(file) + 1
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "PDF {0}"
+msgstr "PDF {0}"
+
 #: src/renderer/views/settings/Writing.tsx
 #: src/renderer/views/setup/setup-items.ts
 msgid "PDF of your manuscripts"
@@ -13061,6 +13128,11 @@ msgstr "Record what you checked…"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Recorded on <0>{claim}</0>, with {open, plural, one {# concern open} other {# concerns open}}"
 msgstr "Recorded on <0>{claim}</0>, with {open, plural, one {# concern open} other {# concerns open}}"
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ReferenceHistory.tsx
+msgid "Records"
+msgstr "Records"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Records of kept outputs"
@@ -13943,6 +14015,10 @@ msgstr "Same authors and year in {name}"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Same capitals"
 msgstr "Same capitals"
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "same first author"
+msgstr "same first author"
 
 #: src/renderer/views/settings/page.tsx
 msgid "Same in all projects"
@@ -15092,6 +15168,10 @@ msgstr "Spelling check stopped"
 msgid "Spelling: “{words}”"
 msgstr "Spelling: “{words}”"
 
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Split"
+msgstr "Split"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Split at the cursor"
@@ -15101,6 +15181,19 @@ msgstr "Split at the cursor"
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "Split into {0} keywords"
 msgstr "Split into {0} keywords"
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "Split into 2 records?"
+msgstr "Split into 2 records?"
+
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Split into 2 records…"
+msgstr "Split into 2 records…"
+
+#. placeholder {0}: libraryName(ref)
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Split. Both records are in {0}."
+msgstr "Split. Both records are in {0}."
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/theme-parts.tsx
@@ -16306,6 +16399,10 @@ msgstr "The one that could not move will only be there. It is saved as <0>leftov
 #: src/renderer/views/settings/Project.tsx
 msgid "The ones you read and write, with commas between them."
 msgstr "The ones you read and write, with commas between them."
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "The other reference"
+msgstr "The other reference"
 
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "The output changed since you kept it."
@@ -18748,6 +18845,10 @@ msgstr "You have not kept a table yet. Keep one in a notebook."
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not noted a passage yet. Select one in the reader."
 msgstr "You have not noted a passage yet. Select one in the reader."
+
+#: src/renderer/views/library/MergeReference.tsx
+msgid "You joined them on {day}. Each record goes back to what it was."
+msgstr "You joined them on {day}. Each record goes back to what it was."
 
 #: src/renderer/views/files/questions.tsx
 msgid "You leave Files. It stays as it is, with its tabs and your place in the text."
