@@ -9,7 +9,7 @@ if command -v apt-get >/dev/null; then
   sound=$(apt-cache show libasound2t64 >/dev/null 2>&1 && echo libasound2t64 || echo libasound2)
   DEBIAN_FRONTEND=noninteractive apt-get install -yq "$gtk" "$sound" libnss3 libgbm1 curl >/dev/null
 else
-  dnf install -yq gtk3 nss alsa-lib mesa-libgbm curl >/dev/null
+  dnf install -yq gtk3 nss alsa-lib mesa-libgbm curl util-linux >/dev/null
 fi
 useradd -m person
 cp /pkg/*.AppImage /home/person/Kinquiria.AppImage
