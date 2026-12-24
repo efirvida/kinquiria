@@ -378,6 +378,11 @@ const counts = object({
   failed: int(),
   skipped_known: int(),
 });
+/** One file of a folder import and what came of it. `documentId`: the document to review the file waits as. */
+const importedFile = object(
+  { path: str(), status: importStatus, reason: str() },
+  { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
+);
 export const TASK_STATES = ["queued", "running", "done", "failed", "cancelled"] as const;
 const folderImportTask = object(
   {
@@ -401,13 +406,7 @@ const folderImportTask = object(
       /** The first of them, by path inside the folder. */
       leftOut: array(nonEmpty()),
       cancelled: bool(),
-      files: array(
-        object(
-          { path: str(), status: importStatus, reason: str() },
-          /** `documentId`: the document to review the file waits as. */
-          { sourceId: str(), pendingId: str(), documentId: nonEmpty() },
-        ),
-      ),
+      files: array(importedFile),
     }),
     error: str(),
   },
@@ -1989,6 +1988,14 @@ export const METHODS = {
   "import.folder.start": {
     params: object({ folder: nonEmpty(), libraryId, lookupOnline: bool() }),
     result: object({ taskId: nonEmpty() }),
+  },
+  /**
+   * The files an import has read so far, in the order it reads them (ADR-0036): `from` is how many the caller has. The
+   * progress events stay small, since they do not carry the files.
+   */
+  "import.folder.files": {
+    params: object({ taskId: nonEmpty(), from: int() }),
+    result: object({ files: array(importedFile) }),
   },
   "import.folder.cancel": {
     params: object({ taskId: nonEmpty() }),

@@ -1029,6 +1029,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "import.folder.preview": (params) => imports.preview(params),
     "import.folder.start": (params) => imports.start(params),
+    "import.folder.files": (params) => imports.files(params),
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
     "files.find": (params) => files.find(params),

@@ -165,7 +165,24 @@ const BIBLIOMETRICS: Record<string, State> = {
     },
   },
 };
+/** A folder that takes a while to read; the page shows its first rows. */
+async function readBigFolder(page: Page, app: LibraryApp): Promise<void> {
+  await app.bigFolder("big", 900);
+  await page.getByRole("textbox", { name: "Folder", exact: true }).fill("big");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Start import", exact: true }).click();
+  await expect(page.getByRole("grid", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
+}
 const IMPORT: Record<string, State> = {
+  running: { hash: "#running", drive: readBigFolder },
+  stopped: {
+    hash: "#cancelled",
+    async drive(page, app) {
+      await readBigFolder(page, app);
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Go on", exact: true })).toBeVisible();
+    },
+  },
   result: {
     hash: "#review",
     async drive(page) {

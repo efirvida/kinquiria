@@ -995,6 +995,7 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
           lookupOnline: false,
         })) as { taskId: string };
+        await exercise("import.folder.files", { taskId: started.taskId, from: 0 });
         await exercise("import.folder.cancel", { taskId: started.taskId });
         await finished(started.taskId);
         // The cancelled run may have read nothing: a second, whole run gives the files to decide on. S14: a run

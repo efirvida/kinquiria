@@ -3,6 +3,7 @@
 **Date:** 2026-10-30
 **Status:** Accepted (2026-12-10, acceptance review; built; decision 2 superseded by ADR-0055 decision 2). History: Proposed (design only; decided by the owner, 2026-10-30)
 **Implementation (2026-12-10):** the app shows Progress while an import runs and Review after it ends (`views/library/FolderImport.tsx`). No entry of `tests/ui/parity-allowlist.json` cites this record; the two entries for Resume and Cancel cite ADR-0055.
+**Implementation (2026-12-24):** built. `import.folder.files` answers the files an import has read so far, and the app draws their rows below Progress while it runs and after Stop. The events stay small: they do not carry the rows. `folder-import.html` draws it (`#running`, `#cancelled`).
 **Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0009](0009-named-libraries-with-resolution-path.md); `docs/design/mockups/folder-import.html`
 
 ## Context

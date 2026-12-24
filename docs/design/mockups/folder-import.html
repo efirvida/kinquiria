@@ -126,7 +126,7 @@
         </section>
 
         <section class="lb-stage is-wide" id="stage-review" aria-label="Result" hidden>
-          <div class="lb-result"><p><b>49 documents</b> wait in Documents to review. Every file has a row here.</p><a class="btn btn-primary" href="imports-inbox.html">Go to Documents to review</a></div>
+          <div class="lb-result" id="rev-sum"><p><b>49 documents</b> wait in Documents to review. Every file has a row here.</p><a class="btn btn-primary" href="imports-inbox.html">Go to Documents to review</a></div>
           <div class="toolbar lb-flat" role="toolbar" aria-label="Files"><div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-show="">All <span class="tnum">52</span></button><button type="button" aria-pressed="false" data-show="ready">Ready <span class="tnum">31</span></button><button type="button" aria-pressed="false" data-show="confirm">To confirm <span class="tnum">4</span></button><button type="button" aria-pressed="false" data-show="incomplete">Incomplete <span class="tnum">14</span></button><button type="button" aria-pressed="false" data-show="failed">Not read <span class="tnum">1</span></button><button type="button" aria-pressed="false" data-show="known">Already in a library <span class="tnum">2</span></button></div></div>
           <table class="table is-two-line rev" role="grid" aria-label="One row per file">
             <colgroup><col><col style="width:180px"></colgroup>
@@ -141,7 +141,7 @@
             </tbody>
           </table>
           <p class="meta" id="rev-more"></p>
-          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Left out: not PDFs</span><span class="meta">4</span></summary><p class="muted">papers/readme.txt, papers/.DS_Store, papers/fatigue/data.xlsx, papers/scans/index.html</p></details>
+          <details class="ref-fold" id="rev-out"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Left out: not PDFs</span><span class="meta">4</span></summary><p class="muted">papers/readme.txt, papers/.DS_Store, papers/fatigue/data.xlsx, papers/scans/index.html</p></details>
         </section>
       </div>
     </main>
@@ -191,6 +191,7 @@
 <script>
 /* Import a folder of PDFs (folder-import.html). Mockup only: sample files.
    One stage at a time: #setup (the start), #setup-offline, #running, #cancelled, #review; #identify and #not-read select those files.
+   While the folder is read (#running) and when it was stopped (#cancelled), the files read so far have their rows below the progress.
    ?decided=1 shows a file somebody else already decided. */
 (() => {
   'use strict';
@@ -198,7 +199,8 @@
   SharedUI.dockTabs(); SharedUI.rovingTabs(document.querySelector('.library-views'));
   const rows = [...document.querySelectorAll('.rev tbody tr')], buttons = [...document.querySelectorAll('.seg [data-show]')];
   const chip = document.querySelector('a[href="imports-inbox.html"] .chip');
-  const TOTAL = { '': 52, ready: 31, confirm: 4, incomplete: 14, failed: 1, known: 2 };
+  const ALL = { '': 52, ready: 31, confirm: 4, incomplete: 14, failed: 1, known: 2 }, SO_FAR = { '': 18, ready: 11, confirm: 1, incomplete: 5, failed: 0, known: 1 };
+  let TOTAL = ALL;
   const CANDS = [['Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints', 'Whitfield et al. · 2021 · Int. J. Fatigue', '10.1016/j.ijfatigue.2021.106123'], ['Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints', 'Whitfield et al. · 2020 · Conference proceedings', '10.1016/j.prostr.2020.11.044']];
   let selected, decided = new URLSearchParams(location.search).get('decided') ? { by: 'Ada Lovelace', what: 0 } : null, typed;
 
@@ -237,25 +239,28 @@
     typed = value; setState(selected, 'ready', 'You typed: ' + value); select(selected);
   }
   function filter(group) {
-    rows.forEach(row => { row.hidden = !!group && row.dataset.group !== group; });
+    rows.forEach(row => { row.hidden = (!!group && row.dataset.group !== group) || (TOTAL === SO_FAR && row.dataset.file === 'astm'); });
+    buttons.forEach(button => { button.querySelector('.tnum').textContent = TOTAL[button.dataset.show]; });
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.show === group)));
     const shown = rows.filter(row => !row.hidden);
     $('rev-more').textContent = TOTAL[group] > shown.length ? 'Showing ' + shown.length + ' of ' + TOTAL[group] + ' files.' : '';
-    if (!shown.includes(selected)) select(shown[0]);
+    // Nothing is selected by itself while the list still grows.
+    if (!shown.includes(selected)) select(TOTAL === SO_FAR && !group ? null : shown[0]);
   }
   buttons.forEach(button => { button.onclick = () => filter(button.dataset.show); });
   rows.forEach(row => { row.onclick = () => select(row); row.onkeydown = event => { const seen = rows.filter(other => !other.hidden), next = seen[seen.indexOf(row) + ({ ArrowDown: 1, ArrowUp: -1 }[event.key] || NaN)]; if (next) { event.preventDefault(); select(next); next.focus(); } }; });
 
   function show() {
     const hash = location.hash.slice(1), review = ['review', 'identify', 'not-read'].includes(hash) || (!hash && !!decided), progress = hash === 'running' || hash === 'cancelled';
-    $('stage-setup').hidden = review || progress; $('stage-progress').hidden = !progress; $('stage-review').hidden = !review;
+    $('stage-setup').hidden = review || progress; $('stage-progress').hidden = !progress; $('stage-review').hidden = !review && !progress;
+    $('rev-sum').hidden = $('rev-out').hidden = progress; TOTAL = progress ? SO_FAR : ALL;
     $('setup-offline').hidden = hash !== 'setup-offline';
     const stopped = hash === 'cancelled';
     $('prog-title').textContent = stopped ? 'Stopped after file 18 of 52' : 'File 18 of 52';
     $('prog-file').hidden = stopped; $('import-cancel').hidden = stopped; $('import-resume').hidden = !stopped;
     if (stopped) $('prog-note').textContent = 'What was read stays. Going on starts at file 19, and nothing is added twice.';
     chip.textContent = review ? 63 : progress ? 31 : 14;
-    if (review) { select(rows.find(row => row.dataset.file === { identify: 'scan', 'not-read': 'astm' }[hash]) || rows[2]); if (decided) setState(rows[2], 'ready', 'Settled by ' + decided.by); filter(''); } else select(null);
+    if (review) { select(rows.find(row => row.dataset.file === { identify: 'scan', 'not-read': 'astm' }[hash]) || rows[2]); if (decided) setState(rows[2], 'ready', 'Settled by ' + decided.by); filter(''); } else { select(null); if (progress) { filter(''); rows[0].tabIndex = 0; } }
   }
   $('import-start').onclick = () => { location.hash = 'running'; };
   $('import-cancel').onclick = () => { location.hash = 'cancelled'; };

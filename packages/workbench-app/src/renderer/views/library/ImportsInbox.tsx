@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { goImport, goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -59,15 +59,28 @@ export interface InboxState {
 }
 
 const NONE = { kind: "add", ids: [] } as const;
+const NO_ROWS: readonly InboxRow[] = [];
 
 export function useImportsInbox(): InboxState {
   const inbox = useRequest("imports.list", {});
-  useEvent("library.changed", inbox.reload);
+  // An import changes the library with every file: a change that comes while the list is read is answered after it, so
+  // that the list goes on arriving.
+  const again = useRef(false);
+  useEvent("library.changed", () => {
+    if (inbox.loading) again.current = true;
+    else inbox.reload();
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when a read ends
+  useEffect(() => {
+    if (inbox.loading || !again.current) return;
+    again.current = false;
+    inbox.reload();
+  }, [inbox.loading]);
   const [selectedId, setSelectedId] = useState<string>();
   const [dialog, setDialog] = useState<InboxState["dialog"]>(NONE);
   const [discarded, setDiscarded] = useState<string>();
   const [results, setResults] = useState<Readonly<Record<string, ResultLine>>>({});
-  const known = inbox.data?.documents ?? [];
+  const known = inbox.data?.documents ?? NO_ROWS;
   const documents = known.filter((row) => row.state === "waiting" || results[row.id] !== undefined);
   return {
     documents,
