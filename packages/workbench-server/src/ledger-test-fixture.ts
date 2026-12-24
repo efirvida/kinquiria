@@ -14,10 +14,7 @@ import { LOCATOR_PROCEDURES } from "@kinquiria/harness";
 import { FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
 
 type Dimension =
-  | "locator-validity"
-  | "semantic-support"
-  | "execution-reproduction"
-  | "methodological-assessment";
+  "locator-validity" | "semantic-support" | "execution-reproduction" | "methodological-assessment";
 type Outcome = "pass" | "fail" | "inconclusive" | "not_run";
 
 interface CheckSpec {

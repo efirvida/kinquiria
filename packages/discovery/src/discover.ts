@@ -52,12 +52,7 @@ const MAX_WANTED = 500;
 const MAX_REQUESTS_PER_CONNECTOR = 6;
 
 export type CoverageStatus =
-  | "ok"
-  | "failed"
-  | "rate_limited"
-  | "unsupported_query"
-  | "unavailable"
-  | "budget_exhausted";
+  "ok" | "failed" | "rate_limited" | "unsupported_query" | "unavailable" | "budget_exhausted";
 
 /** Whether the connector was ever run against the live service (ADR-0008 amendment, ADR-0047). */
 export type LiveCheck =

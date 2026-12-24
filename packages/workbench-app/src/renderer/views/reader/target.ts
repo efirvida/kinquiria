@@ -4,8 +4,7 @@ import { useSyncExternalStore } from "react";
 export const PASSAGE_QUOTE_LENGTH = 120;
 /** The PDF the reader shows: a library reference (with the file when it holds several) or a file of the project. */
 export type ReaderTarget =
-  | { readonly ref: string; readonly byteHash?: string }
-  | { readonly path: string };
+  { readonly ref: string; readonly byteHash?: string } | { readonly path: string };
 
 /** The address that opens the reader on `target`. Phase C wires the Open PDF buttons to this. */
 export function readerHref(target: ReaderTarget): string {

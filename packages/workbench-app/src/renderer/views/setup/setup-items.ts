@@ -9,13 +9,7 @@ import { size as formatSize } from "../environments/format.ts";
 export type Readiness = Methods["startup.readiness"]["result"];
 export type SetupId = "pixi" | "tectonic" | "ltex" | "meaning";
 export type SetupState =
-  | "missing"
-  | "downloading"
-  | "failed"
-  | "mismatch"
-  | "offline"
-  | "ready"
-  | "own";
+  "missing" | "downloading" | "failed" | "mismatch" | "offline" | "ready" | "own";
 type Release = NonNullable<Readiness["pixi"]["release"]>;
 
 /** The methods behind each item, and how its download is told apart in the list of tasks. */

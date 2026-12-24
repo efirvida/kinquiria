@@ -6,8 +6,7 @@
 import type { Reference } from "@kinquiria/core";
 
 type Body =
-  | { readonly ok: true; readonly body: string }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly body: string } | { readonly ok: false; readonly reason: string };
 
 /** The words of a note as paragraphs: without its title, its pictures and the marks of Markdown. */
 export function paragraphsOf(markdown: string): string[] {

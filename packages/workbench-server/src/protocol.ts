@@ -49,8 +49,7 @@ export interface WorkbenchError {
 }
 
 export type WorkbenchResponse<R = unknown> =
-  | { id: string; ok: true; result: R }
-  | { id: string; ok: false; error: WorkbenchError };
+  { id: string; ok: true; result: R } | { id: string; ok: false; error: WorkbenchError };
 
 export interface WorkbenchEvent {
   event: string;
@@ -94,8 +93,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export type ParsedRequest =
-  | { ok: true; request: WorkbenchRequest }
-  | { ok: false; id: string; message: string };
+  { ok: true; request: WorkbenchRequest } | { ok: false; id: string; message: string };
 
 /** Validate the envelope only; each method validates its own params. */
 export function parseRequest(value: unknown): ParsedRequest {

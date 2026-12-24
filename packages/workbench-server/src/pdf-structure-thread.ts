@@ -7,8 +7,7 @@ import type { PdfStructureProvider, PdfStructureResult } from "@kinquiria/librar
 
 /** What the thread answers: the result with its bytes as they cross between threads, or why there is none. */
 export type ThreadAnswer =
-  | { readonly result: PdfStructureResult; readonly bytes?: Uint8Array }
-  | { readonly error: string };
+  { readonly result: PdfStructureResult; readonly bytes?: Uint8Array } | { readonly error: string };
 
 function onThread(pdf: Buffer): Promise<PdfStructureResult> {
   return new Promise((resolve, reject) => {

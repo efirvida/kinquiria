@@ -319,8 +319,7 @@ export const PROJECT_FIELDS = {
 export type ProjectField = keyof typeof PROJECT_FIELDS;
 /** One of those, or what one library is for. */
 export type ProjectPlace =
-  | { readonly field: ProjectField }
-  | { readonly field: "library"; readonly library: string };
+  { readonly field: ProjectField } | { readonly field: "library"; readonly library: string };
 
 const SEPARATOR: Partial<Record<ProjectPlace["field"], { read: RegExp; write: string }>> = {
   languages: { read: /[,\n]/, write: ", " },
