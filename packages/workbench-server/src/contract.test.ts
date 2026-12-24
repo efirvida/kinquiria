@@ -1054,6 +1054,7 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
     await exercise("agent.status", {});
+    await exercise("agent.looking", { view: "files", file: { path: "missing.tex" }, ids: [] });
     const { sessionId } = (await exercise("agent.session.create", { kind: "research" })) as {
       sessionId: string;
     };

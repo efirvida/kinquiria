@@ -15,6 +15,7 @@ import { BridgeProvider, type Request, useBridge, useRequest } from "./bridge/br
 import { projectCache } from "./bridge/project-cache";
 import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
 import { Bell, ForYouList } from "./shell/ForYou";
+import { useTellAgent } from "./shell/looking";
 import { Palette, usePaletteKey } from "./shell/Palette";
 import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
@@ -119,6 +120,7 @@ function Workbench({
                     : route === "ledger"
                       ? "ledger"
                       : "library";
+  useTellAgent(view);
   // The open files outlive the Files view: leaving it for another activity keeps them.
   const filesSession = useFilesSession();
   // So does the open map: leaving Maps keeps it, and the guards see its unsaved edits.

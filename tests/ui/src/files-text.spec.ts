@@ -179,3 +179,20 @@ test("a Markdown file is a page, its source, or both side by side, over one text
   await expect(tab(page, "plan.md").locator(".mod-dot")).toHaveCount(0);
   expect(readFileSync(join(dir, "plan.md"), "utf8")).toBe("# Plan\n\n**First step.**\nSecond step.");
 });
+
+test("the agent hears which file is open and which lines are selected, and no longer once the page is left", async ({ page, app }) => {
+  seed(app);
+  await openApp(page, app, "#/files");
+  await openNotes(page);
+  await editor(page).focus();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("Shift+ArrowDown");
+  // What the harness reads at each message; the server of the test runs in this process.
+  const looking = () => (globalThis as unknown as Record<symbol, () => unknown>)[Symbol.for("kinquiria.looking")]?.();
+  await expect.poll(looking).toMatchObject({
+    activeView: "files",
+    openFile: { path: "data/batch-notes.txt", selection: "line 1 column 1 to line 2 column 1" },
+  });
+  await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Library" }).click();
+  await expect.poll(looking).toEqual({ workspace: app.fixture.projectDir, activeView: "library" });
+});

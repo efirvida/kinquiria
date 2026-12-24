@@ -44,6 +44,7 @@ import { createKeywordsService } from "./keywords.js";
 import { createLedgerService } from "./ledger-service.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
+import { createLooking } from "./looking.js";
 import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import { createManuscriptService } from "./manuscript.js";
@@ -640,6 +641,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
   });
+  // Read by the harness extension at each message, in this process.
+  const looking = createLooking(options.projectDir);
+  (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.looking")] = looking.state;
   const references = createReferencesService({
     projectDir: options.projectDir,
     now,
@@ -1061,6 +1065,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.enrichments.start": (params) => enrichment.start(params),
     "library.enrichments.cancel": (params) => enrichment.cancel(params),
     "agent.status": () => agent.status(),
+    "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
     "agent.session.setScope": (params) => agent.setScope(params),

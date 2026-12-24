@@ -3,11 +3,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
+import { placeIn, useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPlace, type MenuRow } from "../../ui/Menu";
 import { togglePanel, useDockDefault } from "../../ui/panels";
 import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
+import type { Caret } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
@@ -115,7 +117,12 @@ export function FilesShell({
   const seen = useRef<Promise<string | undefined>>(undefined);
   const bridge = useBridge();
   const file = useFile(documents, active);
-  const [caret, setCaret] = useState<{ path: string; line: number; column: number }>();
+  const [caret, setCaret] = useState<Caret & { path: string }>();
+  useLooking(
+    active === undefined
+      ? {}
+      : { file: placeIn(active, caret?.path === active ? caret : undefined) },
+  );
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
   const [live, setLive] = useState<LiveContributions>();
   const activeRef = useRef(active);

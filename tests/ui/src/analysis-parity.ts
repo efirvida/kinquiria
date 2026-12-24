@@ -76,7 +76,7 @@ export async function openScript(page: Page, name = "fit_sn.py"): Promise<void> 
 }
 export const consoleOf = (page: Page): Locator => page.getByRole("region", { name: "Console", exact: true });
 /** Waits until what runs in the console has ended. */
-export const settled = (page: Page): Promise<void> => expect(page.getByRole("toolbar", { name: "Run" }).getByRole("button", { name: "Stop" })).toBeDisabled();
+export const settled = (page: Page): Promise<void> => expect(page.getByRole("toolbar", { name: "Run" }).getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
 
 /** The agent's tab of a place with one question asked. */
 export async function askInDock(page: Page, text = "How sure is the slope b?"): Promise<void> {

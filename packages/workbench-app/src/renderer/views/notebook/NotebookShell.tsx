@@ -4,6 +4,7 @@ import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useS
 import { createPortal } from "react-dom";
 import { useBridge } from "../../bridge/bridge";
 import { go, goFile, HREF } from "../../route";
+import { useLooking } from "../../shell/looking";
 import { ContextMenu } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
@@ -124,6 +125,7 @@ export function NotebookShell({
   dirtyRef.current = doc.dirty;
   const saved = useCallback(async () => !dirtyRef.current || (await save()), [save]);
   const artifacts = useArtifacts(doc.path, saved);
+  useLooking(doc.path === undefined ? {} : { file: { path: doc.path } });
   // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
   // by key; a selection whose cells are gone (a reload of the file) is no selection.
   const [selection, setSelection] = useState<Sel>();

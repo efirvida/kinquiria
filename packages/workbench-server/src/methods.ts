@@ -1567,6 +1567,9 @@ const projectKeyword = object({
 });
 const projectKeywordList = object({ keywords: array(projectKeyword) });
 
+/** A place in a text, 1-based. */
+const textPlace = object({ line: int(), column: int() });
+
 export const METHODS = {
   ...SERVER_PROJECT_METHODS,
   ...BIBLIOMETRIC_METHODS,
@@ -2911,6 +2914,20 @@ export const METHODS = {
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
+  /**
+   * What the person has in front, for the card the agent gets with each message (ADR-0014 decision 1): identifiers and
+   * places, never content. The last call stands; the server adds the revision of the file when a message is sent.
+   */
+  "agent.looking": {
+    params: object(
+      { view: nonEmpty() },
+      {
+        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace }),
+        ids: array(nonEmpty()),
+      },
+    ),
+    result: empty,
+  },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
   /**
    * `grounded` (research sessions only; a code session refuses it) makes the session a grounded one: it answers
