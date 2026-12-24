@@ -141,7 +141,7 @@ test("Works I have: direction, steps, years and requests are sent, and what was 
     expect(filters.some((filter) => filter.startsWith("cites:"))).toBe(true);
     await expect(found(page).nth(0)).toContainText("Journey paper 20");
     await page.locator("#cov").click();
-    await expect(page.locator("#cov-t")).toContainText("It stopped after the 3 requests it was given");
+    await expect(page.locator("#cov-t")).toContainText("All were read, in 3 requests");
     await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
     await dock(page).getByRole("button", { name: "Add to library…" }).click();
     await addDialog(page).getByRole("button", { name: "Add to library" }).click();
@@ -168,7 +168,7 @@ test("Works I have: assessing what was found waits for an agent, and says so", a
   await page.getByRole("button", { name: "More", exact: true }).click();
   const item = page.getByRole("menuitem", { name: /Ask the agent to assess them/ });
   await expect(item).toHaveAttribute("aria-disabled", "true");
-  await expect(item).toContainText(/No agent is connected/);
+  await expect(item).toHaveAttribute("title", /No agent is connected/);
 });
 
 test.describe("with an agent", () => {

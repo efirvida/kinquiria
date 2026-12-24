@@ -5,11 +5,12 @@ import { ingestBibtex } from "../../../packages/library/dist/index.js";
 import { addDialog, answer, dock, found, more, only, search, sent, show, term, work } from "./discover-app.ts";
 import { openApp, openSavedSearches, seedDiscover, startLibraryApp, test, watch } from "./library-app.ts";
 
-const RESULTS = "#/discover/results";
+/** The page of one run: the fixture also has the works an expansion found, which is the newer search. */
+const resultsOf = (run: { readonly id: string }) => `#/discover/results/run/${run.id}`;
 
 test("Results: the state of each work, who gave it, and the list by state", async ({ page, app }) => {
-  seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app);
+  await openApp(page, app, resultsOf(run));
   await expect(page.locator(".lit-head")).toContainText("See and edit the 3 searches · 2015–2026 · 9 found · 1 source answered");
   await expect(found(page).nth(0)).toContainText("Relevant");
   await expect(found(page).nth(0).getByText("suggested by the agent")).toBeAttached();
@@ -24,7 +25,7 @@ test("Results: the state of each work, who gave it, and the list by state", asyn
 
 test("Results: R, U and N decide with the keyboard, beside what the agent suggested, and are kept", async ({ page, app }) => {
   const run = seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  await openApp(page, app, resultsOf(run));
   await found(page).nth(0).focus();
   await page.keyboard.press("n");
   await expect(found(page).nth(0)).toContainText("Not relevant");
@@ -54,8 +55,8 @@ test("Results: R, U and N decide with the keyboard, beside what the agent sugges
 });
 
 test("Results: a decision that cannot be kept goes back and says why", async ({ page, app }) => {
-  seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app);
+  await openApp(page, app, resultsOf(run));
   await expect(found(page)).toHaveCount(9);
   await page.route("**/rpc", async (route) => {
     const { id, method } = route.request().postDataJSON();
@@ -73,7 +74,7 @@ test("Results: the relevant works that are not in a library are added together, 
   const run = seedDiscover(app);
   await app.call("library.path.save", { resolution: ["thesis", "lab-shared"], policies: { "lab-shared": { read_only: false } } });
   const calls = sent(page);
-  await openApp(page, app, RESULTS);
+  await openApp(page, app, resultsOf(run));
   await page.getByRole("button", { name: "Add 4 relevant to library…" }).click();
   await expect(addDialog(page).getByRole("list", { name: "Works to add" }).getByRole("listitem")).toHaveCount(4);
   await addDialog(page).getByRole("button", { name: "Cancel" }).click();
@@ -90,8 +91,8 @@ test("Results: the relevant works that are not in a library are added together, 
 });
 
 test("Results: one work is added from its Details, and is then in the References", async ({ page, app }) => {
-  seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app);
+  await openApp(page, app, resultsOf(run));
   await found(page).nth(1).click();
   await dock(page).getByRole("button", { name: "Add to library…" }).click();
   await expect(addDialog(page).getByRole("radio", { name: /^Thesis/ })).toBeChecked();
@@ -104,9 +105,9 @@ test("Results: one work is added from its Details, and is then in the References
 });
 
 test("Results: with no library that can be added to, the page says so and sends nothing", async ({ page, app }) => {
-  seedDiscover(app);
+  const run = seedDiscover(app);
   await app.call("library.path.save", { resolution: ["lab-shared"], policies: { "lab-shared": { read_only: true, share: "never" } } });
-  await openApp(page, app, RESULTS);
+  await openApp(page, app, resultsOf(run));
   for (const button of [page.getByRole("button", { name: "Add 4 relevant to library…" }), dock(page).getByRole("button", { name: "Add to library…" })]) {
     await expect(button).toBeDisabled();
     await expect(button).toHaveAttribute("title", /add or create one in Libraries/);
@@ -114,21 +115,21 @@ test("Results: with no library that can be added to, the page says so and sends 
 });
 
 test("Results: a library that goes while the work is added gives a readable reason and adds nothing", async ({ page, app }) => {
-  seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app);
+  await openApp(page, app, resultsOf(run));
   await dock(page).getByRole("button", { name: "Add to library…" }).click();
   await page.route("**/rpc", async (route) => {
     if (route.request().postDataJSON().method === "discover.import") await app.call("library.unregister", { id: "thesis" });
     await route.continue();
   });
   await addDialog(page).getByRole("button", { name: "Add to library" }).click();
-  await expect(page.getByRole("main").getByRole("alert").or(page.locator(".say"))).toContainText(/library|path|destination/i);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(/library|path|destination/i);
   await expect(found(page).filter({ hasText: "In your library" })).toHaveCount(0);
 });
 
 test("Results: what each source gave, and the works whose DOI does not exist, can be inspected and not added", async ({ page, app }) => {
-  seedDiscover(app, undefined, true);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app, undefined, true);
+  await openApp(page, app, resultsOf(run));
   const cover = page.locator("#cov");
   await expect(cover).toHaveAttribute("aria-expanded", "false");
   await cover.click();
@@ -175,7 +176,7 @@ test("Results: two sources with one work are one row, with all that both say", a
     ] }],
   } as never);
   const seen = await watch(page, app.origin);
-  await openApp(page, app, RESULTS);
+  await openApp(page, app, "#/discover/results");
   await expect(found(page)).toHaveCount(1);
   await expect(dock(page)).toContainText(abstract);
   await dock(page).locator("summary", { hasText: "Keywords" }).click();
@@ -187,8 +188,8 @@ test("Results: two sources with one work are one row, with all that both say", a
 });
 
 test("Results: the Details say which search found the work, its record, and whether an open copy is known", async ({ page, app }) => {
-  seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app);
+  await openApp(page, app, resultsOf(run));
   await dock(page).locator("summary", { hasText: "Found by" }).click();
   await expect(dock(page)).toContainText("Query 2 of 3. No open copy is known.");
   await dock(page).locator("summary", { hasText: "Details" }).click();
@@ -234,9 +235,9 @@ test("Results: a search is saved with a name, is in the side panel, and counts o
 });
 
 test("Results: the searches of an agent are saved as one, and the list is exported whole", async ({ page, app }) => {
-  seedDiscover(app);
+  const run = seedDiscover(app);
   const calls = sent(page);
-  await openApp(page, app, RESULTS);
+  await openApp(page, app, resultsOf(run));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Save search" }).click();
   await expect.poll(() => calls.find(({ method }) => method === "discover.saved.save")?.params.query).toMatch(/^\("fatigue model"\) OR \(.*\) OR \("rainflow counting"\)$/);
@@ -249,8 +250,8 @@ test("Results: the searches of an agent are saved as one, and the list is export
 });
 
 test("Results: without an agent's session there is nothing the agent looked for", async ({ page, app }) => {
-  seedDiscover(app);
-  await openApp(page, app, RESULTS);
+  const run = seedDiscover(app);
+  await openApp(page, app, resultsOf(run));
   await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: /What the agent looks for/ })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
@@ -260,8 +261,8 @@ test("Results: without an agent's session there is nothing the agent looked for"
 test.describe("with an agent", () => {
   test.use({ agent: { version: 1, steps: [{ action: "prompt", text: "*" }, { action: "event", event: { type: "turn_start" } }, { action: "event", event: { type: "text", text: "Assessed again." } }, { action: "event", event: { type: "turn_end" } }] } as never });
   test("Results: a work judged from its title is assessed again with its abstract, and the conversation is in the dock", async ({ page, app }) => {
-    seedDiscover(app);
-    await openApp(page, app, RESULTS);
+    const run = seedDiscover(app);
+    await openApp(page, app, resultsOf(run));
     await expect(dock(page)).toContainText("suggested by the agent, from the title only");
     const sessions = async () => ((await app.call("agent.sessions", {})) as { sessions: unknown[] }).sessions.length;
     const before = await sessions();
@@ -276,9 +277,9 @@ test.describe("with an agent", () => {
 });
 
 test("Results: the Agent tab says how the list was made, and names the model of the conversation", async ({ page, app }) => {
-  seedDiscover(app);
+  const run = seedDiscover(app);
   await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "fixture", id: "fixture-model-1", family: "fixture" } });
-  await openApp(page, app, RESULTS);
+  await openApp(page, app, resultsOf(run));
   await dock(page).getByRole("tab", { name: "Details" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(dock(page).getByRole("tab", { name: "Agent" })).toBeFocused();

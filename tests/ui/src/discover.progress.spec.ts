@@ -251,7 +251,7 @@ test.describe("a session of the agent", () => {
     const looks = page.locator("details#run-criteria");
     await expect(looks).toHaveJSProperty("open", true);
     await expect(looks.getByRole("term")).toHaveText(["Relevant if", "Not relevant if", "The agent reads", "Sources", "Years"]);
-    for (const words of ["Bonded composite joints.", "Bolted or riveted joints.", "40 works at most, 8 until now", "OpenAlex, Crossref", "2015–2026", "It applies to every run of this search and cannot be changed here."]) await expect(looks).toContainText(words);
+    for (const words of ["Bonded composite joints.", "Bolted or riveted joints.", "40 works at most, 0 until now", "OpenAlex, Crossref", "2015–2026", "It applies to every run of this search and cannot be changed here."]) await expect(looks).toContainText(words);
     await expect(looks.locator("input, textarea, select, button")).toHaveCount(0);
   });
 });

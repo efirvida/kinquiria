@@ -47,7 +47,7 @@ test("Discover keeps the question and what was built when the way to start chang
 test("the page scrolls at its edge, not in a box in its middle", async ({ page, app }) => {
   await page.setViewportSize({ width: 1440, height: 420 });
   await openApp(page, app, "#/discover/build");
-  const main = page.getByRole("main", { name: "Discover" });
+  const main = page.getByRole("region", { name: "New search" });
   const { overflow, right, dockLeft } = await main.evaluate((el) => ({
     overflow: el.scrollHeight > el.clientHeight,
     right: Math.round(el.getBoundingClientRect().right),

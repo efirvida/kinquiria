@@ -7950,5 +7950,19 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build words",
+    "item": "ordering in menu \"Options of cohesive zone model\": [\"checkbox \\\"cohesive zone model\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"czm\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"cohesive zone modelling\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title and abstract now\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Abstract only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Author\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Leave it out\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Remove\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-2",
+    "reason": "The words of a preferred term are data: the vocabulary keeps them in alphabetical order, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "discover build words",
+    "item": "ordering in menu \"Options of cohesive zone model\": [\"checkbox \\\"cohesive zone model\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"cohesive zone modelling\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"czm\\\" in menu \\\"Options of cohesive zone model\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title and abstract now\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Title only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Abstract only\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Author\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Leave it out\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\",\"menuitem \\\"Remove\\\" in menu \\\"Options of cohesive zone model\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-2",
+    "reason": "The words of a preferred term are data: the vocabulary keeps them in alphabetical order, and the fixture of the mockup writes them in another."
   }
 ]

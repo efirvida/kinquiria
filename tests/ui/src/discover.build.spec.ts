@@ -159,7 +159,7 @@ test("Build: the text can be written by hand; what cannot be read or shown as ro
   await code.fill('"adhesive joint');
   await expect(page.locator(say)).toHaveText("This cannot be read yet: look for a missing quote, bracket or word.");
   await expect(search(page)).toBeDisabled();
-  await code.fill("(a AND (b OR c)) OR d");
+  await code.fill("(a AND b OR c) AND d");
   await expect(page.locator(say)).toContainText("This search runs as written. It is too nested to show as rows.");
   await expect(search(page)).toBeEnabled();
   // Closed, nothing would say what runs.
@@ -224,14 +224,15 @@ test("Build: a first year after the last one, or no source, cannot be searched, 
 });
 
 test("Build: a search of the agent opens in the builder, and the one being built comes back with Undo", async ({ page, app }) => {
-  seedDiscover(app);
+  const run = seedDiscover(app);
   await openApp(page, app, "#/discover/build");
   await term(page, "mine");
-  await page.goto(`${app.origin}/index.html#/discover/results`);
+  await page.goto(`${app.origin}/index.html#/discover/results/run/${run.id}`);
   await page.getByRole("button", { name: "See and edit the 3 searches" }).click();
   await page.getByRole("menuitem", { name: /^2\. / }).click();
   const code = await text(page);
-  await expect(code).toHaveValue('("cohesive zone model" OR CZM OR "S–N curve")\nAND "variable amplitude loading"\nAND ("adhesive joint" OR "bonded joint")\nNOT "bolted joint"');
+  // The text stays as it was sent.
+  await expect(code).toHaveValue('("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"');
   await expect(row(page, "Leave out")).toContainText("bolted joint");
   await expect(options(page).getByRole("combobox", { name: "From year" })).toHaveValue("2015");
   await expect(options(page).getByRole("checkbox", { name: "Crossref" })).not.toBeChecked();

@@ -248,10 +248,9 @@ export async function seedDiscoverVocabulary(app: LibraryApp): Promise<void> {
     "damage accumulation", "rainflow counting", "rainflow cycle counting", "load sequence effects", "constant amplitude", "thermal cycling",
     "wind turbine", "iea 15mw wind turbine", "monopile foundation", "floating platform", "mooring line fatigue", "nrel phase vi",
   ];
-  // Two works use "czm", so it is before the other form of its term, as in the mockup's fixture.
   writeFileSync(
     join(app.fixture.projectDir, "discover-words.bib"),
-    [...words, "czm"].map((word, i) => `@article{dw-${i},\n  title={Vocabulary source ${i}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/dw.${i}},\n  keywords={${word}}\n}`).join("\n\n"),
+    words.map((word, i) => `@article{dw-${i},\n  title={Vocabulary source ${i}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/dw.${i}},\n  keywords={${word}}\n}`).join("\n\n"),
   );
   await importBibliography(app, "discover-words.bib", "thesis");
   const bind = async (preferredLabel: string, forms: string[]) =>
