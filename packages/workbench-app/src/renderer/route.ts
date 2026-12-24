@@ -165,6 +165,18 @@ export const takePendingFile = (): string | undefined => {
   return path;
 };
 
+/** Files opens with the field for the name of a new file (Start's "New file"). */
+let newFileAsked = false;
+export const goNewFile = (): void => {
+  newFileAsked = true;
+  go("files");
+};
+export const takeNewFileAsked = (): boolean => {
+  const asked = newFileAsked;
+  newFileAsked = false;
+  return asked;
+};
+
 /**
  * What the search builder of Discover opens with: a keyword, a preferred term, a theme or several of them (ADR-0074
  * decision 2). Each one is a concept of the search. It travels here for the same reason as the import folder.
@@ -191,6 +203,7 @@ export const takePendingBuild = (): readonly BuildTerm[] | undefined => {
 /** Pending cross-view handoffs are workspace-local, never carried into another project. */
 export const resetProjectNavigation = (): void => {
   importAsked = undefined;
+  newFileAsked = false;
   pendingFile = undefined;
   pendingReference = undefined;
   pendingClaim = undefined;

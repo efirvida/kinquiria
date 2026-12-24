@@ -2,7 +2,7 @@ import { formatOf } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
-import { goImport, takePendingFile } from "../../route";
+import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPlace, type MenuRow } from "../../ui/Menu";
@@ -182,6 +182,7 @@ export function FilesShell({
   useEffect(() => {
     const pending = takePendingFile();
     if (pending !== undefined) openPath(pending);
+    if (takeNewFileAsked()) setCreating({ kind: "file", dir: "" });
     // Asked for while Files is the page on screen: the search box, the "For you" list.
     const onFile = () => {
       const path = takePendingFile();

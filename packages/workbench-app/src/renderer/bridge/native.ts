@@ -16,6 +16,11 @@ interface Desktop {
     method: "shell.notify",
     params: { title?: string; body?: string; sound: boolean },
   ): Promise<boolean>;
+  /** Copies files into the project folder: those dropped, or those chosen in the system's dialog (null: cancelled). */
+  request(
+    method: "files.add",
+    params: { files?: readonly File[] },
+  ): Promise<{ readonly added: string[]; readonly refused: string[] } | null>;
   request(method: "shell.showFolder", params: { path: string }): Promise<boolean>;
 }
 

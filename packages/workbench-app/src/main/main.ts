@@ -170,6 +170,19 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // Files for the project (Start's drop zone): the ones dropped on the window, or those chosen in the system's dialog.
+  // They are copied into the project folder; null when the person cancelled the dialog.
+  ipcMain.handle("files.add", async (event, params: unknown) => {
+    if (event.sender !== window.webContents || dialogProjectDir === undefined) return null;
+    const { addFiles } = await import("./add-files.js");
+    const dropped = (params as { files?: unknown } | undefined)?.files;
+    if (Array.isArray(dropped)) return addFiles(dialogProjectDir, dropped);
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile", "multiSelections"],
+    });
+    return chosen.canceled ? null : addFiles(dialogProjectDir, chosen.filePaths);
+  });
+
   // The size of the interface (ADR-0065 decision 2): the shell's zoom factor. The window asks with one of the five
   // percentages; anything else is refused here, and nothing else about the window can be changed from the page.
   ipcMain.handle("appearance.setZoom", async (event, params: unknown) => {

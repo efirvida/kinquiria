@@ -127,10 +127,59 @@
   },
   {
     "screen": "start",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
     "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start",
+    "item": "button \"Rename project\" in main \"Start\" {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start",
+    "item": "heading \"<project>\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
+  },
+  {
+    "screen": "start-asks",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "start-asks",
+    "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start-asks",
+    "item": "button \"Rename project\" in main \"Start\" {} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
+  },
+  {
+    "screen": "start-asks",
+    "item": "heading \"<project>\" in main \"Start\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
+    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
+  },
+  {
+    "screen": "start-asks",
+    "item": "button \"Attach a file\" in main \"Start\" > region \"Ask the agent\" {} icons=[\"i-paperclip\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "Not built: a message to the agent carries text only."
   },
   {
     "screen": "keywords",

@@ -1,41 +1,97 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFixtureProject } from "@kinquiria/workbench-server";
-import { expect as baseExpect, test } from "@playwright/test";
-import { chooseNativeFolder, launchStartup, startupPage } from "./startup-electron.ts";
+import { type ElectronApplication, expect as baseExpect, type Page, test } from "@playwright/test";
+import { chooseNativeFolder, connectModels, launchStartup, startupPage } from "./startup-electron.ts";
 
 const expect = baseExpect.configure({ timeout: 30_000 });
 
-test("Start: Refresh file tree reads the project again, and a project that gained files leaves Start", { tag: "@real" }, async ({}, info) => {
+/** A new project with nothing in it, open on Start. */
+async function start(theme: string, run: (page: Page, app: ElectronApplication, dir: string, folder: string) => Promise<void>, script?: object) {
   const dir = await mkdtemp(join(tmpdir(), "wb-start-"));
-  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  let app: ElectronApplication | undefined;
   try {
-    const fixture = await createFixtureProject(join(dir, "populated"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
     await mkdir(join(dir, "projects"));
-    app = await launchStartup(dir, fixture.registry);
-    const page = await startupPage(app, info.project.name);
+    await mkdir(join(dir, "global"));
+    await connectModels(join(dir, "global"));
+    if (script) await writeFile(join(dir, "agent.json"), JSON.stringify(script));
+    app = await launchStartup(dir, join(dir, "global", "libraries.json"), script ? join(dir, "agent.json") : undefined);
+    const page = await startupPage(app, theme);
     await page.getByRole("main", { name: "Welcome", exact: true }).getByRole("button", { name: "New project…", exact: true }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Refresh A");
     await chooseNativeFolder(app, join(dir, "projects"));
     await page.getByRole("button", { name: "Change…", exact: true }).click();
     await page.getByRole("button", { name: "Create project", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
-    const tree = page.getByRole("tree", { name: "Project files" });
-    await expect(tree.getByText("empty", { exact: true })).toBeVisible();
-    const refresh = page.getByRole("button", { name: "Refresh file tree", exact: true });
-    await expect(refresh).not.toHaveAttribute("aria-disabled", "true");
-    // Nothing changed: refreshing keeps the empty project on Start.
-    await refresh.click();
-    await expect(tree.getByText("empty", { exact: true })).toBeVisible();
-    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
-    // A file arrives outside the app; the person refreshes and the project is no longer an empty one.
-    await writeFile(join(dir, "projects", "Refresh A", "notes.md"), "# Notes\n");
-    await refresh.click();
-    await expect(page.getByRole("main", { name: "Start", exact: true })).toHaveCount(0);
-    await expect(page).toHaveURL(/#\/library/);
+    await run(page, app, dir, join(dir, "projects", "Refresh A"));
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });
   }
+}
+const screen = (page: Page) => page.getByRole("main", { name: "Start", exact: true });
+
+test("Start: Refresh reads the project again, and a project that gained files leaves Start", { tag: "@real" }, async ({}, info) => {
+  await start(info.project.name, async (page, _app, _dir, folder) => {
+    const refresh = async () => {
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Refresh" }).click();
+    };
+    // Nothing changed: refreshing keeps the empty project on Start.
+    await refresh();
+    await page.waitForTimeout(500);
+    await expect(screen(page)).toBeVisible();
+    // A file arrives outside the app; the person refreshes and the project is no longer an empty one.
+    await writeFile(join(folder, "notes.md"), "# Notes\n");
+    await refresh();
+    await expect(screen(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/library/);
+  });
+});
+
+test("Start: files chosen or dropped are copied into the project, and New file asks for its name in Files", { tag: "@real" }, async ({}, info) => {
+  await start(info.project.name, async (page, app, dir, folder) => {
+    const zone = page.getByRole("group", { name: "Drop zone" });
+    // What cannot be copied is named, and the page stays.
+    await mkdir(join(dir, "a folder"));
+    await chooseNativeFolder(app, join(dir, "a folder"));
+    await zone.getByRole("button", { name: "Choose files…" }).click();
+    await expect(zone.getByRole("alert")).toContainText("Not copied: a folder.");
+    // New file opens Files with the field for the name; Escape leaves it, and the project is still empty.
+    await page.getByRole("button", { name: "New file", exact: true }).click();
+    const name = page.getByRole("complementary", { name: "Files side panel" }).getByRole("textbox");
+    await expect(name).toBeFocused();
+    await name.press("Escape");
+    await page.evaluate(() => { location.hash = "#/start"; });
+    // A real file, dropped.
+    await writeFile(join(dir, "sst.csv"), "month,sst\n1,20\n");
+    await page.evaluate(() => { const input = document.createElement("input"); input.type = "file"; input.id = "from-test"; document.body.append(input); });
+    await page.locator("#from-test").setInputFiles(join(dir, "sst.csv"));
+    await zone.evaluate((element) => {
+      const transfer = new DataTransfer();
+      transfer.items.add((document.getElementById("from-test") as HTMLInputElement).files![0]!);
+      element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    });
+    await expect(page.getByRole("treeitem", { name: /sst\.csv/ })).toBeVisible();
+    expect(await readFile(join(folder, "sst.csv"), "utf8")).toBe("month,sst\n1,20\n");
+  });
+});
+
+test("Start: a question opens a session of the agent, with the model chosen for this project", { tag: "@real" }, async ({}, info) => {
+  await start(info.project.name, async (page) => {
+    const send = page.getByRole("button", { name: "Send message" });
+    await expect(send).toBeDisabled();
+    await expect(send).toHaveAttribute("title", "Write a question first");
+    const model = page.getByRole("combobox", { name: "Model", exact: true });
+    await model.selectOption({ label: "Haiku 5.5" });
+    await expect(model).toHaveValue(/haiku/);
+    await page.getByRole("textbox", { name: "What do you want to find out?" }).fill("What is known about sepsis?");
+    await page.keyboard.press("Enter");
+    const talk = page.getByRole("log", { name: "Conversation" });
+    await expect(talk).toContainText("What is known about sepsis?");
+    await expect(talk).toContainText("Recorded answer");
+  }, { version: 1, steps: [
+    { action: "prompt", text: "*" }, { action: "event", event: { type: "turn_start" } },
+    { action: "event", event: { type: "text", text: "Recorded answer" } }, { action: "event", event: { type: "turn_end" } },
+  ] });
 });
