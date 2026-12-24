@@ -7,6 +7,7 @@ import { Icon } from "../../ui/Icon";
 import { useDismiss } from "../../ui/useDismiss";
 import { splitLabel } from "./citation-words";
 import { useThinkingWords } from "./ModelPick";
+import { Remembers } from "./Remembers";
 import type { GroundedSummary, Session } from "./types";
 import { useModels } from "./useModels";
 
@@ -47,6 +48,7 @@ export function AboutSession({
           ) : (
             <Scope grounded={session.grounded} onScope={onScope} />
           )}
+          <Remembers />
           <Folds session={session} />
         </div>
       )}

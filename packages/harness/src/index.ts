@@ -166,6 +166,7 @@ export {
   memoryLine,
   memoryProject,
   openMemory,
+  PERSON_MEMORY,
 } from "./memory.js";
 export {
   allowNotebookChange,

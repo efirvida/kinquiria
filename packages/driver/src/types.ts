@@ -46,7 +46,13 @@ export interface ConfirmDecision {
 }
 
 export type DialogRequest =
-  | { kind: "confirm"; title: string; message: string; remember?: RememberOffer; permission?: PermissionOffer }
+  | {
+      kind: "confirm";
+      title: string;
+      message: string;
+      remember?: RememberOffer;
+      permission?: PermissionOffer;
+    }
   | { kind: "select"; title: string; options: string[] }
   | { kind: "input"; title: string; placeholder?: string }
   | { kind: "editor"; title: string; prefill?: string };

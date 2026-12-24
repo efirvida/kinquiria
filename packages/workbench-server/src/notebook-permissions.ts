@@ -73,7 +73,9 @@ function load(path: string): PermissionRow[] {
 }
 
 const same = (a: ForgetInput, b: ForgetInput) =>
-  a.kind === b.kind && a.scope === b.scope && (a.notebook ?? "") === (b.notebook ?? "") &&
+  a.kind === b.kind &&
+  a.scope === b.scope &&
+  (a.notebook ?? "") === (b.notebook ?? "") &&
   a.site === b.site;
 
 export function createNotebookPermissions(options: {

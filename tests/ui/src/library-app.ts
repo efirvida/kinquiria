@@ -9,6 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createFixtureProject,
+  type FakeEngram,
+  fakeEngram,
   createWorkbenchServer,
   type FixtureProject,
   type Kernel,
@@ -141,6 +143,8 @@ export interface LibraryApp {
   pixi: FakePixiOptions;
   /** The path where pixi is looked for; a test removes it to have a computer without pixi. */
   pixiPath: string;
+  /** What the agent remembers: nothing at first, kept in this process and never the person's. */
+  memory: FakeEngram;
   /** A direct call to the server, bypassing the page. */
   call(method: string, params: object): Promise<unknown>;
   /** The stand-in Tectonic release, when the app was started with one. */
@@ -216,7 +220,9 @@ export async function startLibraryApp(
   // The LTeX+ release likewise.
   const ltexRelease: FakeRelease | undefined = options.ltex === undefined ? undefined : await serveFakeLtexRelease(options.ltex);
   const pixiOptions: FakePixiOptions = options.environments === undefined || options.environments === true ? {} : { ...options.environments };
+  const memory = fakeEngram();
   const server = createWorkbenchServer({
+    memory,
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
@@ -270,6 +276,7 @@ export async function startLibraryApp(
     credentialsPath,
     pixi: pixiOptions,
     pixiPath: join(dir, "pixi"),
+    memory,
     tectonic: release,
     ltex: ltexRelease,
     async call(method, params) {

@@ -152,7 +152,10 @@ describe("the gate on the agent's notebook changes", () => {
     const message = p.asked[0]?.message ?? "";
     // Whole lines only, and how many are missing: a line is never cut in the middle.
     const shown = message.split("\n").filter((text) => text === "0123456789").length;
-    assert.match(message, new RegExp(`\\[${long.split("\n").length - shown} lines are left out\\]$`));
+    assert.match(
+      message,
+      new RegExp(`\\[${long.split("\n").length - shown} lines are left out\\]$`),
+    );
     assert.ok(message.length < long.length);
   });
 
@@ -205,7 +208,10 @@ describe("the gate on the agent's notebook changes", () => {
       { revision: "r1", source: "fit()" },
       { revision: "r2", source: "fit()", extra: 1 },
     ]);
-    assert.equal(status(await tool(m.port, "notebook_edit").execute(edit(), { ui: m.ui })), "saved");
+    assert.equal(
+      status(await tool(m.port, "notebook_edit").execute(edit(), { ui: m.ui })),
+      "saved",
+    );
     assert.deepEqual(
       m.offers.map(({ cell, moved }) => [cell, moved]),
       [

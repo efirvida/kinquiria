@@ -6,6 +6,7 @@ import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selec
 import { seedInboxParity } from "./inbox-parity.ts";
 import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
+import { remember } from "./settings-parity.ts";
 import { FIT_FILE, noteText, offered, seedSuggestion } from "./suggestion-seed.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
@@ -88,6 +89,9 @@ const runScript = asks(
   },
   true,
 );
+
+/** What agent.html draws in "What it remembers". */
+const REMEMBERED = ["Fits use R = 0.1 unless the question says otherwise.", "Aborted tests (0 cycles) are left out of every fit."];
 
 /** A search started from Discover, with what it found and what the agent judged of it. */
 export async function seedSearch(app: LibraryApp): Promise<string> {
@@ -193,6 +197,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     seedSuggestion(app, "P-fit", "analysis/sn_fit.py", { type: "create", content: FIT_FILE }, "The fit above.");
     seedSuggestion(app, "P-note", `${NOTES}/no-source-reports-the-fatigue-limit.md`, { type: "create", content: noteText(LIMIT_NOTE, "Found while writing `analysis/sn_fit.py`: 49 sources searched, none gives a value at 10⁷ cycles.", ["fatigue", "gfrp"]) });
     seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);
+    remember(app, REMEMBERED);
     await seedSessions(app);
     if (state.last !== undefined) await ask(app, state.last[0]);
     if (state.busy === true) {

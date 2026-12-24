@@ -2,7 +2,7 @@ import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
+import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
   currentThemes,
   LIBRARY_REGISTRY_ENV,
@@ -55,6 +55,7 @@ import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
+import { createMemoryService } from "./memory.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import {
   createNotebookService,
@@ -89,6 +90,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   /** Test seam: the places that can refer to a keyword (default: the harness's, which is none today, ADR-0039). */
   citationScanners?: readonly CitationScanner[];
   now?: () => Date;
+  /** Where the agent's memory is (default: Engram on this computer). A test gives its own, never the person's. */
+  memory?: MemoryOptions;
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
   /** Keep agent conversations under the project's sessions folder (the layout names it) so they survive a restart. The app sets it. */
@@ -699,6 +702,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
   });
+  const memory = createMemoryService({
+    projectDir: options.projectDir,
+    now,
+    ...(options.memory === undefined ? {} : { store: options.memory }),
+    async noted(path) {
+      const { revision } = await notes.read(path);
+      documents.announce(path, revision);
+    },
+    changed: () => emit({ event: "agent.memory.changed", data: {} }),
+  });
   // Read by the harness extension at each message, in this process.
   const looking = createLooking(options.projectDir);
   (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.looking")] = looking.state;
@@ -1122,6 +1135,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await grammar.stop();
       return application.table["manuscript.ltex.remove"]();
     },
+    "agent.memory.list": () => memory.list(),
+    "agent.memory.edit": (params) => memory.edit(params),
+    "agent.memory.delete": (params) => memory.delete(params),
+    "agent.memory.note": (params) => memory.note(params),
     "manuscript.grammar.check": (params) => grammar.check(params),
     "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
     "manuscript.grammar.words": () => grammar.words(),

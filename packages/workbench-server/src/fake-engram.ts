@@ -1,0 +1,63 @@
+/** A stand-in for Engram's HTTP API in this process: no test ever reaches the memory of the person who runs it. */
+import type { MemoryOptions } from "@kinquiria/harness";
+
+export interface FakeMemory {
+  readonly title: string;
+  readonly content?: string;
+  readonly updated?: string;
+  readonly type?: string;
+}
+
+export interface FakeEngram extends MemoryOptions {
+  /** Whether it answers at all; a test stops it and starts it again. */
+  running: boolean;
+  /** What it holds, as Engram stores it. */
+  readonly observations: Record<string, unknown>[];
+}
+
+/** `project`: whose memories these are; every project asked about when absent. */
+export function fakeEngram(memories: readonly FakeMemory[] = [], project?: string): FakeEngram {
+  const observations: Record<string, unknown>[] = memories.map((memory, at) => ({
+    id: at + 1,
+    project,
+    type: memory.type ?? "preference",
+    title: memory.title,
+    content: memory.content ?? memory.title,
+    updated_at: memory.updated ?? "2026-10-25 09:00:00",
+  }));
+  const json = (status: number, value: unknown) =>
+    new Response(JSON.stringify(value), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+  const fake: FakeEngram = {
+    baseUrl: "http://engram.test",
+    running: true,
+    observations,
+    fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+      if (!fake.running) throw new Error("connection refused");
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      const asked = url.searchParams.get("project") ?? url.searchParams.get("expected_project");
+      if (asked !== null) for (const one of observations) one.project ??= asked;
+      const one = /^\/observations\/(\d+)$/.exec(url.pathname)?.[1];
+      if (one === undefined)
+        return url.pathname === "/observations"
+          ? json(
+              200,
+              observations.filter((o) => o.project === asked),
+            )
+          : json(200, { status: "ok" });
+      const at = observations.findIndex((o) => o.id === Number(one));
+      const found = observations[at];
+      if (found === undefined) return json(404, { error: "observation not found" });
+      if (method === "GET") return json(200, found);
+      if (found.project !== asked)
+        return json(409, { error: "expected_project does not match observation owner" });
+      if (method === "PATCH") Object.assign(found, JSON.parse(String(init?.body)));
+      if (method === "DELETE") observations.splice(at, 1);
+      return json(200, found);
+    }) as typeof fetch,
+  };
+  return fake;
+}

@@ -41,7 +41,9 @@ async function inSession(
       sessionId: string;
       say(text: string): Promise<void>;
       until(done: () => boolean | Promise<boolean>): Promise<void>;
-      work(): Promise<{ label: string; state: string; did?: readonly WorkDone[]; reason?: string }[]>;
+      work(): Promise<
+        { label: string; state: string; did?: readonly WorkDone[]; reason?: string }[]
+      >;
       state(): Promise<string>;
     },
   ) => Promise<void>,

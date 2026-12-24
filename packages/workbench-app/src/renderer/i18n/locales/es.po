@@ -949,6 +949,10 @@ msgstr "{count, plural, one {Cambió un script.} other {Cambió scripts # veces.
 msgid "{count, plural, one {Checked a quotation.} other {Checked # quotations.}}"
 msgstr "{count, plural, one {Comprobó una cita.} other {Comprobó # citas.}}"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "{count, plural, one {Delete # reminder} other {Delete # reminders}}"
+msgstr "{count, plural, one {Eliminar # recordatorio} other {Eliminar # recordatorios}}"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{count, plural, one {line {list}} other {lines {list}}}"
 msgstr "{count, plural, one {línea {list}} other {líneas {list}}}"
@@ -980,6 +984,14 @@ msgstr "{count, plural, one {Sugirió un cambio en el manuscrito.} other {Sugiri
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{count, plural, one {The other one does not hold it.} =2 {The other two do not hold it.} =3 {The other three do not hold it.} =4 {The other four do not hold it.} other {The other # do not hold it.}}"
 msgstr "{count, plural, one {El otro no la mantiene.} =2 {Los otros dos no la mantienen.} =3 {Los otros tres no la mantienen.} =4 {Los otros cuatro no la mantienen.} other {Los otros # no la mantienen.}}"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "{count, plural, one {The reminder about this project is deleted. Your notes, claims and sessions stay.} other {The # reminders about this project are deleted. Your notes, claims and sessions stay.}}"
+msgstr "{count, plural, one {Se elimina el recordatorio sobre este proyecto. Tus notas, afirmaciones y sesiones se quedan.} other {Se eliminan los # recordatorios sobre este proyecto. Tus notas, afirmaciones y sesiones se quedan.}}"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "{count} about this project"
+msgstr "{count} sobre este proyecto"
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "{count} in spelling and grammar"
@@ -2239,6 +2251,10 @@ msgstr "<0>Citas.</0> Cuántas veces citan otras obras a un artículo, según Op
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Countries.</0> Where the authors work, not their nationality. The borders of the map (Natural Earth) are only for orientation."
 msgstr "<0>Países.</0> Donde trabajan los autores, no su nacionalidad. Las fronteras del mapa (Natural Earth) son solo para orientarse."
+
+#: src/renderer/views/agent/Remembers.tsx
+msgid "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
+msgstr "<0>Ahora mismo no puede recordar.</0> Su memoria no se abrió. Funciona, y no guarda nada para la próxima sesión."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
@@ -4118,6 +4134,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/settings/Library.tsx
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 #: src/renderer/views/setup/SetupItem.tsx
@@ -5383,6 +5400,7 @@ msgstr "Supr"
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notes/NoteDialogs.tsx
+#: src/renderer/views/settings/Memory.tsx
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -5399,6 +5417,10 @@ msgstr "¿Eliminar {shown}?"
 msgid "Delete <0>{title}</0> from {libraryName}?"
 msgstr "¿Eliminar <0>{title}</0> de {libraryName}?"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Delete all…"
+msgstr "Eliminar todo…"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Delete column"
 msgstr "Eliminar la columna"
@@ -5406,6 +5428,10 @@ msgstr "Eliminar la columna"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Delete comment…"
 msgstr "Borrar comentario…"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Delete everything the agent remembers?"
+msgstr "¿Eliminar todo lo que recuerda el agente?"
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Delete line"
@@ -5924,6 +5950,10 @@ msgstr "Editar datos…"
 msgid "Edit note"
 msgstr "Editar nota"
 
+#: src/renderer/views/agent/Remembers.tsx
+msgid "Edit or forget in Settings"
+msgstr "Editar u olvidar en Ajustes"
+
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "Edit preferred term"
 msgstr "Editar término preferido"
@@ -5944,11 +5974,16 @@ msgstr "Editar tema"
 msgid "Edit theme…"
 msgstr "Editar tema…"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Edit what the agent remembers"
+msgstr "Editar lo que recuerda el agente"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Memory.tsx
 msgid "Edit…"
 msgstr "Editar…"
 
@@ -7495,6 +7530,10 @@ msgstr "en todos los proyectos"
 msgid "in for you"
 msgstr "en Para ti"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "In full"
+msgstr "Completo"
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "In no theme"
 msgstr "En ningún tema"
@@ -9019,11 +9058,16 @@ msgstr "Haz un mapa para empezar a pensar en un lienzo."
 
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
+#: src/renderer/views/agent/Remembers.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Make a note"
 msgstr "Crear una nota"
+
+#: src/renderer/views/agent/Remembers.tsx
+msgid "Make a note: {title}"
+msgstr "Crear una nota: {title}"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Make a note…"
@@ -9245,6 +9289,18 @@ msgstr "lo normal"
 msgid "Medium"
 msgstr "Medio"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Memory belongs to one project. Choose <0>This project</0> to see it."
+msgstr "La memoria es de un solo proyecto. Elige <0>Este proyecto</0> para verla."
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Memory is not available: its program, Engram, is not running. The agent works, but does not remember earlier sessions."
+msgstr "La memoria no está disponible: su programa, Engram, no se está ejecutando. El agente funciona, pero no recuerda las sesiones anteriores."
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Memory is not available: the file that describes this project cannot be read. The agent works, but does not remember earlier sessions."
+msgstr "La memoria no está disponible: no se puede leer el archivo que describe este proyecto. El agente funciona, pero no recuerda las sesiones anteriores."
+
 #: src/renderer/viewers/manuscript/Writing.tsx
 msgid "Mention"
 msgstr "Mencionar"
@@ -9386,8 +9442,8 @@ msgid "Models for each kind of work"
 msgstr "Modelos de cada tipo de trabajo"
 
 #: src/renderer/views/settings/Agent.tsx
-msgid "Models for each kind of work, plugins"
-msgstr "Modelos de cada tipo de trabajo, complementos"
+msgid "Models for each kind of work, plugins, memory"
+msgstr "Modelos para cada tipo de trabajo, complementos, memoria"
 
 #: src/renderer/views/settings/sections.ts
 msgid "Models of reviewers and judges"
@@ -10958,6 +11014,10 @@ msgstr "No se está ejecutando nada."
 msgid "Nothing is seen this often. Lower the limits in Options."
 msgstr "Nada aparece tantas veces. Baja los límites en Opciones."
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Nothing it remembers has those words."
+msgstr "Nada de lo que recuerda tiene esas palabras."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing matches these filters."
 msgstr "Nada coincide con estos filtros."
@@ -11026,8 +11086,13 @@ msgstr "Nada con esa palabra. Puedes escribirla igualmente en la búsqueda."
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
+#: src/renderer/views/settings/Memory.tsx
 msgid "nothing yet"
 msgstr "nada todavía"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Nothing yet. The agent keeps here what you would not want to repeat."
+msgstr "Nada todavía. El agente guarda aquí lo que no querrías tener que repetir."
 
 #: src/renderer/shell/ForYou.tsx
 msgid "Notification settings"
@@ -11414,6 +11479,10 @@ msgstr "Abrir el archivo"
 #: src/renderer/views/settings/Library.tsx
 msgid "Open the folder"
 msgstr "Abrir la carpeta"
+
+#: src/renderer/views/agent/Remembers.tsx
+msgid "Open the note"
+msgstr "Abrir la nota"
 
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the notebook"
@@ -12391,6 +12460,10 @@ msgstr "Cargar la del archivo"
 msgid "Remembered answers"
 msgstr "Respuestas recordadas"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Reminder"
+msgstr "Recordatorio"
+
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -13087,6 +13160,7 @@ msgstr "Sáb"
 #: src/renderer/views/library/ThemeEditorModal.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/settings/Library.tsx
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/models.tsx
 msgid "Save"
 msgstr "Guardar"
@@ -13195,6 +13269,7 @@ msgstr "Desplazar las salidas largas"
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Search"
 msgstr "Buscar"
@@ -13355,6 +13430,10 @@ msgstr "Buscar en esta biblioteca"
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Search variables"
 msgstr "Buscar variables"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Search what the agent remembers"
+msgstr "Buscar en lo que recuerda el agente"
 
 #: src/renderer/views/map/PickDialog.tsx
 msgid "Search your claims"
@@ -13729,6 +13808,10 @@ msgstr "comparte las etiquetas {words} con «{title}»"
 msgid "Shift+Tab again shows all of it. Esc closes it."
 msgstr "Shift+Tab otra vez la muestra entera. Esc la cierra."
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Short reminders the agent keeps between sessions of this project. They are never used as evidence."
+msgstr "Recordatorios breves que el agente guarda entre las sesiones de este proyecto. Nunca se usan como evidencia."
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -13752,8 +13835,9 @@ msgid "Show all {0}"
 msgstr "Mostrar las {0}"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/settings/Memory.tsx
 msgid "Show all {count}"
-msgstr "Ver los {count}"
+msgstr "Mostrar los {count}"
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/Ranking.tsx
@@ -16207,10 +16291,15 @@ msgstr "Herramienta"
 msgid "Top level"
 msgstr "Primer nivel"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid "Tried now: it is still not available."
+msgstr "Se intentó ahora: sigue sin estar disponible."
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/setup/SetupItem.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -16854,6 +16943,10 @@ msgstr "Qué conoce"
 msgid "What it read"
 msgstr "Lo que leyó"
 
+#: src/renderer/views/agent/Remembers.tsx
+msgid "What it remembers"
+msgstr "Lo que recuerda"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "What LaTeX provides"
 msgstr "Lo que ofrece LaTeX"
@@ -16893,6 +16986,10 @@ msgstr "Qué busca el agente…"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent may do on its own. What you run yourself is not limited here."
 msgstr "Lo que el agente puede hacer por su cuenta. Lo que ejecutas tú no se limita aquí."
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "What the agent remembers"
+msgstr "Lo que recuerda el agente"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What the agent suggests about your keywords and themes waits here until you accept or reject it."
@@ -17311,6 +17408,10 @@ msgstr "Escrita por el agente"
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "Written by you"
 msgstr "Escrita por ti"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Written by you, {when}"
+msgstr "Escrito por ti, {when}"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Wrote"

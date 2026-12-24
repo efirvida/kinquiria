@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { type AgentScript, type LibraryApp, openApp, test } from "./library-app.ts";
+import { remember } from "./settings-parity.ts";
 import { FIT_FILE, noteText, offered, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
 
 type Steps = AgentScript["steps"];
@@ -98,5 +99,59 @@ test.describe("what the agent may do the next time", () => {
     await openApp(page, app, "#/settings/permissions");
     await page.getByRole("button", { name: "Forget: connect to data.example.org in this project" }).click();
     await expect(page.getByText("Nothing is remembered. The application asks each time.")).toBeVisible();
+  });
+});
+
+test.describe("what the agent remembers", () => {
+  test.use({ agent: script(...begin, said("Done."), end) });
+  const reminder = (page: Page, name: string) => page.getByRole("list", { name: "What the agent remembers" }).getByRole("listitem").filter({ hasText: name });
+
+  test("the person reads it beside the conversation, makes a note of it, corrects it and deletes it in Settings", async ({ page, app }) => {
+    remember(app, ["Prefers MPa and cycles", "Batch B2 was cured at 60 °C"]);
+    await start(page, app);
+    await expect(convo(page)).toContainText("Done.");
+    await page.getByRole("button", { name: "About this session" }).click();
+    const about = page.getByRole("dialog", { name: "About this session" });
+    await about.getByText("What it remembers").click();
+    await about.getByRole("button", { name: "Make a note: Prefers MPa and cycles" }).click();
+    await expect(about.getByRole("link", { name: "Open the note" })).toBeVisible();
+    await about.getByRole("link", { name: "Edit or forget in Settings" }).click();
+
+    // The link opens the place itself.
+    await expect(reminder(page, "Prefers MPa")).toBeVisible();
+    await page.getByRole("button", { name: "More for Prefers MPa and cycles" }).click();
+    await page.getByRole("menuitem", { name: "Edit…" }).click();
+    const edit = page.getByRole("dialog", { name: "Edit what the agent remembers" });
+    await edit.getByRole("textbox", { name: "Reminder" }).fill("Prefers ksi");
+    await edit.getByRole("textbox", { name: "In full" }).fill("Give every stress in ksi.");
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(edit).toHaveCount(0);
+    await expect(reminder(page, "Prefers ksi")).toContainText("Written by you");
+    expect(app.memory.observations[0]).toMatchObject({ content: "Give every stress in ksi.", type: "person", topic_key: "" });
+
+    await page.getByRole("searchbox", { name: "Search what the agent remembers" }).fill("batch");
+    await expect(reminder(page, "Prefers ksi")).toHaveCount(0);
+    await page.getByRole("button", { name: "More for Batch B2 was cured at 60 °C" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await expect(page.getByText("Nothing it remembers has those words.")).toBeVisible();
+    await page.getByRole("button", { name: "Delete all…" }).click();
+    await page.getByRole("button", { name: "Delete 1 reminder" }).click();
+    await expect(page.getByText("Nothing yet. The agent keeps here")).toBeVisible();
+    expect(app.memory.observations).toEqual([]);
+  });
+
+  test("a memory that does not open is said in the session and in Settings, and is tried again", async ({ page, app }) => {
+    remember(app, ["Prefers MPa and cycles"]);
+    app.memory.running = false;
+    await start(page, app);
+    await expect(convo(page)).toContainText("Done.");
+    await page.getByRole("button", { name: "About this session" }).click();
+    await expect(page.getByRole("dialog", { name: "About this session" })).toContainText("It cannot remember right now.");
+    await openApp(page, app, "#/settings/models/memory");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Tried now: it is still not available.")).toBeVisible();
+    app.memory.running = true;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(reminder(page, "Prefers MPa")).toBeVisible();
   });
 });

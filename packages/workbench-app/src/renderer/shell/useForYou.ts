@@ -1,11 +1,11 @@
 import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
-import { permissionWords } from "../views/agent/permission-words";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
 import { goFile, HREF, reviewHref, settingsAt, useRoute } from "../route";
 import type { IconName } from "../ui/Icon";
+import { permissionWords } from "../views/agent/permission-words";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { NoticeKind } from "./announce";
 

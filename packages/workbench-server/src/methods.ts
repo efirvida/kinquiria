@@ -26,6 +26,7 @@ import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
 import { claimStates, LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
+import { MEMORY_METHODS } from "./memory-methods.js";
 import { PROJECT_METHODS, projectSession, startupReadiness } from "./methods/project.js";
 import {
   bindPreparedReadSchemas,
@@ -1716,6 +1717,7 @@ export const METHODS = {
   ...VOCABULARY_TAXONOMY_METHODS,
   ...READER_METHODS,
   ...GRAMMAR_METHODS,
+  ...MEMORY_METHODS,
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
@@ -3207,6 +3209,8 @@ bindPreparedReadSchemas((method) => METHODS[method]);
 
 export const EVENTS = {
   "project.preparing": preparationProgress,
+  // What the agent remembers was corrected or deleted by the person.
+  "agent.memory.changed": object({}),
   "keywords.changed": object({}),
   "vocabulary.changed": object({}),
   "vocabulary.proposals.changed": object({}),
