@@ -18,6 +18,12 @@ const NOTICE = {
   DOI: "10.5555/notice.1",
   updated: { "date-parts": [[2026, 11, 30]] },
 };
+/** An earlier correction stands before the retraction, as in the live record of 10.1016/s0140-6736(97)11096-0. */
+const CORRECTION = {
+  type: "correction",
+  DOI: "10.5555/correction.1",
+  updated: { "date-parts": [[2026, 3, 6]] },
+};
 
 type Says = "yes" | "no" | "unknown" | "down";
 /** What each database says about the retraction of `RETRACTED`; every other DOI is known and not retracted. */
@@ -35,7 +41,9 @@ function network(says: { crossref: Says; openalex: Says }) {
       const about = decodeURIComponent(url).includes(RETRACTED);
       if (url.startsWith("https://api.crossref.org/")) {
         const say = about || says.crossref === "down" ? says.crossref : "no";
-        return answer(say, { message: say === "yes" ? { "updated-by": [NOTICE] } : {} });
+        return answer(say, {
+          message: say === "yes" ? { "updated-by": [CORRECTION, NOTICE] } : {},
+        });
       }
       const say = about || says.openalex === "down" ? says.openalex : "no";
       return answer(say, { results: [{ is_retracted: say === "yes" }] });

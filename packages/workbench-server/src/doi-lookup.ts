@@ -217,8 +217,8 @@ export type RetractionLookup =
 
 /**
  * What Crossref and OpenAlex say about the retraction of one DOI (ADR-0020). Both are asked, since they can disagree and
- * the person sees who says what. Crossref names the notice in `updated-by`, with its type and its day; that shape is read
- * from its documentation and was not seen in a live answer.
+ * the person sees who says what. Crossref names the notice in `updated-by`, with its type and its day, beside the
+ * corrections of the same work (seen in a live answer on 2026-12-24).
  */
 export async function checkRetraction(doi: string, http: HttpClient): Promise<RetractionLookup> {
   const answers: Extract<RetractionLookup, { status: "answered" }>["answers"][number][] = [];
