@@ -1,7 +1,7 @@
 # ADR-0022 — Writing assistance in the manuscript editor: three layers, edits that cannot break the science
 
 **Date:** 2026-10-26
-**Status:** Accepted, layer 1 built (2026-12-10, acceptance review; layers 2 and 3 to build before the first version is released). History: Proposed (no spike run)
+**Status:** Accepted (2026-12-10, acceptance review; layers 1 to 3 built, 2026-12-24). History: Proposed (no spike run)
 **Implementation (2026-12-10):** layer 1 is built (phase M8, commits 1466f5e and 1b0476b): LTeX+ fetched after a confirmation, run offline as one process per project server, findings, the menu, quick fixes, the status item and the project's dictionary (`packages/workbench-server/src/managed-tool.ts`, `grammar-store.ts`); licences in ADR-0069. Layers 2 and 3 and the invariant check of decision 2 are not built; the editor says "Suggesting mode is not built".
 **Supersedes:** —
 **Related:** [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 5; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [research addendum](../research/2026-10-competitive-landscape.md)
@@ -125,3 +125,11 @@ Constraints:
 3. The sidecar that anchors a proposal to source text is designed before any layer 2 code (it is the open part of ADR-0034 as well).
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Amendment: layer 3 as built (2026-12-24)
+
+1. "Put it in English" and "Correct the language" are in *Ask the agent* of the text. With nothing selected they are about the paragraph the person is in.
+2. The card has the two texts, one over the other. The suggestion between the lines has only the new one, because the person's own is the line above it (`files-manuscript.html#translate`).
+3. The text the person wrote is the replaced text of the accepted proposal, so there is no second copy of it. *Show the text you wrote* brings it back (`#translated`).
+4. The check of decision 2 is strict: a decimal comma that becomes a point blocks the suggestion.
+5. **Not built:** the switch of decision 6 for a project, the version of the prompt in decision 7 (the model and the language are kept), and the measurement of decision 9.
