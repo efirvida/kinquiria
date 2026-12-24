@@ -162,14 +162,16 @@ export function createScriptsService(options: ScriptsServiceOptions) {
   }
 
   /** A new script beside the new notebooks: `Untitled.py`, else `Untitled-2.py`, and so on. */
-  const create = (): Promise<{ path: string; revision: string }> =>
+  const create = async ({
+    data,
+  }: Methods["scripts.create"]["params"]): Promise<{ path: string; revision: string }> =>
     documents.createFree(
       (number) =>
         join(
           defaultFolder(projectDir, "notebooks"),
           number === 1 ? "Untitled.py" : `Untitled-${number}.py`,
         ),
-      { text: "" },
+      { text: data === undefined ? "" : await documents.codeReading(data) },
       "the script could not be created",
     );
 

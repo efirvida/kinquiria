@@ -547,15 +547,21 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   /**
    * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. A file
-   * that exists (or appears meanwhile) is never overwritten: the next name is taken instead.
+   * that exists (or appears meanwhile) is never overwritten: the next name is taken instead. With `data`, its first cell reads that table.
    */
-  function create(): Promise<Methods["notebook.create"]["result"]> {
+  function create({
+    data,
+  }: Methods["notebook.create"]["params"]): Promise<Methods["notebook.create"]["result"]> {
     return domainAsync(async () => {
       const folder = defaultFolder(options.projectDir, "notebooks");
+      const first = data === undefined ? undefined : (await documents.codeReading(data)).trimEnd();
+      const empty = emptyNotebook(randomUUID().slice(0, 8));
       return documents.createFree(
         (number) =>
           confine(`${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`).rel,
-        {},
+        first === undefined
+          ? {}
+          : { json: { ...empty, cells: empty.cells.map((cell) => ({ ...cell, source: first })) } },
         "the notebook could not be created",
       );
     });

@@ -1409,8 +1409,16 @@ export const APPEARANCE_KEYS = [
 /** The languages of the interface; `system` follows the computer. */
 export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
 export const INTERFACE_SCALES = [85, 100, 115, 130, 150] as const;
-export const SETTING_KEYS = [
+/** The places Files goes to without asking once the person said so (ADR-0060 §4b). The reader never asks. */
+export const REMEMBERED_PLACES = ["analysis", "notes", "claims", "library"] as const;
+/** Settings that belong to the person and never to a project. */
+export const PERSONAL_KEYS = [
   ...APPEARANCE_KEYS,
+  /** The places above the person asked to remember, comma-separated. */
+  "files.openWithoutAsking",
+] as const;
+export const SETTING_KEYS = [
+  ...PERSONAL_KEYS,
   "thinkingCeiling",
   "packages.condaForge",
   "packages.juliaForge",
@@ -1743,6 +1751,11 @@ export const METHODS = {
         searchable,
         /** References that carry one of these keywords, whatever the case and the accents. */
         keywords: array(nonEmpty()),
+        /**
+         * References that carry any keyword of one of these preferred terms (`C-nnnn`), each in its own library: a term
+         * groups the keywords of its library only (ADR-0038). With `keywords`, either is enough.
+         */
+        terms: array(object({ libraryId, id: nonEmpty() })),
         /** References assigned to a theme of a library's taxonomy. */
         theme: object({ libraryId, themeId: nonEmpty() }),
         usedInClaim: bool(),
@@ -2638,9 +2651,10 @@ export const METHODS = {
     params: object({ path: nonEmpty(), canvas, baseRevision: nonEmpty() }),
     result: object({ revision }),
   },
-  // A new empty map at `path`, or, given a bare `name`, in the folder new maps go in (`locations.maps`, else `maps/`).
+  // A new map at `path`, or, given a bare `name`, in the folder new maps go in (`locations.maps`, else `maps/`). It
+  // holds `canvas`, and nothing without it.
   "map.create": {
-    params: object({}, { path: nonEmpty(), name: nonEmpty() }),
+    params: object({}, { path: nonEmpty(), name: nonEmpty(), canvas }),
     result: object({ path: nonEmpty(), revision }),
   },
   // The map's file under another name in the same folder; a map already called so is refused.
@@ -2680,7 +2694,11 @@ export const METHODS = {
   },
   // A new empty notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`), named
   // `untitled.ipynb` or the first free `untitled-N.ipynb`.
-  "notebook.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  // `data`: a CSV or TSV file of the project the new notebook reads in its first cell.
+  "notebook.create": {
+    params: object({}, { data: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
   "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
   // The person's answer to the `input()` / `getpass()` a running cell is waiting on (event `notebook.input.request`).
@@ -2847,7 +2865,11 @@ export const METHODS = {
     result: object({ scripts: array(object({ path: nonEmpty() })) }, { truncated: lit(true) }),
   },
   // A new empty script in the folder new notebooks go in, named `Untitled.py` or the first free `Untitled-N.py`.
-  "scripts.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  // `data`: a CSV or TSV file of the project the new script reads.
+  "scripts.create": {
+    params: object({}, { data: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision }),
+  },
   // A notebook with the script's code beside it, one cell for each `# %%`; the script stays.
   "scripts.asNotebook": {
     params: object({ path: nonEmpty() }),

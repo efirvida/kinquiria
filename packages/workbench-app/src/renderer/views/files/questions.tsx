@@ -67,9 +67,11 @@ export function LeaveAsk({
   /** The place, as the bar of the application names it. */
   name: string;
   onCancel(): void;
-  onLeave(): void;
+  /** `remember`: not to be asked again for this place. Cancelling remembers nothing. */
+  onLeave(remember: boolean): void;
 }) {
   const { t } = useLingui();
+  const [remember, setRemember] = useState(false);
   return (
     <Ask
       title={t`Open in ${name}?`}
@@ -79,9 +81,26 @@ export function LeaveAsk({
       onCancel={onCancel}
       actions={[
         { label: t`Cancel`, run: onCancel },
-        { label: t`Open in ${name}`, look: "primary", focus: true, run: onLeave },
+        {
+          label: t`Open in ${name}`,
+          look: "primary",
+          focus: true,
+          run: () => onLeave(remember),
+        },
       ]}
-    />
+    >
+      <label className="fx-remember">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(event) => setRemember(event.target.checked)}
+        />{" "}
+        <Trans>Remember my choice</Trans>
+      </label>
+      <p className="field-help">
+        <Trans>You can undo this in Settings, Permissions.</Trans>
+      </p>
+    </Ask>
   );
 }
 

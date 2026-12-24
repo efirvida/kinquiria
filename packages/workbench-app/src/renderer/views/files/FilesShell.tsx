@@ -22,7 +22,9 @@ import { FileViewer } from "./FileViewer";
 import {
   extensionOf,
   hostRows,
+  type Making,
   placeName,
+  placeNamed,
   placeOf,
   plainRows,
   type TabActions,
@@ -36,6 +38,7 @@ import {
 import { NameField } from "./NameField";
 import { checkName, checkRename, followRename, type NewKind, reasonOf } from "./newEntry";
 import { OpenFiles, PREFIX } from "./OpenFiles";
+import { useRememberedPlaces } from "./places";
 import { AlwaysAsk, DeleteAsk, LeaveAsk } from "./questions";
 import { NO_SEARCH, SearchFiles, type SearchState } from "./SearchFiles";
 import { baseName, dirName, type Entry } from "./types";
@@ -62,6 +65,8 @@ export interface Leaving {
   readonly place: Workspace;
   /** Absent for a new notebook. */
   readonly path?: string;
+  /** What to make for the file at `path`, a table, instead of opening it. */
+  readonly make?: Making;
 }
 
 /** The Files activity: the project tree, the open files, and the dock (files.html, files-text.html, files-media.html). */
@@ -103,8 +108,8 @@ export function FilesShell({
     refusal?: string;
     busy: boolean;
   }>();
-  const [leaving, setLeaving] = useState<Leaving>();
   const [away, setAway] = useState<{ readonly name: string; go(): void }>();
+  const remembered = useRememberedPlaces();
   const [always, setAlways] = useState<string>();
   const [search, setSearch] = useState<SearchState>(NO_SEARCH);
   const [searching, setSearching] = useState(false);
@@ -447,10 +452,17 @@ export function FilesShell({
     });
   };
 
+  /** Goes to another place of the application, asking first unless the person said not to for that place. */
+  const leaveFor = (name: string, go: () => void) =>
+    remembered.has(placeNamed(name)) ? go() : setAway({ name, go });
+  const leave = (to: Leaving) => leaveFor(placeName(to.place), () => onLeave(to));
+
   const actions: TreeActions & TabActions = {
-    leaveTo: (place, path) =>
+    leaveTo: (place, path, make) =>
       // The reader is a tab over the same file: going to it is opening the PDF, and nothing is asked (files-media.js).
-      place === "reader" ? onLeave({ place, path }) : setLeaving({ place, path }),
+      place === "reader"
+        ? onLeave({ place, path })
+        : leave({ place, path, ...(make === undefined ? {} : { make }) }),
     openInSystem:
       native === undefined ? undefined : (path) => void native?.request("shell.openPath", { path }),
     showInSystem:
@@ -494,7 +506,7 @@ export function FilesShell({
       setGoTo({ path, at: { line } });
     },
     leaveTo: actions.leaveTo,
-    leaveFor: (name, go) => setAway({ name, go }),
+    leaveFor,
     search: (words) => {
       togglePanel("side", false);
       setSearch({ ...NO_SEARCH, query: words });
@@ -565,7 +577,7 @@ export function FilesShell({
     {
       label: t`New notebook`,
       icon: "notebook",
-      run: () => setLeaving({ place: "analysis" }),
+      run: () => leave({ place: "analysis" }),
     },
   ];
   const filesRows = (): readonly MenuRow[] => [
@@ -859,21 +871,13 @@ export function FilesShell({
           onConfirm={() => void confirmDelete()}
         />
       )}
-      {leaving && (
-        <LeaveAsk
-          name={placeName(leaving.place)}
-          onCancel={() => setLeaving(undefined)}
-          onLeave={() => {
-            setLeaving(undefined);
-            onLeave(leaving);
-          }}
-        />
-      )}
       {away && (
         <LeaveAsk
           name={away.name}
           onCancel={() => setAway(undefined)}
-          onLeave={() => {
+          onLeave={(remember) => {
+            const place = placeNamed(away.name);
+            if (remember && place !== undefined) remembered.add(place);
             setAway(undefined);
             away.go();
           }}

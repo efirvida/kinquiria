@@ -367,12 +367,21 @@ test("an empty project lists nothing and has no folder but its own until somethi
     });
     assert.deepEqual(await service.list(), { notebooks: [] });
     assert.deepEqual(readdirSync(dir), [layoutRelative("applicationFolder")]);
-    const made = await service.create();
+    const made = await service.create({});
     assert.equal(made.path, "analysis/Untitled.ipynb");
     assert.deepEqual(
       readdirSync(dir).sort(),
       [layoutRelative("applicationFolder"), "analysis"].sort(),
     );
+    // Made for a table, its first cell reads it from the project's folder, with the separator the file has.
+    await writeFile(join(dir, "lives.csv"), "a;b\n1;2\n");
+    const reading = await service.create({ data: "lives.csv" });
+    assert.equal(reading.path, "analysis/Untitled-2.ipynb");
+    assert.match(
+      readFileSync(join(dir, reading.path), "utf8"),
+      /pd\.read_csv\(\\"lives\.csv\\", sep=\\";\\"\)/,
+    );
+    await assert.rejects(service.create({ data: "gone.csv" }), /not found/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
