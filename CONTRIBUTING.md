@@ -1,17 +1,30 @@
-# Contributing
+# Take part
 
-Thanks for looking. This document is short on purpose: the process is the
-project's defence against its own most likely failure mode, so it matters more
-than usual.
+Kinquiria is made for researchers, and most of what it needs cannot be found in its code.
 
-## Before you write code
+## If you do research
+
+You do not need to write code. These help most:
+
+- **Tell us how you work.** What do you do by hand every week? What does a reviewer always ask you? What does your field do differently? Use the form [An idea, or how you work](https://github.com/efirvida/kinquiria/issues/new/choose).
+- **Try it on something small** and tell us where you got lost. If you did not find something, that is a problem of ours and not of yours.
+- **Tell us when it is wrong**, above all if it said that something was checked and it was not.
+- **Translate it**, or correct a translation. It is in English and Spanish.
+
+Issues can be read by others: do not include unpublished data, or the text of a paper under review.
+
+## If you write code
+
+[How it is built](docs/developers.md) is the place to start. What follows is how we work.
+
+### Before you write code
 
 **Open an issue first.** Every change starts as an issue, and the issue must
 state an **observable outcome**, not the existence of a module. "`deriveStatus()`
 returns the right enum" is not an outcome. "A claim whose locator does not
 validate never reaches `verified`" is.
 
-## The working agreement
+### The working agreement
 
 1. **One substantial feature in flight at a time.** The predecessor project
    accumulated nine design documents and zero completed ones. WIP limits are the
@@ -33,7 +46,7 @@ validate never reaches `verified`" is.
    template. If a change alters something described in `ARCHITECTURE.md`, cite
    the section you are changing and say why.
 
-## Definitions of done
+### Definitions of done
 
 A change is done when:
 
@@ -46,7 +59,7 @@ A change is done when:
 - No new heavy dependency sits on the import path of a core package. No model,
   no network client, no LLM SDK in `core` or `ledger`, ever.
 
-## Local setup
+### Local setup
 
 ```bash
 pnpm install
@@ -57,9 +70,9 @@ pnpm lint
 
 Requires Node >= 22.19.0 and pnpm 11 (see `packageManager` in `package.json`).
 
-## Reporting bugs and requesting features
+### Challenging the design
 
-Use the issue forms. There is a dedicated form for **falsation gates** — if you
+There is a form for **falsation gates**: if you
 believe a core claim of the design is wrong, that is the highest-value issue you
 can open, and it should say what observation would prove the claim false.
 
@@ -69,4 +82,4 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
 ## Keeping the README true
 
-The README is the first thing a visitor reads, so it states what the project does today and has been verified to do, and nothing planned. When you finish and verify a feature, update the README's "What it does" and "Status and limits" in the same change; anything not yet verified belongs in the limits, anything planned belongs in `docs/` or an issue. Do not describe a capability as working because its tests pass against recorded data alone if it has never met the real service: say which it is.
+The README is for researchers and says what they can do today. It is written in their words and not in those of the code, and it promises nothing that is not built. When you finish something a researcher would notice, change it there in the same pull request, and keep "Where it stands today" honest. What was and was not run against real services goes in [docs/developers.md](docs/developers.md).

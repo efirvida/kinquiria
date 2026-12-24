@@ -1,0 +1,25 @@
+name: An idea, or how you work
+description: Tell us what would help your research. You do not need to know anything about software.
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thank you. Others can read this: do not include unpublished data or text.
+  - type: textarea
+    id: work
+    attributes:
+      label: What are you trying to do?
+      description: The task in your research, as you would tell it to a colleague.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: The programs you use, the steps, and where it goes wrong or takes too long.
+  - type: input
+    id: field
+    attributes:
+      label: Your field
+      placeholder: Structural engineering, ecology, history…

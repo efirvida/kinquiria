@@ -1,9 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Read the architecture first
-    url: https://github.com/efirvida/kinquiria/blob/main/ARCHITECTURE.md
-    about: >-
-      Most "how does it work" questions are answered here, with the evidence behind each decision.
-  - name: Contributing guide
+  - name: Get started
+    url: https://github.com/efirvida/kinquiria/blob/main/docs/getting-started.md
+    about: How to install Kinquiria and take the first steps.
+  - name: How to take part
     url: https://github.com/efirvida/kinquiria/blob/main/CONTRIBUTING.md
-    about: The working agreement, the definitions of done, and the local setup.
+    about: You do not need to write code.

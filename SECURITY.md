@@ -2,9 +2,7 @@
 
 ## Supported versions
 
-The project is in design phase. There are no published releases yet, so no
-version is currently supported with security updates. This section will be
-updated when the first release is tagged.
+There are no published releases yet. Problems are corrected in the latest version of the code.
 
 ## Reporting a vulnerability
 
