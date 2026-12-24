@@ -49,10 +49,12 @@
       - text: ""
       - img "has changed files"
     - treeitem "main.tex" [level=1]
-- main "Data from a chart":
-  - heading /Data from Figure 5, Wang and Li \d+/ [level=1]
+- main "File viewer":
+  - heading "data/charts/wang2022-figure-5.chart.json" [level=1]
   - tablist "Open files":
-    - tab "Figure 5, data" [selected]
+    - tab "wang2022-figure-5.chart.json Close wang2022-figure-5.chart.json" [selected]:
+      - text: ""
+      - img "Close wang2022-figure-5.chart.json"
   - button /Wang and Li \d+, p\. 7/
   - button "More for this chart"
   - toolbar "Tools for the picture":
@@ -81,7 +83,7 @@
         - option "Polar"
         - option "Ternary"
         - option "Colour map"
-    - paragraph: Read from the numbers printed beside the axes. Look at the four marks, and correct what is wrong.
+    - paragraph: Read from the numbers printed beside the axes. Look at the marks, and correct what is wrong.
     - region "Horizontal axis":
       - heading "Horizontal axis" [level=2]
       - text: Name and unit
@@ -116,6 +118,8 @@
       - textbox "Value at y2": /\d+/
       - button "Place y2 again"
       - button "Add a known value"
+    - checkbox "The points have error bars"
+    - text: The points have error bars
     - button "Second vertical axis"
     - button "Straighten the picture"
     - 'button "Next: series"'

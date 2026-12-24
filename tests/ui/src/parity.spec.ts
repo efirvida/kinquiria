@@ -22,6 +22,7 @@ import { guardNetwork } from "./network.ts";
 import { openVocabularyPage, seedVocabulary, VOCABULARY_SCREENS, vocabularyState } from "./vocabulary-parity.ts";
 import { openReaderState, READER_SCREENS, READER_STATES } from "./reader-parity.ts";
 import { LIBRARY_SCREENS, libraryState, openLibraryPage, seedReference, startWithSources } from "./library-parity.ts";
+import { CHART_SCREENS } from "./chart-parity.ts";
 import { DISCOVER_STATES, openDiscoverParity, seedDiscoverParity, seedDiscoverVocabulary, startDiscoverApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 
@@ -55,6 +56,8 @@ const screens = [
   ...VOCABULARY_SCREENS,
   // Files (files.html, files-text.html, files-media.html and what files-shell.js draws on each of them): files-parity.ts has the states and how a person reaches them.
   ...FILES_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
+  // The data behind a chart (chart-data.html, ADR-0082), which is a file of Files: chart-parity.ts has the states.
+  ...CHART_SCREENS.map(({ screen, mockup, mockupHash }) => ({ screen, mockup, mockupHash, route: "#/files" })),
   // Discover (discover-search.html, ADR-0074): the results, the new search and the builder, in every state the mockup reaches.
   ...Object.entries(DISCOVER_STATES).map(([screen, { route, hash }]) => ({ screen, mockup: "discover-search.html", route, mockupHash: hash })),
   // The manuscript inside Files (files-manuscript.html): manuscript-parity.ts has the states and how a person reaches them.
@@ -161,8 +164,8 @@ for (const pair of screens) {
     if (vocabulary !== undefined) await seedVocabulary(app, vocabulary);
     if (/^(notebook|script|environments)/.test(pair.screen)) await seedAnalysis(app, pair.screen);
     await placed?.seed(app);
-    const filesScreen = FILES_SCREENS.find(({ screen }) => screen === pair.screen);
-    if (filesScreen !== undefined) await seedFilesProject(app, filesScreen.large);
+    const filesScreen: (typeof FILES_SCREENS)[number] | (typeof CHART_SCREENS)[number] | undefined = [...FILES_SCREENS, ...CHART_SCREENS].find(({ screen }) => screen === pair.screen);
+    if (filesScreen !== undefined) await seedFilesProject(app, "large" in filesScreen ? filesScreen.large : false);
     // The dock of Files draws the model that answers.
     if (/^(files (text|manuscript)|check) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // Every Library mockup, and the reader's, draws the side panel's Documents to review chip with 14 waiting.
