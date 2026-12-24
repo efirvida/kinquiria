@@ -10,6 +10,7 @@ import {
   credentialsFile,
   currentThemes,
   LIBRARY_REGISTRY_ENV,
+  listConcepts,
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
@@ -749,7 +750,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     selection: () => keywordSelection.list({}),
     themes: () =>
-      scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
+      scopes.all().flatMap((scope) => {
+        // A theme includes a keyword by its normal form or a preferred term by its id.
+        const terms = new Map(listConcepts(scope.root).map((c) => [c.id, c.preferredLabel]));
+        return currentThemes(scope.root)
+          .filter((theme) => !theme.reserved)
+          .map(({ id, label, includes }) => ({
+            id,
+            label,
+            includes: includes.map((entry) => terms.get(entry) ?? entry),
+          }));
+      }),
   });
   const ledger = createLedgerService({
     roots: () => library.ledgerRoots(),

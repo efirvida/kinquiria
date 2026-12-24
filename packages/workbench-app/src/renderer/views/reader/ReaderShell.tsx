@@ -32,7 +32,6 @@ import { ReaderReference } from "./ReaderReference";
 import { FindBar, ReaderToolbar } from "./ReaderToolbar";
 import { placeAgain } from "./replace";
 import { SelectionBar } from "./SelectionBar";
-import { useShortName } from "./useShortName";
 import { useReaderPage, useReaderTarget } from "./target";
 import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
 import { useFind } from "./useFind";
@@ -44,6 +43,7 @@ import {
   usePageTexts,
   usePlacements,
 } from "./useReader";
+import { useShortName } from "./useShortName";
 import { useZoom } from "./useZoom";
 
 /** What is open beside a passage: a note to read or to change, or a passage that will be one. */
@@ -86,10 +86,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const objects = useObjects(pdf?.handle);
   const { items, error: listError, reload, where } = useAnnotations(target, pdf?.byteHash);
   const asked = useReaderPage();
-  const source = useRequest(
-    "library.source",
-    target !== undefined && "ref" in target ? { qualifiedRef: target.ref } : null,
-  );
   const title = useShortName(target, { title: pdf?.title, name: pdf?.name });
 
   const [page, setPage] = useState(1);

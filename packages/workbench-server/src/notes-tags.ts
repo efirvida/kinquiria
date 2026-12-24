@@ -23,8 +23,8 @@ export function createNoteTagsService(options: {
   projectDir: string;
   /** The project's selection, as the Keywords view lists it. */
   selection: () => Selection;
-  /** The current themes of every library in the project's path, as the Taxonomy view lists them. */
-  themes: () => readonly { id: string; label: string }[];
+  /** The current themes of every library in the project's path, as the Taxonomy view lists them, with the words of what each includes. */
+  themes: () => readonly { id: string; label: string; includes: readonly string[] }[];
 }) {
   /** Every tag of every note file, one list per note. */
   async function tagsOfNotes(): Promise<string[][]> {
@@ -79,16 +79,21 @@ export function createNoteTagsService(options: {
       if (!keywords.has(key))
         keywords.set(key, { label: item.label, count: counts.get(key)?.count ?? 0 });
     }
-    const themes = new Map<string, { id: string; label: string }>();
+    const themes = new Map<string, { id: string; label: string; includes: Set<string> }>();
     for (const theme of options.themes()) {
       const key = tagKey(theme.label);
-      if (theme.label.trim() !== "" && key !== "" && !themes.has(key))
-        themes.set(key, { id: theme.id, label: theme.label });
+      if (theme.label.trim() === "" || key === "") continue;
+      const held = themes.get(key) ?? { id: theme.id, label: theme.label, includes: new Set() };
+      for (const word of theme.includes) held.includes.add(word);
+      themes.set(key, held);
     }
     return {
       used: [...counts.values()].sort(byCountThenLabel).slice(0, CAP),
       keywords: [...keywords.values()].sort(byCountThenLabel).slice(0, CAP),
-      themes: [...themes.values()].sort((a, b) => a.label.localeCompare(b.label)).slice(0, CAP),
+      themes: [...themes.values()]
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .slice(0, CAP)
+        .map((theme) => ({ ...theme, includes: [...theme.includes].slice(0, CAP) })),
     };
   }
 

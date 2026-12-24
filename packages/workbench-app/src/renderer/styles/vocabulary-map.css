@@ -13,32 +13,8 @@
 .km-chart .cv-zoom .tnum { min-width: 40px; text-align: center; }
 .km-chart .cv-zoom-sep { width: 1px; height: 16px; margin: 0 2px; background: var(--border); }
 .km-chart .dashboard-empty { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; color: var(--ink-muted); }
-.gc-canvas { position: absolute; inset: 0 calc(var(--km-legend-w) + var(--s-3) * 2) 0 0; cursor: grab; }
-.gc-canvas.is-panning { cursor: grabbing; }
-.gc-svg { display: block; }
-.gc-edge { fill: none; stroke: var(--ink-faint); stroke-opacity: .35; stroke-linecap: round; pointer-events: none; transition: stroke-opacity var(--dur-base) var(--ease), stroke-width var(--dur-base) var(--ease); }
-.gc-edge.is-incident { stroke-opacity: .75; }
-.gc-edge.is-faded { stroke-opacity: .12; }
-/* The wider invisible line a pointer or a finger can hit (a Cytoscape edge has the same tolerance). */
-.gc-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: pointer; }
-.gc-node { cursor: pointer; }
-.gc-node circle { stroke: var(--surface); stroke-width: 1.2; fill-opacity: .92; transition: fill-opacity var(--dur-base) var(--ease); }
-.gc-node.is-dim circle { fill-opacity: .28; }
-.gc-hub > rect:first-child { fill: var(--primary); stroke: var(--surface); stroke-width: 1.5; }
-.gc-hub.is-outlined > rect:first-child { stroke: var(--ink); stroke-width: 3; }
-.gc-hub.is-sel > rect:first-child { stroke: var(--ink); stroke-width: 2.5; }
-/* A theme's name sits in an outlined pill, so a theme and a keyword differ by shape, size and label, not by colour alone. */
-.gc-hub .gc-pill { fill: var(--surface); stroke: var(--primary); stroke-width: 1.5; }
-.gc-hub.is-outlined .gc-pill, .gc-hub.is-sel .gc-pill { stroke: var(--ink); }
-.gc-node.gc-hub text { stroke: none; }
-.gc-node.gc-hub.is-dim text { fill: var(--ink); }
-.gc-node.is-sel circle { stroke: var(--ink); stroke-width: 2.5; fill-opacity: .92; }
-.gc-node text { fill: var(--ink); stroke: var(--surface); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; pointer-events: all; cursor: pointer; font-family: var(--font-sans); }
-.gc-node.is-dim text { fill: var(--ink-muted); }
-.gc-tip {
-  position: fixed; z-index: 60; pointer-events: none; max-width: 280px; padding: 6px 10px; border-radius: 10px; font-size: 12px; line-height: 1.4;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); box-shadow: var(--shadow-float);
-}
+/* The legend's column stays free at the right. */
+.km-chart:has(> .km-legend) .gc-canvas { right: calc(var(--km-legend-w) + var(--s-3) * 2); }
 
 /* The legend: a panel in the top-right corner of the map canvas (docs/design/mockups/vocabulary-map.css). The canvas leaves its
    column free, so the legend never covers a node. */
