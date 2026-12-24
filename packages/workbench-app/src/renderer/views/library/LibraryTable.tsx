@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
+import { Menu, type MenuRow } from "../../ui/Menu";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { readerHref } from "../reader/target";
 import { ReferenceModal } from "./ReferenceModal";
@@ -24,7 +24,7 @@ const SEARCHABLE_LOOK: Record<Searchable, { tone: "on" | "off"; icon: "file-text
 
 /** What a person can do with the reference that is selected; the same rows and keys everywhere it is shown. */
 export interface RowActions {
-  items(ref: string): readonly MenuItem[];
+  items(ref: string): readonly MenuRow[];
   edit(ref: string): void;
   remove(ref: string): void;
   /** Copies its citation as text. */
@@ -284,11 +284,10 @@ export function LibraryTable({
         {onMore !== undefined && <div ref={end} aria-hidden="true" />}
       </section>
       {menu !== undefined && (
-        <ContextMenu
+        <Menu
           label={t`This reference`}
-          x={menu.x}
-          y={menu.y}
-          items={actions.items(menu.ref)}
+          at={menu}
+          rows={actions.items(menu.ref)}
           onClose={(restore) => {
             setMenu(undefined);
             if (restore) rowOf(menu.ref)?.focus();

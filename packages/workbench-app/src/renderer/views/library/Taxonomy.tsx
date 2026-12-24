@@ -4,10 +4,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { goBuild, themeHref } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { KeywordDetails, NotesFold, useCopyLink } from "./KeywordDetails";
 import { type KeywordListRow, rowOfEntry } from "./keyword-group-list";
 import { ProjectCell } from "./ProjectToggle";
@@ -182,9 +181,9 @@ export function TaxonomyMain({
     const next = order[at + delta];
     if (next !== undefined) pick(next.id, next.entry);
   };
-  const filter = (key: ThemeFilter, label: string, before = false): MenuItem => ({
+  const filter = (key: ThemeFilter, label: string): MenuRow => ({
     label,
-    before,
+    stays: true,
     checked: filters.has(key),
     run: () => taxonomy.toggleFilter(key),
   });
@@ -242,14 +241,15 @@ export function TaxonomyMain({
           />
         </div>
         <MenuButton
+          align="start"
           id="tx-filter"
           className={filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"}
-          label={filterLabel}
-          menuLabel={t`Filters`}
-          items={() => [
+          label={t`Filters`}
+          rows={() => [
             filter("due", t`With references to confirm`),
             filter("project", t`In this project`),
-            filter("confirmed", t`Count confirmed only`, true),
+            "-",
+            filter("confirmed", t`Count confirmed only`),
             filter("keywords", t`Show keywords`),
           ]}
         >
@@ -272,19 +272,20 @@ export function TaxonomyMain({
         <MenuButton
           id="tx-more"
           label={t`More`}
-          items={() => [
+          rows={() => [
             {
               label: t`Suggest themes…`,
               icon: "sparkle",
               run: () => setDialog("suggest"),
-              ...(readOnly === undefined ? {} : { blocked: readOnly }),
+              reason: readOnly,
             },
-            { label: t`Fold all`, icon: "chevron-right", before: true, run: taxonomy.foldAll },
+            "-",
+            { label: t`Fold all`, icon: "chevron-right", run: taxonomy.foldAll },
             { label: t`Unfold all`, icon: "chevron-down", run: taxonomy.unfoldAll },
+            "-",
             {
               label: t`History…`,
               icon: "history",
-              before: true,
               run: () => setDialog("history"),
             },
             { label: t`What is a theme?`, icon: "help-circle", run: () => setDialog("help") },
@@ -773,7 +774,7 @@ function ThemeDetails({
           ),
         fail,
       );
-  const menu = (): readonly MenuItem[] => [
+  const menu = (): readonly MenuRow[] => [
     ...(readOnly === undefined
       ? [
           { label: t`Add references…`, icon: "plus" as const, run: () => setDialog("add") },
@@ -785,10 +786,10 @@ function ThemeDetails({
             : []),
         ]
       : []),
+    ...(readOnly === undefined ? ["-" as const] : []),
     {
       label: t`Search literature with it…`,
       icon: "search",
-      before: readOnly === undefined,
       run: () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]),
     },
     { label: t`Show on the map`, icon: "scatter", run: () => onMap(theme) },
@@ -796,10 +797,10 @@ function ThemeDetails({
     { label: t`History…`, icon: "history", run: () => setDialog("history") },
     ...(readOnly === undefined
       ? [
+          "-" as const,
           {
             label: t`Delete theme…`,
             icon: "trash" as const,
-            before: true,
             run: () => setDialog("delete"),
           },
         ]
@@ -847,12 +848,7 @@ function ThemeDetails({
             </span>
           )}
           <div className="menu-anchor kt-more-anchor">
-            <MenuButton
-              id="th-more"
-              label={t`More about this theme`}
-              title={t`More`}
-              items={menu}
-            />
+            <MenuButton id="th-more" label={t`More about this theme`} title={t`More`} rows={menu} />
           </div>
         </div>
         <h2 className="ref-title" id="th-view-title">

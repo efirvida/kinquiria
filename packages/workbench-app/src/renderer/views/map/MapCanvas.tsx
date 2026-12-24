@@ -10,7 +10,7 @@ import {
 } from "@xyflow/react";
 import { type MouseEvent, type RefObject, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { facing, type MapEdge, type MapNode, spreadEnds } from "./canvas";
 import { EDGE_TYPES, NODE_TYPES, useActions } from "./nodes";
 import type { useMap } from "./useMap";
@@ -92,7 +92,7 @@ export function MapCanvas({
   const [menu, setMenu] = useState<{
     label: string;
     rows: readonly MenuRow[];
-    at: MenuPlace;
+    at: MenuPoint;
     returnTo: HTMLElement | null;
   }>();
   const canvas = useRef<HTMLDivElement>(null);
@@ -151,7 +151,7 @@ export function MapCanvas({
     (target as Element | null)?.closest<HTMLElement>("[data-edge]")?.dataset.edge ??
     (target as Element | null)?.closest<HTMLElement>(".react-flow__edge")?.dataset.id;
 
-  const openMenu = (at: MenuPlace, target: EventTarget | null) => {
+  const openMenu = (at: MenuPoint, target: EventTarget | null) => {
     const card = nodeOf(target);
     const line = lineOf(target);
     const id = card?.dataset.id;
@@ -164,7 +164,9 @@ export function MapCanvas({
     } else {
       const place = flow.screenToFlowPosition({ x: at.x, y: at.y });
       const rows = canvasRows(place).map((row) =>
-        row !== "-" && row.icon === "maximize" ? { ...row, run: fit } : row,
+        typeof row === "object" && "icon" in row && row.icon === "maximize"
+          ? { ...row, run: fit }
+          : row,
       );
       setMenu({ label: t`Map`, rows, at, returnTo: canvas.current });
     }

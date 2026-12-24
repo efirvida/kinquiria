@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { FilterBox } from "./FilterBox";
@@ -47,7 +47,7 @@ export function CsvTable({
   const commands = useCommands(sheet, setNote);
   const grid = useRef<GridHandle>(null);
   const [editing, setEditing] = useState<Editing>();
-  const [menu, setMenu] = useState<{ label: string; rows: readonly MenuRow[]; at: MenuPlace }>();
+  const [menu, setMenu] = useState<{ label: string; rows: readonly MenuRow[]; at: MenuPoint }>();
   const [filtering, setFiltering] = useState<{ col: number; anchor: DOMRect }>();
 
   // ---------- Find and replace ----------

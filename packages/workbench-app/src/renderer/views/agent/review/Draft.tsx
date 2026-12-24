@@ -4,7 +4,7 @@ import { useBridge, useRequest } from "../../../bridge/bridge";
 import { listOf } from "../../../i18n/list";
 import { HREF } from "../../../route";
 import { Icon } from "../../../ui/Icon";
-import { MenuButton } from "../../../ui/MenuButton";
+import { MenuButton } from "../../../ui/Menu";
 import { SharedError, usePeople } from "./pieces";
 import { ReviewerDialog } from "./ReviewerDialog";
 import { type Review, type Reviewer, type Subject, setUpReview } from "./review-model";
@@ -66,13 +66,11 @@ function WhatIsReviewed({ review, act }: { review: Review; act: Act }) {
         <MenuButton
           className="btn btn-ghost btn-sm"
           label={t`What is reviewed`}
-          labelled={false}
-          plain
-          items={() =>
+          rows={() =>
             subjects.map((one) => ({
               label: one.label,
-              mark: "radio" as const,
-              on: one.subject.kind === kind && one.subject.id === id,
+              radio: "end" as const,
+              checked: one.subject.kind === kind && one.subject.id === id,
               run: () => change(one.subject),
             }))
           }

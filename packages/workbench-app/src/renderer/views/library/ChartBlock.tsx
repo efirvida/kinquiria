@@ -7,9 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { useExpanded } from "../../ui/useExpanded";
 import {
   type ChartData,
@@ -90,7 +89,7 @@ export function ChartBlock({
   numbers?: boolean;
   /** Saves the network for VOSviewer. */
   vosviewer?: () => void;
-  extra?: readonly MenuItem[];
+  extra?: readonly MenuRow[];
   children: ReactNode;
 }) {
   const { t } = useLingui();
@@ -117,14 +116,14 @@ export function ChartBlock({
       () => setFailed(true),
     );
   };
-  const items = (): MenuItem[] => [
+  const items = (): MenuRow[] => [
     isFull
       ? { label: t`Back to all`, icon: "minimize", hint: "Esc", run: () => setFull(undefined) }
       : { label: t`Expand`, icon: "maximize", run: () => setFull(id) },
     {
       label: t`Export`,
       icon: "download",
-      children: [
+      sub: [
         { label: "SVG", icon: "image", run: () => save("svg") },
         { label: "PNG", icon: "image", run: () => save("png") },
         { label: "PDF", icon: "file-text", run: () => save("pdf") },
@@ -137,8 +136,7 @@ export function ChartBlock({
           ? []
           : [{ label: "VOSviewer", icon: "share" as const, run: vosviewer }]),
         {
-          label: t`The caption and the number of works are always written in the file.`,
-          note: true,
+          note: t`The caption and the number of works are always written in the file.`,
         },
       ],
     },
@@ -147,6 +145,7 @@ export function ChartBlock({
           {
             label: t`Show the numbers`,
             checked: showNumbers,
+            stays: true,
             run: () => setShowNumbers(!showNumbers),
           },
         ]
@@ -180,10 +179,10 @@ export function ChartBlock({
           </button>
           <MenuButton
             buttonRef={more}
-            label={moreLabel ?? t`More for ${title}`}
-            menuLabel={title}
+            name={moreLabel ?? t`More for ${title}`}
+            label={title}
             title={t`More`}
-            items={items}
+            rows={items}
           />
         </span>
       </header>

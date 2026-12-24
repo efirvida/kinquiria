@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import type { MenuPlace } from "../../ui/Menu";
 import { StdinField } from "../analysis/StdinField";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
 import { agentWaiting, countOf, type Outcome, outcomeOf } from "./cellchrome";
@@ -37,7 +38,6 @@ export interface Made {
 }
 
 /** Where a menu was asked for: at the pointer, or under the button that opens it. */
-export type MenuPlace = { x: number; y: number } | { anchor: HTMLElement };
 
 /** How long the running cell has been going. Not read out each second. */
 function Elapsed({ since }: { since: number }) {
@@ -470,7 +470,7 @@ export const CellView = memo(function CellView({
               aria-expanded={menuOpen}
               aria-label={t`Cell actions`}
               title={t`Cell actions, also with the right button of the mouse`}
-              onClick={(event) => onMenu(row.key, { anchor: event.currentTarget })}
+              onClick={(event) => onMenu(row.key, { opener: event.currentTarget })}
             >
               <Icon name="more" />
             </button>

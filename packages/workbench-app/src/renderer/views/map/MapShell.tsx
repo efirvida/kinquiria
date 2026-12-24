@@ -15,7 +15,7 @@ import { useLooking } from "../../shell/looking";
 import { ChangedOutside, NotSaved } from "../../ui/ChangedOutside";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { type MenuAction, MenuButton, type MenuRow } from "../../ui/Menu";
 import { useDockDefault } from "../../ui/panels";
 import { ClaimDetails } from "../notes/ClaimDetails";
 import { NoteDetails } from "../notes/NoteDetails";
@@ -143,11 +143,10 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   const askAbout = (words: string): MenuRow => ({
     label: words,
     icon: "sparkle",
-    agent: true,
     run: () => desk.askWith(words),
   });
   const openCard = (id: string) => openRow(id)?.run?.();
-  const openRow = (id: string): Exclude<MenuRow, "-"> | undefined => {
+  const openRow = (id: string): MenuAction | undefined => {
     const one = cards.cards.get(id);
     const goTo = (href: string) => () => {
       window.location.hash = href;
@@ -275,7 +274,6 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
             {
               label: t`Ask the agent`,
               icon: "sparkle",
-              agent: true,
               sub: [askAbout(t`Suggest connections`), askAbout(t`Find related notes`)],
             },
             "-",
@@ -290,7 +288,6 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
     {
       label: t`Ask the agent`,
       icon: "sparkle",
-      agent: true,
       sub: [askAbout(t`Explain this link`), askAbout(t`Suggest connections`)],
     },
     "-",
@@ -320,7 +317,6 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
     {
       label: t`Ask the agent`,
       icon: "sparkle",
-      agent: true,
       sub: [askAbout(t`Suggest connections`), askAbout(t`Suggest a card from the library`)],
     },
   ];
@@ -492,6 +488,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
               <h1 className="map-title trunc">{name}</h1>
               {map.dirty && <NotSaved />}
               <MenuButton
+                align="start"
                 className="btn btn-sm"
                 id="map-add"
                 label={t`Add`}
@@ -514,6 +511,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                 </button>
               </span>
               <MenuButton
+                align="start"
                 className="btn btn-ghost btn-icon btn-sm"
                 id="map-more"
                 label={t`More`}

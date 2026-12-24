@@ -2,10 +2,9 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { askGroupings } from "./ask-variants";
 import { keywordOptions } from "./keyword-group-list";
 import {
@@ -271,9 +270,9 @@ export function ReviewQueueMain({
     keyword: t`New keywords`,
     theme: t`New themes`,
   };
-  const filter = (key: QueueFilter, label: string, before = false): MenuItem => ({
+  const filter = (key: QueueFilter, label: string): MenuRow => ({
     label,
-    before,
+    stays: true,
     checked: filters.has(key),
     run: () => queue.toggle(key),
   });
@@ -303,14 +302,15 @@ export function ReviewQueueMain({
       </h1>
       <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Queue filters`}>
         <MenuButton
+          align="start"
           id="rq-filter"
           className={filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"}
-          label={filters.size > 0 ? t`Filters · ${filters.size}` : t`Filters`}
-          menuLabel={t`Filters`}
-          items={() => [
-            { label: t`Show only`, note: true },
+          label={t`Filters`}
+          rows={() => [
+            { note: t`Show only` },
             ...QUEUE_KINDS.map((kind) => filter(kind, labels[kind])),
-            filter("unsure", t`The agent was not sure`, true),
+            "-",
+            filter("unsure", t`The agent was not sure`),
             filter("blocked", t`Cannot be accepted`),
           ]}
         >
@@ -324,16 +324,17 @@ export function ReviewQueueMain({
         <MenuButton
           id="rq-more"
           label={t`More`}
-          items={() => [
+          rows={() => [
             {
               label: t`Show decided ones`,
               checked: queue.showDecided,
+              stays: true,
               run: () => queue.setShowDecided(!queue.showDecided),
             },
+            "-",
             {
               label: t`Suggest missing keywords…`,
               icon: "sparkle",
-              before: true,
               run: () => setSuggesting(true),
             },
             {
@@ -587,16 +588,16 @@ export function ReviewQueueDetails({
   const waits = item.state === "waiting";
   const kept = word.of(item);
   const agent = byAgent(item);
-  const menu: readonly MenuItem[] = [
+  const menu: readonly MenuRow[] = [
     {
       label: t`Edit before accepting…`,
       icon: "pencil",
       run: () => setEditing(true),
       ...(item.flag === "blocked"
-        ? { blocked: t`It cannot be accepted` }
+        ? { reason: t`It cannot be accepted` }
         : locked === undefined
           ? {}
-          : { blocked: locked }),
+          : { reason: locked }),
     },
     ...(item.kind === "same"
       ? [
@@ -604,7 +605,7 @@ export function ReviewQueueDetails({
             label: t`Keep apart, and do not ask again`,
             icon: "split" as const,
             run: () => void decisions.decide(item, "apart"),
-            ...(locked === undefined ? {} : { blocked: locked }),
+            reason: locked,
           },
         ]
       : []),
@@ -640,7 +641,7 @@ export function ReviewQueueDetails({
                 id="pd-more"
                 label={t`More about this suggestion`}
                 title={t`More`}
-                items={menu}
+                rows={menu}
               />
             </div>
           )}

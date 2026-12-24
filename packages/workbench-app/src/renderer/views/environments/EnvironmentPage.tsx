@@ -4,8 +4,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
-import { MenuButton } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
+import { MenuButton } from "../../ui/Menu";
 import { day } from "../notebook/when";
 import { AddPackage } from "./AddPackage";
 import { size } from "./format";
@@ -109,23 +109,24 @@ export function EnvironmentPage({
           <Trans>Add a package</Trans>
         </button>
         <MenuButton
+          look="analysis"
           className="btn btn-ghost btn-icon btn-sm"
-          menu={t`Environment`}
-          label={t`More actions`}
+          label={t`Environment`}
+          name={t`More actions`}
           title={t`More actions`}
-          align="end"
-          items={() => [
+          rows={() => [
             {
               label: t`Use it by default`,
               icon: "check",
               run: makeDefault,
               ...(env.isDefault
-                ? { blocked: t`It is the default already` }
+                ? { reason: t`It is the default already` }
                 : env.ready
                   ? {}
-                  : { blocked: t`It is not finished` }),
+                  : { reason: t`It is not finished` }),
             },
-            { label: t`New environment…`, icon: "plus", before: true, run: onNew },
+            "-",
+            { label: t`New environment…`, icon: "plus", run: onNew },
             {
               label: t`Limits and package sources…`,
               icon: "sliders",

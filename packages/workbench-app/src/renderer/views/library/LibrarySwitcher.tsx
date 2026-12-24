@@ -3,10 +3,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { go, goImport, HREF, useRoute } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { kindLabel } from "./bibliometrics";
 import { isReadOnly, type Location, nameOf } from "./types";
 
@@ -116,11 +115,12 @@ export function LibrarySwitcher({
     id_mismatch: t`The folder holds another library`,
     unnamed: t`Has no name yet`,
   };
-  const add: readonly MenuItem[] = [
+  const add: readonly MenuRow[] = [
     { label: t`Add a reference…`, icon: "plus", run: onAddReference },
     { label: t`Import a .bib file…`, icon: "upload", run: onImportBib },
     { label: t`Import a folder of PDFs…`, icon: "folder-open", run: () => goImport() },
-    { label: t`Manage libraries…`, icon: "library", before: true, run: () => go("manage") },
+    "-",
+    { label: t`Manage libraries…`, icon: "library", run: () => go("manage") },
   ];
   const proposals =
     pendingProposals === undefined || pendingProposals === 0 ? undefined : (
@@ -184,7 +184,12 @@ export function LibrarySwitcher({
           <Trans>Library</Trans>
         </h2>
         <div className="menu-anchor">
-          <MenuButton id="lib-add" label={t`Add to the library`} items={add} inline>
+          <MenuButton
+            id="lib-add"
+            name={t`Add to the library`}
+            label={t`Add to the library`}
+            rows={add}
+          >
             <Icon name="plus" />
           </MenuButton>
         </div>

@@ -4,11 +4,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useMemo, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { type BuildTerm, goBuild, HREF } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { ShowMore } from "../../ui/ShowMore";
 import { Unavailable } from "../../ui/Unavailable";
 import { askVariants } from "./ask-variants";
@@ -140,7 +139,7 @@ export const noteLink = (ref: ProjectRef): string =>
 export function useCopyLink() {
   const { t } = useLingui();
   const { say } = useSay();
-  return (ref: ProjectRef | undefined): readonly MenuItem[] =>
+  return (ref: ProjectRef | undefined): readonly MenuRow[] =>
     ref === undefined
       ? []
       : [
@@ -292,7 +291,7 @@ export function KeywordDetails({
     }
   };
   const cited = project !== undefined && !project.state.selected && inProject(project.state);
-  const menu = (): readonly MenuItem[] => [
+  const menu = (): readonly MenuRow[] => [
     {
       label: t`Search literature with it…`,
       icon: "search",
@@ -336,10 +335,10 @@ export function KeywordDetails({
           },
           ...(isTerm
             ? [
+                "-" as const,
                 {
                   label: t`Split into ${row.forms.length} keywords`,
                   icon: "split" as const,
-                  before: true,
                   run: () => void split(),
                 },
               ]
@@ -361,7 +360,7 @@ export function KeywordDetails({
               id="kd-more"
               label={t`More about this keyword`}
               title={t`More`}
-              items={menu}
+              rows={menu}
             />
           </div>
         </div>

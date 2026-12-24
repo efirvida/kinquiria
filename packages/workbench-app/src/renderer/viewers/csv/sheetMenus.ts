@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { MenuRow } from "../../ui/Menu";
+import type { MenuAction, MenuRow } from "../../ui/Menu";
 import { eolOf } from "../index";
 import { askRow } from "../shared/askRow";
 import type { Delimiter } from "./edit";
@@ -28,7 +28,7 @@ export function useSheetMenus({
   const { edit, view, selection, cols, columns } = sheet;
   const reason = t`This table is read only.`;
   /** A row that changes the file: with its reason when the table is only read. */
-  const change = (row: Exclude<MenuRow, "-">): MenuRow => {
+  const change = (row: MenuAction): MenuRow => {
     if (commands.canEdit) return row;
     const { run: _, sub: __, ...rest } = row;
     return { ...rest, reason };

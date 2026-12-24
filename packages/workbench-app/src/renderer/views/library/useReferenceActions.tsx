@@ -5,8 +5,8 @@ import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { goReference } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { copyText } from "../../ui/clipboard";
+import type { MenuRow } from "../../ui/Menu";
 import type { RowActions } from "./LibraryTable";
 import type { DetailActions } from "./ReferenceDetail";
 import { AcceptedReferenceEditor, type EditorLayout } from "./ReferenceEditor";
@@ -23,9 +23,9 @@ const sourceOf = (ref: string) => ref.slice(ref.indexOf(":") + 1);
 
 export interface ReferenceActions extends RowActions, Omit<DetailActions, "ask"> {
   /** The rows of its "…" beside its own PDF: the way to the Library, where the rest is. */
-  readerItems(ref: string): readonly MenuItem[];
+  readerItems(ref: string): readonly MenuRow[];
   /** The ways to take it out of its library. */
-  removeItems(ref: string): readonly MenuItem[];
+  removeItems(ref: string): readonly MenuRow[];
   /** What the last action did to this reference. */
   noticeOf(ref: string | undefined): ReactNode;
   /** The editor, while a reference is edited in its place (`inline`); as a dialog it is one of `dialogs`. */
@@ -150,21 +150,21 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       return undefined;
     });
 
-  const citation = (ref: string): MenuItem => ({
+  const citation = (ref: string): MenuRow => ({
     label: t`Copy citation`,
     icon: "quote",
-    children: [
+    sub: [
       { label: t`As text (APA)`, hint: t`Ctrl C`, run: () => cite(ref, "text") },
       { label: t`As BibTeX`, run: () => cite(ref, "bibtex") },
       { label: t`Key for the manuscript`, run: () => cite(ref, "key") },
     ],
   });
   // It only works in the desktop application, which can open a browser.
-  const doiItem = (ref: string): MenuItem[] =>
+  const doiItem = (ref: string): MenuRow[] =>
     !isDesktop()
       ? []
       : [{ label: t`Open DOI in browser`, icon: "external", run: () => openDoi(ref) }];
-  const removeItems = (ref: string): readonly MenuItem[] => [
+  const removeItems = (ref: string): readonly MenuRow[] => [
     {
       label: t`Exclude from library`,
       icon: "inbox",
@@ -176,9 +176,9 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
     { label: t`Delete…`, icon: "trash", hint: t`Del`, run: () => remove(ref) },
   ];
 
-  const items = (ref: string): readonly MenuItem[] => {
+  const items = (ref: string): readonly MenuRow[] => {
     const shared = [citation(ref)];
-    const history: MenuItem = {
+    const history: MenuRow = {
       label: t`History…`,
       icon: "history",
       run: () => setDialog({ kind: "history", ref }),
@@ -190,8 +190,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
         history,
         ...browser,
         {
-          label: t`${libraryName(ref)} is read-only: its references cannot be edited or removed here.`,
-          note: true,
+          note: t`${libraryName(ref)} is read-only: its references cannot be edited or removed here.`,
         },
       ];
     return [
@@ -200,7 +199,8 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       { label: t`Complete this reference`, icon: "download", run: () => complete(ref) },
       history,
       ...browser,
-      ...removeItems(ref).map((item, at) => (at === 0 ? { ...item, before: true } : item)),
+      "-",
+      ...removeItems(ref),
     ];
   };
   const edit = (ref: string) => {

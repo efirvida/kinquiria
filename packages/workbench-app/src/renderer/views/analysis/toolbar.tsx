@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { MenuButton, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import type { Whereabouts } from "../notebook/words";
 
 /** The parts that the toolbars of a script and of a notebook have in common (analysis.html, notebook.html). */
-type Items = () => readonly MenuItem[];
+type Items = () => readonly MenuRow[];
 
 /** Runs everything, and beside it the other ways to run. */
 export function RunSplit({
@@ -36,11 +36,12 @@ export function RunSplit({
       </button>
       <div className="menu-anchor">
         <MenuButton
+          look="analysis"
           className="btn btn-primary btn-sm btn-icon"
-          menu={t`Ways to run`}
           label={t`Ways to run`}
+          name={t`Ways to run`}
           title={t`Ways to run`}
-          items={items}
+          rows={items}
         >
           <Icon name="chevron-down" size="sm" />
         </MenuButton>
@@ -62,11 +63,11 @@ export function WhereButton({
   const { t } = useLingui();
   return (
     <MenuButton
+      look="analysis"
       className="btn btn-sm btn-ghost"
-      menu={t`Where this runs`}
+      label={t`Where this runs`}
       title={t`Where this runs`}
-      align="end"
-      items={items}
+      rows={items}
     >
       <span
         className={`kdot${state === "running" ? " is-busy" : state === "idle" ? "" : " is-off"}`}
@@ -80,12 +81,12 @@ export function MoreButton({ items }: { items: Items }) {
   const { t } = useLingui();
   return (
     <MenuButton
+      look="analysis"
       className="btn btn-sm btn-ghost btn-icon"
-      menu={t`More`}
       label={t`More`}
+      name={t`More`}
       title={t`More`}
-      align="end"
-      items={items}
+      rows={items}
     >
       <Icon name="more" />
     </MenuButton>

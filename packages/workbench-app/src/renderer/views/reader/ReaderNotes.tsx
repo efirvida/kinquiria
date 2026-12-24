@@ -2,6 +2,7 @@ import type { Placement } from "@kinquiria/library/annotations";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
+import type { MenuPlace } from "../../ui/Menu";
 import { ByAgent } from "../notes/NoteParts";
 import { excerpt } from "./anchor";
 import { ColourDot, colourOf } from "./HighlightColours";
@@ -69,7 +70,7 @@ export function ReaderNotes({
   /** The note whose card is open. */
   openId: string | undefined;
   onOpen(annotation: Annotation): void;
-  onMenu(annotation: Annotation, at: { x: number; y: number; opener?: HTMLElement }): void;
+  onMenu(annotation: Annotation, at: MenuPlace): void;
   onDelete(annotation: Annotation): void;
   /** The person will select the passage a note belongs to now. */
   onChoose(annotation: Annotation): void;
@@ -171,8 +172,7 @@ export function ReaderNotes({
                     onClick={(event) => {
                       event.stopPropagation();
                       const opener = event.currentTarget;
-                      const { left, bottom } = opener.getBoundingClientRect();
-                      onMenu(item, { x: left, y: bottom, opener });
+                      onMenu(item, { opener });
                     }}
                   >
                     <Icon name="more" />

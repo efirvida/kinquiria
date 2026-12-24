@@ -1,12 +1,10 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { goImport, goReference, HREF } from "../../route";
-import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { readerHref } from "../reader/target";
 import {
@@ -95,15 +93,15 @@ export function useImportsInbox(): InboxState {
 /** What can be done with one document, the same rows for its "…", for a right-click and for the dock. */
 function useDocumentRows(inbox: InboxState) {
   const { t } = useLingui();
-  return (row: InboxRow, inDock = false): readonly MenuItem[] => {
+  return (row: InboxRow, inDock = false): readonly MenuRow[] => {
     if (row.state === "promoted") return [];
     const target = inboxReaderTarget(row);
-    const add: MenuItem = {
+    const add: MenuRow = {
       label: t`Add to library…`,
       icon: "library",
       run: () => inbox.open("add", [row.id]),
     };
-    const pdf: MenuItem[] =
+    const pdf: MenuRow[] =
       target === undefined
         ? []
         : [
@@ -119,11 +117,11 @@ function useDocumentRows(inbox: InboxState) {
       ...(inDock ? [] : [add]),
       { label: t`Edit metadata…`, icon: "pencil", run: () => inbox.open("edit", [row.id]) },
       ...pdf,
+      "-",
       {
         label: t`Discard…`,
         icon: "trash",
         hint: t`Del`,
-        before: true,
         run: () => inbox.open("discard", [row.id]),
       },
     ];
@@ -143,7 +141,12 @@ export function ImportsMain({
   const { t } = useLingui();
   const [group, setGroup] = useState<Readiness | "">("");
   const [search, setSearch] = useState("");
-  const [menuAt, setMenuAt] = useState<{ row: InboxRow; x: number; y: number }>();
+  const [menuAt, setMenuAt] = useState<{
+    row: InboxRow;
+    x: number;
+    y: number;
+    from: HTMLElement;
+  }>();
   const body = useRef<HTMLTableSectionElement>(null);
   const rowsOf = useDocumentRows(inbox);
   const nameIn = libraryNameIn(path);
@@ -182,10 +185,11 @@ export function ImportsMain({
       inbox.open("discard", [selected.id]);
     }
   };
-  const onContextMenu = (event: MouseEvent, row: InboxRow) => {
+  const onContextMenu = (event: MouseEvent<HTMLElement>, row: InboxRow) => {
     event.preventDefault();
     inbox.select(row.id);
-    if (row.state === "waiting") setMenuAt({ row, x: event.clientX, y: event.clientY });
+    if (row.state === "waiting")
+      setMenuAt({ row, x: event.clientX, y: event.clientY, from: event.currentTarget });
   };
   const groups = [
     ["", t`All`, counts.waiting],
@@ -231,7 +235,7 @@ export function ImportsMain({
             id="inbox-more"
             className="btn btn-sm btn-ghost btn-icon"
             label={t`More`}
-            items={() => [
+            rows={() => [
               ...(ready.length === 0
                 ? []
                 : [
@@ -244,11 +248,11 @@ export function ImportsMain({
                           ready.map((row) => row.id),
                         ),
                     },
+                    "-" as const,
                   ]),
               {
                 label: t`Import a .bib file…`,
                 icon: "upload",
-                before: ready.length > 0,
                 run: bib.start,
               },
               {
@@ -364,11 +368,11 @@ export function ImportsMain({
                         <div className="inbox-actions lb-row-acts">
                           <MenuButton
                             className="btn btn-sm btn-ghost btn-icon inbox-more"
-                            label={t`More for this document`}
+                            name={t`More for this document`}
                             title={t`More`}
-                            menuLabel={t`This document`}
+                            label={t`This document`}
                             onOpen={() => inbox.select(row.id)}
-                            items={() => rowsOf(row)}
+                            rows={() => rowsOf(row)}
                           />
                         </div>
                       )}
@@ -405,17 +409,17 @@ export function ImportsMain({
           </section>
         </div>
       )}
-      {menuAt !== undefined &&
-        createPortal(
-          <ContextMenu
-            label={t`This document`}
-            x={menuAt.x}
-            y={menuAt.y}
-            items={rowsOf(menuAt.row)}
-            onClose={() => setMenuAt(undefined)}
-          />,
-          document.body,
-        )}
+      {menuAt !== undefined && (
+        <Menu
+          label={t`This document`}
+          at={menuAt}
+          rows={rowsOf(menuAt.row)}
+          onClose={(refocus) => {
+            setMenuAt(undefined);
+            if (refocus) menuAt.from.focus();
+          }}
+        />
+      )}
       <InboxDialogs inbox={inbox} path={path} />
     </>
   );
@@ -756,10 +760,10 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
               waiting && (
                 <MenuButton
                   id="ref-more"
-                  label={t`More for this document`}
+                  name={t`More for this document`}
                   title={t`More`}
-                  menuLabel={t`This document`}
-                  items={() => rowsOf(row, true)}
+                  label={t`This document`}
+                  rows={() => rowsOf(row, true)}
                 />
               )
             }

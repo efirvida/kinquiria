@@ -1,10 +1,9 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { MenuPanel } from "../../ui/MenuPanel";
 import { Segment } from "./controls";
 import {
@@ -247,7 +246,7 @@ export function Results({
   loading: boolean;
   selected: string | undefined;
   nameOf(id: string): string;
-  more: readonly MenuItem[];
+  more: readonly MenuRow[];
   saveName: string;
   cannotSave: string | undefined;
   cannotAdd: string | undefined;
@@ -324,7 +323,7 @@ export function Results({
                 id="edit-q"
                 className="lnk"
                 label={t`See and edit the ${many} searches`}
-                items={queries.map((query, i) => ({
+                rows={queries.map((query, i) => ({
                   label: `${i + 1}. ${query.query.replace(/\s+/g, " ")}`,
                   icon: "pencil",
                   run: () => onEdit(query),
@@ -362,7 +361,7 @@ export function Results({
           id="more"
           className="btn btn-sm btn-ghost btn-icon"
           label={t`More`}
-          items={more}
+          rows={more}
         />
       </div>
       {covered && found !== undefined && <Coverage found={found} nameOf={nameOf} />}

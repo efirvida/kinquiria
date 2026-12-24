@@ -285,6 +285,7 @@ export function NotesShell({
                 <Trans>New note</Trans>
               </button>
               <MenuButton
+                align="start"
                 className="btn btn-sm btn-ghost btn-icon"
                 label={t`More`}
                 name={t`More`}

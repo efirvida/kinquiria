@@ -146,6 +146,7 @@ export function NoteCard({
           {noted ? <Trans>Edit</Trans> : <Trans>Add a note</Trans>}
         </button>
         <MenuButton
+          align="start"
           className="btn btn-ghost btn-icon btn-sm"
           label={t`Note actions`}
           name={t`Note actions`}

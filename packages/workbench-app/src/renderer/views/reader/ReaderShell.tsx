@@ -10,7 +10,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { Menu, type MenuPlace, type MenuRow } from "../../ui/Menu";
+import { Menu, type MenuPlace, type MenuRow, type MenuRows } from "../../ui/Menu";
 import { togglePanel } from "../../ui/panels";
 import type { AgentAsk, AgentContext } from "../agent/DockAgent";
 import { MakeNoteDialog } from "../notes/NoteDialogs";
@@ -104,7 +104,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
   const [whole, setWhole] = useState(false);
-  const [menu, setMenu] = useState<{ label: string; rows: readonly MenuRow[]; at: MenuPlace }>();
+  const [menu, setMenu] = useState<{ label: string; rows: MenuRows; at: MenuPlace }>();
   const [dockTab, setDockTab] = useState<DockTab>("notes");
   const [about, setAbout] = useState<AgentContext>();
   const [ask, setAsk] = useState<AgentAsk>();
@@ -473,7 +473,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     {
       label: t`Explain this passage`,
       icon: "sparkle",
-      agent: true,
       ...(agent.data?.available === false
         ? { reason: agent.data.reason ?? t`The agent is not available` }
         : {
@@ -489,7 +488,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     [
       { label: labels.highlight, icon: "highlighter", run: () => void highlight(made) },
       { label: labels.note, icon: "sticky-note", run: () => noteOn(made) },
-      { label: t`Ask the agent`, icon: "sparkle", agent: true, run: () => askAgent(made) },
+      { label: t`Ask the agent`, icon: "sparkle", run: () => askAgent(made) },
     ] satisfies MenuRow[];
   const objectLabels = { highlight: t`Highlight it`, note: t`Note on it…` };
   const pageRows = (): readonly MenuRow[] => [
@@ -565,7 +564,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             ? noteRows(annotation)
             : object !== undefined
               ? markRows(object, objectLabels)
-              : pageRows();
+              : pageRows;
       setMenu({ label: t`Page`, at: { x, y }, rows });
     },
     onOpenAnnotation(id) {
@@ -859,16 +858,11 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             placements={placements}
             openId={openId}
             onOpen={open}
-            onMenu={(item, { opener, ...at }) =>
+            onMenu={(item, at) =>
               setMenu({
                 label: t`Note`,
                 rows: noteRows(item),
-                at: {
-                  ...at,
-                  ...(opener === undefined
-                    ? {}
-                    : { opener, anchor: opener.getBoundingClientRect() }),
-                },
+                at,
               })
             }
             onDelete={(item) => actions.remove(subjectOf(item))}
@@ -900,7 +894,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           at={menu.at}
           onClose={(refocus) => {
             setMenu(undefined);
-            if (refocus) menu.at.opener?.focus();
+            if (refocus && "opener" in menu.at) menu.at.opener.focus();
           }}
         />
       )}

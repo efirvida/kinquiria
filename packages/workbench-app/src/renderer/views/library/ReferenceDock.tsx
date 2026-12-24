@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { type DetailActions, ReferenceDetail } from "./ReferenceDetail";
 import { ActNotice } from "./RemoveReference";
 import type { ReferenceActions } from "./useReferenceActions";
@@ -58,10 +58,10 @@ export function ReferenceBody({
       menu={
         <MenuButton
           id="ref-more"
-          label={t`More for this reference`}
+          name={t`More for this reference`}
           title={t`More`}
-          menuLabel={t`This reference`}
-          items={() => (inReader ? actions.readerItems(qualifiedRef) : actions.items(qualifiedRef))}
+          label={t`This reference`}
+          rows={() => (inReader ? actions.readerItems(qualifiedRef) : actions.items(qualifiedRef))}
         />
       }
       remove={
@@ -69,9 +69,8 @@ export function ReferenceBody({
           <MenuButton
             id="ref-remove"
             className="btn btn-sm"
-            label={t`Remove…`}
-            menuLabel={t`Remove`}
-            items={() => actions.removeItems(qualifiedRef)}
+            label={t`Remove`}
+            rows={() => actions.removeItems(qualifiedRef)}
           >
             <Trans>Remove…</Trans>
             <Icon name="chevron-down" size="sm" />

@@ -7,7 +7,7 @@ import { desktop, isDesktop } from "../../bridge/native";
 import { go, goNewFile, HREF, settingsAt } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
 import { Icon, type IconName } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { shortPath } from "../../ui/paths";
 import { choicesOf, type Level, ModelSelect } from "../settings/models";
 import { levels } from "../settings/shared";
@@ -196,7 +196,7 @@ function FilesPanel({ project, onRefresh }: { project: Project; onRefresh(): voi
         </button>
         <MenuButton
           label={t`More`}
-          items={[
+          rows={[
             { label: t`Refresh`, icon: "refresh", run: onRefresh },
             {
               label: t`Open in the file manager`,

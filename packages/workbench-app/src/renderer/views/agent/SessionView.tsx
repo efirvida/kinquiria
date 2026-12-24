@@ -5,7 +5,7 @@ import { HREF } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
 import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { AboutSession } from "./AboutSession";
 import { Composer } from "./Composer";
 import { Conversation, type Said } from "./Conversation";
@@ -118,9 +118,7 @@ export function SessionView({ session }: { session: Session }) {
             />
             <MenuButton
               label={t`Session options`}
-              plain
-              inline
-              items={[
+              rows={[
                 {
                   label: t`Rename…`,
                   icon: "pencil",
@@ -131,13 +129,13 @@ export function SessionView({ session }: { session: Session }) {
                   label: t`Ask for an independent review`,
                   icon: "list-checks",
                   ...(subject === undefined
-                    ? { blocked: t`The project has no claim and no manuscript yet.` }
+                    ? { reason: t`The project has no claim and no manuscript yet.` }
                     : { run: () => void attempt(() => setUpReview(bridge, subject)) }),
                 },
+                "-",
                 {
                   label: t`Delete…`,
                   icon: "trash",
-                  before: true,
                   run: () => setAsking("delete"),
                 },
               ]}

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import type { Subject } from "./review/review-model";
 import { useSubjects } from "./review/useSubjects";
 
@@ -24,19 +24,17 @@ export function NewSessionMenu({
         </button>
         <MenuButton
           className="btn btn-primary newsess-caret"
-          label={t`Choose the kind of session`}
-          menuLabel={t`New session`}
+          name={t`Choose the kind of session`}
+          label={t`New session`}
           title={t`Choose the kind of session`}
-          plain
-          inline
-          items={[
+          rows={[
             { label: t`Research session`, icon: "flask", run: () => onNew(false) },
             { label: t`Only from my sources`, icon: "book-open", run: () => onNew(true) },
             {
               label: t`Have something reviewed…`,
               icon: "check-circle",
               ...(subject === undefined
-                ? { blocked: t`The project has no claim and no manuscript yet.` }
+                ? { reason: t`The project has no claim and no manuscript yet.` }
                 : { run: () => onReview(subject) }),
             },
           ]}

@@ -2,9 +2,8 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { discoverHref, HREF } from "../../route";
-import type { MenuItem } from "../../ui/ContextMenu";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { ShowMore } from "../../ui/ShowMore";
 import { type Location, nameOf } from "../library/types";
 import { Builder } from "./Builder";
@@ -297,7 +296,7 @@ function FromWorks({
   libraries: readonly Location[];
   view: CitationsView | undefined;
   direction: Direction;
-  bring: readonly MenuItem[];
+  bring: readonly MenuRow[];
   onLibrary(id: string): void;
   onDirection(direction: Direction): void;
 }) {
@@ -314,23 +313,22 @@ function FromWorks({
       <div className="lit-works">
         <MenuButton
           className="btn"
-          label={label}
-          menuLabel={t`Library`}
+          label={t`Library`}
           disabled={
             library === undefined ? t`The project has no library that can be read` : undefined
           }
-          items={libraries.map((location) => ({
+          rows={libraries.map((location) => ({
             label: named(location, location.sourceCount),
             icon: "library",
-            mark: "radio",
-            on: location.id === library?.id,
+            radio: "end",
+            checked: location.id === library?.id,
             run: () => onLibrary(location.id),
           }))}
         >
           <Icon name="library" />
           {label} <Icon name="chevron-down" size="sm" />
         </MenuButton>
-        <MenuButton className="btn btn-ghost" label={t`Use a .bib or PDFs…`} items={bring}>
+        <MenuButton className="btn btn-ghost" label={t`Use a .bib or PDFs…`} rows={bring}>
           <Icon name="upload" />
           <Trans>Use a .bib or PDFs…</Trans>
         </MenuButton>
@@ -459,7 +457,7 @@ export function Start({
   library: Location | undefined;
   libraries: readonly Location[];
   view: CitationsView | undefined;
-  bring: readonly MenuItem[];
+  bring: readonly MenuRow[];
   recent: readonly Recent[];
   /** Why *Search* cannot be pressed now; empty when what is missing is on screen. */
   cannotSearch: string | undefined;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { goBuild, HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/MenuButton";
+import { MenuButton } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
 import { type Taxonomy, ThemeDialogs } from "./Taxonomy";
 import type { TaxonomyView, ThemeView } from "./taxonomy";
@@ -94,23 +94,23 @@ export function ThemePage({
         <MenuButton
           id="tp-more"
           label={t`More about this theme`}
-          items={() => [
+          rows={() => [
             {
               label: t`Add references…`,
               icon: "book-open",
               run: () => setDialog("add"),
-              ...(readOnly === undefined ? {} : { blocked: readOnly }),
+              reason: readOnly,
             },
             {
               label: t`Edit theme…`,
               icon: "pencil",
               run: () => setDialog("edit"),
-              ...(readOnly === undefined ? {} : { blocked: readOnly }),
+              reason: readOnly,
             },
+            "-",
             {
               label: t`Search literature with it…`,
               icon: "search",
-              before: true,
               run: () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]),
             },
             { label: t`Show on the map`, icon: "scatter", run: () => onMap(theme) },

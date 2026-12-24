@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { MenuItem } from "../../ui/ContextMenu";
+import type { MenuAction, MenuRow } from "../../ui/Menu";
 import type { Command } from "./keys";
 import type { RunHow } from "./python";
 
@@ -64,233 +64,229 @@ export interface Shown {
   readonly scrollLong: boolean;
 }
 
-const blocked = (reason: string | undefined) => (reason === undefined ? {} : { blocked: reason });
-const noOutput = (target: Target) =>
-  blocked(target.hasOutput ? undefined : t`This cell has no output`);
+const noOutput = (target: Target) => (target.hasOutput ? undefined : t`This cell has no output`);
 
-export const editItems = (a: NotebookActions): MenuItem[] => [
-  { label: t`Cut`, kbd: "X", run: () => a.command("cut") },
-  { label: t`Copy`, kbd: "C", run: () => a.command("copy") },
-  { label: t`Paste below`, kbd: "V", run: () => a.command("pasteBelow") },
+export const editItems = (a: NotebookActions): MenuRow[] => [
+  { label: t`Cut`, keys: "X", run: () => a.command("cut") },
+  { label: t`Copy`, keys: "C", run: () => a.command("copy") },
+  { label: t`Paste below`, keys: "V", run: () => a.command("pasteBelow") },
   { label: t`Duplicate`, run: a.duplicate },
-  { label: t`Move up`, kbd: "Ctrl+Shift+↑", run: () => a.command("moveUp") },
-  { label: t`Move down`, kbd: "Ctrl+Shift+↓", run: () => a.command("moveDown") },
-  { label: t`Undo`, kbd: "Z", run: () => a.command("undo") },
-  { label: t`Delete`, icon: "trash", kbd: "D  D", run: () => a.command("delete") },
+  { label: t`Move up`, keys: "Ctrl+Shift+↑", run: () => a.command("moveUp") },
+  { label: t`Move down`, keys: "Ctrl+Shift+↓", run: () => a.command("moveDown") },
+  { label: t`Undo`, keys: "Z", run: () => a.command("undo") },
+  { label: t`Delete`, icon: "trash", keys: "D  D", run: () => a.command("delete") },
 ];
 
-const viewItems = (a: NotebookActions, target: Target, shown: Shown): MenuItem[] => [
+const viewItems = (a: NotebookActions, target: Target, shown: Shown): MenuRow[] => [
   {
     label: t`Line numbers`,
-    mark: "check",
-    on: shown.numbers,
-    kbd: "Shift+L",
+    checked: shown.numbers,
+    keys: "Shift+L",
     run: () => a.command("lineNumbers"),
   },
   {
     label: t`Output of this cell`,
-    mark: "check",
-    on: target.hasOutput && !target.hidden,
-    kbd: "O",
+    checked: target.hasOutput && !target.hidden,
+    keys: "O",
     run: () => a.command("toggleOutputs"),
-    ...noOutput(target),
+    reason: noOutput(target),
   },
   {
     label: t`Scroll long outputs`,
-    mark: "check",
-    on: shown.scrollLong,
-    kbd: "Shift+O",
+    checked: shown.scrollLong,
+    keys: "Shift+O",
     run: a.scrollLong,
   },
   {
     label: t`Text beside its source`,
-    mark: "check",
-    on: target.beside,
-    kbd: "Shift+R",
+    checked: target.beside,
+    keys: "Shift+R",
     run: () => a.command("sideBySide"),
-    ...blocked(target.kind === "markdown" ? undefined : t`This is not a text cell`),
+    reason: target.kind === "markdown" ? undefined : t`This is not a text cell`,
   },
-  { label: t`Fold all headings`, kbd: "Ctrl+Shift+←", run: () => a.command("collapseAll") },
-  { label: t`Unfold all headings`, kbd: "Ctrl+Shift+→", run: () => a.command("expandAll") },
+  { label: t`Fold all headings`, keys: "Ctrl+Shift+←", run: () => a.command("collapseAll") },
+  { label: t`Unfold all headings`, keys: "Ctrl+Shift+→", run: () => a.command("expandAll") },
 ];
 
-const keepItems = (a: NotebookActions, target: Target): MenuItem[] => [
+const keepItems = (a: NotebookActions, target: Target): MenuRow[] => [
   {
     label: t`Keep`,
     icon: "pin",
     run: a.keep,
-    ...blocked(target.canKeep ? undefined : t`There is nothing to keep, or it is kept already`),
+    reason: target.canKeep ? undefined : t`There is nothing to keep, or it is kept already`,
   },
 ];
-const copyItems = (a: NotebookActions, target: Target): MenuItem[] => [
+const copyItems = (a: NotebookActions, target: Target): MenuAction[] => [
   {
     label: t`Copy as image`,
     icon: "copy",
     run: a.copyImage,
-    ...blocked(target.hasImage ? undefined : t`This output is not an image`),
+    reason: target.hasImage ? undefined : t`This output is not an image`,
   },
-  { label: t`Copy as data`, run: a.copyData, ...noOutput(target) },
+  { label: t`Copy as data`, run: a.copyData, reason: noOutput(target) },
 ];
 
-export const askItem = (a: NotebookActions, target: Target): MenuItem => ({
+export const askItem = (a: NotebookActions, target: Target): MenuRow => ({
   label: t`Ask the agent`,
   icon: "sparkle",
-  children: [
+  sub: [
     { label: t`Explain this`, run: () => a.ask("explain") },
     {
       label: t`Fix the error`,
       run: () => a.ask("fix"),
-      ...blocked(target.failed ? undefined : t`This cell did not fail`),
+      reason: target.failed ? undefined : t`This cell did not fail`,
     },
     { label: t`Ask something else…`, run: () => a.ask("other") },
   ],
 });
 
-export function runMenu(a: NotebookActions, target: Target, none: string | undefined): MenuItem[] {
+export function runMenu(a: NotebookActions, target: Target, none: string | undefined): MenuRow[] {
   return [
-    { label: t`Run this cell`, icon: "play", kbd: "Ctrl+Enter", run: () => a.run("stay") },
+    { label: t`Run this cell`, icon: "play", keys: "Ctrl+Enter", run: () => a.run("stay") },
     {
       label: t`Run cell and go on`,
       icon: "arrow-down",
-      kbd: "Shift+Enter",
+      keys: "Shift+Enter",
       run: () => a.run("advance"),
     },
     {
       label: t`Run cell and add one below`,
       icon: "plus",
-      kbd: "Alt+Enter",
+      keys: "Alt+Enter",
       run: () => a.run("insert"),
     },
-    { label: t`Run all above`, before: true, run: a.runAbove, ...blocked(target.runBlocked) },
-    { label: t`Run this cell and all below`, run: a.runBelow, ...blocked(target.runBlocked) },
+    "-",
+    { label: t`Run all above`, run: a.runAbove, reason: target.runBlocked },
+    { label: t`Run this cell and all below`, run: a.runBelow, reason: target.runBlocked },
+    "-",
     {
       label: t`Restart and run all…`,
       icon: "refresh",
-      before: true,
       run: () => a.restartAnd("runAll"),
-      ...blocked(none),
+      reason: none,
     },
   ];
 }
 
-export const addMenu = (a: NotebookActions): MenuItem[] => [
-  { label: t`Code below`, kbd: "B", run: () => a.command("insertBelow") },
-  { label: t`Code above`, kbd: "A", run: () => a.command("insertAbove") },
-  { label: t`Text below`, kbd: "B  M", run: a.addText },
-  { label: t`Heading below`, kbd: "Shift+B", run: () => a.command("headingBelow") },
-  { label: t`Plain text, never run`, kbd: "B  R", run: a.addPlain },
+export const addMenu = (a: NotebookActions): MenuRow[] => [
+  { label: t`Code below`, keys: "B", run: () => a.command("insertBelow") },
+  { label: t`Code above`, keys: "A", run: () => a.command("insertAbove") },
+  { label: t`Text below`, keys: "B  M", run: a.addText },
+  { label: t`Heading below`, keys: "Shift+B", run: () => a.command("headingBelow") },
+  { label: t`Plain text, never run`, keys: "B  R", run: a.addPlain },
 ];
 
-export const moreMenu = (a: NotebookActions, target: Target, shown: Shown): MenuItem[] => [
-  { label: t`Edit cells`, icon: "pencil", children: editItems(a) },
-  { label: t`Show and hide`, icon: "eye-off", children: viewItems(a, target, shown) },
+export const moreMenu = (a: NotebookActions, target: Target, shown: Shown): MenuRow[] => [
+  { label: t`Edit cells`, icon: "pencil", sub: editItems(a) },
+  { label: t`Show and hide`, icon: "eye-off", sub: viewItems(a, target, shown) },
   { label: t`Clear all outputs`, icon: "trash", run: a.clearAll },
-  { label: t`Show in Files`, icon: "folder", before: true, run: a.showInFiles },
+  "-",
+  { label: t`Show in Files`, icon: "folder", run: a.showInFiles },
+  "-",
   {
     label: t`All commands and keys…`,
     icon: "list-checks",
-    kbd: "Ctrl+Shift+H",
-    before: true,
+    keys: "Ctrl+Shift+H",
     run: a.keys,
   },
 ];
 
 /** The "…" of the selected cell, and the right button on a cell. */
-export function cellMenu(a: NotebookActions, target: Target): MenuItem[] {
+export function cellMenu(a: NotebookActions, target: Target): MenuRow[] {
   const change = (
     label: string,
     kind: Target["kind"],
-    kbd: string,
+    keys: string,
     command: Command,
-  ): MenuItem => ({
+  ): MenuRow => ({
     label,
-    mark: "radio",
-    on: target.kind === kind,
-    kbd,
+    radio: true,
+    checked: target.kind === kind,
+    keys,
     run: () => a.command(command),
   });
   return [
     target.running
       ? { label: t`Cancel run`, icon: "stop", run: a.cancelRun }
-      : { label: t`Run`, icon: "play", kbd: "Ctrl+Enter", run: () => a.run("stay") },
+      : { label: t`Run`, icon: "play", keys: "Ctrl+Enter", run: () => a.run("stay") },
     {
       label: t`More ways to run`,
-      children: [
-        { label: t`Run all above`, run: a.runAbove, ...blocked(target.runBlocked) },
-        { label: t`Run this cell and all below`, run: a.runBelow, ...blocked(target.runBlocked) },
+      sub: [
+        { label: t`Run all above`, run: a.runAbove, reason: target.runBlocked },
+        { label: t`Run this cell and all below`, run: a.runBelow, reason: target.runBlocked },
       ],
     },
+    "-",
     {
       label: t`Edit`,
       icon: "pencil",
-      before: true,
-      children: editItems(a),
+      sub: editItems(a),
     },
     {
       label: t`Change to`,
       icon: "type",
-      children: [
+      sub: [
         change(t`Code`, "code", "Y", "toCode"),
         change(t`Text`, "markdown", "M", "toMarkdown"),
         change(t`Plain text, never run`, "raw", "R", "toRaw"),
-        { label: t`Heading, level 1 to 6`, kbd: "1 … 6", run: () => a.command("heading1") },
+        { label: t`Heading, level 1 to 6`, keys: "1 … 6", run: () => a.command("heading1") },
       ],
     },
     {
       label: t`Merge and split`,
-      children: [
+      sub: [
         {
           label: t`Split at the cursor`,
-          kbd: "Ctrl+Shift+-",
+          keys: "Ctrl+Shift+-",
           run: a.split,
-          ...blocked(target.writing ? undefined : t`Put the cursor in the cell first`),
+          reason: target.writing ? undefined : t`Put the cursor in the cell first`,
         },
-        { label: t`Merge the selected cells`, kbd: "Shift+M", run: () => a.command("merge") },
+        { label: t`Merge the selected cells`, keys: "Shift+M", run: () => a.command("merge") },
         {
           label: t`Merge with the one above`,
-          kbd: "Ctrl+Backspace",
+          keys: "Ctrl+Backspace",
           run: () => a.command("mergeAbove"),
         },
         {
           label: t`Merge with the one below`,
-          kbd: "Ctrl+Shift+M",
+          keys: "Ctrl+Shift+M",
           run: () => a.command("mergeBelow"),
         },
       ],
     },
     ...(target.kind === "code"
       ? [
+          "-" as const,
           {
             label: t`Output`,
             icon: "table" as const,
-            before: true,
-            children: [
+            sub: [
               ...keepItems(a, target),
               ...copyItems(a, target).map(({ icon: _icon, ...row }) => row),
               {
                 label: t`Hide or show`,
-                kbd: "O",
+                keys: "O",
                 run: () => a.command("toggleOutputs"),
-                ...noOutput(target),
+                reason: noOutput(target),
               },
-              { label: t`Clear`, run: a.clearOutput, ...noOutput(target) },
+              { label: t`Clear`, run: a.clearOutput, reason: noOutput(target) },
               {
                 label: t`Run details`,
                 icon: "info" as const,
                 run: a.details,
-                ...blocked(target.hasRecord ? undefined : t`This cell has no record of a run`),
+                reason: target.hasRecord ? undefined : t`This cell has no record of a run`,
               },
             ],
           },
         ]
-      : []),
-    { label: t`Make a note…`, icon: "pencil", before: target.kind !== "code", run: a.note },
+      : ["-" as const]),
+    { label: t`Make a note…`, icon: "pencil", run: a.note },
     askItem(a, target),
   ];
 }
 
 /** The right button on an output. */
-export const outputMenu = (a: NotebookActions, target: Target): MenuItem[] => [
+export const outputMenu = (a: NotebookActions, target: Target): MenuRow[] => [
   ...keepItems(a, target),
   { label: t`Make a note…`, icon: "pencil", run: a.note },
   // Not in the mockup, and kept: a reference to the kept file, which a manuscript cites (ADR-0063).
@@ -298,10 +294,12 @@ export const outputMenu = (a: NotebookActions, target: Target): MenuItem[] => [
     label: t`Make a reference…`,
     icon: "book-open",
     run: a.reference,
-    ...blocked(target.canRefer ? undefined : t`Only a figure or a table can be cited`),
+    reason: target.canRefer ? undefined : t`Only a figure or a table can be cited`,
   },
-  ...copyItems(a, target).map((row, at) => (at === 0 ? { ...row, before: true } : row)),
-  { label: t`Hide`, kbd: "O", before: true, run: () => a.command("toggleOutputs") },
+  "-",
+  ...copyItems(a, target),
+  "-",
+  { label: t`Hide`, keys: "O", run: () => a.command("toggleOutputs") },
   { label: t`Clear`, icon: "trash", run: a.clearOutput },
   askItem(a, target),
 ];

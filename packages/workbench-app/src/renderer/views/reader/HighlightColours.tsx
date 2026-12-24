@@ -130,6 +130,7 @@ export function ColourControl({
   const name = t`Highlight colour: ${names[color]}`;
   return (
     <MenuButton
+      align="start"
       id="hl-colour"
       className="btn btn-ghost btn-sm rd-colour-btn"
       label={name}
