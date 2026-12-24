@@ -4,7 +4,8 @@
  */
 
 /* ---------- Library layout ---------- */
-.main > .library-views { overflow-x: auto; overflow-y: hidden; }
+/* Many PDFs open: the strip moves with the wheel and to the tab that is shown, and no scroll bar presses the tabs. */
+.main > .library-views { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .main > .library-views .tab { text-decoration: none; flex-shrink: 0; }
 .main > .library-views .tab[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 500; }
 .main > .library-views .tab[aria-current="page"]::after {
