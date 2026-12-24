@@ -40,7 +40,7 @@ Then the features no page has yet, by `docs/design/ux-review-2026-12-23.md`.
 
 ## Found on the way
 
-- Opening a project blocks the server in one go: about 2.5 s with the computer very loaded (first burst of requests in `shell.spec.ts`). Find what loads then and load it apart.
+- Fixed: opening a project blocked the server for 3.7 s, counting on disk the size of the environments before answering `environments.status`. They are counted apart now, and `environments.changed` says when they are known (56 ms).
 
 ## Unfinished work in other branches (2026-12-23)
 

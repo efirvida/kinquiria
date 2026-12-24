@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
@@ -246,29 +246,39 @@ export function createEnvironments(options: EnvironmentsOptions) {
     }
   }
 
-  function sizeOf(path: string): number {
+  /** How much each environment takes on disk, with the state of it (its lock) that was measured. */
+  const sizes = new Map<string, { readonly of: string; readonly bytes?: number }>();
+
+  async function measure(dir: string): Promise<number> {
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     let total = 0;
-    const walk = (dir: string) => {
-      let entries: import("node:fs").Dirent[];
-      try {
-        entries = readdirSync(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      for (const entry of entries) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (entry.isFile()) {
-          try {
-            total += statSync(full).size;
-          } catch {
-            /* gone while counting */
-          }
-        }
-      }
-    };
-    walk(path);
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) total += await measure(full);
+      // A file that is gone while counting takes nothing.
+      else if (entry.isFile())
+        total += await stat(full).then(
+          ({ size }) => size,
+          () => 0,
+        );
+    }
     return total;
+  }
+
+  /**
+   * The size of an environment, when it is known. An environment has tens of thousands of files: they are counted apart, so
+   * that nobody waits for it, and `changed` says when the size is there.
+   */
+  function sizeOf(name: string, state: string): number | undefined {
+    const known = sizes.get(name);
+    if (known?.of === state) return known.bytes;
+    sizes.set(name, { of: state });
+    void measure(dirOf(name)).then((bytes) => {
+      if (sizes.get(name)?.of !== state) return;
+      sizes.set(name, { of: state, bytes });
+      options.changed?.();
+    });
+    return undefined;
   }
 
   function summary(name: string, withSize: boolean): EnvironmentSummary {
@@ -285,6 +295,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
       lockDigest = undefined;
     }
     const pythonVersion = pythonVersionOf(name);
+    const sizeBytes =
+      withSize && ready ? sizeOf(name, `${lockDigest ?? ""} ${changedAt ?? ""}`) : undefined;
     return {
       name,
       ready,
@@ -294,7 +306,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
       ...(lockDigest === undefined ? {} : { lockDigest }),
       ...(meta.createdAt === undefined ? {} : { createdAt: meta.createdAt }),
       ...(changedAt === undefined ? {} : { changedAt }),
-      ...(withSize && ready ? { sizeBytes: sizeOf(dirOf(name)) } : {}),
+      ...(sizeBytes === undefined ? {} : { sizeBytes }),
       requested: meta.requested ?? [],
     };
   }

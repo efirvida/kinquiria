@@ -4679,6 +4679,10 @@ msgstr "In project"
 msgid "In the application’s folder"
 msgstr "In the application’s folder"
 
+#: src/renderer/views/environments/EnvironmentsShell.tsx
+msgid "In the application’s folder, shared by all your projects."
+msgstr "In the application’s folder, shared by all your projects."
+
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "In the project’s keywords"
 msgstr "In the project’s keywords"
