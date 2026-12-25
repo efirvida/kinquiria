@@ -84,9 +84,21 @@ export function installGrammar(app: LibraryApp, state: GrammarParityState): void
 }
 
 /** The project of files-manuscript.html: that of files-shell.js, with the paper, its library, its accepted claim and what was kept for it. */
+const FIT = "batch,b,A,R²\nB1,-0.081,118.2,0.87\nB2,-0.092,131.0,0.90\nB3,-0.090,127.4,0.88\n";
+export const CHART_TABLE = "R-4c81d9a0";
+/** A table read from a figure of a paper, with how sure each value is. */
+export function keepChartTable(h: Parameters<typeof keepTable>[0]): void {
+  keepTable(h, {
+    id: CHART_TABLE,
+    file: "stress-against-cycles.csv",
+    title: "Stress against cycles, reference joints",
+    csv: "Cycles,±,Stress (MPa),±\n100000,2.1 %,41.2,0.3\n1000000,2.1 %,33.5,0.3\n10000000,2.2 %,27.9,0.3\n",
+    chart: { chart: "data/charts/wang2022-figure-5.chart.json", figure: "Figure 5", work: "Wang and Li 2022" },
+  });
+}
 export async function seedManuscript(
   app: LibraryApp,
-  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted" } = {},
+  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted"; chart?: boolean; own?: "kept" | "newer" | "changed" | "estimate" } = {},
 ): Promise<void> {
   const project = app.fixture.projectDir;
   await seedFilesProject(app);
@@ -96,7 +108,21 @@ export async function seedManuscript(
     ? paper.flatMap((line) => (line === "\\input{sections/methods}" ? [...UNRESOLVED_LINES, line] : [line]))
     : paper;
   // The stand-in checker finds one mistake in the page's text; `clean` is the text without it.
-  const text = lines.join("\n");
+  let text = lines.join("\n");
+  const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
+  const { path: fit } = keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: FIT });
+  if (options.chart || options.own === "estimate") keepChartTable(h);
+  // A number of a table in the text, where the paper has one of a claim.
+  if (options.own !== undefined) {
+    const { entity } = (await app.call(
+      "manuscript.value.keep",
+      options.own === "estimate" ? { result: CHART_TABLE, row: 0, column: 2 } : { result: "R-6a2fd1b8", row: 1, column: 1 },
+    )) as { entity: string };
+    text = text.replace("\\kqvalue{C-004/mean}", `\\kqvalue{${entity}/value}`);
+    if (options.own === "changed") await writeFile(fit, FIT.replace("0.081", "0.082"));
+    if (options.own === "newer")
+      keepTable(h, { id: "R-7b30e2c9", file: "basquin-fit-2.csv", title: "Basquin fit by batch", csv: FIT.replace("-0.092", "-0.094"), createdAt: "2026-12-05T10:00:00.000Z" });
+  }
   await writeFile(join(project, "main.tex"), options.grammar === "clean" ? text.replace("results shows", "results show") : options.translated ? text.replace(PAPER[19] as string, OWN_LINE) : text);
   if (options.ownBib) await writeFile(join(project, "refs.bib"), "% written by hand\n");
   await writeFile(join(project, "sections", "results.tex"), RESULTS);
@@ -126,11 +152,9 @@ export async function seedManuscript(
       },
     },
   ]);
-  const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
   keepFigure(h, { id: "R-3f9a1c72", file: "cycles-by-batch.png", bytes: png(96, 200), title: "Cycles to failure by batch" });
   const changed = keepFigure(h, { id: "R-8b04d6e1", file: "residuals.png", bytes: png(48, 90), title: "Residuals against fitted life" });
   await writeFile(changed.path, png(48, 91));
-  keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: "batch,b,A,R²\nB1,-0.081,118.2,0.87\nB2,-0.092,131.0,0.90\nB3,-0.090,127.4,0.88\n" });
   keepPassage(h, { id: "R-b7d2e905", source: "thesis:S-0001", page: 7, title: "Stiffness loss once the load ratio drifts" });
   if (options.proposals !== false) await reviewPaper(app);
   if (options.translated !== undefined) await translateInPaper(app, options.translated === "accepted");
@@ -431,6 +455,12 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await words(page, "C-004/mean").click();
     await button(page, "Show the claim").waitFor();
   }),
+  ...(["own", "newer", "changed", "estimate"] as const).map((name) =>
+    state(`value-${name}`, async (page) => {
+      await words(page, "/value").click();
+      await button(page, "Open the result").waitFor();
+    }, { seed: { own: name === "own" ? "kept" : name } }),
+  ),
   state("citation", async (page) => {
     await words(page, "okonkwo2019").click();
     await button(page, "Open the PDF").waitFor();
@@ -502,7 +532,33 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
       ["figure", "Figure…"],
       ["table", "Table…"],
     ] as const
-  ).map(([kind, label]) => state(`insert-${kind}`, async (page) => (await caret(page, 24), await insertBy(page, label)))),
+  ).map(([kind, label]) => state(`insert-${kind}`, async (page) => (await caret(page, 24), await insertBy(page, label)), kind === "value" ? { seed: { chart: true } } : {})),
+  ...(
+    [
+      ["table", "Basquin fit by batch"],
+      ["cell", "Basquin fit by batch", "-0.092"],
+      ["estimate", "Stress against cycles", "41.2"],
+    ] as const
+  ).map(([name, table, number]) =>
+    state(`insert-value-${name}`, async (page) => {
+      await caret(page, 24);
+      await insertBy(page, "Value…");
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("option").filter({ hasText: table }).click();
+      await dialog.getByRole("table").waitFor();
+      if (number === undefined) return;
+      await dialog.getByRole("button", { name: number, exact: true }).click();
+      await dialog.getByRole("combobox", { name: "Decimals" }).waitFor();
+    }, { seed: { chart: true } }),
+  ),
+  state("insert-value-none", async (page, app) => {
+    // The PDF of the page was made before: without the library its citations would not be found either.
+    await app.call("library.path.save", { resolution: [], policies: {} });
+    await caret(page, 24);
+    await words(page, "is the number of cycles").click({ button: "right" });
+    await choose(page, "Insert", "Value…");
+    await page.getByRole("dialog").getByText("this project has no library").waitFor();
+  }),
   ...(["built", "waiting", "building", "failed", "timeout", "unresolved", "notes", "off", "conflict", "unavailable", "log"] as const).map(build),
   state("compare", async (page, app) => {
     await driveBuild(page, app, "conflict");

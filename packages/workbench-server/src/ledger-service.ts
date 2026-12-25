@@ -15,6 +15,7 @@ import {
   addComment,
   addEvidence,
   admitResult,
+  admitValue,
   type CheckableLink,
   type ClaimBasis,
   ClaimBook,
@@ -23,11 +24,13 @@ import {
   type ClaimRow,
   countClaims,
   discardDraft,
+  holdsArtifact,
   linksOf,
   markComment,
   type NewEvidence,
   nextClaimId,
   type OwnResult,
+  type OwnValue,
   recordCheck,
   recordPassageCheck,
   removeEvidence,
@@ -323,6 +326,11 @@ export function createLedgerService(options: LedgerServiceOptions) {
     });
     return { library, evidence };
   };
+  /** A result as the ledger of one library names it: the source it was read from is there only when it is of that library. */
+  const resultIn = ({ id }: LedgerLibrary, { source, ...own }: OwnResult): OwnResult => ({
+    ...own,
+    ...(source?.startsWith(`${id}:`) ? { source: source.slice(id.length + 1) } : {}),
+  });
   /** Adds it to a claim that a library holds, which has to be the library of the evidence. */
   const add = async (
     holder: LedgerLibrary,
@@ -342,13 +350,9 @@ export function createLedgerService(options: LedgerServiceOptions) {
           evidence.push(one);
           continue;
         }
-        const { source, ...own } = one.result;
-        const ours = source?.startsWith(`${holder.id}:`)
-          ? { source: source.slice(holder.id.length + 1) }
-          : {};
         evidence.push({
           relation: one.relation,
-          ...(await admitResult(holder.root, { ...own, ...ours }, by())),
+          ...(await admitResult(holder.root, resultIn(holder, one.result), by())),
         });
       }
       await addEvidence(
@@ -388,6 +392,34 @@ export function createLedgerService(options: LedgerServiceOptions) {
 
   return {
     claimsByReference,
+
+    /**
+     * Admits one number of a result for the text, and the result with it (ADR-0084 decision 7). No claim says which library: one
+     * that has the number already answers; else it is the library an estimate was read from, so that it falls with its source,
+     * then one that has the result, then the first that can be written in, as `\\kqvalue` looks for it in path order.
+     */
+    async keepValue(result: OwnResult, value: OwnValue): Promise<void> {
+      const libraries = options.libraries();
+      const [first] = libraries;
+      if (first === undefined)
+        throw new MethodError(
+          "rejected",
+          "a number is kept in a library, and the project has none",
+        );
+      const held: LedgerLibrary[] = [];
+      for (const library of libraries) {
+        if (await holdsArtifact(library.root, value.id)) {
+          if (library.readOnly) return;
+          await write(() => admitValue(library.root, resultIn(library, result), value, by()));
+          return;
+        }
+        if (await holdsArtifact(library.root, result.id)) held.push(library);
+      }
+      const from = libraries.filter(({ id }) => result.source?.startsWith(`${id}:`));
+      const library =
+        [...from, ...held, ...libraries].find(({ readOnly }) => !readOnly) ?? writable(first);
+      await write(() => admitValue(library.root, resultIn(library, result), value, by()));
+    },
 
     /** The claims that rest on one reference, with the state of each check. */
     async claimsOn(

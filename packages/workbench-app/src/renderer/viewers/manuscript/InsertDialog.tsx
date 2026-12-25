@@ -7,9 +7,20 @@ import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
 import type { HostApi } from "../types";
+import { type Cell, CellPicker, useLook } from "./CellPicker";
 import { authorOf } from "./citations";
 import { Preview, type Shown, type SourceRow } from "./Preview";
-import { choicesOf, filtered, grouped, type PickerKind, type RowView, step } from "./references";
+import {
+  canChoose,
+  choicesOf,
+  filtered,
+  grouped,
+  ownRow,
+  type PickerKind,
+  type RowView,
+  step,
+  valueRows,
+} from "./references";
 import type { Structure } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
 
@@ -77,6 +88,7 @@ export function InsertDialog({
   const { t } = useLingui();
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
+  const beside = useRef<HTMLElement>(null);
   const [query, setQuery] = useState(typed);
   const [picked, setPicked] = useState(asked);
   const kept = useReferenceList(
@@ -84,6 +96,10 @@ export function InsertDialog({
     kind === "citation" || kind === "label" ? "value" : kind,
     kind !== "citation" && kind !== "label",
   );
+  /** A number can be taken from the tables too. */
+  const tables = useReferenceList(host, "table", kind === "value").result;
+  const [cell, setCell] = useState<Cell>();
+  const [keeping, setKeeping] = useState<{ busy?: boolean; error?: string }>({});
   const [sources, setSources] = useState<{
     rows?: readonly RowView[];
     found?: readonly SourceRow[];
@@ -129,14 +145,21 @@ export function InsertDialog({
               table: (place, line) => t`Table, ${place}line ${line}`,
               section: (place, line) => t`Section, ${place}line ${line}`,
             })
-          : kept.result && choicesOf(kept.result),
-    [kind, sources.rows, labels, structure, path, kept.result, t],
+          : kept.result?.type === "value"
+            ? tables && valueRows(kept.result, tables)
+            : kept.result && choicesOf(kept.result),
+    [kind, sources.rows, labels, structure, path, kept.result, tables, t],
   );
   const rows = all === undefined ? undefined : kind === "citation" ? all : filtered(all, query);
   const first = step(rows ?? [], -1, 1);
-  const found = rows?.findIndex((row) => row.key === picked && row.insertion !== undefined) ?? -1;
+  const found = rows?.findIndex((row) => row.key === picked && canChoose(row)) ?? -1;
   const at = found >= 0 ? found : first;
   const chosen = rows?.[at];
+  const from = chosen?.cells;
+  const taken = from !== undefined && cell?.result === from.id ? cell : undefined;
+  const { look, error: unread } = useLook(host, taken);
+  /** What goes into the text: a table has nothing until one of its numbers is chosen. */
+  const written = from === undefined ? chosen : look && ownRow(look);
   const error = kind === "citation" ? sources.error : kept.error;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the row that is chosen is brought into view.
   useEffect(() => {
@@ -194,8 +217,8 @@ export function InsertDialog({
     },
     value: {
       title: t`Insert a value`,
-      search: t`Search in your accepted claims`,
-      none: t`Your accepted claims have no value yet.`,
+      search: t`Search in your claims and tables`,
+      none: t`There is no value yet. Accept a claim that has one, or keep a table in a notebook.`,
     },
     figure: {
       title: t`Insert a figure`,
@@ -208,10 +231,24 @@ export function InsertDialog({
       none: t`You have not kept a table yet. Keep one in a notebook.`,
     },
   }[kind];
+  const closed = kept.result?.type === "value" ? kept.result.closed : undefined;
   const insert = () => {
-    if (chosen === undefined) return;
-    onClose();
-    onInsert(chosen);
+    if (written === undefined || keeping.busy) {
+      // Enter in the search box, on a table: the next thing to do is to choose a number of it.
+      if (from !== undefined)
+        beside.current?.querySelector<HTMLElement>(".pick-cell[tabindex='0']")?.focus();
+      return;
+    }
+    const done = (row: RowView) => {
+      onClose();
+      onInsert(row);
+    };
+    if (taken === undefined) return done(written);
+    setKeeping({ busy: true });
+    host.request("manuscript.value.keep", taken).then(
+      (own) => done(ownRow(own)),
+      (reason: unknown) => setKeeping({ error: messageOf(reason) }),
+    );
   };
   return (
     <Ask
@@ -219,9 +256,17 @@ export function InsertDialog({
       wide
       look
       onCancel={onClose}
+      error={
+        keeping.error === undefined ? undefined : [t`The number was not put in`, keeping.error]
+      }
       actions={[
         { label: t`Cancel`, run: onClose },
-        { label: t`Insert`, look: "primary", busy: chosen === undefined, run: insert },
+        {
+          label: t`Insert`,
+          look: "primary",
+          busy: written === undefined || keeping.busy === true,
+          run: insert,
+        },
       ]}
     >
       <input
@@ -266,10 +311,10 @@ export function InsertDialog({
               key={row.key}
               id={`${id}-${index}`}
               aria-selected={index === at}
-              {...(row.insertion === undefined ? { "aria-disabled": true } : {})}
-              onClick={() => row.insertion !== undefined && setPicked(row.key)}
+              {...(canChoose(row) ? {} : { "aria-disabled": true })}
+              onClick={() => canChoose(row) && setPicked(row.key)}
             >
-              <Icon name={row.insertion === undefined ? "alert" : row.icon} />
+              <Icon name={canChoose(row) ? row.icon : "alert"} />
               <span>
                 <b>{row.title}</b>
                 <span className="meta">{row.reason ?? row.meta}</span>
@@ -287,15 +332,47 @@ export function InsertDialog({
               {error}
             </p>
           ) : (
-            rows?.length === 0 && (
-              <p className="empty">{query === "" ? words.none : <Trans>Nothing found.</Trans>}</p>
-            )
+            <>
+              {rows?.length === 0 && (query !== "" || closed === undefined) && (
+                <p className="empty">{query === "" ? words.none : <Trans>Nothing found.</Trans>}</p>
+              )}
+              {closed !== undefined && (
+                <p className="empty">
+                  {closed === "no_library" ? (
+                    <Trans>
+                      A number is kept in a library with the result it comes from, and this project
+                      has no library. Add or create one in Libraries.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      A number of a table is kept in a library with the result it comes from, and
+                      every library of this project is read-only.
+                    </Trans>
+                  )}
+                </p>
+              )}
+            </>
           )}
         </div>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard reaches it. */}
-        <section className="pick-look" aria-label={t`Preview`} tabIndex={0}>
+        <section className="pick-look" aria-label={t`Preview`} tabIndex={0} ref={beside}>
           {chosen !== undefined && (
             <>
+              {from !== undefined && (
+                <div className="pick-what" key={chosen.key}>
+                  <CellPicker
+                    table={from}
+                    host={host}
+                    cell={taken}
+                    look={look}
+                    onCell={(next) => {
+                      setKeeping({});
+                      setCell(next);
+                    }}
+                  />
+                  {unread !== undefined && <p role="alert">{unread}</p>}
+                </div>
+              )}
               {shown && (
                 <div className="pick-what" key={chosen.key}>
                   <Preview
@@ -308,12 +385,14 @@ export function InsertDialog({
                   />
                 </div>
               )}
-              <details className="pick-out">
-                <summary>
-                  <Trans>What goes into the text</Trans>
-                </summary>
-                <pre>{nameOnly ? chosen.name : chosen.insertion}</pre>
-              </details>
+              {written !== undefined && (
+                <details className="pick-out">
+                  <summary>
+                    <Trans>What goes into the text</Trans>
+                  </summary>
+                  <pre>{nameOnly ? written.name : written.insertion}</pre>
+                </details>
+              )}
             </>
           )}
         </section>

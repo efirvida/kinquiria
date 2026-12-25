@@ -55,7 +55,6 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .rv > .diff { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* workbench.css gives every .modal a width after the mockup sheets. */
 .modal.close-ask.is-look { width: min(860px, calc(100vw - 48px)); }
-.pick-list > .empty { padding: var(--s-3); }
 
 /* Grammar and spelling findings (M8b): the wave of mockup.css `.squiggle` (a 1.5px wavy underline in --inconclusive) on the empty
    box Monaco lays under a marker's text. A box has no text to decorate, so the wave is a mask in the token's colour. */

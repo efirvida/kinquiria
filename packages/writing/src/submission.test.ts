@@ -122,6 +122,20 @@ test("values are those of the claims, and what cannot be read is said to be not 
   );
 });
 
+test("a number of a kept table is linked, with the uncertainty beside it, and is not one typed by hand", () => {
+  const found = numbers(
+    "The slope is \\kqvalue{V-12345678/value}~$\\pm$~\\kqvalue{V-12345678/uncertainty} here.",
+    [
+      { name: "V-12345678/value", value: "0.709" },
+      { name: "V-12345678/uncertainty", value: "0.012" },
+    ],
+  );
+  assert.deepEqual(
+    found.map(({ kind, values }) => [kind, values]),
+    [["values_same", { n: "2" }]],
+  );
+});
+
 const RULES: JournalRules = { sections: [], statements: [], formats: [] };
 test("the rules of a journal: words, sections, statements, style and formats", () => {
   const document = paper(

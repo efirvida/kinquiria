@@ -20,6 +20,8 @@ type Kept =
   | Extract<Result, { type: "table" }>["tables"][number];
 export type ValueChoice = Extract<Result, { type: "value" }>["values"][number];
 export type KeptChoice = Kept;
+/** One number of a table the person kept, as it goes into the text (ADR-0084 decision 7). */
+export type OwnValue = Methods["manuscript.value.look"]["result"];
 
 export interface RowView {
   /** The id of a reference, or `<entity>/<field>` of a value: what the row stands for. */
@@ -30,6 +32,8 @@ export interface RowView {
   readonly value?: string;
   /** The exact text choosing the row writes; absent for a row that cannot go in, which has a `reason`. */
   readonly insertion?: string;
+  /** A table one number is taken from: there is nothing to write until it is chosen. */
+  readonly cells?: KeptChoice;
   /** What takes the place of the name alone, when another one is chosen for it. */
   readonly name: string;
   readonly reason?: string;
@@ -49,6 +53,46 @@ export function madeBy(row: Kept): string {
   if (notebook === undefined) return "";
   return cell === undefined ? notebook : `${notebook}, ${i18n._(msg`cell ${{ cell }}`)}`;
 }
+
+/** "b · Mammalia": what the table calls the column and the row of a number. */
+export function placeOf({ row, column, rowAt, columnAt }: OwnValue): string {
+  return [
+    column || i18n._(msg`column ${{ column: columnAt }}`),
+    row || i18n._(msg`row ${{ row: rowAt }}`),
+  ].join(" · ");
+}
+
+/** The number as the text prints it, with how sure it is when it is an estimate that says it. */
+export const ownNumber = ({ value, uncertainty }: OwnValue): string =>
+  uncertainty === undefined ? grouped(value) : `${grouped(value)} ± ${uncertainty}`;
+
+/** Where a number comes from, for the window and for the Details. */
+export const ownFacts = ({ from, estimate }: OwnValue): [string, string][] => [
+  ...(from === undefined ? [] : [[i18n._(msg`From`), from] as [string, string]]),
+  ...(estimate === undefined
+    ? []
+    : [[i18n._(msg`Kind`), i18n._(msg`An estimate, read from a figure`)] as [string, string]]),
+];
+
+/** The row of a number that is in the text already, or that is chosen now. */
+export const ownRow = (own: OwnValue): RowView => {
+  const { entity, uncertainty, credit } = own;
+  return {
+    key: `${entity}/value`,
+    name: `${entity}/value`,
+    icon: "list-checks",
+    title: placeOf(own),
+    meta: own.resultTitle,
+    value: own.value,
+    insertion: writeInsertion({
+      kind: "value",
+      entity,
+      field: "value",
+      ...(uncertainty === undefined ? {} : { uncertainty: "uncertainty" }),
+      ...(credit === undefined ? {} : { credit }),
+    }),
+  };
+};
 
 /** Why a kept file cannot go in, in the words of the page; what only the build knows is said as it says it. */
 export function whyNot(row: Kept): string | undefined {
@@ -103,6 +147,29 @@ function keptRow(kind: "figure" | "table", row: Kept): RowView {
   };
 }
 
+/** Whether a row can be chosen: it has something to write, or a number to choose. */
+export const canChoose = (row: RowView): boolean =>
+  row.insertion !== undefined || row.cells !== undefined;
+const offered = (rows: readonly RowView[]): readonly RowView[] => [
+  ...rows.filter(canChoose),
+  ...rows.filter((row) => !canChoose(row)),
+];
+
+/** The values there are, and the tables a number can be taken from. One too long for a page is not: only one number goes in. */
+export const valueRows = (
+  values: Extract<Result, { type: "value" }>,
+  tables: Extract<Result, { type: "table" }> | undefined,
+): readonly RowView[] =>
+  offered([
+    ...choicesOf(values),
+    ...(values.closed === undefined ? (tables?.tables ?? []) : []).map((table) => {
+      const { insertion: _, reason, ...row } = keptRow("table", table);
+      return table.insertable || (table.state === "too_large" && table.rows !== undefined)
+        ? { ...row, cells: table }
+        : { ...row, reason: reason ?? "" };
+    }),
+  ]);
+
 /** The rows of one type, the ones that can go in first. */
 export function choicesOf(result: Result): readonly RowView[] {
   const rows = ((): RowView[] => {
@@ -112,22 +179,30 @@ export function choicesOf(result: Result): readonly RowView[] {
       case "table":
         return result.tables.map((row) => keptRow("table", row));
       case "value":
-        return result.values.map((row) => ({
-          key: row.name,
-          name: row.name,
-          icon: "list-checks",
-          title: row.name,
-          meta:
-            row.kind === "claim"
-              ? i18n._(msg`claim ${{ claim: row.entity }}`)
-              : `${row.kind} ${row.entity}`,
-          ...(row.value === undefined ? {} : { value: row.value }),
-          ...(row.insertable
-            ? {
-                insertion: writeInsertion({ kind: "value", entity: row.entity, field: row.field }),
-              }
-            : { reason: sentence(row.reason ?? "") }),
-        }));
+        return result.values.flatMap((row) => {
+          // How sure a number is goes in with it.
+          if (row.own !== undefined) return row.field === "value" ? [ownRow(row.own)] : [];
+          return {
+            key: row.name,
+            name: row.name,
+            icon: "list-checks",
+            title: row.name,
+            meta:
+              row.kind === "claim"
+                ? i18n._(msg`claim ${{ claim: row.entity }}`)
+                : `${row.kind} ${row.entity}`,
+            ...(row.value === undefined ? {} : { value: row.value }),
+            ...(row.insertable
+              ? {
+                  insertion: writeInsertion({
+                    kind: "value",
+                    entity: row.entity,
+                    field: row.field,
+                  }),
+                }
+              : { reason: sentence(row.reason ?? "") }),
+          };
+        });
       case "note":
         return result.notes.map((row) => ({
           key: row.id,
@@ -156,7 +231,7 @@ export function choicesOf(result: Result): readonly RowView[] {
         });
     }
   })();
-  return [...rows.filter((row) => row.insertion), ...rows.filter((row) => !row.insertion)];
+  return offered(rows);
 }
 
 /** The text a row is found by: everything it shows, lower-cased. */
@@ -173,8 +248,10 @@ export function filtered(rows: readonly RowView[], query: string): readonly RowV
 
 /** The next row the keyboard may stand on: the ones that cannot go in are passed over. */
 export function step(rows: readonly RowView[], from: number, direction: 1 | -1): number {
-  for (let at = from + direction; at >= 0 && at < rows.length; at += direction)
-    if (rows[at]?.insertion !== undefined) return at;
+  for (let at = from + direction; at >= 0 && at < rows.length; at += direction) {
+    const row = rows[at];
+    if (row !== undefined && canChoose(row)) return at;
+  }
   return from;
 }
 

@@ -164,28 +164,108 @@ export interface OwnResult {
   readonly source?: string;
 }
 
-/** Admits a result, once, and gives the evidence it is: the record of the ledger that names the kept file. */
-export async function admitResult(
-  root: string,
-  { source, ...result }: OwnResult,
+/** One number of a kept table, as a ledger records it when the person puts it in the text (ADR-0084 decision 7). */
+export interface OwnValue {
+  /** `V-` and the start of the hash of what the number is, so the same number is the same record. */
+  readonly id: string;
+  readonly title: string;
+  readonly type: "value";
+  /** As the text prints it, and as the table has it. */
+  readonly value: string;
+  readonly exact: string;
+  /** What the table calls its row and its column; empty when it does not name them. Their places count from 1, under the header. */
+  readonly row: string;
+  readonly column: string;
+  readonly rowAt: number;
+  readonly columnAt: number;
+  /** The reference of the table (`R-…`) and its title. */
+  readonly result: string;
+  readonly resultTitle: string;
+  /** The kept file the number was read from, and the hash of its bytes. */
+  readonly file: string;
+  readonly byteHash: string;
+  readonly from?: string;
+  readonly estimate?: true;
+  /** How sure an estimate is, as its table says it: "0.3", "2.1 %". */
+  readonly uncertainty?: string;
+  /** The reference an estimate was read from, with its library ("thesis:S-0001"). */
+  readonly source?: string;
+}
+
+/** Admits a result, or a number of one, once. Gives the hash of its record. */
+async function admitArtifact(
+  ledger: FileLedger,
   by: ClaimActor,
-): Promise<Omit<NewEvidence, "relation">> {
-  const ledger = await openLedger(root);
-  const { id } = result;
+  instrument: string,
+  record: { readonly id: string },
+  used: readonly EntityRef[],
+): Promise<string> {
+  const { id } = record;
   if (!SAFE_ID.test(id)) throw new ClaimRefusal(`no result ${id}`);
-  const revision =
+  return (
     ledger.entityByRef("artifact", id)?.byteHash ??
     (await commit(
       ledger,
       by,
-      "claims-page",
+      instrument,
       "artifact",
-      { schemaVersion: 1, kind: "artifact", ...result },
+      { schemaVersion: 1, kind: "artifact", ...record },
       undefined,
-      source !== undefined && ledger.entityByRef("source", source) !== undefined
-        ? [{ kind: "source", id: source }]
-        : [],
-    ));
+      used,
+    ))
+  );
+}
+
+function admitOwnResult(
+  ledger: FileLedger,
+  { source, ...result }: OwnResult,
+  by: ClaimActor,
+  instrument: string,
+): Promise<string> {
+  return admitArtifact(
+    ledger,
+    by,
+    instrument,
+    result,
+    source !== undefined && ledger.entityByRef("source", source) !== undefined
+      ? [{ kind: "source", id: source }]
+      : [],
+  );
+}
+
+/** Whether a ledger has admitted this result or this number. A folder without a ledger is left as it is. */
+export async function holdsArtifact(root: string, id: string): Promise<boolean> {
+  if (!existsSync(join(root, "ledger", "journal"))) return false;
+  return (await openLedger(root)).entityByRef("artifact", id) !== undefined;
+}
+
+/** Admits one number of a result, and the result before it when it is not there: the number is made from it. */
+export async function admitValue(
+  root: string,
+  result: OwnResult,
+  value: OwnValue,
+  by: ClaimActor,
+): Promise<void> {
+  const ledger = await openLedger(root);
+  await admitOwnResult(ledger, result, by, "manuscript");
+  const revision = await admitArtifact(ledger, by, "manuscript", value, [
+    { kind: "artifact", id: result.id },
+  ]);
+  const file = join(root, "artifacts", `${value.id}.json`);
+  if (!existsSync(file) || sha256Hex(readFileSync(file, "utf8")) !== revision)
+    throw new ClaimRefusal(
+      "that number was already in your library, and its record was changed outside the application",
+    );
+}
+
+/** Admits a result, once, and gives the evidence it is: the record of the ledger that names the kept file. */
+export async function admitResult(
+  root: string,
+  result: OwnResult,
+  by: ClaimActor,
+): Promise<Omit<NewEvidence, "relation">> {
+  const { id } = result;
+  const revision = await admitOwnResult(await openLedger(root), result, by, "claims-page");
   return {
     target: { kind: "artifact", id },
     locator: {

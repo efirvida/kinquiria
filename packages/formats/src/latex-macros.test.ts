@@ -227,6 +227,19 @@ describe("what the editor writes, the scanner reads back", () => {
       assert.equal(use?.argument, `${entity}/${field}`);
       assert.equal(use?.macro, "kqvalue");
     }
+    // One read from a figure says how sure it is and whose it is, and both numbers are read back.
+    const estimate = writeInsertion({
+      kind: "value",
+      entity: "V-1a2b3c4d",
+      field: "value",
+      uncertainty: "uncertainty",
+      credit: "read from Figure 5 of~\\cite{wang2022}",
+    });
+    assert.equal(
+      estimate,
+      "\\kqvalue{V-1a2b3c4d/value}~$\\pm$~\\kqvalue{V-1a2b3c4d/uncertainty} (read from Figure 5 of~\\cite{wang2022})",
+    );
+    assert.equal(scanLatex(estimate).macros.length, 2);
   });
   it("a passage is \\kqcite{id}, with the note as the optional argument when there is one", () => {
     assert.equal(writeInsertion({ kind: "passage", id: "R-b7d2e905" }), "\\kqcite{R-b7d2e905}");

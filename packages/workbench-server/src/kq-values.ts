@@ -13,6 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { OwnValue } from "@kinquiria/ledger";
 import { admittedValues, type LedgerSnapshot, resolveValue } from "@kinquiria/writing";
 import { type Resolution, type Resolvers, texEscape } from "./kq-preprocess.js";
 
@@ -53,6 +54,21 @@ function scalarPaths(content: unknown, prefix: string, depth: number, out: strin
   }
 }
 
+/**
+ * What there is to print of a record: every scalar of a claim or a run; of a number of a kept table, the number and how sure it is;
+ * of a kept figure or table, nothing, since its title and its hash are not values (ADR-0084).
+ */
+function fieldsOf(kind: string, content: unknown): string[] {
+  const { type, uncertainty } = content as Partial<OwnValue>;
+  if (kind === "artifact" && type !== undefined) {
+    if (type === "value") return uncertainty === undefined ? ["value"] : ["value", "uncertainty"];
+    if (["figure", "table"].includes(type)) return [];
+  }
+  const fields: string[] = [];
+  scalarPaths(content, "", 1, fields);
+  return fields;
+}
+
 export interface ListedValue {
   readonly entity: string;
   readonly kind: string;
@@ -61,6 +77,8 @@ export interface ListedValue {
   /** As the PDF prints it; absent for a value that does not resolve. */
   readonly value?: string;
   readonly reason?: string;
+  /** The record of a number of a kept table, as it was admitted. */
+  readonly own?: OwnValue;
 }
 
 /**
@@ -88,9 +106,12 @@ export async function listValues(roots: () => readonly string[]): Promise<Listed
       } catch {
         continue;
       }
-      const fields: string[] = [];
-      scalarPaths(content, "", 1, fields);
-      for (const field of fields) {
+      if (typeof content !== "object" || content === null) continue;
+      const own =
+        entity.kind === "artifact" && (content as Partial<OwnValue>).type === "value"
+          ? { own: content as OwnValue }
+          : {};
+      for (const field of fieldsOf(entity.kind, content)) {
         if (out.length >= MAX_VALUES) break;
         const resolved = resolveValue(snapshot, entity.id, field);
         out.push(
@@ -101,6 +122,7 @@ export async function listValues(roots: () => readonly string[]): Promise<Listed
                 field,
                 ok: true,
                 value: printed(resolved.value),
+                ...own,
               }
             : {
                 entity: entity.id,

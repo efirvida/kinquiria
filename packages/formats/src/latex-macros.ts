@@ -349,7 +349,15 @@ export type Insertion =
       /** TeX after the caption: whose numbers these are, when they were read from a figure (ADR-0082). */
       readonly credit?: string;
     }
-  | { readonly kind: "value"; readonly entity: string; readonly field: string }
+  | {
+      readonly kind: "value";
+      readonly entity: string;
+      readonly field: string;
+      /** The field that says how sure the number is, written after a ±. */
+      readonly uncertainty?: string;
+      /** TeX after the number: whose it is, when it was read from a figure (ADR-0084 decision 7). */
+      readonly credit?: string;
+    }
   | { readonly kind: "passage"; readonly id: string; readonly note?: string };
 
 /** The default width of an inserted figure, as the mockup draws it. */
@@ -377,7 +385,13 @@ export function writeInsertion(what: Insertion): string {
     case "value":
       if (what.entity === "" || what.field === "")
         throw new RangeError("\\kqvalue: an entity and a field are needed");
-      return writeMacro("kqvalue", `${what.entity}/${what.field}`);
+      return [
+        writeMacro("kqvalue", `${what.entity}/${what.field}`),
+        what.uncertainty === undefined
+          ? ""
+          : `~$\\pm$~${writeMacro("kqvalue", `${what.entity}/${what.uncertainty}`)}`,
+        what.credit === undefined ? "" : ` (${what.credit})`,
+      ].join("");
     case "passage":
       return writeMacro("kqcite", what.id, what.note);
   }

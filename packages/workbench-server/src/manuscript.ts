@@ -124,6 +124,8 @@ export interface ManuscriptServiceOptions {
   /** The libraries of the project, whose public notes are references too (ADR-0063). */
   readonly libraries?: () => readonly NoteLibrary[];
   readonly ledgerRoots?: () => readonly string[];
+  /** The same, and whether each can be written in: a number of a kept table is admitted in one (ADR-0084 decision 7). */
+  readonly ledgers?: () => readonly { readonly readOnly: boolean }[];
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
   /**
@@ -170,6 +172,13 @@ function otherLanguage(quote: string, replacement: string): string | undefined {
   const [from, to] = [languageOf(quote), languageOf(replacement)];
   return from === undefined || from === to ? undefined : to;
 }
+
+const valuesClosed = (ledgers: readonly { readonly readOnly: boolean }[]) =>
+  ledgers.length === 0
+    ? { closed: "no_library" as const }
+    : ledgers.every(({ readOnly }) => readOnly)
+      ? { closed: "read_only" as const }
+      : {};
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
@@ -659,7 +668,15 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             tables: await tableChoices(options.projectDir, options.citable?.()),
           };
         case "value":
-          return { type: "value", values: await valueChoices(options.ledgerRoots ?? (() => [])) };
+          return {
+            type: "value",
+            values: await valueChoices(
+              options.projectDir,
+              options.ledgerRoots ?? (() => []),
+              options.citable?.(),
+            ),
+            ...valuesClosed(options.ledgers?.() ?? []),
+          };
         case "note":
           return { type: "note", notes: noteChoices(options.projectDir, options.libraries?.()) };
         case "passage":

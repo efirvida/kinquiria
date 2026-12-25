@@ -640,7 +640,14 @@ test("every method's real response and every emitted event pass the protocol val
           picture:
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         });
-        await exercise("charts.keep", { path: chart.path, title: "Stress against Cycles" });
+        const kept = (await exercise("charts.keep", {
+          path: chart.path,
+          title: "Stress against Cycles",
+        })) as { reference: string };
+        const number = { result: kept.reference, row: 0, column: 2, decimals: 0 };
+        await exercise("manuscript.value.look", number);
+        await exercise("manuscript.value.keep", number);
+        await exercise("manuscript.references", { type: "value" });
         await exercise("tables.create", {
           name: "Table 2",
           table: {

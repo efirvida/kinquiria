@@ -12,12 +12,15 @@ import { listNotes, type NoteLibrary } from "@kinquiria/harness";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
 import { recordOf } from "./kq-artifacts.js";
-import { passageName, pdfPage, sourceName } from "./kq-cite.js";
+import { passageName, pdfPage } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
 import { noteBody } from "./kq-notes.js";
-import { texEscape } from "./kq-preprocess.js";
 import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
+import type { Methods } from "./methods.js";
+import { listArtifacts } from "./notebook-notes.js";
+import { figureOf, type KeptResults } from "./own-results.js";
+import { saidOf, sinceThen } from "./own-values.js";
 import { listReferences } from "./reference-index.js";
 
 export type ArtifactState = "kept" | "changed" | "missing" | "too_large" | "unsupported";
@@ -55,7 +58,12 @@ export interface ValueChoice {
   readonly insertable: boolean;
   readonly value?: string;
   readonly reason?: string;
+  /** Of a number of a kept table: where it is from, and what happened to its table since. */
+  readonly own?: OwnValueSaid;
 }
+type OwnValueSaid = NonNullable<
+  Extract<Methods["manuscript.references"]["result"], { type: "value" }>["values"][number]["own"]
+>;
 
 export interface PassageChoice {
   readonly id: string;
@@ -110,38 +118,16 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
   return out;
 }
 
-/** What a table that was read from a figure says of it, with its source cited when the project's libraries have it. */
-async function estimateOf(
-  projectDir: string,
-  { artifact, chart }: { readonly artifact: string; readonly chart?: string },
-  citable: Citable | undefined,
-): Promise<TableChoice["estimate"]> {
-  if (chart === undefined) return undefined;
-  const from = (await recordOf(projectDir, artifact))?.source;
-  const said = (key: string): string => {
-    const value = (from as Record<string, unknown> | undefined)?.[key];
-    return typeof value === "string" ? value.trim() : "";
-  };
-  const figure = said("figure") || "a figure";
-  const named = citable && said("ref") !== "" ? sourceName(said("ref"), citable) : undefined;
-  const work = named?.ok
-    ? ` of~\\cite{${named.name}}`
-    : said("work") === ""
-      ? ""
-      : ` of ${texEscape(said("work"))}`;
-  return {
-    chart,
-    from: [figure, said("work")].filter((part) => part !== "").join(", "),
-    credit: `read from ${texEscape(figure)}${work}`,
-  };
-}
-
 export async function tableChoices(projectDir: string, citable?: Citable): Promise<TableChoice[]> {
   const out: TableChoice[] = [];
   for (const reference of listReferences(projectDir)) {
     if (reference.type !== "table") continue;
     const checked = await checkTable(projectDir, reference.anchor);
-    const estimate = await estimateOf(projectDir, reference.anchor, citable);
+    const { artifact, chart } = reference.anchor;
+    const estimate =
+      chart === undefined
+        ? undefined
+        : { chart, ...(await figureOf(projectDir, artifact, citable)) };
     out.push({
       ...(estimate === undefined ? {} : { estimate }),
       id: reference.id,
@@ -158,8 +144,25 @@ export async function tableChoices(projectDir: string, citable?: Citable): Promi
   return out;
 }
 
-export async function valueChoices(roots: () => readonly string[]): Promise<ValueChoice[]> {
-  return (await listValues(roots)).map((one) => ({
+export async function valueChoices(
+  projectDir: string,
+  roots: () => readonly string[],
+  citable?: Citable,
+): Promise<ValueChoice[]> {
+  const listed = await listValues(roots);
+  // Its number and its uncertainty are two values of one record.
+  const said = new Map<string, OwnValueSaid>();
+  let kept: KeptResults | undefined;
+  for (const { entity, own } of listed)
+    if (own !== undefined && !said.has(entity)) {
+      kept ??= { references: listReferences(projectDir), records: listArtifacts(projectDir) };
+      said.set(entity, {
+        ...(await saidOf(projectDir, own, citable, kept.references)),
+        ...(await sinceThen(projectDir, own, kept)),
+      });
+    }
+  return listed.map((one) => ({
+    ...(said.has(one.entity) && one.ok ? { own: said.get(one.entity) as OwnValueSaid } : {}),
     name: `${one.entity}/${one.field}`,
     entity: one.entity,
     field: one.field,

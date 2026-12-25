@@ -56,28 +56,17 @@ export function tabularOf(records: readonly (readonly string[])[]): string | und
   ].join("\n");
 }
 
-/**
- * The one check of a table's kept file, made by the build and by the picker that lists the tables: a CSV, as it was kept,
- * UTF-8, with rows, within the limits. `rows` and `columns` are known whenever the file was read.
- */
-export async function checkTable(
+interface TableRefusal {
+  readonly ok: false;
+  readonly reason: string;
+  readonly code: "unsupported" | "missing" | "too_large" | "changed";
+}
+
+/** The records of a table's kept file, header first, when it is a CSV and still what was kept. */
+export async function readTable(
   projectDir: string,
   anchor: { readonly artifact: string; readonly hash: string },
-): Promise<
-  | {
-      readonly ok: true;
-      readonly records: ReturnType<typeof parseCsv>;
-      readonly rows: number;
-      readonly columns: number;
-    }
-  | {
-      readonly ok: false;
-      readonly reason: string;
-      readonly code: "unsupported" | "missing" | "too_large" | "changed";
-      readonly rows?: number;
-      readonly columns?: number;
-    }
-> {
+): Promise<{ readonly ok: true; readonly records: ReturnType<typeof parseCsv> } | TableRefusal> {
   const extension = extname(anchor.artifact).toLowerCase();
   if (extension !== ".csv")
     return {
@@ -96,6 +85,28 @@ export async function checkTable(
   const records = parseCsv(text);
   if (records.length === 0)
     return { ok: false, code: "unsupported", reason: "the table has no rows" };
+  return { ok: true, records };
+}
+
+/**
+ * The one check of a table's kept file, made by the build and by the picker that lists the tables: a CSV, as it was kept,
+ * UTF-8, with rows, within the limits. `rows` and `columns` are known whenever the file was read.
+ */
+export async function checkTable(
+  projectDir: string,
+  anchor: { readonly artifact: string; readonly hash: string },
+): Promise<
+  | {
+      readonly ok: true;
+      readonly records: ReturnType<typeof parseCsv>;
+      readonly rows: number;
+      readonly columns: number;
+    }
+  | (TableRefusal & { readonly rows?: number; readonly columns?: number })
+> {
+  const read = await readTable(projectDir, anchor);
+  if (!read.ok) return read;
+  const { records } = read;
   const rows = records.length - 1;
   const columns = Math.max(...records.map((record) => record.length));
   if (rows > MAX_TABLE_ROWS)
