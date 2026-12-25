@@ -380,7 +380,7 @@ export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR
   const run = recordRun(app.fixture.projectDir, { ...(sessionId === undefined ? {} : { sessionId }), ...(withRejected ? { rejected: [
     { title: "Adaptive fatigue envelopes for bonded joints", year: "2021", venue: "J. Adhes. Sci. Technol.", doi: "10.1000/not-registered", provider: "openalex", reason: "doi_not_found" as const },
     { title: "Fatigue limits of hybrid bonded joints", year: "2022", doi: "10.1000/also-not-registered", provider: "openalex", reason: "doi_not_found" as const },
-  ] } : {}), ts: new Date().toISOString(), origin: "agent", question: "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?", model: "test-model", queries: ["\"fatigue model\"", query, '"rainflow counting"'].map((text, i) => ({ query: text, yearFrom: 2015, yearTo: 2026, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: i === 1 ? works.length : 0 }], works: i === 1 ? works : [] })) });
+  ] } : {}), ts: new Date().toISOString(), origin: "agent", question: "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?", model: "test-model", queries: ["\"fatigue model\"", query, '"rainflow counting"'].map((text, i) => ({ query: text, ...(i === 2 ? {} : { yearFrom: 2015 }), yearTo: 2026, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: i === 1 ? works.length : 0 }], works: i === 1 ? works : [] })) });
   run.keys.forEach((key, index) => {
     if (index === 6) return;
     const verdict = index < 4 ? "relevant" : index < 6 ? "unclear" : "not_relevant";

@@ -20,7 +20,8 @@ export type Direction = "citations" | "references" | "both";
 /** What a new search asks for, whichever way it starts. */
 export interface Options {
   readonly question: string;
-  readonly yearFrom: number;
+  /** Absent: any year. A first year nobody chose would hide older works without saying it (ADR-0021). */
+  readonly yearFrom?: number | undefined;
   readonly yearTo: number;
   /** The sources the person unticked. */
   readonly without: ReadonlySet<string>;
@@ -36,7 +37,6 @@ export interface Options {
 }
 export const FIRST_OPTIONS = (year: number): Options => ({
   question: "",
-  yearFrom: 2015,
   yearTo: year,
   without: new Set(),
   each: 100,
@@ -102,13 +102,19 @@ function SearchOptions({
   const { t } = useLingui();
   const last = new Date().getFullYear();
   const years = Array.from({ length: last - 1899 }, (_, n) => last - n);
-  const year = (label: string, value: number, set: (value: number) => void) => (
+  const year = (
+    label: string,
+    value: number | undefined,
+    set: (value: number | undefined) => void,
+    any?: string,
+  ) => (
     <select
       className="select"
       aria-label={label}
-      value={value}
-      onChange={(event) => set(Number(event.currentTarget.value))}
+      value={value ?? ""}
+      onChange={(event) => set(Number(event.currentTarget.value) || undefined)}
     >
+      {any !== undefined && <option value="">{any}</option>}
       {years.map((item) => (
         <option key={item}>{item}</option>
       ))}
@@ -122,11 +128,11 @@ function SearchOptions({
           <Trans>Years</Trans>
         </span>
         <div className="lo-in">
-          {year(t`From year`, options.yearFrom, (yearFrom) => onChange({ yearFrom }))}
+          {year(t`From year`, options.yearFrom, (yearFrom) => onChange({ yearFrom }), t`Any`)}
           <span>
             <Trans>to</Trans>
           </span>
-          {year(t`To year`, options.yearTo, (yearTo) => onChange({ yearTo }))}
+          {year(t`To year`, options.yearTo, (yearTo) => onChange({ yearTo: yearTo ?? last }))}
         </div>
       </div>
       {from !== "works" && (
@@ -479,7 +485,10 @@ export function Start({
   const sources = providers.filter(
     ({ id, keyState }) => keyState !== "missing" && !options.without.has(id),
   ).length;
-  const years = yearsWords(options.yearFrom, options.yearTo);
+  const years =
+    options.yearFrom === undefined && options.yearTo >= new Date().getFullYear()
+      ? t`Any year`
+      : yearsWords(options.yearFrom, options.yearTo);
   const hasModel = useHasModel();
   const { steps } = options;
   return (

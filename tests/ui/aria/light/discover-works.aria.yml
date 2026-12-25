@@ -12,7 +12,7 @@
       - button "Works they cite"
       - button "Both"
     - paragraph: /4 of the \d+ works have no DOI and cannot be asked about\./
-    - button /\d+–\d+ · 1 step/
+    - button "Any year · 1 step"
     - button "Search" [disabled]
     - heading "Your last searches" [level=2]
     - list:

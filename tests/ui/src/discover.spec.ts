@@ -33,7 +33,7 @@ test("Discover starts with one question and the three ways to start in their ord
   await page.getByRole("textbox", { name: question }).fill("Which fatigue models?");
   await expect(search(page)).toBeEnabled();
   // The options are one line until they are asked for.
-  await expect(optionsButton(page)).toContainText(/2015–\d{4} · 5 sources/);
+  await expect(optionsButton(page)).toContainText("Any year · 5 sources");
   await expect(options(page)).toHaveCount(0);
   await optionsButton(page).click();
   await expect(options(page)).toBeVisible();

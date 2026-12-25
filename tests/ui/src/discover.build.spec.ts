@@ -245,6 +245,16 @@ test("Build: a search of the agent opens in the builder, and the one being built
   await expect(row(page, "Concept 2")).toHaveCount(0);
 });
 
+test("Build: a kept search with no first year does not take the one the form had", async ({ page, app }) => {
+  const run = seedDiscover(app);
+  await openApp(page, app, "#/discover/build");
+  await options(page).getByRole("combobox", { name: "From year" }).selectOption("2018");
+  await page.goto(`${app.origin}/index.html#/discover/results/run/${run.id}`);
+  await page.getByRole("button", { name: "See and edit the 3 searches" }).click();
+  await page.getByRole("menuitem", { name: /^3\. / }).click();
+  await expect(options(page).getByRole("combobox", { name: "From year" })).toHaveValue("");
+});
+
 test("Build: a search of the agent that rows cannot show opens as text, and runs as written", async ({ page, app }) => {
   seedDiscover(app, '"mesh" OR NOT "wave"');
   await openApp(page, app, "#/discover/build-2");

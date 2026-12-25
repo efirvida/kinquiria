@@ -20,6 +20,7 @@
     - group "Years, sources and limits":
       - text: ""
       - combobox "From year":
+        - option "Any" [selected]
         - option /\d+/
         - option /\d+/
         - option /\d+/
@@ -31,7 +32,7 @@
         - option /\d+/
         - option /\d+/
         - option /\d+/
-        - option /\d+/ [selected]
+        - option /\d+/
         - option /\d+/
         - option /\d+/
         - option /\d+/
@@ -298,7 +299,7 @@
       - text: From each source
       - spinbutton "From each source": /\d+/
       - text: works at most
-    - button /\d+–\d+ · 5 sources/ [expanded]
+    - button "Any year · 5 sources" [expanded]
     - button "Search" [disabled]
     - heading "Your last searches" [level=2]
     - list:

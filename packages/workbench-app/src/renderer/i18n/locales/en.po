@@ -4565,6 +4565,7 @@ msgstr "Answers only from {scope}"
 msgid "Answers you asked to remember"
 msgstr "Answers you asked to remember"
 
+#: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 msgid "Any"
@@ -4573,6 +4574,10 @@ msgstr "Any"
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Any time"
 msgstr "Any time"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Any year"
+msgstr "Any year"
 
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Anyone"

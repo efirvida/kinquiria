@@ -90,6 +90,11 @@ const inYears = ({
   ...(yearFrom === undefined ? {} : { yearFrom }),
   ...(yearTo === undefined ? {} : { yearTo }),
 });
+/** The years of a kept search, for the form: what it did not limit is not limited, whatever the form had. */
+const formYears = (search: { yearFrom?: number | undefined; yearTo?: number | undefined }) => ({
+  yearFrom: search.yearFrom,
+  yearTo: search.yearTo ?? new Date().getFullYear(),
+});
 const open = (shown: DiscoverShown) => {
   window.location.hash = resultsHref(shown);
 };
@@ -332,14 +337,18 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     }
   };
   const from: StartFrom = place.page === "results" ? "question" : place.page;
-  const years = { yearFrom: options.yearFrom, yearTo: options.yearTo };
+  const years = {
+    ...(options.yearFrom === undefined ? {} : { yearFrom: options.yearFrom }),
+    yearTo: options.yearTo,
+  };
   const blockedWords = {
     "no-grant": t`There is no network access here.`,
     "no-key": t`OpenAlex answers this only with a key: add it in Settings, Sources.`,
     "no-doi": t`None of these works has a DOI.`,
   };
   const cannotSearch = ((): string | undefined => {
-    if (options.yearFrom > options.yearTo) return t`The first year is after the last one.`;
+    if (options.yearFrom !== undefined && options.yearFrom > options.yearTo)
+      return t`The first year is after the last one.`;
     if (from === "works") {
       if (library === undefined) return t`The project has no library that can be read.`;
       const why = view?.blocked;
@@ -501,7 +510,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
           direction: expansion?.direction ?? "citations",
           steps: expansion?.depth ?? 1,
           requests: linked.budget,
-          ...inYears(linked),
+          ...formYears(linked),
         });
       if (linked?.libraryId !== undefined) setChosenLibrary(linked.libraryId);
       openPage("works");
@@ -512,7 +521,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     const without = new Set(
       providers.map(({ id }) => id).filter((id) => !query.providers.includes(id)),
     );
-    change({ without, ...inYears(query) });
+    change({ without, ...formYears(query) });
     openPage("build");
     // The search the person was building is not lost to the one opened in its place.
     if (before !== undefined && before !== query.query)

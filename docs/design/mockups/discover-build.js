@@ -150,7 +150,7 @@ const LitBuild = (() => {
     $$('.lit-mode').forEach((m) => { m.hidden = m.dataset.mode !== k; });
     $$('#opts [data-for]').forEach((o) => { o.hidden = !o.dataset.for.split(' ').includes(k); });
     $("#new-search").classList.toggle('is-build', k === 'words'); $('#go').disabled = false;
-    $('#opts-t').textContent = k === 'works' ? '2015–2026 · 1 step' : '2015–2026 · 5 sources'; open(k === 'words');
+    $('#opts-t').textContent = k === 'works' ? 'Any year · 1 step' : 'Any year · 5 sources'; open(k === 'words');
   }
   const open = (on) => { $('#opts').hidden = !on; $('#opts-b').setAttribute('aria-expanded', String(on)); };
   $('#opts-b').onclick = () => open($('#opts').hidden);
