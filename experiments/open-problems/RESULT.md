@@ -22,3 +22,18 @@ Eight problems. Judged by the same reader who wrote the reference.
 - The first measure of "What decides" is met (8 of 8). The second, whether a person would keep half of them, is for a person who knows the subject. It has not been asked.
 
 One question, one model, one run.
+
+## Through the application (2026-12-25, Claude Sonnet 5.6, medium)
+
+The same library, asked with what was built afterwards: "Look for open problems…" of the page (`problems.look`), with no theme. The agent searched, read pages of nine works and proposed through `problems_propose`. Nothing was judged against the reference this time; what is counted is what the application checks by itself.
+
+| | |
+|---|---|
+| Time | 46 s |
+| Proposals that wait for a person | 8, from 9 works read |
+| Passages, each looked for on its page with no model | 9 of 9 found |
+| Proposals the tool refused | 1 (its words were not on the page it named); the agent proposed it again with words that are |
+| Later works joined to a problem | 1 (one `addresses`) |
+| What the agent said at the end | That it read "selected pages, mostly discussions and conclusions", and that one quotation is only the end of its sentence and should be checked |
+
+It was not compared one by one with the first answer, whose text was not kept. One run.
