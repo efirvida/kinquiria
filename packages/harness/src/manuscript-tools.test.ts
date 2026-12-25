@@ -3,7 +3,13 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { guardManuscriptCall, type ManuscriptPort, manuscriptTools } from "./manuscript-tools.js";
+import {
+  guardManuscriptCall,
+  type ManuscriptPort,
+  manuscriptTools,
+  RepeatsSource,
+} from "./manuscript-tools.js";
+import { VOICE_RULE } from "./voice.js";
 
 const port = (suggest: ManuscriptPort["suggest"]): ManuscriptPort => ({
   list: async () => ["main.tex"],
@@ -39,6 +45,44 @@ test("a suggestion says whether it waits, is blocked, or could not be made", asy
   );
   assert.equal(await said(async () => ({ proposalId: "P-1", blocked: true, changes })), "blocked");
   assert.equal(await said(async () => Promise.reject(new Error("not found"))), "refused");
+});
+
+test("a suggestion that repeats a source comes back with the source and is not offered", async () => {
+  const runs = [
+    {
+      words: "the crack grows by a fixed amount in every block",
+      count: 10,
+      source: { id: "S-0001", title: "Crack growth", library: "main" },
+    },
+  ];
+  const answered = await call(
+    "manuscript_suggest",
+    { path: "main.tex", quote: "l1", replacement: "l2", why: "Clearer." },
+    async () => Promise.reject(new RepeatsSource(runs)),
+  );
+  assert.equal(answered.status, "repeats_source");
+  assert.deepEqual(answered.repeats, runs);
+  assert.equal(answered.proposalId, undefined);
+});
+
+test("the start of a manuscript is read with the voice it is written in, under its rule", async () => {
+  const tools = manuscriptTools({
+    list: async () => [],
+    read: async (path) => ({
+      path,
+      text: Array.from({ length: 500 }, (_, i) => `l${i + 1}`).join("\n"),
+      voice: { text: "Short sentences.", sections: { methods: "Past tense." } },
+    }),
+    suggest: never,
+  });
+  const read = async (params: object) =>
+    (await tools[0]?.execute(params as never))?.details as Record<string, unknown>;
+  const first = await read({ path: "main.tex" });
+  assert.equal(
+    first.voice,
+    `${VOICE_RULE}\n\nWhole text:\nShort sentences.\n\nMethods:\nPast tense.`,
+  );
+  assert.equal((await read({ path: "main.tex", from: 401 })).voice, undefined);
 });
 
 test("the general file tools do not write a manuscript, by name or by symlink", () => {

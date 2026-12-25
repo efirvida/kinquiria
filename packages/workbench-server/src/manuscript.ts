@@ -115,6 +115,14 @@ export interface ManuscriptServiceOptions {
   readonly translates?: () => boolean;
   /** The languages of the project, as its descriptor says them. */
   readonly languages?: () => readonly string[];
+  /**
+   * The voice of the project (ADR-0080). `textFor`: what the person saved for a manuscript, given to the agent with its text.
+   * `refuseRepeated`: throws when a suggested text repeats a run of words of a source that the text it replaces did not have.
+   */
+  readonly voice?: {
+    textFor(path: string): Awaited<ReturnType<ManuscriptPort["read"]>>["voice"];
+    refuseRepeated(replacement: string, replaced: string): Promise<void>;
+  };
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
   /** Where builds put their files, project-relative: the application's hidden folder for the project plus `build`. */
@@ -413,7 +421,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     list: async () => (await list()).files.map((file) => file.path),
     read: async (path) => {
       const { rel, target } = confine(path);
-      return { path: rel, text: decode(await readTex(target)) };
+      const voice = options.voice?.textFor(rel);
+      return {
+        path: rel,
+        text: decode(await readTex(target)),
+        ...(voice === undefined ? {} : { voice }),
+      };
     },
     suggest: ({ path, quote, prefix, suffix, replacement, why, asked, language }) =>
       serial(async () => {
@@ -431,6 +444,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             "the person turned translation off for this project, in Settings > Writing: suggest nothing in another language, and tell them so",
           );
         const own = language === undefined ? undefined : await languageBefore(rel, quote, language);
+        // Beside the limits of a rewording (ADR-0022): words of a source are not offered as the person's (ADR-0080 decision 6).
+        await options.voice?.refuseRepeated(replacement, quote);
         const view = await proposeChange(
           {
             ...where,

@@ -469,7 +469,10 @@ export interface IndexedSourceText {
   readonly sourceId: string;
   /** As the index read it (ISO 639-1; `und` is undetermined). */
   readonly language: string;
-  /** Its parts in reading order: where each is in the stored text, the heading it is under and what it is. */
+  /**
+   * Its parts in reading order: where each is in the stored text, the heading it is under and what it is. The first part
+   * under a heading begins with the heading and an empty line, as the stored text does.
+   */
   readonly parts: readonly {
     readonly start: number;
     readonly finish: number;
@@ -496,7 +499,9 @@ export async function fullTextsFromLibrary(
     try {
       const sources = (
         index.database
-          .prepare("SELECT source_id, language FROM sources WHERE abstract_only = 0 ORDER BY source_id")
+          .prepare(
+            "SELECT source_id, language FROM sources WHERE abstract_only = 0 ORDER BY source_id",
+          )
           .all() as { source_id: string; language: string }[]
       ).filter(({ source_id }) => wanted === undefined || wanted.has(source_id));
       const read = index.database.prepare(

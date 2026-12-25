@@ -17,6 +17,7 @@ import {
 } from "@kinquiria/library";
 import {
   embedLibraryIndex,
+  fullTextsFromLibrary,
   libraryIndexStatus,
   libraryLanguages,
   rebuildLibraryIndex,
@@ -272,6 +273,40 @@ describe("retrieveFromLibraryIndexed", () => {
       /inside caller workspace/,
     );
     await assert.rejects(ask("   "), /query is required/);
+  });
+});
+
+describe("fullTextsFromLibrary", () => {
+  it("gives each full text whole, in order, with its headings and language, and no source that has only an abstract", async () => {
+    const texts = await fullTextsFromLibrary(
+      { workspace: library, libraryRoot: "." },
+      { provider: null, sqliteVec: false },
+    );
+    assert.deepEqual(
+      texts.map((one) => one.sourceId),
+      ["S-0001", "S-0002"],
+    );
+    const [first] = texts;
+    assert.equal(first?.language, "en");
+    assert.deepEqual(
+      first?.parts.map(({ section, kind, text }) => ({ section, kind, text })),
+      [
+        {
+          section: "Intro",
+          kind: "paragraph",
+          // The first part under a heading begins with it, as the stored text does.
+          text: "Intro\n\nAdaptive refinement reduces error near singularities.",
+        },
+      ],
+    );
+    const one = await fullTextsFromLibrary(
+      { workspace: library, libraryRoot: ".", sourceIds: ["S-0002", "S-0004"] },
+      { provider: null, sqliteVec: false },
+    );
+    assert.deepEqual(
+      one.map((text) => text.sourceId),
+      ["S-0002"],
+    );
   });
 });
 

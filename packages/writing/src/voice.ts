@@ -59,7 +59,7 @@ const FIRST_PERSON = new Set(["we", "our", "us", "ours", "i", "my"]);
 const BE = new Set(["is", "are", "was", "were", "be", "been", "being"]);
 /** Participles that do not end in -ed, the common ones of scientific prose. */
 const PARTICIPLES = new Set(
-  "shown found given taken made done seen known chosen drawn held kept left written built set put run grown fed led read sent spent taught thought understood begun broken driven fallen frozen hidden risen spoken stolen sworn torn worn woven withdrawn undertaken overcome".split(
+  "shown found given taken made done seen known chosen drawn held kept left written built set put run grown fed led read sent spent taught thought understood begun broken driven fallen frozen hidden risen spoken stolen sworn torn worn woven withdrawn undertaken overcome cut hit shut split spread".split(
     " ",
   ),
 );

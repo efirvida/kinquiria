@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { copiedRuns, copiedRunsInLatex, runFinder, joinVoices, measureVoice, sentencesOf } from "./voice.js";
+import {
+  copiedRuns,
+  copiedRunsInLatex,
+  joinVoices,
+  measureVoice,
+  runFinder,
+  sentencesOf,
+} from "./voice.js";
 
 test("sentences end at a stop, and not at an abbreviation, an initial or a number", () => {
   assert.deepEqual(
