@@ -12,7 +12,8 @@
      SharedUI.tabs(tabs)                    click selects a tab and shows its aria-controls panel. Returns select(tab).
      SharedUI.dockTabs()                    the above for every `.dock [role="tab"][aria-controls]`. Returns show(id).
      SharedUI.rovingTabs(nav)               Arrow keys, Home and End move focus along the tabs of nav; Enter follows
-                                            the real link, so the route never changes. */
+                                            the real link, so the route never changes.
+   ?model=none and ?model=down in the address of any page: what it draws when the agent has no model (no-model.js). */
 (() => {
   const FOCUSABLE = 'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex]:not([tabindex="-1"])';
 
@@ -108,4 +109,6 @@
   }
 
   window.SharedUI = { escape, popover, modal, tabs, dockTabs, rovingTabs };
+
+  if (/[?&]model=(none|down)(&|$)/.test(globalThis.location?.search ?? "")) document.write('<script src="no-model.js"><\/script>');
 })();

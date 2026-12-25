@@ -1,7 +1,7 @@
 /* Claims (ledger.html): the list, its filters, and the Details of the selected claim, all drawn from one fixture.
    Checks are always in the same order: passage found, source supports it, result repeated, method is sound.
    Outcomes: p passed, i inconclusive, f failed, n not checked. There is no overall verdict, on purpose (ADR-0001).
-   States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #no-model, #filters, #empty,
+   States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #filters, #empty,
    #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
    passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
    #comments (a comment in each step), #pick-result and #no-results (choosing a figure or a table of your own, ADR-0084),
@@ -151,7 +151,6 @@
     $('about-id').textContent = c ? c.id : 'your claims';
     if (!c) { $('detail').innerHTML = '<p class="lg-nothing">Select a claim to see its evidence and its checks.</p>'; return; }
     var item = function (glyph, name, attr) { return '<button class="menu-item" type="button" role="menuitem" ' + attr + '>' + icon(glyph) + '<span class="grow">' + name + '</span></button>'; };
-    var offline = location.hash === '#no-model';
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + c.id + '</span>' + status(c) + '<span class="grow"></span><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Claim options" title="Claim options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Claim options" hidden>' +
       item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
@@ -159,7 +158,7 @@
       (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept' + (c.outs[0] === 'p' ? '' : ' disabled title="' + (c.ev.length ? 'Every passage has to be found in its source first.' : 'It needs a passage that was found in its source first.') + '"') + '>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
       '<section aria-label="Evidence"><h2 class="ref-label">Evidence</h2>' + evidence(c) + '</section>' +
       '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
-      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" ' + (offline ? 'aria-disabled="true"' : 'data-ask') + '>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button>' + (offline ? '<p class="menu-note">No model is connected. The rest works without one.</p>' : '') + '</div></div></div>' + checks(c) + '</section>' +
+      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" data-ask>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button></div></div></div>' + checks(c) + '</section>' +
       '<div class="lg-folds">' + findings(c) + fold('used', 'Used in', c.used ? String(c.used.length) : 'nowhere yet', '<ul class="lg-hist">' + (c.used || []).map(function (u) { return '<li>' + u + '</li>'; }).join('') + '</ul>') + history(c) + '</div>';
     AgentUI.menu('opts');
     AgentUI.menu('do');
@@ -294,7 +293,6 @@
     $('damage').hidden = name !== 'damage';
     if (CLAIMS.some(function (c) { return c.id === name; })) state.selected = name;
     if (name === 'none-selected') state.selected = '';
-    if (name === 'no-model') state.selected = 'C-004';
     if (name === 'comments') { state.selected = 'C-011'; state.open = 'findings'; }
     if (name === 'not-found') {
       var draft = CLAIMS.find(function (c) { return c.id === 'C-015'; });
@@ -310,7 +308,6 @@
     if (name === 'empty') { CLAIMS.length = 0; state.selected = ''; }
     refresh();
     if (name === 'empty') { $('claims').hidden = $('none').hidden = $('summary').hidden = true; $('empty').hidden = false; $('records').hidden = $('saved').closest('details').hidden = true; document.querySelectorAll('[data-show] .badge-count').forEach(function (n) { n.textContent = '0'; }); }
-    if (name === 'no-model') $('do').click();
     if (name === 'filters') $('filters').click();
     if (['new', 'pick-passage', 'pick-note', 'pick-result', 'no-passages', 'no-results', 'new-evidence'].indexOf(name) >= 0) openEdit();
     if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));

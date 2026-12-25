@@ -130,7 +130,6 @@
           </header>
 
           <section aria-label="Ask the agent">
-            <div class="callout is-tight" id="no-model" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><div class="grow"><p><strong>Connect a provider to ask the agent.</strong></p><p class="meta">Everything below that needs no agent works now.</p></div><a class="btn btn-primary btn-sm" href="settings-models.html#none&amp;connect">Connect a provider…</a></div>
             <div class="ask" id="ask">
               <div class="ask-label"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</div>
               <label class="sr-only" for="prompt">What do you want to find out?</label>
@@ -180,7 +179,7 @@
   <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 <script>
-/* #no-model: no provider is connected. */
+/* ?model=none: no model was ever set up (no-model.js). */
 (() => {
   const $ = (id) => document.getElementById(id), prompt = $('prompt'), send = $('send');
   SharedUI.popover({ button: $('more'), panel: $('more-menu') });
@@ -200,7 +199,6 @@
     box.addEventListener('blur', () => done(true));
     name.replaceWith(box); $('rename').hidden = true; box.focus(); box.select();
   });
-  if (location.hash === '#no-model') { $('no-model').hidden = false; $('ask').hidden = true; document.querySelector('.promise').hidden = true; $('try').hidden = true; }
 })();
 </script>
 </body>

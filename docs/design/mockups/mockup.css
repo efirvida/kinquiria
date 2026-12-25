@@ -724,6 +724,12 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 .callout.is-tight { margin-top: var(--s-3); }
 .callout > .i { margin-top: 1px; color: var(--ink-muted); }
 .callout p { max-width: 74ch; line-height: 1.5; }
+/* The agent has no model (no-model.js): in a narrow dock the button goes under the words */
+.needs-model { flex-wrap: wrap; align-items: center; column-gap: var(--s-2); text-align: start; }
+.needs-model > .grow { flex: 1 1 150px; min-width: 0; }
+.needs-model > .btn { flex: none; }
+.composer > .needs-model, .s-composer .needs-model { margin-top: 0; }
+.lit-mode > .needs-model { margin-bottom: var(--s-4); }
 .callout .sandbox { display: inline-flex; font-size: inherit; vertical-align: -3px; }
 
 /* A question about a text that another program changed */
