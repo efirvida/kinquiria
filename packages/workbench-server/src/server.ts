@@ -980,8 +980,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
     },
-    async start({ text, shown, work }) {
-      const created = await agent.create({ kind: "research", work });
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
@@ -1002,8 +1002,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
     },
-    async start({ text, shown, work }) {
-      const created = await agent.create({ kind: "research", work });
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
@@ -1025,8 +1025,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
     },
-    async start({ text, shown, work }) {
-      const created = await agent.create({ kind: "research", work });
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;

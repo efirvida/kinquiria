@@ -82,6 +82,8 @@ export interface AgentOptions {
     choice?: ModelChoice,
     /** The conversation the driver serves, for a tool that has to know it. */
     conversation?: ConversationFacts,
+    /** Tools of ours that are on from the first word, for a task that only has to use them. */
+    tools?: readonly string[],
   ): PiDriver | Promise<PiDriver>;
   /** The model that kind of work runs with now, as it is said to the person. */
   routed?(work: WorkKind, choice?: ModelChoice): UsedModel | undefined;
@@ -233,7 +235,7 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session, work, grounded, choice, conversation) {
+    async createDriver(onDialog, session, work, grounded, choice, conversation, tools) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = choice?.model ?? route?.model.value;
       if (!model || !route) throw new Error("Choose a conversation model in Settings.");
@@ -277,12 +279,14 @@ export function configuredAgent(options: {
         ...(options.notebookPort === undefined &&
         options.manuscriptPort === undefined &&
         options.suggestionPort === undefined &&
-        grounded === undefined
+        grounded === undefined &&
+        tools === undefined
           ? {}
           : {
               extensionFactory: piExtension({
                 ...workplaces,
                 grounded,
+                tools,
                 // A grounded conversation answers from its sources and has nothing wider.
                 ...(grounded === undefined && conversation !== undefined
                   ? {
@@ -354,6 +358,18 @@ const sessionOf = (
   otherEndpoints: reach.endpoints,
 });
 
+/** Turns tools on as the session opens, beside those that already are. */
+const readyTools =
+  (names: readonly string[]) =>
+  (pi: {
+    on(event: "session_start", handler: () => void): void;
+    getActiveTools(): string[];
+    setActiveTools(names: string[]): void;
+  }): void =>
+    pi.on("session_start", () =>
+      pi.setActiveTools([...new Set([...pi.getActiveTools(), ...names])]),
+    );
+
 /**
  * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this
  * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
@@ -366,8 +382,9 @@ function piExtension(ports: {
   cites?: GroundedPort | undefined;
   manuscript?: ManuscriptPort | undefined;
   suggestions?: SuggestionPort | undefined;
+  tools?: readonly string[] | undefined;
 }): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  const { notebook, scripts, permissions, grounded, cites, manuscript, suggestions } = ports;
+  const { notebook, scripts, permissions, grounded, cites, manuscript, suggestions, tools } = ports;
   const parts = [
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
@@ -375,6 +392,7 @@ function piExtension(ports: {
     cites && citedExtension(cites),
     manuscript && manuscriptExtension(manuscript),
     suggestions && suggestionExtension(suggestions),
+    tools && readyTools(tools),
   ];
   return ((pi: never) => {
     for (const part of parts) part?.(pi);
@@ -589,6 +607,8 @@ export interface AgentService {
     thinking?: ModelChoice["thinking"];
     /** A task of its own kind of work, routed in Settings › Models; the public method never sets it. */
     work?: WorkKind;
+    /** The tools a task of ours cannot do without: a provider may fix its list before the agent could ask for them. */
+    tools?: readonly string[];
   }): Promise<{ sessionId: string }>;
   /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
   /** `text` is all the agent is told; `shown` and `files` are what the conversation shows of it. */
@@ -1294,7 +1314,7 @@ export function createAgentService(options: {
         }),
       };
     },
-    async create({ kind, work, grounded, model, thinking }) {
+    async create({ kind, work, grounded, model, thinking, tools }) {
       const agent = available();
       if (closed) throw new MethodError("closed", "server is closed");
       let scope: { libraries: string[]; notes: boolean } | undefined;
@@ -1344,6 +1364,7 @@ export function createAgentService(options: {
           portOf(session),
           session.choice,
           factsOf(session),
+          tools,
         );
         noteModel(session, work ?? "conversation");
         session.driver = driver;

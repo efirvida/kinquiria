@@ -48,7 +48,7 @@ export function buildInferencePrompt(
     `Library, with the libraryRoot to pass to the tool:\n- ${scope.id}: ${scope.root}`,
     `Sources:\n${shown.join("\n")}`,
     `Call keywords_infer_from_metadata once with an item for every source above. For each keyword give the label, the field that supports it (${INFERENCE_FIELDS.join(", ")}) and a quote: the exact words of that field that show it. A keyword whose quote is not in that field is refused. Do not repeat a keyword a source declares. For a source you cannot say anything grounded about, give an empty keywords list: abstaining is a good answer.`,
-    "Describe the capability first with capability_describe (lit.infer_keywords). This task only proposes. Nothing is written to a source and nothing is accepted: a person reviews every proposal. Do not call any other tool that writes.",
+    "The tool is already available: call it directly, without describing its capability first. This task only proposes. Nothing is written to a source and nothing is accepted: a person reviews every proposal. Do not call any other tool that writes.",
     "Finally say in one or two sentences how many keywords you proposed and for how many sources you abstained.",
   ].join("\n");
 }
@@ -69,7 +69,7 @@ export function buildGroupingsPrompt(
     `Library, with the libraryRoot to pass to the tool:\n- ${scope.id}: ${scope.root}`,
     `Keywords (label, sources that print it):\n${keywords.map((k) => `- ${k.label} (${k.sources})`).join("\n")}`,
     "Judge every group you consider in two orders: show one label first, then another, and note your answer each time (same_concept, related_not_same, different or cannot_tell). Call keywords_propose_groupings with the groups, the sentence a person can check, the packet you used (“titles only” or “with abstract”) and both answers as probes. If your answer changes with the order, report it as it is; if you cannot tell, say cannot_tell. A label that only relates to another, or is narrower or broader, is not the same concept: leave it out.",
-    "Describe the capability first with capability_describe (lit.propose_keyword_groupings). This task only proposes. Nothing is bound: a person reviews every proposal in the review queue. Do not call any other tool that writes.",
+    "The tool is already available: call it directly, without describing its capability first. This task only proposes. Nothing is bound: a person reviews every proposal in the review queue. Do not call any other tool that writes.",
     "Finally say in one or two sentences how many groups you proposed, or that you found none.",
   ].join("\n");
 }
@@ -82,7 +82,12 @@ export function createKeywordInferenceService(options: {
   keywords(scope: LibraryScope): readonly GroupKeyword[];
   /** Throws `agent_unavailable` when no model is connected; checked before anything else. */
   ready(): void;
-  start(request: { text: string; shown: string; work: typeof INFERENCE_WORK }): Promise<string>;
+  start(request: {
+    text: string;
+    shown: string;
+    work: typeof INFERENCE_WORK;
+    tools: readonly string[];
+  }): Promise<string>;
   changed: () => void;
   person?: string;
 }) {
@@ -120,6 +125,7 @@ export function createKeywordInferenceService(options: {
         text: buildInferencePrompt(options.workspace, scope, chosen),
         shown: `Ask for keywords of ${chosen.length} source${chosen.length === 1 ? "" : "s"}`,
         work: INFERENCE_WORK,
+        tools: ["keywords_infer_from_metadata"],
       });
       return { taskId, batch: chosen.length, remaining };
     },
@@ -201,6 +207,7 @@ export function createKeywordInferenceService(options: {
         text: buildGroupingsPrompt(options.workspace, scope, keywords),
         shown: `Ask for preferred terms of ${scope.id}`,
         work: INFERENCE_WORK,
+        tools: ["keywords_propose_groupings"],
       });
       return { taskId, keywordCount: keywords.length };
     },

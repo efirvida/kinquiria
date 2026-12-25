@@ -55,7 +55,7 @@ export function buildThemesPrompt(
     `Current themes (do not propose these again):\n${have.length === 0 ? "(none yet)" : have.join("\n")}`,
     `Sources, a sample:\n${shown.join("\n")}`,
     `Call taxonomy_propose_themes once with at most ${MAX_THEME_PROPOSALS} proposals. For each give the name, the parentThemeId of a current theme when it nests under one (otherwise leave it out), a definition, the keywords it includes (labels exactly as listed above), a rationale, and evidence: for one to three sources above, the ref, the field (${INFERENCE_FIELDS.join(", ")}) and a quote, the exact words of that field that show it. A proposal whose include is not a listed keyword, whose quote is not in that field, or whose name a theme or proposal already has is refused. If no new theme is grounded, call it with an empty list: abstaining is a good answer.`,
-    "Describe the capability first with capability_describe (lit.propose_themes). This task only proposes. No theme is saved: a person reviews every proposal. Do not call any other tool that writes.",
+    "The tool is already available: call it directly, without describing its capability first. This task only proposes. No theme is saved: a person reviews every proposal. Do not call any other tool that writes.",
     "Finally say in one or two sentences how many themes you proposed, or that you found none.",
   ].join("\n");
 }
@@ -68,7 +68,12 @@ export function createThemeProposalsService(options: {
   keywords(scope: LibraryScope): readonly GroupKeyword[];
   /** Throws `agent_unavailable` when no model is connected; checked before anything else. */
   ready(): void;
-  start(request: { text: string; shown: string; work: typeof INFERENCE_WORK }): Promise<string>;
+  start(request: {
+    text: string;
+    shown: string;
+    work: typeof INFERENCE_WORK;
+    tools: readonly string[];
+  }): Promise<string>;
   /** The proposals of a library changed. */
   changed: () => void;
   person?: string;
@@ -119,6 +124,7 @@ export function createThemeProposalsService(options: {
         text: buildThemesPrompt(options.workspace, scope, keywords, sample, themes),
         shown: `Ask for themes of ${scope.id}`,
         work: INFERENCE_WORK,
+        tools: ["taxonomy_propose_themes"],
       });
       return { taskId, keywordCount: keywords.length, sampleCount: sample.length };
     },
