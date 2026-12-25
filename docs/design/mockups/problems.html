@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Open problems — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="agent-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="note-parts.css">
+<link rel="stylesheet" href="ledger.css">
+<link rel="stylesheet" href="problems.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-circle-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5h11l-2 4 2 4H6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5l11 7-11 7z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select"></div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities" data-current="claims"></nav>
+    <script src="activitybar.js"></script>
+
+    <aside class="sidepanel" aria-label="Claims side panel">
+      <div class="panel-head"><h2 class="panel-title">Claims</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" id="claim-new" aria-label="New claim" title="New claim"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+      <div class="panel-body">
+        <div class="panel-section">
+          <ul role="tree" class="tree" aria-label="Claims to show"><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="claims"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="label">All claims</span><span class="trail"><span class="badge-count">10</span></span></li></ul>
+        </div>
+        <div class="panel-section">
+          <div class="lg-sec op-head"><h3>Open problems</h3><button class="btn btn-ghost btn-icon btn-sm" type="button" id="problem-new" aria-label="New open problem" title="New open problem"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+          <ul role="tree" class="tree" aria-label="Open problems to show"><li role="treeitem" class="tree-row" tabindex="0" aria-selected="true" data-show="all"><svg class="i" aria-hidden="true"><use href="#i-circle-dot"/></svg><span class="label">All problems</span><span class="trail"><span class="badge-count">3</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="proposed"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Proposed by the agent</span><span class="trail"><span class="badge-count">3</span></span></li></ul>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="Open problems">
+      <h1 class="sr-only">Open problems</h1>
+      <div class="toolbar" role="toolbar" aria-label="Open problems filters">
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter problems" aria-label="Filter problems" id="find"></div>
+        <span class="grow"></span>
+        <span class="meta tnum" id="count" role="status"></span>
+        <button class="btn btn-sm" type="button" id="look"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Look in my library…</button>
+      </div>
+      <div class="table-scroll lg-table" role="region" aria-label="Open problems" tabindex="0" id="list">
+        <table class="table is-wrap" aria-label="Open problems" id="problems">
+          <colgroup><col><col style="width:128px"><col style="width:200px"></colgroup>
+          <thead><tr><th scope="col">Problem</th><th scope="col">Stated by</th><th scope="col">Later work</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="lg-empty" id="none" hidden><p>No problem matches this filter.</p><button class="btn btn-sm" type="button" id="none-clear">Clear the filter</button></div>
+        <div class="lg-empty" id="empty" hidden><h2>No open problems yet</h2><p>An open problem is something a work says is not known, with its words. Later works that try to solve it are kept beside it.</p><p class="lg-empty-acts"><button class="btn btn-primary" type="button" id="empty-look"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Look in my library…</button><button class="btn" type="button" id="empty-new">New open problem</button></p></div>
+      </div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-claim" aria-controls="panel-claim"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Details</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-claim" aria-labelledby="tab-claim">
+        <div class="dock-scroll" id="detail" tabindex="0" role="region" aria-label="Open problem"></div>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <div class="dock-scroll" tabindex="0" role="region" aria-label="Agent conversation">
+          <div class="msg msg-agent"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</div><div class="msg-body"><p>Ask me about this problem: who worked on it, under which conditions, or what is still missing.</p></div></div>
+        </div>
+        <div class="composer"><div class="composer-box"><p class="lg-about">About <b id="about-id"></b></p><label class="sr-only" for="prompt">Message the agent</label><textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent"></textarea><div class="composer-bar"><button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button></div></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar"><div>
+    </div><div>
+    </div></footer>
+</div>
+<div class="scrim" id="edit-scrim" hidden></div>
+<div class="dialog is-modal lg-modal" id="edit" role="dialog" aria-modal="true" aria-labelledby="edit-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="edit-title">New open problem</h2><p class="dialog-note">It needs the words of a work that says it is not known.</p>
+  <div class="dialog-field"><label class="field-label" for="e-text">What is not known?</label><textarea class="textarea" id="e-text" rows="3" data-initial></textarea></div>
+  <div class="dialog-field"><label class="field-label" for="e-scope">Applies to</label><input class="input" id="e-scope"><p class="field-help">A later work solves it only if it holds under these conditions.</p></div>
+  <div class="dialog-field"><span class="field-label">Who says so</span><div class="card-actions"><button class="btn btn-sm" type="button" id="e-pass"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>From a passage…</button><button class="btn btn-sm" type="button" id="e-note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>From a note…</button></div></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="e-save" disabled>Save</button></div>
+</div>
+<div class="scrim" id="look-dialog-scrim" hidden></div>
+<div class="dialog is-modal lg-modal" id="look-dialog" role="dialog" aria-modal="true" aria-labelledby="look-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="look-title">Look for open problems</h2><p class="dialog-note">The agent reads what your works say is not known, and proposes. You decide what is kept.</p>
+  <div class="dialog-field"><label class="field-label" for="l-theme">About</label><select class="select" id="l-theme" data-initial><option>Fatigue of bonded joints</option><option>Scarf repair</option><option>All my library</option></select></div>
+  <p class="dialog-note" id="l-read"><b>14 of 23 works</b> can be read. The other 9 have no text here.</p>
+  <p class="dialog-note">It will not find all of them: read the discussion of your main works too.</p>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="l-go">Look</button></div>
+</div>
+<script src="problems.js"></script>
+</body>
+</html>

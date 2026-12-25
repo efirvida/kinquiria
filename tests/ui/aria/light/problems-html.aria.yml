@@ -1,0 +1,98 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 6 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Claims side panel":
+  - heading "Claims" [level=2]
+  - button "New claim"
+  - tree "Claims to show":
+    - treeitem /All claims \d+/
+  - heading "Open problems" [level=3]
+  - button "New open problem"
+  - tree "Open problems to show":
+    - treeitem "All problems 3" [selected]
+    - treeitem "Proposed by the agent 3"
+- main "Open problems":
+  - heading "Open problems" [level=1]
+  - toolbar "Open problems filters":
+    - searchbox "Filter problems"
+    - status: 3 problems
+    - button "Look in my library…"
+  - region "Open problems":
+    - table "Open problems":
+      - rowgroup:
+        - row "Problem Stated by Later work":
+          - columnheader "Problem"
+          - columnheader "Stated by"
+          - columnheader "Later work"
+      - rowgroup:
+        - row /How the thickness of the bond line changes the life of a joint under variable loading P-\d+ Single-lap joints, toughened epoxy, block spectra 1 work Okonkwo \d+ 1 work says it solves it 1 work disputes it/ [selected]:
+          - cell /How the thickness of the bond line changes the life of a joint under variable loading P-\d+ Single-lap joints, toughened epoxy, block spectra/
+          - cell /1 work Okonkwo \d+/
+          - cell "1 work says it solves it 1 work disputes it"
+        - row /Whether parameters calibrated in mode I hold in mixed-mode fatigue P-\d+ Cohesive-zone models of bonded laminates 2 works Moreau \d+, Haverkamp \d+ 1 work tries none says it solves it/:
+          - cell /Whether parameters calibrated in mode I hold in mixed-mode fatigue P-\d+ Cohesive-zone models of bonded laminates/
+          - cell /2 works Moreau \d+, Haverkamp \d+/
+          - cell "1 work tries none says it solves it"
+        - row /What the humidity of service does to the fatigue threshold P-\d+ Toughened epoxy, \d+ to \d+ °C 1 work Nakamura \d+ None found in your library/:
+          - cell /What the humidity of service does to the fatigue threshold P-\d+ Toughened epoxy, \d+ to \d+ °C/
+          - cell /1 work Nakamura \d+/
+          - cell "None found in your library"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "Open problem":
+      - region "Statement":
+        - text: /P-\d+/
+        - button "Problem options"
+        - heading "How the thickness of the bond line changes the life of a joint under variable loading." [level=2]
+        - paragraph: Applies to Single-lap joints, toughened epoxy, block spectra
+      - region "Stated by":
+        - heading "Stated by" [level=2]
+        - blockquote: “the role of thickness under spectrum loading remains to be established”
+        - link /Okonkwo et al\. \d+/:
+          - /url: reader.html
+        - text: /, page \d+/
+      - region "Later work":
+        - heading "Later work" [level=2]
+        - button "Look for more"
+        - heading "Say they solve it 1" [level=3]
+        - blockquote: “a life model with thickness as a parameter predicts all four spectra”
+        - link /Duarte et al\. \d+/:
+          - /url: reader.html
+        - text: ", page 9"
+        - heading "Dispute a solution 1" [level=3]
+        - blockquote: “no single dependence on thickness holds above 0.4 mm”
+        - link /Wang and Li \d+/:
+          - /url: reader.html
+        - text: /, page \d+/
+        - heading "Say it is still not known 1" [level=3]
+        - blockquote: “thickness effects in spectrum fatigue are still not understood”
+        - link /Nakamura et al\. \d+/:
+          - /url: reader.html
+        - text: ", page 2"
+        - paragraph: /\d+ of \d+ works could be read\. Works outside your library were not looked at\./
+- contentinfo "Status bar":
+  - button "2 running"
