@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createDispatcher } from "./dispatch.js";
+import { MethodError, refusal, sayIt } from "./errors.js";
 import {
   isEvent,
   isResponse,
@@ -72,6 +74,26 @@ test("isResponse accepts both response shapes and rejects the rest", () => {
   assert.equal(isResponse({ id: "1", ok: true, result: { pong: true } }), true);
   assert.equal(isResponse({ id: "1", ok: true, result: null }), true);
   assert.equal(isResponse({ id: "1", ok: false, error: { code: "internal", message: "x" } }), true);
+  // What a refusal may carry: what a client acts on, and its sentence for another language.
+  const refused = (more: object) => ({
+    id: "1",
+    ok: false,
+    error: { code: "rejected", message: "x", ...more },
+  });
+  for (const good of [
+    { data: { revision: "r1" } },
+    { data: { uses: [] } },
+    { said: { text: "no review {id}", values: { id: "V-0001", n: 2 } } },
+    { said: { text: "It has no works yet." } },
+  ])
+    assert.equal(isResponse(refused(good)), true, JSON.stringify(good));
+  for (const bad of [
+    { data: { other: 1 } },
+    { said: "no review" },
+    { said: { values: {} } },
+    { said: { text: "x", values: { id: { deep: true } } } },
+  ])
+    assert.equal(isResponse(refused(bad)), false, JSON.stringify(bad));
   for (const bad of [
     undefined,
     null,
@@ -102,4 +124,41 @@ test("isEvent accepts events and rejects responses and junk", () => {
   ]) {
     assert.equal(isEvent(bad), false, JSON.stringify(bad));
   }
+});
+
+test("a refusal carries its sentence and its values beside the English text, and an old one carries none", async () => {
+  assert.equal(
+    sayIt({ text: "no review {id}, of {n}", values: { id: "V-0001", n: 3 } }),
+    "no review V-0001, of 3",
+  );
+  // A name with no value is left as it is written, and braces that are no name are text.
+  assert.equal(sayIt({ text: "write {name} or {}", values: {} }), "write {name} or {}");
+  assert.equal(sayIt({ text: "{constructor}" }), "{constructor}");
+  const handle = createDispatcher({
+    closed: () => false,
+    table: {
+      "app.ping": () => {
+        throw refusal("not_found", "no review {id}", { id: "V-0001" });
+      },
+      "app.info": () => {
+        throw new MethodError("rejected", "an old sentence");
+      },
+    },
+  });
+  const said = await handle({ id: "1", method: "app.ping", params: {} });
+  assert.deepEqual(said, {
+    id: "1",
+    ok: false,
+    error: {
+      code: "not_found",
+      message: "no review V-0001",
+      said: { text: "no review {id}", values: { id: "V-0001" } },
+    },
+  });
+  assert.equal(isResponse(said), true);
+  assert.deepEqual(await handle({ id: "2", method: "app.info", params: {} }), {
+    id: "2",
+    ok: false,
+    error: { code: "rejected", message: "an old sentence" },
+  });
 });

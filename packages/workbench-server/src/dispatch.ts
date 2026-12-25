@@ -1,4 +1,4 @@
-import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
+import { type ErrorData, InvalidParams, MethodError, type Said } from "./errors.js";
 import {
   parseRequest,
   validateParams,
@@ -15,10 +15,21 @@ export interface WorkbenchServer {
 
 type Handler = (params: never) => unknown;
 
-const fail = (id: string, code: string, message: string, data?: ErrorData): WorkbenchResponse => ({
+const fail = (
+  id: string,
+  code: string,
+  message: string,
+  data?: ErrorData,
+  said?: Said,
+): WorkbenchResponse => ({
   id,
   ok: false,
-  error: { code, message, ...(data === undefined ? {} : { data }) },
+  error: {
+    code,
+    message,
+    ...(data === undefined ? {} : { data }),
+    ...(said === undefined ? {} : { said }),
+  },
 });
 
 /** Answers requests from a table of methods: checks the request and its params, and turns a refusal into its code. */
@@ -57,7 +68,8 @@ export function createDispatcher(options: {
       };
     } catch (error) {
       if (error instanceof InvalidParams) return fail(id, "invalid_params", error.message);
-      if (error instanceof MethodError) return fail(id, error.code, error.message, error.data);
+      if (error instanceof MethodError)
+        return fail(id, error.code, error.message, error.data, error.said);
       // Never echo the thrown message or stack: it can carry paths and secrets.
       return fail(id, "internal", "internal error");
     }

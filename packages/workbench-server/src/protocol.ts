@@ -46,6 +46,11 @@ export interface WorkbenchError {
   message: string;
   /** Present only on the errors that document it: `conflict` carries the current `revision`, `duplicate_keyword` the `existing` keyword. */
   data?: { revision: string } | { existing: ExistingKeyword } | { uses: readonly NoteUse[] };
+  /**
+   * The sentence of `message` with `{names}` where its values go, and the values: an interface writes it in the
+   * person's language (ADR-0076 decision 5). Absent on a refusal that has no sentence to translate yet.
+   */
+  said?: { text: string; values?: Readonly<Record<string, string | number>> };
 }
 
 export type WorkbenchResponse<R = unknown> =
@@ -119,7 +124,17 @@ export function isResponse(value: unknown): value is WorkbenchResponse {
     typeof value.error.message === "string" &&
     (value.error.data === undefined ||
       (isRecord(value.error.data) &&
-        (typeof value.error.data.revision === "string" || isRecord(value.error.data.existing))))
+        (typeof value.error.data.revision === "string" ||
+          isRecord(value.error.data.existing) ||
+          Array.isArray(value.error.data.uses)))) &&
+    (value.error.said === undefined ||
+      (isRecord(value.error.said) &&
+        typeof value.error.said.text === "string" &&
+        (value.error.said.values === undefined ||
+          (isRecord(value.error.said.values) &&
+            Object.values(value.error.said.values).every(
+              (one) => typeof one === "string" || typeof one === "number",
+            )))))
   );
 }
 

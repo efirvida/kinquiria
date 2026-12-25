@@ -26,12 +26,42 @@ export type ErrorData =
 export class MethodError extends Error {
   readonly code: string;
   readonly data: ErrorData | undefined;
-  constructor(code: string, message: string, data?: ErrorData) {
+  /** The sentence as it was written, for an interface that says it in another language. */
+  readonly said: Said | undefined;
+  constructor(code: string, message: string, data?: ErrorData, said?: Said) {
     super(message);
     this.code = code;
     this.data = data;
+    this.said = said;
   }
 }
+
+/** A sentence with `{names}` where its values go, and the values. */
+export interface Said {
+  readonly text: string;
+  readonly values?: Readonly<Record<string, string | number>>;
+}
+
+/** The sentence in English, with its values in their places. A name with no value stays as it is written. */
+export const sayIt = ({ text, values = {} }: Said): string =>
+  text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : whole,
+  );
+
+/**
+ * A refusal whose sentence the interface can write in the person's language (ADR-0076 decision 5): the message is
+ * the English sentence, and the sentence with its `{names}` and their values travels beside it. `text` is written
+ * here as a literal, never built, so that the sentences of the server can be listed and translated.
+ */
+export const refusal = (
+  code: string,
+  text: string,
+  values?: Readonly<Record<string, string | number>>,
+  data?: ErrorData,
+): MethodError => {
+  const said: Said = values === undefined ? { text } : { text, values };
+  return new MethodError(code, sayIt(said), data, said);
+};
 
 /** A provider is connected and nobody chose a model: the person does it in Settings › Models. */
 export const modelNotChosen = (): MethodError =>
