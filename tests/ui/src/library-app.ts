@@ -130,7 +130,8 @@ export const fakeKernel: Kernel = {
 };
 
 export const token = "test-token-not-a-secret";
-export const rendererDir = `${root}packages/workbench-app/dist/renderer`;
+/** The built window; another build of it can be tried while a long run uses this one. */
+export const rendererDir = process.env.UI_RENDERER_DIR ?? `${root}packages/workbench-app/dist/renderer`;
 const NOW = new Date("2026-10-25T10:00:00.000Z");
 
 export interface LibraryApp {

@@ -16086,10 +16086,15 @@ msgstr ""
 msgid "Search and preview…"
 msgstr ""
 
+#: src/renderer/views/agent/MeaningOffer.tsx
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/setup/setup-items.ts
 msgid "Search by meaning"
+msgstr ""
+
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Search by meaning also finds what is said in other words, or in another language."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -21833,6 +21838,10 @@ msgstr ""
 msgid "Your own text is kept beside it."
 msgstr ""
 
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Your passages are being prepared while you work. Then ask again: it looks for the meaning too."
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Your publisher rules"
 msgstr ""
@@ -21849,6 +21858,10 @@ msgstr ""
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Your result: {name}"
+msgstr ""
+
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Your sources were searched by words only"
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx

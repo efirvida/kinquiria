@@ -16086,11 +16086,16 @@ msgstr "Búsqueda y comandos: abre antes un proyecto"
 msgid "Search and preview…"
 msgstr "Buscar y ver antes…"
 
+#: src/renderer/views/agent/MeaningOffer.tsx
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/setup/setup-items.ts
 msgid "Search by meaning"
 msgstr "Búsqueda por significado"
+
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Search by meaning also finds what is said in other words, or in another language."
+msgstr "La búsqueda por significado encuentra también lo que está dicho con otras palabras, o en otro idioma."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Search cancelled"
@@ -21833,6 +21838,10 @@ msgstr "Tus propias etiquetas"
 msgid "Your own text is kept beside it."
 msgstr "Tu propio texto se guarda junto a él."
 
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Your passages are being prepared while you work. Then ask again: it looks for the meaning too."
+msgstr "Tus pasajes se preparan mientras trabajas. Después pregunta otra vez: buscará también por el significado."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Your publisher rules"
 msgstr "Tus reglas de editoriales"
@@ -21850,6 +21859,10 @@ msgstr "Tus referencias conservan las palabras que imprimieron sus autores."
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Your result: {name}"
 msgstr "Tu resultado: {name}"
+
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Your sources were searched by words only"
+msgstr "Tus fuentes se buscaron solo por palabras"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your system installs them and may ask for the administrator’s password. The application does not."

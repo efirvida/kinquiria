@@ -43,15 +43,16 @@
     const id = row.dataset.setup, it = ITEMS[id];
     row.dataset.state = state;
     const ready = state === 'ready' || state === 'own', bad = HEAD[state];
-    row.innerHTML = `<div class="grow"><p class="row-title">${row.dataset.title || it.title}</p>
+    row.innerHTML = `<div class="grow"><p class="row-title">${(ready && row.dataset.readyTitle) || row.dataset.title || it.title}</p>
       ${bad ? `<p class="st st-sm ${state === 'offline' ? 'is-off' : 'is-error'}" role="alert">${icon(bad[0])}${bad[1]}</p>` : ''}
-      <p class="meta">${TEXT[state](it)}</p>${state === 'downloading' ? bar(it, done) : ''}</div>
+      <p class="meta">${(ready && row.dataset.ready) || (state === 'missing' && row.dataset.need) || TEXT[state](it)}</p>${state === 'downloading' ? bar(it, done) : ''}</div>
       <div class="acts">${
         state === 'missing' ? `<button class="btn btn-sm" type="button" data-ask aria-label="Download ${it.name}…">${icon('download')}Download…</button>`
         : state === 'downloading' ? `<button class="btn btn-sm" type="button" data-cancel aria-label="Cancel the download of ${it.name}">Cancel</button>`
         : bad ? `<button class="btn btn-sm" type="button" data-again>${icon('refresh')}Try again</button>`
         : `<span class="st is-on">${icon('check-circle')}Ready</span>`}
-        ${state === 'ready' ? `<button class="btn btn-ghost btn-sm" type="button" data-remove aria-label="Remove ${it.name}">Remove</button>` : ''}</div>`;
+        ${'later' in row.dataset && state === 'missing' ? '<button class="btn btn-ghost btn-sm" type="button" data-later>Not now</button>' : ''}
+        ${state === 'ready' && !('later' in row.dataset) ? `<button class="btn btn-ghost btn-sm" type="button" data-remove aria-label="Remove ${it.name}">Remove</button>` : ''}</div>`;
     row.dispatchEvent(new CustomEvent('setup', { bubbles: true, detail: { id, state, ready } }));
   }
   function start(row) {

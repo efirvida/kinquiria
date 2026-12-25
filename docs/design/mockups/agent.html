@@ -11,6 +11,7 @@
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="agent.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
@@ -38,6 +39,8 @@
     <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
     <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
     <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
     <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6M8 15h8"/></symbol>
@@ -267,6 +270,8 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
             <div data-answer="unsourced" hidden><div class="msg msg-agent"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">09:14</span></div><div class="msg-body"><p>For glass/epoxy the Basquin exponent is usually between −0.07 and −0.12.</p></div>
               <p class="gap"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Not from the selected sources:</b> the agent answered without looking in them, so nothing here rests on a passage.</span></p>
               <div class="msg-actions" role="group" aria-label="Answer actions"><button class="btn btn-sm" type="button" id="look"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Look in my sources</button></div></div></div>
+            <!-- Under the last answer when the libraries were searched without the search model. "Not now" is for good; Settings keeps it. -->
+            <ul class="rows card ag-offer" id="offer" aria-label="Search by meaning" hidden><li data-setup="meaning" data-state="missing" data-title="Your sources were searched by words only" data-need="Search by meaning also finds what is said in other words, or in another language." data-ready-title="Search by meaning" data-ready="Your passages are being prepared while you work. Then ask again: it looks for the meaning too." data-later></li></ul>
         </div></div>
         <div class="s-composer"><div class="col"><div class="composer-box" data-composer="grounded">
               <div class="mention" id="at-grounded" role="listbox" aria-label="Mention something in the project" hidden><div role="group" aria-label="In use now"><p class="mention-group" aria-hidden="true">In use now</p><div class="mention-row" role="option" id="at-grounded-0" aria-selected="false" data-name="results.tex"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><b>results.tex</b><span class="meta trunc">The manuscript you have open</span></div></div><div role="group" aria-label="References"><p class="mention-group" aria-hidden="true">References</p><div class="mention-row" role="option" id="at-grounded-1" aria-selected="false" data-name="Okonkwo 2019"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><b>Okonkwo 2019</b><span class="meta trunc">A stiffness-degradation model for glass-fibre joints</span></div><div class="mention-row" role="option" id="at-grounded-2" aria-selected="false" data-name="Reyes 2021"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><b>Reyes 2021</b><span class="meta trunc">Fatigue of glass/epoxy coupons</span></div></div><div role="group" aria-label="Notes"><p class="mention-group" aria-hidden="true">Notes</p><div class="mention-row" role="option" id="at-grounded-3" aria-selected="false" data-name="S–N fit, what we use"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><b>S–N fit, what we use</b><span class="meta trunc">Note</span></div></div><div role="group" aria-label="Claims"><p class="mention-group" aria-hidden="true">Claims</p><div class="mention-row" role="option" id="at-grounded-4" aria-selected="false" data-name="C-004"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><b>C-004</b><span class="meta trunc">Fatigue life exceeds the baseline by 30 %</span></div></div><div role="group" aria-label="Files"><p class="mention-group" aria-hidden="true">Files</p><div class="mention-row" role="option" id="at-grounded-5" aria-selected="false" data-name="coupons.csv"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><b>coupons.csv</b><span class="meta trunc">data</span></div></div></div>
@@ -341,16 +346,17 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
     </div></footer>
 </div>
 
+<script src="setup-items.js"></script>
 <script>
 /* Mockup only. One page, one session at a time: #analysis (the default), #research, #literature, #grounded, #review, #start.
    States: #command, #file and #note (analysis); #question, #import, #change, #permission (research); #repeat (literature);
-   #unsourced and #make-note (grounded); #checks (review); #empty (a project with no sessions); #about, #mention, #attached (files that go with the message). */
+   #unsourced, #make-note and #meaning (grounded; #meaning=confirm, #meaning=downloading, #meaning=failed, #meaning=ready…); #checks (review); #empty (a project with no sessions); #about, #mention, #attached (files that go with the message). */
 (function () {
   var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
   var STATES = {
     analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'],
     research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'],
-    literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], 'make-note': ['grounded'],
+    literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], 'make-note': ['grounded'], meaning: ['grounded'],
     review: ['review', 'checks'], checks: ['review', 'checks'], start: ['start'], empty: ['start'], about: ['analysis', 'file'], mention: ['grounded'], attached: ['analysis', 'file']
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -370,7 +376,7 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
   function answer(kind) { document.querySelectorAll('[data-answer]').forEach(function (part) { part.hidden = part.dataset.answer !== kind; }); }
 
   function fromHash() {
-    var name = location.hash.slice(1), state = STATES[name] || STATES.analysis, view = state[0];
+    var name = location.hash.slice(1).split('=')[0], state = STATES[name] || STATES.analysis, view = state[0];
     Object.keys(TITLES).forEach(function (id) { $('session-' + id).hidden = id !== view; });
     document.title = TITLES[view] + ' — Agent — Kinquiria';
     AgentPanel.select(view);
@@ -378,6 +384,8 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
     if (flows[view]) flows[view](state[1]);
     answer(name === 'unsourced' ? 'unsourced' : 'sourced');
     noteForm(name === 'make-note');
+    $('offer').hidden = name !== 'meaning';
+    if (name === 'meaning') $('offer').scrollIntoView({ block: 'end' });
     if (state[1] && name && name !== view) document.querySelector('[data-flow="' + view + '"]').scrollIntoView({ block: 'end' });
     if (name === 'about') pops.analysis.set(true);
     $('attached').hidden = name !== 'attached';
@@ -386,6 +394,7 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
   }
 
   $('again').addEventListener('click', function () { flows.literature('repeat'); });
+  $('offer').addEventListener('click', function (event) { if (event.target.closest('[data-later]:not(li)')) $('offer').hidden = true; });
   $('look').addEventListener('click', function () { answer('sourced'); });
   $('make-note').addEventListener('click', function () { noteForm(true); });
   $('note-cancel').addEventListener('click', function () { noteForm(false); $('make-note').focus(); });

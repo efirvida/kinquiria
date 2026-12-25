@@ -168,6 +168,8 @@ for (const pair of [...screens, ...withoutModel]) {
   group(() => test(`parity ${titleOf(pair)}`, async ({ page, app: shared, browser }, info) => {
     // Discover needs sources that answer and an agent: its own app.
     const discoverState = DISCOVER_STATES[pair.screen];
+    // The search model is not on this computer; the mockups offer it under an answer in one state only.
+    if (pair.screen !== "agent meaning") await page.addInitScript(() => localStorage.setItem("kinquiria.meaning-offer", "later"));
     const library = libraryState(pair.screen);
     const vocabulary = vocabularyState(pair.screen);
     // The pages of the Library draw the same side panel, and their states share the allowances of the page.
