@@ -118,6 +118,7 @@ import { createVocabularyService } from "./vocabulary.js";
 import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
 import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
+import { createVoice } from "./voice.js";
 
 export interface WorkbenchServerOptions extends ApplicationOptions {
   projectDir: string;
@@ -502,7 +503,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         emit({ event: "manuscript.review.changed", data: { path } });
     },
   });
+  const voice = createVoice({
+    projectDir: options.projectDir,
+    now,
+    libraries: () => library.scopes(),
+  });
   const manuscript = createManuscriptService({
+    voice,
     suggestions,
     signer,
     managed: tectonic,
@@ -1579,6 +1586,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.sync.forward": (params) => manuscript.syncForward(params),
     "manuscript.sync.inverse": (params) => manuscript.syncInverse(params),
     "manuscript.structure": (params) => manuscript.structure(params),
+    "voice.get": (params) => voice.get(params),
+    "voice.learn": (params) => voice.learn(params),
+    "voice.draft": () => voice.draft(),
+    "voice.save": (params) => voice.save(params),
+    "voice.restore": (params) => voice.restore(params),
+    "voice.copied": (params) => voice.copied(params),
     "submission.get": (params) => submission.get(params),
     "submission.check": (params) => submission.check(params),
     "submission.rules.save": (params) => submission.saveRules(params),

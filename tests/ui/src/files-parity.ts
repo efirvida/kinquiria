@@ -133,6 +133,37 @@ const CANVAS = JSON.stringify({
   ],
 });
 
+let strain: Promise<Buffer> | undefined;
+/**
+ * data/strain-field.h5: the two tables files-media.html#dataset names, with the numbers it draws. `more` adds what a
+ * journey needs and the mockup does not draw: a table of texts, and one of a kind that is not shown.
+ */
+export async function strainField(more = false): Promise<Buffer> {
+  const write = async (): Promise<Buffer> => {
+    const h5 = await import("h5wasm");
+    const { FS } = await h5.ready;
+    const name = `/strain-field-${more ? "more" : "two"}.h5`;
+    const file = new h5.File(name, "w");
+    const run = file.create_group("run");
+    const values = new Float64Array(12_000 * 48);
+    for (let row = 0; row < 12_000; row++)
+      for (let column = 0; column < 48; column++) values[row * 48 + column] = Number((0.0012 + row * 0.00031 + column * 0.00007).toFixed(5));
+    run.create_dataset({ name: "strain", data: values, shape: [12_000, 48], chunks: [1000, 48], compression: 4 });
+    run.create_dataset({ name: "time", data: Float64Array.from({ length: 12_000 }, (_, at) => at / 100), chunks: [12_000], compression: 4 });
+    if (more) {
+      file.create_dataset({ name: "gauges", data: ["root", "mid-span", "tip"] });
+      file.create_dataset({ name: "where", data: run.create_reference() });
+    }
+    file.close();
+    const bytes = Buffer.from(FS.readFile(name));
+    FS.unlink(name);
+    return bytes;
+  };
+  if (more) return write();
+  strain ??= write();
+  return strain;
+}
+
 /** The sample project of files-shell.js, in a git repository with the five changes its tree marks. */
 export async function seedFilesProject(app: LibraryApp, large = false): Promise<void> {
   const project = app.fixture.projectDir;
@@ -152,6 +183,7 @@ export async function seedFilesProject(app: LibraryApp, large = false): Promise<
   await put("data/bench-run-01.mp4", Buffer.alloc(48_200, 1));
   await put("data/frame-hum.wav", Buffer.alloc(6100, 1));
   await put("data/frame-log.bin", Buffer.alloc(212_000, 0));
+  await put("data/strain-field.h5", await strainField());
   await put("docs/protocol.md", PROTOCOL);
   await put("docs/iso-9664.pdf", samplePdf());
   await put("docs/fatigue-models.canvas", CANVAS);
@@ -575,6 +607,10 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
   }),
   media("notebook", openMedia("notebooks/fatigue-sn-fit.ipynb")),
   media("map", openMedia("docs/fatigue-models.canvas")),
+  media("dataset", async (page) => {
+    await openMedia("data/strain-field.h5")(page);
+    await page.getByRole("main", { name: "File viewer" }).locator(".stage-doc table").waitFor();
+  }),
   media("binary", openMedia("data/frame-log.bin")),
   media("menu-more", async (page) => {
     await openMedia("notebooks/fatigue-sn-fit.ipynb")(page);

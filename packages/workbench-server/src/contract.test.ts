@@ -1456,6 +1456,23 @@ test("every method's real response and every emitted event pass the protocol val
           doi: "10.1234/contract.1",
           title: "Typed in the contract test",
         });
+        // The voice of the project (ADR-0080): counted from its texts, written by the person, and what a text repeats.
+        await exercise("voice.get", {});
+        await exercise("voice.learn", { own: [fixture.manuscript], leaveOut: [] });
+        await exercise("voice.draft", {});
+        await exercise("voice.save", {
+          text: "Short sentences.",
+          sections: { methods: "Past tense." },
+          base: 0,
+        });
+        await exercise("voice.save", {
+          text: "First person.",
+          manuscript: fixture.manuscript,
+          base: 1,
+        });
+        await exercise("voice.get", { manuscript: fixture.manuscript });
+        await exercise("voice.restore", { version: 1 });
+        await exercise("voice.copied", { path: fixture.manuscript });
         await exercise("tasks.list", {});
         await call("tasks.list", {});
 

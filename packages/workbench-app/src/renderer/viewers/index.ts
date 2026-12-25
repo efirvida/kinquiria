@@ -216,6 +216,16 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     load: () => import("./media/MediaViewer"),
   },
   {
+    // The tables of an HDF5 file (ADR-0060 §10): the server reads it where it is.
+    id: "hdf5",
+    label: () => i18n._(msg`Tables`),
+    formats: ["hdf5"],
+    priority: 10,
+    scrolls: true,
+    describe: ({ read }) => ({ kind: "HDF5", size: formatBytes(read.bytes) }),
+    load: () => import("./hdf5/Hdf5Viewer"),
+  },
+  {
     id: "binary",
     label: () => i18n._(msg`No viewer`),
     formats: ["binary"],
@@ -228,7 +238,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // What is known of any file, for a person who does not want its content drawn.
     id: "facts",
     label: () => i18n._(msg`Facts about the file`),
-    formats: ["text", "markdown", "image", "pdf", "media", "binary"],
+    formats: ["text", "markdown", "image", "pdf", "media", "hdf5", "binary"],
     priority: 0,
     scrolls: false,
     describe: ({ read, path }) => ({

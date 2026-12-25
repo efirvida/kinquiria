@@ -29,6 +29,9 @@ files:
   - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/arm64/**"
   # transformers.js's Node build inlines onnxruntime-web and loads onnxruntime-node; the web package is never read.
   - "!**/node_modules/onnxruntime-web/**"
+  # Only the build of h5wasm that hdf5.ts loads (ADR-0069, addition of 2026-12-25); its LICENSE.txt stays.
+  - "!**/node_modules/h5wasm/dist/{node,iife}/**"
+  - "!**/node_modules/h5wasm/{src,test}/**"
   # The Python kernel worker is read from `src/` when it is not beside the compiled module (kernel.ts).
   - "**/node_modules/@kinquiria/workbench-server/src/kernel_worker.py"
 # No ASAR. Four readers of this package need real files, and three of them are in packages this unit does not own: the

@@ -61,6 +61,7 @@ import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
 import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
 import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
+import { VOICE_METHODS } from "./voice-methods.js";
 import { WORK_DONE } from "./work-trace.js";
 
 export const PROTOCOL_VERSION = 1;
@@ -1989,6 +1990,7 @@ export const METHODS = {
   ...REVIEW_METHODS,
   ...SYSTEMATIC_METHODS,
   ...SUBMISSION_METHODS,
+  ...VOICE_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({

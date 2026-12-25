@@ -301,8 +301,8 @@ export { CapabilityRegistry } from "./registry.js";
 export type {
   AvailableProvider,
   IndexedRetrievalResult,
-  IndexedSourceText,
   IndexedRetrieveRequest,
+  IndexedSourceText,
   LibraryIndexStatus,
   RetrievalServiceOptions,
 } from "./retrieval-service.js";
@@ -365,6 +365,17 @@ export * from "./vocabulary-migration.js";
 export * from "./vocabulary-proposals.js";
 export * from "./vocabulary-refs.js";
 export * from "./vocabulary-taxonomy.js";
+export type { VoiceSection, VoiceText } from "./voice.js";
+export {
+  isProseHeading,
+  readVoiceText,
+  renderVoice,
+  VOICE_RULE,
+  VOICE_SECTIONS,
+  voicePath,
+  voiceSectionOf,
+  withVoice,
+} from "./voice.js";
 export type {
   UiState,
   WorkspaceHit,
@@ -398,14 +409,3 @@ export {
   retractSource,
   WRITE_ACTOR,
 } from "./write-tools.js";
-export type { VoiceSection, VoiceText } from "./voice.js";
-export {
-  isProseHeading,
-  readVoiceText,
-  renderVoice,
-  VOICE_RULE,
-  VOICE_SECTIONS,
-  voicePath,
-  voiceSectionOf,
-  withVoice,
-} from "./voice.js";
