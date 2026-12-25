@@ -34,6 +34,7 @@ const ENTRIES: readonly Entry[] = [
       "theme",
       "vocabulary-map",
       "imports",
+      "systematic",
       "reader",
     ],
   },

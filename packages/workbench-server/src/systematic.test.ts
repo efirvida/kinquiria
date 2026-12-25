@@ -92,6 +92,7 @@ test("a review is made with its protocol, lists its works and counts where each 
     assert.equal(review.total, 3);
     assert.equal(review.abstract.todo, 3);
     assert.equal(review.reading, false);
+    assert.match(review.run ?? "", /^D-/);
     assert.deepEqual(
       review.versions.map(({ version, you, decisions }) => ({ version, you, decisions })),
       [{ version: 1, you: true, decisions: 0 }],

@@ -19,6 +19,7 @@ import { DiscoverPage } from "../discover/DiscoverPage";
 import { sameTarget, useOpenPdfs } from "../reader/openPdfs";
 import { PdfTab } from "../reader/PdfTab";
 import { readerHref } from "../reader/target";
+import { SystematicPage } from "../systematic/SystematicPage";
 import { AddReference } from "./AddReference";
 import { Bibliometrics } from "./Bibliometrics";
 import { BibliometricsDetails } from "./BibliometricsDock";
@@ -169,6 +170,7 @@ export function LibraryShell() {
   };
 
   const discover = route === "discover";
+  const systematic = route === "systematic";
   const mainLabel =
     {
       manage: t`Libraries`,
@@ -353,7 +355,17 @@ export function LibraryShell() {
           onImportFile={bib.start}
         />
       )}
-      {route !== "reader" && !discover && !isVocabularyRoute(route) && (
+      {systematic && (
+        <SystematicPage
+          path={path}
+          onFullTexts={() => {
+            // The dialog belongs to References, as it does for Bibliometrics.
+            go("library");
+            setDialog("complete");
+          }}
+        />
+      )}
+      {route !== "reader" && !discover && !systematic && !isVocabularyRoute(route) && (
         <main
           className={`main literature-main${route === "bibliometrics" ? " bibliometrics" : route === "imports" ? " inbox" : ""}`}
           aria-label={mainLabel}
@@ -394,6 +406,7 @@ export function LibraryShell() {
         <ImportsDock inbox={inbox} path={path} />
       ) : (
         !discover &&
+        !systematic &&
         route !== "reader" &&
         !isVocabularyRoute(route) && (
           <LibraryDock

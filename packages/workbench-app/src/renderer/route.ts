@@ -12,6 +12,7 @@ export type Route =
   | "manage"
   | "import"
   | "imports"
+  | "systematic"
   | "files"
   | "agent"
   | "discover"
@@ -45,6 +46,7 @@ export const HREF: Record<Route, string> = {
   manage: "#/library/manage",
   import: "#/library/import",
   imports: "#/library/imports",
+  systematic: "#/library/systematic",
   files: "#/files",
   agent: "#/agent",
   discover: "#/discover",
@@ -77,6 +79,24 @@ export function themeTarget(
   return libraryId === undefined || themeId === undefined
     ? undefined
     : { libraryId: decodeURIComponent(libraryId), themeId: decodeURIComponent(themeId) };
+}
+
+/** The parts of a systematic review (reviews.html); `edit` is its protocol being changed. */
+export const SYSTEMATIC_PARTS = ["screening", "protocol", "extraction", "flow", "edit"] as const;
+export type SystematicPart = (typeof SYSTEMATIC_PARTS)[number];
+/** A systematic review that is being made, or one of the project at one of its parts. */
+export type SystematicPlace =
+  { readonly id: "new" } | { readonly id: string; readonly part: SystematicPart };
+/** The page of a systematic review: its id and its part travel in the address, so a reload opens the same place. */
+export const systematicHref = (id: string, part: SystematicPart = "screening"): string =>
+  `${HREF.systematic}/${id}${part === "screening" ? "" : `/${part}`}`;
+export function systematicPlace(hash: string): SystematicPlace | undefined {
+  const [, id, part = "screening"] =
+    /^#\/library\/systematic\/(new|V-\d{4,})(?:\/([a-z]+))?$/.exec(hash) ?? [];
+  if (id === undefined) return undefined;
+  if (id === "new") return part === "screening" ? { id } : undefined;
+  const known = SYSTEMATIC_PARTS.find((one) => one === part);
+  return known && { id, part: known };
 }
 
 /** The page of one review by a panel: its id travels in the address, so a reload opens the same review. */
@@ -147,6 +167,7 @@ export function parseRoute(hash: string): Route {
   if (hash === "#/settings/tools") return "settings-notebooks";
   if (themeTarget(hash) !== undefined) return "theme";
   if (reviewTarget(hash) !== undefined) return "agent";
+  if (systematicPlace(hash) !== undefined) return "systematic";
   // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
   const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page) ?? "library";

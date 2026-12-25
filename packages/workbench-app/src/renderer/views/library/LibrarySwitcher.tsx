@@ -2,7 +2,15 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
-import { go, goImport, HREF, useRoute } from "../../route";
+import {
+  go,
+  goImport,
+  HREF,
+  systematicHref,
+  systematicPlace,
+  useHash,
+  useRoute,
+} from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -90,6 +98,11 @@ export function LibrarySwitcher({
   const here = route === "theme" ? "taxonomy" : route;
   const saved = useRequest("discover.saved.list", {});
   useEvent("discover.changed", saved.reload);
+  // The systematic reviews of the project: their section is there only when there is one (reviews.js).
+  const reviews = useRequest("systematic.list", {});
+  useEvent("systematic.changed", reviews.reload);
+  useEvent("library.changed", reviews.reload);
+  const place = systematicPlace(useHash());
   const active = path.find((location) => location.id === selected);
   // The document kinds of the open library, counted as Bibliometrics counts them.
   const kinds = useRequest(
@@ -119,6 +132,7 @@ export function LibrarySwitcher({
     { label: t`Add a reference…`, icon: "plus", run: onAddReference },
     { label: t`Import references (.bib, .ris)…`, icon: "upload", run: onImportBib },
     { label: t`Import a folder of PDFs…`, icon: "folder-open", run: () => goImport() },
+    { label: t`Systematic review…`, icon: "list-checks", href: systematicHref("new") },
     "-",
     { label: t`Manage libraries…`, icon: "library", run: () => go("manage") },
   ];
@@ -334,6 +348,32 @@ export function LibrarySwitcher({
             </a>
           </nav>
         </Fold>
+        {reviews.data !== undefined && reviews.data.reviews.length > 0 && (
+          <Fold {...section} id="lib-reviews" label={t`Reviews`} opened={route === "systematic"}>
+            <nav className="tree" aria-label={t`Reviews`}>
+              {reviews.data.reviews.map(({ id, name, waiting }) => (
+                <a
+                  key={id}
+                  className="tree-row"
+                  href={systematicHref(id)}
+                  aria-current={place?.id === id ? "page" : undefined}
+                >
+                  <Icon name="list-checks" />
+                  <span className="label">{name}</span>
+                  {waiting > 0 && (
+                    <span className="trail">
+                      <Waiting
+                        title={t`${plural(waiting, { one: "# work waits for your decision", other: "# works wait for your decision" })}`}
+                      >
+                        {number(waiting)}
+                      </Waiting>
+                    </span>
+                  )}
+                </a>
+              ))}
+            </nav>
+          </Fold>
+        )}
         <div className="panel-section">
           <div className="section-label">
             <Trans>Discover</Trans>

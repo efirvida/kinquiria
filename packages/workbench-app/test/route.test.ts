@@ -13,6 +13,8 @@ import {
   parseRoute,
   resetProjectNavigation,
   resultsHref,
+  systematicHref,
+  systematicPlace,
   takePendingBuild,
   takePendingFile,
   takePendingKeyword,
@@ -104,4 +106,22 @@ test("what Vocabulary sends to the search builder, and the way back, is taken on
     if (before === undefined) delete target.window;
     else target.window = before;
   }
+});
+
+test("a systematic review keeps its id and its part in the address", () => {
+  assert.equal(parseRoute("#/library/systematic"), "systematic");
+  assert.equal(parseRoute(systematicHref("new")), "systematic");
+  assert.deepEqual(systematicPlace(systematicHref("new")), { id: "new" });
+  assert.equal(systematicHref("V-0001"), "#/library/systematic/V-0001");
+  assert.deepEqual(systematicPlace("#/library/systematic/V-0001"), {
+    id: "V-0001",
+    part: "screening",
+  });
+  assert.deepEqual(systematicPlace(systematicHref("V-0012", "flow")), {
+    id: "V-0012",
+    part: "flow",
+  });
+  assert.equal(systematicPlace("#/library/systematic/V-0001/other"), undefined);
+  assert.equal(systematicPlace("#/library/systematic/new/flow"), undefined);
+  assert.equal(systematicPlace("#/library/systematic/../x"), undefined);
 });

@@ -239,6 +239,7 @@ export function createSystematicService(options: {
           (key) => standing(first.get(key)) === "include" && look.refOf(key) === undefined,
         ),
         reading: options.reading(id),
+        ...(found.runIds.length === 0 ? {} : { run: found.runIds.at(-1) as string }),
       };
     },
 

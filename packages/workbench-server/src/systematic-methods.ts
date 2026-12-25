@@ -69,25 +69,28 @@ export const SYSTEMATIC_METHODS = {
   /**
    * One review: its protocol as it is now, its versions with the decisions made under each, and the counts of each
    * stage. `noText`: included by title and abstract, with no text to read; `missing`: those that are in no library.
-   * `reading`: the agent is reading its works now.
+   * `reading`: the agent is reading its works now. `run`: its newest search, which Discover can show.
    */
   "systematic.get": {
     params: object({ id }),
-    result: object({
-      id,
-      name: nonEmpty(),
-      version: int(),
-      protocol,
-      versions: array(
-        object({ version: int(), ts: nonEmpty(), by: str(), you: bool(), decisions: int() }),
-      ),
-      total: int(),
-      abstract: counts,
-      full: counts,
-      noText: int(),
-      missing: array(nonEmpty()),
-      reading: bool(),
-    }),
+    result: object(
+      {
+        id,
+        name: nonEmpty(),
+        version: int(),
+        protocol,
+        versions: array(
+          object({ version: int(), ts: nonEmpty(), by: str(), you: bool(), decisions: int() }),
+        ),
+        total: int(),
+        abstract: counts,
+        full: counts,
+        noText: int(),
+        missing: array(nonEmpty()),
+        reading: bool(),
+      },
+      { run: str() },
+    ),
   },
   /** A new review with its first protocol; its search is run at once. Offline, it has no works until `systematic.search`. */
   "systematic.create": {

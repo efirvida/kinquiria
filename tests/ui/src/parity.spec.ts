@@ -84,6 +84,8 @@ const screens = [
   // The reader (ADR-0056): reader-parity.ts has the states and how a person reaches them.
   ...READER_SCREENS,
   ...["agent-review", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
+  // How well the agent does, measured (reviews.html#measured, ADR-0019): nothing measures it yet, so the page says "not measured".
+  { screen: "reviews measured", mockup: "reviews.html", status: "not-built" as const },
 ];
 /**
  * Pages again with no model set up (`?model=none` of every mockup, ADR-0075 amendment of 2026-12-24): what needs the agent is not

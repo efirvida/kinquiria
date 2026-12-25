@@ -1,6 +1,11 @@
 /* Systematic reviews (reviews.html). Loaded after mockup.css and library.css. Tokens only. */
 .rv-head { align-items: center; padding-right: var(--s-3); }
 .rv-head .grow { flex: 1; }
+/* files-shell.css has a .rv-head of its own (the review of a file) and agent.css a .rv-out (what a review of the agent's work
+   gave); where they are loaded together with this sheet, the head and the flow keep their look. */
+.reviews .rv-head { gap: 2px var(--s-3); }
+.reviews .rv-head .meta { flex: none; }
+.rv-flow .rv-out { display: block; font-weight: 400; }
 .rv-part { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .rv-part[hidden] { display: none; }
 .rv-part > .toolbar .select { max-width: 240px; }

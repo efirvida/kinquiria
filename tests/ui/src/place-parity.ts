@@ -3,6 +3,7 @@ import { AGENT_SCREENS } from "./agent-parity.ts";
 import { LEDGER_SCREENS } from "./ledger-parity.ts";
 import { PROBLEM_SCREENS } from "./problems-parity.ts";
 import { REVIEW_SCREENS } from "./review-screens.ts";
+import { SYSTEMATIC_SCREENS } from "./systematic-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
 
 /** One state of a page, as a person reaches it. A state shares the allowances of its page (`page`) and can have entries of its own. */
@@ -21,5 +22,5 @@ export interface PlaceScreen {
   mock?(mockup: Page): Promise<void>;
 }
 
-/** The pages of Claims and of the Agent (U6). */
-export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS];
+/** The pages of Claims and of the Agent (U6), and the systematic review of the Library (ADR-0019). */
+export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS, ...SYSTEMATIC_SCREENS];

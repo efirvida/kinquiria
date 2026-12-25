@@ -96,12 +96,27 @@ export function LibraryDock({
 }
 
 /** The scrolling part of a Details tab; `label` makes it a region of its own, as some mockups draw it. */
-export function DockScroll({ label, children }: { label?: string; children: ReactNode }) {
-  if (label === undefined) return <div className="dock-scroll ref-scroll">{children}</div>;
+export function DockScroll({
+  label,
+  id,
+  children,
+}: {
+  label?: string;
+  /** What the mockup of the page calls it. */
+  id?: string;
+  children: ReactNode;
+}) {
+  if (label === undefined)
+    return (
+      <div className="dock-scroll ref-scroll" id={id}>
+        {children}
+      </div>
+    );
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it
     <div
       className="dock-scroll ref-scroll"
+      id={id}
       role="region"
       aria-label={label}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
