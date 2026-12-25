@@ -325,6 +325,22 @@ test("an arXiv DOI and the bare arXiv id are one work, also against a store writ
   }
 });
 
+test("a store from before the aliases is read once, and its works are still recognised by their title", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-unindexed-"));
+  try {
+    const title = "An example paper with a long title";
+    const first = record(workspace, [found({ title, doi: "10.5555/unindexed" })]);
+    const aliases = join(workspace, DISCOVER_DIRECTORY, "aliases");
+    await rm(aliases, { recursive: true });
+    const other = record(workspace, [found({ title: "Something else altogether, also long" })]);
+    assert.notDeepEqual(other.keys, first.keys);
+    const again = record(workspace, [found({ title }, "arxiv")]);
+    assert.deepEqual(again.keys, first.keys);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
 test("run and expansion ids are taken with an exclusive create", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "discover-ids-"));
   try {

@@ -14,7 +14,14 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import type { LiveCheck } from "@kinquiria/discovery";
@@ -247,8 +254,19 @@ function normalizedTitle(title: string | undefined): string {
 const fileOf = (key: string): string =>
   `${createHash("sha256").update(key).digest("hex").slice(0, 24)}.json`;
 
+let held: { readonly workspace: string; readonly path: string } | undefined;
 function root(workspace: string): string {
-  return workspacePath(workspace, DISCOVER_DIRECTORY);
+  return held?.workspace === workspace ? held.path : workspacePath(workspace, DISCOVER_DIRECTORY);
+}
+/** One piece of work with the folder checked once at its start: many records, each with several files, walked it for each. */
+function inStore<T>(workspace: string, work: () => T): T {
+  if (held !== undefined) return work();
+  held = { workspace, path: root(workspace) };
+  try {
+    return work();
+  } finally {
+    held = undefined;
+  }
 }
 
 function writeJson(path: string, value: unknown): void {
@@ -364,8 +382,8 @@ function identifiers(fields: IngestedFields): string[] {
 function aliasKeys(workspace: string, alias: string): string[] {
   return readJson<{ keys: string[] }>(join(root(workspace), "aliases", fileOf(alias)))?.keys ?? [];
 }
-function rememberAliases(workspace: string, key: string, fields: IngestedFields): void {
-  for (const alias of identifiers(fields)) {
+function rememberAliases(workspace: string, key: string, ...said: IngestedFields[]): void {
+  for (const alias of new Set(said.flatMap(identifiers))) {
     const keys = aliasKeys(workspace, alias);
     if (!keys.includes(key))
       writeJson(join(root(workspace), "aliases", fileOf(alias)), { alias, keys: [...keys, key] });
@@ -374,23 +392,27 @@ function rememberAliases(workspace: string, key: string, fields: IngestedFields)
 function compatibleDoi(a: IngestedFields, b: IngestedFields): boolean {
   return !a.doi?.trim() || !b.doi?.trim() || workKey({ doi: a.doi }) === workKey({ doi: b.doi });
 }
+/**
+ * Stores of before the aliases have works without them: they are all read once, without changing their keys, and a mark
+ * beside the aliases says so. Reading them for every new work made keeping a search slower with each one kept.
+ */
+function indexWorks(workspace: string): void {
+  const mark = join(root(workspace), "aliases", "indexed");
+  if (existsSync(mark)) return;
+  for (const work of listJson<StoredWork>(join(root(workspace), "works")))
+    rememberAliases(workspace, work.key, fieldsOf(work));
+  mkdirSync(join(mark, ".."), { recursive: true });
+  writeFileSync(mark, "");
+}
 /** Resolve identifiers first; use a title only when it identifies exactly one compatible work. */
 function resolveWork(workspace: string, fields: IngestedFields): StoredWork | undefined {
   const aliases = identifiers(fields);
+  indexWorks(workspace);
   const candidates = new Map<string, StoredWork>();
   for (const alias of aliases) {
     for (const key of [alias, ...aliasKeys(workspace, alias)]) {
       const work = readWork(workspace, key);
       if (work) candidates.set(key, work);
-    }
-  }
-  // Legacy stores have no alias index. Index their existing records without changing canonical keys.
-  if (candidates.size === 0) {
-    for (const work of listJson<StoredWork>(join(root(workspace), "works"))) {
-      const known = fieldsOf(work);
-      rememberAliases(workspace, work.key, known);
-      if (identifiers(known).some((alias) => aliases.includes(alias)))
-        candidates.set(work.key, work);
     }
   }
   const eligible = [...candidates.values()].filter((work) => compatibleDoi(fields, fieldsOf(work)));
@@ -416,7 +438,10 @@ function resolveWork(workspace: string, fields: IngestedFields): StoredWork | un
 }
 
 /** Save merged descriptions beside the first immutable entry and provenance. */
-export function saveWork(workspace: string, work: StoredWork): StoredWork {
+export const saveWork = (workspace: string, work: StoredWork): StoredWork =>
+  inStore(workspace, () => saveInStore(workspace, work));
+
+function saveInStore(workspace: string, work: StoredWork): StoredWork {
   const incoming = fieldsOf(work);
   const direct = readWork(workspace, work.key);
   const sameEntry =
@@ -495,8 +520,7 @@ export function saveWork(workspace: string, work: StoredWork): StoredWork {
   if (work.doiStatus === undefined) delete (merged as { doiStatus?: unknown }).doiStatus;
   else (merged as { doiStatus?: unknown }).doiStatus = work.doiStatus;
   writeJson(join(root(workspace), "works", fileOf(key)), merged);
-  rememberAliases(workspace, key, incoming);
-  rememberAliases(workspace, key, fields);
+  rememberAliases(workspace, key, incoming, fields);
   return merged;
 }
 
@@ -593,7 +617,10 @@ export function readSessionConstraints(
 }
 
 /** Record a run and its works. Works found by several providers or queries are merged. */
-export function recordRun(workspace: string, input: NewRun): RunRecord {
+export const recordRun = (workspace: string, input: NewRun): RunRecord =>
+  inStore(workspace, () => recordInStore(workspace, input));
+
+function recordInStore(workspace: string, input: NewRun): RunRecord {
   validateRunSessionId(input.sessionId);
   const directory = join(root(workspace), "runs");
   const id = nextId(directory, "D");
