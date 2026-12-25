@@ -1571,6 +1571,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         return saidOf(options.projectDir, value, library.citable());
       }),
     "manuscript.definitions": (params) => manuscript.definitions(params),
+    "manuscript.label.rename": (params) => manuscript.renameLabel(params),
     "manuscript.sync.forward": (params) => manuscript.syncForward(params),
     "manuscript.sync.inverse": (params) => manuscript.syncInverse(params),
     "manuscript.structure": (params) => manuscript.structure(params),

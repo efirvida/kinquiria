@@ -1050,6 +1050,16 @@ test("every method's real response and every emitted event pass the protocol val
           text: doc.text,
           baseRevision: doc.revision,
         });
+        // A label of a file of its own gets another name.
+        writeFileSync(
+          join(fixture.projectDir, "manuscript", "labelled.tex"),
+          "\\section{One}\\label{sec:one}\nSee \\ref{sec:one}.\n",
+        );
+        await exercise("manuscript.label.rename", {
+          path: "manuscript/labelled.tex",
+          from: "sec:one",
+          to: "sec:first",
+        });
         await exercise("manuscript.decide", {
           proposalId: fixture.staleProposalId,
           decision: "reject",

@@ -20,6 +20,7 @@ import {
   languageCode,
   outlineOf,
   sameLanguage,
+  scanLabels,
   titleOf,
 } from "@kinquiria/formats";
 import {
@@ -697,6 +698,59 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
+  /** Gives a label another name in every file of the manuscript: its definition and every reference to it. */
+  function renameLabel(
+    params: Methods["manuscript.label.rename"]["params"],
+  ): Promise<Methods["manuscript.label.rename"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { from, to } = params;
+        if (to === from) throw refusal("rejected", "the label already has this name");
+        if (!/^[^\s{}\\%#~^&$,]+$/.test(to))
+          throw refusal(
+            "rejected",
+            "A label is written without spaces, commas, braces or the signs \\ % # ~ ^ & $",
+          );
+        const { files } = await structure({ path: params.path });
+        const read = [];
+        let found = 0;
+        for (const path of files) {
+          const { target, rel } = confine(path);
+          const bytes = await readTex(target);
+          const text = decode(bytes);
+          const { labels, refs } = scanLabels(text);
+          const taken = labels.find(({ name }) => name === to);
+          if (taken !== undefined)
+            throw refusal("conflict", "{to} is already a label, in {file}, line {line}", {
+              to,
+              file: rel,
+              line: taken.line,
+            });
+          const uses = [...labels, ...refs].filter(({ name }) => name === from);
+          found += uses.length;
+          if (uses.length > 0) read.push({ target, rel, bytes, text, uses });
+        }
+        if (found === 0) throw refusal("not_found", "no label {from} in this manuscript", { from });
+        const changed = [];
+        for (const { target, rel, bytes, text, uses } of read) {
+          let next = text;
+          for (const use of [...uses].sort((a, b) => b.from - a.from))
+            next = next.slice(0, use.from) + to + next.slice(use.to);
+          const saved = await documents.commit({
+            rel,
+            target,
+            bytes: await documents.bytesFor(target, next, MAX_TEX_BYTES),
+            baseRevision: revisionOf(bytes),
+            limit: MAX_TEX_BYTES,
+            tooLarge: "text too large",
+          });
+          changed.push({ path: rel, count: uses.length, revision: saved.revision });
+        }
+        return { count: found, files: changed };
+      }),
+    );
+  }
+
   /** The SyncTeX of the last build of a manuscript, read once for each build (the file's time says which). */
   const syncs = new Map<string, { at: number; sync: SyncTex }>();
   async function syncOf(path: string) {
@@ -862,6 +916,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     definitions,
     syncForward,
     syncInverse,
+    renameLabel,
     noteChanged,
   };
 }

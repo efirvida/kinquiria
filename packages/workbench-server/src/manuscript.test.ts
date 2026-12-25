@@ -537,3 +537,50 @@ test("a part belongs to the main manuscript that brings it in; the structure has
     const still = await h.call("manuscript.structure", { path: "manuscript/loose.tex" });
     assert.equal(still.root, "manuscript/loose.tex");
   }));
+
+test("a label is renamed in every file of the manuscript: where it is defined and where it is referred to", () =>
+  withHarness(async (h) => {
+    const dir = join(h.fixture.projectDir, "manuscript");
+    await mkdir(join(dir, "sections"), { recursive: true });
+    await writeFile(
+      join(dir, "main.tex"),
+      "\\documentclass{article}\\begin{document}\nSee \\ref{fig:life} and \\cref{tab:a, fig:life}.\n% \\ref{fig:life} in a comment stays\n\\input{sections/results}\n\\end{document}\n",
+    );
+    await writeFile(
+      join(dir, "sections", "results.tex"),
+      "\\begin{figure}\\label{fig:life}\\end{figure}\n\\begin{table}\\label{tab:a}\\end{table}\nfig:life as words stays.\n",
+    );
+    const rename = (from: string, to: string, path = "manuscript/sections/results.tex") =>
+      h.raw("manuscript.label.rename", { path, from, to });
+    // Refused before anything is written.
+    assert.equal(errorOf(await rename("fig:life", "tab:a")).code, "conflict");
+    assert.equal(errorOf(await rename("fig:life", "fig life")).code, "rejected");
+    assert.equal(errorOf(await rename("fig:life", "fig:life")).code, "rejected");
+    assert.equal(errorOf(await rename("fig:none", "fig:new")).code, "not_found");
+    assert.match(readFileSync(join(dir, "main.tex"), "utf8"), /\\ref\{fig:life\}/);
+
+    const done = await h.call("manuscript.label.rename", {
+      path: "manuscript/sections/results.tex",
+      from: "fig:life",
+      to: "fig:cycles",
+    });
+    assert.equal(done.count, 3);
+    assert.deepEqual(
+      done.files.map(({ path, count }) => [path, count]),
+      [
+        ["manuscript/main.tex", 2],
+        ["manuscript/sections/results.tex", 1],
+      ],
+    );
+    assert.equal(
+      readFileSync(join(dir, "main.tex"), "utf8"),
+      "\\documentclass{article}\\begin{document}\nSee \\ref{fig:cycles} and \\cref{tab:a, fig:cycles}.\n% \\ref{fig:life} in a comment stays\n\\input{sections/results}\n\\end{document}\n",
+    );
+    assert.equal(
+      readFileSync(join(dir, "sections", "results.tex"), "utf8"),
+      "\\begin{figure}\\label{fig:cycles}\\end{figure}\n\\begin{table}\\label{tab:a}\\end{table}\nfig:life as words stays.\n",
+    );
+    // The revision it answers is the one the file has now.
+    const read = await h.call("manuscript.read", { path: "manuscript/main.tex" });
+    assert.equal(done.files[0]?.revision, read.revision);
+  }));

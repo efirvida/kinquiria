@@ -3284,6 +3284,18 @@ export const METHODS = {
       ),
     }),
   },
+  // A label gets another name in every file of the manuscript `path` belongs to: where it is defined (`\label`) and
+  // wherever it is referred to (`\ref`, `\eqref`, `\cref` and the others). Refused when the new name is already a
+  // label of the manuscript, is not a name a label can have, or no file has the old one. Every file is read and
+  // checked before the first is written; each is then written against what was read. `files` lists the ones that
+  // changed. The files on disk are what changes: a client saves what the person has typed before it asks.
+  "manuscript.label.rename": {
+    params: object({ path: nonEmpty(), from: nonEmpty(), to: nonEmpty() }),
+    result: object({
+      count: int(),
+      files: array(object({ path: nonEmpty(), count: int(), revision: nonEmpty() })),
+    }),
+  },
   // SyncTeX (ADR-0013 decision 5): where a line of the source is in the PDF the last build made, and back. `path` is
   // the manuscript that was built; `file` is the file of the source the line is in, when it is another one (a chapter
   // the manuscript reads); without it, the manuscript itself. Lengths are PDF points from the top left corner of the
