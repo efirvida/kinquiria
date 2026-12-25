@@ -130,6 +130,7 @@ const copyItems = (a: NotebookActions, target: Target): MenuAction[] => [
 export const askItem = (a: NotebookActions, target: Target): MenuRow => ({
   label: t`Ask the agent`,
   icon: "sparkle",
+  agent: true,
   sub: [
     { label: t`Explain this`, run: () => a.ask("explain") },
     {

@@ -168,7 +168,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const [dockTab, setDockTab] = useState<DockTab>("notes");
   const [about, setAbout] = useState<AgentContext>();
   const [ask, setAsk] = useState<AgentAsk>();
-  const agent = useRequest("agent.status", {});
   const suggestions = useTagSuggestions();
   const colourNames = useColourNames();
   const figureName = useFigureName();
@@ -611,15 +610,12 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     {
       label: t`Explain this passage`,
       icon: "sparkle",
-      ...(agent.data?.available === false
-        ? { reason: agent.data.reason ?? t`The agent is not available` }
-        : {
-            run: () =>
-              askAgent(
-                made,
-                t`Explain this passage: what it claims, what it rests on, and anything in it that needs checking.`,
-              ),
-          }),
+      agent: true,
+      run: () =>
+        askAgent(
+          made,
+          t`Explain this passage: what it claims, what it rests on, and anything in it that needs checking.`,
+        ),
     },
     {
       label: t`New claim from this passage…`,
@@ -647,7 +643,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           ? { run: () => makeEvidence(made) }
           : { reason: notEvidence }),
       },
-      { label: t`Ask the agent`, icon: "sparkle", run: () => askAgent(made) },
+      { label: t`Ask the agent`, icon: "sparkle", agent: true, run: () => askAgent(made) },
     ] satisfies MenuAction[] as readonly MenuAction[];
   };
   /** What a box is on: a table, an equation, a figure; nothing for an area where nothing was found. */

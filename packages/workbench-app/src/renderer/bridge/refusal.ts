@@ -1,6 +1,10 @@
 /** What a refusal from the bridge says and carries. Pure, so tests and non-React modules can use it. */
+/** A provider is connected and no model was chosen: `ui/AgentModel.tsx` says it with the link to where that is done. */
+export const MODEL_NOT_CHOSEN = "Choose a model for the agent in Settings.";
+
 /** The bridge rejects with `code: message`; the person reads the message. */
 export function messageOf(error: unknown): string {
+  if (refusalOf(error).code === "model_not_chosen") return MODEL_NOT_CHOSEN;
   const text = error instanceof Error ? error.message : String(error);
   return text.replace(/^[a-z_]+: /, "");
 }

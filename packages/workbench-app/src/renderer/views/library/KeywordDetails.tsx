@@ -331,6 +331,7 @@ export function KeywordDetails({
           {
             label: t`Ask the agent for variants`,
             icon: "sparkle" as const,
+            agent: true as const,
             run: () => void ask(),
           },
           ...(isTerm

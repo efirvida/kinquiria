@@ -2198,6 +2198,27 @@
     "reason": "Not built: comments on a text file."
   },
   {
+    "screen": "files text menu-text with no model",
+    "item": "separator \"\" in menu \"Text\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: comments on a text file. With no agent (ADR-0075, amendment of 2026-12-24) that row is the last one, so the line over it goes with it."
+  },
+  {
+    "screen": "files text menu-text with no model",
+    "item": "ordering in menu \"Text\": [\"menuitem \\\"Cut Ctrl+X\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Copy Ctrl+C\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Paste Ctrl+V\\\" in menu \\\"Text\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Find and replace Ctrl+F\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Change every one like this Ctrl+F#\\\" in menu \\\"Text\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Text\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: comments on a text file. With no agent (ADR-0075, amendment of 2026-12-24) that row is the last one, so the line over it goes with it."
+  },
+  {
+    "screen": "files text menu-text with no model",
+    "item": "ordering in menu \"Text\": [\"menuitem \\\"Cut Ctrl+X\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Copy Ctrl+C\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Paste Ctrl+V\\\" in menu \\\"Text\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Find and replace Ctrl+F\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Change every one like this Ctrl+F#\\\" in menu \\\"Text\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
+    "reason": "Not built: comments on a text file. With no agent (ADR-0075, amendment of 2026-12-24) that row is the last one, so the line over it goes with it."
+  },
+  {
     "screen": "files media delete",
     "item": "button \"Play bench-run-#.mp#\" in main \"File viewer\" {} icons=[\"i-play\"]",
     "kind": "missing",
@@ -3295,6 +3316,13 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "environments with no model",
+    "item": "link \"Set up a model\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "Not built: the agent cannot suggest packages yet, so the dock opens on Agent, and with no model that says what it needs (ADR-0075, amendment of 2026-12-24)."
   },
   {
     "screen": "environments failed",
@@ -8321,13 +8349,6 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "claims no-model",
-    "item": "link \"Your result: life ratio\" in complementary \"Dock\" > region \"Claim\" > region \"Evidence\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#note-2026-12-23-the-ledger-page",
-    "reason": "Sample data: the claim of the test project rests on one source and on no result."
   },
   {
     "screen": "discover",

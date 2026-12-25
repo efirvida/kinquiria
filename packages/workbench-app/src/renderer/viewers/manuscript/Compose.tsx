@@ -2,6 +2,7 @@ import type { TextAnchor } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import { useHasModel } from "../../ui/AgentModel";
 import { KIND_NAMES, KINDS } from "./commentKinds";
 import { initialsOf, type People } from "./people";
 import { Failure } from "./ReviewCard";
@@ -28,6 +29,7 @@ export function Compose({
   onCancel(): void;
 }) {
   const { t, i18n } = useLingui();
+  const hasModel = useHasModel();
   const id = useId();
   const [text, setText] = useState("");
   const [kind, setKind] = useState<Comment["kind"]>("comment");
@@ -68,7 +70,9 @@ export function Compose({
         names={people.names}
         missing={missing}
         label={t`Comment`}
-        placeholder={t`Write a comment. @ mentions a person or the agent.`}
+        placeholder={
+          hasModel ? t`Write a comment. @ mentions a person or the agent.` : t`Write a comment.`
+        }
         onSend={() => void post()}
         onCancel={onCancel}
       />

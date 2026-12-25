@@ -34,6 +34,7 @@ function assertSecretFree(value: unknown) {
 async function fixture(
   run: (f: {
     root: string;
+    events: { event: string }[];
     call: <M extends MethodName>(method: M, params?: unknown) => Promise<Methods[M]["result"]>;
     raw: (
       method: string,
@@ -50,7 +51,7 @@ async function fixture(
     watch: false,
     ...options,
   });
-  const events: unknown[] = [];
+  const events: { event: string }[] = [];
   server.subscribe((event) => events.push(event));
   const raw = (method: string, params: unknown = {}) =>
     server.handle({ id: "settings", method, params });
@@ -62,7 +63,7 @@ async function fixture(
     return response.result as Methods[M]["result"];
   };
   try {
-    await run({ root, call, raw });
+    await run({ root, events, call, raw });
     assertSecretFree(events);
   } finally {
     await server.close();
@@ -372,6 +373,7 @@ test("driver creation reads current user credentials and effective routing, neve
   await fixture(async ({ call, raw }) => {
     assert.deepEqual(await call("agent.status"), {
       available: false,
+      setUp: false,
       reason: "No agent is connected.",
     });
     await call("providers.connect", {
@@ -386,7 +388,7 @@ test("driver creation reads current user credentials and effective routing, neve
       thinking: "high",
     });
     await call("settings.set", { scope: "project", key: "thinkingCeiling", value: "low" });
-    assert.deepEqual(await call("agent.status"), { available: true });
+    assert.deepEqual(await call("agent.status"), { available: true, setUp: true, local: false });
     const { sessionId } = await call("agent.session.create", { kind: "research" });
     assert.equal(created.length, 1);
     assert.equal(created[0]?.credentials?.openai, ENV_SECRET);
@@ -664,6 +666,118 @@ test("providers: plugins that finish loading after startup announce it, so the l
     const providers = (list as { result: { providers: { id: string }[] } }).result.providers;
     assert.ok(providers.some((p) => p.id === "acme"));
   } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("agent.status tells a model that was never set up from one that cannot be used now, and every change of a provider is announced", async () => {
+  let works = true;
+  const network = {
+    online: () => true,
+    test: async () => {
+      if (!works) throw new Error("401");
+    },
+    models: async () => [{ id: "fixture", name: "Fixture", family: "fixture" }],
+  };
+  await fixture(
+    async ({ call, events }) => {
+      const told = () => events.filter(({ event }) => event === "providers.changed").length;
+      const changes = async (work: () => Promise<unknown>) => {
+        const before = told();
+        await work();
+        assert.ok(told() > before, "the change is announced");
+        return await call("agent.status");
+      };
+      assert.equal((await call("agent.status")).setUp, false);
+      const connected = await changes(() =>
+        call("providers.connect", {
+          id: "openai",
+          authMethod: "api_key",
+          credential: { kind: "value", value: SECRET },
+        }),
+      );
+      assert.deepEqual(connected, { available: true, setUp: true, local: false });
+      works = false;
+      assert.deepEqual(await changes(() => call("providers.test", { id: "openai" })), {
+        available: false,
+        setUp: true,
+        reason: "Provider request failed; check the key and endpoint.",
+        cause: "failed",
+      });
+      // One model that works is enough, and one of this computer needs no network.
+      const both = await changes(() =>
+        call("providers.connect", {
+          id: "ollama",
+          authMethod: "local",
+          baseUrl: "http://127.0.0.1:11434",
+        }),
+      );
+      assert.deepEqual(both, { available: true, setUp: true, local: true });
+      await changes(() => call("providers.disconnect", { id: "ollama" }));
+      assert.equal((await call("agent.status")).cause, "failed");
+      const none = await changes(() => call("providers.disconnect", { id: "openai" }));
+      assert.equal(none.setUp, false);
+    },
+    { providerNetwork: network },
+  );
+});
+
+test("agent.status says at once that the plugin of the model still loads, and what became of it", async () => {
+  const root = await mkdtemp(join(tmpdir(), "wb-plugin-status-"));
+  const configDir = join(root, "user");
+  mkdirSync(configDir, { recursive: true });
+  writeFileSync(
+    join(configDir, "providers.json"),
+    JSON.stringify({ acme: { id: "acme", authMethod: "api_key", connected: true, models: [] } }),
+  );
+  let settle: (outcome: "loads" | "fails") => void = () => {};
+  const outcome = new Promise<"loads" | "fails">((resolve) => {
+    settle = resolve;
+  });
+  const late = fakePackages();
+  await late.addLocal("/fake/late");
+  const server = createWorkbenchServer({
+    projectDir: join(root, "project"),
+    registry: join(configDir, "libraries.json"),
+    watch: false,
+    packages: {
+      ...late,
+      any: () => true,
+      load: async (paths) => {
+        if ((await outcome) === "loads") return late.load(paths);
+        return { entries: [], errors: [{ path: "/fake/late", message: "broken" }] };
+      },
+    },
+  });
+  const status = async () =>
+    (
+      (await server.handle({ id: "status", method: "agent.status", params: {} })) as {
+        result: object;
+      }
+    ).result;
+  const changed = new Promise<void>((resolve) => {
+    server.subscribe((event) => {
+      if (event.event === "providers.changed") resolve();
+    });
+  });
+  try {
+    assert.deepEqual(await status(), {
+      available: false,
+      setUp: true,
+      reason: "The plugin that brings the model is loading.",
+      cause: "loading",
+    });
+    settle("fails");
+    await changed;
+    assert.deepEqual(await status(), {
+      available: false,
+      setUp: true,
+      reason: "The plugin that brings the model could not be loaded.",
+      cause: "failed",
+    });
+  } finally {
+    settle("fails");
     await server.close();
     await rm(root, { recursive: true, force: true });
   }

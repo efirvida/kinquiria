@@ -163,12 +163,14 @@ test("Review queue: a suggested keyword shows the words that ground it; accepted
   expect(rejected.proposals[0]?.decidedBy).toMatch(/^human:/);
 });
 
-test("Review queue: with no model connected, asking the agent says so in words and writes nothing", async ({ page, app }) => {
-  await seedProposalGroups(app);
+test("Review queue: with no model set up, nobody is offered to look for words, and an empty queue says what it needs", async ({ page, app }) => {
   await openApp(page, app, QUEUE);
-  await inMenu(page, "More", "Ask the agent for words that mean the same");
-  await expect(page.getByRole("alert").filter({ hasText: "Settings › Models" })).toBeVisible();
-  expect(await concepts(app)).toEqual([]);
+  const needs = page.getByRole("status").filter({ hasText: "The agent needs a model." });
+  await expect(needs).toContainText("What a vocabulary you import matches with your keywords waits here too.");
+  await expect(needs.getByRole("link", { name: "Set up a model" })).toHaveAttribute("href", "#/settings/models");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /the agent/ })).toHaveCount(0);
 });
 
 test("Review queue: a vocabulary the person chose is matched with the keywords; its subject is accepted, and Undo takes it back", async ({ page, app }) => {

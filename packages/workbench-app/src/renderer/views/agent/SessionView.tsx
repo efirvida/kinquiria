@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
+import { Reason } from "../../ui/AgentModel";
 import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -123,6 +124,7 @@ export function SessionView({ session }: { session: Session }) {
                 {
                   label: t`Ask for an independent review`,
                   icon: "list-checks",
+                  agent: true,
                   ...(subject === undefined
                     ? { reason: t`The project has no claim and no manuscript yet.` }
                     : { run: () => void attempt(() => setUpReview(bridge, subject)) }),
@@ -191,7 +193,7 @@ export function SessionView({ session }: { session: Session }) {
         <div className="col">
           <p className="notice is-error" role="alert">
             <Icon name="alert" />
-            {shown}
+            <Reason text={shown} />
           </p>
         </div>
       )}

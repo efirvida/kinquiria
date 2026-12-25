@@ -3,6 +3,7 @@ import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { takePendingClaim } from "../../route";
 import { useLooking } from "../../shell/looking";
+import { AgentLink } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { type TabSpec, Tabs } from "../../ui/Tabs";
@@ -197,10 +198,10 @@ export function LedgerShell() {
                 >
                   {t`New claim`}
                 </button>
-                <a className="btn" href="#/agent">
+                <AgentLink className="btn" href="#/agent">
                   <Icon name="sparkle" className="ico-agent" />
                   {t`Ask the agent to draft some`}
-                </a>
+                </AgentLink>
               </p>
             </div>
           ) : (

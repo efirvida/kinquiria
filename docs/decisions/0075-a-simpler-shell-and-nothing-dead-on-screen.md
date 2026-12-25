@@ -25,3 +25,16 @@ The records decide 418 features that reach the screen and a third are built. The
 - *Positive:* fewer controls on every page, and no control that does nothing.
 - *Negative:* an absent function no longer announces itself. The parity list has to be kept, or a feature could be forgotten.
 - Every mockup, accessibility baseline and parity entry changes.
+
+## Amendment 2026-12-24: the agent without a model
+
+The owner asked for it: AI is optional, so a person who never set up a model must not meet controls that need one. It replaces "no model" in decision 2 with these cases. The mockup of any page draws the first and the third with `?model=none` and `?model=down` in its address (`docs/design/mockups/no-model.js`).
+
+1. **No model was ever set up.** A control that needs the agent, inside a page that works by hand too, is not drawn: buttons, rows of menus, offers and the words that announce them. No empty group, separator or heading is left behind.
+2. **Where the agent is what the place is for,** one line says "The agent needs a model." and one button opens *Settings › Models*: the Agent page, the *Agent* tab of every dock, a review by the panel, the question of Discover, the empty review queue. What can be done by hand is said there and stays in front.
+3. **A model was set up and cannot be used now** (no network, a key that is refused, a plugin that loads): decision 2 holds. The control is drawn, unavailable, with its reason.
+4. **A provider is connected and no model was chosen.** The controls are drawn and answer. What they say, that a model has to be chosen, comes with the link to *Settings › Models*.
+5. **Until it is known, nothing is drawn and nothing is said.** When a model is set up in Settings the controls appear without a restart.
+6. One usable model is enough to draw every control. A model that only searches by meaning is not one of these: it does not answer.
+
+`agent.status` says which case it is (`setUp`, `cause`). One hook and one line serve the whole application: `ui/AgentModel.tsx`.

@@ -289,7 +289,7 @@ export const REVIEW_METHODS = {
    * A draft: nothing is frozen and no model is called. *Second look* and *Review* come with their reviewers, one for each
    * model that Settings gives to Reviewing (two at least), spread over the families; a *Panel* has no reviewers until
    * `reviews.propose` or `reviews.edit`. `files` are the data and code to read besides the subject. Errors:
-   * `not_found`, `rejected` (nothing to read, or too long), `agent_unavailable` (no model chosen).
+   * `not_found`, `rejected` (nothing to read, or too long), `model_not_chosen`.
    */
   "reviews.create": {
     params: object({ subject, level }, { files: array(nonEmpty()) }),

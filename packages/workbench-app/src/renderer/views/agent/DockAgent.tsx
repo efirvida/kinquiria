@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { Reason, useHasModel } from "../../ui/AgentModel";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { SessionTranscript } from "./SessionTranscript";
@@ -60,10 +61,11 @@ export function DockAgent({
   ask?: AgentAsk | undefined;
   /** Questions a person often asks here; choosing one writes it in the box. */
   offers?: readonly string[];
-  /** What the tab says before the first message. */
+  /** What the tab says before the first message, when there is a model. */
   children: ReactNode;
 }) {
   const bridge = useBridge();
+  const hasModel = useHasModel();
   const [sessionId, setSessionId] = useState<string>();
   const [error, setError] = useState<string>();
   const [draft, setDraft] = useState<{ readonly text: string }>();
@@ -98,7 +100,7 @@ export function DockAgent({
   const failure = error !== undefined && (
     <p className="notice is-error" role="alert">
       <Icon name="alert" />
-      {error}
+      <Reason text={error} />
     </p>
   );
   const box = { ...(placeholder === undefined ? {} : { placeholder }), focus: ask };
@@ -118,8 +120,8 @@ export function DockAgent({
   const body = (
     <>
       {above}
-      {failure || children}
-      {offers.length > 0 && (
+      {failure || (hasModel && children)}
+      {hasModel && offers.length > 0 && (
         <div className="np-ask">
           {offers.map((text) => (
             <button
@@ -137,7 +139,7 @@ export function DockAgent({
   );
   return (
     <>
-      {label === undefined ? (
+      {label === undefined || !hasModel ? (
         <div className="dock-scroll">{body}</div>
       ) : (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard

@@ -2,6 +2,7 @@
  * Small parts every vocabulary page shares (docs/design/mockups/vocabulary-ui.js): who gave a keyword to its references,
  * the line that says what happened with its Undo, the dialog with one decision, and *Suggest missing keywords*.
  */
+
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
@@ -17,6 +18,7 @@ import { createPortal } from "react-dom";
 import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { HREF, useRoute } from "../../route";
+import { AgentButton, Reason } from "../../ui/AgentModel";
 import { Icon, type IconName } from "../../ui/Icon";
 import type { MenuAction } from "../../ui/Menu";
 import { Modal } from "../../ui/Modal";
@@ -93,7 +95,7 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
     [],
   );
   const fail = useCallback(
-    (failure: unknown) => setSaid({ text: messageOf(failure), wrong: true }),
+    (failure: unknown) => setSaid({ text: <Reason text={messageOf(failure)} />, wrong: true }),
     [],
   );
   const hide = useCallback(() => setSaid(undefined), []);
@@ -185,7 +187,7 @@ export function VocabularyDialog({
       >
         {children}
         <p className="notice is-error" role="alert" hidden={failure === undefined}>
-          {failure}
+          <Reason text={failure} />
         </p>
         <div className="dialog-actions">
           <button
@@ -380,7 +382,7 @@ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose()
         </Trans>
       </p>
       <p className="notice is-error" role="alert" hidden={failure === undefined}>
-        {failure}
+        <Reason text={failure} />
       </p>
     </VocabularyDialog>
   );
@@ -393,19 +395,26 @@ export function EmptyList({
 }: {
   children: ReactNode;
   action?:
-    | { readonly label: string; readonly icon?: IconName; readonly run: () => void }
+    | {
+        readonly label: string;
+        readonly icon?: IconName;
+        /** It needs the agent. */
+        readonly agent?: true;
+        readonly run: () => void;
+      }
     | undefined;
 }) {
+  const Action = action?.agent ? AgentButton : "button";
   return (
     <div className="vt-empty">
       <p>{children}</p>
       {action !== undefined && (
-        <button className="btn" type="button" onClick={action.run}>
+        <Action className="btn" type="button" onClick={action.run}>
           {action.icon !== undefined && (
             <Icon name={action.icon} className={action.icon === "sparkle" ? "ico-agent" : ""} />
           )}
           {action.label}
-        </button>
+        </Action>
       )}
     </div>
   );

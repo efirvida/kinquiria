@@ -30,6 +30,7 @@ import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
 import { useTimes } from "./shell/useTimes";
 import { ActivityBar } from "./ui/ActivityBar";
+import { AgentModelProvider } from "./ui/AgentModel";
 import { onOpenFile } from "./ui/open-file";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
@@ -413,7 +414,9 @@ export function App({ bridge }: { bridge: WorkbenchBridge }) {
   return (
     <BridgeProvider value={bridge}>
       <AppearanceSync />
-      <Desktop bridge={bridge} />
+      <AgentModelProvider>
+        <Desktop bridge={bridge} />
+      </AgentModelProvider>
     </BridgeProvider>
   );
 }

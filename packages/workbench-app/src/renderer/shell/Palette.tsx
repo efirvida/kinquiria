@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
 import { go, goFile, goReference, type Route } from "../route";
+import { useAgentConnected } from "../ui/AgentModel";
 import { togglePanel } from "../ui/panels";
 import { chooseSession } from "./useForYou";
 
@@ -76,8 +77,7 @@ export function Palette({ onClose }: { onClose(): void }) {
   const raw = text.trim().toLowerCase();
   const only = raw.startsWith(">");
   const query = only ? raw.slice(1).trim() : raw;
-  const agent = useRequest("agent.status", {});
-  const sessions = useRequest("agent.sessions", agent.data?.available === true ? {} : null);
+  const sessions = useRequest("agent.sessions", useAgentConnected() ? {} : null);
   const found = useMatches(only ? "" : query);
 
   const commands = useMemo((): Hit[] => {

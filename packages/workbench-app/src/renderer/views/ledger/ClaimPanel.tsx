@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
 import { goFile, HREF } from "../../route";
+import { Reason } from "../../ui/AgentModel";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
 import { Fold } from "../../ui/Fold";
@@ -441,7 +442,6 @@ export function ClaimPanel({
         );
       else if (looked > 0) onSay(t`The passages of ${id} were looked for again.`);
     });
-  const models = useRequest("agent.status", {}).data?.available !== false;
   const drafted = claim.status === "draft";
   const byAgent = claim.drafter !== undefined;
   const cited = claim.evidence.find(({ target }) => target.ref !== undefined && !target.retracted);
@@ -485,7 +485,7 @@ export function ClaimPanel({
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
-          {failure}
+          <Reason text={failure} />
         </p>
       )}
       {drafted && (
@@ -555,11 +555,9 @@ export function ClaimPanel({
               {
                 label: t`Have it reviewed…`,
                 icon: "sparkle",
-                ...(models
-                  ? { run: () => void act(() => setUpReview(bridge, { kind: "claim", id })) }
-                  : { reason: t`No model is connected.` }),
+                agent: true,
+                run: () => void act(() => setUpReview(bridge, { kind: "claim", id })),
               },
-              ...(models ? [] : [{ note: t`No model is connected. The rest works without one.` }]),
             ]}
           >
             {t`Check`}

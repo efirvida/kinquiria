@@ -53,6 +53,15 @@ test("a review runs with the person's own connected models, in the application's
         authMethod: "local",
         baseUrl: `http://127.0.0.1:${address.port}/v1`,
       });
+      const waiting = errorOf(await raw("reviews.create", { subject, level: "review" }));
+      assert.equal(waiting.code, "model_not_chosen", "connected, and nobody chose a model");
+      assert.deepEqual(await call("agent.status", {}), {
+        available: true,
+        setUp: true,
+        local: true,
+      });
+      const unchosen = errorOf(await raw("agent.session.create", { kind: "research" }));
+      assert.equal(unchosen.code, "model_not_chosen");
       const model = (id: string) => ({ provider: "ollama", id, family: id });
       await call("routing.set", { scope: "user", kind: "conversation", model: model("talk") });
       await call("routing.set", {

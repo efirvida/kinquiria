@@ -299,13 +299,12 @@ test("the agent says what a chart shows after a person sees what is sent, and no
     await openApp(page, app, "#/files");
     await openFiles(page, CHART_PATH);
     const ask = button(page, "Ask the agent what it shows");
-    await expect(ask, "without a model it says why").toHaveAttribute("aria-disabled", "true");
-    await expect(page.getByText("The agent needs a model.")).toBeVisible();
+    await expect(button(page, "Next: series")).toBeVisible();
+    await expect(ask, "with no model set up nobody is offered").toHaveCount(0);
 
     await app.call("providers.connect", { id: "ollama", authMethod: "local", baseUrl: server.baseUrl });
     await app.call("routing.set", { scope: "user", kind: "conversation", model: { provider: "ollama", id: "see", family: "see" } });
-    await page.reload();
-    await openFiles(page, CHART_PATH);
+    // It appears without opening the page again.
     await ask.click();
     const question = page.getByRole("dialog", { name: /^Send this picture to .+\?$/ });
     await expect(question.getByRole("img", { name: "The picture that would be sent" })).toBeVisible();

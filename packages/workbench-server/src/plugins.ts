@@ -62,6 +62,7 @@ export function createPluginsService(options: {
   let rows: Row[] = [];
   let entries: CatalogEntry[] = [];
   let paths: string[] = [];
+  let loading = options.port.any();
   const loadOne = async (source: string, installedPath: string | undefined) => {
     const name = pluginName(source, installedPath);
     if (!installedPath)
@@ -94,9 +95,18 @@ export function createPluginsService(options: {
     rows = results.map((r) => r.row);
     entries = results.flatMap((r) => r.entries);
     paths = results.flatMap((r) => ("path" in r && r.path && !r.row.error ? [r.path] : []));
+    loading = false;
     options.changed?.();
   };
-  const ready = options.port.any() ? refresh() : Promise.resolve();
+  let unread = false;
+  const ready = loading
+    ? refresh().catch((error: unknown) => {
+        loading = false;
+        unread = true;
+        options.changed?.();
+        throw error;
+      })
+    : Promise.resolve();
   const list = (): Methods["plugins.list"]["result"] => ({ plugins: rows });
   const installedNames = async () => (await options.port.list()).map((p) => npmName(p.source));
   const requireOnline = () => {
@@ -118,6 +128,10 @@ export function createPluginsService(options: {
   };
   return {
     ready,
+    /** The plugins installed before are still being loaded, for the first time since the application opened. */
+    loading: (): boolean => loading,
+    /** A plugin is installed and did not load. */
+    failed: (): boolean => unread || rows.some((row) => row.error !== undefined),
     /** Installed packages that loaded, as paths for Pi to load alongside a session. For the server only. */
     paths: (): string[] => paths,
     entries: (): readonly CatalogEntry[] => entries,

@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect } from "react";
+import { AgentButton } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { type Under, useBeside } from "./Beside";
@@ -60,10 +61,10 @@ export function FigureBar({
         <Icon name="target" />
         <Trans>Evidence…</Trans>
       </button>
-      <button className="btn btn-ghost btn-sm" type="button" onClick={onAsk}>
+      <AgentButton className="btn btn-ghost btn-sm" onClick={onAsk}>
         <Icon name="sparkle" className="ico-agent" />
         <Trans>Ask the agent</Trans>
-      </button>
+      </AgentButton>
       <MenuButton
         align="start"
         className="btn btn-ghost btn-icon btn-sm"

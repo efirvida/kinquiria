@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { discoverHref, goBuild, takePendingKeyword } from "../../route";
+import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails";
@@ -138,6 +139,7 @@ export function Keywords({
   old?: boolean;
 }) {
   const { t, i18n } = useLingui();
+  const hasModel = useHasModel();
   const [showVariants, setShowVariants] = useState(false);
   // A word Discover asked to add opens the dialog with it.
   const [asked, setAsked] = useState(takePendingKeyword);
@@ -243,6 +245,7 @@ export function Keywords({
             {
               label: t`Suggest missing keywords…`,
               icon: "sparkle",
+              agent: true,
               run: () => setDialog("suggest"),
               reason: readOnly,
             },
@@ -286,15 +289,23 @@ export function Keywords({
                   ? {
                       label: t`Suggest keywords…`,
                       icon: "sparkle",
+                      agent: true,
                       run: () => setDialog("suggest"),
                     }
                   : undefined
               }
             >
-              <Trans>
-                Keywords come from your references: the ones their authors print, the ones the agent
-                suggests and you accept, and the ones you write.
-              </Trans>
+              {hasModel ? (
+                <Trans>
+                  Keywords come from your references: the ones their authors print, the ones the
+                  agent suggests and you accept, and the ones you write.
+                </Trans>
+              ) : (
+                <Trans>
+                  Keywords come from your references: the ones their authors print, and the ones you
+                  write.
+                </Trans>
+              )}
             </EmptyList>
           )
         ) : (

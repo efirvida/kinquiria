@@ -219,15 +219,7 @@ export function proposalDraft(
 
 export type AskOutcome =
   | { readonly state: "started"; readonly taskId: string }
-  | { readonly state: "unavailable"; readonly reason: string }
   | { readonly state: "failed"; readonly reason: string };
-
-const connect = () => i18n._(msg`Connect a model in Settings › Models.`);
-
-const codeOf = (error: unknown): string | undefined =>
-  typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
-    ? error.code
-    : undefined;
 
 /** The server's message without its code prefix ("agent_unavailable: ..."). */
 const wordsOf = (error: unknown): string =>
@@ -245,11 +237,6 @@ export async function askThemes(
     const started = await ask(params);
     return { state: "started", taskId: started.taskId };
   } catch (error) {
-    if (codeOf(error) === "agent_unavailable")
-      return {
-        state: "unavailable",
-        reason: `${wordsOf(error).replace(/\.?$/, ".")} ${connect()}`,
-      };
     return { state: "failed", reason: wordsOf(error) };
   }
 }
