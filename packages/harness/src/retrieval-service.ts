@@ -58,11 +58,12 @@ import {
 import { registerPdfExtractor } from "./acquire-tools.js";
 import { appDataHome } from "./app-folders.js";
 import {
-  createTransformersEmbedder,
   DEFAULT_EMBEDDING_MODEL,
   type EmbedderAvailability,
   embeddingDimension,
+  type TransformersEmbedder,
 } from "./embedding-provider.js";
+import { createThreadedEmbedder } from "./embedding-thread.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const RETRIEVAL_DIRECTORY = layoutRelative("retrieval");
@@ -131,16 +132,14 @@ export function resolveEmbeddingsDirectory(
   return { looked };
 }
 
-const configured = new Map<string, ReturnType<typeof createTransformersEmbedder>>();
+const configured = new Map<string, TransformersEmbedder>();
 /** The embedder the retrieval tools use for a model directory, shared so one process loads the model once. */
-export function configuredEmbedder(
-  location: EmbeddingsLocation,
-): ReturnType<typeof createTransformersEmbedder> | undefined {
+export function configuredEmbedder(location: EmbeddingsLocation): TransformersEmbedder | undefined {
   const cacheDir = location.dir;
   if (cacheDir === undefined) return undefined;
   let embedder = configured.get(cacheDir);
   if (embedder === undefined) {
-    embedder = createTransformersEmbedder({ cacheDir });
+    embedder = createThreadedEmbedder({ cacheDir });
     configured.set(cacheDir, embedder);
   }
   return embedder;
