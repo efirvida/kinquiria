@@ -1,0 +1,30 @@
+/* manuscript-history.html: the text with what changed, and the list of versions. Tokens only. */
+.hs-bar { display: flex; align-items: center; gap: var(--s-2); flex: none; min-height: 40px; padding: 6px var(--s-3); border-bottom: 1px solid var(--border); background: var(--sunken); font-size: var(--text-sm); }
+.hs-bar b { font-weight: 600; }
+.hs-bar .grow { min-width: 0; }
+.hs-page { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
+.hs-text { max-width: 680px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.7 var(--font-serif); }
+.hs-text h2 { font-size: 24px; line-height: 1.25; }
+.hs-text h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; }
+.hs-text p + p { margin-top: var(--s-3); }
+.hs-text .is-now { border-radius: 2px; outline: 2px solid var(--tc, var(--primary)); outline-offset: 2px; }
+.hs-change { position: relative; }
+.hs-back { margin-left: 4px; vertical-align: 1px; font-family: var(--font-sans); }
+.hs-same { display: block; width: 100%; margin: var(--s-4) 0; padding: 4px 0; border: 0; border-block: 1px dashed var(--border); background: none; color: var(--ink-muted); font: 400 var(--text-sm) / 1.4 var(--font-sans); }
+.hs-same:hover { color: var(--primary); }
+.hs-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
+.hs-day { margin: var(--s-4) 0 var(--s-1); font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.hs-list { margin: 0; padding: 0; list-style: none; }
+.hs-row { display: flex; align-items: flex-start; gap: var(--s-2); position: relative; padding: 6px var(--s-2); border-radius: var(--radius-control); }
+.hs-row:hover { background: var(--sunken); }
+.hs-row[aria-current="true"] { background: var(--primary-soft); }
+.hs-row > button:first-of-type { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.hs-row .t { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.hs-row .t .i { color: var(--primary); }
+.hs-row .meta { display: block; font-size: var(--text-sm); color: var(--ink-muted); }
+.hs-foot { margin-top: var(--s-4); }
+.hs-goes { margin: var(--s-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.hs-goes li { display: flex; gap: 6px; padding: 2px 0; }
+.hs-goes .i { flex: none; margin-top: 2px; color: var(--ink-muted); }
+.fx-ask .field { display: block; margin-top: var(--s-3); }
+.fx-ask .field .input, .fx-ask .field .textarea { width: 100%; margin-top: 4px; }
