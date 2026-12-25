@@ -188,3 +188,9 @@ before building it. #196, #197 and #223 to #227 were closed that day with their 
 
 - [x] The reader is quick, has its contents beside the pages, and treats figures, tables and equations apart from text (ADR-0056, amendment of 2026-12-24).
 - [x] Every change of the data made the next read wait until the whole project was prepared again (up to 8 s and more on a loaded computer; a title typed during a folder import took 18 s). A project is prepared when it opens; after a change a view reads again only what it shows.
+
+## Phase Q — Quality of the code, kept while the rest is built (owner, 2026-12-25)
+
+- [ ] Q1 **A review of quality every few units of the loop**, not once at the end: maintainability, modularity, direction of the dependencies between packages, files and functions that grew too large, copies of one thing, dead code, names, tests that test nothing. Each round writes what it found with file and line, in order of what it costs to leave; what is cheap and sure is fixed in the same round, the rest becomes a line here. The rounds and their findings are listed under this line.
+- [ ] Q2 **The documentation of the code is rewritten for a person who wants to contribute** (owner, 2026-12-25: the Markdown files are out of date, speak of the first plans and are written for agents). Wanted: what the software does, its architecture (packages, what each one owns, how a request travels from the page to the server and to the agent), where things are, how to build, test and add a method, a view or a tool, and the decisions that explain the shape. Out of date plans are removed or marked as history. Not the help of the website, which waits (owner, 2026-12-25).
+
