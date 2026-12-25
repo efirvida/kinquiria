@@ -58,6 +58,7 @@ describe("Semantic Scholar", () => {
       yearFrom: 2015,
     });
     assert.equal(u.pathname, "/graph/v1/paper/search/bulk");
+    assert.equal(u.searchParams.get("sort"), "citationCount:desc");
     assert.equal(u.searchParams.get("query"), '("finite element" + (mesh | grid) + -linear)');
     assert.equal(u.searchParams.get("year"), "2015-");
     assert.equal(

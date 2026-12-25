@@ -12,6 +12,8 @@ The other sources are the same answers in both columns (those of the second run)
 
 OpenAlex alone: 23, 60 and 103 found in the full text; 16, 125 and 121 in title and abstract. **Since then the application looks in title and abstract.** It loses three studies in the first review and six in the third.
 
+Semantic Scholar gives no order of relevance. For Viguié, of its 9,071 records the first 500 had 6 included studies in the order of its ids and 36 in the order of citations (measured apart, the same day). **Since then the application asks for the order of citations**, which favours older, well-known works; the reports are from before.
+
 What the figures do not say:
 
 - They measure these searches, not the best ones. The string of Viguié has distances between words the application cannot say; that of Wassenaar is in a supplement that was not read and is said by its three components. Cozim-Melges is the string of the article.

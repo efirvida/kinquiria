@@ -118,6 +118,8 @@ export function semanticScholar(): Connector {
       return build(query, s2Dialect, (rendered) => {
         const url = new URL("https://api.semanticscholar.org/graph/v1/paper/search/bulk");
         url.searchParams.set("query", rendered);
+        // This search has no order of relevance: unasked, it is that of its ids, and what is kept is as good as drawn.
+        url.searchParams.set("sort", "citationCount:desc");
         url.searchParams.set(
           "fields",
           "title,year,venue,abstract,authors,externalIds,url,isOpenAccess,citationCount,fieldsOfStudy,publicationTypes,journal",
