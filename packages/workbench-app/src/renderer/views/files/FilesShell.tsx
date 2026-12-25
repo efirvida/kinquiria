@@ -57,7 +57,7 @@ import { useCloseAsk } from "./useCloseAsk";
 import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
-type DockTab = "agent" | "details" | "review" | "work";
+type DockTab = "agent" | "details" | "review" | "versions" | "work";
 
 /** Only the desktop application can hand a file to another program or to the file manager. */
 const native = window.workbench as unknown as
@@ -578,6 +578,9 @@ export function FilesShell({
     ...(review === undefined
       ? []
       : [{ id: "review", label: t`Review`, icon: "comment", count: review.count } as const]),
+    ...(live?.versions === undefined
+      ? []
+      : [{ id: "versions", label: t`Versions`, icon: "history" } as const]),
   ];
   const dockTab =
     chosenDock !== undefined && dockTabs.some((tab) => tab.id === chosenDock)
@@ -847,7 +850,9 @@ export function FilesShell({
           ) : dockTab === "details" ? (
             <FileDetails document={doc} viewer={viewer} live={live} />
           ) : (
-            <div className="dock-scroll">{review?.panel}</div>
+            <div className="dock-scroll">
+              {dockTab === "versions" ? live?.versions?.panel : review?.panel}
+            </div>
           )}
         </div>
       </aside>

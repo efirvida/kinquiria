@@ -93,3 +93,14 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .gm { cursor: pointer; }
 .comment-head { flex-wrap: wrap; }
 .ms-compose .note { padding: 0; max-width: none; font-family: inherit; line-height: inherit; }
+
+/* The versions (ComparedText.tsx) are drawn by manuscript-history.css. `.split` is a grid: hidden under a comparison, it must not show.
+   What the mockup's sample text does not have: the items of a list, and what is shown as it is written. */
+.split[hidden] { display: none; }
+.hs-text .is-item { margin-top: var(--s-1); padding-left: var(--s-5); text-indent: calc(-1 * var(--s-3)); }
+.hs-text .is-item::before { content: "• "; }
+.hs-text .is-code { font: 400 var(--text-sm) / 1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hs-text code { font: 400 .87em / 1.5 var(--font-mono); }
+/* manuscript-history.css gives these to the mockup's `.fx-ask`; the application's question is `.close-ask`. */
+.close-ask > .field { display: block; margin-top: var(--s-3); }
+.close-ask > .field .input { width: 100%; margin-top: 4px; }

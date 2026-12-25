@@ -157,6 +157,8 @@ table, th, td { cursor: default; }
 /* Messages stand at the corner of the main area, never over the dock's composer. */
 .workbench > .toasts { right: calc(var(--dock-w) + var(--s-4)); }
 .workbench:is(.no-dock, .dock-hidden) > .toasts { right: var(--s-4); }
+/* The box where the person writes to the agent is at the foot of its page: a message never covers its Send. */
+.workbench:has(.main .composer-box) > .toasts { bottom: calc(var(--s-4) + 132px); }
 /* The line at the foot of a Library page has an Undo: a toast stays above it. */
 .workbench:has(.vt-say) > .toasts { bottom: calc(var(--s-4) + 48px); }
 /* The line under a message that closes by itself shows the time it has left. */

@@ -98,6 +98,8 @@ export interface LiveContributions {
   readonly work?: { readonly label: string; readonly icon: IconName; readonly panel: ReactNode };
   /** What waits for a decision of the person in this file: the Review tab, there only while this is. */
   readonly review?: { readonly count: number; readonly panel: ReactNode } | undefined;
+  /** The versions of this file (ADR-0086): the last tab of the dock. */
+  readonly versions?: { readonly panel: ReactNode } | undefined;
   /** The viewer saves the file after a pause: no Save button. */
   readonly savesItself?: boolean;
   /** At the left of the status bar, after the host's own items. */
@@ -138,7 +140,7 @@ export interface HostApi {
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. Whether it was asked. */
   ask(task: string | undefined, selection?: string): Promise<boolean>;
   /** Shows a tab of the dock, also when the dock is hidden. */
-  showDock(tab: "agent" | "details" | "review"): void;
+  showDock(tab: "agent" | "details" | "review" | "versions"): void;
   /** Opens a file of the project at a line. */
   openAt(path: string, line: number): void;
   /** Opens a manuscript and its window to put a table of the project in, with this one chosen. */

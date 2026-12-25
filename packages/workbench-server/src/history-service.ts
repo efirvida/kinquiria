@@ -7,6 +7,7 @@ import type { DocumentService } from "./documents.js";
 import { revisionOf } from "./documents.js";
 import { MethodError } from "./errors.js";
 import type { History, NamedVersion, OwnName } from "./history.js";
+import { figureChoices } from "./kq-references.js";
 import type { Methods } from "./methods.js";
 
 type Params<M extends keyof Methods> = Methods[M]["params"];
@@ -65,6 +66,11 @@ export function createHistoryService(options: {
         if (file) figures.add(file);
       }
     }
+    // Those kept from a notebook or a script are named by their reference.
+    const kept = new Set(found.macros.map(({ argument }) => argument));
+    if (kept.size > 0)
+      for (const { id, artifact } of await figureChoices(projectDir))
+        if (kept.has(id) && (await isFile(artifact))) figures.add(artifact);
     return { texts: found.files, bibliographies: [...bibliographies], figures: [...figures] };
   }
 

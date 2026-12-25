@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { anchorOf } from "../../../packages/formats/dist/index.js";
 import { proposeChange, suggestChange } from "../../../packages/harness/dist/index.js";
+import { createHistory } from "../../../packages/workbench-server/dist/history.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 import { importBibliography } from "./bibliography-seed.ts";
@@ -324,7 +326,7 @@ async function insertBy(page: Page, label: string): Promise<void> {
 
 interface ManuscriptScreen {
   readonly screen: string;
-  readonly mockup: "files-manuscript.html";
+  readonly mockup: "files-manuscript.html" | "manuscript-history.html";
   readonly mockupHash: string;
   readonly seed?: Parameters<typeof seedManuscript>[1];
   /** There is no LaTeX on the computer. */
@@ -389,8 +391,47 @@ export async function suggestInstead(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 }
 
+/** The Versions tab, with what changed since a version that has a name (manuscript-history.html; ADR-0086). */
+export async function compareWith(page: Page, version = "Sent to Priya"): Promise<void> {
+  await dock(page).getByRole("tab", { name: "Versions" }).click();
+  await dock(page).getByRole("listitem").filter({ hasText: version }).getByRole("button").first().click();
+  await expect(page.getByText(`What changed since ${version}`)).toBeVisible();
+}
+const versions = (name: string, act: ManuscriptScreen["open"], old = false): ManuscriptScreen => ({
+  screen: `manuscript versions ${name}`,
+  mockup: "manuscript-history.html",
+  mockupHash: `#${name}`,
+  seed: { proposals: false },
+  open: async (page, app) => {
+    await seedVersions(app, { old });
+    await openPaper(page);
+    await act(page, app);
+  },
+});
+
 /** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
 export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
+  versions("versions", (page) => compareWith(page)),
+  versions("named", async (page) => {
+    await compareWith(page);
+    await button(page, "Show all").click();
+    await page.getByRole("menuitemradio", { name: "With a name" }).click();
+  }),
+  versions("name", async (page) => {
+    await dock(page).getByRole("tab", { name: "Versions" }).click();
+    await button(page, "Name this version…").click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Sent to the journal");
+  }),
+  versions("back", async (page) => {
+    await compareWith(page);
+    await button(page, "Go back to this version…").click();
+  }),
+  versions("space", async (page) => {
+    await dock(page).getByRole("tab", { name: "Versions" }).click();
+    await button(page, "Show all").click();
+    await choose(page, "Space they use…");
+    await expect(page.getByRole("dialog").getByRole("checkbox")).toBeEnabled();
+  }, true),
   state("review", nothing),
   state("accepted", async (page) => {
     await dock(page).getByRole("article").first().getByRole("button", { name: "Accept" }).click();
@@ -648,3 +689,52 @@ export async function seedReferencesParity(app: LibraryApp): Promise<void> {
   keepPassage(h, { id: "R-5d3b8e24", file: "data/batch-notes.txt", title: "Regripping" });
 }
 
+
+/** The versions of manuscript-history.html: the paper as it was at each moment, by the application's own store. */
+export async function seedVersions(app: LibraryApp, options: { now?: Date; old?: boolean } = {}): Promise<void> {
+  const projectDir = app.fixture.projectDir;
+  const text = saved(app);
+  const now = options.now ?? new Date();
+  let at = now;
+  // Made apart and put in its place whole: the application is looking at the project while this writes.
+  const apart = mkdtempSync(join(tmpdir(), "versions-"));
+  const history = createHistory({ projectDir: apart, now: () => at, changed: () => {} });
+  const ago = (days: number, hour: number, minute: number) => {
+    at = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, minute);
+  };
+  const first = text.replace("Across 48 coupons", "In our tests").replace("markedly ", "much ").replace("load blocks~", "the load blocks~");
+  const sent = first.replace("service, yet", "service, but").replace("These results shows", "Our results shows");
+  const files = (paper: string) => [
+    { path: "main.tex", bytes: Buffer.from(paper) },
+    { path: "sections/results.tex", bytes: readFileSync(join(projectDir, "sections", "results.tex")) },
+  ];
+  let before: Buffer | undefined;
+  const write = async (paper: string, by?: "you" | "agent") => {
+    const after = Buffer.from(paper);
+    await history.wrote("main.tex", before, after, by);
+    before = after;
+  };
+  if (options.old) {
+    // Old for the clock of the test server too, which stands in October 2026.
+    at = new Date(2026, 7, 10, 9);
+    await write(sent.replace("rely on", "are based on"));
+    at = new Date(2026, 7, 15, 9);
+    await write(sent.replace("rely on", "follow"));
+  }
+  ago(7, 12, 30);
+  await write(sent.replace("These results", "The results"));
+  await history.name(files(sent), { name: "First full draft" });
+  ago(1, 16, 5);
+  await write(sent);
+  ago(1, 18, 40);
+  await history.name(files(first), { name: "Sent to Priya" });
+  await write(first);
+  ago(0, 0, 1);
+  await history.name(files(first), { own: "before-agent" });
+  await write(first.replace("much ", "markedly "), "agent");
+  ago(0, 0, 20);
+  await write(text);
+  await history.settled();
+  cpSync(join(apart, layoutRelative("history")), join(projectDir, layoutRelative("history")), { recursive: true });
+  await rm(apart, { recursive: true });
+}

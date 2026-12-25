@@ -29,6 +29,7 @@ import type { ViewerProps } from "../types";
 import { BuildButton } from "./BuildButton";
 import { pdfOf, problemsOf, stateOf } from "./build";
 import { CitePopup } from "./CitePopup";
+import { ComparedText } from "./ComparedText";
 import type { Commented } from "./Compose";
 import { Details, openPdf, type Subject, sourceOf } from "./Details";
 import {
@@ -48,6 +49,7 @@ import { objectAt, objectsOf, type TextObject } from "./objects";
 import { PdfPane } from "./PdfPane";
 import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
+import type { Names } from "./readable";
 import { grouped, type RowView } from "./references";
 import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
@@ -58,6 +60,8 @@ import { useManuscript } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
 import { type SuggestionItem, useReview, useReviewData } from "./useReview";
 import { useSuggesting } from "./useSuggesting";
+import { useCitedNames, useVersions } from "./useVersions";
+import { type VersionAsk, VersionDialog, VersionsPanel } from "./VersionsPanel";
 import { asksAgent } from "./Writing";
 
 /** What the pointer rests on, and where it is on the screen. */
@@ -542,6 +546,27 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           },
     [review, composing, t],
   );
+  const versions = useVersions(host, document, text);
+  const [asked, setAsked] = useState<VersionAsk>();
+  const { compared } = versions;
+  const cites = useCitedNames(host, compared === undefined ? undefined : text + compared.was);
+  const names = useMemo<Names>(
+    () => ({
+      value: (value) => {
+        const number = values?.find((one) => one.name === value)?.value;
+        return number === undefined ? undefined : grouped(number);
+      },
+      source: (key) => cites.get(key),
+    }),
+    [values, cites],
+  );
+  const latestVersions = useRef(versions);
+  latestVersions.current = versions;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the panel is drawn again only when what it shows changes.
+  const versionsTab = useMemo(
+    () => ({ panel: <VersionsPanel versions={latestVersions.current} onAsk={setAsked} /> }),
+    [versions.days, versions.loaded, versions.problem, versions.notKept, compared],
+  );
   const lines = useMemo(
     () =>
       subject?.kind === "cite"
@@ -586,6 +611,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         toolbar,
         details,
         review: reviewed,
+        versions: versionsTab,
         savesItself,
         status: [
           ...(writing === undefined ? [] : [writing]),
@@ -603,10 +629,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               suggest,
               bar,
               showBar,
+              versions: () => host.showDock("versions"),
+              nameVersion: () => setAsked({ kind: "name" }),
             }),
         },
       },
-      nodes: [sections, toolbar, details, reviewed],
+      nodes: [sections, toolbar, details, reviewed, versionsTab],
       key: JSON.stringify([savesItself, writing, bar, said, suggesting.on]),
     },
   });
@@ -806,7 +834,26 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         <FirstUseNotice line={firstUse} onClose={() => setFirstUse(undefined)} />
       )}
       {missing && <MissingNotice text={text} onAdd={() => write("", false, true)} />}
-      <div className={pdfShown ? "split" : "split is-single"}>
+      {compared !== undefined && (
+        <ComparedText
+          key={compared.row.id}
+          title={compared.row.title}
+          text={text}
+          edits={versions.edits}
+          names={names}
+          numbers={outline.filter(({ file }) => file === path).map(({ number }) => number)}
+          onBringBack={({ from, to, text: was }) => {
+            const again = text.slice(0, from) + was + text.slice(to);
+            if (suggesting.on) suggesting.type(again);
+            else document.setText(again);
+            setSaid(t`The words of before are back in the text`);
+          }}
+          onGoBack={() => setAsked({ kind: "back", row: compared.row })}
+          onDone={versions.done}
+        />
+      )}
+      {/* The text goes on being there under a comparison, with its place and what can be undone. */}
+      <div className={pdfShown ? "split" : "split is-single"} hidden={compared !== undefined}>
         <section className="pane" aria-label={t`LaTeX source`}>
           {bar && <InsertBar onInsert={(kind) => setInserting({ kind })} />}
           <div className="pane-body ed-pane">
@@ -962,6 +1009,16 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             setMenu(undefined);
             if (refocus) editor.current?.focus();
           }}
+        />
+      )}
+      {asked !== undefined && (
+        <VersionDialog
+          ask={asked}
+          versions={versions}
+          host={host}
+          path={path}
+          onClose={() => setAsked(undefined)}
+          say={setSaid}
         />
       )}
       {inserting !== undefined && (

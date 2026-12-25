@@ -192,6 +192,11 @@ msgstr ""
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
 msgstr ""
 
+#. placeholder {0}: covers.figures
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# figure} other {# figures}}"
+msgstr ""
+
 #. placeholder {0}: warnings.length
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{0, plural, one {# file could not be read:} other {# files could not be read:}}"
@@ -272,6 +277,11 @@ msgstr ""
 #. placeholder {0}: detail.fullText.pages
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# page} other {# pages}}"
+msgstr ""
+
+#. placeholder {0}: blocks.length
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "{0, plural, one {# paragraph without changes} other {# paragraphs without changes}}"
 msgstr ""
 
 #. placeholder {0}: lines.length
@@ -401,6 +411,11 @@ msgstr ""
 msgid "{0, plural, one {# suggestion is withdrawn} other {# suggestions are withdrawn}}"
 msgstr ""
 
+#. placeholder {0}: covers.texts
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# text file} other {# text files}}"
+msgstr ""
+
 #. placeholder {0}: data.children
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# theme below it moves to the top level} other {# themes below it move to the top level}}"
@@ -409,6 +424,13 @@ msgstr ""
 #. placeholder {0}: row.members.length
 #: src/renderer/views/library/Keywords.tsx
 msgid "{0, plural, one {# variant} other {# variants}}"
+msgstr ""
+
+#. placeholder {0}: space.versions
+#. placeholder {1}: space.files
+#. placeholder {2}: formatBytes(space.bytes)
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 msgstr ""
 
 #. placeholder {0}: sent.length
@@ -479,6 +501,11 @@ msgstr ""
 #. placeholder {0}: search.providers.length
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{0, plural, one {Searching # source} other {Searching # sources}}"
+msgstr ""
+
+#. placeholder {0}: covers.bibliographies
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {the bibliography} other {# bibliographies}}"
 msgstr ""
 
 #. placeholder {0}: reports.length
@@ -1040,6 +1067,14 @@ msgstr ""
 #. placeholder {0}: theme.label
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{added, plural, one {# reference} other {# references}} added to {0}."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{added, plural, one {# word added} other {# words added}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{added, plural, one {# word added} other {# words added}}, {removed} removed"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -2126,6 +2161,12 @@ msgstr ""
 msgid "{offer} · about {about}"
 msgstr ""
 
+#. placeholder {0}: formatBytes(space.old.bytes)
+#. placeholder {1}: space.named
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr ""
@@ -2295,6 +2336,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{removed, plural, one {# word removed} other {# words removed}}"
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
@@ -4763,6 +4808,18 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before going back"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before submitting"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before the changes of the agent"
+msgstr ""
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -4832,6 +4889,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Both records"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Bring back"
 msgstr ""
 
 #: src/renderer/views/ledger/Damage.tsx
@@ -4958,6 +5019,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -5128,6 +5190,11 @@ msgstr ""
 msgid "Cells are running"
 msgstr ""
 
+#. placeholder {0}: now + 1
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Change {0} of {count}"
+msgstr ""
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change {cell} of {name}?"
 msgstr ""
@@ -5146,6 +5213,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Change its name…"
 msgstr ""
 
 #: src/renderer/views/map/MapShell.tsx
@@ -5208,6 +5279,10 @@ msgstr ""
 
 #: src/renderer/views/settings/page.tsx
 msgid "Changed for this project"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Changed outside Kinquiria"
 msgstr ""
 
 #: src/renderer/views/notebook/CellView.tsx
@@ -5756,6 +5831,7 @@ msgstr ""
 
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -6869,6 +6945,7 @@ msgid "done"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/viewers/manuscript/ComparedText.tsx
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
@@ -7058,6 +7135,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Each time you save, the text of that moment is kept here. You can compare it and go back to it."
 msgstr ""
 
 #: src/renderer/views/library/term-editor.ts
@@ -7343,6 +7424,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Every report is kept as its own check, also where they disagree."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
 msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
@@ -8402,12 +8487,25 @@ msgstr ""
 msgid "Getting the full texts"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Give it a name…"
+msgstr ""
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Give the project a name."
 msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "Given by"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back"
+msgstr ""
+
+#. placeholder {0}: row.title
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back to “{0}”?"
 msgstr ""
 
 #: src/renderer/views/settings/page.tsx
@@ -8418,8 +8516,16 @@ msgstr ""
 msgid "Go back to {back}: {label}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back to it…"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Go back to the original appearance"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Go back to this version…"
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
@@ -9525,6 +9631,10 @@ msgstr ""
 msgid "It is marked as yours. Add it to references from their Details."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It is never thinned out."
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "It is not finished"
 msgstr ""
@@ -9559,6 +9669,14 @@ msgstr ""
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "It is this one"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It keeps the whole manuscript as it is now. It is never thinned out."
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -9928,6 +10046,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Kept as plain keywords, because their term goes to another library"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Kept by Kinquiria, {time}"
 msgstr ""
 
 #: src/renderer/views/settings/ProviderDialog.tsx
@@ -11213,6 +11335,7 @@ msgstr ""
 msgid "Monospace"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -11266,6 +11389,11 @@ msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "More colour schemes, reset"
+msgstr ""
+
+#. placeholder {0}: row.title
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "More for {0}"
 msgstr ""
 
 #: src/renderer/views/settings/page.tsx
@@ -11459,6 +11587,7 @@ msgstr ""
 msgid "My view"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -11499,6 +11628,15 @@ msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Name or type"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Name this version"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Name this version…"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -11748,6 +11886,10 @@ msgstr ""
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Next (Enter)"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Next change"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -12888,6 +13030,10 @@ msgstr ""
 msgid "Nothing answers it"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Nothing changed"
+msgstr ""
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Nothing changed since the last snapshot."
 msgstr ""
@@ -13108,6 +13254,10 @@ msgstr ""
 #: src/renderer/views/agent/when.ts
 #: src/renderer/views/discover/Builder.tsx
 msgid "now"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Now"
 msgstr ""
 
 #. placeholder {0}: placed.page
@@ -14180,6 +14330,10 @@ msgstr ""
 msgid "Previous (Shift+Enter)"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Previous change"
+msgstr ""
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Previous match"
 msgstr ""
@@ -14744,6 +14898,7 @@ msgid "Reminder"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -14828,8 +14983,16 @@ msgstr ""
 msgid "Remove the key"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Remove the name"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Remove the series"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Remove those without a name older than 30 days"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDock.tsx
@@ -15682,6 +15845,10 @@ msgstr ""
 msgid "Save the list as…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Save the name"
+msgstr ""
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
 msgstr ""
@@ -16237,6 +16404,10 @@ msgstr ""
 msgid "Send to review"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Sent for review"
+msgstr ""
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
 msgstr ""
@@ -16439,6 +16610,7 @@ msgstr ""
 
 #: src/renderer/ui/Diff.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Show all"
 msgstr ""
 
@@ -16812,6 +16984,14 @@ msgstr ""
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Sources claims rest on"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Space the versions use"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Space they use…"
 msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
@@ -17430,6 +17610,10 @@ msgstr ""
 msgid "Text of the card"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Text of the manuscript"
+msgstr ""
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Text source"
 msgstr ""
@@ -17488,6 +17672,7 @@ msgid "the agent"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -18144,6 +18329,10 @@ msgstr ""
 msgid "The last review that ended is shown, and the text may have changed after it."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The last save has no version: the folder of the project could not be written ({notKept})."
+msgstr ""
+
 #: src/renderer/views/files/Compare.tsx
 msgid "the last snapshot"
 msgstr ""
@@ -18292,6 +18481,10 @@ msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "The old keywords and terms show here after you move them."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The old versions are gone"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -18606,6 +18799,10 @@ msgstr ""
 msgid "The text"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
+msgstr ""
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "The text changed after this check. The lines may not be the same."
 msgstr ""
@@ -18622,6 +18819,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/words.ts
 msgid "The text holds the name of the table and not its numbers."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The text is what it was then"
 msgstr ""
 
 #. placeholder {0}: v("reported")
@@ -18712,8 +18913,16 @@ msgstr ""
 msgid "The whole source"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "the whole text, its figures and its bibliography"
+msgstr ""
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "The word you want to see in the list: one of the variants or a new one."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "The words of before are back in the text"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -18841,6 +19050,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There are no words here to comment on."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "There are none."
 msgstr ""
 
 #. placeholder {0}: target.newer
@@ -19453,6 +19666,10 @@ msgstr ""
 msgid "This theme does not exist any more."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "This version has a name now"
+msgstr ""
+
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "This week"
 msgstr ""
@@ -19580,6 +19797,7 @@ msgstr ""
 msgid "To year"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Today"
 msgstr ""
@@ -20048,6 +20266,11 @@ msgstr ""
 msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Versions"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Vertical"
 msgstr ""
@@ -20225,6 +20448,14 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "What changed since <0>{title}</0>"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "What changed since then"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
@@ -20600,6 +20831,10 @@ msgstr ""
 msgid "Which services the agent uses, and which model does what. Changes apply to new work."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Which versions"
+msgstr ""
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Which vocabulary"
 msgstr ""
@@ -20657,6 +20892,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "With a name"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -21038,6 +21277,7 @@ msgstr ""
 msgid "Yes."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
 msgstr ""
@@ -21058,6 +21298,7 @@ msgid "you"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -21186,6 +21427,14 @@ msgstr ""
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "You wrote this keyword; no reference prints it."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "You, {time}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "You, the agent"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx

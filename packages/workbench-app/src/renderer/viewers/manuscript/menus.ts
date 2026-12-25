@@ -241,6 +241,8 @@ export const moreRows = (
     suggest(on: boolean): void;
     bar: boolean;
     showBar(shown: boolean): void;
+    versions(): void;
+    nameVersion(): void;
   },
 ): readonly MenuRow[] => [
   { label: i18n._(msg`Save`), keys: "Ctrl+S", run: act.save },
@@ -256,6 +258,9 @@ export const moreRows = (
     run: () => act.suggest(!act.suggesting),
   },
   { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
+  "-",
+  { label: i18n._(msg`Versions`), icon: "history", run: act.versions },
+  { label: i18n._(msg`Name this version…`), run: act.nameVersion },
   "-",
   { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
   {

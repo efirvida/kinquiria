@@ -192,6 +192,11 @@ msgstr "{0, plural, one {# entrada no se pudo leer} other {# entradas no se pudi
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
 msgstr "{0, plural, one {# campo cambió} other {# campos cambiaron}} con el registro del DOI {1}. Acepta cada cambio o deja el valor anterior; no puedes guardar hasta decidirlos todos."
 
+#. placeholder {0}: covers.figures
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# figure} other {# figures}}"
+msgstr "{0, plural, one {# figura} other {# figuras}}"
+
 #. placeholder {0}: warnings.length
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{0, plural, one {# file could not be read:} other {# files could not be read:}}"
@@ -273,6 +278,11 @@ msgstr "{0, plural, one {# salida oculta} other {# salidas ocultas}}"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# page} other {# pages}}"
 msgstr "{0, plural, one {# página} other {# páginas}}"
+
+#. placeholder {0}: blocks.length
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "{0, plural, one {# paragraph without changes} other {# paragraphs without changes}}"
+msgstr "{0, plural, one {# párrafo sin cambios} other {# párrafos sin cambios}}"
 
 #. placeholder {0}: lines.length
 #: src/renderer/views/library/RetractionReview.tsx
@@ -401,6 +411,11 @@ msgstr "{0, plural, one {# fuente} other {# fuentes}}"
 msgid "{0, plural, one {# suggestion is withdrawn} other {# suggestions are withdrawn}}"
 msgstr "{0, plural, one {Se retira # sugerencia} other {Se retiran # sugerencias}}"
 
+#. placeholder {0}: covers.texts
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# text file} other {# text files}}"
+msgstr "{0, plural, one {# archivo de texto} other {# archivos de texto}}"
+
 #. placeholder {0}: data.children
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# theme below it moves to the top level} other {# themes below it move to the top level}}"
@@ -410,6 +425,13 @@ msgstr "{0, plural, one {# tema de debajo pasa al primer nivel} other {# temas d
 #: src/renderer/views/library/Keywords.tsx
 msgid "{0, plural, one {# variant} other {# variants}}"
 msgstr "{0, plural, one {# variante} other {# variantes}}"
+
+#. placeholder {0}: space.versions
+#. placeholder {1}: space.files
+#. placeholder {2}: formatBytes(space.bytes)
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
+msgstr "{0, plural, one {# versión} other {# versiones}} de {1, plural, one {# archivo} other {# archivos}} ocupan {2} en este proyecto."
 
 #. placeholder {0}: sent.length
 #: src/renderer/views/discover/Builder.tsx
@@ -480,6 +502,11 @@ msgstr "{0, plural, one {Solo # referencia sobre {about}} other {Solo # referenc
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{0, plural, one {Searching # source} other {Searching # sources}}"
 msgstr "{0, plural, one {Buscando en # fuente} other {Buscando en # fuentes}}"
+
+#. placeholder {0}: covers.bibliographies
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {the bibliography} other {# bibliographies}}"
+msgstr "{0, plural, one {la bibliografía} other {# bibliografías}}"
 
 #. placeholder {0}: reports.length
 #: src/renderer/views/agent/review/pieces.tsx
@@ -1041,6 +1068,14 @@ msgstr "{added, plural, one {# entrada añadida a esta lista.} other {# entradas
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{added, plural, one {# reference} other {# references}} added to {0}."
 msgstr "{added, plural, one {# referencia añadida} other {# referencias añadidas}} a {0}."
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{added, plural, one {# word added} other {# words added}}"
+msgstr "{added, plural, one {# palabra añadida} other {# palabras añadidas}}"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{added, plural, one {# word added} other {# words added}}, {removed} removed"
+msgstr "{added, plural, one {# palabra añadida} other {# palabras añadidas}}, {removed, plural, one {# quitada} other {# quitadas}}"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
@@ -2126,6 +2161,12 @@ msgstr "{number} de {total}"
 msgid "{offer} · about {about}"
 msgstr "{offer} · unos {about}"
 
+#. placeholder {0}: formatBytes(space.old.bytes)
+#. placeholder {1}: space.named
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
+msgstr "{old, plural, one {# versión} other {# versiones}}, {0}. Las {1} con nombre se quedan."
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr "{omitted, plural, one {# biblioteca no está disponible; los totales pueden estar incompletos} other {# bibliotecas no están disponibles; los totales pueden estar incompletos}}"
@@ -2296,6 +2337,10 @@ msgstr "{remaining, plural, one {Queda # más para otra vez.} other {Quedan # m�
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 msgstr "{removed, plural, one {# fila repetida quitada} other {# filas repetidas quitadas}}"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{removed, plural, one {# word removed} other {# words removed}}"
+msgstr "{removed, plural, one {# palabra quitada} other {# palabras quitadas}}"
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "{reports, plural, one {The report is in:} =2 {The two reports are in:} =3 {The three reports are in:} =4 {The four reports are in:} =5 {The five reports are in:} other {The # reports are in:}} <0>{all, plural, one {# major concern} other {# major concerns}}</0> and {minor, plural, one {# minor one} other {# minor ones}}. Answer the major ones; each reviewer then reads your answer and the other reports."
@@ -4763,6 +4808,18 @@ msgstr "Barras de un color"
 msgid "Before"
 msgstr "Antes"
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before going back"
+msgstr "Antes de volver atrás"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before submitting"
+msgstr "Antes de enviar a la revista"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before the changes of the agent"
+msgstr "Antes de los cambios del agente"
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -4833,6 +4890,10 @@ msgstr "Ambos"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Both records"
 msgstr "Los dos registros"
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Bring back"
+msgstr "Recuperar"
 
 #: src/renderer/views/ledger/Damage.tsx
 msgid "Bring back the recorded text"
@@ -4958,6 +5019,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -5128,6 +5190,11 @@ msgstr "Celda descartada."
 msgid "Cells are running"
 msgstr "Hay celdas en ejecución"
 
+#. placeholder {0}: now + 1
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Change {0} of {count}"
+msgstr "Cambio {0} de {count}"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change {cell} of {name}?"
 msgstr "¿Cambiar la {cell} de {name}?"
@@ -5147,6 +5214,10 @@ msgstr "Cambiar entre y / o"
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
 msgstr "Cambiar todas las iguales"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Change its name…"
+msgstr "Cambiar su nombre…"
 
 #: src/renderer/views/map/MapShell.tsx
 msgid "Change kind"
@@ -5209,6 +5280,10 @@ msgstr "Modificado"
 #: src/renderer/views/settings/page.tsx
 msgid "Changed for this project"
 msgstr "Cambiado en este proyecto"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Changed outside Kinquiria"
+msgstr "Cambiado fuera de Kinquiria"
 
 #: src/renderer/views/notebook/CellView.tsx
 msgid "changed since"
@@ -5756,6 +5831,7 @@ msgstr "Haz clic en lo alto de cada barra de {name}. Las flechas mueven la últi
 
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -6869,6 +6945,7 @@ msgid "done"
 msgstr "hecha"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/viewers/manuscript/ComparedText.tsx
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
@@ -7059,6 +7136,10 @@ msgstr "Cada conjunto de reglas muestra de dónde salió y cuándo."
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
 msgstr "Cada término va a la biblioteca cuyas referencias lo usan. Todavía no ha cambiado nada."
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Each time you save, the text of that moment is kept here. You can compare it and go back to it."
+msgstr "Cada vez que guardas, el texto de ese momento queda aquí. Puedes compararlo y volver a él."
 
 #: src/renderer/views/library/term-editor.ts
 msgid "Each variant can have at most 200 characters."
@@ -7344,6 +7425,10 @@ msgstr "Antes hay que encontrar cada pasaje en su fuente."
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Every report is kept as its own check, also where they disagree."
 msgstr "Cada informe se guarda como su propia comprobación, también donde no coinciden."
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
+msgstr "Se conserva cada guardado. Pasado un día, uno por hora; pasada una semana, uno por día. Las versiones con nombre se quedan."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Every search is kept here with its results and what you decide."
@@ -8402,6 +8487,10 @@ msgstr "Preparativos"
 msgid "Getting the full texts"
 msgstr "Obteniendo los textos completos"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Give it a name…"
+msgstr "Ponerle un nombre…"
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Give the project a name."
 msgstr "Ponle un nombre al proyecto."
@@ -8409,6 +8498,15 @@ msgstr "Ponle un nombre al proyecto."
 #: src/renderer/views/library/Keywords.tsx
 msgid "Given by"
 msgstr "Dada por"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back"
+msgstr "Volver"
+
+#. placeholder {0}: row.title
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back to “{0}”?"
+msgstr "¿Volver a «{0}»?"
 
 #: src/renderer/views/settings/page.tsx
 msgid "Go back to {back}"
@@ -8418,9 +8516,17 @@ msgstr "Volver a {back}"
 msgid "Go back to {back}: {label}"
 msgstr "Volver a {back}: {label}"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back to it…"
+msgstr "Volver a ella…"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Go back to the original appearance"
 msgstr "Volver a la apariencia original"
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Go back to this version…"
+msgstr "Volver a esta versión…"
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -9525,6 +9631,10 @@ msgstr "Se crea con pixi, desde conda-forge, en la carpeta de la aplicación. No
 msgid "It is marked as yours. Add it to references from their Details."
 msgstr "Queda marcada como tuya. Añádela a referencias desde sus Detalles."
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It is never thinned out."
+msgstr "No se elimina nunca con el tiempo."
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "It is not finished"
 msgstr "No está terminado"
@@ -9560,6 +9670,14 @@ msgstr "Ya es el entorno por defecto"
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "It is this one"
 msgstr "Es esta"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
+msgstr "Conserva todo el manuscrito como está ahora: {all}. No se elimina nunca con el tiempo."
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It keeps the whole manuscript as it is now. It is never thinned out."
+msgstr "Conserva todo el manuscrito como está ahora. No se elimina nunca con el tiempo."
 
 #: src/renderer/views/files/check/words.ts
 msgid "It may still exist: old reports and theses are often not listed."
@@ -9929,6 +10047,10 @@ msgstr "Se conserva como una obra nueva."
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Kept as plain keywords, because their term goes to another library"
 msgstr "Quedan como palabras clave sueltas, porque su término va a otra biblioteca"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Kept by Kinquiria, {time}"
+msgstr "Guardada por Kinquiria, {time}"
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Kept in a file only you can read. It is never shown again, sent to a model or written to a log."
@@ -11213,6 +11335,7 @@ msgstr "De lunes a viernes"
 msgid "Monospace"
 msgstr "Monoespaciada"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -11267,6 +11390,11 @@ msgstr "Más esquemas de color"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "More colour schemes, reset"
 msgstr "Más esquemas de color, restablecer"
+
+#. placeholder {0}: row.title
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "More for {0}"
+msgstr "Más sobre {0}"
 
 #: src/renderer/views/settings/page.tsx
 msgid "More for {name}"
@@ -11459,6 +11587,7 @@ msgstr "Mi grupo"
 msgid "My view"
 msgstr "Mi vista"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -11500,6 +11629,15 @@ msgstr "Nombre de la variable"
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Name or type"
 msgstr "Nombre o tipo"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Name this version"
+msgstr "Poner nombre a esta versión"
+
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Name this version…"
+msgstr "Poner nombre a esta versión…"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Named people"
@@ -11749,6 +11887,10 @@ msgstr "Siguiente"
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Next (Enter)"
 msgstr "Siguiente (Intro)"
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Next change"
+msgstr "Cambio siguiente"
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Next match"
@@ -12888,6 +13030,10 @@ msgstr "No se pudo comprobar nada de ella."
 msgid "Nothing answers it"
 msgstr "Nada lo responde"
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Nothing changed"
+msgstr "No cambió nada"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Nothing changed since the last snapshot."
 msgstr "Nada ha cambiado desde la última instantánea."
@@ -13109,6 +13255,10 @@ msgstr "Notificaciones"
 #: src/renderer/views/discover/Builder.tsx
 msgid "now"
 msgstr "ahora"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Now"
+msgstr "Ahora"
 
 #. placeholder {0}: placed.page
 #: src/renderer/views/reader/ReaderNotes.tsx
@@ -14180,6 +14330,10 @@ msgstr "Anterior"
 msgid "Previous (Shift+Enter)"
 msgstr "Anterior (Mayús+Intro)"
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Previous change"
+msgstr "Cambio anterior"
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Previous match"
 msgstr "Coincidencia anterior"
@@ -14744,6 +14898,7 @@ msgid "Reminder"
 msgstr "Recordatorio"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -14828,9 +14983,17 @@ msgstr "Quitar la etiqueta {tag}"
 msgid "Remove the key"
 msgstr "Quitar la clave"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Remove the name"
+msgstr "Quitar el nombre"
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Remove the series"
 msgstr "Quitar la serie"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Remove those without a name older than 30 days"
+msgstr "Quitar las que no tienen nombre y son de hace más de 30 días"
 
 #: src/renderer/views/library/ReferenceDock.tsx
 msgid "Remove…"
@@ -15682,6 +15845,10 @@ msgstr "Guardar el grafo como imagen"
 msgid "Save the list as…"
 msgstr "Guardar la lista como…"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Save the name"
+msgstr "Guardar el nombre"
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Save the notebook"
 msgstr "Guardar el cuaderno"
@@ -16237,6 +16404,10 @@ msgstr "¿Enviar esta imagen a {provider}?"
 msgid "Send to review"
 msgstr "Enviar a revisión"
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Sent for review"
+msgstr "Enviada a revisión"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
 msgstr "Enviado. Si no lo viste, mira los ajustes de tu sistema."
@@ -16439,6 +16610,7 @@ msgstr "Mostrar"
 
 #: src/renderer/ui/Diff.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Show all"
 msgstr "Mostrar todo"
 
@@ -16813,6 +16985,14 @@ msgstr "Fuentes citadas en esta respuesta"
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Sources claims rest on"
 msgstr "Fuentes en las que se apoyan las afirmaciones"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Space the versions use"
+msgstr "Espacio que ocupan las versiones"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Space they use…"
+msgstr "Espacio que ocupan…"
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "Spaces removed"
@@ -17430,6 +17610,10 @@ msgstr "Celda de texto"
 msgid "Text of the card"
 msgstr "Texto de la tarjeta"
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Text of the manuscript"
+msgstr "Texto del manuscrito"
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Text source"
 msgstr "Fuente del texto"
@@ -17488,6 +17672,7 @@ msgid "the agent"
 msgstr "el agente"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -18144,6 +18329,10 @@ msgstr "La última compilación falló. Este PDF no muestra tus últimos cambios
 msgid "The last review that ended is shown, and the text may have changed after it."
 msgstr "Se muestra la última revisión que terminó, y el texto puede haber cambiado después."
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The last save has no version: the folder of the project could not be written ({notKept})."
+msgstr "El último guardado no tiene versión: no se pudo escribir en la carpeta del proyecto ({notKept})."
+
 #: src/renderer/views/files/Compare.tsx
 msgid "the last snapshot"
 msgstr "la última instantánea"
@@ -18293,6 +18482,10 @@ msgstr "Los archivos viejos se quedan donde están hasta que los guardes aparte.
 #: src/renderer/views/library/Keywords.tsx
 msgid "The old keywords and terms show here after you move them."
 msgstr "Las palabras clave y los términos viejos se ven aquí después de moverlos."
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The old versions are gone"
+msgstr "Se quitaron las versiones antiguas"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
@@ -18606,6 +18799,10 @@ msgstr "La pestaña sigue abierta con tus cambios. No se ha perdido nada."
 msgid "The text"
 msgstr "El texto"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
+msgstr "El texto vuelve a ser el de entonces. El de ahora queda en la lista como una versión más, así que puedes volver a él."
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "The text changed after this check. The lines may not be the same."
 msgstr "El texto cambió después de esta comprobación. Puede que las líneas no sean las mismas."
@@ -18623,6 +18820,10 @@ msgstr "El texto no dice el formato del archivo. La revista admite: {0}."
 #: src/renderer/views/files/check/words.ts
 msgid "The text holds the name of the table and not its numbers."
 msgstr "El texto contiene el nombre de la tabla y no sus números."
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The text is what it was then"
+msgstr "El texto es el de entonces"
 
 #. placeholder {0}: v("reported")
 #. placeholder {1}: v("again")
@@ -18712,9 +18913,17 @@ msgstr "El registro completo."
 msgid "The whole source"
 msgstr "Toda la fuente"
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "the whole text, its figures and its bibliography"
+msgstr "todo el texto, sus figuras y su bibliografía"
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "The word you want to see in the list: one of the variants or a new one."
 msgstr "La palabra que quieres ver en la lista: una de las variantes o una nueva."
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "The words of before are back in the text"
+msgstr "Las palabras de antes están otra vez en el texto"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The work you select in the list is shown here."
@@ -18842,6 +19051,10 @@ msgstr "Aún no hay valores."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There are no words here to comment on."
 msgstr "Aquí no hay palabras que comentar."
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "There are none."
+msgstr "No hay ninguna."
 
 #. placeholder {0}: target.newer
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -19453,6 +19666,10 @@ msgstr "Este texto cambió en el archivo mientras escribías"
 msgid "This theme does not exist any more."
 msgstr "Este tema ya no existe."
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "This version has a name now"
+msgstr "Esta versión ya tiene nombre"
+
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "This week"
 msgstr "Esta semana"
@@ -19580,6 +19797,7 @@ msgstr "A la derecha"
 msgid "To year"
 msgstr "Hasta el año"
 
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Today"
 msgstr "Hoy"
@@ -20048,6 +20266,11 @@ msgstr "versión {0}"
 msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr "Versión {revision}: cambió el texto o sus límites, {when}"
 
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Versions"
+msgstr "Versiones"
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Vertical"
 msgstr "Vertical"
@@ -20226,6 +20449,14 @@ msgstr "Qué hace aceptar"
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
 msgstr "Lo que siempre pregunta"
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "What changed since <0>{title}</0>"
+msgstr "Qué cambió desde <0>{title}</0>"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "What changed since then"
+msgstr "Qué cambió desde entonces"
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "What claims rest on"
@@ -20600,6 +20831,10 @@ msgstr "Qué referencias"
 msgid "Which services the agent uses, and which model does what. Changes apply to new work."
 msgstr "Qué servicios usa el agente y qué modelo hace cada cosa. Los cambios se aplican al trabajo nuevo."
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Which versions"
+msgstr "Qué versiones"
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Which vocabulary"
 msgstr "Qué vocabulario"
@@ -20658,6 +20893,10 @@ msgstr "Por qué y de dónde"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
 msgstr "Grosor: en común"
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "With a name"
+msgstr "Con nombre"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "With a sound too"
@@ -21038,6 +21277,7 @@ msgstr "Sí: esta obra fue retractada"
 msgid "Yes."
 msgstr "Sí."
 
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
 msgstr "Ayer"
@@ -21058,6 +21298,7 @@ msgid "you"
 msgstr "tú"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -21187,6 +21428,14 @@ msgstr "Tú escribes la búsqueda y se hace tal como la escribes. No participa n
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "You wrote this keyword; no reference prints it."
 msgstr "Escribiste esta palabra clave; ninguna referencia la imprime."
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "You, {time}"
+msgstr "Tú, {time}"
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "You, the agent"
+msgstr "Tú, el agente"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
