@@ -56,3 +56,17 @@ The first unit is built: points, lines and bars, on linear, logarithmic, date an
 - A claim marked as resting on estimated data (the end of decision 10) is not built yet: a claim takes only passages of references as evidence today, so no result of the person, estimated or not, can be under it (unit C9 of `odd/tasks/all-records.md`). A single value of a chart in the text is not built either.
 - **A figure with several charts** (decision 4) opens with "Which chart of the figure?": the frames of the drawing are found, a click or a row takes one, and a drag over the picture takes any other part. The part is read again from its page, larger, with the numbers of its own axes and its own series; without the page (an image, a file that changed) it is cut out of the picture. "Another chart of this figure" goes back to the whole figure and says which ones were read. They are numbered, because a drawing does not say what its charts are called.
 - Not built yet either: the kinds of chart beyond points, lines and bars. They are not drawn.
+
+## Amendment 2026-12-25: by hand, found, and by hand with help
+
+The owner: *"tal vez no tenga que ser completamente automatico, puedes agregar funciones manuales [...] trazar ejes, lineas, puntos, barras [...] que luego se puedan convertir en funciones o medir [...] automatico, manual, asistido"*. By hand there were only single points and the known values of the axes. Drawn in `chart-data.html`; **not built yet**. The decisions are the agent's proposal.
+
+1. **Three ways, one result.** By hand, found by the application, and by hand and then tightened. They can be mixed inside one series, and each point keeps how it was made: `hand`, `found`, `drawn` (in the PDF), and now `tightened`.
+2. **Tools over the picture:** move, point, line, curve, bar, measure, delete. An error bar is dragged from the end of its bar or point.
+3. **An axis can be drawn** from one known value to another; the two values are typed after. It gives the same known values as placing them one by one (decision 3).
+4. **"Tighten to the drawing"** takes what the person drew as the place to look, and moves it to the ink of one colour beside it. It says how far it moved, keeps the hand's drawing where the ink is hidden or not told apart, and says where. The hand's drawing is kept, and one click goes back to it. With bars, "Find the ones like these" starts from the ones drawn.
+5. **What is drawn becomes** points along it, its corners, or a function: straight line, power law, exponential, logarithmic or polynomial. The function is fitted to the drawn curve, in the values of the axes; it says between which values it holds and the farthest it is from the curve. It describes the picture and is never called the fit of the authors. It is copied as LaTeX or Python.
+6. **Measuring** two places gives the values, the difference with its uncertainty, the ratio and the slope, by decade on a logarithmic axis. It can be made a note of the figure. It adds nothing to the data.
+7. The model still gives no value of a point (decision 1).
+
+It has to be tried against charts whose data are known, for the three ways, before anything is said of which one is better.

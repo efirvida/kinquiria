@@ -43,6 +43,12 @@
 .cd-shot { display: grid; place-items: center; margin-top: var(--s-3); } .cd-shot .cd-pic { width: 320px; }
 .cd-hair { fill: none; stroke: var(--hl-pink-rule); stroke-width: .5; }
 .cd-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+/* What the person draws over the picture, and what it is tightened to. */
+.cd-drawn { fill: none; stroke: var(--hl-pink-rule); stroke-width: 2.4; } .cd-drawn.is-rough { stroke-dasharray: 3 5; opacity: .75; }
+.cd-knot { fill: var(--pdf-paper); stroke: var(--hl-pink-rule); stroke-width: 2; }
+.cd-box { fill: var(--hl-pink-rule); fill-opacity: .14; stroke: var(--hl-pink-rule); stroke-width: 2; }
+.cd-size { fill: var(--pdf-ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--pdf-paper); stroke-width: 4px; }
+.cd-formula { padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font-family: var(--font-serif); font-size: var(--text-lg); }
 /* The colours the picture has, offered to be taken without a click on it. */
 .cd-table thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; padding-block: 5px; }
 .cd-colours { display: flex; flex-wrap: wrap; gap: var(--s-1); }
