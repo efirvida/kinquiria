@@ -93,6 +93,8 @@
           "asset",
           "claim",
           "evidence-link",
+          "problem",
+          "problem-link",
           "check",
           "run",
           "artifact",

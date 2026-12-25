@@ -16,8 +16,8 @@ import {
 } from "./claim-writes.js";
 import { ClaimBook } from "./claims.js";
 import { addComment, commentsOf } from "./comments.js";
-import { FileLedger, sha256Hex } from "./engine.js";
-import { revisionHash } from "./transactions.js";
+import { FileLedger } from "./engine.js";
+import { admitReference } from "./reference-fixture.js";
 
 let root: string;
 beforeEach(() => {
@@ -26,47 +26,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 const by = { actor: "ana", now: new Date("2026-12-24T10:00:00Z") };
 
-/** A reference as the library admits it: its file names no kind, the event of its import does. */
-async function reference(title: string, base?: string): Promise<string> {
-  const bytes = JSON.stringify({ recordVersion: "library-record.v1", id: "S-0001", title });
-  const path = "library/sources/S-0001.json";
-  const id = `tx-${title}`;
-  const result = await new FileLedger(root).commitTransaction({
-    transaction: {
-      schemaVersion: 1,
-      transactionId: id,
-      phase: "commit",
-      ts: by.now.toISOString(),
-      author: { id: "ana" },
-      baseRevisions: [],
-      canonicalization: "canonical-json.v1",
-      eventId: id,
-      changes: [
-        {
-          path,
-          operation: base === undefined ? "create" : "replace",
-          ...(base === undefined ? {} : { baseByteHash: base }),
-          newByteHash: sha256Hex(bytes),
-          newCanonicalHash: revisionHash(JSON.parse(bytes)),
-        },
-      ],
-    },
-    event: {
-      schemaVersion: 1,
-      id,
-      ts: by.now.toISOString(),
-      type: "derivation",
-      activity: { kind: "extraction", instrument: "fixture", capabilityVersion: "1" },
-      used: [],
-      generated: [{ kind: "source", id: "S-0001" }],
-      agent: { id: "ana" },
-      outcome: "success",
-    },
-    contents: { [path]: bytes },
-  });
-  assert.equal(result.accepted, true, result.problems.join("; "));
-  return sha256Hex(bytes);
-}
+const reference = (title: string, base?: string) => admitReference(root, title, base);
 const passage = (page: number): NewEvidence => ({
   relation: "supports",
   target: { kind: "source", id: "S-0001" },

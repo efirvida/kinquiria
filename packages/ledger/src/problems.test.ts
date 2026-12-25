@@ -1,0 +1,197 @@
+/** Open problems (ADR-0017): what enters the record, what waits for a person, and what is never stored. */
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, it } from "node:test";
+import { type CheckOutcome, type CheckRecord, PDF_FRAGMENT_SPEC } from "@kinquiria/core";
+import type { CheckableLink } from "./claim-writes.js";
+import { ClaimBook } from "./claims.js";
+import { FileLedger, sha256Hex } from "./engine.js";
+import {
+  addProblemLinks,
+  discardProposal,
+  keepProposal,
+  type NewProblemLink,
+  nextProblemId,
+  type ProblemRelation,
+  problemIds,
+  proposeProblem,
+  readProblems,
+  reviseProblem,
+  withdrawProblem,
+  writeProblem,
+} from "./problems.js";
+import { admitReference } from "./reference-fixture.js";
+
+let root: string;
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), "problems-"));
+  await admitReference(root, "Okonkwo 2019");
+  await admitReference(root, "Duarte 2023", undefined, "S-0002");
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+const by = { actor: "ana", now: new Date("2026-12-25T10:00:00Z") };
+const agent = { ...by, actor: "agent:scout" };
+const words = { text: "How thickness changes the life", scope: "Single-lap joints" };
+const says = (relation: ProblemRelation, id: string, page = 1): NewProblemLink => ({
+  relation,
+  target: { kind: "source", id },
+  locator: {
+    assetId: `sha256:${"a".repeat(64)}`,
+    selectors: [
+      { type: "FragmentSelector", conformsTo: PDF_FRAGMENT_SPEC, value: `page=${page}` },
+      { type: "TextQuoteSelector", exact: `words of page ${page}` },
+    ],
+  },
+});
+let checks = 0;
+const look =
+  (outcome: CheckOutcome = "pass") =>
+  async ({ subject, inputs }: CheckableLink): Promise<CheckRecord> => ({
+    id: `K-${++checks}`,
+    dimension: "locator-validity",
+    subject,
+    inputs,
+    procedure: { id: "test", version: "1" },
+    performedBy: { id: "test", exposure: "mechanical" },
+    outcome,
+    reason: "the words are not on that page",
+    limitations: [],
+  });
+const drift = async () => (await new FileLedger(root).check()).drift;
+const only = async () => {
+  const [problem, ...others] = await readProblems(root);
+  assert.equal(others.length, 0);
+  assert.ok(problem);
+  return problem;
+};
+
+it("a person's problem enters the record with the passage that states it, and no status", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  const problem = await only();
+  assert.deepEqual(
+    {
+      ...problem,
+      links: problem.links.map(({ relation, found, proposed }) => [relation, found, proposed]),
+    },
+    { id: "P-001", ...words, proposed: false, links: [["poses", "pass", false]] },
+  );
+  const stored = JSON.parse(readFileSync(join(root, "problems/P-001.json"), "utf8"));
+  assert.deepEqual(Object.keys(stored).sort(), ["id", "kind", "schemaVersion", "scope", "text"]);
+  assert.deepEqual(await drift(), []);
+  // A problem is no claim: the list of claims does not have it.
+  assert.deepEqual((await (await ClaimBook.open(root))?.claims())?.rows, []);
+});
+
+it("refuses a problem without its scope, without a work that states it, or with words that were not found", async () => {
+  const write = (own: typeof words, links: NewProblemLink[], outcome: CheckOutcome = "pass") =>
+    writeProblem(root, "P-001", own, links, look(outcome), by);
+  await assert.rejects(write({ ...words, scope: " " }, [says("poses", "S-0001")]), /applies to/);
+  await assert.rejects(write(words, [says("resolves", "S-0001")]), /says it is not known/);
+  await assert.rejects(write(words, [says("poses", "S-0001")], "fail"), /not on that page/);
+  await assert.rejects(write(words, [says("poses", "S-0009")]), /no reference S-0009/);
+  await assert.rejects(
+    write(words, [says("poses", "S-0001"), says("poses", "S-0001")]),
+    /already in P-001/,
+  );
+  assert.deepEqual(await readProblems(root), []);
+});
+
+it("later works are added beside each other, and the same passage only once", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  await addProblemLinks(
+    root,
+    "P-001",
+    [says("resolves", "S-0002", 3), says("disputes", "S-0001", 4)],
+    look(),
+    by,
+  );
+  assert.deepEqual((await only()).links.map(({ relation }) => relation).sort(), [
+    "disputes",
+    "poses",
+    "resolves",
+  ]);
+  await assert.rejects(
+    addProblemLinks(root, "P-001", [says("resolves", "S-0002", 3)], look(), by),
+    /already in P-001/,
+  );
+  await assert.rejects(addProblemLinks(root, "P-009", [], look(), by), /no problem P-009/);
+});
+
+it("what the agent proposes waits outside the record until a person keeps it", async () => {
+  await proposeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), agent);
+  assert.equal((await only()).proposed, true);
+  assert.equal(existsSync(join(root, "problems/P-001.json")), false);
+  await reviseProblem(root, "P-001", { ...words, scope: "Scarf joints" }, by);
+  await keepProposal(root, "P-001", undefined, by);
+  const kept = await only();
+  assert.equal(kept.proposed, false);
+  assert.equal(kept.scope, "Scarf joints");
+  assert.deepEqual(readdirSync(join(root, "problems/proposed")), []);
+  assert.deepEqual(await drift(), []);
+});
+
+it("a waiting proposal is no damage of the record, and a quotation that is not there is never proposed", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  await proposeProblem(root, "P-002", words, [says("poses", "S-0002")], look(), agent);
+  assert.deepEqual(await drift(), []);
+  await assert.rejects(
+    proposeProblem(root, "P-003", words, [says("poses", "S-0002")], look("fail"), agent),
+    /not found in its source/,
+  );
+  assert.deepEqual([...(await problemIds(root))].sort(), ["P-001", "P-002"]);
+});
+
+it("links the agent proposes for a kept problem are kept or discarded one at a time", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  const more = [says("resolves", "S-0002", 2), says("addresses", "S-0002", 5)];
+  await proposeProblem(root, "P-001", undefined, more, look(), agent);
+  const proposed = (await only()).links.filter((one) => one.proposed);
+  assert.equal(proposed.length, 2);
+  await keepProposal(root, "P-001", proposed[0]?.id, by);
+  discardProposal(root, "P-001", proposed[1]?.id);
+  assert.deepEqual(
+    (await only()).links.map(({ relation, proposed }) => [relation, proposed]).sort(),
+    [
+      ["poses", false],
+      ["resolves", false],
+    ],
+  );
+  assert.throws(() => discardProposal(root, "P-001"), /nothing is proposed/);
+});
+
+it("a proposal whose reference changed since has to be found again", async () => {
+  await proposeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), agent);
+  const file = join(root, "library/sources/S-0001.json");
+  await admitReference(root, "Okonkwo 2020", sha256Hex(readFileSync(file, "utf8")));
+  await assert.rejects(keepProposal(root, "P-001", undefined, by), /changed after its passage/);
+});
+
+it("a problem that is removed leaves the list, stays in the record, and gives its number to nobody", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  await withdrawProblem(root, "P-001", by);
+  assert.deepEqual(await readProblems(root), []);
+  assert.equal(
+    JSON.parse(readFileSync(join(root, "problems/P-001.json"), "utf8")).withdrawn.by,
+    "ana",
+  );
+  assert.equal(nextProblemId(await problemIds(root)), "P-002");
+  await assert.rejects(withdrawProblem(root, "P-001", by), /no problem P-001/);
+});
+
+it("a record changed by hand is read as it was kept, and a retracted source says so", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  writeFileSync(join(root, "problems/P-001.json"), '{"id":"P-001","text":"changed"}');
+  assert.equal((await only()).text, words.text);
+  await new FileLedger(root).retractSource("S-0001", { reason: "notice", agent: "ana" });
+  assert.equal((await only()).links[0]?.retracted, true);
+});
+
+it("reading a library that keeps nothing writes nothing", async () => {
+  const empty = mkdtempSync(join(tmpdir(), "problems-empty-"));
+  assert.deepEqual(await readProblems(empty), []);
+  assert.deepEqual(readdirSync(empty), []);
+  rmSync(empty, { recursive: true });
+});

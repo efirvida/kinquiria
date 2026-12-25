@@ -16,6 +16,7 @@ import {
   FRAGMENT_SPEC,
 } from "@kinquiria/core";
 import { removeComments } from "./comments.js";
+import { bytesOf, type ClaimActor, commitRecords } from "./commit-records.js";
 import {
   DraftClaims,
   type DraftEvidence,
@@ -27,14 +28,10 @@ import {
 import { FileLedger, sha256Hex } from "./engine.js";
 import type { EvidenceLinkRecord } from "./index.js";
 import { ClaimRefusal } from "./refusal.js";
-import { CANONICALIZATION_VERSION, revisionHash } from "./transactions.js";
+import { revisionHash } from "./transactions.js";
 
+export type { ClaimActor };
 export { ClaimRefusal };
-
-export interface ClaimActor {
-  readonly actor: string;
-  readonly now: Date;
-}
 
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 const draftFile = (root: string, id: string): string => {
@@ -45,7 +42,6 @@ const readRecord = (file: string): Record<string, unknown> =>
   JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
 const readDraft = (root: string, id: string): StagedDraft =>
   readRecord(draftFile(root, id)) as unknown as StagedDraft;
-const bytesOf = (record: object): string => `${JSON.stringify(record, null, 2)}\n`;
 
 /** The text and the limits of a claim, as the person typed them. */
 export interface ClaimWords {
@@ -59,62 +55,28 @@ const trimmed = ({ text, scope }: ClaimWords): { text: string; scope?: string } 
   return { text: words, ...(limits === "" ? {} : { scope: limits }) };
 };
 
-/** One transaction by a person, and its event. */
-async function commit(
+/** One record of the Claims page, made or changed. */
+const commit = (
   ledger: FileLedger,
-  { actor, now }: ClaimActor,
+  by: ClaimActor,
   instrument: string,
   kind: "claim" | "check" | "artifact",
   record: Record<string, unknown> & { readonly id: string },
   base?: string,
   used: readonly EntityRef[] = [],
-): Promise<string> {
-  const path = `${kind}s/${record.id}.json`;
-  const bytes = bytesOf(record);
-  const id = `tx-${randomUUID()}`;
-  const ts = now.toISOString();
-  const result = await ledger.commitTransaction({
-    transaction: {
-      schemaVersion: 1,
-      transactionId: id,
-      phase: "commit",
-      ts,
-      author: { id: actor },
-      baseRevisions: [],
-      canonicalization: CANONICALIZATION_VERSION,
-      eventId: id,
-      changes: [
-        {
-          path,
-          operation: base === undefined ? "create" : "replace",
-          ...(base === undefined ? {} : { baseByteHash: base }),
-          newByteHash: sha256Hex(bytes),
-          newCanonicalHash: revisionHash(record),
-        },
-      ],
+): Promise<string> =>
+  commitRecords(
+    ledger,
+    by,
+    {
+      kind: kind === "check" ? "verification" : kind === "claim" ? "synthesis" : "computation",
+      instrument,
     },
-    event: {
-      schemaVersion: 1,
-      id,
-      ts,
-      type: "derivation",
-      activity: {
-        kind: kind === "check" ? "verification" : kind === "claim" ? "synthesis" : "computation",
-        instrument,
-        capabilityVersion: "1",
-      },
-      used,
-      generated: [{ kind, id: record.id }],
-      agent: { id: actor },
-      outcome: "success",
-    },
-    contents: { [path]: bytes },
-  });
-  if (!result.accepted) throw new ClaimRefusal(result.problems.join("; "));
-  return sha256Hex(bytes);
-}
+    [{ kind, record, base }],
+    used,
+  );
 
-async function openLedger(root: string): Promise<FileLedger> {
+export async function openLedger(root: string): Promise<FileLedger> {
   const ledger = new FileLedger(root);
   await ledger.reindex();
   return ledger;
@@ -355,7 +317,7 @@ export async function removeEvidence(root: string, claimId: string, id: string):
 }
 
 /** Why the ledger refused, in words; what no person can do anything about stays as it is said. */
-function plainProblems(problems: readonly string[]): string {
+export function plainProblems(problems: readonly string[]): string {
   if (problems.some((problem) => problem.startsWith("stale or missing input")))
     return "the reference changed after its passage was looked for: look for the passages again";
   if (problems.some((problem) => problem.startsWith("ledger integrity")))

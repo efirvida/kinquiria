@@ -104,6 +104,26 @@ export {
   validateInternalId,
 } from "./identity.js";
 export type {
+  NewProblemLink,
+  Problem,
+  ProblemLink,
+  ProblemRelation,
+  ProblemWords,
+} from "./problems.js";
+export {
+  addProblemLinks,
+  discardProposal,
+  keepProposal,
+  nextProblemId,
+  PROBLEM_RELATIONS,
+  problemIds,
+  proposeProblem,
+  readProblems,
+  reviseProblem,
+  withdrawProblem,
+  writeProblem,
+} from "./problems.js";
+export type {
   ExternalIdAssertion,
   ExternalIdScheme,
   FileChange,

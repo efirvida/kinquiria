@@ -78,6 +78,7 @@ import type {
   StaleItem,
   StaleResult,
 } from "./index.js";
+import { isProposalFile } from "./problems.js";
 import {
   CANONICALIZATION_VERSION,
   canonicalJson,
@@ -2156,6 +2157,7 @@ export class FileLedger {
         // Admitted paths were checked above and never receive this exemption.
         if (/^claims\/draft\/[^/]+\.json$/.test(rel) && isClaimDraft(this.entityContent(rel)))
           continue;
+        if (isProposalFile(rel)) continue;
         drift.push({
           kind: "entity-without-event",
           path: rel,

@@ -22,6 +22,10 @@ export const ENTITY_KIND = {
   claim: "claim",
   /** A claim-to-evidence relation. Requires a locator (ADR-0006). */
   evidenceLink: "evidence-link",
+  /** What a source says is not known, under a declared scope (ADR-0017). It has no stored status. */
+  problem: "problem",
+  /** What one source says about a problem: that it is open, that it works on it, solves it or disputes a solution. */
+  problemLink: "problem-link",
   /** A scoped, version-bound check on one dimension of one subject revision (ADR-0001). */
   check: "check",
   /** An executed derivation: extraction, analysis, simulation, measurement. */
