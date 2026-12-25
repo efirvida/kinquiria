@@ -18,14 +18,20 @@ export interface Said {
 
 /**
  * What the server refused with. `message` keeps the `code: text` form the views strip; `code` and
- * `data` are what a client acts on (a conflict carries the file's current revision in `data`).
+ * `data` are what a client acts on: a conflict carries the file's current revision in `data`, a refused deletion
+ * of a note what still uses it, a keyword that exists the one there is.
  */
 export class WorkbenchRequestError extends Error {
   readonly code: string;
-  readonly data: { revision: string } | undefined;
+  readonly data: Readonly<Record<string, unknown>> | undefined;
   /** The sentence with `{names}` and their values, when the server sent them (ADR-0076 decision 5). */
   readonly said: Said | undefined;
-  constructor(code: string, message: string, data?: { revision: string }, said?: Said) {
+  constructor(
+    code: string,
+    message: string,
+    data?: Readonly<Record<string, unknown>>,
+    said?: Said,
+  ) {
     super(`${code}: ${message}`);
     this.name = "WorkbenchRequestError";
     this.code = code;
@@ -48,14 +54,13 @@ function saidOf(value: unknown): Said | undefined {
   return { text: value.text, values };
 }
 
-/** Rebuild the server's error from the wire, keeping `data` only when it is the shape the protocol allows. */
+/** Rebuild the server's error from the wire. Its `data` is kept as it came: the protocol has checked its shape. */
 export function requestError(error: Record<string, unknown>): WorkbenchRequestError {
   const data = error.data;
-  const revision = isRecord(data) && typeof data.revision === "string" ? data.revision : undefined;
   return new WorkbenchRequestError(
     String(error.code),
     String(error.message),
-    revision === undefined ? undefined : { revision },
+    isRecord(data) ? data : undefined,
     saidOf(error.said),
   );
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { refusalOf } from "../src/renderer/bridge/refusal.ts";
 import {
   requestError,
   WorkbenchRequestError,
@@ -29,10 +30,19 @@ describe("the error the browser transport throws", () => {
     assert.deepEqual(error.data, { revision: "sha256:abc" });
   });
 
-  it("has no data when the server sent none, or something that is not a revision", () => {
+  it("has no data when the server sent none or something that is not a record, and keeps what else a refusal carries", () => {
     assert.equal(requestError({ code: "not_found", message: "not found" }).data, undefined);
-    assert.equal(requestError({ code: "x", message: "m", data: { revision: 5 } }).data, undefined);
     assert.equal(requestError({ code: "x", message: "m", data: "sha256:abc" }).data, undefined);
+    // What still uses a note that cannot be deleted reaches the view.
+    const uses = [{ kind: "manuscript", path: "manuscript/main.tex" }];
+    assert.deepEqual(requestError({ code: "conflict", message: "m", data: { uses } }).data, {
+      uses,
+    });
+    // A revision that is not text is nobody's revision.
+    assert.equal(
+      refusalOf(requestError({ code: "x", message: "m", data: { revision: 5 } })).revision,
+      undefined,
+    );
   });
 
   it("keeps the sentence the server sent with its values, and drops what is not one", () => {

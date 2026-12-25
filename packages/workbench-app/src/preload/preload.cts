@@ -36,7 +36,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 interface Refusal {
   readonly code: string;
   readonly message: string;
-  readonly data?: { readonly revision: string };
+  readonly data?: Readonly<Record<string, unknown>>;
   /** The sentence and its values, for the page to write it in the person's language. */
   readonly said?: unknown;
 }
@@ -48,9 +48,8 @@ function refusal(error: Record<string, unknown>): Refusal {
     message: String(error.message),
     ...(isRecord(said) ? { said } : {}),
   };
-  return isRecord(data) && typeof data.revision === "string"
-    ? { ...base, data: { revision: data.revision } }
-    : base;
+  // What the refusal carries (a revision, what still uses a note) is plain data of the server: copied whole.
+  return isRecord(data) ? { ...base, data } : base;
 }
 
 function receive(message: unknown): void {
