@@ -9,7 +9,7 @@ import { existsSync, type FSWatcher, watch as fsWatch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type CheckRecord, type Locator, PDF_FRAGMENT_SPEC } from "@kinquiria/core";
-import { checkPdfLocator, LOCATOR_PROCEDURES, readPdfPages } from "@kinquiria/harness";
+import { checkPassage, LOCATOR_PROCEDURES } from "@kinquiria/harness";
 import {
   acceptDraft,
   addComment,
@@ -31,6 +31,7 @@ import {
   nextClaimId,
   type OwnResult,
   type OwnValue,
+  readProblems,
   recordCheck,
   recordPassageCheck,
   removeEvidence,
@@ -43,6 +44,7 @@ import { LibraryCatalog } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
 import type { KeptFile } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
+import { createProblems } from "./problems.js";
 
 /** A person reads a sentence, not a file: the longest text served for a claim, a reason or a quote. */
 const MAX_TEXT = 2000;
@@ -58,6 +60,8 @@ const KEPT_FILE = { id: "kept-file", version: "1" };
 const RULES = new Set(
   [...Object.values(LOCATOR_PROCEDURES), KEPT_FILE].map(({ id, version }) => `${id} ${version}`),
 );
+
+const NO_PDF = "the PDF of that passage is not in the library, so the passage cannot be looked for";
 
 export interface LedgerLibrary {
   readonly id: string;
@@ -92,7 +96,9 @@ export interface LedgerServiceOptions {
   /** What the same cell or chart gave after this file. */
   readonly newerResult: (file: string) => string | undefined;
   /** What a person calls a reference ("Okonkwo 2019"); undefined when no library has it. */
+  /** A reference as a sentence cites it ("Okonkwo et al. 2019"), and as a cell of a table names it ("Okonkwo 2019"). */
   readonly sourceName: (qualifiedRef: string) => string | undefined;
+  readonly shortName?: (qualifiedRef: string) => string | undefined;
   /** The libraries that may hold a ledger, in path order. */
   readonly libraries: () => readonly LedgerLibrary[];
   /** The person at the keyboard, as every record names them. */
@@ -241,34 +247,49 @@ export function createLedgerService(options: LedgerServiceOptions) {
     root: string,
     checkable: CheckableLink,
   ): Promise<CheckRecord | undefined> => {
-    const { link, subject, inputs } = checkable;
+    const { link } = checkable;
     if ((link.target as { kind?: string } | undefined)?.kind === "artifact")
       return lookForResult(root, checkable);
     const locator = link.locator as Locator | undefined;
-    const file = locator === undefined ? "" : options.pdfFile(root, locator.assetId);
-    if (locator === undefined || !existsSync(file)) return undefined;
-    const text = await readPdfPages(await readFile(file));
-    const { outcome, reason, limitations } = checkPdfLocator(locator, {
-      ...text,
-      selected: [],
-      reader: "pdfjs",
-    });
+    return locator === undefined
+      ? undefined
+      : checkPassage(options.pdfFile(root, locator.assetId), checkable);
+  };
+
+  /**
+   * The passage a note or a highlight is on, as the ledger names it, and the library of its reference. The address is the
+   * note's own: the page and the exact words (ADR-0006), never something the page sends.
+   */
+  const passageOf = (note: string, passages: readonly NotedPassage[]) => {
+    const passage = passages.find((one) => one.note === note || one.path === note);
+    const from = options.libraries().find(({ id }) => passage?.ref.startsWith(`${id}:`));
+    if (passage === undefined || from === undefined)
+      throw new MethodError(
+        "rejected",
+        "evidence is a passage of a reference in the project's libraries, and that note is not on one",
+      );
     return {
-      id: `K-${randomUUID()}`,
-      dimension: "locator-validity",
-      subject,
-      inputs,
-      procedure: LOCATOR_PROCEDURES.pdfjs,
-      performedBy: { id: "harness.pdf", exposure: "mechanical" },
-      outcome,
-      reason,
-      limitations,
+      from,
+      target: { kind: "source" as const, id: passage.ref.slice(from.id.length + 1) },
+      locator: {
+        assetId: passage.asset,
+        selectors: [
+          {
+            type: "FragmentSelector" as const,
+            conformsTo: PDF_FRAGMENT_SPEC,
+            value: `page=${passage.page}`,
+          },
+          ...(passage.quote === undefined
+            ? []
+            : [{ type: "TextQuoteSelector" as const, exact: passage.quote }]),
+        ],
+      },
+      note: passage.note,
     };
   };
 
   /**
-   * The evidence a person picked, as the ledger keeps it, and the one library it is in. The address of the passage is
-   * the note's own: the page and the exact words (ADR-0006), never something the page sends. A result is of the project,
+   * The evidence a person picked, as the ledger keeps it, and the one library it is in. A result is of the project,
    * so it goes into whatever ledger the claim is in, and is admitted there when it is added.
    */
   const evidenceOf = async (
@@ -292,37 +313,14 @@ export function createLedgerService(options: LedgerServiceOptions) {
           throw new MethodError("rejected", "that result is not one the project keeps");
         return { relation, result: own };
       }
-      const passage = passages.find((one) => one.note === note || one.path === note);
-      const from = options.libraries().find(({ id }) => passage?.ref.startsWith(`${id}:`));
-      if (passage === undefined || from === undefined)
-        throw new MethodError(
-          "rejected",
-          "evidence is a passage of a reference in the project's libraries, and that note is not on one",
-        );
+      const { from, ...passage } = passageOf(note as string, passages);
       if (library !== undefined && library.id !== from.id)
         throw new MethodError(
           "rejected",
           `a claim rests on the references of one library, and these are in ${library.id} and ${from.id}`,
         );
       library = from;
-      return {
-        relation,
-        target: { kind: "source", id: passage.ref.slice(from.id.length + 1) },
-        locator: {
-          assetId: passage.asset,
-          selectors: [
-            {
-              type: "FragmentSelector",
-              conformsTo: PDF_FRAGMENT_SPEC,
-              value: `page=${passage.page}`,
-            },
-            ...(passage.quote === undefined
-              ? []
-              : [{ type: "TextQuoteSelector" as const, exact: passage.quote }]),
-          ],
-        },
-        note: passage.note,
-      };
+      return { relation, ...passage };
     });
     return { library, evidence };
   };
@@ -361,11 +359,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
         evidence,
         async (link) => {
           const check = await lookFor(holder.root, link);
-          if (check === undefined)
-            throw new MethodError(
-              "rejected",
-              "the PDF of that passage is not in the library, so the passage cannot be looked for",
-            );
+          if (check === undefined) throw new MethodError("rejected", NO_PDF);
           return check;
         },
         by(),
@@ -392,6 +386,28 @@ export function createLedgerService(options: LedgerServiceOptions) {
 
   return {
     claimsByReference,
+    /** Open problems are of the same ledgers, and are written by the same rules (ADR-0017). */
+    problems: createProblems({
+      libraries: () => {
+        const libraries = options.libraries();
+        follow(libraries.map(({ root }) => root));
+        return libraries;
+      },
+      writable,
+      write,
+      by,
+      referenceOf,
+      shortName: (ref) => options.shortName?.(ref),
+      passages: async (notes) => {
+        const passages = await options.passages();
+        return notes.map((note) => passageOf(note, passages));
+      },
+      look: (root) => async (link) => {
+        const check = await lookFor(root, link);
+        if (check === undefined) throw new MethodError("rejected", NO_PDF);
+        return check;
+      },
+    }),
 
     /**
      * Admits one number of a result for the text, and the result with it (ADR-0084 decision 7). No claim says which library: one
@@ -441,15 +457,18 @@ export function createLedgerService(options: LedgerServiceOptions) {
       );
     },
 
-    /** The claims that have evidence made from each note, by the id of the note. */
+    /** The claims, and the open problems, that have a passage made from each note, by the id of the note. */
     async claimsByNote(): Promise<ReadonlyMap<string, readonly { id: string; text: string }[]>> {
       const found = new Map<string, readonly { id: string; text: string }[]>();
-      for (const { root } of options.libraries())
+      const add = (note: string, { id, text }: { id: string; text: string }) =>
+        found.set(note, [...(found.get(note) ?? []), { id, text: cut(text) }]);
+      for (const { root } of options.libraries()) {
         for (const [note, claims] of (await ClaimBook.open(root))?.claimsByNote() ?? [])
-          found.set(note, [
-            ...(found.get(note) ?? []),
-            ...claims.map(({ id, text }) => ({ id, text: cut(text) })),
-          ]);
+          for (const claim of claims) add(note, claim);
+        for (const problem of await readProblems(root))
+          for (const note of new Set(problem.links.flatMap((link) => link.note ?? [])))
+            add(note, problem);
+      }
       return found;
     },
 

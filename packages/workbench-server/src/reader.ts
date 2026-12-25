@@ -10,6 +10,7 @@ import { basename, join } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
+  assetPath,
   INBOX_DIRECTORY,
   inboxRecord,
   LibraryCatalog,
@@ -25,7 +26,6 @@ import { readRange } from "./stream.js";
 
 const MAX_HANDLES = 16;
 /** Where the library keeps asset bytes, under a library's root (library/src/assets.ts). */
-const BLOB_DIRECTORY = "library/blobs";
 const HASH = /^sha256:([0-9a-f]{64})$/;
 
 export interface ReaderServiceOptions {
@@ -48,9 +48,8 @@ interface Opened {
 
 /** The path of a stored asset under a library root. */
 export function assetFile(root: string, byteHash: string): string {
-  const hex = HASH.exec(byteHash)?.[1];
-  if (hex === undefined) throw new InvalidParams("params.byteHash: expected sha256:<64 hex>");
-  return join(root, BLOB_DIRECTORY, hex.slice(0, 2), hex);
+  if (!HASH.test(byteHash)) throw new InvalidParams("params.byteHash: expected sha256:<64 hex>");
+  return assetPath(root, byteHash);
 }
 
 async function hashOf(target: string): Promise<string> {

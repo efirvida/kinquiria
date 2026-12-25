@@ -1,0 +1,78 @@
+/** The protocol of open problems (ADR-0017). Browser-safe. */
+import { array, bool, int, nonEmpty, object, oneOf, str } from "./schema.js";
+
+const relation = oneOf(["poses", "resolves", "disputes", "addresses", "reaffirms"]);
+
+export const PROBLEMS_METHODS = {
+  /**
+   * What the works of the project's libraries say is not known, and what later works did about it. There is no status: a
+   * page counts the works. `proposed`, on a problem or on one of its works: the agent found it and nobody has kept it.
+   * `found`: the words were found on that page. `looking`: the agent is looking for more now. Each change is announced as
+   * `ledger.changed`.
+   */
+  "problems.list": {
+    params: object({}),
+    result: object({
+      problems: array(
+        object({
+          id: nonEmpty(),
+          text: str(),
+          scope: str(),
+          proposed: bool(),
+          works: array(
+            object(
+              {
+                id: nonEmpty(),
+                relation,
+                ref: nonEmpty(),
+                /** As a sentence cites it ("Okonkwo et al. 2019"), and as a cell names it ("Okonkwo 2019"). */
+                name: str(),
+                short: str(),
+                found: bool(),
+                proposed: bool(),
+                retracted: bool(),
+              },
+              { page: int(), quote: str() },
+            ),
+          ),
+        }),
+      ),
+      looking: bool(),
+    }),
+  },
+  /**
+   * The person writes a problem, or changes one with `id`. A new one needs a passage that states it (`poses`), and what it
+   * applies to. Each passage is looked for in its PDF: one that is not there is refused (`rejected`) and nothing is written.
+   */
+  "problems.save": {
+    params: object(
+      { text: str(), scope: str() },
+      { id: nonEmpty(), works: array(object({ note: nonEmpty(), relation })) },
+    ),
+    result: object({ id: nonEmpty() }),
+  },
+  /** Keeps what the agent proposed, with the person's name: a problem, or one work (`work`) of a problem that is kept. */
+  "problems.keep": {
+    params: object({ id: nonEmpty() }, { work: nonEmpty() }),
+    result: object({}),
+  },
+  /** Discards what the agent proposed: a problem, or one work of one. */
+  "problems.discard": {
+    params: object({ id: nonEmpty() }, { work: nonEmpty() }),
+    result: object({}),
+  },
+  /** Takes a problem that was kept off the list. The record says who removed it. */
+  "problems.remove": { params: object({ id: nonEmpty() }), result: object({}) },
+  /**
+   * Starts a task of the agent that reads the works of the project and proposes: problems, about a theme or the whole
+   * library; or, with `problem`, what works did about it. `taskId` is its session. Errors: `agent_unavailable`, and
+   * `not_found` when no work can be read.
+   */
+  "problems.look": {
+    params: object(
+      {},
+      { theme: object({ libraryId: nonEmpty(), themeId: nonEmpty() }), problem: nonEmpty() },
+    ),
+    result: object({ taskId: nonEmpty() }),
+  },
+} as const;

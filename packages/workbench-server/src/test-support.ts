@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
+import { buildAnchor } from "@kinquiria/library";
 import type { AgentOptions } from "./agent.js";
 import type { WorkbenchServer } from "./dispatch.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
@@ -289,3 +290,28 @@ export const errorOf = (response: WorkbenchResponse) => {
   assert.equal(response.ok, false, JSON.stringify(response));
   return response.ok ? { code: "", message: "" } : response.error;
 };
+
+/** The words of the fixture's first PDF, or words it does not have, marked as a note or a highlight on its page. */
+export async function markPassage(
+  { call }: Harness,
+  quote: string,
+  options: { text?: string; qualifiedRef?: string; path?: string } = {},
+) {
+  const { text = "", qualifiedRef = "thesis:S-0001", path } = options;
+  const where = path === undefined ? { qualifiedRef } : { path };
+  const { byteHash } = await call("reader.open", where);
+  const { annotation } = await call("references.create", {
+    from: "pdf",
+    ...where,
+    kind: text === "" ? "highlight" : "note",
+    text,
+    anchor: buildAnchor({
+      asset: byteHash,
+      page: 1,
+      rects: [[50, 60, 100, 12]],
+      quote: { pageText: `Before ${quote} after`, start: 7, end: 7 + quote.length },
+    }) as never,
+  });
+  assert.ok(annotation);
+  return annotation;
+}

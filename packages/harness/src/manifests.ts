@@ -194,6 +194,25 @@ export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "problems_propose",
+    manifest: {
+      capability: "lit.propose_problems",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose an open problem that a source states, or what other sources do about one, each with its exact words. Pending until a person keeps it.",
+      kind: "primitive",
+      consumes: ["source"],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 5 },
+      limitations:
+        "Only proposes: a person keeps or discards. A quote that is not on its page is refused, and a source without a PDF cannot be quoted. It does not judge whether the words mean what the relation says.",
+    },
+  },
+  {
     tool: "taxonomy_propose_themes",
     manifest: {
       capability: "lit.propose_themes",

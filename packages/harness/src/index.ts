@@ -205,6 +205,7 @@ export type {
 export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./notebook-tools.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
 export { lookupOrcid } from "./orcid-tool.js";
+export { checkPassage } from "./passage-check.js";
 export { type PdfNote, readPdfNotes } from "./pdf-notes.js";
 export { type PageBox, type Printed, printedInBox } from "./pdf-printed.js";
 export type {
@@ -215,6 +216,7 @@ export type {
 export { extractPdfReferences } from "./pdf-references.js";
 export { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
 export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
+export * from "./problem-proposals.js";
 export type {
   DeriveOptions,
   ProjectDescriptor,

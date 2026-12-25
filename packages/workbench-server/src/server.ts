@@ -9,6 +9,7 @@ import {
   listConcepts,
   MAX_SEARCH_LIMIT,
   readProject,
+  readTaxonomy,
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { readLibraryManifest } from "@kinquiria/library";
@@ -85,6 +86,7 @@ import { createPeopleService } from "./people.js";
 import { createSigner, personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { createPrinted } from "./printed.js";
+import { createProblemSearch } from "./problems.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
@@ -168,6 +170,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   let projectRevision = 0;
   /** Agent sessions that were asked for keyword variants: when one stops, the proposals it recorded are announced. */
   const variantTasks = new Set<string>();
+  /** Those that look for open problems: a proposal is no commit, so the end of the task is what says there are some. */
+  const problemTasks = new Set<string>();
 
   const emit = (event: WorkbenchEvent): void => {
     if (
@@ -184,6 +188,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (variantTasks.has(sessionId) && (state === "idle" || state === "error")) {
         variantTasks.delete(sessionId);
         emit({ event: "vocabulary.proposals.changed", data: {} });
+      }
+      if (problemTasks.has(sessionId) && (state === "idle" || state === "error")) {
+        problemTasks.delete(sessionId);
+        emit({ event: "ledger.changed", data: {} });
       }
     }
   };
@@ -776,17 +784,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     { folder: join(dataDir, "cache", "pdf") },
   );
-  /** What a person calls a reference ("Okonkwo 2019"). */
-  const sourceName = (qualifiedRef: string): string | undefined => {
+  /** What a person calls a reference ("Okonkwo 2019"); `cited`, as a sentence cites it ("Okonkwo et al. 2019"). */
+  const nameOfSource = (qualifiedRef: string, cited: boolean): string | undefined => {
     try {
       const { authors, year, title } = library.source({ qualifiedRef }).metadata;
-      const first = authors[0]?.trim() ?? "";
-      const family = first.includes(",") ? first.split(",")[0] : first.split(/\s+/).at(-1);
-      return family && year !== undefined ? `${family} ${year}` : title;
+      const [first, second] = authors.map((author) => {
+        const name = author.trim();
+        return name.includes(",") ? name.split(",")[0] : name.split(/\s+/).at(-1);
+      });
+      const who =
+        !cited || !first || authors.length === 1
+          ? first
+          : authors.length === 2 && second
+            ? `${first} and ${second}`
+            : `${first} et al.`;
+      return who && year !== undefined ? `${who} ${year}` : title;
     } catch {
       return undefined;
     }
   };
+  const sourceName = (qualifiedRef: string) => nameOfSource(qualifiedRef, false);
   const notes = createNotesService({
     projectDir: options.projectDir,
     now,
@@ -848,7 +865,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
     newerResult: (file) => newerResult(options.projectDir, file)?.title,
-    sourceName,
+    sourceName: (ref) => nameOfSource(ref, true),
+    shortName: sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
@@ -1047,6 +1065,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return created.sessionId;
     },
     changed: () => emit({ event: "keywords.changed", data: {} }),
+  });
+
+  const lookForProblems = createProblemSearch({
+    workspace: options.projectDir,
+    libraries: () => library.ledgers(),
+    sources: (params) => library.sources(params),
+    themeName: (libraryId, themeId) =>
+      readTaxonomy(scopes.read(libraryId).root).themes.find(({ id }) => id === themeId)?.label,
+    problems: ledger.problems.list,
+    ready() {
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+    },
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
+      problemTasks.add(created.sessionId);
+      emit({ event: "ledger.changed", data: {} });
+      agent.prompt({ sessionId: created.sessionId, text, shown });
+      return created.sessionId;
+    },
   });
 
   const themeProposals = createThemeProposalsService({
@@ -1400,6 +1439,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
     "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "problems.list": () =>
+      domainAsync(async () => ({
+        problems: await ledger.problems.list(),
+        looking: problemTasks.size > 0,
+      })),
+    "problems.save": (params) => domainAsync(() => ledger.problems.save(params)),
+    "problems.keep": (params) => domainAsync(() => ledger.problems.keep(params)),
+    "problems.discard": (params) => domainAsync(() => ledger.problems.discard(params)),
+    "problems.remove": (params) => domainAsync(() => ledger.problems.remove(params.id)),
+    "problems.look": (params) => domainAsync(() => lookForProblems(params)),
     "ledger.source.retract": (params) =>
       domainAsync(async () => {
         await ledger.retract(params.ref, params.reason);

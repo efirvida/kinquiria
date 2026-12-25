@@ -23,7 +23,8 @@ export function sha256Bytes(bytes: Uint8Array): string {
   return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 }
 
-function blobPath(root: string, byteHash: string): string {
+/** Where the bytes of that hash are, stored or not. */
+export function assetPath(root: string, byteHash: string): string {
   const match = HASH_PATTERN.exec(byteHash);
   if (match === null) throw new Error(`invalid asset hash: ${byteHash}`);
   const hex = match[1] as string;
@@ -43,7 +44,7 @@ export function storeAsset(root: string, data: Uint8Array): StoredAsset {
     throw new Error(`asset of ${data.byteLength} bytes exceeds the ${MAX_ASSET_BYTES} byte limit`);
   }
   const byteHash = sha256Bytes(data);
-  const path = blobPath(root, byteHash);
+  const path = assetPath(root, byteHash);
   if (existsSync(path)) return { byteHash, bytes: data.byteLength, created: false };
   mkdirSync(join(path, ".."), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -57,7 +58,7 @@ export function storeAsset(root: string, data: Uint8Array): StoredAsset {
  * two records are one file). Returns whether a file was removed.
  */
 export function removeAsset(root: string, byteHash: string): boolean {
-  const path = blobPath(root, byteHash);
+  const path = assetPath(root, byteHash);
   if (!existsSync(path)) return false;
   rmSync(path);
   return true;
@@ -65,7 +66,7 @@ export function removeAsset(root: string, byteHash: string): boolean {
 
 /** Read stored bytes, checking them against the hash they are named by. */
 export function readAsset(root: string, byteHash: string): Buffer {
-  const path = blobPath(root, byteHash);
+  const path = assetPath(root, byteHash);
   if (!existsSync(path)) throw new Error(`asset not stored: ${byteHash}`);
   const data = readFileSync(path);
   if (sha256Bytes(data) !== byteHash) throw new Error(`asset hash mismatch: ${byteHash}`);

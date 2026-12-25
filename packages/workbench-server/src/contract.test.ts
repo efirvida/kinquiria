@@ -9,6 +9,7 @@ import { formatNote, type Reference } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import {
   proposeInferredKeywords,
+  proposeProblemInLibrary,
   publicNoteFile,
   publicNotesDir,
   readSessionConstraints,
@@ -79,6 +80,7 @@ const isAgent = (name: string) =>
   name === "discover.reassess" ||
   name === "discover.screenExpansion" ||
   name === "keywords.variants.ask" ||
+  name === "problems.look" ||
   name === "keywords.infer.ask" ||
   name === "keywords.groupings.ask" ||
   name === "taxonomy.themes.ask";
@@ -1087,6 +1089,34 @@ test("every method's real response and every emitted event pass the protocol val
           status: "answered",
         });
         await exercise("ledger.claim.discard", mine);
+        const problem = (await exercise("problems.save", {
+          text: "What is not known",
+          scope: "Coarse grids",
+          works: [{ note: marked.id, relation: "poses" }],
+        })) as { id: string };
+        await exercise("problems.list", {});
+        // The agent proposes through its own tool, as in the task that problems.look starts.
+        for (const page of [1, 2]) {
+          const id = `P-00${page + 1}`;
+          await proposeProblemInLibrary(
+            {
+              workspace: fixture.projectDir,
+              libraryRoot: fixture.thesisRoot,
+              text: `Something not known, ${page}`,
+              works: [
+                {
+                  sourceId: "S-0002",
+                  relation: "poses",
+                  page: 1,
+                  quote: "Fixture full text number 2 about wave propagation",
+                },
+              ],
+            },
+            { model: "test" },
+          );
+          await exercise(page === 1 ? "problems.keep" : "problems.discard", { id });
+        }
+        await exercise("problems.remove", problem);
         await exercise("ledger.claim.accept", { id: "C-019" });
         await exercise("ledger.claim.check", {
           id: "C-004",
@@ -1385,6 +1415,7 @@ test("every agent method's real response and every agent event pass the protocol
       question: "Which papers?",
     });
     await exercise("keywords.variants.ask", { normalForm: "solver" });
+    await exercise("problems.look", {});
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
@@ -1478,6 +1509,7 @@ test("every agent method's real response and every agent event pass the protocol
         // made of a memory announce their files.
         "vocabulary.proposals.changed",
         "files.changed",
+        "ledger.changed",
         "manuscript.review.changed",
         "suggestions.changed",
       ].sort(),

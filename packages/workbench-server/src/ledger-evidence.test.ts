@@ -2,33 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { layoutRelative } from "@kinquiria/core";
-import { buildAnchor } from "@kinquiria/library";
-import { errorOf, type Harness, withHarness } from "./test-support.js";
+import { errorOf, markPassage as mark, withHarness } from "./test-support.js";
 
-/** The words of the fixture's first PDF, or words it does not have, marked as a note or a highlight on its page. */
-async function mark(
-  { call }: Harness,
-  quote: string,
-  options: { text?: string; qualifiedRef?: string; path?: string } = {},
-) {
-  const { text = "", qualifiedRef = "thesis:S-0001", path } = options;
-  const where = path === undefined ? { qualifiedRef } : { path };
-  const { byteHash } = await call("reader.open", where);
-  const { annotation } = await call("references.create", {
-    from: "pdf",
-    ...where,
-    kind: text === "" ? "highlight" : "note",
-    text,
-    anchor: buildAnchor({
-      asset: byteHash,
-      page: 1,
-      rects: [[50, 60, 100, 12]],
-      quote: { pageText: `Before ${quote} after`, start: 7, end: 7 + quote.length },
-    }) as never,
-  });
-  assert.ok(annotation);
-  return annotation;
-}
 const FOUND = "Fixture full text number 1 about wave propagation";
 
 test("a claim written from a passage is a person's draft with its passage found, and the person accepts it", () =>

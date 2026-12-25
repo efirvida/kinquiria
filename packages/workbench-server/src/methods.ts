@@ -34,6 +34,7 @@ import {
   SERVER_PROJECT_METHODS,
 } from "./methods/project-preparation.js";
 import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
+import { PROBLEMS_METHODS } from "./problems-methods.js";
 import { READER_METHODS } from "./reader-methods.js";
 import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
 import {
@@ -1980,6 +1981,7 @@ export const METHODS = {
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
+  ...PROBLEMS_METHODS,
   ...REVIEW_METHODS,
   ...SUBMISSION_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },

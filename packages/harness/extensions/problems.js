@@ -1,0 +1,52 @@
+import { proposeProblemInLibrary, sessionLibraryDefaults } from "../dist/index.js";
+
+const string = { type: "string", minLength: 1 };
+
+/**
+ * An agent may say that a source states an open problem, or what a later source does about one (ADR-0017).
+ * It is a proposal: only a person keeps it. The model recorded is the session's own.
+ */
+export default function problems(pi) {
+  pi.registerTool({
+    name: "problems_propose",
+    label: "Propose an open problem",
+    description:
+      "Record, for a person to review, something that a source of this library says is not known, with its exact words; or, with problem, what other sources do about a problem of the project. Every quote is looked for in its PDF: one that is not on that page is refused, so copy the words as library_read gives them. relation: poses (says it is not known, or leaves it for future work), reaffirms (a later source says it is still not known), addresses (works on it without claiming to solve it), resolves (claims to solve it under the scope), disputes (shows that a solution falls short). It keeps nothing by itself.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: { ...string, description: "Workspace root; this session's project when omitted" },
+        libraryRoot: { ...string, description: "Library directory; the project's only library when omitted" },
+        problem: { type: "string", pattern: "^P-\\d+$", description: "The problem these works are about, when it is one of the project" },
+        text: { type: "string", minLength: 1, maxLength: 400, description: "A new problem: what is not known, in one sentence" },
+        scope: { type: "string", minLength: 1, maxLength: 400, description: "A new problem: the conditions the source states it for; omit when it states none" },
+        theme: { ...string, description: "The id of the theme you were asked about" },
+        works: {
+          type: "array", minItems: 1, maxItems: 8,
+          items: {
+            type: "object",
+            properties: {
+              sourceId: string,
+              relation: { type: "string", enum: ["poses", "reaffirms", "addresses", "resolves", "disputes"] },
+              page: { type: "integer", minimum: 1 },
+              quote: { type: "string", minLength: 12, maxLength: 1000, description: "The exact words, on one page" },
+            },
+            required: ["sourceId", "relation", "page", "quote"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["works"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      signal?.throwIfAborted();
+      const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: true });
+      const details = await proposeProblemInLibrary(filled, { model: ctx?.model?.id });
+      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+    },
+  });
+}
