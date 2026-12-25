@@ -5,18 +5,20 @@ import { MenuButton } from "../../ui/Menu";
 import type { Subject } from "./review/review-model";
 import { useSubjects } from "./review/useSubjects";
 
-/** *New session* opens the page where a question is written; its caret says what the session answers from. Not drawn with no model. */
-export function NewSessionMenu({
-  onNew,
-  onReview,
-}: {
+interface Props {
   onNew(onlyMySources: boolean): void;
   /** Sets up a review of this; which subject it is can be changed there. */
   onReview(subject: Subject): void;
-}) {
+}
+
+/** *New session* opens the page where a question is written; its caret says what the session answers from. Not drawn with no model. */
+export function NewSessionMenu(props: Props) {
+  return useHasModel() ? <Kinds {...props} /> : null;
+}
+
+function Kinds({ onNew, onReview }: Props) {
   const subject = useSubjects()[0]?.subject;
   const { t } = useLingui();
-  if (!useHasModel()) return null;
   return (
     <div className="newsess-wrap">
       <div className="newsess" data-menu-row="">
