@@ -7,7 +7,7 @@
  * whole and atomically. A file that does not parse is refused and left as it is, never overwritten by a guess.
  */
 import { layoutPath } from "@kinquiria/core";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
 export interface GrammarFile {
@@ -35,7 +35,7 @@ export function createGrammarStore(options: { projectDir: string }) {
   const read = (): GrammarFile => {
     const data = readConfiguration(path) as { dictionary?: unknown; ignoredRules?: unknown };
     if (!data || typeof data !== "object" || Array.isArray(data))
-      throw new MethodError("rejected", "The grammar file of this project is not valid.");
+      throw refusal("rejected", "The grammar file of this project is not valid.");
     return { dictionary: listsOf(data.dictionary), ignoredRules: listsOf(data.ignoredRules) };
   };
   const write = (file: GrammarFile) => writeConfiguration(path, file);
@@ -48,7 +48,7 @@ export function createGrammarStore(options: { projectDir: string }) {
     const list = file[kind][language] ?? [];
     if (list.includes(item)) return { added: false };
     if (kind === "dictionary" && list.length >= MAX_WORDS)
-      throw new MethodError("rejected", "The project dictionary is full.");
+      throw refusal("rejected", "The project dictionary is full.");
     write({ ...file, [kind]: { ...file[kind], [language]: [...list, item] } });
     return { added: true };
   };
@@ -68,7 +68,7 @@ export function createGrammarStore(options: { projectDir: string }) {
         [...clean].some((c) => c.charCodeAt(0) < 32 || /\s/.test(c)) ||
         /^[:+-]/.test(clean)
       )
-        throw new MethodError("rejected", "A dictionary entry is one word.");
+        throw refusal("rejected", "A dictionary entry is one word.");
       return add("dictionary", language, clean);
     },
     removeWord(language: string, word: string): { removed: boolean } {
@@ -80,8 +80,7 @@ export function createGrammarStore(options: { projectDir: string }) {
       return { removed: true };
     },
     ignoreRule(language: string, rule: string): { added: boolean } {
-      if (!RULE_ID.test(rule))
-        throw new MethodError("rejected", "That is not a rule of the checker.");
+      if (!RULE_ID.test(rule)) throw refusal("rejected", "That is not a rule of the checker.");
       return add("ignoredRules", language, rule);
     },
   };

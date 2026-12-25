@@ -37,7 +37,6 @@ import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { PROBLEMS_METHODS } from "./problems-methods.js";
 import { READER_METHODS } from "./reader-methods.js";
 import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
-import { SYSTEMATIC_EVENTS, SYSTEMATIC_METHODS } from "./systematic-methods.js";
 import {
   anything,
   array,
@@ -56,6 +55,7 @@ import {
   variants,
 } from "./schema.js";
 import { SUBMISSION_EVENTS, SUBMISSION_METHODS } from "./submission-methods.js";
+import { SYSTEMATIC_EVENTS, SYSTEMATIC_METHODS } from "./systematic-methods.js";
 import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
 import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
@@ -95,6 +95,7 @@ const foundTool = object(
   { version: nonEmpty() },
 );
 
+const syncNone = ["not_built", "not_there", "outside"] as const;
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });
 /** One number of a kept table, for the text: `result` is the table's reference; the places count from 1, under the header. */
@@ -3281,6 +3282,31 @@ export const METHODS = {
           ...bibliographyFields,
         },
       ),
+    }),
+  },
+  // SyncTeX (ADR-0013 decision 5): where a line of the source is in the PDF the last build made, and back. `path` is
+  // the manuscript that was built; `file` is the file of the source the line is in, when it is another one (a chapter
+  // the manuscript reads); without it, the manuscript itself. Lengths are PDF points from the top left corner of the
+  // page. `line` of the answer is the line that was found: the nearest with something on a page when the asked one
+  // has nothing. `none` says why: `not_built` (no build has kept it), `not_there` (nothing near that line, or of that
+  // file, is in the PDF), `outside` (the place comes from a file that is not in the project: a class, a package).
+  "manuscript.sync.forward": {
+    params: object({ path: nonEmpty(), line: int() }, { file: nonEmpty() }),
+    result: variants("status", {
+      found: object({
+        pdf: nonEmpty(),
+        line: int(),
+        rects: array(object({ page: int(), x: num(), y: num(), width: num(), height: num() })),
+      }),
+      none: object({ why: oneOf(syncNone) }),
+    }),
+  },
+  // The file of the project and the line a place of a page of the built PDF comes from.
+  "manuscript.sync.inverse": {
+    params: object({ path: nonEmpty(), page: int(), x: num(), y: num() }),
+    result: variants("status", {
+      found: object({ file: nonEmpty(), line: int() }),
+      none: object({ why: oneOf(syncNone) }),
     }),
   },
   // What the editor's pickers, completion and hover list of the project's references (ADR-0068 decisions 3, 8, 9), by `type`:

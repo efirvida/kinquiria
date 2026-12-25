@@ -16,7 +16,7 @@ import {
   SiteGate,
 } from "@kinquiria/harness";
 import { LibraryCatalog, qualifyRef, sourceViews } from "@kinquiria/library";
-import { domain, domainAsync, MethodError, safeMessage } from "./errors.js";
+import { domain, domainAsync, refusal, safeMessage } from "./errors.js";
 import type { FullTextsTask, Methods } from "./methods.js";
 
 type Result = Methods["library.fullText"]["result"];
@@ -121,7 +121,7 @@ export function createFullTextService(options: {
     if (libraryId === undefined) return options.writable();
     const target = options.target(libraryId);
     if (target.readOnly)
-      throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
+      throw refusal("read_only_library", "library {id} is read-only", { id: libraryId });
     return [{ id: libraryId, root: target.root }];
   };
   /** References with no full text, and which of them can be looked up by an identifier. */
@@ -300,14 +300,16 @@ export function createFullTextService(options: {
 
     skipSite(params: { taskId: string; host: string }): { taskId: string } {
       const entry = tasks.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry === undefined)
+        throw refusal("not_found", "unknown task: {taskId}", { taskId: params.taskId });
       entry.gate?.skip(params.host);
       return { taskId: params.taskId };
     },
 
     cancel(params: { taskId: string }): { taskId: string; state: FullTextsTask["state"] } {
       const entry = tasks.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry === undefined)
+        throw refusal("not_found", "unknown task: {taskId}", { taskId: params.taskId });
       if (entry.task.state === "queued" || entry.task.state === "running") entry.controller.abort();
       return { taskId: params.taskId, state: entry.task.state };
     },
@@ -317,12 +319,11 @@ export function createFullTextService(options: {
     ): Promise<Methods["library.attachFile"]["result"]> {
       const target = options.target(params.libraryId);
       if (target.readOnly)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        throw refusal("read_only_library", "library {id} is read-only", { id: params.libraryId });
       if (LibraryCatalog.open(target.root).source(params.sourceId) === undefined)
-        throw new MethodError(
-          "not_found",
-          `unknown source: ${params.libraryId}:${params.sourceId}`,
-        );
+        throw refusal("not_found", "unknown source: {ref}", {
+          ref: `${params.libraryId}:${params.sourceId}`,
+        });
       return domainAsync(async () => {
         const attached = await attachLocalFile(
           { root: target.root, sourceId: params.sourceId, path: params.path },
@@ -348,7 +349,7 @@ export function createFullTextService(options: {
     async get(params: Methods["library.fullText"]["params"]): Promise<Result> {
       const target = options.target(params.libraryId);
       if (target.readOnly)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        throw refusal("read_only_library", "library {id} is read-only", { id: params.libraryId });
       return domainAsync(async () => {
         // A request the client refuses for want of a network grant ends the attempt: remember that it did.
         let refused = false;

@@ -5,7 +5,7 @@
  * What the application keeps there has its own methods (notes, the library, the ledger, the descriptor).
  */
 import { isInsideApplicationFolder } from "@kinquiria/core";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 
 export const APPLICATION_FOLDER_CODE = "application_folder";
 export const APPLICATION_FOLDER_MESSAGE =
@@ -13,5 +13,9 @@ export const APPLICATION_FOLDER_MESSAGE =
 
 export function refuseApplicationFolder(relativePath: string): void {
   if (isInsideApplicationFolder(relativePath))
-    throw new MethodError(APPLICATION_FOLDER_CODE, APPLICATION_FOLDER_MESSAGE);
+    // The sentence is written again here, as a literal, so that it is listed with the others; a test holds the two equal.
+    throw refusal(
+      APPLICATION_FOLDER_CODE,
+      "This folder belongs to the application and is not edited as a file",
+    );
 }

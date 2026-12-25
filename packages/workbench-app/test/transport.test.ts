@@ -35,6 +35,20 @@ describe("the error the browser transport throws", () => {
     assert.equal(requestError({ code: "x", message: "m", data: "sha256:abc" }).data, undefined);
   });
 
+  it("keeps the sentence the server sent with its values, and drops what is not one", () => {
+    const said = { text: "no review {id}", values: { id: "V-0001", n: 2, deep: { x: 1 } } };
+    assert.deepEqual(requestError({ code: "not_found", message: "no review V-0001", said }).said, {
+      text: "no review {id}",
+      values: { id: "V-0001", n: 2 },
+    });
+    assert.deepEqual(requestError({ code: "x", message: "m", said: { text: "plain" } }).said, {
+      text: "plain",
+      values: {},
+    });
+    for (const not of [undefined, "no review", { values: {} }, { text: 5 }])
+      assert.equal(requestError({ code: "x", message: "m", said: not }).said, undefined);
+  });
+
   it("comes out of a rejected request, so a view can read error.data.revision", async () => {
     Object.defineProperty(globalThis, "sessionStorage", {
       value: { setItem() {}, getItem: () => "token" },

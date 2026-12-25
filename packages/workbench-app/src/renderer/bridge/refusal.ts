@@ -1,10 +1,25 @@
 /** What a refusal from the bridge says and carries. Pure, so tests and non-React modules can use it. */
+
+/**
+ * Writes a sentence the server sent in the person's language (`i18n/server-said.ts`). The page gives it when it
+ * starts; without it (a test, a module with no page) the English text that came with the refusal is shown.
+ */
+let sayHere: (said: unknown) => string | undefined = () => undefined;
+export function saysWith(say: (said: unknown) => string | undefined): void {
+  sayHere = say;
+}
+
 /** A provider is connected and no model was chosen: `ui/AgentModel.tsx` says it with the link to where that is done. */
 export const MODEL_NOT_CHOSEN = "Choose a model for the agent in Settings.";
 
 /** The bridge rejects with `code: message`; the person reads the message. */
 export function messageOf(error: unknown): string {
   if (refusalOf(error).code === "model_not_chosen") return MODEL_NOT_CHOSEN;
+  // A sentence the server sent with its values is written here, in the person's language.
+  const said =
+    typeof error === "object" && error !== null && "said" in error ? error.said : undefined;
+  const here = sayHere(said);
+  if (here !== undefined) return here;
   const text = error instanceof Error ? error.message : String(error);
   return text.replace(/^[a-z_]+: /, "");
 }

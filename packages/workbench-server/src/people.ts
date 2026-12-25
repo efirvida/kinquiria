@@ -10,7 +10,7 @@ import {
   peopleEvidence,
   proposeAuthorMerges,
 } from "@kinquiria/library";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 type Listed = Methods["library.people.list"]["result"]["proposals"][number];
@@ -65,7 +65,9 @@ export function createPeopleService(options: {
     ): Promise<Methods["library.people.decide"]["result"]> {
       const { root, readOnly } = options.target(params.libraryId);
       if (readOnly)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        throw refusal("read_only_library", "library {libraryId} is read-only", {
+          libraryId: params.libraryId,
+        });
       const done = await domainAsync(() =>
         decideAuthors({
           root,

@@ -10,6 +10,12 @@ declare global {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+/** A sentence of the server: its text with `{names}`, and the values that go there. */
+export interface Said {
+  readonly text: string;
+  readonly values: Readonly<Record<string, string | number>>;
+}
+
 /**
  * What the server refused with. `message` keeps the `code: text` form the views strip; `code` and
  * `data` are what a client acts on (a conflict carries the file's current revision in `data`).
@@ -17,12 +23,29 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export class WorkbenchRequestError extends Error {
   readonly code: string;
   readonly data: { revision: string } | undefined;
-  constructor(code: string, message: string, data?: { revision: string }) {
+  /** The sentence with `{names}` and their values, when the server sent them (ADR-0076 decision 5). */
+  readonly said: Said | undefined;
+  constructor(code: string, message: string, data?: { revision: string }, said?: Said) {
     super(`${code}: ${message}`);
     this.name = "WorkbenchRequestError";
     this.code = code;
     this.data = data;
+    this.said = said;
   }
+}
+
+/** The sentence of a refusal as it came, or nothing when it is not one. */
+function saidOf(value: unknown): Said | undefined {
+  if (!isRecord(value) || typeof value.text !== "string") return undefined;
+  const values = isRecord(value.values)
+    ? Object.fromEntries(
+        Object.entries(value.values).filter(
+          (entry): entry is [string, string | number] =>
+            typeof entry[1] === "string" || typeof entry[1] === "number",
+        ),
+      )
+    : {};
+  return { text: value.text, values };
 }
 
 /** Rebuild the server's error from the wire, keeping `data` only when it is the shape the protocol allows. */
@@ -33,6 +56,7 @@ export function requestError(error: Record<string, unknown>): WorkbenchRequestEr
     String(error.code),
     String(error.message),
     revision === undefined ? undefined : { revision },
+    saidOf(error.said),
   );
 }
 

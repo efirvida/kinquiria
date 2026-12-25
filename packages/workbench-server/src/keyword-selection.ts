@@ -22,7 +22,7 @@ import {
   touchedSelection,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, refusal } from "./errors.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
@@ -151,11 +151,14 @@ export function createKeywordSelectionService(options: {
     return items.map((item) => {
       const scope = options.scopes.read(item.libraryId);
       const { resolved } = labelOf(scope)(item.kind, item.id);
-      if (!resolved)
-        throw new MethodError(
-          "unknown_item",
-          `library ${scope.id} has no ${item.kind} "${item.id}"`,
-        );
+      if (!resolved) {
+        const values = { libraryId: scope.id, id: item.id };
+        throw item.kind === "keyword"
+          ? refusal("unknown_item", `library {libraryId} has no keyword "{id}"`, values)
+          : item.kind === "term"
+            ? refusal("unknown_item", `library {libraryId} has no term "{id}"`, values)
+            : refusal("unknown_item", `library {libraryId} has no theme "{id}"`, values);
+      }
       return scope;
     });
   }

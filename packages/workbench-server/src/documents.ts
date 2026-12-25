@@ -47,7 +47,7 @@ import {
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import type { History, HistoryAuthor } from "./history.js";
 import {
   emptyNotebook,
@@ -122,8 +122,11 @@ export const revisionOf = (bytes: Buffer): string =>
 
 const ABSENT = "absent";
 /** Why the text of a copy to review stays as it came. */
-export const REVIEW_COPY =
-  "this is a copy to review: its text is not changed, and what you change becomes a suggestion";
+export const reviewCopy = (): MethodError =>
+  refusal(
+    "rejected",
+    "this is a copy to review: its text is not changed, and what you change becomes a suggestion",
+  );
 
 export function createDocumentService(options: DocumentServiceOptions) {
   const renameFn = options.renameFn ?? rename;
@@ -140,12 +143,12 @@ export function createDocumentService(options: DocumentServiceOptions) {
       target = workspacePath(options.projectDir, path);
     } catch (error) {
       // Something on the way is a file, not a folder: there is nothing there.
-      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
       throw error;
     }
     const rel = posix(relative(root, target));
     if (rel === ".." || rel.startsWith("../") || isAbsolute(rel))
-      throw new MethodError("rejected", "path must remain inside the project");
+      throw refusal("rejected", "path must remain inside the project");
     return { root, target, rel };
   };
 
@@ -155,7 +158,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       return writable(path);
     } catch (error) {
       if (error instanceof MethodError && error.code === "not_found")
-        throw new MethodError("rejected", "a parent of the path is not a folder");
+        throw refusal("rejected", "a parent of the path is not a folder");
       throw error;
     }
   };
@@ -164,17 +167,17 @@ export function createDocumentService(options: DocumentServiceOptions) {
   const writable = (path: string) => {
     const place = confine(path);
     if (place.rel === "" || place.rel === ".")
-      throw new MethodError("rejected", "the project folder itself cannot be changed");
+      throw refusal("rejected", "the project folder itself cannot be changed");
     if (place.rel.split("/").includes(".git"))
-      throw new MethodError("rejected", "the .git folder is not changed from here");
+      throw refusal("rejected", "the .git folder is not changed from here");
     if (LEDGER_JOURNAL.test(place.rel))
-      throw new MethodError("rejected", "the ledger is changed only through its own tools");
+      throw refusal("rejected", "the ledger is changed only through its own tools");
     return place;
   };
 
   /** Refuses to change a file of a copy to review, or a folder that has one. */
   const unlocked = (rel: string): void => {
-    if (options.locked?.(rel)) throw new MethodError("rejected", REVIEW_COPY);
+    if (options.locked?.(rel)) throw reviewCopy();
   };
 
   // Writes, creations, renames and deletions take one at a time, so a revision check and its write are one step.
@@ -196,11 +199,11 @@ export function createDocumentService(options: DocumentServiceOptions) {
   async function readBytes(target: string, limit: number): Promise<Buffer> {
     try {
       const stat = await lstat(target);
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
-      if (stat.size > limit) throw new MethodError("rejected", "file too large");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
+      if (stat.size > limit) throw refusal("rejected", "file too large");
       return await readFile(target);
     } catch (error) {
-      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
       throw error;
     }
   }
@@ -259,7 +262,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     const before = await readBytes(change.target, change.limit);
     const current = revisionOf(before);
     if (current !== change.baseRevision)
-      throw new MethodError("conflict", "the file changed since it was read", {
+      throw refusal("conflict", "the file changed since it was read", undefined, {
         revision: current,
       });
     await replaceFile(change.target, change.bytes);
@@ -278,7 +281,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       await mkdir(dirname(target), { recursive: true });
     } catch (error) {
       if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
-        throw new MethodError("rejected", "a parent of the path is not a folder");
+        throw refusal("rejected", "a parent of the path is not a folder");
       throw error;
     }
     const temporary = `${target}.${randomUUID()}.tmp`;
@@ -286,7 +289,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       await writeFile(temporary, bytes, { flag: "wx" });
       await link(temporary, target);
     } catch (error) {
-      if (errno(error) === "EEXIST") throw new MethodError("rejected", "already exists");
+      if (errno(error) === "EEXIST") throw refusal("rejected", "already exists");
       throw error;
     } finally {
       await unlink(temporary).catch(() => undefined);
@@ -304,7 +307,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     if (text !== undefined && json !== undefined)
       throw new InvalidParams("give text or json, not both");
     if (!isTextFormat(format))
-      throw new MethodError("rejected", `a ${format} file cannot be written as text`);
+      throw refusal("rejected", "a {format} file cannot be written as text", { format });
     let content: string;
     if (json !== undefined) {
       if (format === "canvas") content = serializeCanvas(json);
@@ -322,9 +325,10 @@ export function createDocumentService(options: DocumentServiceOptions) {
   function bytesIn(text: string, encoding: TextEncoding): Buffer {
     const missing = missingIn(text, encoding);
     if (missing !== undefined)
-      throw new MethodError(
+      throw refusal(
         "rejected",
-        `Latin 1 does not have the character “${missing}”: choose UTF-8 for this file`,
+        "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file",
+        { missing },
       );
     return Buffer.from(encodeText(text, encoding));
   }
@@ -372,10 +376,10 @@ export function createDocumentService(options: DocumentServiceOptions) {
       try {
         stat = await lstat(target);
       } catch (error) {
-        if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+        if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
         throw error;
       }
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
       const bytes = stat.size;
       // The project's association, else its main manuscript, else the extension, else the bytes (S5).
       const settings = readViewerSettings(options.projectDir);
@@ -554,7 +558,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const { target, rel } = confine(path);
       const stat = await lstat(target);
       if (!stat.isFile() || !/\.(csv|tsv)$/i.test(rel))
-        throw new MethodError("rejected", "not a CSV or TSV file");
+        throw refusal("rejected", "not a CSV or TSV file");
       const delimiter = await delimiterIn(target, rel, stat.size);
       const sep = delimiter === "," ? "" : `, sep=${JSON.stringify(delimiter)}`;
       // The code runs in the project's folder, so the path is the project's own.
@@ -573,10 +577,10 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
       const stat = await lstat(target).catch((error: unknown) => {
-        if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+        if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
         throw error;
       });
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
       const key = `${rel}\0${stat.size}\0${stat.mtimeMs}\0${stat.ino}`;
       if (rowIndex === undefined || rowKey !== key) {
         rowKey = key;
@@ -609,10 +613,10 @@ export function createDocumentService(options: DocumentServiceOptions) {
       domainAsync(async () => {
         const { target, rel } = writable(params.path);
         const stat = await lstat(target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
         });
-        if (!stat.isFile()) throw new MethodError("rejected", "only a file is copied");
+        if (!stat.isFile()) throw refusal("rejected", "only a file is copied");
         const ext = extname(rel);
         const stem = basename(rel, ext);
         for (let n = 1; n <= 999; n++) {
@@ -629,7 +633,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           announce({ [path]: revision });
           return { path, revision };
         }
-        throw new MethodError("rejected", "there are too many copies of this file");
+        throw refusal("rejected", "there are too many copies of this file");
       }),
     );
   }
@@ -643,10 +647,10 @@ export function createDocumentService(options: DocumentServiceOptions) {
         const { target, rel } = writable(params.path);
         // Looked at before the format is trusted: a symlink or a directory is refused whatever its name.
         const head = await lstat(target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
         });
-        if (!head.isFile()) throw new MethodError("rejected", "not a file");
+        if (!head.isFile()) throw refusal("rejected", "not a file");
         const format = formatOf(rel);
         const limit = WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT;
         const bytes = bytesOf(
@@ -684,7 +688,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
               : "",
         );
         if (bytes.length > (WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT))
-          throw new MethodError("rejected", "content too large");
+          throw refusal("rejected", "content too large");
         await writeNew(target, bytes);
         const revision = revisionOf(bytes);
         if (bytes.length > 0) void options.history?.wrote(rel, undefined, bytes);
@@ -741,16 +745,16 @@ export function createDocumentService(options: DocumentServiceOptions) {
           (error: unknown) => {
             if (errno(error) === "ENOENT") return false;
             if (errno(error) === "ENOTDIR")
-              throw new MethodError("rejected", "a parent of the path is not a folder");
+              throw refusal("rejected", "a parent of the path is not a folder");
             throw error;
           },
         );
-        if (exists) throw new MethodError("rejected", "already exists");
+        if (exists) throw refusal("rejected", "already exists");
         try {
           await mkdir(target, { recursive: true });
         } catch (error) {
           if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
-            throw new MethodError("rejected", "a parent of the path is not a folder");
+            throw refusal("rejected", "a parent of the path is not a folder");
           throw error;
         }
         options.changed([rel], {});
@@ -769,25 +773,25 @@ export function createDocumentService(options: DocumentServiceOptions) {
         unlocked(from.rel);
         const to = writableNew(params.to);
         const source = await lstat(from.target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
         });
         if (!source.isFile() && !source.isDirectory())
-          throw new MethodError("rejected", "only files and folders are renamed");
+          throw refusal("rejected", "only files and folders are renamed");
         if (to.rel === from.rel || to.rel.startsWith(`${from.rel}/`))
-          throw new MethodError("rejected", "a folder cannot move into itself");
+          throw refusal("rejected", "a folder cannot move into itself");
         if (
           await lstat(to.target).then(
             () => true,
             () => false,
           )
         )
-          throw new MethodError("rejected", "already exists");
+          throw refusal("rejected", "already exists");
         try {
           await mkdir(dirname(to.target), { recursive: true });
         } catch (error) {
           if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
-            throw new MethodError("rejected", "a parent of the path is not a folder");
+            throw refusal("rejected", "a parent of the path is not a folder");
           throw error;
         }
         let revisions: Record<string, string> = {};
@@ -796,7 +800,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           try {
             await link(from.target, to.target);
           } catch (error) {
-            if (errno(error) === "EEXIST") throw new MethodError("rejected", "already exists");
+            if (errno(error) === "EEXIST") throw refusal("rejected", "already exists");
             throw error;
           }
           await unlink(from.target);
@@ -833,22 +837,22 @@ export function createDocumentService(options: DocumentServiceOptions) {
         const { target, rel } = writable(params.path);
         unlocked(rel);
         const stat = await lstat(target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
         });
         if (stat.isDirectory()) {
           if ((await readdir(target)).length > 0)
-            throw new MethodError("rejected", "the folder is not empty");
+            throw refusal("rejected", "the folder is not empty");
           await rmdir(target);
           announce({ [rel]: ABSENT });
           return {};
         }
-        if (!stat.isFile()) throw new MethodError("rejected", "only files and folders are deleted");
+        if (!stat.isFile()) throw refusal("rejected", "only files and folders are deleted");
         if (params.revision === undefined)
           throw new InvalidParams("a file is deleted at a revision: give `revision`");
         const current = await hashFile(target);
         if (current !== params.revision)
-          throw new MethodError("conflict", "the file changed since it was read", {
+          throw refusal("conflict", "the file changed since it was read", undefined, {
             revision: current,
           });
         await unlink(target);

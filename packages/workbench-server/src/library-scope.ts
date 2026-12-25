@@ -3,7 +3,7 @@
  * read and write names one. Absent, the project's destination library (the first writable library
  * on its path) is used, so a caller that predates library scope keeps working.
  */
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 
 export interface LibraryScope {
   readonly id: string;
@@ -24,7 +24,7 @@ export function createLibraryScopes(all: () => readonly LibraryScope[]): Library
   const named = (libraryId: string): LibraryScope => {
     const found = all().find((scope) => scope.id === libraryId);
     if (found === undefined)
-      throw new MethodError("not_found", `library ${libraryId} is not on the project's path`);
+      throw refusal("not_found", "library {id} is not on the project's path", { id: libraryId });
     return found;
   };
   const destination = (): LibraryScope | undefined => all().find((scope) => !scope.readOnly);
@@ -33,15 +33,15 @@ export function createLibraryScopes(all: () => readonly LibraryScope[]): Library
     read(libraryId) {
       if (libraryId !== undefined) return named(libraryId);
       const found = destination() ?? all()[0];
-      if (found === undefined) throw new MethodError("not_found", "the project has no library");
+      if (found === undefined) throw refusal("not_found", "the project has no library");
       return found;
     },
     write(libraryId) {
       const scope = libraryId === undefined ? destination() : named(libraryId);
       if (scope === undefined)
-        throw new MethodError("read_only_library", "every library of the project is read-only");
+        throw refusal("read_only_library", "every library of the project is read-only");
       if (scope.readOnly)
-        throw new MethodError("read_only_library", `library ${scope.id} is read-only`);
+        throw refusal("read_only_library", "library {id} is read-only", { id: scope.id });
       return scope;
     },
   };

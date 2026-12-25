@@ -13,7 +13,7 @@
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import type { NotebookPermissionKind, NotebookPermissions } from "@kinquiria/harness";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
 export type PermissionScope = "notebook" | "project" | "everywhere";
@@ -46,10 +46,9 @@ const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 function load(path: string): PermissionRow[] {
   const data = readConfiguration(path) as { grants?: unknown };
   if (data === null || typeof data !== "object" || Array.isArray(data))
-    throw new MethodError("rejected", "Invalid notebook permissions file.");
+    throw refusal("rejected", "Invalid notebook permissions file.");
   if (data.grants === undefined) return [];
-  if (!Array.isArray(data.grants))
-    throw new MethodError("rejected", "Invalid notebook permissions file.");
+  if (!Array.isArray(data.grants)) throw refusal("rejected", "Invalid notebook permissions file.");
   return data.grants.map((row: unknown) => {
     const r = row as Partial<PermissionRow> | null;
     if (
@@ -61,7 +60,7 @@ function load(path: string): PermissionRow[] {
       (r.scope === "notebook") !== (typeof r.notebook === "string" && r.notebook !== "") ||
       (r.kind === "site") !== (typeof r.site === "string" && r.site !== "")
     )
-      throw new MethodError("rejected", "Invalid notebook permissions file.");
+      throw refusal("rejected", "Invalid notebook permissions file.");
     return {
       kind: r.kind as PermissionKind,
       scope: r.scope as PermissionScope,

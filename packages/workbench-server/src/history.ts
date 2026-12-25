@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 import { layoutPath } from "@kinquiria/core";
 import { changesBetween, formatOf, isTextFormat } from "@kinquiria/formats";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 
 const pack = promisify(gzip);
 const unpack = promisify(gunzip);
@@ -149,7 +149,7 @@ export function createHistory(options: {
   async function contentOf(hash: string): Promise<Buffer> {
     const bytes = await unpack(await readFile(contentFile(hash))).catch(() => undefined);
     if (bytes === undefined || hashOf(bytes) !== hash)
-      throw new MethodError("not_found", "The text of this version is missing or damaged.");
+      throw refusal("not_found", "The text of this version is missing or damaged.");
     return bytes;
   }
 
@@ -254,7 +254,7 @@ export function createHistory(options: {
     );
     // One that cannot be read may name contents: nothing is swept then.
     if (records.some((one) => (one as PathRecord | undefined)?.schemaVersion !== 1))
-      throw new MethodError("rejected", "Part of the versions cannot be read.");
+      throw refusal("rejected", "Part of the versions cannot be read.");
     return records as PathRecord[];
   }
 
@@ -322,8 +322,7 @@ export function createHistory(options: {
         (await versionsOf(path)).find((one) => one.id === id)?.content ??
         (await allNamed()).find((one) => one.id === id)?.files.find((f) => f.path === path)
           ?.content;
-      if (hash === undefined)
-        throw new MethodError("not_found", "This version is not kept any more.");
+      if (hash === undefined) throw refusal("not_found", "This version is not kept any more.");
       return contentOf(hash);
     },
     contentOf,
@@ -365,8 +364,7 @@ export function createHistory(options: {
       return serial(async () => {
         const all = await allNamed();
         const one = all.find((version) => version.id === id);
-        if (one === undefined)
-          throw new MethodError("not_found", "This version is not kept any more.");
+        if (one === undefined) throw refusal("not_found", "This version is not kept any more.");
         const { own: _own, ...rest } = one;
         await writeNamed(
           all.flatMap((version) =>

@@ -17,7 +17,7 @@ import {
   parseQualifiedRef,
   readAsset,
 } from "@kinquiria/library";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { readPrinted } from "./printed.js";
 import { READER_INBOX_PATH, READER_MAX_CHUNK } from "./reader-methods.js";
@@ -98,7 +98,7 @@ export function createReaderService(
     const { root } = options.target(ref.libraryId);
     const catalog = LibraryCatalog.open(root);
     if (catalog.source(ref.sourceId) === undefined)
-      throw new MethodError("not_found", `unknown source: ${qualifiedRef}`);
+      throw refusal("not_found", "unknown source: {ref}", { ref: qualifiedRef });
     const versions = new Set(catalog.versionsOf(ref.sourceId).map((v) => v.id));
     const pdfs = [...catalog.state.assets]
       .reverse()
@@ -110,12 +110,9 @@ export function createReaderService(
       );
     const chosen = byteHash === undefined ? pdfs[0] : pdfs.find((a) => a.byteHash === byteHash);
     if (chosen === undefined)
-      throw new MethodError(
-        "not_found",
-        byteHash === undefined
-          ? "this reference has no PDF attached"
-          : "that PDF is not attached to this reference",
-      );
+      throw byteHash === undefined
+        ? refusal("not_found", "this reference has no PDF attached")
+        : refusal("not_found", "that PDF is not attached to this reference");
     return {
       target: assetFile(root, chosen.byteHash),
       name: ref.sourceId,
@@ -128,7 +125,7 @@ export function createReaderService(
     try {
       target = workspacePath(options.projectDir, path);
     } catch {
-      throw new MethodError("rejected", "that path is outside the project");
+      throw refusal("rejected", "that path is outside the project");
     }
     return { target, name: basename(target) };
   }
@@ -136,10 +133,10 @@ export function createReaderService(
   /** The PDF copy a waiting document holds in the project's imports folder. */
   function inInbox(id: string) {
     const record = inboxRecord(options.projectDir, id);
-    if (record === undefined) throw new MethodError("not_found", `unknown document: ${id}`);
+    if (record === undefined) throw refusal("not_found", "unknown document: {id}", { id });
     const asset = record.document.asset;
     if (asset === undefined || asset.mediaType !== ASSET_MEDIA_TYPE.pdf)
-      throw new MethodError("not_found", "this document has no PDF attached");
+      throw refusal("not_found", "this document has no PDF attached");
     return {
       target: assetFile(join(options.projectDir, INBOX_DIRECTORY), asset.byteHash),
       name: basename(record.document.source),
@@ -160,12 +157,11 @@ export function createReaderService(
           : inLibrary(params.qualifiedRef, params.byteHash);
     const info = await stat(found.target).catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT" || error.code === "ENOTDIR")
-        throw new MethodError("not_found", "the PDF is not there (the file was moved or deleted)");
+        throw refusal("not_found", "the PDF is not there (the file was moved or deleted)");
       throw error;
     });
-    if (!info.isFile()) throw new MethodError("rejected", "not a file");
-    if (!(await startsWithPdf(found.target)))
-      throw new MethodError("rejected", "this file is not a PDF");
+    if (!info.isFile()) throw refusal("rejected", "not a file");
+    if (!(await startsWithPdf(found.target))) throw refusal("rejected", "this file is not a PDF");
     const key = `${found.target}\0${info.size}\0${info.mtimeMs}`;
     let byteHash = hashes.get(key);
     if (byteHash === undefined) {
@@ -177,7 +173,7 @@ export function createReaderService(
       // A stored asset is named by its hash: a file that no longer matches is refused, not served.
       const named = HASH.exec(byteHash)?.[1];
       if (named !== undefined && !found.target.endsWith(named))
-        throw new MethodError("rejected", "the stored PDF no longer matches its hash");
+        throw refusal("rejected", "the stored PDF no longer matches its hash");
     }
     while (handles.size >= MAX_HANDLES) {
       const oldest = handles.keys().next().value;
@@ -206,15 +202,14 @@ export function createReaderService(
 
   async function readChunk(params: Methods["reader.read"]["params"]) {
     const entry = handles.get(params.handle);
-    if (entry === undefined)
-      throw new MethodError("not_found", "the PDF is not open (open it again)");
+    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
     if (params.offset < 0 || params.length < 1 || params.length > READER_MAX_CHUNK)
       throw new InvalidParams(`params.length: between 1 and ${READER_MAX_CHUNK}`);
     if (params.offset >= entry.bytes) return { offset: params.offset, length: 0, data: "" };
     const info = await stat(entry.target).catch(() => undefined);
     if (info === undefined || info.size !== entry.bytes || info.mtimeMs !== entry.mtimeMs) {
       await forget(params.handle);
-      throw new MethodError("rejected", "the file changed; open it again");
+      throw refusal("rejected", "the file changed; open it again");
     }
     entry.file ??= await open(entry.target, "r");
     const length = Math.min(params.length, entry.bytes - params.offset);
@@ -246,8 +241,7 @@ export function createReaderService(
 
   async function objectsOf(params: Methods["reader.objects"]["params"]) {
     const entry = handles.get(params.handle);
-    if (entry === undefined)
-      throw new MethodError("not_found", "the PDF is not open (open it again)");
+    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
     return objectsEngine.objects(
       entry.byteHash,
       () => readFile(entry.target),
@@ -258,8 +252,7 @@ export function createReaderService(
   async function extract(params: Methods["reader.extract"]["params"]) {
     const { handle, as, ...box } = params;
     const entry = handles.get(handle);
-    if (entry === undefined)
-      throw new MethodError("not_found", "the PDF is not open (open it again)");
+    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
     if (box.width <= 0 || box.height <= 0) throw new InvalidParams("params: expected a box");
     return readPrinted(await readFile(entry.target), box, as);
   }

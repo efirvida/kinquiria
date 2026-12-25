@@ -69,7 +69,7 @@ const SAFE_HEADERS = {
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 const posix = (path: string) => path.split(sep).join("/");
 
-const refusal = (
+const httpRefusal = (
   status: number,
   text: string,
   extra: Record<string, string> = {},
@@ -88,13 +88,13 @@ export function createFileStreamer(options: { readonly projectDir: string }) {
   async function serve(request: StreamRequest): Promise<StreamResponse> {
     const method = request.method ?? "GET";
     if (method !== "GET" && method !== "HEAD")
-      return refusal(405, "Method not allowed", { Allow: "GET, HEAD" });
+      return httpRefusal(405, "Method not allowed", { Allow: "GET, HEAD" });
     const path = request.path;
     if (path === "" || path.includes("\0") || isAbsolute(path) || /^[A-Za-z]:/.test(path))
-      return refusal(400, "Bad path");
+      return httpRefusal(400, "Bad path");
     const parts = path.split(/[\\/]/);
-    if (parts.includes("..")) return refusal(400, "Bad path");
-    if (parts.includes(".git")) return refusal(403, "Forbidden");
+    if (parts.includes("..")) return httpRefusal(400, "Bad path");
+    if (parts.includes(".git")) return httpRefusal(403, "Forbidden");
 
     let target: string;
     try {
@@ -102,10 +102,11 @@ export function createFileStreamer(options: { readonly projectDir: string }) {
       target = workspacePath(options.projectDir, path);
       const rel = posix(relative(root, target));
       if (rel === "" || rel === ".." || rel.startsWith("../") || isAbsolute(rel))
-        return refusal(403, "Forbidden");
+        return httpRefusal(403, "Forbidden");
     } catch (error) {
-      if (errno(error) === "ENOENT" || errno(error) === "ENOTDIR") return refusal(404, "Not found");
-      return refusal(403, "Forbidden");
+      if (errno(error) === "ENOENT" || errno(error) === "ENOTDIR")
+        return httpRefusal(404, "Not found");
+      return httpRefusal(403, "Forbidden");
     }
 
     let file: FileHandle;
@@ -113,17 +114,18 @@ export function createFileStreamer(options: { readonly projectDir: string }) {
       // O_NOFOLLOW: a symlink swapped in after the check above is refused by the open itself.
       file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW);
     } catch (error) {
-      if (errno(error) === "ENOENT" || errno(error) === "ENOTDIR") return refusal(404, "Not found");
-      return refusal(403, "Forbidden");
+      if (errno(error) === "ENOENT" || errno(error) === "ENOTDIR")
+        return httpRefusal(404, "Not found");
+      return httpRefusal(403, "Forbidden");
     }
     let keep = false;
     try {
       const info = await file.stat();
-      if (!info.isFile()) return refusal(404, "Not found");
+      if (!info.isFile()) return httpRefusal(404, "Not found");
       const size = info.size;
       const range = parseRange(request.range, size);
       if (range === "unsatisfiable")
-        return refusal(416, "Range not satisfiable", { "Content-Range": `bytes */${size}` });
+        return httpRefusal(416, "Range not satisfiable", { "Content-Range": `bytes */${size}` });
       const start = range?.start ?? 0;
       const end = range?.end ?? size - 1;
       const length = size === 0 ? 0 : end - start + 1;

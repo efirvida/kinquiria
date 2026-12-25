@@ -26,7 +26,7 @@ import {
   withdrawProposal,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import { keywordFormsOf, requireOwnKeywords } from "./library-keywords.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
@@ -213,8 +213,8 @@ export function createVocabularyProposalsService(options: {
   function read(path: string) {
     const file = importPath(options.projectDir, path, true);
     const stat = lstatSync(file);
-    if (!stat.isFile()) throw new MethodError("rejected", "not a file");
-    if (stat.size > MAX_BYTES) throw new MethodError("rejected", "the vocabulary is over 64 MB");
+    if (!stat.isFile()) throw refusal("rejected", "not a file");
+    if (stat.size > MAX_BYTES) throw refusal("rejected", "the vocabulary is over 64 MB");
     try {
       return parseVocabularyFile(basename(file), readFileSync(file, "utf8"));
     } catch (error) {
@@ -294,7 +294,9 @@ export function createVocabularyProposalsService(options: {
           (p) => p.id === params.proposalId,
         );
         if (proposal === undefined)
-          throw new MethodError("not_found", `proposal ${params.proposalId} does not exist`);
+          throw refusal("not_found", "proposal {proposalId} does not exist", {
+            proposalId: params.proposalId,
+          });
         const { vocabulary } = proposal;
         const adds = vocabulary?.adds;
         requireOwnKeywords(

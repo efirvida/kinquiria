@@ -15,7 +15,7 @@ import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { type Association, compileGlob } from "@kinquiria/formats";
 import { readProject } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 export interface ViewerSettings {
@@ -119,7 +119,7 @@ const entriesOf = (descriptor: ReturnType<typeof readProject>): Record<string, u
   const listed = descriptor?.viewers;
   if (listed === undefined) return [];
   if (!Array.isArray(listed) || !listed.every(record))
-    throw new MethodError(
+    throw refusal(
       "rejected",
       "the viewers key of project.yaml is not a list of entries; fix it by hand first",
     );
@@ -159,8 +159,8 @@ export function createViewerSettings(options: {
       throw new InvalidParams("viewer: a lower-case id such as `markdown`");
 
     const stat = await lstat(file).catch(() => undefined);
-    if (stat === undefined) throw new MethodError("rejected", "the project has no project.yaml");
-    if (!stat.isFile()) throw new MethodError("rejected", "project.yaml must be a regular file");
+    if (stat === undefined) throw refusal("rejected", "the project has no project.yaml");
+    if (!stat.isFile()) throw refusal("rejected", "project.yaml must be a regular file");
     const bytes = await readFile(file);
     const text = bytes.toString("utf8");
     let before: ReturnType<typeof readProject>;
@@ -177,7 +177,7 @@ export function createViewerSettings(options: {
       entries.splice(index, 1);
     } else if (index === -1) {
       if (entries.length >= MAX_ASSOCIATIONS)
-        throw new MethodError("rejected", `at most ${MAX_ASSOCIATIONS} associations`);
+        throw refusal("rejected", "at most {max} associations", { max: MAX_ASSOCIATIONS });
       entries.unshift({ glob: params.glob, viewer: params.viewer });
     } else {
       if (entries[index]?.viewer === params.viewer) return {};
@@ -190,7 +190,7 @@ export function createViewerSettings(options: {
     let next: string;
     if (found !== undefined) next = text.slice(0, found.start) + block + text.slice(found.end);
     else if (before?.viewers !== undefined)
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "the viewers key of project.yaml is written in a form this app does not edit",
       );
@@ -229,7 +229,7 @@ export function createViewerSettings(options: {
       if (!sameJson(rest(before), rest(after)) || !sameJson(after?.viewers, expected))
         throw new Error("the edited project.yaml does not read back the same");
     } catch {
-      throw new MethodError("rejected", "project.yaml could not be edited safely; it is unchanged");
+      throw refusal("rejected", "project.yaml could not be edited safely; it is unchanged");
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }

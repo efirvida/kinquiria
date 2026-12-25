@@ -3,7 +3,7 @@
  * request that started it. Each kind keeps its own tasks: they are listed after a reload, stopped by the person and waited
  * for when the application closes.
  */
-import { MethodError, safeMessage } from "./errors.js";
+import { MethodError, refusal, safeMessage } from "./errors.js";
 import type { Task } from "./methods.js";
 
 export interface Library {
@@ -21,7 +21,7 @@ export interface Libraries {
 export function writableLibrary(libraries: Libraries, libraryId: string): Library {
   const target = libraries.target(libraryId);
   if (target.readOnly)
-    throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
+    throw refusal("read_only_library", "library {id} is read-only", { id: libraryId });
   return { id: libraryId, root: target.root };
 }
 
@@ -104,7 +104,7 @@ export function createPasses<T extends LibraryTask>(options: {
 
     cancel({ taskId }: { taskId: string }): { taskId: string; state: T["state"] } {
       const entry = passes.get(taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${taskId}`);
+      if (entry === undefined) throw refusal("not_found", "unknown task: {taskId}", { taskId });
       entry.controller.abort();
       return { taskId, state: entry.task.state };
     },

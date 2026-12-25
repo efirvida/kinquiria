@@ -15,7 +15,7 @@ import {
   readTaxonomy,
   reopenThemeProposal,
 } from "@kinquiria/harness";
-import { domain, MethodError } from "./errors.js";
+import { domain, refusal } from "./errors.js";
 import { type GroupKeyword, INFERENCE_WORK } from "./keyword-inference.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
@@ -89,14 +89,16 @@ export function createThemeProposalsService(options: {
       if (params.sourceRefs !== undefined) {
         const wanted = [...new Set(params.sourceRefs)];
         if (wanted.length > MAX_INFERENCE_BATCH)
-          throw new MethodError(
-            "invalid_params",
-            `At most ${MAX_INFERENCE_BATCH} sources at a time.`,
-          );
+          throw refusal("invalid_params", "At most {max} sources at a time.", {
+            max: MAX_INFERENCE_BATCH,
+          });
         const known = new Map(all.map((source) => [source.qualifiedRef, source]));
         const missing = wanted.find((ref) => !known.has(ref));
         if (missing !== undefined)
-          throw new MethodError("not_found", `${missing} is not a source of library ${scope.id}.`);
+          throw refusal("not_found", "{ref} is not a source of library {id}.", {
+            ref: missing,
+            id: scope.id,
+          });
         sample = wanted.flatMap((ref) => known.get(ref) ?? []);
       } else {
         const sorted = params.withoutTheme
@@ -113,12 +115,12 @@ export function createThemeProposalsService(options: {
           .slice(0, MAX_INFERENCE_BATCH);
       }
       if (sample.length === 0)
-        throw new MethodError("not_found", "Every reference of this library has a theme.");
+        throw refusal("not_found", "Every reference of this library has a theme.");
       const keywords = [...options.keywords(scope)]
         .sort((a, b) => b.sources - a.sources || (a.label < b.label ? -1 : 1))
         .slice(0, MAX_THEME_KEYWORDS);
       if (keywords.length === 0)
-        throw new MethodError("not_found", "This library has no keywords to build themes from.");
+        throw refusal("not_found", "This library has no keywords to build themes from.");
       const themes = currentThemes(scope.root).filter((theme) => !theme.reserved);
       const taskId = await options.start({
         text: buildThemesPrompt(options.workspace, scope, keywords, sample, themes),
@@ -165,7 +167,7 @@ export function createThemeProposalsService(options: {
         if (
           !listThemeProposals(scope.root).some((p) => p.id === params.id && p.state === "pending")
         )
-          throw new MethodError("not_found", `No pending theme proposal ${params.id}.`);
+          throw refusal("not_found", "No pending theme proposal {id}.", { id: params.id });
         decideThemeProposal(scope.root, {
           id: params.id,
           decision: "rejected",
@@ -182,7 +184,7 @@ export function createThemeProposalsService(options: {
         if (
           !listThemeProposals(scope.root).some((p) => p.id === params.id && p.state !== "pending")
         )
-          throw new MethodError("not_found", `No decided theme proposal ${params.id}.`);
+          throw refusal("not_found", "No decided theme proposal {id}.", { id: params.id });
         reopenThemeProposal(scope.root, {
           id: params.id,
           by: person,

@@ -16,7 +16,7 @@ import {
   termsBySource,
 } from "@kinquiria/library";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import { type Infer, type Schema, validate } from "./schema.js";
 
 export { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
@@ -36,7 +36,7 @@ function params<T>(schema: Schema<T>, value: T) {
 }
 function boundedResponse<T>(value: T): T {
   if (Buffer.byteLength(JSON.stringify(value), "utf8") > 8 * 1024 * 1024)
-    throw new MethodError(
+    throw refusal(
       "rejected",
       "the result is too large; narrow the selection or request a smaller page",
     );
@@ -61,7 +61,7 @@ export function createBibliometricsService(
       opened.state.authorships.length > 1_000_000 ||
       opened.state.edges.length > 1_000_000
     )
-      throw new MethodError("rejected", "the library is too large for an interactive dashboard");
+      throw refusal("rejected", "the library is too large for an interactive dashboard");
     return opened;
   };
   const project = (selection: Record<string, unknown>) => {
@@ -98,7 +98,7 @@ export function createBibliometricsService(
       aggregateSize.authorships > 1_000_000 ||
       aggregateSize.edges > 1_000_000
     )
-      throw new MethodError("rejected", "the project is too large for an interactive dashboard");
+      throw refusal("rejected", "the project is too large for an interactive dashboard");
     const merged = mergeProjectCatalogs(usableEntries);
     const sourceOwners = new Map(
       merged.sources.map((x) => [x.mergedId, { libraryId: x.libraryId, sourceId: x.sourceId }]),
@@ -178,10 +178,7 @@ export function createBibliometricsService(
     params(BIBLIOMETRIC_METHODS["project.network"].params, raw);
     const ctx = project(raw);
     if (compute.selectDashboard(ctx.merged.state, ctx.opts).sources.length > 1000)
-      throw new MethodError(
-        "rejected",
-        "network selection exceeds 1000 works; narrow the selection",
-      );
+      throw refusal("rejected", "network selection exceeds 1000 works; narrow the selection");
     const result = compute.dashboardNetwork(ctx.merged.state, { ...ctx.opts, kind: raw.kind });
     const groups = groupByLinks(
       result.network.items.map((item) => item.id),
@@ -358,10 +355,7 @@ export function createBibliometricsService(
       params(BIBLIOMETRIC_METHODS["library.network"].params, p);
       const { state, invalidRecords } = open(p.libraryId);
       if (compute.selectDashboard(state, p).sources.length > 1000)
-        throw new MethodError(
-          "rejected",
-          "network selection exceeds 1000 works; narrow the selection",
-        );
+        throw refusal("rejected", "network selection exceeds 1000 works; narrow the selection");
       return boundedResponse({
         ...compute.dashboardNetwork(state, p),
         libraryId: p.libraryId,

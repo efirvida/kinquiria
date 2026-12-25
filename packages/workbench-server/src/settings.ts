@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
 import {
   BUILT_IN_SCHEMES,
@@ -204,7 +204,7 @@ function currentRoutes(stored: Record<string, StoredRoute>): Record<string, Rout
       route === null ||
       Object.keys(route).some((key) => !["model", "thinking", "secondModel"].includes(key))
     )
-      throw new MethodError("rejected", "Invalid routing settings.");
+      throw refusal("rejected", "Invalid routing settings.");
     const { model, secondModel, thinking } = route;
     const before = now[kind];
     if (kind !== "reviewing" && kind !== "judging") {
@@ -236,34 +236,31 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
   };
   const pathFor = (scope: Scope): string => {
     const path = paths[scope];
-    if (path === undefined) throw new MethodError("no_project", "Open or create a project first");
+    if (path === undefined) throw refusal("no_project", "Open or create a project first");
     return path;
   };
   const read = (scope: Scope): Data => {
     if (scope === "project" && projectDir === undefined) return { values: {}, routing: {} };
     const data = readConfiguration(pathFor(scope));
     if (!data || typeof data !== "object" || Array.isArray(data))
-      throw new MethodError("rejected", "Invalid settings file.");
+      throw refusal("rejected", "Invalid settings file.");
     // Strict whitelist at every level: credentials (including env references) have no project field.
     if (Object.keys(data).some((key) => !["values", "routing"].includes(key)))
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "Settings files may contain only non-secret settings and routing. Credentials belong only in the user credentials store.",
       );
     const v = data as Partial<Data>;
     for (const entry of [v.values, v.routing])
       if (entry !== undefined && (!entry || typeof entry !== "object" || Array.isArray(entry)))
-        throw new MethodError("rejected", "Invalid settings file.");
+        throw refusal("rejected", "Invalid settings file.");
     const values = Object.fromEntries(
       Object.entries(v.values ?? {}).filter(([key]) => !retired(scope, key)),
     );
     for (const [key, value] of Object.entries(values)) {
       validateSetting(key, value);
       if (scope === "project" && isPersonal(key))
-        throw new MethodError(
-          "rejected",
-          "This setting is personal: a project file cannot hold it.",
-        );
+        throw refusal("rejected", "This setting is personal: a project file cannot hold it.");
     }
     const routing = currentRoutes(v.routing ?? {});
     for (const [kind, route] of Object.entries(routing)) {
@@ -271,7 +268,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
         validate(METHODS["routing.set"].params, { scope, kind, ...route }).length ||
         Object.keys(route).some((key) => !["model", "thinking", "models"].includes(key))
       )
-        throw new MethodError("rejected", "Invalid routing settings.");
+        throw refusal("rejected", "Invalid routing settings.");
     }
     return { values, routing };
   };

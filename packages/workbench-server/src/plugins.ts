@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { detectPlugins } from "./plugins-detect.js";
 
@@ -111,10 +111,7 @@ export function createPluginsService(options: {
   const installedNames = async () => (await options.port.list()).map((p) => npmName(p.source));
   const requireOnline = () => {
     if (!options.online?.())
-      throw new MethodError(
-        "rejected",
-        "offline: no network connection or grant; nothing was sent.",
-      );
+      throw refusal("rejected", "offline: no network connection or grant; nothing was sent.");
   };
   /** A plugin is kept only if it loads and adds a provider; otherwise it is taken out again. */
   const keepIfUseful = async (source: string) => {
@@ -147,7 +144,7 @@ export function createPluginsService(options: {
       try {
         found = await options.port.search(query);
       } catch {
-        throw new MethodError("rejected", "The plugin registry did not answer; try again.");
+        throw refusal("rejected", "The plugin registry did not answer; try again.");
       }
       const have = await installedNames();
       return {
@@ -162,7 +159,7 @@ export function createPluginsService(options: {
         try {
           await options.port.install(source);
         } catch {
-          throw new MethodError("rejected", "The plugin could not be installed.");
+          throw refusal("rejected", "The plugin could not be installed.");
         }
         await keepIfUseful(source);
       }

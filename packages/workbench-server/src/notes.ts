@@ -38,7 +38,7 @@ import {
   withoutEquations,
 } from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
-import { InvalidParams, MethodError, type NoteUse } from "./errors.js";
+import { InvalidParams, MethodError, type NoteUse, refusal } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, writeNote } from "./notebook-notes.js";
@@ -193,7 +193,7 @@ export function createNotesService(options: {
   function confine(path: string): { target: string; rel: string } {
     const target = workspacePath(options.projectDir, path);
     if (dirname(target) !== folder() || !/\.md$/i.test(basename(target)))
-      throw new MethodError("rejected", "not a note");
+      throw refusal("rejected", "not a note");
     return {
       target: noteFile(options.projectDir, libraries(), basename(target))?.file ?? target,
       rel: layoutRelative("notes", basename(target)),
@@ -207,14 +207,14 @@ export function createNotesService(options: {
       handle = await open(target, "r");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        throw new MethodError("not_found", "not found");
+        throw refusal("not_found", "not found");
       throw error;
     }
     try {
       const info = await handle.stat();
-      if (!info.isFile()) throw new MethodError("rejected", "not a note");
+      if (!info.isFile()) throw refusal("rejected", "not a note");
       if (info.size > MAX_NOTE_BYTES)
-        throw new MethodError("rejected", "note too large to open (512 KiB at most)");
+        throw refusal("rejected", "note too large to open (512 KiB at most)");
       return { bytes: await handle.readFile(), mtime: info.mtime };
     } finally {
       await handle.close();
@@ -433,7 +433,7 @@ export function createNotesService(options: {
   async function assertUnused(path: string): Promise<void> {
     const uses = (await backlinksOf(await index())).get(path) ?? [];
     if (uses.length > 0)
-      throw new MethodError("rejected", "This note is in use. Remove it there first.", { uses });
+      throw refusal("rejected", "This note is in use. Remove it there first.", undefined, { uses });
   }
 
   /** Writes the note's next text at the revision just read; a change meanwhile is a conflict, never overwritten. */
@@ -474,7 +474,7 @@ export function createNotesService(options: {
     const { rel } = confine(params.path);
     const name = basename(rel);
     const held = noteFile(options.projectDir, libraries(), name);
-    if (held === undefined) throw new MethodError("not_found", "not found");
+    if (held === undefined) throw refusal("not_found", "not found");
     if ((held.libraryId !== undefined) === params.public) return {};
     let { bytes } = await bytesOf(held.file);
     let next = workspacePath(options.projectDir, rel);
@@ -485,9 +485,9 @@ export function createNotesService(options: {
         reference?.type === "source-passage" ? reference.anchor.target.source : undefined;
       const library = libraries().find(({ id }) => source?.startsWith(`${id}:`));
       if (reference === undefined || library === undefined)
-        throw new MethodError("rejected", "Only a note on a source of a library can be shared.");
+        throw refusal("rejected", "Only a note on a source of a library can be shared.");
       if (library.readOnly)
-        throw new MethodError("read_only_library", `library ${library.id} is read-only`);
+        throw refusal("read_only_library", "library {id} is read-only", { id: library.id });
       next = publicNoteFile(library.root, reference.id, name);
       // The project that shares it answers for it, and is the one that finds it there again.
       const project = projectIdOf(options.projectDir);
@@ -500,7 +500,9 @@ export function createNotesService(options: {
           "utf8",
         );
     } else if (libraries().find(({ id }) => id === held.libraryId)?.readOnly)
-      throw new MethodError("read_only_library", `library ${held.libraryId} is read-only`);
+      throw refusal("read_only_library", "library {id} is read-only", {
+        id: String(held.libraryId),
+      });
     await mkdir(dirname(next), { recursive: true });
     await writeFile(next, bytes, { flag: "wx" });
     await unlink(held.file);
@@ -552,7 +554,7 @@ export function createNotesService(options: {
     const found = publicNotesOf(options.projectDir, libraries(), "others").find(
       (note) => note.reference.id === params.id && note.libraryId === params.libraryId,
     );
-    if (found === undefined) throw new MethodError("not_found", "This note is no longer shared.");
+    if (found === undefined) throw refusal("not_found", "This note is no longer shared.");
     const taken = takenNames();
     const [, stem = "note"] = /^(.*)\.md$/i.exec(found.name) ?? [];
     const now = options.now().toISOString();
@@ -580,7 +582,7 @@ export function createNotesService(options: {
       options.documents.announce(path, revisionOf(Buffer.from(text, "utf8")));
       return { path };
     }
-    throw new MethodError("rejected", "too many notes of that title");
+    throw refusal("rejected", "too many notes of that title");
   }
 
   return {
@@ -642,7 +644,7 @@ export function createNotesService(options: {
     ): Promise<Methods["notes.write"]["result"]> {
       const { target, rel } = confine(params.path);
       const bytes = Buffer.from(params.text, "utf8");
-      if (bytes.length > MAX_NOTE_BYTES) throw new MethodError("rejected", "content too large");
+      if (bytes.length > MAX_NOTE_BYTES) throw refusal("rejected", "content too large");
       const current = await bytesOf(target);
       // A stale revision is the conflict's to report; only a write that would land is judged by what it keeps.
       if (revisionOf(current.bytes) === params.baseRevision) {
@@ -650,7 +652,7 @@ export function createNotesService(options: {
         if ("note" in before) {
           const after = parseNote(params.text);
           if (!("note" in after) || after.note.reference.id !== before.note.reference.id)
-            throw new MethodError(
+            throw refusal(
               "rejected",
               "The front matter of this note is its reference: it has to stay valid and keep its id.",
             );
@@ -761,7 +763,7 @@ export function createNotesService(options: {
       const waits = (await suggestions())
         .get(basename(rel))
         ?.find((suggested) => suggested.id === params.id);
-      if (waits === undefined) throw new MethodError("not_found", "This suggestion is gone.");
+      if (waits === undefined) throw refusal("not_found", "This suggestion is gone.");
       const now = options.now().toISOString();
       if (params.decision === "accept")
         await rewrite(rel, (text) => {

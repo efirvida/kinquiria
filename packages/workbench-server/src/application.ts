@@ -17,7 +17,7 @@ import {
   transformersSupport,
 } from "./embedding-tasks.js";
 import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
-import { domainAsync, MethodError } from "./errors.js";
+import { domainAsync, refusal } from "./errors.js";
 import { createToolchainReport } from "./latex-environment.js";
 import { createLtexTool } from "./ltex-tool.js";
 import { systemToolchain } from "./manuscript-build.js";
@@ -140,7 +140,7 @@ export function createApplicationServices(
     target:
       project?.target ??
       (() => {
-        throw new MethodError("no_project", "Open or create a project first");
+        throw refusal("no_project", "Open or create a project first");
       }),
     libraries: project?.libraries ?? (() => []),
     ...(options.embedding?.autoDelayMs === undefined
@@ -289,7 +289,7 @@ export function createApplicationServices(
     "environments.pixi.remove": () =>
       domainAsync(async () => {
         if (environments.busy())
-          throw new MethodError(
+          throw refusal(
             "rejected",
             "An environment is being made with pixi. Remove it when that has ended.",
           );

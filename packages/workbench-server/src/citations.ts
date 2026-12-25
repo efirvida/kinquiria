@@ -31,7 +31,7 @@ import {
   walkCiting,
 } from "./discover-expand.js";
 import { judgedRelevance, validateYears } from "./discover-state.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Methods } from "./methods.js";
 
@@ -127,7 +127,7 @@ export function createCitationsService(options: CitationsOptions) {
       location.root === undefined ||
       (location.status !== "ok" && location.status !== "unnamed")
     )
-      throw new MethodError("not_found", `library ${libraryId} is not available`);
+      throw refusal("not_found", "library {libraryId} is not available", { libraryId });
     return location.root;
   }
   function seedsOf(libraryId: string): { seeds: Seed[]; withoutDoi: number } {

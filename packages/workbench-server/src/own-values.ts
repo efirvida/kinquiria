@@ -7,7 +7,7 @@ import type { Reference } from "@kinquiria/core";
 import { decimalsOf, isTableNumber, withDecimals } from "@kinquiria/formats";
 import type { OwnValue } from "@kinquiria/ledger";
 import type { Citable } from "./bibliography.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { readKept, sha } from "./kq-artifacts.js";
 import { readTable } from "./kq-tables.js";
 import type { Methods } from "./methods.js";
@@ -87,14 +87,13 @@ export async function ownValue(
   for (const [name, at] of Object.entries({ row, column, decimals }))
     if (at !== undefined && at < 0) throw new InvalidParams(`params.${name}: must not be negative`);
   const result = ownResult(projectDir, id);
-  if (result?.type !== "table")
-    throw new MethodError("rejected", "that is not a table the project keeps");
+  if (result?.type !== "table") throw refusal("rejected", "that is not a table the project keeps");
   const { title, file, byteHash, from, estimate, source } = result;
   const read = await readTable(projectDir, { artifact: file, hash: byteHash });
   if (!read.ok) throw new MethodError("rejected", `${title}: ${read.reason}`);
   const { records } = read;
   const exact = (records[row + 1]?.[column] ?? "").trim();
-  if (!isTableNumber(exact)) throw new MethodError("rejected", "that cell does not hold a number");
+  if (!isTableNumber(exact)) throw refusal("rejected", "that cell does not hold a number");
   const value = decimals === undefined ? exact : withDecimals(exact, decimals);
   const beside =
     estimate !== undefined && columnName(records, column + 1) === UNSURE

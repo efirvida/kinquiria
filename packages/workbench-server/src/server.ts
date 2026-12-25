@@ -24,6 +24,7 @@ import { attach } from "./attachments.js";
 import { createCharts } from "./charts.js";
 import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
+import { citedWho, familyName } from "./cite-name.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
   askConstraints,
@@ -36,7 +37,7 @@ import { createDispatcher, createListeners, type WorkbenchServer } from "./dispa
 import { createDocumentService } from "./documents.js";
 import { createDoiMatchService } from "./doi-matching.js";
 import { createEnrichmentService } from "./enrichment.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
@@ -86,9 +87,7 @@ import { createPeopleService } from "./people.js";
 import { createSigner, personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { createPrinted } from "./printed.js";
-import { citedWho, familyName } from "./cite-name.js";
 import { createProblemSearch } from "./problems.js";
-import { createSystematicService } from "./systematic.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
@@ -111,6 +110,7 @@ import { createSavedWatch } from "./saved-watch.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
+import { createSystematicService } from "./systematic.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -457,10 +457,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     documents,
     guard: (text) => {
       if (credentials.secrets().some((secret) => text.includes(secret)))
-        throw new MethodError(
-          "rejected",
-          "This text has one of your keys in it. It was not saved.",
-        );
+        throw refusal("rejected", "This text has one of your keys in it. It was not saved.");
     },
     nameOf: (id) => library.libraries().path.find((one) => one.id === id)?.name,
   });
@@ -704,11 +701,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     openLab: (path) => {
       const place = environments.defaultEnvironment();
       if (place?.python === undefined)
-        throw new MethodError("rejected", "no environment: create one to open JupyterLab");
+        throw refusal("rejected", "no environment: create one to open JupyterLab");
       if (!place.jupyterLab)
-        throw new MethodError(
+        throw refusal(
           "rejected",
-          `JupyterLab is not in the environment ${place.name}: add the package jupyterlab to it`,
+          "JupyterLab is not in the environment {name}: add the package jupyterlab to it",
+          { name: place.name },
         );
       return lab.open({ name: place.name, python: place.python }, path);
     },
@@ -1034,7 +1032,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ready() {
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
     },
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
@@ -1056,7 +1056,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ready() {
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
     },
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
@@ -1077,7 +1079,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ready() {
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
     },
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
@@ -1098,7 +1102,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ready() {
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
     },
     async start({ review, text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
@@ -1121,7 +1127,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ready() {
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
     },
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
@@ -1263,7 +1271,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const place = where.get(qualifiedRef);
       const key = keys[qualifiedRef]?.key;
       if (place === undefined || key === undefined)
-        throw new MethodError("not_found", `${qualifiedRef} is not in a library of this project`);
+        throw refusal("not_found", "{ref} is not in a library of this project", {
+          ref: qualifiedRef,
+        });
       return {
         key,
         text: apaText(metadata),
@@ -1345,7 +1355,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const constraints = askConstraints(params);
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
       const created = await agent.create({ kind: "literature" });
       // What the person asked, kept for the session so the tools enforce it. The id is a label, not authorization.
       if (constraints !== undefined)
@@ -1362,7 +1374,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       validateKeys([params.key]);
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
       const created = await agent.create({ kind: "literature" });
       agent.prompt({
         sessionId: created.sessionId,
@@ -1373,10 +1387,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "discover.screenExpansion": async (params) => {
       if (!/^E-\d{4,}$/.test(params.expansionId))
-        throw new MethodError("invalid_params", "That is not an expansion id.");
+        throw refusal("invalid_params", "That is not an expansion id.");
       const status = agent.status();
       if (!status.available)
-        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+        throw status.reason === undefined
+          ? refusal("agent_unavailable", "No agent is connected.")
+          : new MethodError("agent_unavailable", status.reason);
       const created = await agent.create({ kind: "literature" });
       agent.prompt({
         sessionId: created.sessionId,
@@ -1555,6 +1571,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         return saidOf(options.projectDir, value, library.citable());
       }),
     "manuscript.definitions": (params) => manuscript.definitions(params),
+    "manuscript.sync.forward": (params) => manuscript.syncForward(params),
+    "manuscript.sync.inverse": (params) => manuscript.syncInverse(params),
     "manuscript.structure": (params) => manuscript.structure(params),
     "submission.get": (params) => submission.get(params),
     "submission.check": (params) => submission.check(params),

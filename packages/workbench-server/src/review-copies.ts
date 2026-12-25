@@ -9,7 +9,7 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/p
 import { basename, dirname, join, posix } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
-import { domainAsync, MethodError } from "./errors.js";
+import { domainAsync, refusal } from "./errors.js";
 import type { History } from "./history.js";
 import type { ManuscriptFiles } from "./history-service.js";
 import { commentFiles, type createManuscriptComments } from "./manuscript-comments.js";
@@ -62,7 +62,7 @@ const stemOf = (path: string) => basename(path).replace(/\.[^.]*$/, "");
 /** Reads a review file from the disk of the person. */
 async function open(file: string) {
   const { size } = await stat(file);
-  if (size > MAX_REVIEW_BYTES) throw new MethodError("rejected", "the file is too large");
+  if (size > MAX_REVIEW_BYTES) throw refusal("rejected", "the file is too large");
   return readReviewFile(await readFile(file));
 }
 
@@ -73,7 +73,7 @@ async function open(file: string) {
 export async function unpackReviewCopy(file: string): Promise<{ path: string; made: boolean }> {
   const read = await open(file);
   if (read.kind === "review")
-    throw new MethodError(
+    throw refusal(
       "rejected",
       "This is a review that came back. Open it from the manuscript it is about, in its “…” menu.",
     );
@@ -95,7 +95,7 @@ export async function unpackReviewCopy(file: string): Promise<{ path: string; ma
     await writeCopy(path, copy);
     return { path, made: true };
   }
-  throw new MethodError("rejected", "there are too many folders with this name");
+  throw refusal("rejected", "there are too many folders with this name");
 }
 
 /** Whole or not at all: it is written beside its place and gets its name at the end. */
@@ -146,7 +146,7 @@ export function createReviewCopies(options: {
   const signature = (): string => {
     const name = signer.signed();
     if (name === undefined)
-      throw new MethodError("rejected", "say first how you sign: others see that name");
+      throw refusal("rejected", "say first how you sign: others see that name");
     return name;
   };
 
@@ -177,7 +177,7 @@ export function createReviewCopies(options: {
       })),
     );
     const found = await commentsOfPdf(bytes, texts, options.now().toISOString());
-    if (found.length === 0) throw new MethodError("rejected", "this PDF has no notes");
+    if (found.length === 0) throw refusal("rejected", "this PDF has no notes");
     const known = options.comments.known();
     const fresh = found.filter(({ id }) => !known.has(id));
     const comments = options.comments.join(found, [], (one) => one);
@@ -221,8 +221,7 @@ export function createReviewCopies(options: {
         const { main, texts, bibliographies, figures, pdf } = await parts(path);
         const own = [...new Set([main, ...texts, ...bibliographies, ...figures])];
         if (only) {
-          if (pdf === undefined)
-            throw new MethodError("rejected", "this manuscript has no PDF yet");
+          if (pdf === undefined) throw refusal("rejected", "this manuscript has no PDF yet");
           const id = `K-${randomUUID()}`;
           ready = {
             sent: { schemaVersion: 1, id, at: options.now().toISOString(), main },
@@ -236,9 +235,10 @@ export function createReviewCopies(options: {
         const all = pdf === undefined || own.includes(pdf) ? own : [...own, pdf];
         const odd = all.find((one) => !canTravel(one));
         if (odd !== undefined)
-          throw new MethodError(
+          throw refusal(
             "rejected",
-            `“${odd}” cannot go in the file: other computers do not take its name or its kind`,
+            "“{odd}” cannot go in the file: other computers do not take its name or its kind",
+            { odd },
           );
         const files = await Promise.all(
           all.map(async (one) => ({ path: one, bytes: await readFile(at(one)) })),
@@ -265,7 +265,7 @@ export function createReviewCopies(options: {
     sent: ({ id }: Params<"review.sent">): Promise<Result<"review.sent">> =>
       domainAsync(async () => {
         if (ready?.sent.id !== id)
-          throw new MethodError("not_found", "this copy is not the last one that was made");
+          throw refusal("not_found", "this copy is not the last one that was made");
         const { sent, files } = ready;
         const record = layoutPath(projectDir, "sentCopies", `${id}.json`);
         await mkdir(dirname(record), { recursive: true });
@@ -295,7 +295,7 @@ export function createReviewCopies(options: {
     give: (): Promise<Result<"review.give">> =>
       domainAsync(async () => {
         const copy = received();
-        if (copy === undefined) throw new MethodError("rejected", "this is not a copy to review");
+        if (copy === undefined) throw refusal("rejected", "this is not a copy to review");
         const from = signature();
         const { comments, answers, suggestions } = mine(copy.files);
         const file = packReview({
@@ -334,7 +334,7 @@ export function createReviewCopies(options: {
         if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return takePdf(bytes, open);
         const read = readReviewFile(bytes);
         if (read.kind === "copy")
-          throw new MethodError(
+          throw refusal(
             "rejected",
             "this is a copy to review, not a review that came back: open it from the first page of the application",
           );
@@ -345,7 +345,7 @@ export function createReviewCopies(options: {
             await readFile(layoutPath(projectDir, "sentCopies", `${review.id}.json`), "utf8"),
           ) as SentCopy;
         } catch {
-          throw new MethodError(
+          throw refusal(
             "rejected",
             "this review is of a manuscript that was not sent from this project",
           );
@@ -356,7 +356,7 @@ export function createReviewCopies(options: {
           ? sent.main
           : await foundIn(projectDir, basename(sent.main));
         if (main === undefined)
-          throw new MethodError("rejected", `“${sent.main}” is not in the project any more`);
+          throw refusal("rejected", "“{main}” is not in the project any more", { main: sent.main });
         const texts = (await options.filesOf(main)).texts;
         const places = new Map<string, string>();
         for (const { path } of [...review.comments, ...review.suggestions])

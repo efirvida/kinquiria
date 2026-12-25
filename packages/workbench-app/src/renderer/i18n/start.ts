@@ -1,5 +1,10 @@
 import { getAppearance, subscribeAppearance } from "../appearance/appearance";
+import { saysWith } from "../bridge/refusal";
 import { i18n, type Locale, localeOf } from "./language";
+import { sayHere } from "./server-said";
+
+// The sentences of the server are written in the person's language from now on (ADR-0076 decision 5).
+saysWith(sayHere);
 
 declare global {
   interface ImportMeta {

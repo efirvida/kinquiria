@@ -17,7 +17,7 @@ import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import { sourceText } from "./ipynb.js";
 import { personActorId } from "./person.js";
@@ -248,8 +248,7 @@ export async function keepArtifact(
   },
 ): Promise<ArtifactRecord> {
   const kept = keepable(input.output);
-  if (kept === undefined)
-    throw new MethodError("rejected", "this output has nothing to keep as a file");
+  if (kept === undefined) throw refusal("rejected", "this output has nothing to keep as a file");
   return keepFile(projectDir, { ...input, kept });
 }
 
@@ -300,7 +299,7 @@ export async function keepFile(
     await writeFile(join(recordsDir, side), `${JSON.stringify(record, null, 2)}\n`);
     return record;
   }
-  throw new MethodError("rejected", "too many artifacts of that name");
+  throw refusal("rejected", "too many artifacts of that name");
 }
 
 /** The figure of a script's run a note is about, kept as a file. */
@@ -494,5 +493,5 @@ export async function writeNote(
     }
     return layoutRelative("notes", name);
   }
-  throw new MethodError("rejected", "too many notes of that title");
+  throw refusal("rejected", "too many notes of that title");
 }

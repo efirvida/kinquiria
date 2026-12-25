@@ -23,7 +23,7 @@ import {
   validateReference,
 } from "@kinquiria/core";
 import { WRITE_ACTOR } from "@kinquiria/harness";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import type { AgentItem, GroundedCitation, Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
 
@@ -69,7 +69,7 @@ export function createReferencesService(options: {
         break;
       }
     }
-    throw new MethodError("not_found", `this answer has no citation ${n}`);
+    throw refusal("not_found", "this answer has no citation {n}", { n });
   }
 
   function referenceOf(
@@ -93,7 +93,7 @@ export function createReferencesService(options: {
       const quote = params.quote === undefined ? "" : plain(params.quote);
       if (quote === "") throw new InvalidParams("params.quote: a note on an answer quotes it");
       if (!shown(message.text).includes(shown(quote)))
-        throw new MethodError("rejected", "The selected text is not in this answer.");
+        throw refusal("rejected", "The selected text is not in this answer.");
       return {
         ...common,
         type: "answer",
@@ -106,12 +106,9 @@ export function createReferencesService(options: {
     }
     const cited = citationOf(items, at, params.citation);
     if (cited.kind !== "passage" || cited.qualifiedRef === undefined || cited.locator === undefined)
-      throw new MethodError(
-        "rejected",
-        "Only a passage of a library source can be a note's anchor.",
-      );
+      throw refusal("rejected", "Only a passage of a library source can be a note's anchor.");
     if (cited.stale)
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "The source's text changed since this answer; the passage can no longer be anchored.",
       );
@@ -174,14 +171,14 @@ export function createReferencesService(options: {
       }
       return layoutRelative("notes", name);
     }
-    throw new MethodError("rejected", "too many notes of that title");
+    throw refusal("rejected", "too many notes of that title");
   }
 
   /** The note a workplace wrote, read back: what it is and where. */
   async function written(title: string, note: Promise<{ path: string }>): Promise<Result> {
     const { path } = await note;
     const parsed = parseNote(readFileSync(join(options.projectDir, path), "utf8"));
-    if (!("note" in parsed)) throw new MethodError("rejected", "The note was written unreadable.");
+    if (!("note" in parsed)) throw refusal("rejected", "The note was written unreadable.");
     const { reference } = parsed.note;
     return {
       id: reference.id,
@@ -209,12 +206,12 @@ export function createReferencesService(options: {
       if (all.from === "pdf") return fromPdf(all);
       const params = all;
       return domainAsync(async () => {
-        if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
+        if (params.title.trim() === "") throw refusal("rejected", "a note needs a title");
         const items = await options.transcript(params.sessionId);
         const at = items.findIndex((item) => item.id === params.messageId);
         const message = items[at];
         if (message === undefined || message.kind !== "agent_text")
-          throw new MethodError("not_found", "no such message in this session");
+          throw refusal("not_found", "no such message in this session");
         const made = referenceOf(params, items, at, message);
         const reference = {
           ...made,

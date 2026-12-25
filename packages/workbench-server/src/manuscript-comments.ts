@@ -15,7 +15,7 @@ import {
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { anchorOf, placesIn, type TextAnchor } from "@kinquiria/formats";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { guestActor, isGuest, type Signer } from "./person.js";
 import type { PrintedPlace, SharedAnswer, SharedComment } from "./review-file.js";
@@ -118,8 +118,7 @@ export function createManuscriptComments(options: {
 
   function one(id: string): CommentRecord {
     const record = /^C-[0-9a-f-]+$/.test(id) ? load(`${id}.json`) : undefined;
-    if (record === undefined)
-      throw new MethodError("not_found", "this comment is not there any more");
+    if (record === undefined) throw refusal("not_found", "this comment is not there any more");
     return record;
   }
   const { signer } = options;
@@ -291,15 +290,14 @@ export function createManuscriptComments(options: {
       const you = signer.person();
       if (answerId !== undefined) {
         const answer = record.answers.find((candidate) => candidate.id === answerId);
-        if (answer === undefined)
-          throw new MethodError("not_found", "this answer is not there any more");
-        if (answer.by !== you) throw new MethodError("rejected", "only who wrote it deletes it");
+        if (answer === undefined) throw refusal("not_found", "this answer is not there any more");
+        if (answer.by !== you) throw refusal("rejected", "only who wrote it deletes it");
         save({ ...record, answers: record.answers.filter((candidate) => candidate !== answer) });
         return;
       }
-      if (record.by !== you) throw new MethodError("rejected", "only who wrote it deletes it");
+      if (record.by !== you) throw refusal("rejected", "only who wrote it deletes it");
       if (record.answers.some((answer) => answer.by !== you))
-        throw new MethodError("rejected", "others answered it; it can be resolved");
+        throw refusal("rejected", "others answered it; it can be resolved");
       rmSync(fileOf(record.id), { force: true });
       options.changed(record.path);
     },

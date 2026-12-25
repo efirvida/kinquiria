@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { type EnvironmentKernel, languageVersion, readKernels } from "./kernelspecs.js";
 import { safeEndpoint } from "./settings.js";
 
@@ -415,10 +415,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
   }
 
   async function setDefault(name: string): Promise<void> {
-    if (defaultFile === undefined)
-      throw new MethodError("no_project", "Open or create a project first");
+    if (defaultFile === undefined) throw refusal("no_project", "Open or create a project first");
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
-      throw new MethodError("not_found", "no such environment");
+      throw refusal("not_found", "no such environment");
     await mkdir(dirname(defaultFile), { recursive: true });
     const temporary = `${defaultFile}.${process.pid}.tmp`;
     await writeFile(temporary, `${JSON.stringify({ default: name }, null, 2)}\n`);
@@ -435,19 +434,21 @@ export function createEnvironments(options: EnvironmentsOptions) {
   }): Promise<void> {
     const { name } = input;
     if (!NAME.test(name))
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "an environment name has lower-case letters, digits, - and _, and starts with a letter or digit",
       );
     const asked = [...new Set(input.packages.map((p) => p.trim()).filter((p) => p !== ""))];
     for (const pkg of asked)
-      if (!PACKAGE.test(pkg)) throw new MethodError("rejected", `not a package: ${pkg}`);
+      if (!PACKAGE.test(pkg)) throw refusal("rejected", "not a package: {pkg}", { pkg });
     if (creating !== undefined)
-      throw new MethodError("conflict", `an environment is being created: ${creating.name}`);
-    if (existsSync(dirOf(name))) throw new MethodError("conflict", `${name} already exists`);
+      throw refusal("conflict", "an environment is being created: {name}", { name: creating.name });
+    if (existsSync(dirOf(name))) throw refusal("conflict", "{name} already exists", { name });
     const pixi = await locatePixi();
     if (!pixi.found || pixi.path === undefined)
-      throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
+      throw pixi.reason === undefined
+        ? refusal("rejected", "pixi was not found")
+        : new MethodError("rejected", pixi.reason);
     const packages = [
       ...REQUIRED_PACKAGES[input.language ?? "python"].filter(
         (req) => !asked.some((a) => a.split(/[<>=!~]/)[0] === req),
@@ -512,7 +513,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
 
   async function packages(name: string): Promise<EnvironmentPackage[]> {
     if (!NAME.test(name) || !existsSync(dirOf(name)))
-      throw new MethodError("not_found", "no such environment");
+      throw refusal("not_found", "no such environment");
     const pixi = await locatePixi();
     if (!pixi.found || pixi.path === undefined) return [];
     const answer = await pixiRun(pixi, [
@@ -598,15 +599,17 @@ export function createEnvironments(options: EnvironmentsOptions) {
   }> {
     const query = input.query.trim();
     if (!QUERY.test(query))
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "a search has letters, digits, - _ . and * (a wildcard), and at most 60 characters",
       );
     if (input.name !== undefined && (!NAME.test(input.name) || !existsSync(dirOf(input.name))))
-      throw new MethodError("not_found", "no such environment");
+      throw refusal("not_found", "no such environment");
     const pixi = await locatePixi();
     if (!pixi.found || pixi.path === undefined)
-      throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
+      throw pixi.reason === undefined
+        ? refusal("rejected", "pixi was not found")
+        : new MethodError("rejected", pixi.reason);
     let subdir: string;
     try {
       subdir = condaPlatform(platform, options.arch ?? process.arch);
@@ -634,14 +637,19 @@ export function createEnvironments(options: EnvironmentsOptions) {
       );
       if (answer.code !== 0) {
         const said = tail(answer);
-        throw new MethodError(
-          "rejected",
-          /dns|connect|network|timed out|resolve|unreachable|error sending request/i.test(said)
-            ? options.mirror?.() === undefined
-              ? `conda-forge could not be reached: check the network connection (${said})`
-              : `The mirror of Settings could not be reached: check its address and the network connection (${said})`
-            : said,
-        );
+        if (!/dns|connect|network|timed out|resolve|unreachable|error sending request/i.test(said))
+          throw new MethodError("rejected", said);
+        throw options.mirror?.() === undefined
+          ? refusal(
+              "rejected",
+              "conda-forge could not be reached: check the network connection ({said})",
+              { said },
+            )
+          : refusal(
+              "rejected",
+              "The mirror of Settings could not be reached: check its address and the network connection ({said})",
+              { said },
+            );
       }
       try {
         const start = answer.stdout.indexOf("{");
@@ -660,7 +668,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
           }
         }
       } catch {
-        throw new MethodError("rejected", "pixi answered a search in a form this app cannot read");
+        throw refusal("rejected", "pixi answered a search in a form this app cannot read");
       }
     };
     const installed = new Set(
@@ -696,14 +704,15 @@ export function createEnvironments(options: EnvironmentsOptions) {
     const { name } = input;
     const asked = [...new Set(input.packages.map((p) => p.trim()).filter((p) => p !== ""))];
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
-      throw new MethodError("not_found", "no such environment");
-    if (asked.length === 0) throw new MethodError("rejected", "no package was asked for");
+      throw refusal("not_found", "no such environment");
+    if (asked.length === 0) throw refusal("rejected", "no package was asked for");
     for (const pkg of asked)
-      if (!PACKAGE.test(pkg)) throw new MethodError("rejected", `not a package: ${pkg}`);
+      if (!PACKAGE.test(pkg)) throw refusal("rejected", "not a package: {pkg}", { pkg });
     if (creating !== undefined)
-      throw new MethodError(
+      throw refusal(
         "conflict",
-        `an environment is being installed: ${creating.name}; wait for it to finish`,
+        "an environment is being installed: {name}; wait for it to finish",
+        { name: creating.name },
       );
     const lines: string[] = [];
     const advance = (phase: Creation["phase"], line?: string) => {
@@ -723,7 +732,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
     try {
       const pixi = await locatePixi();
       if (!pixi.found || pixi.path === undefined)
-        throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
+        throw pixi.reason === undefined
+          ? refusal("rejected", "pixi was not found")
+          : new MethodError("rejected", pixi.reason);
       advance("installing");
       await useMirror(dirOf(name));
       const result = await pixiRun(pixi, ["add", "--manifest-path", manifest, ...asked], {
@@ -766,11 +777,11 @@ export function createEnvironments(options: EnvironmentsOptions) {
 
   /** What was asked for, as `pixi.toml` says it. */
   async function manifest(name: string): Promise<string> {
-    if (!NAME.test(name)) throw new MethodError("not_found", "no such environment");
+    if (!NAME.test(name)) throw refusal("not_found", "no such environment");
     try {
       return await readFile(join(dirOf(name), "pixi.toml"), "utf8");
     } catch {
-      throw new MethodError("not_found", "no such environment");
+      throw refusal("not_found", "no such environment");
     }
   }
 

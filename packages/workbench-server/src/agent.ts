@@ -38,7 +38,7 @@ import {
 import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
 import type { Attached } from "./attachments.js";
 import type { CredentialsStore } from "./credentials.js";
-import { InvalidParams, MethodError, modelNotChosen, safeMessage } from "./errors.js";
+import { InvalidParams, MethodError, modelNotChosen, refusal, safeMessage } from "./errors.js";
 import {
   HitRegistry,
   nameSources,
@@ -236,7 +236,7 @@ export function configuredAgent(options: {
     },
     guardPrompt(text) {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
-        throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
+        throw refusal("rejected", "A credential cannot be sent in a prompt.");
     },
     async createDriver(onDialog, session, work, grounded, choice, conversation, tools) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
@@ -743,13 +743,13 @@ export function createAgentService(options: {
 
   const available = (): AgentOptions => {
     if (!options.agent || options.agent.available?.() === false)
-      throw new MethodError("agent_unavailable", "No agent is connected.");
+      throw refusal("agent_unavailable", "No agent is connected.");
     return options.agent;
   };
   const find = (sessionId: string): Session => {
     available();
     const session = sessions.get(sessionId);
-    if (!session) throw new MethodError("not_found", "no such session");
+    if (!session) throw refusal("not_found", "no such session");
     return session;
   };
 
@@ -933,7 +933,7 @@ export function createAgentService(options: {
     const libraries = [...new Set(ids)];
     const unknown = libraries.find((id) => !known.has(id));
     if (unknown !== undefined)
-      throw new MethodError("not_found", `library ${unknown} is not on the project's path`);
+      throw refusal("not_found", "library {id} is not on the project's path", { id: unknown });
     if (libraries.length === 0 && !notes)
       throw new InvalidParams("choose at least one library, or the notes, to answer from");
     return { libraries, notes };
@@ -1330,13 +1330,12 @@ export function createAgentService(options: {
     },
     async create({ kind, work, grounded, model, thinking, tools }) {
       const agent = available();
-      if (closed) throw new MethodError("closed", "server is closed");
+      if (closed) throw refusal("closed", "server is closed");
       let scope: { libraries: string[]; notes: boolean } | undefined;
       if (grounded !== undefined) {
         if (kind !== "research")
           throw new InvalidParams("params.grounded: only a research session can be grounded");
-        if (!sources)
-          throw new MethodError("not_available", "Grounded sessions are not available.");
+        if (!sources) throw refusal("not_available", "Grounded sessions are not available.");
         scope = checkedScope(
           grounded.libraries ?? sources.libraries().map((info) => info.id),
           grounded.notes ?? true,
@@ -1388,17 +1387,17 @@ export function createAgentService(options: {
       } catch (error) {
         if (error instanceof MethodError && error.code === "model_not_chosen") throw error;
         // Say what the person can act on: our own refusals and the one Pi message that means a missing model.
-        const known = [
-          "Connect the routed provider first.",
-          "This provider has no subscription sign-in.",
-        ];
-        const message =
-          error instanceof Error && known.includes(error.message)
-            ? error.message
-            : error instanceof Error && /model is not registered/i.test(error.message)
-              ? "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider."
-              : "The agent could not be started.";
-        throw new MethodError("agent_unavailable", message);
+        const message = error instanceof Error ? error.message : "";
+        if (message === "Connect the routed provider first.")
+          throw refusal("agent_unavailable", "Connect the routed provider first.");
+        if (message === "This provider has no subscription sign-in.")
+          throw refusal("agent_unavailable", "This provider has no subscription sign-in.");
+        if (/model is not registered/i.test(message))
+          throw refusal(
+            "agent_unavailable",
+            "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider.",
+          );
+        throw refusal("agent_unavailable", "The agent could not be started.");
       }
       sessions.set(session.id, session);
       return { sessionId: session.id };
@@ -1407,10 +1406,10 @@ export function createAgentService(options: {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
-        throw new MethodError("rejected", "The agent is already working.");
+        throw refusal("rejected", "The agent is already working.");
       const restored = session.driver === undefined && session.restored === true;
       if (!session.driver && !restored)
-        throw new MethodError("agent_unavailable", "The agent could not be started.");
+        throw refusal("agent_unavailable", "The agent could not be started.");
       const visible = shown ?? text;
       if (session.items.length === 0) session.title = shorten(visible.trim(), 60);
       const earlier = restored ? conversationSoFar(session.items) : "";
@@ -1520,7 +1519,7 @@ export function createAgentService(options: {
     async setModel({ sessionId, model, thinking }) {
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
-        throw new MethodError("rejected", "The agent is already working.");
+        throw refusal("rejected", "The agent is already working.");
       session.choice = { model, thinking };
       // The conversation goes on from its own file with the model just chosen, as a reopened one does.
       if (session.driver !== undefined) {
@@ -1560,7 +1559,7 @@ export function createAgentService(options: {
     answer({ sessionId, dialogId, answer }) {
       const session = find(sessionId);
       const pending = session.dialogs.get(dialogId);
-      if (!pending) throw new MethodError("not_found", "no such dialog");
+      if (!pending) throw refusal("not_found", "no such dialog");
       session.dialogs.delete(dialogId);
       if (session.dialogs.size === 0) settle(session);
       pending.resolve(answer === null ? undefined : answer);
@@ -1568,14 +1567,14 @@ export function createAgentService(options: {
     },
     setScope({ sessionId, libraries, notes }) {
       const session = find(sessionId);
-      if (!session.grounded) throw new MethodError("rejected", "This session is not grounded.");
+      if (!session.grounded) throw refusal("rejected", "This session is not grounded.");
       if (session.state === "working" || session.state === "needs_you")
-        throw new MethodError("rejected", "The agent is already working.");
+        throw refusal("rejected", "The agent is already working.");
       session.grounded = checkedScope(libraries, notes);
       keep(session);
       announceScope(session);
       const grounded = summaryOf(session);
-      if (!grounded) throw new MethodError("not_available", "Grounded sessions are not available.");
+      if (!grounded) throw refusal("not_available", "Grounded sessions are not available.");
       return { grounded };
     },
     async transcript({ sessionId }) {

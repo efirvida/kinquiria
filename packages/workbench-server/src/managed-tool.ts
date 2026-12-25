@@ -15,7 +15,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type FileHandle, lstat, mkdir, open, readdir, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
-import { MethodError, safeMessage } from "./errors.js";
+import { refusal, safeMessage } from "./errors.js";
 
 export interface ReleaseAsset {
   readonly name: string;
@@ -358,16 +358,20 @@ export function createDownloads(options: DownloadsOptions) {
     /** Starts the download. Without the person's confirmation nothing starts. */
     download(params: { consent: true }): { taskId: string } {
       if (params?.consent !== true)
-        throw new MethodError(
+        throw refusal(
           "confirmation_required",
-          `downloading ${label} needs the person's confirmation`,
+          "downloading {label} needs the person's confirmation",
+          {
+            label,
+          },
         );
       const asset = options.asset;
       if (asset === undefined)
-        throw new MethodError(
-          "rejected",
-          `this release of ${label} has no build for ${options.platform} ${options.arch}`,
-        );
+        throw refusal("rejected", "this release of {label} has no build for {platform} {arch}", {
+          label,
+          platform: options.platform,
+          arch: options.arch,
+        });
       const existing = running();
       if (existing !== undefined) return { taskId: existing.task.id };
       const id = `${options.idPrefix}-${String(++counter).padStart(4, "0")}`;
@@ -387,7 +391,8 @@ export function createDownloads(options: DownloadsOptions) {
 
     cancel(params: { taskId: string }): { taskId: string; state: ToolTask["state"] } {
       const entry = entries.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry === undefined)
+        throw refusal("not_found", "unknown task: {taskId}", { taskId: params.taskId });
       if (active(entry.task)) entry.controller.abort();
       return { taskId: params.taskId, state: entry.task.state };
     },
@@ -397,7 +402,7 @@ export function createDownloads(options: DownloadsOptions) {
     /** The task once it has ended. */
     async wait(taskId: string): Promise<ToolTask> {
       const entry = entries.get(taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${taskId}`);
+      if (entry === undefined) throw refusal("not_found", "unknown task: {taskId}", { taskId });
       await entry.done;
       return entry.task;
     },
@@ -405,7 +410,7 @@ export function createDownloads(options: DownloadsOptions) {
     /** Refuses while a download runs: the person cancels it first. */
     assertIdle(): void {
       if (running() !== undefined)
-        throw new MethodError("conflict", `a download of ${label} is running: cancel it first`);
+        throw refusal("conflict", "a download of {label} is running: cancel it first", { label });
     },
 
     async close(): Promise<void> {

@@ -9,7 +9,7 @@ import {
   openMemory,
   PERSON_MEMORY,
 } from "@kinquiria/harness";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, writeNote } from "./notebook-notes.js";
 
@@ -33,7 +33,7 @@ export function createMemoryService(options: {
   };
   const checked = <T extends { readonly status: string }>(answer: T) => {
     if (answer.status !== "ok")
-      throw new MethodError("not_available", "Its memory did not answer. Nothing was changed.");
+      throw refusal("not_available", "Its memory did not answer. Nothing was changed.");
     return answer as Extract<T, { status: "ok" }>;
   };
   const drawn = (memory: MemoryHit) => ({

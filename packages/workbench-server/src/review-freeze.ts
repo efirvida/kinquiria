@@ -18,7 +18,7 @@ import { type SourceText, sourceTexts } from "@kinquiria/harness";
 import { ClaimBook, type ClaimDetail } from "@kinquiria/ledger";
 import { type KeyMap, resolveKey } from "./citation-keys.js";
 import { type createDocumentService, MAX_READ_BYTES, revisionOf } from "./documents.js";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { Notebook } from "./ipynb.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
@@ -213,7 +213,7 @@ export async function freezeSubject(
       found = { library, root, book, claim };
       break;
     }
-    if (found === undefined) throw new MethodError("not_found", `no claim ${subject.id}`);
+    if (found === undefined) throw refusal("not_found", "no claim {id}", { id: subject.id });
     const { library, book, claim } = found;
     const text = [
       `Claim ${claim.id}${claim.status === "draft" ? " (draft)" : ""}: ${claim.text}`,
@@ -419,14 +419,12 @@ export async function freezeSubject(
   const own = parts.filter((part) => part.role === "subject");
   const size = own.reduce((total, part) => total + (part.text?.length ?? 0), 0);
   if (own.some((part) => part.text === undefined) || size === 0)
-    throw new MethodError(
-      "rejected",
-      "What is to be reviewed has no text that a reviewer can read.",
-    );
+    throw refusal("rejected", "What is to be reviewed has no text that a reviewer can read.");
   if (size > MAX_SUBJECT)
-    throw new MethodError(
+    throw refusal(
       "rejected",
-      `What is to be reviewed is too long to be read whole (${size} characters, at most ${MAX_SUBJECT}). Review a part of it.`,
+      "What is to be reviewed is too long to be read whole ({size} characters, at most {most}). Review a part of it.",
+      { size, most: MAX_SUBJECT },
     );
   const order = ["subject", "data", "code", "source"];
   const items: FrozenItem[] = [];

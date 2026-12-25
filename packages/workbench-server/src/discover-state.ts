@@ -38,7 +38,7 @@ import {
 } from "@kinquiria/harness";
 import { LibraryCatalog, qualifyRef } from "@kinquiria/library";
 import { NO_KEY_REASON, openAlexKey } from "./citations.js";
-import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domain, domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Events, Methods } from "./methods.js";
 
@@ -62,10 +62,9 @@ export function validateDiscoveryQuery(query: string, providers: readonly string
   try {
     parseQuery(query);
   } catch (error) {
-    throw new MethodError(
-      "invalid_query",
-      error instanceof Error ? error.message : "invalid query",
-    );
+    throw error instanceof Error
+      ? new MethodError("invalid_query", error.message)
+      : refusal("invalid_query", "invalid query");
   }
   return ids;
 }
@@ -126,9 +125,10 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     if (searchId !== undefined && active.has(searchId))
       throw new InvalidParams(`searchId ${searchId} is already in use`);
     if (running >= MAX_CONCURRENT_DISCOVERY)
-      throw new MethodError(
+      throw refusal(
         "busy",
-        `${running} discovery operations are already running (at most ${MAX_CONCURRENT_DISCOVERY} at once); try again when one has finished`,
+        "{running} discovery operations are already running (at most {most} at once); try again when one has finished",
+        { running, most: MAX_CONCURRENT_DISCOVERY },
       );
     running += 1;
     const controller = new AbortController();
@@ -144,7 +144,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       },
     };
   }
-  const cancelled = () => new MethodError("cancelled", "cancelled by the person");
+  const cancelled = () => refusal("cancelled", "cancelled by the person");
   const checked = <T>(fn: () => T): T =>
     domain(() => {
       checkDiscoverWorkspace(workspace);
@@ -152,23 +152,23 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     });
   const runOf = (id: string) => {
     const run = readRun(workspace, id);
-    if (!run) throw new MethodError("not_found", "run not found");
+    if (!run) throw refusal("not_found", "run not found");
     return run;
   };
   const expansionOf = (id: string) => {
     const expansion = readExpansion(workspace, id);
-    if (!expansion) throw new MethodError("not_found", "expansion not found");
+    if (!expansion) throw refusal("not_found", "expansion not found");
     return expansion;
   };
   const savedOf = (id: string) => {
     const saved = readSavedSearch(workspace, id);
-    if (!saved) throw new MethodError("not_found", "saved search not found");
+    if (!saved) throw refusal("not_found", "saved search not found");
     return saved;
   };
   function writable(libraryId: string) {
     const target = options.library.importTarget(libraryId);
     if (target.readOnly)
-      throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
+      throw refusal("read_only_library", "library {libraryId} is read-only", { libraryId });
     return target;
   }
   /**
@@ -264,7 +264,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   }
   function workOf(key: string, index: LibraryIndex, expansion?: ExpansionRecord): DiscoverWork {
     const work = readWork(workspace, key);
-    if (!work) throw new MethodError("not_found", "work not found");
+    if (!work) throw refusal("not_found", "work not found");
     const f = work.fields ?? work.entry.fields;
     const candidate = expansion?.candidates.find((candidate) => candidate.key === key);
     return {
@@ -539,7 +539,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       checked(() => {
         const keys = validateKeys(params.keys);
         for (const key of keys)
-          if (!readWork(workspace, key)) throw new MethodError("not_found", "work not found");
+          if (!readWork(workspace, key)) throw refusal("not_found", "work not found");
         for (const key of keys)
           judge(workspace, key, {
             by: "person",
@@ -673,7 +673,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
             (candidate) => candidate.key === params.key,
           )
         )
-          throw new MethodError("not_found", "candidate not found");
+          throw refusal("not_found", "candidate not found");
       });
       const result = await importSelected([params.key], params.libraryId);
       const imported = result.imported[0];
@@ -684,7 +684,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         (item) => item?.libraryId === params.libraryId || item?.libraryId === target.root,
       );
       if (imported?.action === "pending" || (!imported?.sourceId && !prior))
-        throw new MethodError("rejected", "the candidate was not imported");
+        throw refusal("rejected", "the candidate was not imported");
       checked(() => acceptCandidateOf(workspace, params.expansionId, params.key));
       options.changed({ expansionId: params.expansionId });
       const sourceId = imported?.sourceId ?? prior?.sourceId;

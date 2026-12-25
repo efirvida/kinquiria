@@ -5,7 +5,7 @@ import { workspacePath } from "@kinquiria/harness";
 import { collectCitations } from "./citations-scan.js";
 import type { DocumentService } from "./documents.js";
 import { revisionOf } from "./documents.js";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { History, NamedVersion, OwnName } from "./history.js";
 import { figureChoices } from "./kq-references.js";
 import type { Methods } from "./methods.js";
@@ -141,7 +141,9 @@ export function createHistoryService(options: {
       const { path, id, baseRevision } = params;
       const now = revisionOf(await bytesNow(path));
       if (now !== baseRevision)
-        throw new MethodError("conflict", "the file changed since it was read", { revision: now });
+        throw refusal("conflict", "the file changed since it was read", undefined, {
+          revision: now,
+        });
       const named = await history.named(id);
       const files = named
         ? await Promise.all(

@@ -13,7 +13,7 @@ import {
   type VocabularyConcept,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, refusal } from "./errors.js";
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import type { ServerMembership } from "./keyword-selection.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
@@ -265,11 +265,19 @@ export function createKeywordProvenanceService(options: {
         const normalForm = formOf(params.label);
         const existing = holder(normalForm, scope);
         if (existing !== undefined)
-          throw new MethodError(
-            "duplicate_keyword",
-            `"${normalForm}" already exists${existing.preferredTerm === undefined ? "" : ` under the preferred term "${existing.preferredTerm.label}"`}`,
-            { existing },
-          );
+          throw existing.preferredTerm === undefined
+            ? refusal(
+                "duplicate_keyword",
+                `"{keyword}" already exists`,
+                { keyword: normalForm },
+                { existing },
+              )
+            : refusal(
+                "duplicate_keyword",
+                `"{keyword}" already exists under the preferred term "{term}"`,
+                { keyword: normalForm, term: existing.preferredTerm.label },
+                { existing },
+              );
         const wanted = [...new Set(params.refs ?? [])];
         if (wanted.length > 0) {
           const { refs } = scan(scope);

@@ -6,8 +6,8 @@
 import type { HttpClient } from "@kinquiria/discovery";
 import { LibraryCatalog, recordCitationCounts } from "@kinquiria/library";
 import { createPasses, type Libraries, librariesOf } from "./background-pass.js";
-import { COUNT_BATCH, doiOf, lookupCitationCounts, NO_GRANT_MESSAGE } from "./doi-lookup.js";
-import { domain, MethodError } from "./errors.js";
+import { COUNT_BATCH, doiOf, lookupCitationCounts } from "./doi-lookup.js";
+import { domain, refusal } from "./errors.js";
 import type { CitationCountsTask, Methods } from "./methods.js";
 
 const ACTOR = { id: "app:citation-counts" };
@@ -55,7 +55,10 @@ export function createCitationCountService(options: {
             options.http,
           );
           if (answer.status === "no_grant")
-            throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+            throw refusal(
+              "network_not_granted",
+              "this build has no network grant; online lookup is unavailable",
+            );
           if (answer.status === "unreachable") {
             counts.failed += asked.length;
             failure = answer.reason;

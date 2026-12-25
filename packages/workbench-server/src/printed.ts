@@ -14,7 +14,7 @@ import {
 } from "@kinquiria/formats";
 import { type PageBox, printedInBox } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import { fileStem, isThere } from "./free-name.js";
 import type { Methods } from "./methods.js";
 import type { PictureAsk } from "./picture-ask.js";
@@ -119,7 +119,7 @@ export function createPrinted(documents: DocumentService, pictures: Pick<Picture
       await documents.create({ path, text: tableCsv(file) });
       return { path, printed };
     }
-    throw new MethodError("rejected", "there are too many tables of that name");
+    throw refusal("rejected", "there are too many tables of that name");
   }
 
   return { transcribe, create };

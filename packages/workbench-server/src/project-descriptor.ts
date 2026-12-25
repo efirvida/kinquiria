@@ -15,7 +15,7 @@ import {
   syncProject,
 } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 export interface DescriptorKeeper {
@@ -90,9 +90,9 @@ export function createDescriptorEditor(options: {
     const { field, library, was, text } = params;
     if ((field === "library") !== (library !== undefined))
       throw new InvalidParams("`library` goes with the field `library`, and only with it");
-    if (text.length > MAX_TEXT) throw new MethodError("rejected", "the text is too long");
+    if (text.length > MAX_TEXT) throw refusal("rejected", "the text is too long");
     if (field === "title" && text.trim() === "")
-      throw new MethodError("rejected", "a project needs a title");
+      throw refusal("rejected", "a project needs a title");
     options.guard(text);
     const place = (field === "library" ? { field, library } : { field }) as ProjectPlace;
     // The bytes first: what changes after them is found when they are replaced.
@@ -104,7 +104,7 @@ export function createDescriptorEditor(options: {
       field === "library"
         ? present.libraries.find(({ id }) => id === library)?.text
         : present[field];
-    if (now === undefined) throw new MethodError("not_found", "the project has no such library");
+    if (now === undefined) throw refusal("not_found", "the project has no such library");
     if (now !== was) return { saved: false, now: present };
     let next: string;
     try {

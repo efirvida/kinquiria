@@ -14,6 +14,63 @@ const read = () =>
   Object.fromEntries(files().map((name) => [name, readFileSync(join(folder, name), "utf8")]));
 
 const check = process.argv.includes("--check");
+
+// The sentences the server refuses with (`refusal(code, "sentence with {names}", values)` in its code) are written
+// into a file of the interface, so that they are translated with the rest (ADR-0076 decision 5).
+const serverSrc = resolve(app, "../workbench-server/src");
+const listed = join(app, "src/renderer/i18n/server-sentences.ts");
+function serverSentences() {
+  const found = new Set();
+  const problems = [];
+  for (const name of readdirSync(serverSrc, { recursive: true })) {
+    if (!name.endsWith(".ts") || name.endsWith(".test.ts") || name.endsWith(".d.ts")) continue;
+    const code = readFileSync(join(serverSrc, name), "utf8");
+    for (const call of code.matchAll(/(?<![\w.])refusal\(\s*/g)) {
+      const rest = code.slice(call.index + call[0].length);
+      // The code, then the sentence: both written as they are, never built.
+      const args = rest.match(
+        /^(?:"(?:[^"\\\n]|\\.)*"|[\w.]+)\s*,\s*("(?:[^"\\\n]|\\.)*"|`(?:[^`\\$]|\\.)*`)\s*[,)]/,
+      );
+      if (/^code: string/.test(rest)) continue; // the definition itself
+      if (!args) {
+        const line = code.slice(0, call.index).split("\n").length;
+        problems.push(`${name}:${line}: the sentence of a refusal is written as one plain text`);
+        continue;
+      }
+      found.add(args[1].startsWith("`") ? args[1].slice(1, -1).replace(/\\`/g, "`") : JSON.parse(args[1]));
+    }
+  }
+  if (problems.length > 0) {
+    console.error(problems.join("\n"));
+    process.exit(1);
+  }
+  return [...found].sort();
+}
+const sentencesFile = (sentences) =>
+  [
+    "// biome-ignore-all format: written by scripts/i18n.mjs from the sentences the server refuses with",
+    'import type { MessageDescriptor } from "@lingui/core";',
+    ...(sentences.length > 0 ? ['import { msg } from "@lingui/core/macro";'] : []),
+    "",
+    "export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {",
+    ...sentences.map((text) => `  ${JSON.stringify(text)}: msg({ message: ${JSON.stringify(text)} }),`),
+    "};",
+    "",
+  ].join("\n");
+const wanted = sentencesFile(serverSentences());
+let had = "";
+try {
+  had = readFileSync(listed, "utf8");
+} catch {}
+if (had !== wanted) {
+  if (check) {
+    console.error(
+      "Out of date: src/renderer/i18n/server-sentences.ts. Run pnpm --filter @kinquiria/workbench-app i18n:extract",
+    );
+    process.exitCode = 1;
+  } else writeFileSync(listed, wanted);
+}
+
 const before = read();
 const run = spawnSync("pnpm", ["exec", "lingui", "extract", "--clean"], { cwd: app, encoding: "utf8" });
 if (run.status !== 0) {

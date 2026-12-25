@@ -14,7 +14,7 @@ import {
   withdrawProblem,
   writeProblem,
 } from "@kinquiria/ledger";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { LedgerLibrary } from "./ledger-service.js";
 import type { Methods } from "./methods.js";
 
@@ -52,7 +52,7 @@ export function createProblems(options: {
       );
   const holding = async (id: string): Promise<LedgerLibrary> => {
     const found = (await all()).find(({ problem }) => problem.id === id);
-    if (found === undefined) throw new MethodError("not_found", `no problem ${id}`);
+    if (found === undefined) throw refusal("not_found", "no problem {id}", { id });
     return options.writable(found.library);
   };
 
@@ -105,15 +105,13 @@ export function createProblems(options: {
       const [first] = passages;
       const holder = id !== undefined ? await holding(id) : first?.from;
       if (holder === undefined)
-        throw new MethodError(
-          "rejected",
-          "a problem needs the words of a work that says it is not known",
-        );
+        throw refusal("rejected", "a problem needs the words of a work that says it is not known");
       const other = passages.find(({ from }) => from.id !== holder.id)?.from;
       if (other !== undefined)
-        throw new MethodError(
+        throw refusal(
           "rejected",
-          `a problem rests on the references of one library, and these are in ${holder.id} and ${other.id}`,
+          "a problem rests on the references of one library, and these are in {one} and {other}",
+          { one: holder.id, other: other.id },
         );
       const { root } = options.writable(holder);
       const look = options.look(root);
@@ -238,11 +236,11 @@ export function createProblemSearch(options: {
     const known = await options.problems();
     const about = known.find(({ id }) => id === problem);
     if (problem !== undefined && about === undefined)
-      throw new MethodError("not_found", `no problem ${problem}`);
+      throw refusal("not_found", "no problem {id}", { id: problem });
     const name =
       theme === undefined ? undefined : options.themeName(theme.libraryId, theme.themeId);
     if (theme !== undefined && name === undefined)
-      throw new MethodError("not_found", "That theme is not in the library any more.");
+      throw refusal("not_found", "That theme is not in the library any more.");
     // A problem rests on the works of its own library, so what is about one is looked for only there.
     const home = theme?.libraryId ?? about?.works[0]?.ref.replace(/:[^:]*$/, "");
     const readable = options
@@ -266,7 +264,7 @@ export function createProblemSearch(options: {
       })
       .filter(({ total }) => total > 0);
     if (readable.length === 0)
-      throw new MethodError(
+      throw refusal(
         "not_found",
         "None of these works can be read: add their PDFs to a library that can be changed.",
       );

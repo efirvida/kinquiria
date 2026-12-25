@@ -17,7 +17,7 @@ import {
 } from "@kinquiria/harness";
 import { boundTag, readTagsField, tagKey, tagLabel, tagRef, tagsProblem } from "@kinquiria/library";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./methods.js";
 
@@ -299,8 +299,8 @@ export function createNoteTagsService(options: {
     const held = tagProposals(scope.root)
       .list()
       .find((one) => one.id === params.id);
-    if (held === undefined) throw new MethodError("not_found", "no such suggestion");
-    if (held.state !== "pending") throw new MethodError("rejected", "it was decided already");
+    if (held === undefined) throw refusal("not_found", "no such suggestion");
+    if (held.state !== "pending") throw refusal("rejected", "it was decided already");
     const by = person();
     const ts = now().toISOString();
     if (params.decision === "accept") {
@@ -326,7 +326,7 @@ export function createNoteTagsService(options: {
     const scope = scopes.write(params.libraryId);
     const log = tagProposals(scope.root);
     const held = log.list().find((one) => one.id === params.id);
-    if (held === undefined) throw new MethodError("not_found", "no such suggestion");
+    if (held === undefined) throw refusal("not_found", "no such suggestion");
     const by = person();
     const ts = now().toISOString();
     log.reopen(held.id, by, ts);

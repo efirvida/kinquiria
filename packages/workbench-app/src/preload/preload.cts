@@ -37,11 +37,17 @@ interface Refusal {
   readonly code: string;
   readonly message: string;
   readonly data?: { readonly revision: string };
+  /** The sentence and its values, for the page to write it in the person's language. */
+  readonly said?: unknown;
 }
 
 function refusal(error: Record<string, unknown>): Refusal {
-  const { data } = error;
-  const base = { code: String(error.code), message: String(error.message) };
+  const { data, said } = error;
+  const base = {
+    code: String(error.code),
+    message: String(error.message),
+    ...(isRecord(said) ? { said } : {}),
+  };
   return isRecord(data) && typeof data.revision === "string"
     ? { ...base, data: { revision: data.revision } }
     : base;

@@ -283,6 +283,8 @@ const readCalls: Calls = [
   ["manuscript.references", { type: "passage" }],
   ["manuscript.references", { type: "note" }],
   ["manuscript.definitions", { path: "manuscript/main.tex" }],
+  ["manuscript.sync.forward", { path: "manuscript/main.tex", line: 1 }],
+  ["manuscript.sync.inverse", { path: "manuscript/main.tex", page: 1, x: 100, y: 100 }],
   ["manuscript.structure", { path: "manuscript/main.tex" }],
   ["manuscript.toolchain", {}],
   ["map.list", {}],

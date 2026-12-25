@@ -10,7 +10,7 @@ import {
   workspacePath,
 } from "@kinquiria/harness";
 import { normalizeKeyword, withManualKeywords } from "@kinquiria/library/keywords";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
@@ -50,10 +50,15 @@ export function requireOwnKeywords(
   const own = keywordFormsOf(sources, scope);
   const foreign = [...new Set(forms)].filter((form) => !own.has(form));
   if (foreign.length > 0)
-    throw new MethodError(
-      "keyword_not_in_library",
-      `${foreign.map((form) => `"${form}"`).join(", ")} ${foreign.length === 1 ? "is" : "are"} not ${foreign.length === 1 ? "a keyword" : "keywords"} of library ${scope.id}`,
-    );
+    throw foreign.length === 1
+      ? refusal("keyword_not_in_library", `"{form}" is not a keyword of library {id}`, {
+          form: String(foreign[0]),
+          id: scope.id,
+        })
+      : refusal("keyword_not_in_library", "{forms} are not keywords of library {id}", {
+          forms: foreign.map((form) => `"${form}"`).join(", "),
+          id: scope.id,
+        });
 }
 
 /**

@@ -41,7 +41,7 @@ import {
   writeDraft,
 } from "@kinquiria/ledger";
 import { LibraryCatalog } from "@kinquiria/library";
-import { MethodError } from "./errors.js";
+import { MethodError, refusal } from "./errors.js";
 import type { KeptFile } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
 import { createProblems } from "./problems.js";
@@ -61,7 +61,11 @@ const RULES = new Set(
   [...Object.values(LOCATOR_PROCEDURES), KEPT_FILE].map(({ id, version }) => `${id} ${version}`),
 );
 
-const NO_PDF = "the PDF of that passage is not in the library, so the passage cannot be looked for";
+const noPdf = (): MethodError =>
+  refusal(
+    "rejected",
+    "the PDF of that passage is not in the library, so the passage cannot be looked for",
+  );
 
 export interface LedgerLibrary {
   readonly id: string;
@@ -173,9 +177,10 @@ export function createLedgerService(options: LedgerServiceOptions) {
   const you = (by: string) => (by === options.actor() ? { byYou: true as const } : {});
   const writable = (library: LedgerLibrary): LedgerLibrary => {
     if (library.readOnly)
-      throw new MethodError(
+      throw refusal(
         "read_only_library",
-        `library ${library.id} is read-only: its claims cannot be changed`,
+        "library {library} is read-only: its claims cannot be changed",
+        { library: library.id },
       );
     return library;
   };
@@ -183,7 +188,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
   const holding = async (id: string): Promise<LedgerLibrary> => {
     for (const { book, library } of await open())
       if ((await book.claim(id)) !== undefined) return writable(library);
-    throw new MethodError("not_found", `no claim ${id}`);
+    throw refusal("not_found", "no claim {id}", { id });
   };
   /** Writes, says it changed (a draft is no commit, so no watcher sees it), and keeps a refusal in words. */
   const write = async <T>(operation: () => T | Promise<T>): Promise<T> => {
@@ -264,7 +269,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
     const passage = passages.find((one) => one.note === note || one.path === note);
     const from = options.libraries().find(({ id }) => passage?.ref.startsWith(`${id}:`));
     if (passage === undefined || from === undefined)
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "evidence is a passage of a reference in the project's libraries, and that note is not on one",
       );
@@ -306,18 +311,19 @@ export function createLedgerService(options: LedgerServiceOptions) {
     let library: LedgerLibrary | undefined;
     const evidence = picked.map(({ note, result, relation }): PickedEvidence => {
       if ((note === undefined) === (result === undefined))
-        throw new MethodError("rejected", "evidence is one passage or one result");
+        throw refusal("rejected", "evidence is one passage or one result");
       if (result !== undefined) {
         const own = options.result(result);
         if (own === undefined)
-          throw new MethodError("rejected", "that result is not one the project keeps");
+          throw refusal("rejected", "that result is not one the project keeps");
         return { relation, result: own };
       }
       const { from, ...passage } = passageOf(note as string, passages);
       if (library !== undefined && library.id !== from.id)
-        throw new MethodError(
+        throw refusal(
           "rejected",
-          `a claim rests on the references of one library, and these are in ${library.id} and ${from.id}`,
+          "a claim rests on the references of one library, and these are in {one} and {other}",
+          { one: library.id, other: from.id },
         );
       library = from;
       return { relation, ...passage };
@@ -337,9 +343,10 @@ export function createLedgerService(options: LedgerServiceOptions) {
   ): Promise<void> => {
     if (picked === undefined) return;
     if (picked.library !== undefined && picked.library.id !== holder.id)
-      throw new MethodError(
+      throw refusal(
         "rejected",
-        `${id} is kept in ${holder.id}, and a claim rests on the references of its own library: that passage is in ${picked.library.id}`,
+        "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}",
+        { id, holder: holder.id, library: picked.library.id },
       );
     await write(async () => {
       const evidence: NewEvidence[] = [];
@@ -359,7 +366,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
         evidence,
         async (link) => {
           const check = await lookFor(holder.root, link);
-          if (check === undefined) throw new MethodError("rejected", NO_PDF);
+          if (check === undefined) throw noPdf();
           return check;
         },
         by(),
@@ -404,7 +411,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       },
       look: (root) => async (link) => {
         const check = await lookFor(root, link);
-        if (check === undefined) throw new MethodError("rejected", NO_PDF);
+        if (check === undefined) throw noPdf();
         return check;
       },
     }),
@@ -418,10 +425,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       const libraries = options.libraries();
       const [first] = libraries;
       if (first === undefined)
-        throw new MethodError(
-          "rejected",
-          "a number is kept in a library, and the project has none",
-        );
+        throw refusal("rejected", "a number is kept in a library, and the project has none");
       const held: LedgerLibrary[] = [];
       for (const library of libraries) {
         if (await holdsArtifact(library.root, value.id)) {
@@ -550,7 +554,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
           })),
         };
       }
-      throw new MethodError("not_found", `no claim ${id}`);
+      throw refusal("not_found", "no claim {id}", { id });
     },
 
     async records(): Promise<Methods["ledger.records"]["result"]> {
@@ -608,7 +612,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       evidence = [],
       without = [],
     }: Methods["ledger.claim.save"]["params"]): Promise<{ id: string }> {
-      if (text.trim() === "") throw new MethodError("rejected", "a claim needs a sentence");
+      if (text.trim() === "") throw refusal("rejected", "a claim needs a sentence");
       const picked = await evidenceOf(evidence);
       if (id !== undefined) {
         const holder = await holding(id);
@@ -620,7 +624,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       const libraries = options.libraries();
       const first = libraries[0];
       if (first === undefined)
-        throw new MethodError("rejected", "a claim is kept in a library, and the project has none");
+        throw refusal("rejected", "a claim is kept in a library, and the project has none");
       const holder =
         picked?.library === undefined
           ? (libraries.find((library) => !library.readOnly) ?? writable(first))
@@ -731,7 +735,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       const book = library === undefined ? undefined : await ClaimBook.open(library.root);
       const ids = library === undefined ? [] : LibraryCatalog.open(library.root).idsOf(sourceId);
       if (library === undefined || !book?.basis("source").some(({ id }) => ids.includes(id)))
-        throw new MethodError("not_found", `no claim rests on ${ref}`);
+        throw refusal("not_found", "no claim rests on {ref}", { ref });
       await this.markSource(writable(library), sourceId, reason);
       return {};
     },

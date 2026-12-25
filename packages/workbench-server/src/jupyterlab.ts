@@ -9,7 +9,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 
 /** Its first start reads every extension from disk: slow on a cold or a loaded computer. */
 const START_MS = 90_000;
@@ -130,17 +130,17 @@ export function createJupyterLab(options: JupyterLabOptions) {
       while (Date.now() < until) {
         if (failure !== undefined || gone(child)) {
           const last = said.trim().split("\n").at(-1)?.replaceAll(token, "…");
-          throw new MethodError(
-            "rejected",
-            `JupyterLab did not start: ${failure ?? (last || "it ended at once")}`,
-          );
+          const reason = failure ?? last;
+          throw reason === undefined || (failure === undefined && reason === "")
+            ? refusal("rejected", "JupyterLab did not start: it ended at once")
+            : refusal("rejected", "JupyterLab did not start: {reason}", { reason });
         }
         const base = await listening(runtime);
         if (base !== undefined) return base;
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       }
       child.kill("SIGKILL");
-      throw new MethodError("rejected", "JupyterLab did not start in time");
+      throw refusal("rejected", "JupyterLab did not start in time");
     };
     const server = { child, base: wait() };
     servers.set(place.python, server);

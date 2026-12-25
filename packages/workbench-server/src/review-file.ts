@@ -7,7 +7,7 @@ import { extname } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { isSafeRelativePath, PROPOSAL_LIMITS } from "@kinquiria/core";
 import type { TextAnchor } from "@kinquiria/formats";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import { isName } from "./person.js";
 
 /** The most a file may hold once it is open. */
@@ -87,7 +87,7 @@ export type ReviewFile =
 const pack = (value: object): Buffer => {
   const json = Buffer.from(JSON.stringify(value));
   if (json.length > MAX_REVIEW_BYTES)
-    throw new MethodError("rejected", "the manuscript and its figures are too large for one file");
+    throw refusal("rejected", "the manuscript and its figures are too large for one file");
   return gzipSync(json);
 };
 export const packCopy = ({ files, ...copy }: ReviewCopy): Buffer =>
@@ -213,16 +213,13 @@ export function readReviewFile(bytes: Buffer, most = MAX_REVIEW_BYTES): ReviewFi
   try {
     value = fields(JSON.parse(gunzipSync(bytes, { maxOutputLength: most }).toString("utf8")));
   } catch {
-    throw new MethodError("rejected", "this is not a review file, or it is damaged");
+    throw refusal("rejected", "this is not a review file, or it is damaged");
   }
   const kind = value.kind;
   if (kind !== "kinquiria-review-copy" && kind !== "kinquiria-review")
-    throw new MethodError("rejected", "this is not a review file, or it is damaged");
+    throw refusal("rejected", "this is not a review file, or it is damaged");
   if (value.schemaVersion !== 1)
-    throw new MethodError(
-      "rejected",
-      "this review file was made by a later version of the application",
-    );
+    throw refusal("rejected", "this review file was made by a later version of the application");
   try {
     const header = {
       id: id(value.id, COPY_ID),
@@ -247,6 +244,6 @@ export function readReviewFile(bytes: Buffer, most = MAX_REVIEW_BYTES): ReviewFi
     };
   } catch (error) {
     if (!(error instanceof Wrong)) throw error;
-    throw new MethodError("rejected", "this review file is damaged: something in it is not valid");
+    throw refusal("rejected", "this review file is damaged: something in it is not valid");
   }
 }

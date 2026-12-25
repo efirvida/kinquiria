@@ -10,7 +10,8 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
-import { basename, dirname, extname, join, normalize, relative, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { layoutRelative } from "@kinquiria/core";
 import {
   declaredLanguage,
@@ -36,7 +37,7 @@ import { detectLanguage, UNDETERMINED } from "@kinquiria/library";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
@@ -75,10 +76,15 @@ import {
   type ProposalRow,
   type SuggestionsService,
 } from "./suggestions.js";
+import { forward, inverse, parseSyncTex, type SyncTex } from "./synctex.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
 
 const MAX_TEX_BYTES = 8 * 1024 * 1024;
+/** A part of a document looks for its manuscript among this many documents at most. */
+const MAX_ROOTS_TRIED = 24;
+/** The SyncTeX of a book of a thousand pages is some tens of megabytes unpacked. */
+const MAX_SYNC_BYTES = 256 * 1024 * 1024;
 /** The preamble is where `\title` is; reading further for a list row would be wasted work. */
 const TITLE_SCAN_BYTES = 64 * 1024;
 
@@ -196,7 +202,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     // Resolved per call: the harness check realpaths the root itself.
     const root = realpathSync(options.projectDir);
     const target = workspacePath(options.projectDir, path);
-    if (!isTex(target)) throw new MethodError("rejected", "not a .tex file");
+    if (!isTex(target)) throw refusal("rejected", "not a .tex file");
     return { root, target, rel: posix(relative(root, target)) };
   };
 
@@ -230,18 +236,18 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   async function readTex(target: string): Promise<Buffer> {
     try {
       const stat = await lstat(target);
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
-      if (stat.size > MAX_TEX_BYTES) throw new MethodError("rejected", "file too large");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
+      if (stat.size > MAX_TEX_BYTES) throw refusal("rejected", "file too large");
       return await readFile(target);
     } catch (error) {
-      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
       throw error;
     }
   }
 
   const decode = (bytes: Buffer, cut = false): string => {
     const read = decodeText(bytes, cut);
-    if (read === undefined) throw new MethodError("rejected", "not a text file");
+    if (read === undefined) throw refusal("rejected", "not a text file");
     return read.text;
   };
 
@@ -502,8 +508,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             ]
           : [];
       // One build of a manuscript at a time, as a second environment or kernel request is refused rather than queued.
-      if (building.has(rel))
-        throw new MethodError("conflict", "this manuscript is already being built");
+      if (building.has(rel)) throw refusal("conflict", "this manuscript is already being built");
       building.add(rel);
       try {
         // Before the tool starts, inside the one-build-at-a-time refusal above. A person's own refs.bib is never touched.
@@ -692,6 +697,81 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
+  /** The SyncTeX of the last build of a manuscript, read once for each build (the file's time says which). */
+  const syncs = new Map<string, { at: number; sync: SyncTex }>();
+  async function syncOf(path: string) {
+    const { root, target, rel } = confine(path);
+    const stem = basename(target, extname(target));
+    const outDir = join(root, buildRoot, rel.replace(/\.tex$/i, ""));
+    for (const name of [`${stem}.synctex.gz`, `${stem}.synctex`]) {
+      const file = join(outDir, name);
+      const info = await stat(file).catch(() => undefined);
+      if (info === undefined || !info.isFile() || info.size > MAX_SYNC_BYTES) continue;
+      const kept = syncs.get(file);
+      if (kept?.at === info.mtimeMs) return { root, target, rel, stem, sync: kept.sync };
+      try {
+        const bytes = await readFile(file);
+        const text = name.endsWith(".gz")
+          ? gunzipSync(bytes, { maxOutputLength: MAX_SYNC_BYTES })
+          : bytes;
+        const sync = parseSyncTex(text.toString("utf8"));
+        syncs.set(file, { at: info.mtimeMs, sync });
+        return { root, target, rel, stem, sync };
+      } catch {
+        // A file cut short or too large when unpacked: as if there were none.
+      }
+    }
+    return { root, target, rel, stem, sync: undefined };
+  }
+  /** Where a line of the source is in the PDF of the last build. */
+  async function syncForward(
+    params: Methods["manuscript.sync.forward"]["params"],
+  ): Promise<Methods["manuscript.sync.forward"]["result"]> {
+    return domainAsync(async () => {
+      const { target, rel, stem, sync } = await syncOf(params.path);
+      if (sync === undefined) return { status: "none", why: "not_built" };
+      const source = params.file === undefined ? target : confine(params.file).target;
+      // The compiler names its files whole, or from the folder of the manuscript.
+      const found =
+        forward(sync, source, params.line) ??
+        forward(sync, relative(dirname(target), source), params.line);
+      if (found === undefined || found.rects.length === 0)
+        return { status: "none", why: "not_there" };
+      return {
+        status: "found",
+        pdf: posix(join(dirname(rel), `${stem}.pdf`)),
+        line: found.line,
+        rects: found.rects.map((rect) => ({ ...rect })),
+      };
+    });
+  }
+
+  /** The file of the project and the line a place of the built PDF comes from. */
+  async function syncInverse(
+    params: Methods["manuscript.sync.inverse"]["params"],
+  ): Promise<Methods["manuscript.sync.inverse"]["result"]> {
+    return domainAsync(async () => {
+      const { root, target, sync } = await syncOf(params.path);
+      if (sync === undefined) return { status: "none", why: "not_built" };
+      const found = inverse(sync, params.page, params.x, params.y);
+      if (found === undefined) return { status: "none", why: "not_there" };
+      // The compiler names its files whole, as they were when it ran: a project that has moved since is still the same
+      // project, so a file is placed from the folder the manuscript was in then.
+      const then = [...sync.inputs.values()].find(
+        (name) => isAbsolute(name) && basename(name) === basename(target),
+      );
+      const whole = !isAbsolute(found.file)
+        ? join(dirname(target), found.file)
+        : then === undefined
+          ? found.file
+          : join(dirname(target), relative(dirname(normalize(then)), found.file));
+      const file = posix(relative(root, normalize(whole)));
+      // A class or a package of the LaTeX of this computer is not a file of the project.
+      if (file.startsWith("..") || isAbsolute(file)) return { status: "none", why: "outside" };
+      return { status: "found", file, line: found.line };
+    });
+  }
+
   /** Whether the manuscript uses a `kq` macro and inputs the definitions, by the build's own scan. */
   async function definitions(
     params: Methods["manuscript.definitions"]["params"],
@@ -728,6 +808,24 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         const whole = await collectCitations(options.projectDir, root.target);
         if (whole.files.includes(own.rel)) return { root: root.rel, ...partsOf(whole) };
       }
+      // A part of a document (no `\documentclass`) that the project's main manuscript does not read, or a project
+      // that names none: the manuscript is looked for among the documents of its folder and of the ones over it,
+      // the nearest first.
+      if (!hasDocument(text)) {
+        const over = (path: string) => (dirname(path) === "." ? "" : `${dirname(path)}/`);
+        const near = (await scanner.scan()).files.manuscript
+          .filter((path) => path !== own.rel && path !== main && own.rel.startsWith(over(path)))
+          .sort((a, b) => over(b).length - over(a).length || a.localeCompare(b))
+          .slice(0, MAX_ROOTS_TRIED);
+        for (const path of near) {
+          const root = confine(path);
+          const bytes = await readTex(root.target).catch(() => undefined);
+          const read = bytes && decodeText(bytes, false)?.text;
+          if (read === undefined || !hasDocument(read)) continue;
+          const whole = await collectCitations(options.projectDir, root.target);
+          if (whole.files.includes(own.rel)) return { root: root.rel, ...partsOf(whole) };
+        }
+      }
       return { root: own.rel, ...partsOf(await collectCitations(options.projectDir, own.target)) };
     });
   }
@@ -762,6 +860,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     build,
     references,
     definitions,
+    syncForward,
+    syncInverse,
     noteChanged,
   };
 }

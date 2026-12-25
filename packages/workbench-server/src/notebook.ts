@@ -14,7 +14,7 @@ import { lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import {
   emptyNotebook,
   languageOf,
@@ -197,15 +197,15 @@ export type CellAddress = { readonly cellId: string } | { readonly cellIndex: nu
 export function cellPosition(cells: readonly NbCell[], address: CellAddress): number {
   if ("cellId" in address) {
     const index = cells.findIndex((cell) => cell.id === address.cellId);
-    if (index < 0) throw new MethodError("not_found", "no such cell");
+    if (index < 0) throw refusal("not_found", "no such cell");
     return index;
   }
   const { cellIndex } = address;
   if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex >= cells.length)
-    throw new MethodError(
-      "not_found",
-      `no cell at index ${cellIndex}: the notebook has ${cells.length} cells`,
-    );
+    throw refusal("not_found", "no cell at index {cellIndex}: the notebook has {count} cells", {
+      cellIndex,
+      count: cells.length,
+    });
   return cellIndex;
 }
 
@@ -302,13 +302,13 @@ export function createNotebookService(options: NotebookServiceOptions) {
     const root = realpathSync(options.projectDir);
     // The harness's `workspacePath` also admits the library roots: a notebook is a project file.
     const lexical = relative(root, resolve(root, path));
-    if (outside(lexical)) throw new MethodError("rejected", "path must remain inside the project");
+    if (outside(lexical)) throw refusal("rejected", "path must remain inside the project");
     const target = workspacePath(options.projectDir, path);
     const real = relative(root, target);
-    if (outside(real)) throw new MethodError("rejected", "path must remain inside the project");
+    if (outside(real)) throw refusal("rejected", "path must remain inside the project");
     if (skippedPath(lexical) || skippedPath(real))
-      throw new MethodError("rejected", "path is in a hidden folder");
-    if (!isNotebook(target)) throw new MethodError("rejected", "not a .ipynb file");
+      throw refusal("rejected", "path is in a hidden folder");
+    if (!isNotebook(target)) throw refusal("rejected", "not a .ipynb file");
     return { target, rel: posix(real) };
   };
 
@@ -316,11 +316,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
   async function readBytes(target: string): Promise<Buffer> {
     try {
       const stat = await lstat(target);
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
-      if (stat.size > MAX_NOTEBOOK_BYTES) throw new MethodError("rejected", "file too large");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
+      if (stat.size > MAX_NOTEBOOK_BYTES) throw refusal("rejected", "file too large");
       return await readFile(target);
     } catch (error) {
-      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
       throw error;
     }
   }
@@ -329,7 +329,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch {
-      throw new MethodError("rejected", "not UTF-8 text");
+      throw refusal("rejected", "not UTF-8 text");
     }
   };
 
@@ -404,11 +404,15 @@ export function createNotebookService(options: NotebookServiceOptions) {
     const { target, rel } = confine(path);
     const notebook = parseNotebook(decode(await readBytes(target)));
     const cell = notebook.cells[cellIndex];
-    if (cell === undefined) throw new MethodError("not_found", `no cell at index ${cellIndex}`);
+    if (cell === undefined)
+      throw refusal("not_found", "no cell at index {cellIndex}", { cellIndex });
     const outputs = cell.cell_type === "code" ? cell.outputs : [];
     const out = output === undefined ? undefined : outputs[output];
     if (output !== undefined && out === undefined)
-      throw new MethodError("not_found", `cell ${cellIndex + 1} has no output ${output + 1}`);
+      throw refusal("not_found", "cell {cell} has no output {output}", {
+        cell: cellIndex + 1,
+        output: output + 1,
+      });
     return { rel, notebook, cell, out };
   }
 
@@ -437,7 +441,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   ): Promise<Methods["notebook.keepOutput"]["result"]> {
     return domainAsync(async () => {
       const { rel, cell, out } = await look(params.path, params.cellIndex, params.output);
-      if (out === undefined) throw new MethodError("not_found", "no such output");
+      if (out === undefined) throw refusal("not_found", "no such output");
       const info = sessions.info(rel);
       const source: CellProvenance = {
         notebook: rel,
@@ -502,7 +506,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     params: Extract<Methods["references.create"]["params"], { from: "notebook" }>,
   ): Promise<{ path: string }> {
     return domainAsync(async () => {
-      if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
+      if (params.title.trim() === "") throw refusal("rejected", "a note needs a title");
       const anchored =
         params.anchor === undefined
           ? undefined
@@ -641,7 +645,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
       const info = sessions.info(rel);
       if (!info.available) return refused(info);
       const { cell, address } = resolveCell(notebook, params);
-      if (cell.cell_type !== "code") throw new MethodError("rejected", "not a code cell");
+      if (cell.cell_type !== "code") throw refusal("rejected", "not a code cell");
       const runId = sessions.start(rel, sourceText(cell), {
         output: (output) => {
           options.output(runId, address, output);
@@ -695,7 +699,8 @@ export function createNotebookService(options: NotebookServiceOptions) {
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
         await readBytes(target);
-        if (options.openLab === undefined) throw new MethodError("rejected", NO_KERNEL_REASON);
+        if (options.openLab === undefined)
+          throw refusal("rejected", "no managed environment or Jupyter server in this build");
         return { url: await options.openLab(rel) };
       }),
     complete: (params: Methods["notebook.complete"]["params"]) =>

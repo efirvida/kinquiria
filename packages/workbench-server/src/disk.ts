@@ -5,7 +5,7 @@
  */
 import { lstat, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 type Status = Methods["disk.status"]["result"];
@@ -67,9 +67,9 @@ export function createDisk(options: DiskOptions) {
     status,
     async clean(params: Methods["disk.clean"]["params"]): Promise<Status> {
       if (params?.consent !== true)
-        throw new MethodError("confirmation_required", "deleting needs the person's confirmation");
+        throw refusal("confirmation_required", "deleting needs the person's confirmation");
       if (options.busy())
-        throw new MethodError(
+        throw refusal(
           "conflict",
           "An environment is being installed from these files. Clean up when it has ended.",
         );

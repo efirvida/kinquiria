@@ -4,7 +4,7 @@ import {
   fileCredentials,
   validateCredentialValue,
 } from "@kinquiria/discovery";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { configurationPath } from "./settings-store.js";
 
@@ -22,7 +22,7 @@ export function createCredentialsStore(
     try {
       return fn();
     } catch {
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "Credentials store could not be accessed securely. Check owner-only permissions (directory 700, file 600).",
       );

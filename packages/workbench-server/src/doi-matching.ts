@@ -31,10 +31,9 @@ import {
   doiOf,
   type LookupFields,
   lookupDoiFields,
-  NO_GRANT_MESSAGE,
   providerName,
 } from "./doi-lookup.js";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import type { DoiLookupTask, Methods } from "./methods.js";
 import { readSought, sameTitle } from "./reference-find.js";
 import { agreed, agreement, searchByTitle } from "./title-search.js";
@@ -85,7 +84,8 @@ export function createDoiMatchService(options: {
     const { state } = LibraryCatalog.open(library.root);
     return state.sources.filter((source) => doiOf(source) === undefined);
   };
-  const noGrant = () => new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+  const noGrant = () =>
+    refusal("network_not_granted", "this build has no network grant; online lookup is unavailable");
   let failure: string | undefined;
 
   /** The DOI another identifier of the reference leads to. */
@@ -252,7 +252,7 @@ export function createDoiMatchService(options: {
         const library = writableLibrary(options, libraryId);
         const match = pendingDoiMatches(LibraryCatalog.open(library.root).state).get(sourceId);
         if (match === undefined)
-          throw new MethodError("rejected", `no DOI waits for a decision on ${sourceId}`);
+          throw refusal("rejected", "no DOI waits for a decision on {sourceId}", { sourceId });
         if (params.decision === "accepted") await options.setDoi(params.qualifiedRef, match.doi);
         const answered: Omit<DoiMatchRecord, "recordVersion" | "id"> = {
           sourceId,

@@ -15,7 +15,7 @@ import {
   sourceFieldsInForce,
 } from "@kinquiria/library";
 import { type Libraries, writableLibrary } from "./background-pass.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { notesOfReference } from "./library-exclude.js";
 import type { Methods } from "./methods.js";
 
@@ -36,7 +36,7 @@ export function createMergeService(options: {
   function pair(qualifiedRef: string, otherRef: string) {
     const [mine, theirs] = [parseQualifiedRef(qualifiedRef), parseQualifiedRef(otherRef)];
     if (mine.libraryId !== theirs.libraryId)
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "only two references of one library can be merged; copy one of them into the library of the other first",
       );
@@ -47,7 +47,8 @@ export function createMergeService(options: {
       [subject, qualifiedRef],
       [other, otherRef],
     ] as const)
-      if (found === undefined) throw new MethodError("not_found", `unknown source: ${ref}`);
+      if (found === undefined)
+        throw refusal("not_found", "unknown source: {qualifiedRef}", { qualifiedRef: ref });
     if (subject === undefined || other === undefined || subject.id === other.id)
       throw new InvalidParams("params.otherRef: a reference cannot be merged with itself");
     return { library, catalog, subject, other };
@@ -59,11 +60,10 @@ export function createMergeService(options: {
     const library = writableLibrary(options.libraries, libraryId);
     const catalog = LibraryCatalog.open(library.root);
     if (catalog.source(sourceId) === undefined)
-      throw new MethodError("not_found", `unknown source: ${qualifiedRef}`);
+      throw refusal("not_found", "unknown source: {qualifiedRef}", { qualifiedRef });
     const subject = catalog.resolve(sourceId);
     const last = catalog.joinsOf(sourceId).findLast(({ to }) => to === subject);
-    if (last === undefined)
-      throw new MethodError("rejected", "this reference is not made of two records");
+    if (last === undefined) throw refusal("rejected", "this reference is not made of two records");
     return { library, catalog, subject, last };
   }
 

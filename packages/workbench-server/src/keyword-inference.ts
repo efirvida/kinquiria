@@ -14,7 +14,7 @@ import {
   reopenInferredKeyword,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domainAsync, MethodError } from "./errors.js";
+import { domainAsync, refusal } from "./errors.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
@@ -103,14 +103,16 @@ export function createKeywordInferenceService(options: {
       if (params.refs !== undefined) {
         const wanted = [...new Set(params.refs)];
         if (wanted.length > MAX_INFERENCE_BATCH)
-          throw new MethodError(
-            "invalid_params",
-            `At most ${MAX_INFERENCE_BATCH} sources at a time.`,
-          );
+          throw refusal("invalid_params", "At most {most} sources at a time.", {
+            most: MAX_INFERENCE_BATCH,
+          });
         const known = new Map(all.map((source) => [source.qualifiedRef, source]));
         const missing = wanted.find((ref) => !known.has(ref));
         if (missing !== undefined)
-          throw new MethodError("not_found", `${missing} is not a source of library ${scope.id}.`);
+          throw refusal("not_found", "{ref} is not a source of library {library}.", {
+            ref: missing,
+            library: scope.id,
+          });
         chosen = wanted.flatMap((ref) => known.get(ref) ?? []);
       } else {
         const lacking = all
@@ -120,7 +122,7 @@ export function createKeywordInferenceService(options: {
         remaining = lacking.length - chosen.length;
       }
       if (chosen.length === 0)
-        throw new MethodError("not_found", "No source without declared keywords to read.");
+        throw refusal("not_found", "No source without declared keywords to read.");
       const taskId = await options.start({
         text: buildInferencePrompt(options.workspace, scope, chosen),
         shown: `Ask for keywords of ${chosen.length} source${chosen.length === 1 ? "" : "s"}`,
@@ -165,7 +167,9 @@ export function createKeywordInferenceService(options: {
             (p) => p.form !== normalForm || p.state !== "pending",
           )
         )
-          throw new MethodError("not_found", `No pending proposal for “${params.normalForm}”.`);
+          throw refusal("not_found", "No pending proposal for “{keyword}”.", {
+            keyword: params.normalForm,
+          });
         const out = await decideInferredKeyword(scope.root, {
           normalForm,
           decision: params.decision,
@@ -185,7 +189,9 @@ export function createKeywordInferenceService(options: {
             (p) => p.form !== normalForm || p.state === "pending",
           )
         )
-          throw new MethodError("not_found", `No decided proposal for “${params.normalForm}”.`);
+          throw refusal("not_found", "No decided proposal for “{keyword}”.", {
+            keyword: params.normalForm,
+          });
         const out = await reopenInferredKeyword(scope.root, {
           normalForm,
           by: person,
@@ -202,7 +208,7 @@ export function createKeywordInferenceService(options: {
         .sort((a, b) => b.sources - a.sources || (a.label < b.label ? -1 : 1))
         .slice(0, MAX_GROUP_KEYWORDS);
       if (keywords.length < 2)
-        throw new MethodError("not_found", "This library has fewer than two keywords to group.");
+        throw refusal("not_found", "This library has fewer than two keywords to group.");
       const taskId = await options.start({
         text: buildGroupingsPrompt(options.workspace, scope, keywords),
         shown: `Ask for preferred terms of ${scope.id}`,

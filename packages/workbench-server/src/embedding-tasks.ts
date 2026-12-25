@@ -22,7 +22,7 @@ import {
   type ProvisionProgress,
   provisionEmbeddingModel,
 } from "@kinquiria/harness";
-import { MethodError, safeMessage } from "./errors.js";
+import { refusal, safeMessage } from "./errors.js";
 import { isOffline } from "./managed-tool.js";
 import type { EmbeddingTask, Methods } from "./methods.js";
 
@@ -105,7 +105,7 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
   const { support } = options;
   const workspace = (): string => {
     if (options.projectDir === undefined)
-      throw new MethodError("no_project", "Open or create a project first");
+      throw refusal("no_project", "Open or create a project first");
     return options.projectDir;
   };
   const entries = new Map<string, Entry>();
@@ -290,14 +290,15 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
     /** Deletes the model's files. The vectors made with it stay with their libraries. */
     async remove(): Promise<Record<string, never>> {
       if ([...entries.values()].some((entry) => active(entry.task)))
-        throw new MethodError("conflict", "the search model is in use: wait or cancel first");
+        throw refusal("conflict", "the search model is in use: wait or cancel first");
       await rm(join(support.directory, support.model), { recursive: true, force: true });
       return {};
     },
 
     cancel(params: { taskId: string }): { taskId: string; state: EmbeddingTask["state"] } {
       const entry = entries.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry === undefined)
+        throw refusal("not_found", "unknown task: {taskId}", { taskId: params.taskId });
       if (active(entry.task)) entry.controller.abort();
       return { taskId: params.taskId, state: entry.task.state };
     },

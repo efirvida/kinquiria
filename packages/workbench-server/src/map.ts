@@ -11,7 +11,7 @@ import { basename, dirname, extname, join, posix as posixPath, relative, sep } f
 import { layoutPath, parseNote } from "@kinquiria/core";
 import { type NoteLibrary, noteFile, workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import { readJson } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
@@ -143,7 +143,7 @@ export function createMapService(options: MapServiceOptions) {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
     const root = realpathSync(options.projectDir);
     const target = workspacePath(options.projectDir, path);
-    if (!isCanvas(target)) throw new MethodError("rejected", "not a .canvas file");
+    if (!isCanvas(target)) throw refusal("rejected", "not a .canvas file");
     return { target, rel: posix(relative(root, target)) };
   };
 
@@ -151,11 +151,11 @@ export function createMapService(options: MapServiceOptions) {
   async function readBytes(target: string): Promise<Buffer> {
     try {
       const stat = await lstat(target);
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
-      if (stat.size > MAX_CANVAS_BYTES) throw new MethodError("rejected", "file too large");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
+      if (stat.size > MAX_CANVAS_BYTES) throw refusal("rejected", "file too large");
       return await readFile(target);
     } catch (error) {
-      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
       throw error;
     }
   }
@@ -164,7 +164,7 @@ export function createMapService(options: MapServiceOptions) {
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch {
-      throw new MethodError("rejected", "not UTF-8 text");
+      throw refusal("rejected", "not UTF-8 text");
     }
   };
 
@@ -313,7 +313,7 @@ export function createMapService(options: MapServiceOptions) {
           params.path ?? `${defaultFolder(options.projectDir, "maps")}/${params.name}`,
         );
         const bytes = Buffer.from(serializeCanvas(params.canvas ?? emptyCanvas()), "utf8");
-        if (bytes.length > MAX_CANVAS_BYTES) throw new MethodError("rejected", "canvas too large");
+        if (bytes.length > MAX_CANVAS_BYTES) throw refusal("rejected", "canvas too large");
         await documents.writeNew(target, bytes);
         const revision = revisionOf(bytes);
         documents.announce(rel, revision);
@@ -330,7 +330,7 @@ export function createMapService(options: MapServiceOptions) {
     return domainAsync(async () => {
       const place = confine(path);
       const stat = await lstat(place.target);
-      if (!stat.isFile()) throw new MethodError("rejected", "not a map");
+      if (!stat.isFile()) throw refusal("rejected", "not a map");
       return place;
     });
   }

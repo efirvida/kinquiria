@@ -615,12 +615,15 @@ test("unknown and unavailable libraries fail honestly, direct service calls also
       for (const [libraryId, code, message] of [
         ["unknown", "not_found", "unknown library: unknown"],
         ["lab-shared", "rejected", "the library is not available"],
-      ]) {
+      ] as const) {
         const response = await raw(method, {
           libraryId,
           ...(method === "library.network" ? { kind: "citation" } : {}),
         });
-        assert.deepEqual(response, { id: response.id, ok: false, error: { code, message } });
+        assert.equal(response.ok, false);
+        if (response.ok) continue;
+        assert.equal(response.error.code, code);
+        assert.equal(response.error.message, message);
         check();
         assert.equal(events.length, beforeEvents);
       }

@@ -13,7 +13,7 @@ import {
   MAX_ASSET_BYTES,
   sha256Bytes,
 } from "@kinquiria/library";
-import { domain, MethodError, safeMessage } from "./errors.js";
+import { domain, refusal, safeMessage } from "./errors.js";
 import { pdfToReview } from "./folder-import.js";
 import type { Methods, FolderImportTask as Task } from "./methods.js";
 import { askWhichWork } from "./title-search.js";
@@ -220,13 +220,15 @@ export function createImportTasks(options: ImportTasksOptions) {
 
     start(params: Start): { taskId: string } {
       if (params.lookupOnline && options.http === undefined)
-        throw new MethodError(
+        throw refusal(
           "network_not_granted",
           "the network is off for this project; online lookup is unavailable",
         );
       const { root, readOnly } = options.target(params.libraryId);
       if (readOnly)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        throw refusal("read_only_library", "library {libraryId} is read-only", {
+          libraryId: params.libraryId,
+        });
       const id = `T-${String(++counter).padStart(4, "0")}`;
       const entry = {
         task: {
@@ -256,13 +258,15 @@ export function createImportTasks(options: ImportTasksOptions) {
 
     files(params: { taskId: string; from: number }): { files: ImportedFile[] } {
       const entry = entries.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry === undefined)
+        throw refusal("not_found", "unknown task: {taskId}", { taskId: params.taskId });
       return { files: entry.files.slice(Math.max(0, params.from)) };
     },
 
     cancel(params: { taskId: string }): { taskId: string; state: Task["state"] } {
       const entry = entries.get(params.taskId);
-      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry === undefined)
+        throw refusal("not_found", "unknown task: {taskId}", { taskId: params.taskId });
       if (entry.task.state === "queued" || entry.task.state === "running") entry.controller.abort();
       return { taskId: params.taskId, state: entry.task.state };
     },

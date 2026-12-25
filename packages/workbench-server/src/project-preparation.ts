@@ -1,5 +1,5 @@
 import { readProject } from "@kinquiria/harness";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { PreparedRecord } from "./methods/project-preparation.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 
@@ -111,7 +111,7 @@ export function createProjectPreparation(options: {
         if (hasTime()) await read("keywords.recognise", { labels });
     });
     if (revision !== options.revision())
-      throw new MethodError("project_changed", "Project changed during preparation; prepare again");
+      throw refusal("project_changed", "Project changed during preparation; prepare again");
     return { projectPath: options.projectDir, stages, records };
   };
 }

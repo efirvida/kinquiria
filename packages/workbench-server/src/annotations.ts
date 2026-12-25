@@ -20,7 +20,7 @@ import {
   tagLabel,
   tagsProblem,
 } from "@kinquiria/library";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { NotedPassage } from "./ledger-service.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin } from "./notebook-notes.js";
@@ -168,9 +168,9 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     const text = (params.text ?? "").trim();
     if (text.length > MAX_TEXT) throw new InvalidParams("params.text: too long");
     if (params.kind === "note" && text === "")
-      throw new MethodError("rejected", "a note needs text; a highlight does not");
+      throw refusal("rejected", "a note needs text; a highlight does not");
     if (params.kind === "highlight" && text !== "")
-      throw new MethodError("rejected", "a highlight has no text; make it a note");
+      throw refusal("rejected", "a highlight has no text; make it a note");
     if (params.color !== undefined && !isAnnotationColor(params.color))
       throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
     const tags = checkedTags(params.tags);
@@ -230,7 +230,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
   async function find(id: string) {
     if (!ID.test(id)) throw new InvalidParams("params.id: not an annotation id");
     const hit = (await scan()).find((entry) => entry.record.id === id);
-    if (hit === undefined) throw new MethodError("not_found", "no such annotation");
+    if (hit === undefined) throw refusal("not_found", "no such annotation");
     return hit;
   }
 
@@ -240,9 +240,9 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     if (text.length > MAX_TEXT) throw new InvalidParams("params.text: too long");
     const kind = params.kind ?? (text === "" ? record.kind : "note");
     if (kind === "note" && text === "")
-      throw new MethodError("rejected", "a note needs text; delete it to remove it");
+      throw refusal("rejected", "a note needs text; delete it to remove it");
     if (kind === "highlight" && text !== "")
-      throw new MethodError("rejected", "a highlight has no text; make it a note");
+      throw refusal("rejected", "a highlight has no text; make it a note");
     if (params.color !== undefined && !isAnnotationColor(params.color))
       throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
     const tags = checkedTags(params.tags, record.tags);

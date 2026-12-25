@@ -21,8 +21,8 @@ import {
   librariesOf,
   writableLibrary,
 } from "./background-pass.js";
-import { checkRetraction, doiOf, NO_GRANT_MESSAGE } from "./doi-lookup.js";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { checkRetraction, doiOf } from "./doi-lookup.js";
+import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import type { Methods, RetractionTask } from "./methods.js";
 
 const CHECKER = { id: "app:retraction-check" };
@@ -90,7 +90,10 @@ export function createRetractionService(options: {
             if (signal.aborted) break;
             const answer = await checkRetraction(doiOf(source) as string, options.http);
             if (answer.status === "no_grant")
-              throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+              throw refusal(
+                "network_not_granted",
+                "this build has no network grant; online lookup is unavailable",
+              );
             if (answer.status === "answered") {
               counts.checked++;
               if (answer.answers.some((one) => one.reported)) counts.reported++;
@@ -190,13 +193,13 @@ export function createRetractionService(options: {
         const library = writableLibrary(options, libraryId);
         const catalog = LibraryCatalog.open(library.root);
         if (catalog.source(sourceId) === undefined)
-          throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);
+          throw refusal("not_found", "unknown source: {ref}", { ref: params.qualifiedRef });
         const standing = retractionStandings(catalog.state).get(sourceId);
         if (standing?.pending !== true)
-          throw new MethodError("rejected", `no report waits for a decision on ${sourceId}`);
+          throw refusal("rejected", "no report waits for a decision on {sourceId}", { sourceId });
         const reason = params.reason?.trim() ?? "";
         if (params.decision === "rejected" && reason === "")
-          throw new MethodError("rejected", "say why it is not marked");
+          throw refusal("rejected", "say why it is not marked");
         if (params.decision === "accepted")
           await options.mark(library, sourceId, reason || `reported by ${standing.by.join(", ")}`);
         const kept = await recordRetractionDecision(library.root, {

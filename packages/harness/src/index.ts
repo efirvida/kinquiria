@@ -345,6 +345,9 @@ export {
   suggestionExtension,
   suggestionTools,
 } from "./suggestion-tools.js";
+export * from "./systematic-judges.js";
+export * from "./systematic-store.js";
+export * from "./systematic-text.js";
 export {
   approveTaxonomyVersion,
   proposeTaxonomyVersion,
@@ -391,6 +394,3 @@ export {
   retractSource,
   WRITE_ACTOR,
 } from "./write-tools.js";
-export * from "./systematic-store.js";
-export * from "./systematic-text.js";
-export * from "./systematic-judges.js";

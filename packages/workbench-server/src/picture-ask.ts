@@ -3,7 +3,7 @@
  * shown to the person before, with who gets it; only the picture goes.
  */
 import { type AskOnceOptions, askOnce, modelFor } from "./ask-once.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import type { createProvidersService } from "./providers.js";
 
@@ -23,7 +23,7 @@ export function pictureOf(dataUrl: string): Buffer {
   const bytes = Buffer.from(dataUrl.slice(PNG.length), "base64");
   if (!bytes.subarray(0, PNG_START.length).equals(PNG_START))
     throw new InvalidParams("picture: expected a PNG as a data URL");
-  if (bytes.length > MAX_PICTURE) throw new MethodError("rejected", "the picture is too large");
+  if (bytes.length > MAX_PICTURE) throw refusal("rejected", "the picture is too large");
   return bytes;
 }
 
@@ -64,7 +64,7 @@ export function createPictureAsk(options: PictureAskOptions) {
     });
     const said = read(text ?? "");
     if (said === undefined)
-      throw new MethodError("rejected", "The model did not answer in a way that could be read.");
+      throw refusal("rejected", "The model did not answer in a way that could be read.");
     return { said, by };
   }
 

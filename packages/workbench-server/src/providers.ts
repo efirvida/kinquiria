@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { CredentialsStore } from "./credentials.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import { ENDPOINT_PROVIDERS, type Methods, providerModelSchema } from "./methods.js";
 import { validate } from "./schema.js";
 import { safeEndpoint } from "./settings.js";
@@ -249,7 +249,7 @@ export function createProvidersService(options: {
   const read = (): Partial<Record<Id, Saved>> => {
     const data = readConfiguration(options.path);
     if (!data || typeof data !== "object" || Array.isArray(data))
-      throw new MethodError("rejected", "Invalid provider configuration.");
+      throw refusal("rejected", "Invalid provider configuration.");
     for (const [id, entry] of Object.entries(data)) {
       // A provider whose plugin was removed stays in the file, inert, until the plugin returns.
       if (!ids().includes(id)) continue;
@@ -260,7 +260,7 @@ export function createProvidersService(options: {
           (key) => !["id", "authMethod", "baseUrl", "connected", "models"].includes(key),
         )
       )
-        throw new MethodError(
+        throw refusal(
           "rejected",
           "Invalid provider configuration; credentials belong only in the credentials store.",
         );
@@ -271,7 +271,7 @@ export function createProvidersService(options: {
         !Array.isArray(v.models) ||
         v.models.some((m) => validate(providerModelSchema, m).length)
       )
-        throw new MethodError("rejected", "Invalid provider configuration.");
+        throw refusal("rejected", "Invalid provider configuration.");
       check(v);
     }
     return data as Partial<Record<Id, Saved>>;

@@ -20,7 +20,7 @@ import type {
   ScriptPort,
 } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { type NbCell, type NbOutput, sourceText } from "./ipynb.js";
 import { type KernelInfo, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import {
@@ -161,7 +161,7 @@ export function createNotebookPort(service: Service, writtenIn?: WrittenIn): Not
       domainAsync(async () => {
         const current = await service.read({ path: input.path });
         if (current.revision !== input.baseRevision)
-          throw new MethodError("conflict", "the file changed since it was read", {
+          throw refusal("conflict", "the file changed since it was read", undefined, {
             revision: current.revision,
           });
         const cells = current.notebook.cells;
@@ -219,7 +219,7 @@ export function createNotebookPort(service: Service, writtenIn?: WrittenIn): Not
         if (edit === undefined) throw new InvalidParams("one cell per call");
         const current = await service.read({ path: input.path });
         if (current.revision !== input.baseRevision)
-          throw new MethodError("conflict", "the file changed since it was read", {
+          throw refusal("conflict", "the file changed since it was read", undefined, {
             revision: current.revision,
           });
         const position = cellPosition(current.notebook.cells, edit.address);

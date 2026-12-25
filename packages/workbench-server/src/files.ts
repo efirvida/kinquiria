@@ -13,7 +13,7 @@ import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
 import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE, workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 export const WATCH_DEBOUNCE_MS = 200;
@@ -68,7 +68,7 @@ async function present<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
-    if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+    if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
     throw error;
   }
 }
@@ -182,8 +182,7 @@ export function createFilesService(options: FilesServiceOptions) {
     return domainAsync(() =>
       present(async () => {
         const { root, target } = confine(params.dir ?? ".");
-        if (!(await lstat(target)).isDirectory())
-          throw new MethodError("rejected", "not a directory");
+        if (!(await lstat(target)).isDirectory()) throw refusal("rejected", "not a directory");
         const status = await gitStatus(root);
         const entries: Entry[] = [];
         for (const dirent of await readdir(target, { withFileTypes: true })) {
@@ -360,7 +359,7 @@ export function createFilesService(options: FilesServiceOptions) {
       present(async () => {
         const { target } = confine(params.path);
         const stat = await lstat(target);
-        if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+        if (!stat.isFile()) throw refusal("rejected", "not a file");
         const bytes = stat.size;
         const ext = extname(target).toLowerCase();
         const binary = (mediaType?: string): ReadResult => ({

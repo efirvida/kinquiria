@@ -111,7 +111,7 @@ import { refusingHttp } from "./discover.js";
 import { lookupDoiFields, NO_GRANT_MESSAGE, storedFields } from "./doi-lookup.js";
 import { doiMatchOf } from "./doi-matching.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
-import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domain, domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { pdfToReview } from "./folder-import.js";
 import { keywordsToAdd, planChanges, typedOfReference } from "./library-edit.js";
 import {
@@ -352,10 +352,39 @@ const isHttpUrl = (text: string): boolean => {
 const IDENTIFIER_SCHEMES = ["doi", "isbn"] as const;
 /** The origin and the adapter recorded for a reference a person added without a file. */
 const ADDED_BY_HAND = "added by hand";
-const notFound = (message: string): never => {
-  throw new MethodError("not_found", message);
+/** What another part refused, in its words; when it gave none, the sentence of this place. */
+const refused = (problems: readonly string[] | undefined, otherwise: MethodError): MethodError => {
+  const said = problems?.join("; ") ?? "";
+  return said === "" ? otherwise : new MethodError("rejected", said);
+};
+const unknownLibrary = (libraryId: string): never => {
+  throw refusal("not_found", "unknown library: {libraryId}", { libraryId });
 };
 type IdentifierScheme = (typeof IDENTIFIER_SCHEMES)[number];
+/** Who has an identifier already: a reference of a library, or a document that waits (`waiting`) in Documents to review. */
+interface IdentifierHolder {
+  readonly label: string;
+  readonly ref: string;
+  readonly waiting: boolean;
+}
+/** One work, one record: the refusal that names who holds the identifier. */
+const alreadyBelongs = (
+  scheme: IdentifierScheme,
+  value: string,
+  holder: IdentifierHolder,
+): MethodError => {
+  const identifier = { scheme: scheme.toUpperCase(), value, ref: holder.ref };
+  return holder.waiting
+    ? refusal(
+        "duplicate",
+        "{scheme} {value} already belongs to Documents to review as {ref}",
+        identifier,
+      )
+    : refusal("duplicate", "{scheme} {value} already belongs to {library} as {ref}", {
+        ...identifier,
+        library: holder.label,
+      });
+};
 
 /** An identifier as the library compares it: normalized when it is valid, else as typed. */
 const identifierKey = (scheme: IdentifierScheme, raw: string): string =>
@@ -638,7 +667,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       // S13: the app chose this file, so it may sit outside the project.
       const file = importPath(options.projectDir, params.path, true);
       const stat = lstatSync(file);
-      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      if (!stat.isFile()) throw refusal("rejected", "not a file");
       const folder = dirname(file);
       const review = pdfToReview({
         workspace,
@@ -704,7 +733,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     value: string,
     self: string,
     except: readonly string[] = [],
-  ): { label: string; ref: string } | undefined {
+  ): IdentifierHolder | undefined {
     const key = identifierKey(scheme, value);
     const seen = new Set<string>();
     for (const location of [...pathState().path, ...registered()]) {
@@ -720,6 +749,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           return {
             label: location.name ?? location.id,
             ref: qualifyRef(location.id, source.id),
+            waiting: false,
           };
       }
     }
@@ -727,7 +757,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (record.document.id === self || record.promotion !== undefined) continue;
       const held = inboxEffectiveFields(record)[scheme];
       if (typeof held === "string" && identifierKey(scheme, held) === key)
-        return { label: "Documents to review", ref: record.document.id };
+        return { label: "Documents to review", ref: record.document.id, waiting: true };
     }
     return undefined;
   }
@@ -760,7 +790,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const opened = open(find(ref.libraryId));
     const source = opened?.catalog.source(ref.sourceId);
     if (opened === undefined || source === undefined)
-      throw new MethodError("not_found", `unknown source: ${qualifiedRef}`);
+      throw refusal("not_found", "unknown source: {qualifiedRef}", { qualifiedRef });
     return { opened, source, ref };
   }
 
@@ -768,16 +798,25 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const found =
       pathState().path.find((x) => x.id === libraryId) ??
       registered().find((x) => x.id === libraryId);
-    if (found === undefined) throw new MethodError("not_found", `unknown library: ${libraryId}`);
+    if (found === undefined)
+      throw refusal("not_found", "unknown library: {libraryId}", { libraryId });
     return found;
   }
 
-  const refuseReadOnly = (location: LibraryLocation, what: string): void => {
-    if (location.policy?.read_only === true)
-      throw new MethodError(
-        "read_only_library",
-        `library ${location.id} is read-only: its references cannot ${what}. Copy the reference into a library you can write to, and work on the copy`,
-      );
+  const refuseReadOnly = (location: LibraryLocation, what: "leave it" | "be deleted"): void => {
+    if (location.policy?.read_only !== true) return;
+    const values = { libraryId: location.id };
+    throw what === "leave it"
+      ? refusal(
+          "read_only_library",
+          "library {libraryId} is read-only: its references cannot leave it. Copy the reference into a library you can write to, and work on the copy",
+          values,
+        )
+      : refusal(
+          "read_only_library",
+          "library {libraryId} is read-only: its references cannot be deleted. Copy the reference into a library you can write to, and work on the copy",
+          values,
+        );
   };
 
   /**
@@ -824,7 +863,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     });
     if (!written.accepted) {
       discardInboxDocument(workspace, document.id, person, ts);
-      throw new MethodError("rejected", written.problems.join("; ") || "the exclusion was refused");
+      throw refused(written.problems, refusal("rejected", "the exclusion was refused"));
     }
     options.changed(location.id);
     return { document, exclusionId, dependants, location, sourceId: source.id };
@@ -848,7 +887,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       inboxId,
     });
     if (!written.accepted)
-      throw new MethodError("rejected", written.problems.join("; ") || "the deletion was refused");
+      throw refused(written.problems, refusal("rejected", "the deletion was refused"));
     removeSourceBytes(location.root, hashes);
     options.changed(location.id);
   }
@@ -891,17 +930,17 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const held = inboxEffectiveFields(other)[scheme];
         return typeof held === "string" && identifierKey(scheme, held) === key;
       });
-      const holder =
+      const holder: IdentifierHolder | undefined =
         inLibrary !== undefined
-          ? `${location.name ?? location.id} as ${qualifyRef(location.id, inLibrary.source.id)}`
+          ? {
+              label: location.name ?? location.id,
+              ref: qualifyRef(location.id, inLibrary.source.id),
+              waiting: false,
+            }
           : waiting === undefined
             ? undefined
-            : `Documents to review as ${waiting.document.id}`;
-      if (holder !== undefined)
-        throw new MethodError(
-          "duplicate",
-          `${scheme.toUpperCase()} ${value} already belongs to ${holder}`,
-        );
+            : { label: "Documents to review", ref: waiting.document.id, waiting: true };
+      if (holder !== undefined) throw alreadyBelongs(scheme, value, holder);
     }
     const written = await recordExclusion(root, {
       sourceId: from.sourceId,
@@ -911,11 +950,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       inboxId: docId,
     });
     if (!written.accepted)
-      throw new MethodError("rejected", written.problems.join("; ") || "the restore was refused");
+      throw refused(written.problems, refusal("rejected", "the restore was refused"));
     const catalog = LibraryCatalog.open(root);
     const source = catalog.source(from.sourceId);
     if (source === undefined)
-      throw new MethodError("rejected", `${from.sourceId} did not come back`);
+      throw refusal("rejected", "{sourceId} did not come back", { sourceId: from.sourceId });
     // What the person typed while the document waited is an edit of the reference that comes back.
     const typed: Record<string, unknown> = {};
     for (const name of Object.keys(record.edits))
@@ -933,7 +972,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         changes,
       });
       if (!edited.accepted)
-        throw new MethodError("rejected", edited.problems.join("; ") || "the edit was refused");
+        throw refused(edited.problems, refusal("rejected", "the edit was refused"));
     }
     recordInboxPromotion(workspace, docId, {
       libraryId: location.id,
@@ -1175,7 +1214,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
   function target(libraryId: string): { location: LibraryLocation & { root: string } } {
     const location = find(libraryId);
-    if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+    if (!usable(location)) throw refusal("rejected", "the library is not available");
     return { location };
   }
 
@@ -1194,7 +1233,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
   const analytics = createBibliometricsService(
     (libraryId) => {
       const opened = open(find(libraryId));
-      if (opened === undefined) throw new MethodError("rejected", "the library is not available");
+      if (opened === undefined) throw refusal("rejected", "the library is not available");
       return {
         state: withLibraryManualKeywords(
           opened.catalog.state,
@@ -1210,10 +1249,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         libraryId: location.id,
         read: () => {
           if (!usable(location))
-            throw new MethodError(
-              "rejected",
-              location.problems?.join("; ") || "the library is not available",
-            );
+            throw refused(location.problems, refusal("rejected", "the library is not available"));
           const catalog = LibraryCatalog.open(location.root);
           return {
             state: withLibraryManualKeywords(catalog.state, location.id, location.root),
@@ -1329,7 +1365,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ? undefined
           : themeRefs(
               libraries.find((l) => l.location.id === themed.libraryId)?.location.root ??
-                notFound(`unknown library: ${themed.libraryId}`),
+                unknownLibrary(themed.libraryId),
               themed.themeId,
             );
       const terms =
@@ -1404,7 +1440,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         total: result.total,
         rows: (result.rows ?? []).map((view) => {
           const catalog = catalogs.get(view.libraryId ?? "");
-          if (catalog === undefined) throw new MethodError("not_found", "unknown library");
+          if (catalog === undefined) throw refusal("not_found", "unknown library");
           const shown = view as SourceView & { readonly typed?: TypedByPerson };
           const manual = manualByLibrary.get(shown.libraryId)?.get(shown.qualifiedRef) ?? [];
           const typed = typedOfReference(
@@ -1448,7 +1484,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const opened = open(find(ref.libraryId));
       const source = opened?.catalog.source(ref.sourceId);
       if (opened === undefined || source === undefined)
-        throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);
+        throw refusal("not_found", "unknown source: {qualifiedRef}", {
+          qualifiedRef: params.qualifiedRef,
+        });
       const d = describe(opened, source);
       const { original } = d;
       const versions = opened.catalog.versionsOf(source.id);
@@ -1567,9 +1605,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const { opened, source, ref } = editable(params.qualifiedRef);
         const { location } = opened;
         if (location.policy?.read_only === true)
-          throw new MethodError(
+          throw refusal(
             "read_only_library",
-            `library ${location.id} is read-only: its references cannot be edited. Copy the reference into a library you can write to, and edit the copy`,
+            "library {libraryId} is read-only: its references cannot be edited. Copy the reference into a library you can write to, and edit the copy",
+            { libraryId: location.id },
           );
         const clear = [...new Set(params.clear ?? [])];
         const { keywords: typedKeywords, ...typedFields } = params.fields;
@@ -1597,11 +1636,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           // An identifier the reference already carries is not a second record of the work.
           if (typeof value !== "string" || current[scheme] === value) continue;
           const holder = identifierHolder(scheme, value, "", [params.qualifiedRef]);
-          if (holder !== undefined)
-            throw new MethodError(
-              "duplicate",
-              `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
-            );
+          if (holder !== undefined) throw alreadyBelongs(scheme, value, holder);
         }
         const changes = planChanges(current, edits, SOURCE_EDIT_FIELDS);
         // Keywords stay declared labels (ADR-0011): a person adds, nothing is removed or rewritten.
@@ -1612,10 +1647,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
         // amended 2026-11-02); only one this reference already has is refused, and the whole request with it.
         const { added: additions, has } = keywordsToAdd(typedKeywords ?? [], printed);
         if (has !== undefined)
-          throw new MethodError(
-            "duplicate_keyword",
-            `"${has.form}" is already a keyword of this reference`,
-          );
+          throw refusal("duplicate_keyword", `"{form}" is already a keyword of this reference`, {
+            form: has.form,
+          });
         const writtenForms = new Set(listKeywordAssertions(location.root).map((x) => x.form));
         const ts = options.now().toISOString();
         if (changes.length > 0) {
@@ -1626,10 +1660,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
             changes,
           });
           if (!written.accepted)
-            throw new MethodError(
-              "rejected",
-              written.problems.join("; ") || "the edit was refused",
-            );
+            throw refused(written.problems, refusal("rejected", "the edit was refused"));
         }
         for (const { label, form } of additions)
           if (writtenForms.has(form))
@@ -1791,7 +1822,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     rename: (params: Methods["library.rename"]["params"]) =>
       domainAsync(async () => {
         if (params.confirmed !== true)
-          throw new MethodError("confirmation_required", "renaming a library needs confirmation");
+          throw refusal("confirmation_required", "renaming a library needs confirmation");
         const { location } = target(params.id);
         // The person already confirmed in the UI; the harness gate is told so, once.
         const renamed = await renameLibraryTool(
@@ -1817,17 +1848,20 @@ export function createLibraryService(options: LibraryServiceOptions) {
         }
         const from = find(ref.libraryId);
         const to = find(params.targetLibraryId);
-        if (!usable(from) || !usable(to))
-          throw new MethodError("rejected", "the library is not available");
+        if (!usable(from) || !usable(to)) throw refusal("rejected", "the library is not available");
         if (open(from)?.catalog.source(ref.sourceId) === undefined)
-          throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);
+          throw refusal("not_found", "unknown source: {qualifiedRef}", {
+            qualifiedRef: params.qualifiedRef,
+          });
         if (from.id === to.id || from.root === to.root)
-          throw new MethodError(
+          throw refusal(
             "rejected",
             "the target is the same library; a copy goes into another library",
           );
         if (to.policy?.read_only === true)
-          throw new MethodError("read_only_library", `library ${to.id} is read-only`);
+          throw refusal("read_only_library", "library {libraryId} is read-only", {
+            libraryId: to.id,
+          });
         const done = await copyIntoLibrary({
           from,
           to,
@@ -1836,7 +1870,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ts: options.now().toISOString(),
         });
         if (!done.accepted || done.action === undefined)
-          throw new MethodError("rejected", done.problems.join("; ") || "the copy was refused");
+          throw refused(done.problems, refusal("rejected", "the copy was refused"));
         options.changed(to.id);
         return {
           action: done.action,
@@ -1948,9 +1982,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       params: Methods["library.importFile"]["params"],
     ): Promise<Methods["library.importFile"]["result"]> {
       const location = find(params.libraryId);
-      if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+      if (!usable(location)) throw refusal("rejected", "the library is not available");
       if (location.policy?.read_only === true)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        throw refusal("read_only_library", "library {libraryId} is read-only", {
+          libraryId: params.libraryId,
+        });
       const root = location.root;
       if (extname(params.path).toLowerCase() === ".pdf") {
         const imported = await importPdf(params, root);
@@ -1962,11 +1998,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const file = importPath(options.projectDir, params.path, true);
         const format = params.format ?? FORMAT_OF_EXTENSION[extname(file).toLowerCase()];
         if (format === undefined)
-          throw new MethodError("rejected", "unknown format; name bibtex, ris or csl-json");
+          throw refusal("rejected", "unknown format; name bibtex, ris or csl-json");
         const stat = lstatSync(file);
-        if (!stat.isFile()) throw new MethodError("rejected", "not a file");
-        if (stat.size > MAX_IMPORT_BYTES)
-          throw new MethodError("rejected", "the file is too large");
+        if (!stat.isFile()) throw refusal("rejected", "not a file");
+        if (stat.size > MAX_IMPORT_BYTES) throw refusal("rejected", "the file is too large");
         // S14: an entry is a document to review, never admitted here. A person promotes it (imports.promote).
         const ingested = ingest(format, readFileSync(file, "utf8"), {
           inputName: params.path,
@@ -2048,11 +2083,16 @@ export function createLibraryService(options: LibraryServiceOptions) {
     ): Methods["imports.update"]["result"] {
       const record = inboxRecord(workspace, params.id);
       if (record === undefined)
-        throw new MethodError("not_found", `unknown document: ${params.id}`);
+        throw refusal("not_found", "unknown document: {id}", { id: params.id });
       if (record.promotion !== undefined)
-        throw new MethodError(
+        throw refusal(
           "rejected",
-          `${params.id} is already in ${record.promotion.libraryId} as ${record.promotion.sourceId}; it is no longer edited here`,
+          "{id} is already in {libraryId} as {sourceId}; it is no longer edited here",
+          {
+            id: params.id,
+            libraryId: record.promotion.libraryId,
+            sourceId: record.promotion.sourceId,
+          },
         );
       const edits = validateInboxEdits(params.fields);
       // One work, one record: a DOI or ISBN this document takes must not already be held by a library source
@@ -2061,17 +2101,13 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const value = edits[scheme];
         if (typeof value !== "string") continue;
         const holder = identifierHolder(scheme, value, params.id, record.apart);
-        if (holder !== undefined)
-          throw new MethodError(
-            "duplicate",
-            `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
-          );
+        if (holder !== undefined) throw alreadyBelongs(scheme, value, holder);
       }
       if (Object.keys(edits).length > 0)
         recordInboxEdit(workspace, params.id, edits, IMPORT_ACTOR, options.now().toISOString());
       const updated = inboxRecord(workspace, params.id);
       if (updated === undefined)
-        throw new MethodError("not_found", `unknown document: ${params.id}`);
+        throw refusal("not_found", "unknown document: {id}", { id: params.id });
       return inboxRow(updated);
     },
 
@@ -2082,9 +2118,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
       domainAsync(async () => {
         const record = inboxRecord(workspace, params.id);
         if (record === undefined)
-          throw new MethodError("not_found", `unknown document: ${params.id}`);
+          throw refusal("not_found", "unknown document: {id}", { id: params.id });
         if (record.promotion !== undefined)
-          throw new MethodError("rejected", `${params.id} is already in a library`);
+          throw refusal("rejected", "{id} is already in a library", { id: params.id });
         const asked = await askWhichWork(
           workspace,
           params.id,
@@ -2095,7 +2131,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         );
         if (asked === "no_grant") throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
         if (asked === "unreachable")
-          throw new MethodError("offline", "offline: Crossref did not answer; try again later");
+          throw refusal("offline", "offline: Crossref did not answer; try again later");
         options.changed(record.document.libraryId);
         return inboxRow(inboxRecord(workspace, params.id) ?? record);
       }),
@@ -2106,12 +2142,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
     ): Methods["imports.settle"]["result"] {
       const record = inboxRecord(workspace, params.id);
       if (record === undefined)
-        throw new MethodError("not_found", `unknown document: ${params.id}`);
+        throw refusal("not_found", "unknown document: {id}", { id: params.id });
       if (record.promotion !== undefined || record.candidates.length === 0)
-        throw new MethodError("rejected", `nothing waits for an answer on ${params.id}`);
+        throw refusal("rejected", "nothing waits for an answer on {id}", { id: params.id });
       const work = record.candidates.find(({ doi }) => doi === params.doi);
       if ((params.answer === "work") !== (work !== undefined))
-        throw new MethodError("rejected", "name one of the works found");
+        throw refusal("rejected", "name one of the works found");
       recordInboxSettlement(workspace, params.id, {
         answer: params.answer,
         ...(work === undefined ? {} : { work }),
@@ -2128,9 +2164,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
     ): Methods["imports.keepApart"]["result"] {
       const record = inboxRecord(workspace, params.id);
       if (record === undefined)
-        throw new MethodError("not_found", `unknown document: ${params.id}`);
+        throw refusal("not_found", "unknown document: {id}", { id: params.id });
       if (record.promotion !== undefined)
-        throw new MethodError("rejected", `${params.id} is already in a library`);
+        throw refusal("rejected", "{id} is already in a library", { id: params.id });
       editable(params.qualifiedRef);
       if (!record.apart.includes(params.qualifiedRef))
         recordInboxApart(
@@ -2162,9 +2198,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
         if (found.status === "no_grant")
           throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
         if (found.status === "unreachable")
-          throw new MethodError(
+          throw refusal(
             "offline",
-            `offline: provider unreachable; check the network connection (${found.reason})`,
+            "offline: provider unreachable; check the network connection ({reason})",
+            { reason: found.reason },
           );
         const { providers, problems } = found;
         return found.status === "found"
@@ -2222,9 +2259,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (found.status === "no_grant")
         throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
       if (found.status === "unreachable")
-        throw new MethodError(
+        throw refusal(
           "offline",
-          `offline: provider unreachable; check the network connection (${found.reason})`,
+          "offline: provider unreachable; check the network connection ({reason})",
+          { reason: found.reason },
         );
       if (found.status === "nothing_found") return { status: "nothing_found", fields: {} };
       return (
@@ -2241,21 +2279,20 @@ export function createLibraryService(options: LibraryServiceOptions) {
       params: Methods["library.reference.add"]["params"],
     ): Promise<Methods["library.reference.add"]["result"]> {
       const location = find(params.libraryId);
-      if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+      if (!usable(location)) throw refusal("rejected", "the library is not available");
       if (location.policy?.read_only === true)
-        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        throw refusal("read_only_library", "library {libraryId} is read-only", {
+          libraryId: params.libraryId,
+        });
       const checked = Object.fromEntries(
         Object.entries(validateInboxEdits(params.fields)).filter(([, value]) => value !== null),
       );
       if (typeof checked.title !== "string") throw new InvalidParams("title must not be empty");
       for (const scheme of IDENTIFIER_SCHEMES) {
         const value = checked[scheme];
-        const holder = typeof value === "string" ? identifierHolder(scheme, value, "") : undefined;
-        if (holder !== undefined)
-          throw new MethodError(
-            "duplicate",
-            `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
-          );
+        if (typeof value !== "string") continue;
+        const holder = identifierHolder(scheme, value, "");
+        if (holder !== undefined) throw alreadyBelongs(scheme, value, holder);
       }
       const ts = options.now().toISOString();
       const raw = JSON.stringify(checked);
@@ -2301,16 +2338,19 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return domainAsync(async () => {
         const record = inboxRecord(workspace, params.id);
         if (record === undefined)
-          throw new MethodError("not_found", `unknown document: ${params.id}`);
+          throw refusal("not_found", "unknown document: {id}", { id: params.id });
         if (record.promotion !== undefined)
-          throw new MethodError(
-            "rejected",
-            `${params.id} is already in ${record.promotion.libraryId} as ${record.promotion.sourceId}`,
-          );
+          throw refusal("rejected", "{id} is already in {libraryId} as {sourceId}", {
+            id: params.id,
+            libraryId: record.promotion.libraryId,
+            sourceId: record.promotion.sourceId,
+          });
         const location = find(params.libraryId);
-        if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+        if (!usable(location)) throw refusal("rejected", "the library is not available");
         if (location.policy?.read_only === true)
-          throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+          throw refusal("read_only_library", "library {libraryId} is read-only", {
+            libraryId: params.libraryId,
+          });
         // A reference the person excluded from this very library comes back as itself, not as a duplicate.
         if (record.document.excludedFrom?.libraryId === params.libraryId) {
           const restored = await restoreExcluded(record, location, params.id);
@@ -2365,10 +2405,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
           options.changed(params.libraryId);
         }
         if (decision.kind === "reuse")
-          throw new MethodError(
-            "duplicate",
-            `${params.id} is already in ${params.libraryId} as ${decision.sourceId}`,
-          );
+          throw refusal("duplicate", "{id} is already in {libraryId} as {sourceId}", {
+            id: params.id,
+            libraryId: params.libraryId,
+            sourceId: decision.sourceId,
+          });
         if (decision.kind === "pending")
           throw new MethodError(
             "rejected",
@@ -2391,9 +2432,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
         });
         const admitted = outcome.entries[0];
         if (!outcome.accepted || admitted?.action !== "admitted-new" || !admitted.sourceId)
-          throw new MethodError(
-            "rejected",
-            outcome.problems.join("; ") || "the library did not take the document",
+          throw refused(
+            outcome.problems,
+            refusal("rejected", "the library did not take the document"),
           );
         // A PDF document brings its file: the bytes held in the inbox are attached to the new source.
         const pdf = inboxAssetBytes(workspace, document);
@@ -2488,11 +2529,16 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return domainAsync(async () => {
         const record = inboxRecord(workspace, params.id);
         if (record === undefined)
-          throw new MethodError("not_found", `unknown document: ${params.id}`);
+          throw refusal("not_found", "unknown document: {id}", { id: params.id });
         if (record.promotion !== undefined)
-          throw new MethodError(
+          throw refusal(
             "rejected",
-            `${params.id} is already in ${record.promotion.libraryId} as ${record.promotion.sourceId}: exclude or delete it from there`,
+            "{id} is already in {libraryId} as {sourceId}: exclude or delete it from there",
+            {
+              id: params.id,
+              libraryId: record.promotion.libraryId,
+              sourceId: record.promotion.sourceId,
+            },
           );
         const from = record.document.excludedFrom;
         let deletedFromLibrary = false;
@@ -2557,7 +2603,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
     importTarget(libraryId: string): { root: string; readOnly: boolean } {
       const location = find(libraryId);
-      if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+      if (!usable(location)) throw refusal("rejected", "the library is not available");
       return { root: location.root, readOnly: location.policy?.read_only === true };
     },
   };

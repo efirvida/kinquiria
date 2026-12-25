@@ -13,7 +13,7 @@ import { layoutPath } from "@kinquiria/core";
 import { placeOutput } from "@kinquiria/formats";
 import type { DocumentService } from "./documents.js";
 import { MAX_READ_BYTES } from "./documents.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { emptyNotebook, type NbCell, type NbOutput } from "./ipynb.js";
 import { type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import type { Methods } from "./methods.js";
@@ -97,7 +97,7 @@ export function splitArguments(text: string): string[] {
       word = undefined;
     } else word = (word ?? "") + char;
   }
-  if (quote !== "") throw new MethodError("rejected", "a quote is not closed");
+  if (quote !== "") throw refusal("rejected", "a quote is not closed");
   if (word !== undefined) args.push(word);
   return args;
 }
@@ -142,14 +142,14 @@ export function createScriptsService(options: ScriptsServiceOptions) {
 
   const isScript = (path: string) => extname(path).toLowerCase() === ".py";
   const refuseOther = (path: string): void => {
-    if (!isScript(path)) throw new MethodError("rejected", "not a .py file");
-    if (skippedPath(path)) throw new MethodError("rejected", "path is in a hidden folder");
+    if (!isScript(path)) throw refusal("rejected", "not a .py file");
+    if (skippedPath(path)) throw refusal("rejected", "path is in a hidden folder");
   };
   async function readScript(path: string): Promise<{ text: string; revision: string }> {
     refuseOther(path);
     const answer = await documents.read({ path, maxBytes: MAX_READ_BYTES });
     const text = "content" in answer && answer.content && "text" in answer.content;
-    if (!text) throw new MethodError("rejected", "the script cannot be read as text");
+    if (!text) throw refusal("rejected", "the script cannot be read as text");
     return { text: (answer.content as { text: string }).text, revision: answer.revision };
   }
 
@@ -210,14 +210,14 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     const parts: string[] = [];
     for (const part of typed.trim().split(/[\\/]/)) {
       if (part === "" || part === ".") continue;
-      if (part === "..") throw new MethodError("rejected", "the folder must be in the project");
+      if (part === "..") throw refusal("rejected", "the folder must be in the project");
       parts.push(part);
     }
     const folder = parts.join("/");
     if (/^([\\/]|[a-z]:)/i.test(typed.trim()) || (folder !== "" && skippedPath(folder)))
-      throw new MethodError("rejected", "the folder must be in the project");
+      throw refusal("rejected", "the folder must be in the project");
     if (folder !== "" && !existsAsFolder(folder))
-      throw new MethodError("rejected", `there is no folder ${folder} in the project`);
+      throw refusal("rejected", "there is no folder {folder} in the project", { folder });
     return folder;
   }
   const existsAsFolder = (folder: string): boolean => {
@@ -237,7 +237,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
   const chosen = new Map<string, string>();
   const at = (id: string): Console => {
     const found = consoles.get(id);
-    if (found === undefined) throw new MethodError("not_found", "no such console");
+    if (found === undefined) throw refusal("not_found", "no such console");
     return found;
   };
   const session = (id: string): string => {
@@ -548,7 +548,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     const entry = at(params.console).entries.find((other) => other.id === params.id);
     const output = entry?.outputs[params.output];
     if (entry === undefined || output === undefined)
-      throw new MethodError("not_found", "the plot is no longer in the console");
+      throw refusal("not_found", "the plot is no longer in the console");
     const run = numbers.get(entry.id);
     return {
       output,
@@ -582,7 +582,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     params: Extract<Methods["references.create"]["params"], { from: "console" }>,
   ): Promise<{ path: string }> {
     return domainAsync(async () => {
-      if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
+      if (params.title.trim() === "") throw refusal("rejected", "a note needs a title");
       const { output, made } = plotOf(params);
       const artifact = await keep(params);
       const path = await writeNote(

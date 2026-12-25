@@ -68,7 +68,7 @@ import {
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
 import { type AgentOptions, chosenOf, type OpenModels } from "./agent.js";
-import { domainAsync, InvalidParams, MethodError, modelNotChosen } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, modelNotChosen, refusal } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import { personActorId } from "./person.js";
 import type { WorkbenchEvent } from "./protocol.js";
@@ -133,9 +133,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
   const stamp = () => options.now().toISOString();
 
   const read = (id: string): Review => {
-    if (!/^R-\d{4,}$/.test(id)) throw new MethodError("not_found", `no review ${id}`);
+    if (!/^R-\d{4,}$/.test(id)) throw refusal("not_found", "no review {id}", { id });
     const review = store.read(id);
-    if (review === undefined) throw new MethodError("not_found", `no review ${id}`);
+    if (review === undefined) throw refusal("not_found", "no review {id}", { id });
     return review;
   };
   /** Reads, changes and writes in one go; nothing awaits in between, so two parts that end together both count. */
@@ -164,7 +164,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       if (chosen.length > 0) return chosen;
     }
     if (options.agent.available?.() === false)
-      throw new MethodError("agent_unavailable", "No agent is connected.");
+      throw refusal("agent_unavailable", "No agent is connected.");
     throw modelNotChosen();
   };
   const thinkingOf = (kind: WorkKind): Thinking =>
@@ -172,7 +172,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
     "medium";
   const openModels = async (): Promise<OpenModels> => {
     if (options.agent.openModels === undefined || options.agent.available?.() === false)
-      throw new MethodError("agent_unavailable", "No agent is connected.");
+      throw refusal("agent_unavailable", "No agent is connected.");
     try {
       return await options.agent.openModels();
     } catch (error) {
@@ -182,9 +182,10 @@ export function createReviewsService(options: ReviewServiceOptions) {
   const needConnected = (models: OpenModels, wanted: readonly ReviewModel[]): void => {
     const away = wanted.find((one) => !models.reaches(one.provider));
     if (away !== undefined)
-      throw new MethodError(
+      throw refusal(
         "agent_unavailable",
-        `The model ${away.id} cannot be used: connect ${away.provider} in Settings, or choose another model.`,
+        "The model {id} cannot be used: connect {provider} in Settings, or choose another model.",
+        { id: away.id, provider: away.provider },
       );
   };
   const spent = (kind: WorkKind, { usage }: RunResult): void => {
@@ -703,7 +704,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       )?.frozen.find((one) => one.id === item);
       const text = found?.file === undefined ? undefined : store.text(id, found.file);
       if (found === undefined || text === undefined)
-        throw new MethodError("not_found", "nothing of this was given to read");
+        throw refusal("not_found", "nothing of this was given to read");
       return { title: found.title, text };
     },
 
@@ -732,7 +733,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       domainAsync(async () => {
         const review = read(id);
         if (review.step !== "draft")
-          throw new MethodError("rejected", "The review has started: its panel is chosen.");
+          throw refusal("rejected", "The review has started: its panel is chosen.");
         const { items, texts } = await freeze(review);
         const subject = items
           .flatMap((item) => (item.role === "subject" ? [texts.get(item.id) ?? ""] : []))
@@ -794,8 +795,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       }),
 
     discard({ id }: Params<"reviews.discard">): Record<string, never> {
-      if (read(id).step !== "draft")
-        throw new MethodError("rejected", "A review that started is kept.");
+      if (read(id).step !== "draft") throw refusal("rejected", "A review that started is kept.");
       previews.delete(id);
       store.remove(id);
       options.emit({ event: "review.changed", data: { id } });
@@ -805,8 +805,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
     start: ({ id }: Params<"reviews.start">) =>
       domainAsync(async () => {
         const review = read(id);
-        if (review.step !== "draft")
-          throw new MethodError("rejected", "The review has already started.");
+        if (review.step !== "draft") throw refusal("rejected", "The review has already started.");
         const problem = notReady(review);
         if (problem !== undefined) throw new MethodError("rejected", problem);
         await needModels(review);
@@ -837,10 +836,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
         const review = read(id);
         const what = resumable(review);
         if (what === undefined)
-          throw new MethodError(
-            "rejected",
-            jobs.has(id) ? "The review is running." : "Nothing is missing from this review.",
-          );
+          throw jobs.has(id)
+            ? refusal("rejected", "The review is running.")
+            : refusal("rejected", "Nothing is missing from this review.");
         await needModels(review);
         if (what === "missing") update(id, (now) => askAgain(now) ?? now);
         return moved(id);
@@ -907,7 +905,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
           (wanted) => major.find((one) => one.id === wanted) ?? [],
         );
         if (found.length !== also.length + 1)
-          throw new MethodError("not_found", "no major concern to answer with this id");
+          throw refusal("not_found", "no major concern to answer with this id");
         const { answer } = await assist<{ answer: string }>(
           id,
           answerDraftTask({ review, texts: textsOf(review) }, found),
@@ -949,7 +947,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       domainAsync(async () => {
         const review = read(id);
         if (review.recorded !== undefined)
-          throw new MethodError("rejected", "The review is already in the ledger.");
+          throw refusal("rejected", "The review is already in the ledger.");
         let checks: ReturnType<typeof reviewChecks>;
         try {
           checks = reviewChecks(review);
@@ -963,7 +961,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
           if (subject === undefined || book?.revisionOf("claim", subject.id) === undefined)
             continue;
           if (!options.writable(library))
-            throw new MethodError("read_only_library", "The claim's library is read-only.");
+            throw refusal("read_only_library", "The claim's library is read-only.");
           const { status, problems } = await recordChecks(
             { workspace: options.projectDir, ledgerRoot: root, checks },
             { ui: { hasUI: true, confirm: async () => true }, now: options.now },
@@ -980,7 +978,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
             })),
           );
         }
-        throw new MethodError("not_found", "The claim is not in a ledger of the project now.");
+        throw refusal("not_found", "The claim is not in a ledger of the project now.");
       }),
 
     async close(): Promise<void> {

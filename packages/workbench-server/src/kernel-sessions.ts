@@ -4,7 +4,7 @@
  * console's id. Who asks for a run says where its outputs go; nothing here knows a cell, a file or a view.
  */
 import { randomUUID } from "node:crypto";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import { type NbOutput, validateOutput } from "./ipynb.js";
 import { PYTHON, type WantedKernel } from "./kernelspecs.js";
 import type { Methods } from "./methods.js";
@@ -201,7 +201,8 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     script?: RunHooks["script"],
   ): string {
     const active = kernelOf(session);
-    if (active === undefined) throw new MethodError("rejected", NO_KERNEL_REASON);
+    if (active === undefined)
+      throw refusal("rejected", "no managed environment or Jupyter server in this build");
     const runId = randomUUID();
     const controller = new AbortController();
     runs.set(runId, { controller, session });
@@ -211,15 +212,14 @@ export function createKernelSessions(options: KernelSessionsOptions) {
 
   function cancel(runId: string): void {
     const entry = runs.get(runId);
-    if (entry === undefined) throw new MethodError("not_found", "no such run");
+    if (entry === undefined) throw refusal("not_found", "no such run");
     entry.controller.abort();
   }
 
   /** The person's answer to the `input()` a run is waiting on. */
   function input(runId: string, value: string): void {
     const waiting = inputs.get(runId);
-    if (waiting === undefined)
-      throw new MethodError("not_found", "the run is not waiting for input");
+    if (waiting === undefined) throw refusal("not_found", "the run is not waiting for input");
     inputs.delete(runId);
     waiting(value);
   }

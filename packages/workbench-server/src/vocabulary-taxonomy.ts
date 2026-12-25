@@ -24,7 +24,7 @@ import {
   undoTaxonomyChanges,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import type { ServerMembership } from "./keyword-selection.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
@@ -204,7 +204,7 @@ export function createVocabularyTaxonomyService(options: {
     const state = readTaxonomy(scope.root);
     const history = entriesOf(scope, state, params.themeId);
     if (params.themeId !== undefined && history.length === 0)
-      throw new MethodError("not_found", `theme ${params.themeId} does not exist`);
+      throw refusal("not_found", "theme {theme} does not exist", { theme: params.themeId });
     const rows = collect(scope);
     const concepts = listConcepts(scope.root);
     const { perTheme, ...summary } = summarise(
@@ -243,12 +243,12 @@ export function createVocabularyTaxonomyService(options: {
           proposalId !== undefined &&
           !listThemeProposals(scope.root).some((p) => p.id === proposalId && p.state === "pending")
         )
-          throw new MethodError("not_found", `No pending theme proposal ${proposalId}.`);
+          throw refusal("not_found", "No pending theme proposal {proposalId}.", { proposalId });
         const state = readTaxonomy(scope.root);
         const existing = state.themes;
         const given = params.theme.id;
         if (given !== undefined && !existing.some((t) => t.id === given))
-          throw new MethodError("not_found", `theme ${given} does not exist`);
+          throw refusal("not_found", "theme {theme} does not exist", { theme: given });
         let id = given;
         if (id === undefined) {
           const base = `${params.theme.parentId === undefined ? "" : `${params.theme.parentId}.`}${slug(params.theme.label)}`;
@@ -360,9 +360,12 @@ export function createVocabularyTaxonomyService(options: {
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
         if (!readTaxonomy(scope.root).themes.some((t) => t.id === params.themeId))
-          throw new MethodError("not_found", `theme ${params.themeId} does not exist`);
+          throw refusal("not_found", "theme {theme} does not exist", { theme: params.themeId });
         if (!collect(scope).some((row) => row.ref === params.ref))
-          throw new MethodError("not_found", `source ${params.ref} is not in library ${scope.id}`);
+          throw refusal("not_found", "source {ref} is not in library {library}", {
+            ref: params.ref,
+            library: scope.id,
+          });
         const outcome = await addAssignment(scope.root, {
           ref: params.ref,
           themeId: params.themeId,
@@ -397,7 +400,7 @@ export function createVocabularyTaxonomyService(options: {
         const scope = options.scopes.read(params.libraryId);
         const state = readTaxonomy(scope.root);
         if (!state.themes.some((t) => t.id === params.themeId))
-          throw new MethodError("not_found", `theme ${params.themeId} does not exist`);
+          throw refusal("not_found", "theme {theme} does not exist", { theme: params.themeId });
         const rows = new Map(collect(scope).map((row) => [row.ref, row]));
         const own = state.assignments.filter(
           (a) => a.themeId === params.themeId && rows.has(a.ref),

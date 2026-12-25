@@ -17,7 +17,7 @@ import {
   pickFolderImportCandidate,
   recordInboxDocuments,
 } from "@kinquiria/library";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 const ACTOR = { id: "app:workbench" } as const;
@@ -90,7 +90,8 @@ const decision = (record: FolderImportActionRecord) => ({
 export function createFolderImportActions(options: FolderImportActionsOptions) {
   const writable = (libraryId: string): string => {
     const { root, readOnly } = options.target(libraryId);
-    if (readOnly) throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
+    if (readOnly)
+      throw refusal("read_only_library", "library {id} is read-only", { id: libraryId });
     return root;
   };
 
@@ -124,7 +125,7 @@ export function createFolderImportActions(options: FolderImportActionsOptions) {
       return domain(() => {
         const found = folderImportCandidates(root, params.pendingId);
         if (found === undefined)
-          throw new MethodError("not_found", `no ambiguous file ${params.pendingId}`);
+          throw refusal("not_found", "no ambiguous file {id}", { id: params.pendingId });
         return {
           pendingId: found.pendingId,
           importId: found.importId,

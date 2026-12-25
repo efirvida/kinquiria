@@ -23,7 +23,7 @@ import {
   writableLibrary,
 } from "./background-pass.js";
 import { doiOf, lookupDoiFields, NO_GRANT_MESSAGE, providerName } from "./doi-lookup.js";
-import { domain, domainAsync, MethodError } from "./errors.js";
+import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import type { EnrichmentTask, Methods } from "./methods.js";
 
 type Result = Methods["library.enrich"]["result"];
@@ -54,7 +54,9 @@ export function createEnrichmentService(options: {
   async function enrichOne(library: Library, sourceId: string, http: HttpClient): Promise<Result> {
     const source = LibraryCatalog.open(library.root).source(sourceId);
     if (source === undefined)
-      throw new MethodError("not_found", `unknown source: ${library.id}:${sourceId}`);
+      throw refusal("not_found", "unknown source: {qualifiedRef}", {
+        qualifiedRef: `${library.id}:${sourceId}`,
+      });
     const doi = doiOf(source);
     const lookup = doi === undefined ? undefined : await lookupDoiFields(doi, http);
     if (lookup?.status === "no_grant")

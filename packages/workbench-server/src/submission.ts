@@ -26,7 +26,7 @@ import type { AgentOptions } from "./agent.js";
 import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
-import { domainAsync, MethodError } from "./errors.js";
+import { domainAsync, refusal } from "./errors.js";
 import { listValues } from "./kq-values.js";
 import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
@@ -386,7 +386,7 @@ export function createSubmissionService(options: SubmissionOptions) {
     const [rules, lists] = [store.rules.all(), store.lists.all()];
     const check = checkId === undefined ? checks[0] : checks.find(({ id }) => id === checkId);
     if (checkId !== undefined && check === undefined)
-      throw new MethodError("not_found", "this check is not there any more");
+      throw refusal("not_found", "this check is not there any more");
     const chosen = <T extends { id: string }>(list: readonly T[], id: string | undefined) =>
       list.find((one) => one.id === id);
     const [withRules, withList] = [chosen(rules, check?.rules), chosen(lists, check?.list)];
@@ -448,7 +448,7 @@ export function createSubmissionService(options: SubmissionOptions) {
   }
   const listOf = (id: string): List => {
     const list = store.lists.all().find((one) => one.id === id);
-    if (list === undefined) throw new MethodError("not_found", "this checklist is not there");
+    if (list === undefined) throw refusal("not_found", "this checklist is not there");
     return list;
   };
   /** The words of the manuscript a person or a model named, with the file they are in. */
@@ -493,7 +493,7 @@ export function createSubmissionService(options: SubmissionOptions) {
         const [rulesId, listId] = [pick(rules, before.rules), pick(list, before.list)];
         const withRules: Rules | undefined = store.rules.all().find(({ id }) => id === rulesId);
         if (rulesId !== undefined && withRules === undefined)
-          throw new MethodError("not_found", "these rules are not there any more");
+          throw refusal("not_found", "these rules are not there any more");
         const withList = listId === undefined ? undefined : listOf(listId);
         const { id: reviewId, findings: concerns } = await review(text);
         const { rules: _rules, list: _list, ...rest } = before;
@@ -552,7 +552,7 @@ export function createSubmissionService(options: SubmissionOptions) {
     saveList: (params: Params<"submission.list.save">) =>
       domainAsync(async () => {
         if (params.items.length === 0)
-          throw new MethodError("rejected", "a checklist has at least one item");
+          throw refusal("rejected", "a checklist has at least one item");
         return { id: store.lists.add(params, options.now().toISOString()) };
       }),
 
@@ -569,12 +569,12 @@ export function createSubmissionService(options: SubmissionOptions) {
       change(path, (text, record) => {
         const list = listOf(listId);
         if (list.items[item - 1] === undefined)
-          throw new MethodError("not_found", "this item is not in the checklist");
+          throw refusal("not_found", "this item is not in the checklist");
         const answers = record.items[listId] ?? {};
         const number = `${item}`;
         if (state === "none") return withAnswers(text, record, list, without(answers, number));
         if (state === "na" && reason === undefined)
-          throw new MethodError("rejected", "an item that does not apply says why");
+          throw refusal("rejected", "an item that does not apply says why");
         const before = answers[number];
         const needs = state === "present" || state === "partial";
         const place =
@@ -584,7 +584,7 @@ export function createSubmissionService(options: SubmissionOptions) {
               ? undefined
               : { path: before.path as string, anchor: before.anchor };
         if (needs && place === undefined)
-          throw new MethodError("rejected", "these words are not in the manuscript");
+          throw refusal("rejected", "these words are not in the manuscript");
         const answer: ItemAnswer = {
           ...said(),
           state,
@@ -600,20 +600,20 @@ export function createSubmissionService(options: SubmissionOptions) {
     async look({ path }: Params<"submission.look">): Promise<SubmissionView> {
       return domainAsync(async () => {
         if (options.agent.openModels === undefined || options.agent.available?.() === false)
-          throw new MethodError("agent_unavailable", "No agent is connected.");
+          throw refusal("agent_unavailable", "No agent is connected.");
         const text = await read(path);
         const before = store.manuscript(text.path);
         if (before.list === undefined)
-          throw new MethodError("rejected", "there is no checklist to look for");
+          throw refusal("rejected", "there is no checklist to look for");
         const list = listOf(before.list);
         const open = (answers: Readonly<Record<string, ItemAnswer>>, n: number) =>
           answers[`${n}`] === undefined;
         const asked = list.items.flatMap((item, i) =>
           open(before.items[list.id] ?? {}, i + 1) ? [{ item: i + 1, text: item }] : [],
         );
-        if (asked.length === 0) throw new MethodError("rejected", "every item has an answer");
+        if (asked.length === 0) throw refusal("rejected", "every item has an answer");
         if (text.document.text.length > MOST_ASKED_CHARS)
-          throw new MethodError("rejected", "the manuscript is too long to be read at once");
+          throw refusal("rejected", "the manuscript is too long to be read at once");
         const user = `Checklist:\n${JSON.stringify(asked, null, 1)}\n\nBEGIN MANUSCRIPT\n${text.document.visible}\nEND MANUSCRIPT`;
         const { text: answered } = await askOnce(options, "reading", {
           system: LOOK_SYSTEM,
@@ -670,15 +670,14 @@ export function createSubmissionService(options: SubmissionOptions) {
         domainAsync(async () => {
           const text = await read(path);
           const words = statement(text, store.manuscript(text.path)).text;
-          if (words === "") throw new MethodError("rejected", "there is no statement yet");
+          if (words === "") throw refusal("rejected", "there is no statement yet");
           const own = text.texts.get(text.path) as string;
           const { visible } = joinDocument(text.path, new Map([[text.path, own]]));
           const before =
             /\\(?:bibliographystyle|bibliography|printbibliography)\b[^\n]*|\\begin\s*\{thebibliography\}[^\n]*|\\end\s*\{document\}/.exec(
               visible,
             );
-          if (before === null)
-            throw new MethodError("rejected", "the end of the manuscript was not found");
+          if (before === null) throw refusal("rejected", "the end of the manuscript was not found");
           const quote = own.slice(before.index, before.index + before[0].length).trimEnd();
           const { id } = suggestChange(
             {
@@ -732,6 +731,6 @@ function suggestedItems(
         : [],
     );
   } catch {
-    throw new MethodError("rejected", "The model did not answer in a way that could be read.");
+    throw refusal("rejected", "The model did not answer in a way that could be read.");
   }
 }

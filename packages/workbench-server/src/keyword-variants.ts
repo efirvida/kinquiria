@@ -5,7 +5,7 @@
  */
 import { listConcepts } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
@@ -74,7 +74,7 @@ export function createKeywordVariantsService(options: {
     scope: LibraryScope,
   ): VariantsTarget {
     const form = normalizeKeyword(params.normalForm);
-    if (form === "") throw new MethodError("invalid_params", "That is not a keyword.");
+    if (form === "") throw refusal("invalid_params", "That is not a keyword.");
     const labels = new Map<string, number>();
     const refs = new Set<string>();
     let offset = 0;
@@ -94,13 +94,10 @@ export function createKeywordVariantsService(options: {
       offset += page.rows.length;
       if (page.rows.length === 0 || offset >= page.total) break;
       if (offset >= MAX_SOURCES)
-        throw new MethodError(
-          "rejected",
-          "This library has more sources than can be read at once.",
-        );
+        throw refusal("rejected", "This library has more sources than can be read at once.");
     }
     if (refs.size === 0)
-      throw new MethodError("not_found", "No source in this library prints that keyword.");
+      throw refusal("not_found", "No source in this library prints that keyword.");
     const concept = listConcepts(scope.root).find((c) => c.forms.includes(form));
     return {
       normalForm: form,

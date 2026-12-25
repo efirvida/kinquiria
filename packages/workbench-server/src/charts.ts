@@ -16,7 +16,7 @@ import {
   validateChart,
 } from "@kinquiria/formats";
 import { type DocumentService, revisionOf } from "./documents.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { fileStem, isThere } from "./free-name.js";
 import { sha } from "./kq-artifacts.js";
 import { checkTable, MAX_TABLE_ROWS } from "./kq-tables.js";
@@ -87,7 +87,7 @@ export function createCharts(
       await documents.create({ path, text: serializeChart(whole) });
       return { path };
     }
-    throw new MethodError("rejected", "there are too many charts of that name");
+    throw refusal("rejected", "there are too many charts of that name");
   }
 
   async function picture({
@@ -106,7 +106,7 @@ export function createCharts(
         if (!(error instanceof MethodError && error.message === "already exists")) throw error;
       }
     }
-    throw new MethodError("rejected", "there are too many pictures of that name");
+    throw refusal("rejected", "there are too many pictures of that name");
   }
 
   async function parts({
@@ -133,7 +133,8 @@ export function createCharts(
     const read = await documents.read({ path });
     const text =
       read.content !== undefined && "text" in read.content ? read.content.text : undefined;
-    const chart = text === undefined ? { problem: "it cannot be read" } : parseChart(text);
+    if (text === undefined) throw refusal("rejected", "the chart: it cannot be read");
+    const chart = parseChart(text);
     if ("problem" in chart) throw new MethodError("rejected", `the chart: ${chart.problem}`);
     const made = chartTable(chart);
     if ("problem" in made)
@@ -171,11 +172,12 @@ export function createCharts(
   }: Methods["charts.keep"]["params"]): Promise<Methods["charts.keep"]["result"]> {
     const { chart, made } = await readSaved(path);
     const rows = chart.series.reduce((sum, series) => sum + series.points.length, 0);
-    if (rows === 0) throw new MethodError("rejected", "the chart has no points yet");
+    if (rows === 0) throw refusal("rejected", "the chart has no points yet");
     if (rows > MAX_TABLE_ROWS)
-      throw new MethodError(
+      throw refusal(
         "rejected",
-        `the table has ${rows} rows, and ${MAX_TABLE_ROWS} is the most a page takes: it is not cut, so it cannot go into a manuscript`,
+        "the table has {rows} rows, and {most} is the most a page takes: it is not cut, so it cannot go into a manuscript",
+        { rows, most: MAX_TABLE_ROWS },
       );
     const { projectDir, now, takenNotes } = place;
     const bytes = Buffer.from(made.paper, "utf8");

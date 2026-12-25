@@ -23,8 +23,8 @@ import {
 } from "@kinquiria/harness";
 import { tagLabel } from "@kinquiria/library";
 import type { DocumentService } from "./documents.js";
-import { REVIEW_COPY, revisionOf } from "./documents.js";
-import { domainAsync, MethodError } from "./errors.js";
+import { reviewCopy, revisionOf } from "./documents.js";
+import { domainAsync, refusal } from "./errors.js";
 import type { History } from "./history.js";
 import type { HistoryService } from "./history-service.js";
 import type { createMapSuggestions } from "./map-suggestions.js";
@@ -199,16 +199,12 @@ export function createSuggestionsService(options: SuggestionsOptions) {
   ): Promise<Methods["manuscript.decide"]["result"]> {
     // The UI holds the person's confirmation; without it nothing is read, decided or written.
     if (params.confirmed !== true)
-      throw new MethodError(
-        "confirmation_required",
-        "deciding a proposal needs the person's confirmation",
-      );
+      throw refusal("confirmation_required", "deciding a proposal needs the person's confirmation");
     return serial(() =>
       domainAsync(async () => {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
-        if (row === undefined) throw new MethodError("rejected", "no such proposal");
-        if (params.decision === "accept" && options.locked?.(row.path))
-          throw new MethodError("rejected", REVIEW_COPY);
+        if (row === undefined) throw refusal("rejected", "no such proposal");
+        if (params.decision === "accept" && options.locked?.(row.path)) throw reviewCopy();
         const card = listProposals(where).proposals.find(
           ({ proposal }) => proposal.id === params.proposalId,
         )?.proposal.card;
@@ -270,14 +266,11 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     accepts?: (path: string) => boolean,
   ): Promise<Methods["manuscript.undoDecision"]["result"]> {
     if (params.confirmed !== true)
-      throw new MethodError(
-        "confirmation_required",
-        "undoing a decision needs the person's confirmation",
-      );
+      throw refusal("confirmation_required", "undoing a decision needs the person's confirmation");
     return serial(() =>
       domainAsync(async () => {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
-        if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        if (row === undefined) throw refusal("rejected", "no such proposal");
         const before = await bytesOf(row.path);
         const outcome = await undoDecision(
           { ...where, proposalId: params.proposalId },
