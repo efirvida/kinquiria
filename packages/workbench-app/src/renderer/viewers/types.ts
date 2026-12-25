@@ -126,6 +126,18 @@ export interface OpenDocuments {
   ): Promise<Methods[M]["result"]>;
 }
 
+/** A name a viewer asks the person for. */
+export interface Naming {
+  readonly label: string;
+  /** What the field starts with. */
+  readonly value: string;
+  readonly help: string;
+  /** Enter: what it answers is why the name was not taken, in words; nothing when it was, and the field closes. */
+  submit(name: string): Promise<string | undefined>;
+  /** The field closed, with a name taken or without. */
+  closed(): void;
+}
+
 /** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
 export interface HostApi {
   /** The person is in this viewer: with two files side by side, a key of the page acts on one of them. */
@@ -156,6 +168,8 @@ export interface HostApi {
   openCheck(path: string): void;
   /** Looks for these words in the files of the project. */
   search(words: string): void;
+  /** Asks the person for a name, in the one field a name is typed in (over the tree of the files). */
+  name(asked: Naming): void;
   /** The files that are open, whichever is on screen. */
   readonly files: OpenDocuments;
   /** Hands the file to the application of the system; `undefined` where there is none to ask (the browser build). */

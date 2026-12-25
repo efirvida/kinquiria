@@ -18,6 +18,7 @@ export const FORMAT_IDS = [
   "image",
   "pdf",
   "media",
+  "hdf5",
   "binary",
 ] as const;
 export type FormatId = (typeof FORMAT_IDS)[number];
@@ -76,8 +77,8 @@ const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
     ".tar": "application/x-tar",
     ".parquet": "application/vnd.apache.parquet",
     ".npy": "application/x-npy",
-    ".h5": "application/x-hdf5",
   }),
+  ...kinds("hdf5", { ".h5": "application/x-hdf5", ".hdf5": "application/x-hdf5" }),
   ...kinds("text", {
     ".txt": "text/plain",
     ".log": "text/plain",
@@ -103,15 +104,25 @@ export const SNIFF_BYTES = 8192;
 export const sniff = (head: Uint8Array): "text" | "binary" =>
   decodeText(head.subarray(0, SNIFF_BYTES), true) === undefined ? "binary" : "text";
 
+const HDF5_SIGNATURE = [0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a];
+/** Whether an HDF5 file starts in these bytes: at 0, or after a block of the user's at 512, 1024, 2048… */
+export function startsHdf5(head: Uint8Array): boolean {
+  for (let at = 0; at + HDF5_SIGNATURE.length <= head.length; at = at === 0 ? 512 : at * 2)
+    if (HDF5_SIGNATURE.every((byte, index) => head[at + index] === byte)) return true;
+  return false;
+}
+
 /**
  * The format of a file: the extension first, then the bytes. `head` is the start of the file; a
- * text format whose head is binary, and an unknown extension with a binary head, are `binary`.
+ * text format whose head is binary, an unknown extension with a binary head, and an `.h5` that
+ * does not start as HDF5, are `binary`.
  * Without a head only the extension speaks, and an unknown one is `text`.
  */
 export function formatOf(path: string, head?: Uint8Array): FormatId {
   const known = BY_EXTENSION.get(extensionOf(path));
   const format: FormatId = isChartFile(path) ? "chart" : (known?.format ?? "text");
   if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
+  if (head !== undefined && format === "hdf5" && !startsHdf5(head)) return "binary";
   return format;
 }
 

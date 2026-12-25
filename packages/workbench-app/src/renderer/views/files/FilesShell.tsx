@@ -13,7 +13,7 @@ import type { Caret } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
-import type { GoTo, HostApi, LiveContributions, Workspace } from "../../viewers/types";
+import type { GoTo, HostApi, LiveContributions, Naming, Workspace } from "../../viewers/types";
 import { CheckDetails } from "./check/CheckDetails";
 import { CheckDialog } from "./check/CheckDialogs";
 import type { Asking } from "./check/CheckPage";
@@ -114,6 +114,8 @@ export function FilesShell({
   const [chosen, setChosen] = useState<{ path: string; dir: boolean }>();
   const [creating, setCreating] = useState<{ kind: NewKind; dir: string }>();
   const [renaming, setRenaming] = useState<string>();
+  /** A name the open viewer asks for (the label of a manuscript). */
+  const [naming, setNaming] = useState<Naming>();
   const [focusTo, setFocusTo] = useState<{ path: string }>();
   const [deleting, setDeleting] = useState<{
     entry: Entry;
@@ -181,7 +183,10 @@ export function FilesShell({
   /** What a viewer asks of the page around it, as the page is when it asks. */
   const page =
     useRef<
-      Pick<HostApi, "openAt" | "insertInto" | "openCheck" | "leaveTo" | "leaveFor" | "search">
+      Pick<
+        HostApi,
+        "openAt" | "insertInto" | "openCheck" | "leaveTo" | "leaveFor" | "search" | "name"
+      >
     >(undefined);
   const hosts = useMemo(() => {
     const hostOf = (id: GroupId): HostApi => {
@@ -199,6 +204,7 @@ export function FilesShell({
         leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
         search: (words) => page.current?.search(words),
+        name: (asked) => page.current?.name(asked),
         ask: (task, selection) => {
           const about = path();
           return about === undefined ? Promise.resolve(false) : askAbout(about, task, selection);
@@ -337,6 +343,7 @@ export function FilesShell({
   const startCreate = (kind: NewKind, dir = targetDir()) => {
     if (dir !== "" && !tree.rows.some((row) => row.entry.path === dir && row.expanded))
       tree.expand(dir);
+    setNaming(undefined);
     setCreating({ kind, dir });
   };
 
@@ -366,6 +373,7 @@ export function FilesShell({
 
   const startRename = (path: string) => {
     setCreating(undefined);
+    setNaming(undefined);
     setRenaming(path);
   };
 
@@ -567,6 +575,13 @@ export function FilesShell({
       setSearch({ ...NO_SEARCH, query: words });
       setSearching(true);
     },
+    name: (asked) => {
+      togglePanel("side", false);
+      setSearching(false);
+      setCreating(undefined);
+      setRenaming(undefined);
+      setNaming(asked);
+    },
   };
 
   const review = live?.review;
@@ -734,6 +749,25 @@ export function FilesShell({
                 help={t`Enter to rename, Esc to cancel`}
                 onSubmit={submitRename(entryOf(renaming) ?? { path: renaming, kind: "file" })}
                 onCancel={() => finishRename(renaming)}
+              />
+            )}
+            {naming !== undefined && (
+              <NameField
+                key={naming.label}
+                label={naming.label}
+                value={naming.value}
+                help={naming.help}
+                onSubmit={async (name) => {
+                  const reason = await naming.submit(name);
+                  if (reason !== undefined) return reason;
+                  setNaming(undefined);
+                  naming.closed();
+                  return undefined;
+                }}
+                onCancel={() => {
+                  setNaming(undefined);
+                  naming.closed();
+                }}
               />
             )}
             {tree.rows.length > 0 ? (

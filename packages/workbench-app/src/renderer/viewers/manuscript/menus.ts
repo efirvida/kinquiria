@@ -42,6 +42,8 @@ export interface TextActions {
   /** Absent when no file of the manuscript has the label. */
   toDefinition?: (() => void) | undefined;
   toUses(label: string): void;
+  /** Gives the label another name in every file of the manuscript; a sentence instead when it cannot be done now. */
+  rename: ((label: string) => void) | string;
   look(): void;
   /** Shows what the person wrote before this was put in another language; absent anywhere else. */
   ownText?: (() => void) | undefined;
@@ -186,7 +188,8 @@ export function textMenu(
           ...plain,
         ],
       };
-    if (object.kind === "ref" || object.kind === "label")
+    if (object.kind === "ref" || object.kind === "label") {
+      const { rename } = act;
       return {
         label: name,
         rows: [
@@ -202,9 +205,15 @@ export function textMenu(
             keys: "Shift+F12",
             run: () => act.toUses(name),
           },
+          {
+            label: i18n._(msg`Rename the label…`),
+            keys: "F2",
+            ...(typeof rename === "string" ? { reason: rename } : { run: () => rename(name) }),
+          },
           ...rest,
         ],
       };
+    }
     if (object.kind === "figure")
       return {
         label: i18n._(msg`Figure ${name}`),

@@ -230,6 +230,9 @@ importers:
       '@kinquiria/writing':
         specifier: workspace:*
         version: link:../writing
+      h5wasm:
+        specifier: 0.11.1
+        version: 0.11.1
       sharp:
         specifier: 0.35.5
         version: 0.35.5(@types/node@26.6.12)
@@ -2109,6 +2112,14 @@ packages:
 
   guid-typescript@1.0.9:
     resolution: {integrity: sha512-Y8T4vYhEfwJOTbouREvG+3XDsjr8E3kIr7uf+JZ0BYloFsttiHU0WfvANVsR7TxNUJa/WpCnw/Ino/p+DeBhBQ==}
+
+  h5wasm@0.11.1:
+    resolution: {integrity: sha512-Q1dGlEFah+ulsRn1tMUjhnIk1jknhRsWMxNtkvCDFW9T5tsr7bOcFhPQ82wIpqCaIfyW524jn3/DmWtnoJEGPg==}
+    peerDependencies:
+      h5wasm-plugins: ^0.4.0
+    peerDependenciesMeta:
+      h5wasm-plugins:
+        optional: true
 
   has-flag@4.0.0:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
@@ -5404,6 +5415,8 @@ snapshots:
   graceful-fs@4.2.11: {}
 
   guid-typescript@1.0.9: {}
+
+  h5wasm@0.11.1: {}
 
   has-flag@4.0.0: {}
 

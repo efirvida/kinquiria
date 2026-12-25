@@ -400,6 +400,45 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     const object = offset === undefined ? undefined : objectAt(objects, offset);
     return object?.kind === "ref" || object?.kind === "label" ? object : undefined;
   };
+  /**
+   * Gives a label another name in every file of the manuscript. The files are written by the server, so what is typed and
+   * not saved is saved first; while the person suggests, the text is not theirs to change.
+   */
+  const renameLabel: ((label: string) => void) | string = suggesting.on
+    ? t`While you suggest, the text is not changed.`
+    : (label) =>
+        host.name({
+          label: t`Rename ${label}`,
+          value: label,
+          help: t`Enter to rename, Esc to cancel`,
+          submit: async (typed) => {
+            const to = typed.trim();
+            try {
+              const kept = await host.files.saveAll(structure.files);
+              if (kept !== undefined) {
+                const file = baseName(kept.path);
+                return kept.conflict
+                  ? t`${file} changed outside the application. Choose a version first.`
+                  : kept.reason;
+              }
+              const { count } = await host.request("manuscript.label.rename", {
+                path: root,
+                from: label,
+                to,
+              });
+              setSaid(
+                plural(count, {
+                  one: `${label} is now ${to} in # place`,
+                  other: `${label} is now ${to} in # places`,
+                }),
+              );
+            } catch (error) {
+              return messageOf(error);
+            }
+            return undefined;
+          },
+          closed: () => editor.current?.focus(),
+        });
   const ask = (task: string | undefined, at?: TextObject) => {
     const selected = editor.current?.selected();
     const offset = editor.current?.offset();
@@ -753,6 +792,13 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       else definitionOf(label.name)?.();
       return true;
     }
+    if (event.key === "F2" && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+      const label = labelAtCaret();
+      if (label === undefined) return false;
+      if (typeof renameLabel === "string") setSaid(renameLabel);
+      else renameLabel(label.name);
+      return true;
+    }
     return (
       runMarkKey(event, editor.current) || completion.onKey(event) || tools.editorProps.onKey(event)
     );
@@ -1073,6 +1119,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               ),
             toDefinition: menu.object && definitionOf(menu.object.name),
             toUses: (label) => host.search(label),
+            rename: renameLabel,
             look: () => menu.object && showAt({ figure: menu.object.name }, menu.object.from),
             openNotebook: (() => {
               const notebook = figures?.find(({ id }) => id === menu.object?.name)?.notebook;

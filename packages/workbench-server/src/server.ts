@@ -43,6 +43,7 @@ import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
 import { createGrammarStore } from "./grammar-store.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
+import { createHdf5Service } from "./hdf5.js";
 import { createHistory } from "./history.js";
 import { createHistoryService } from "./history-service.js";
 import { createImportTasks } from "./import-tasks.js";
@@ -762,6 +763,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
   });
 
+  const hdf5 = createHdf5Service({ projectDir: options.projectDir });
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -1411,6 +1413,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.snapshot": (params) => files.snapshot(params),
     "files.read": (params) => files.read(params),
     "files.read2": (params) => documents.read(params),
+    "hdf5.tree": (params) => hdf5.tree(params),
+    "hdf5.window": (params) => hdf5.window(params),
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),

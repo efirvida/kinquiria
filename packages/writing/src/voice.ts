@@ -5,6 +5,8 @@
  * caution, emphasis) are English only, and for another language those counts are absent and never zero.
  */
 
+import { maskHidden, proseOf } from "@kinquiria/formats";
+
 /** A word of a text with where it is: letters, digits and the signs inside a word. */
 interface Token {
   readonly word: string;
@@ -260,16 +262,59 @@ export function copiedRuns(
   sources: readonly { readonly id: string; readonly text: string }[],
   least = 8,
 ): CopiedRun[] {
-  const quoted = [...draft.matchAll(QUOTED)].map(
+  return runsIn(draft, draft, sources, least);
+}
+
+/**
+ * The same for a LaTeX text: the words compared are those a reader reads (commands, keys, formulas and comments are
+ * not words), a quotation is one as it is written, and every place is a place of the text as it was given.
+ */
+export function copiedRunsInLatex(
+  tex: string,
+  sources: readonly { readonly id: string; readonly text: string }[],
+  least = 8,
+): CopiedRun[] {
+  const visible = maskHidden(tex);
+  return runsIn(proseOf(visible), visible, sources, least);
+}
+
+const keyAt = (list: readonly Token[], at: number, least: number): string => {
+  let joined = "";
+  for (let step = 0; step < least; step++) joined += `${(list[at + step] as Token).word} `;
+  return joined;
+};
+
+/**
+ * A draft made ready to be asked, text after text, whether one has a run of `least` words in common with it. It keeps
+ * the draft's runs and nothing of the texts, so a whole library can be asked and only the texts that answer yes are
+ * compared with `copiedRuns`.
+ */
+export function runFinder(draft: string, least = 8): (text: string) => boolean {
+  const mine = tokens(draft);
+  const runs = new Set<string>();
+  for (let at = 0; at + least <= mine.length; at++) runs.add(keyAt(mine, at, least));
+  return (text) => {
+    if (runs.size === 0) return false;
+    const list = tokens(text);
+    for (let at = 0; at + least <= list.length; at++)
+      if (runs.has(keyAt(list, at, least))) return true;
+    return false;
+  };
+}
+
+/** `words` and `written` are the same text in the same places: the words are read in one, the quotations in the other. */
+function runsIn(
+  words: string,
+  written: string,
+  sources: readonly { readonly id: string; readonly text: string }[],
+  least: number,
+): CopiedRun[] {
+  const quoted = [...written.matchAll(QUOTED)].map(
     (match) => [match.index, match.index + match[0].length] as const,
   );
-  const mine = tokens(draft);
+  const mine = tokens(words);
   const free = mine.map(({ from }) => !quoted.some(([a, b]) => from >= a && from < b));
-  const key = (list: readonly Token[], at: number) => {
-    let joined = "";
-    for (let step = 0; step < least; step++) joined += `${(list[at + step] as Token).word} `;
-    return joined;
-  };
+  const key = (list: readonly Token[], at: number) => keyAt(list, at, least);
   const found: CopiedRun[] = [];
   /** Up to which word of the draft a run has already been reported. */
   let covered = 0;

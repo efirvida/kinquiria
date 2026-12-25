@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { copiedRuns, joinVoices, measureVoice, sentencesOf } from "./voice.js";
+import { copiedRuns, copiedRunsInLatex, runFinder, joinVoices, measureVoice, sentencesOf } from "./voice.js";
 
 test("sentences end at a stop, and not at an abbreviation, an initial or a number", () => {
   assert.deepEqual(
@@ -116,4 +116,24 @@ test("a short run, and words between quotation marks, are not copied words", () 
     copiedRuns("Here the crack grows by a fixed amount.", [{ id: "S", text: source }], 5)[0]?.words,
     7,
   );
+});
+
+test("in a LaTeX text the words a reader reads are compared, and the places are those of the file", () => {
+  const source = "The crack grows by a fixed amount in every block of the spectrum.";
+  const tex =
+    "% the crack grows by a fixed amount in every block of the spectrum\n\\section{Results}\nHere the \\emph{crack} grows by a fixed amount~\\cite{lee2019} in every block of the spectrum.\n\\begin{quote}the crack grows by a fixed amount in every block of the spectrum\\end{quote}\nThey say \\enquote{the crack grows by a fixed amount in every block of the spectrum}.";
+  const runs = copiedRunsInLatex(tex, [{ id: "S", text: source }]);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0]?.words, 13);
+  assert.equal(
+    tex.slice(runs[0]?.from, runs[0]?.to),
+    "the \\emph{crack} grows by a fixed amount~\\cite{lee2019} in every block of the spectrum",
+  );
+});
+
+test("a draft says which texts share a run with it without keeping them", () => {
+  const shares = runFinder("Here the crack grows by a fixed amount in every block, we think.");
+  assert.equal(shares("The crack grows by a fixed amount in every block of the spectrum."), true);
+  assert.equal(shares("The crack grows by a fixed amount."), false);
+  assert.equal(runFinder("Too short.")("Too short."), false);
 });

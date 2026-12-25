@@ -732,6 +732,19 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("files.read", { path: "table.csv" });
         await exercise("files.read", { path: "plot.png" });
         await exercise("files.read", { path: "blob.bin" });
+        // A file of tables, written with the library that reads it.
+        const h5 = await import("h5wasm/node");
+        await h5.ready;
+        const tables = new h5.File(join(root, "run.h5"), "w");
+        tables.create_group("run").create_dataset({
+          name: "strain",
+          data: new Float64Array([1, 2, 3, 4, 5, 6]),
+          shape: [3, 2],
+        });
+        tables.close();
+        await exercise("hdf5.tree", { path: "run.h5" });
+        await exercise("hdf5.window", { path: "run.h5", dataset: "run/strain", rows: 2 });
+        await exercise("files.read2", { path: "run.h5" });
         // The document service: read in every format, then write, create, rename and delete.
         const csvDoc = (await exercise("files.read2", { path: "table.csv" })) as {
           format: string;

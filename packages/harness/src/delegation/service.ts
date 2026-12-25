@@ -15,6 +15,7 @@ import {
   withoutExtras,
 } from "@kinquiria/core";
 import { lensBrief, loadLenses } from "../lenses.js";
+import { withVoice } from "../voice.js";
 import { helperDefinition } from "./helpers.js";
 import { PANEL_MAX } from "./routes.js";
 import type {
@@ -141,6 +142,8 @@ export class DelegationService {
       : validators[request.posture];
     const run = await this.runtime.launch({
       ...request,
+      // The writer is given the voice the person saved for the project (ADR-0080): manner, under its rule.
+      ...(request.posture === "writer" ? { brief: withVoice(request.brief, request.cwd) } : {}),
       context: "fresh",
       thinking: capThinking(request.thinking, this.options.ceiling),
       ceiling: this.options.ceiling,

@@ -1420,6 +1420,10 @@ msgstr "{count, plural, =0 {The console has no variables.} one {The # variable o
 msgid "{count, plural, =0 {This notebook has no variables. The text and the outputs stay.} one {The # variable of this notebook is lost. The text and the outputs stay.} other {The # variables of this notebook are lost. The text and the outputs stay.}}"
 msgstr "{count, plural, =0 {This notebook has no variables. The text and the outputs stay.} one {The # variable of this notebook is lost. The text and the outputs stay.} other {The # variables of this notebook are lost. The text and the outputs stay.}}"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "{count, plural, one {{label} is now {to} in # place} other {{label} is now {to} in # places}}"
+msgstr "{count, plural, one {{label} is now {to} in # place} other {{label} is now {to} in # places}}"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
 msgstr "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
@@ -1702,6 +1706,7 @@ msgid "{figure} · p. {0}"
 msgstr "{figure} · p. {0}"
 
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} changed outside the application. Choose a version first."
 
@@ -2820,6 +2825,10 @@ msgstr "{title} · p. {shown}"
 msgid "{title}: only in the desktop application"
 msgstr "{title}: only in the desktop application"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{to} is already a label, in {file}, line {line}"
+msgstr "{to} is already a label, in {file}, line {line}"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -3568,6 +3577,10 @@ msgstr "A judge"
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr "A keyword is missing? Add it in <0>Keywords</0>."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A label is written without spaces, commas, braces or the signs \\ % # ~ ^ & $"
+msgstr "A label is written without spaces, commas, braces or the signs \\ % # ~ ^ & $"
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "A later work solves it only if it holds under these conditions."
@@ -8109,6 +8122,7 @@ msgstr "Enter the preferred term."
 msgid "Enter to create, Esc to cancel"
 msgstr "Enter to create, Esc to cancel"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Enter to rename, Esc to cancel"
 msgstr "Enter to rename, Esc to cancel"
@@ -13229,6 +13243,10 @@ msgstr "No keyword yet: the theme stays empty."
 msgid "No keywords to link here."
 msgstr "No keywords to link here."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "no label {from} in this manuscript"
+msgstr "no label {from} in this manuscript"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "No label of this manuscript has this name."
 msgstr "No label of this manuscript has this name."
@@ -16589,6 +16607,10 @@ msgstr "Rename"
 msgid "Rename {0}"
 msgstr "Rename {0}"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Rename {label}"
+msgstr "Rename {label}"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Rename column"
 msgstr "Rename column"
@@ -16608,6 +16630,10 @@ msgstr "Rename map…"
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename note"
 msgstr "Rename note"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Rename the label…"
+msgstr "Rename the label…"
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Rename the session"
@@ -20253,6 +20279,10 @@ msgstr "The kernel stopped after {idle} without use"
 msgid "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
 msgstr "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "the label already has this name"
+msgstr "the label already has this name"
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The last 256 KiB of the log. What came before was not kept."
 msgstr "The last 256 KiB of the log. What came before was not kept."
@@ -23405,6 +23435,10 @@ msgstr "While {PRODUCT_NAME} is open. New works wait here; nothing enters your l
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "While writing"
 msgstr "While writing"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "While you suggest, the text is not changed."
+msgstr "While you suggest, the text is not changed."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx

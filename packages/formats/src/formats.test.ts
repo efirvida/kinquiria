@@ -23,6 +23,7 @@ test("every format id of the MVP exists", () => {
       "image",
       "pdf",
       "media",
+      "hdf5",
       "binary",
     ],
   );
@@ -41,6 +42,8 @@ test("the extension decides the format, case-insensitively", () => {
     ["paper.pdf", "pdf"],
     ["talk.mp4", "media"],
     ["clip.wav", "media"],
+    ["run.h5", "hdf5"],
+    ["run.HDF5", "hdf5"],
     ["bundle.zip", "binary"],
     ["table.parquet", "binary"],
     ["script.py", "text"],
@@ -62,6 +65,16 @@ test("an unknown extension is told apart by the bytes: a NUL byte or another con
 test("a cut inside a character at the end of the sniffed head is not binary", () => {
   const bytes = Buffer.concat([Buffer.alloc(8191, 0x61), Buffer.from("é")]); // é straddles byte 8192
   assert.equal(sniff(bytes), "text");
+});
+
+test("an .h5 is HDF5 when its bytes start as one, at 0 or after a block of the user's, and binary otherwise", () => {
+  const signature = [0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a];
+  assert.equal(formatOf("run.h5", Buffer.from(signature)), "hdf5");
+  const after = Buffer.alloc(1024 + 8);
+  after.set(signature, 1024);
+  assert.equal(formatOf("run.h5", after), "hdf5");
+  assert.equal(formatOf("run.h5", Buffer.from("not one, whatever its name")), "binary");
+  assert.equal(formatOf("run.h5", Buffer.alloc(0)), "binary");
 });
 
 test("a text format whose bytes are binary is binary", () => {
@@ -99,6 +112,6 @@ test("validation per format: text formats need UTF-8, JSON formats need a valid 
   assert.match(validateContent("canvas", "{not json", validators)[0] ?? "", /JSON/);
   assert.match(validateContent("ipynb", "{}", {})[0] ?? "", /validator/);
   assert.match(validateContent("text", "a\0b", validators)[0] ?? "", /NUL/);
-  for (const format of ["image", "pdf", "media", "binary"] as const)
+  for (const format of ["image", "pdf", "media", "hdf5", "binary"] as const)
     assert.match(validateContent(format, "x", validators)[0] ?? "", /text/);
 });

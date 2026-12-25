@@ -6,11 +6,38 @@ import { createHash } from "node:crypto";
 import type { InvariantChange } from "@kinquiria/formats";
 import { opensFileEnding } from "./application-folder-guard.js";
 import { answer, type NotebookExtensionHost, type NotebookTool } from "./notebook-tools.js";
+import { renderVoice, type VoiceText } from "./voice.js";
+
+/** Words that a suggestion has in a row, outside a quotation, as a source of the project's libraries has them. */
+export interface RepeatedRun {
+  /** The words, as the suggestion has them. */
+  readonly words: string;
+  readonly count: number;
+  readonly source: { readonly id: string; readonly title: string; readonly library: string };
+}
+
+/**
+ * A suggestion repeats a run of words of a source (ADR-0080 decision 6): it is not recorded and not offered to the person.
+ * It goes back to the agent with the source, to be said in other words or quoted.
+ */
+export class RepeatsSource extends Error {
+  readonly runs: readonly RepeatedRun[];
+  constructor(runs: readonly RepeatedRun[]) {
+    super("the suggestion repeats words of a source");
+    this.runs = runs;
+  }
+}
 
 export interface ManuscriptPort {
   list(): Promise<readonly string[]>;
-  read(path: string): Promise<{ readonly path: string; readonly text: string }>;
-  /** Records the suggestion for the person to decide. It throws what the agent has to put right: a quote that is not there. */
+  /** `voice`: the voice the person saved for this manuscript, or the project's (ADR-0080). */
+  read(
+    path: string,
+  ): Promise<{ readonly path: string; readonly text: string; readonly voice?: VoiceText }>;
+  /**
+   * Records the suggestion for the person to decide. It throws what the agent has to put right: a quote that is not there,
+   * or `RepeatsSource` when the replacement repeats a source.
+   */
   suggest(input: {
     readonly path: string;
     readonly quote: string;
@@ -82,6 +109,8 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             .map((text, at) => `${from + at}: ${text}`)
             .join("\n"),
           ...(to < lines.length ? { next: to + 1 } : {}),
+          // With the start of the text, once: the manner to write this manuscript in.
+          ...(file.voice !== undefined && from === 1 ? { voice: renderVoice(file.voice) } : {}),
         });
       },
     },
@@ -89,7 +118,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_suggest",
       label: "Suggest a change to a manuscript",
       description:
-        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
+        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. When reading the manuscript gave a voice, write in that manner for the section: it is manner only, and what is said and how strongly it is said stay as they are. A replacement that repeats eight words in a row of a source of the library, outside a quotation, is not offered: it comes back with that source, to be said in other words or quoted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
       parameters: {
         type: "object",
         properties: {
@@ -164,6 +193,13 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
                 },
           );
         } catch (error) {
+          if (error instanceof RepeatsSource)
+            return answer({
+              status: "repeats_source",
+              reason:
+                "It repeats words of a source, so the person is not offered it. Say it in other words, or quote it between quotation marks with its citation, and suggest it again.",
+              repeats: error.runs,
+            });
           return answer({ status: "refused", reason: (error as Error).message });
         }
       },

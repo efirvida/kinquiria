@@ -7,7 +7,14 @@ export type { DocumentSchema, Finding, ManuscriptCheck, SectionRule } from "./sc
 export { checkManuscript, validateDocumentSchema } from "./schema.js";
 export * from "./submission/index.js";
 export type { CopiedRun, VoiceCounts } from "./voice.js";
-export { copiedRuns, joinVoices, measureVoice, sentencesOf } from "./voice.js";
+export {
+  copiedRuns,
+  copiedRunsInLatex,
+  joinVoices,
+  measureVoice,
+  runFinder,
+  sentencesOf,
+} from "./voice.js";
 export type {
   Binding,
   ClaimDisclosure,

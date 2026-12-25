@@ -1420,6 +1420,10 @@ msgstr "{count, plural, =0 {La consola no tiene variables.} one {Se pierde la va
 msgid "{count, plural, =0 {This notebook has no variables. The text and the outputs stay.} one {The # variable of this notebook is lost. The text and the outputs stay.} other {The # variables of this notebook are lost. The text and the outputs stay.}}"
 msgstr "{count, plural, =0 {Este cuaderno no tiene variables. El texto y las salidas se quedan.} one {Se pierde la variable de este cuaderno. El texto y las salidas se quedan.} other {Se pierden las # variables de este cuaderno. El texto y las salidas se quedan.}}"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "{count, plural, one {{label} is now {to} in # place} other {{label} is now {to} in # places}}"
+msgstr "{count, plural, one {{label} ahora es {to} en # lugar} other {{label} ahora es {to} en # lugares}}"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{count, plural, one {# cannot be looked up} other {# cannot be looked up}}"
 msgstr "{count, plural, one {# no se puede buscar} other {# no se pueden buscar}}"
@@ -1702,6 +1706,7 @@ msgid "{figure} · p. {0}"
 msgstr "{figure} · p. {0}"
 
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} cambió fuera de la aplicación. Elige primero una versión."
 
@@ -2820,6 +2825,10 @@ msgstr "{title} · p. {shown}"
 msgid "{title}: only in the desktop application"
 msgstr "{title}: solo en la aplicación de escritorio"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{to} is already a label, in {file}, line {line}"
+msgstr "{to} ya es una etiqueta, en {file}, línea {line}"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -3568,6 +3577,10 @@ msgstr "Un juez"
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr "¿Falta una palabra clave? Añádela en <0>Palabras clave</0>."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A label is written without spaces, commas, braces or the signs \\ % # ~ ^ & $"
+msgstr "Una etiqueta se escribe sin espacios, comas, llaves ni los signos \\ % # ~ ^ & $"
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "A later work solves it only if it holds under these conditions."
@@ -8109,6 +8122,7 @@ msgstr "Escribe el término preferido."
 msgid "Enter to create, Esc to cancel"
 msgstr "Intro para crear, Esc para cancelar"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Enter to rename, Esc to cancel"
 msgstr "Intro para cambiar el nombre, Esc para cancelar"
@@ -13229,6 +13243,10 @@ msgstr "Todavía sin palabras clave: el tema queda vacío."
 msgid "No keywords to link here."
 msgstr "No hay palabras clave que unir aquí."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "no label {from} in this manuscript"
+msgstr "no hay ninguna etiqueta {from} en este manuscrito"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "No label of this manuscript has this name."
 msgstr "Ninguna etiqueta de este manuscrito tiene este nombre."
@@ -16589,6 +16607,10 @@ msgstr "Cambiar nombre"
 msgid "Rename {0}"
 msgstr "Cambiar el nombre de {0}"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Rename {label}"
+msgstr "Cambiar el nombre de {label}"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Rename column"
 msgstr "Cambiar el nombre de la columna"
@@ -16608,6 +16630,10 @@ msgstr "Cambiar el nombre del mapa…"
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename note"
 msgstr "Cambiar el nombre de la nota"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Rename the label…"
+msgstr "Cambiar el nombre de la etiqueta…"
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Rename the session"
@@ -20253,6 +20279,10 @@ msgstr "El kernel se paró tras {idle} sin uso"
 msgid "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
 msgstr "Las teclas de JupyterLab. Las de una letra funcionan cuando no escribes en una celda: pulsa antes Esc."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "the label already has this name"
+msgstr "la etiqueta ya tiene este nombre"
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The last 256 KiB of the log. What came before was not kept."
 msgstr "Los últimos 256 KiB del registro. Lo anterior no se guardó."
@@ -23405,6 +23435,10 @@ msgstr "Mientras {PRODUCT_NAME} está abierto. Las obras nuevas esperan aquí; n
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "While writing"
 msgstr "Al escribir"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "While you suggest, the text is not changed."
+msgstr "Mientras sugieres, el texto no se cambia."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx

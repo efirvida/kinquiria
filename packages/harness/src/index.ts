@@ -163,6 +163,8 @@ export {
   type ManuscriptPort,
   manuscriptExtension,
   manuscriptTools,
+  type RepeatedRun,
+  RepeatsSource,
 } from "./manuscript-tools.js";
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {
@@ -299,6 +301,7 @@ export { CapabilityRegistry } from "./registry.js";
 export type {
   AvailableProvider,
   IndexedRetrievalResult,
+  IndexedSourceText,
   IndexedRetrieveRequest,
   LibraryIndexStatus,
   RetrievalServiceOptions,
@@ -308,6 +311,7 @@ export {
   currentTextAssets,
   EMBEDDINGS_DIR_ENV,
   embedLibraryIndex,
+  fullTextsFromLibrary,
   libraryIndexStatus,
   libraryLanguages,
   readFromLibrary,
@@ -394,3 +398,14 @@ export {
   retractSource,
   WRITE_ACTOR,
 } from "./write-tools.js";
+export type { VoiceSection, VoiceText } from "./voice.js";
+export {
+  isProseHeading,
+  readVoiceText,
+  renderVoice,
+  VOICE_RULE,
+  VOICE_SECTIONS,
+  voicePath,
+  voiceSectionOf,
+  withVoice,
+} from "./voice.js";

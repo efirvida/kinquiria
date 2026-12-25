@@ -465,6 +465,57 @@ export async function readFromLibrary(
   });
 }
 
+export interface IndexedSourceText {
+  readonly sourceId: string;
+  /** As the index read it (ISO 639-1; `und` is undetermined). */
+  readonly language: string;
+  /** Its parts in reading order: where each is in the stored text, the heading it is under and what it is. */
+  readonly parts: readonly {
+    readonly start: number;
+    readonly finish: number;
+    readonly section: string;
+    readonly kind: string;
+    readonly text: string;
+  }[];
+}
+
+/**
+ * The full texts of a library as its index holds them, each whole and in reading order, read in one opening of the file:
+ * what counting over many texts needs, where `readFromLibrary` gives some pages of one. A source with only an abstract
+ * has no full text and is left out. Nothing leaves the computer.
+ */
+export async function fullTextsFromLibrary(
+  request: { workspace: string; libraryRoot: string; sourceIds?: readonly string[] },
+  options: RetrievalServiceOptions = {},
+): Promise<IndexedSourceText[]> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  const wanted = request.sourceIds === undefined ? undefined : new Set(request.sourceIds);
+  return exclusive(path, async () => {
+    const index = await openCurrent(options, path, root);
+    try {
+      const sources = (
+        index.database
+          .prepare("SELECT source_id, language FROM sources WHERE abstract_only = 0 ORDER BY source_id")
+          .all() as { source_id: string; language: string }[]
+      ).filter(({ source_id }) => wanted === undefined || wanted.has(source_id));
+      const read = index.database.prepare(
+        `SELECT c.start, c.finish, c.section, c.kind, t.text AS text
+         FROM chunks c JOIN chunk_text t ON t.rowid = c.id WHERE c.source_id = ? ORDER BY c.start`,
+      );
+      return sources.map(({ source_id, language }) => ({
+        sourceId: source_id,
+        language,
+        parts: (read.all(source_id) as unknown as IndexedSourceText["parts"]).map(
+          ({ start, finish, section, kind, text }) => ({ start, finish, section, kind, text }),
+        ),
+      }));
+    } finally {
+      index.close();
+    }
+  });
+}
+
 /**
  * Bring the library's index up to date and embed the chunks that lack a vector (resumable, cancellable): the
  * expensive step, run by a person's action or a background job, never by a retrieval call.

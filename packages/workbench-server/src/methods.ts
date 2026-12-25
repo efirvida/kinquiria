@@ -855,6 +855,8 @@ const documentRead = variants("format", {
   ),
   pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */
+  hdf5: object({ ...documentBase, facts: object({}) }, documentOptional),
   binary: object({ ...documentBase, facts: object({}) }, documentOptional),
 });
 
@@ -2947,6 +2949,44 @@ export const METHODS = {
       matches: int(),
       truncated: bool(),
     }),
+  },
+  /**
+   * What is in an HDF5 file of the project (ADR-0060 §10): every group and table, a group before what it holds. A table
+   * says its `shape` (empty for one value) and the `type` of its values (`float64`, `int16`, `text`, `compound`…); a
+   * link to another place is named and never followed. `truncated`: the file holds more than the 5000 that are named.
+   */
+  "hdf5.tree": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      entries: array(
+        object(
+          { path: nonEmpty(), kind: oneOf(["group", "dataset", "link", "type"]) },
+          { shape: array(int()), type: nonEmpty(), attributes: int() },
+        ),
+      ),
+      truncated: bool(),
+    }),
+  },
+  /**
+   * The first rows and columns of one table of an HDF5 file, as the text of its cells: 100 rows and 20 columns when
+   * nothing is asked, 5000 cells at most. The first axis is the rows and the second the columns; a table of more axes
+   * is shown at the first place of each of the others, and `fixed` says how many those are. One value is one row. A
+   * table of records (`compound`) has its fields for `columns`; any other has their numbers, from 1. A kind of values
+   * that is not numbers, text or records is refused with the reason in words.
+   */
+  "hdf5.window": {
+    params: object({ path: nonEmpty(), dataset: nonEmpty() }, { rows: int(), columns: int() }),
+    result: object(
+      {
+        dataset: nonEmpty(),
+        shape: array(int()),
+        values: oneOf(["number", "text", "compound"]),
+        type: nonEmpty(),
+        columns: array(str()),
+        rows: array(array(str())),
+      },
+      { fixed: int() },
+    ),
   },
   /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
   "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
