@@ -16,8 +16,10 @@ import {
 import {
   annotateResult,
   authorsYear,
+  citedExtension,
   GAP_MARKER,
   type GroundedExtensionHost,
+  type GroundedHit,
   type GroundedPort,
   groundedExtension,
   HANDLE,
@@ -268,6 +270,11 @@ test("the scope is enforced before the tool runs, whatever the agent passed", as
   assert.equal(blocked?.block, true);
   assert.match(blocked?.reason ?? "", /not among the sources selected.*not searched/);
   // The selected one, by an absolute or a relative path.
+  assert.equal(
+    scopeCall(one, "library_read", { libraryRoot: other.root, sourceId: "S-0001" })?.block,
+    true,
+    "a source outside the selection is not read either",
+  );
   assert.equal(scopeCall(one, "library_retrieve", { libraryRoot: thesis.root }), undefined);
   assert.equal(scopeCall(one, "library_retrieve", { libraryRoot: "thesis" }), undefined);
   // No root: the only selected library.
@@ -406,7 +413,7 @@ test("the extension is hooks only: it scopes the call, annotates the result and 
 });
 
 /**
- * Pi 1.4 (`agent-session.js` `_executeNestedToolCall`): a call a tool makes through `ctx.executeTool()` runs through
+ * Pi 1.11 (`agent-session.js` `_executeNestedToolCall`): a call a tool makes through `ctx.executeTool()` runs through
  * the same hooks as a model-issued one: `tool_call` then `tool_result` fire with the INNER tool's name (and a
  * `parentToolCallId`), `tool_call` may mutate or block the very `args` object that runs, and what `tool_result`
  * returns is what `executeTool` hands back to the caller. This replays that pipeline over the extension.
@@ -486,4 +493,50 @@ test("a call made through capability_call is scoped and shaped like the direct c
   });
   assert.equal(noNotes.isError, true);
   assert.equal(executed, false);
+});
+
+test("a session not tied to chosen sources keeps every hit, with handles, and the model reads only what it can use", async () => {
+  const library = await seed("thesis");
+  const hooks: Record<string, (event: never) => unknown> = {};
+  citedExtension(port({ workspace: dir, libraries: [library] }))({
+    on: (name: string, handler: (event: never) => unknown) => {
+      hooks[name] = handler;
+    },
+  } as unknown as GroundedExtensionHost);
+  assert.deepEqual(Object.keys(hooks), ["tool_result"]);
+  const details = await retrieve(library, "Basquin exponent");
+  const hits = (details as { hits: Record<string, unknown>[] }).hits.map((hit) => ({
+    ...hit,
+    regions: [{ page: 4, x: 1, y: 1, width: 1, height: 1 }],
+  }));
+  const search = (input: Record<string, unknown>) =>
+    (
+      hooks.tool_result as (e: unknown) => {
+        content: { text: string }[];
+        details: { hits: GroundedHit[] };
+      }
+    )({
+      toolName: "library_retrieve",
+      input,
+      isError: false,
+      details: { ...(details as object), hits },
+      content: [],
+    });
+  // The agent may leave the folder out (a live Haiku run did): the project's only library is meant.
+  const out = search({});
+  assert.ok(search({ libraryRoot: library.root }).details.hits[0]?.handle);
+  const elsewhere = search({ libraryRoot: "/elsewhere" }).details.hits;
+  assert.equal(
+    elsewhere.length,
+    hits.length,
+    "a passage of another library is kept, without a handle",
+  );
+  assert.equal(elsewhere[0]?.handle, undefined);
+  assert.equal(out.details.hits.length, hits.length);
+  assert.ok(out.details.hits.every(({ handle, block }) => handle !== undefined && block));
+  assert.equal(out.details.hits[0]?.page, 4, "the page comes from where the PDF drew it");
+  const read = JSON.parse(out.content[0]?.text ?? "{}").hits[0];
+  assert.deepEqual([read.handle, read.page], [out.details.hits[0]?.handle, 4]);
+  assert.equal(read.regions, undefined);
+  assert.equal(read.score, undefined);
 });

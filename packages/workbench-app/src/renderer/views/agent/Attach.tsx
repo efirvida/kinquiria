@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
@@ -124,7 +125,7 @@ export function AttachedList({
           (given === undefined && path === undefined && file.text === undefined);
         return (
           <li key={path ?? name} className="chip" title={path ?? t`From this computer`}>
-            <Icon name="file" />
+            <FileIcon name={name} />
             <span className="trunc">{name}</span>
             {(part || nameOnly) && (
               <span className="meta">

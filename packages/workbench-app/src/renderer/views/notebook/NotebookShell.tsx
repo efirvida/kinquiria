@@ -112,6 +112,8 @@ export function NotebookShell({
   session,
   tabs,
   fresh,
+  dockTab,
+  onDockTab,
 }: {
   /** The open notebooks and their runs, kept above this view: leaving the view does not drop them. */
   session: NotebookSession;
@@ -119,6 +121,9 @@ export function NotebookShell({
   tabs: ReactNode;
   /** The notebook just made, if any: its first cell is where the person writes. */
   fresh: { current: string | undefined };
+  /** The tab of the dock, which stays from one document to another. */
+  dockTab: DockTab;
+  onDockTab(tab: DockTab): void;
 }) {
   const { t } = useLingui();
   const { doc, runs } = session;
@@ -139,7 +144,6 @@ export function NotebookShell({
   const [focus, setFocus] = useState<FocusRequest>();
   const onFocused = useCallback(() => setFocus(undefined), []);
 
-  const [dockTab, setDockTab] = useState<DockTab>("results");
   const kernelState = whereabouts(doc.kernel, runs.running);
   const language = notebookLanguage(doc.notebook);
   const agent = agentCount(doc.rows);
@@ -609,14 +613,21 @@ export function NotebookShell({
   const onNote = useCallback((key: string, output: number | undefined) => {
     setMaking({ kind: "note", key, output });
   }, []);
-  const askAbout = useCallback((key: string, what: "explain" | "fix" | "other") => {
-    setSelection((prev) => (prev?.active === key ? prev : single(key)));
-    setDockTab("agent");
-    setDraft({
-      text:
-        what === "explain" ? askWords.current.explain : what === "fix" ? askWords.current.fix : "",
-    });
-  }, []);
+  const askAbout = useCallback(
+    (key: string, what: "explain" | "fix" | "other") => {
+      setSelection((prev) => (prev?.active === key ? prev : single(key)));
+      onDockTab("agent");
+      setDraft({
+        text:
+          what === "explain"
+            ? askWords.current.explain
+            : what === "fix"
+              ? askWords.current.fix
+              : "",
+      });
+    },
+    [onDockTab],
+  );
   const askWords = useRef({ explain: "", fix: "" });
   askWords.current = {
     explain: t`Explain this cell and its output.`,
@@ -1039,7 +1050,7 @@ export function NotebookShell({
         subject={`About the notebook ${doc.path}${place === undefined ? "" : `, cell ${place}`}`}
         notRun={agent.notRun}
         tab={dockTab}
-        onTab={setDockTab}
+        onTab={onDockTab}
         draft={draft}
         onAsked={setOffer}
       >

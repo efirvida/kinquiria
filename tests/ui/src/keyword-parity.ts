@@ -86,7 +86,7 @@ function reviewQueuePairs(): ProposeInput[] {
         { ref: "thesis:S-0003", title: "Delamination growth in scarf repairs of composite laminates", year: 2023 },
       ] },
     { ...decisionModel, forms: ["bond line", "adhesive layer"], labels: ["bond line", "adhesive layer"], preferredLabel: "adhesive layer", sourceCounts: [7, 3], inBoth: 0, evidence: "The titles do not say whether the two labels name one thing.", decision: { outcome: "cannot_tell", packet: "titles only", probes: probes("bond line", "adhesive layer", "cannot_tell", "cannot_tell") } },
-    { ...procedure, origin: "similarity", forms: ["fem", "finite element"], labels: ["FEM", "finite elements"], preferredLabel: "finite elements", sourceCounts: [17, 6], inBoth: 5, evidence: "appear together in 5 sources" },
+    { ...decisionModel, forms: ["fem", "finite element"], labels: ["FEM", "finite elements"], preferredLabel: "finite elements", sourceCounts: [17, 6], inBoth: 5, evidence: "appear together in 5 sources" },
     { ...procedure, origin: "note-tag", forms: ["crack growth", "crack propagation"], labels: ["crack growth", "crack propagation"], preferredLabel: "crack growth", sourceCounts: [30, 21], inBoth: 8, evidence: "tagged together in one note" },
     { ...procedure, origin: "similarity", forms: ["bonded joint", "adhesive bonded joint"], labels: ["bonded joint", "adhesive bonded joint"], preferredLabel: "bonded joint", sourceCounts: [9, 4], inBoth: 0, evidence: "the same words without the first" },
     { ...decisionModel, forms: ["stiffness degradation", "stiffness loss"], labels: ["stiffness degradation", "stiffness loss"], preferredLabel: "stiffness degradation", sourceCounts: [8, 5], inBoth: 1, evidence: "Both labels describe a falling stiffness.", decision: { outcome: "same_concept", packet: "with abstract", probes: probes("stiffness degradation", "stiffness loss", "same_concept", "same_concept") } },
@@ -98,7 +98,9 @@ function reviewQueuePairs(): ProposeInput[] {
 /** Seed the review queue; the dock opens on the unstable pair, as keyword-review.html does. */
 export async function seedReviewQueueParity(app: LibraryApp): Promise<void> {
   // A preferred term binds keywords its library has (ADR-0038): the sources that print them come first.
-  const printed = ["spectrum loading", "variable amplitude loading", "fem", "finite element method", "finite element", "finite element analysis", "delamination", "interlaminar failure", "fatigue life", "fatigue life prediction", "anelastic damage"];
+  const printed = ["spectrum loading", "variable amplitude loading", "fem", "finite element method", "finite element", "finite element analysis", "delamination", "interlaminar failure", "fatigue life", "fatigue life prediction", "anelastic damage",
+    // The pairs that the spelling suggests stay only while the library prints their words.
+    "glass fibre", "glass fiber", "bonded joint", "adhesive bonded joint"];
   const bibtex = printed.map((label, index) =>
     `@article{queue-seed-${index},\n  title={Review queue seed ${index + 1}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/queue-seed.${index + 1}},\n  keywords={${label}}\n}`).join("\n\n");
   await writeFile(join(app.fixture.projectDir, "queue-seed.bib"), bibtex);

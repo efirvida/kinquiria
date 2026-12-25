@@ -328,6 +328,48 @@ export function suggestChange(
   return proposal;
 }
 
+/**
+ * A suggestion that somebody made on a copy of the manuscript (ADR-0086 decision 10), kept under the id it was made with. The
+ * same one again changes nothing, and neither does one that was decided; a later wording of one that waits takes its place.
+ */
+export function receiveSuggestion(
+  request: Location & {
+    readonly id: string;
+    readonly ts: string;
+    readonly target: string;
+    readonly change: Extract<ProposalChange, { type: "replace" }>;
+    readonly anchor: ProposalAnchor;
+  },
+  context: { readonly author: string },
+): "added" | "changed" | "known" {
+  checkTarget(request, request.target);
+  const there = listProposals(request).proposals.find(({ proposal }) => proposal.id === request.id);
+  const proposal = checked({
+    schemaVersion: 1,
+    kind: "proposal",
+    id: request.id,
+    ts: request.ts,
+    author: { id: context.author, kind: "person" },
+    target: { path: request.target },
+    change: request.change,
+    reads: readsOf(request, [request.target]),
+    anchor: request.anchor,
+  });
+  if (there === undefined) {
+    writeOnce(fileOf(request, proposal.id), proposal);
+    return "added";
+  }
+  const { author, change } = there.proposal;
+  if (
+    there.decision !== undefined ||
+    author.id !== context.author ||
+    JSON.stringify(change) === JSON.stringify(request.change)
+  )
+    return "known";
+  writeAtomic(fileOf(request, proposal.id), `${JSON.stringify(proposal, null, 2)}\n`);
+  return "changed";
+}
+
 /** A person takes back a suggestion of theirs that nobody decided. */
 export function withdrawSuggestion(
   request: Location & { readonly id: string },

@@ -131,7 +131,16 @@ export const build = (h: Harness, tool: "pdflatex" | "xelatex" = "pdflatex") =>
 /** A kept table as the notebook keeps it (`artifacts/<file>.csv` and its sidecar) and the reference made from it. */
 export function keepTable(
   h: Harness,
-  options: { id: string; file?: string; csv: string | Buffer; title?: string; sidecar?: boolean },
+  options: {
+    id: string;
+    file?: string;
+    csv: string | Buffer;
+    title?: string;
+    sidecar?: boolean;
+    createdAt?: string;
+    /** The figure it was read from, when it was not made by the notebook. */
+    chart?: { chart: string; figure: string; work: string; ref?: string };
+  },
 ): { path: string; bytes: Buffer } {
   const file = options.file ?? "coupons-cell-4-output-0.csv";
   const bytes = typeof options.csv === "string" ? Buffer.from(options.csv, "utf8") : options.csv;
@@ -149,8 +158,8 @@ export function keepTable(
         mime: "text/csv",
         bytes: bytes.length,
         hash: sha(bytes),
-        createdAt: "2026-12-01T10:00:00.000Z",
-        source: {
+        createdAt: options.createdAt ?? "2026-12-01T10:00:00.000Z",
+        source: options.chart ?? {
           notebook: "analysis/coupons.ipynb",
           cellIndex: 3,
           cellId: "c4",
@@ -170,10 +179,9 @@ export function keepTable(
       anchor: {
         artifact: `artifacts/${file}`,
         hash: sha(bytes),
-        notebook: "analysis/coupons.ipynb",
-        cell: "c4",
-        run: 8,
-        output: 0,
+        ...(options.chart === undefined
+          ? { notebook: "analysis/coupons.ipynb", cell: "c4", run: 8, output: 0 }
+          : { chart: options.chart.chart }),
       },
     },
     `${options.id}.md`,

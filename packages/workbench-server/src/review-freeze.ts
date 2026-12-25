@@ -459,7 +459,19 @@ export async function freezeSubject(
     for (const read of (await readSources(reviewer.reads, { only: [reviewer.id] })).values()) {
       if (items.some((item) => item.title === read.title && item.given === "whole" && !item.only))
         continue;
-      room -= place(read, room);
+      // Two reviewers who read the same text read one item.
+      const same = items.findIndex(
+        (item) =>
+          item.only !== undefined &&
+          item.title === read.title &&
+          item.revision === read.revision &&
+          (item.given === "not" || (texts.get(item.id)?.length ?? 0) <= room),
+      );
+      const before = items[same];
+      if (before?.only !== undefined) {
+        items[same] = { ...before, only: [...before.only, reviewer.id] };
+        room -= texts.get(before.id)?.length ?? 0;
+      } else room -= place(read, room);
     }
   }
   return {

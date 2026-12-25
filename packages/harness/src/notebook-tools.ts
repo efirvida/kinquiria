@@ -48,6 +48,8 @@ export interface NotebookCellView {
   readonly source: string;
   readonly executionCount?: number | null;
   readonly outputs?: number;
+  /** What the cell's last run printed and returned, as text, as the file keeps it; figures are only named. */
+  readonly result?: string;
 }
 
 export interface NotebookRead {
@@ -190,7 +192,7 @@ export function notebookTools(
       name: "use_notebook",
       label: "Open a notebook",
       description:
-        "Read one notebook: its revision, its cells with their addresses, and whether a kernel is available with the reason when it is not. Call it before reading cells or running one.",
+        "Read one notebook: its revision, its cells with their addresses and saved results, and whether a kernel is available with the reason when it is not. Call it before reading cells or running one.",
       parameters: {
         type: "object",
         properties: { path },
@@ -203,7 +205,7 @@ export function notebookTools(
       name: "notebook_read",
       label: "Read notebook cells",
       description:
-        "The notebook's cells with their address (id when the file has one, else the zero-based index), type, source, execution count and output count. Addresses are what execute_cell and notebook_edit expect.",
+        "The notebook's cells with their address (id when the file has one, else the zero-based index), type, source, execution count, and result: what its last run printed and returned, as saved in the file. To know a result, read it here; run a cell only when it has none or its source changed since. Addresses are what execute_cell and notebook_edit expect.",
       parameters: {
         type: "object",
         properties: { path },

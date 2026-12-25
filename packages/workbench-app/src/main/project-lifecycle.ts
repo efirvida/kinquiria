@@ -569,6 +569,23 @@ export function createProjectLifecycle(options: Options) {
           if (path === undefined) throw new ProjectError("invalid_params", "path is required");
           return open(path, signal);
         });
+      case "project.openReview":
+        return enqueue(async (signal) => {
+          writable();
+          const file = params.file ?? "";
+          if (!isAbsolute(file))
+            throw new ProjectError("invalid_params", "file must be a full path");
+          const { unpackReviewCopy } = await import("@kinquiria/workbench-server");
+          const { path, made } = await unpackReviewCopy(file);
+          try {
+            if (made) syncProject({ workspace: path, registry: options.registry });
+            return await open(path, signal);
+          } catch (failure) {
+            // Only what this call made, and nobody has written in it.
+            if (made) rmSync(path, { recursive: true, force: true });
+            throw failure;
+          }
+        });
       case "project.create":
         return enqueue(async (signal) => {
           writable();

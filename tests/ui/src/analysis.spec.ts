@@ -176,6 +176,7 @@ test.describe("what a run leaves", () => {
 });
 
 test.describe("the agent in a notebook", () => {
+  test.use({ agent: { version: 1, steps: [] } });
   test("Discard takes the agent's cell away and Undo brings it back", async ({ page, app }) => {
     await open(page, app);
     const count = await page.getByRole("region", { name: /^Code cell/ }).count();

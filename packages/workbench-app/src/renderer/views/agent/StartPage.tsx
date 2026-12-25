@@ -1,12 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { HREF } from "../../route";
+import { AgentButton, AgentLink, useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import type { MessageExtras } from "./types";
 import { type ModelChoice, useModels } from "./useModels";
 
-/** The page of a new session (agent.html `#start`): the question first, then what one can begin with. */
+/**
+ * The page of a new session (agent.html `#start`): the question first, then what one can begin with. With no model
+ * (`?model=none`), what the question needs and what is begun by hand.
+ */
 export function StartPage({
   onlyMySources,
   onStart,
@@ -18,6 +22,7 @@ export function StartPage({
   const [choice, setChoice] = useState<ModelChoice>();
   const [draft, setDraft] = useState<{ text: string }>();
   const [focus] = useState({});
+  const hasModel = useHasModel();
   const models = useModels(choice ?? {});
   const examples = [
     t`What fatigue models are used for bonded joints, and how were they validated?`,
@@ -32,11 +37,14 @@ export function StartPage({
           <h1>
             <Trans>What do you want to find out?</Trans>
           </h1>
-          <p className="muted">
-            <Trans>The agent asks before it adds, changes or runs anything.</Trans>
-          </p>
+          {hasModel && (
+            <p className="muted">
+              <Trans>The agent asks before it adds, changes or runs anything.</Trans>
+            </p>
+          )}
           <Composer
             place="start"
+            byHand={t`Everything below works without one.`}
             grounded={onlyMySources}
             {...(onlyMySources ? {} : { label: t`Ask the agent` })}
             naming
@@ -45,18 +53,22 @@ export function StartPage({
             focus={focus}
             onSend={(text, extras) => onStart(text, extras, choice)}
           />
-          <h2 className="ag-h">
-            <Trans>For example</Trans>
-          </h2>
-          <ul className="ag-examples">
-            {examples.map((text) => (
-              <li key={text}>
-                <button className="ag-example" type="button" onClick={() => setDraft({ text })}>
-                  {text}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {hasModel && (
+            <>
+              <h2 className="ag-h">
+                <Trans>For example</Trans>
+              </h2>
+              <ul className="ag-examples">
+                {examples.map((text) => (
+                  <li key={text}>
+                    <AgentButton className="ag-example" onClick={() => setDraft({ text })}>
+                      {text}
+                    </AgentButton>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <h2 className="ag-h">
             <Trans>Or begin with</Trans>
           </h2>
@@ -100,26 +112,28 @@ export function StartPage({
                 </span>
               </a>
             </li>
-            <li>
-              <a
-                className="ag-way"
-                href={HREF.agent}
-                onClick={(event) => {
-                  event.preventDefault();
-                  setDraft({ text: section });
-                }}
-              >
-                <Icon name="file-code" />
-                <span>
-                  <b>
-                    <Trans>Write a section</Trans>
-                  </b>
-                  <span className="meta">
-                    <Trans>Drafted, reviewed twice, then you decide</Trans>
+            {hasModel && (
+              <li>
+                <AgentLink
+                  className="ag-way"
+                  href={HREF.agent}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setDraft({ text: section });
+                  }}
+                >
+                  <Icon name="file-code" />
+                  <span>
+                    <b>
+                      <Trans>Write a section</Trans>
+                    </b>
+                    <span className="meta">
+                      <Trans>Drafted, reviewed twice, then you decide</Trans>
+                    </span>
                   </span>
-                </span>
-              </a>
-            </li>
+                </AgentLink>
+              </li>
+            )}
           </ul>
         </div>
       </div>

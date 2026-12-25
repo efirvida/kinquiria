@@ -7,6 +7,7 @@
 <script src="theme.js"></script>
 <script src="shared-ui.js"></script>
 <script src="menu.js"></script>
+<script src="file-icons.js"></script>
 <script src="files-shell.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -70,10 +71,12 @@
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" data-tab="chart" id="tab-chart" aria-controls="panel-chart" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Chart</button>
         <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
         <button class="tab" role="tab" data-tab="review" id="tab-review" aria-controls="panel-review" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review <span class="tab-count" id="rv-count">1</span></button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="coupons.csv"><p class="fx-empty"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><br>Ask about this file, or ask for a change. Changes come back as suggestions.</p></div>
+      <div class="dock-body" role="tabpanel" id="panel-chart" aria-labelledby="tab-chart" data-panel="chart" hidden><section class="dock-scroll ch-side" aria-label="Columns of the chart" id="ch-side"></section></div>
       <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
       <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-panel="review"><div class="dock-scroll" id="review"></div></div>
     </aside>

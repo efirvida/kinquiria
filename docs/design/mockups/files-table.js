@@ -126,9 +126,9 @@
   const TYPES = { points: ['Points', { x: 1, y: 1, z: 0, colour: 0, size: 0 }], line: ['Line', { x: 1, y: 1, colour: 0 }], bars: ['Bars', { x: 1, y: 1, colour: 0 }], histogram: ['Histogram', { x: 1, colour: 0 }], heat: ['Heat map', { x: 1, y: 1, colour: 1 }], surface: ['Surface', { x: 1, y: 1, z: 1 }] };
   const NAMES = { x: 'X', y: 'Y', z: 'Z', colour: 'Colour', size: 'Size' }; let pick;
   const numeric = (type, role) => role === 'z' || role === 'size' || (role === 'y' && type !== 'heat') || (role === 'x' && ['histogram', 'surface', 'points', 'line'].includes(type)) || (role === 'colour' && type === 'heat');
-  const side = el('<section class="ch-side" aria-label="Chart" id="ch-side" hidden></section>'); $('.sidepanel').append(side);
+  const side = $('#ch-side'); // The tab Chart of the dock, there while the chart is.
   function drawSide() {
-    side.innerHTML = `<h3>Chart</h3><label class="row"><span>Kind</span><select class="select" data-role="type">${Object.keys(TYPES).map((t) => `<option value="${t}"${t === pick.type ? ' selected' : ''}>${TYPES[t][0]}</option>`).join('')}</select></label>${Object.entries(TYPES[pick.type][1]).map(([role, need]) => `<label class="row"><span>${NAMES[role]}</span><select class="select" data-role="${role}"><option value="">${need ? 'Choose a column' : 'None'}</option>${COLS.map((c, i) => (numeric(pick.type, role) && !NUM[i] ? '' : `<option value="${i}"${pick[role] === i ? ' selected' : ''}>${c}</option>`)).join('')}</select></label>`).join('')}`;
+    side.innerHTML = `<label class="row"><span>Kind</span><select class="select" data-role="type">${Object.keys(TYPES).map((t) => `<option value="${t}"${t === pick.type ? ' selected' : ''}>${TYPES[t][0]}</option>`).join('')}</select></label>${Object.entries(TYPES[pick.type][1]).map(([role, need]) => `<label class="row"><span>${NAMES[role]}</span><select class="select" data-role="${role}"><option value="">${need ? 'Choose a column' : 'None'}</option>${COLS.map((c, i) => (numeric(pick.type, role) && !NUM[i] ? '' : `<option value="${i}"${pick[role] === i ? ' selected' : ''}>${c}</option>`)).join('')}</select></label>`).join('')}`;
     $$('select', side).forEach((s) => s.addEventListener('change', () => { const role = s.dataset.role; if (role === 'type') pick = { ...DEFAULT[s.value] }; else pick[role] = s.value === '' ? null : Number(s.value); drawSide(); drawChart(); $(`[data-role="${role}"]`, side).focus(); }));
   }
   const DEFAULT = { points: { type: 'points', x: 4, y: 2, colour: 1 }, line: { type: 'line', x: 4, y: 2 }, bars: { type: 'bars', x: 1, y: 4, colour: null }, histogram: { type: 'histogram', x: 2 }, heat: { type: 'heat', x: 1, y: 5, colour: 4 }, surface: { type: 'surface', x: 2, y: 6, z: 4 } };
@@ -138,7 +138,7 @@
   const SHAPE = [(x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`, (x, y, r) => `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}z`, (x, y, r) => `M${x} ${y - r * 1.25}L${x + r * 1.2} ${y + r}H${x - r * 1.2}z`];
   function drawChart() {
     const fig = $('#chart'), t = pick.type, need = Object.entries(TYPES[t][1]).filter(([r, n]) => n && (pick[r] === null || pick[r] === undefined)).map(([r]) => NAMES[r]);
-    if (need.length) { fig.innerHTML = `<div class="fx-empty" style="margin:auto">${icon('bar-chart')}<h2>Choose a column for ${need.join(' and ')}</h2><p>${TYPES[t][0]} need${t === 'points' ? '' : 's'} it. The columns are under the files, on the left.</p></div>`; return; }
+    if (need.length) { fig.innerHTML = `<div class="fx-empty" style="margin:auto">${icon('bar-chart')}<h2>Choose a column for ${need.join(' and ')}</h2><p>${TYPES[t][0]} need${t === 'points' ? '' : 's'} it. The columns are in Chart, on the right.</p></div>`; return; }
     if (t === 'surface') { fig.innerHTML = `<div class="fx-empty" style="margin:auto">${icon('box')}<h2>These columns do not make a surface</h2><p>A surface needs one row for each pair of ${COLS[pick.x]} and ${COLS[pick.y]}. This table has ${new Set(rows.map((r) => r[pick.x])).size} × ${new Set(rows.map((r) => r[pick.y])).size} pairs and only ${rows.length} rows. Nothing is filled in.</p><div class="card-actions"><button class="btn" type="button" id="as-3d">Show the rows as points in 3D</button></div></div>`; $('#as-3d').addEventListener('click', () => { pick = { type: 'points', x: pick.x, y: pick.y, z: pick.z, colour: 1 }; drawSide(); drawChart(); }); return; }
     const used = Object.keys(TYPES[t][1]).filter((r) => pick[r] !== null && pick[r] !== undefined), list = shown().map(([r]) => r), ok = list.filter((r) => used.every((k) => r[pick[k]] !== 'NA')), out = list.length - ok.length;
     const names = [...new Set(rows.map((r) => (pick.colour !== null && pick.colour !== undefined && !NUM[pick.colour] ? r[pick.colour] : '')))].filter((x) => x !== 'NA').sort(), col = (r) => `var(--series-${Math.max(0, names.indexOf(r[pick.colour])) + 1})`, shape = (r) => SHAPE[Math.max(0, names.indexOf(r[pick.colour])) % 3];
@@ -187,7 +187,7 @@
 
   function setMode(m) {
     mode = m; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-    grid.hidden = m !== 'table'; foot.hidden = m !== 'table'; $('#text').hidden = m !== 'text'; $('#chart').hidden = m !== 'chart'; side.hidden = m !== 'chart'; if (m !== 'table') { $('#find').hidden = true; found = null; }
+    grid.hidden = m !== 'table'; foot.hidden = m !== 'table'; $('#text').hidden = m !== 'text'; $('#chart').hidden = m !== 'chart'; $('#tab-chart').hidden = m !== 'chart'; if (window.FilesDock) { if (m === 'chart') FilesDock('chart'); else if (!$('#panel-chart').hidden) FilesDock('review'); } if (m !== 'table') { $('#find').hidden = true; found = null; }
     if (m === 'text') drawText(); if (m === 'chart') { drawSide(); drawChart(); } if (m === 'table') draw();
   }
   $$('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -211,7 +211,7 @@
   Files.dock($('.dock'), 'review');
 
   function reset() { COLS.length = 7; COLS.splice(0, 7, 'coupon_id', 'batch', 'stress_max_mpa', 'r_ratio', 'cycles', 'failure_mode', 'temp_c'); NUM.length = 7; rows = START.map((r) => [...r]); sort = { col: 4 }; filter = null; hidden = []; sel = [2, 2]; range = null; found = null; undo = null; flagged = true; loading = false; pick = { ...DEFAULT.points }; $('#rv-count').hidden = false; $('#notices').innerHTML = ''; $('#find').hidden = true; closeFilter(); Files.closeMenu(false); dirty(true); $$('.fx-ask').forEach((d) => d.remove()); setMode('table'); drawReview(); FilesDock('review'); }
-  const chart = (type, more) => () => { pick = { ...DEFAULT[type], ...more }; setMode('chart'); FilesDock('details'); };
+  const chart = (type, more) => () => { pick = { ...DEFAULT[type], ...more }; setMode('chart'); };
   const at = (sel2) => { const t = $(sel2, grid), r = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.bottom - 8 })); };
   const text = (r) => esc(r.join(','));
   const theirs = () => { const same = (from, to) => rows.slice(from, to).map((r, i) => [' ', from + i + 2, text(r)]), n = rows.length; Files.compare($('.main'), { other: 'the other version', places: [

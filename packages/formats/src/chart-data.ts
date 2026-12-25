@@ -26,8 +26,13 @@ export type ChartKind = "points" | "lines" | "bars";
 
 export interface ChartPoint {
   readonly at: Place;
-  /** How it was made. A point that was found and then moved by a person is `hand`. */
-  readonly made: "hand" | "found" | "drawn";
+  /** How it was made. A point that was found and then moved by a person is `hand`; `tightened` is on ink that was
+   * looked for beside what a person drew. */
+  readonly made: "hand" | "found" | "drawn" | "tightened";
+  /** The bar that a person drew, whose end it is: half its width, and the height of its base. */
+  readonly bar?: Place;
+  /** It is on the line that a person drew over the series, and changes with it (`chart-trace.ts`). */
+  readonly traced?: true;
   /** A person said that it is hard to read. */
   readonly hard?: boolean;
   /** How far, in pixels, the drawing lets it be moved: half of a steep line's height in its column. */
@@ -240,7 +245,7 @@ export function readAxis(
 /* ---------- A turned or skewed picture ---------- */
 
 /** Solves a square system; undefined when it has no single answer. */
-function solve(rows: number[][]): number[] | undefined {
+export function solve(rows: number[][]): number[] | undefined {
   const n = rows.length;
   for (let column = 0; column < n; column++) {
     let best = column;
@@ -302,7 +307,7 @@ export function straightener(
 
 /** Half a pixel for the grid of the picture, and one for how well a place is chosen: declared, not measured (M3). */
 const GRID = 0.5;
-const CHOOSING = { hand: 1, found: 1, drawn: 0 } as const;
+const CHOOSING = { hand: 1, found: 1, drawn: 0, tightened: 1 } as const;
 
 export interface ChartValue {
   readonly series: string;

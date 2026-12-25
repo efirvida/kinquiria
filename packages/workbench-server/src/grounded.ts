@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { GAP_MARKER, type GroundedHit } from "@kinquiria/harness";
-import type { AnswerSegment, GroundedCitation } from "./methods.js";
+import type { AgentItem, AnswerSegment, GroundedCitation } from "./methods.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -27,6 +27,7 @@ const HANDLES = /\[\[([hn]):(\d+)\]\]/g;
 export const RETRIEVAL_TOOLS: ReadonlySet<string> = new Set([
   "library_retrieve",
   "library_search_across",
+  "library_read",
   "workspace_search",
 ]);
 
@@ -202,6 +203,72 @@ export function resolveText(
   return { text, segments };
 }
 
+/** A source named in the words of an answer: its characters in the text, and the passage they open. */
+export type NamedSource = NonNullable<Extract<AgentItem, { kind: "agent_text" }>["cites"]>[number];
+const HANDLE_GROUP = /[ \t]*\[\[[hn]:\d+\]\](?:[ \t]*[,;]?[ \t]*\[\[[hn]:\d+\]\])*/g;
+/** "Okonkwo et al. 2019 · p. 7 · §4.1" as a person writes it in a sentence. */
+const inWords = (label: string): string => {
+  const [who = label, ...where] = label.split(" · ");
+  const place = where.find((part) => part.startsWith("p. ")) ?? where[0];
+  return place === undefined ? who : `${who}, ${place}`;
+};
+
+/**
+ * The text of an answer that is not tied to chosen sources: each handle becomes the source's name in parentheses
+ * (agent.html, `a.cite`), and a handle no search gave is left out. `marks` are places in the text, moved with it.
+ */
+export function nameSources<M extends { readonly at: number }>(
+  raw: string,
+  registry: HitRegistry,
+  marks: readonly M[],
+): { text: string; cites: NamedSource[]; marks: M[] } {
+  const source = raw.replace(PARTIAL_HANDLE, "");
+  const cites: NamedSource[] = [];
+  const moved: { from: number; by: number }[] = [];
+  let text = "";
+  let at = 0;
+  for (const match of source.matchAll(HANDLE_GROUP)) {
+    text += source.slice(at, match.index);
+    at = match.index + match[0].length;
+    const hits = new Map<string, GroundedHit>();
+    for (const [handle] of match[0].matchAll(HANDLES)) {
+      const hit = registry.get(handle);
+      if (hit !== undefined && !hits.has(inWords(hit.label))) hits.set(inWords(hit.label), hit);
+    }
+    if (hits.size > 0) {
+      const line = text.slice(text.lastIndexOf("\n") + 1);
+      const inside = line.split("(").length > line.split(")").length;
+      if (line.trim() !== "" && !line.endsWith("(")) text += " ";
+      if (!inside) text += "(";
+      let first = true;
+      for (const [label, hit] of hits) {
+        if (!first) text += "; ";
+        first = false;
+        const start = text.length;
+        text += label;
+        cites.push({
+          at: start,
+          end: text.length,
+          quote: shorten(hit.text, 300),
+          ...(hit.qualifiedRef === undefined ? {} : { ref: hit.qualifiedRef }),
+          ...(hit.page === undefined ? {} : { page: hit.page }),
+        });
+      }
+      if (!inside) text += ")";
+    }
+    moved.push({ from: at, by: text.length - at });
+  }
+  text += source.slice(at);
+  return {
+    text,
+    cites,
+    marks: marks.map((mark) => ({
+      ...mark,
+      at: Math.min(text.length, mark.at + (moved.findLast(({ from }) => from <= mark.at)?.by ?? 0)),
+    })),
+  };
+}
+
 /** The citation a resolved hit becomes. `quote` is the hit's stored text, nothing the model wrote. */
 export function citationOf(hit: GroundedHit, n: number): GroundedCitation {
   return {
@@ -309,6 +376,12 @@ export function plainWords(
   places: Places,
 ): Words {
   const finished = outcome.outcome !== undefined || outcome.failed === true;
+  if (tool === "library_read") {
+    const said = outcome.outcome?.hits[0]?.label.split(" · ")[0];
+    const page = isRecord(input) && typeof input.page === "number" ? `, page ${input.page}` : "";
+    const verb = outcome.failed ? "Could not read" : finished ? "Read" : "Reading";
+    return { tool: `${verb} a source`, summary: `${verb} ${said ?? "a source"}${page}` };
+  }
   if (RETRIEVAL_TOOLS.has(tool)) {
     const args = isRecord(input) ? input : {};
     const query = typeof args.query === "string" ? shorten(args.query.trim(), 80) : "";

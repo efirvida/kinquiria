@@ -29,8 +29,8 @@ import { collectCitations } from "./citations-scan.js";
 import { domainAsync, MethodError } from "./errors.js";
 import { listValues } from "./kq-values.js";
 import type { createManuscriptService } from "./manuscript.js";
-import { personOf } from "./manuscript-comments.js";
 import type { Methods } from "./methods.js";
+import type { Signer } from "./person.js";
 import type { createReviewsService } from "./reviews.js";
 import type { createRoutingService } from "./routing.js";
 import type { SubmissionKind, SubmissionSection } from "./submission-methods.js";
@@ -70,9 +70,11 @@ export interface AgentWork {
 export interface SubmissionOptions {
   readonly projectDir: string;
   readonly now: () => Date;
-  readonly person: () => string;
+  readonly signer: Signer;
   readonly manuscript: Pick<ReturnType<typeof createManuscriptService>, "structure" | "read">;
   readonly suggestions: Pick<SuggestionsService, "where" | "serial" | "rows">;
+  /** Keeps the manuscript that is checked as a version with a name (ADR-0086 decision 3). */
+  readonly keep?: (path: string) => Promise<unknown>;
   readonly reviewChanged: (path: string) => void;
   readonly citable: () => Citable;
   readonly ledgerRoots: () => readonly string[];
@@ -129,7 +131,17 @@ export function createSubmissionService(options: SubmissionOptions) {
     tail = run.catch(() => undefined);
     return run;
   };
-  const said = (): Said => ({ by: options.person(), at: options.now().toISOString() });
+  const { signer } = options;
+  const said = (): Said => {
+    const name = signer.signed();
+    return {
+      by: signer.person(),
+      ...(name === undefined ? {} : { name }),
+      at: options.now().toISOString(),
+    };
+  };
+  /** The name that is written in the paper is the one it was confirmed with. */
+  const signedAs = ({ by, name }: Said) => name ?? signer.nameOf(by);
 
   async function read(path: string): Promise<Read> {
     const { root, files } = await options.manuscript.structure({ path });
@@ -181,7 +193,7 @@ export function createSubmissionService(options: SubmissionOptions) {
         number,
         reason: answer?.reason ?? "",
         found: answer?.found ?? "",
-        by: answer === undefined ? "" : personOf(answer.by),
+        by: answer === undefined ? "" : signedAs(answer),
       };
       const as = (kind: SubmissionKind, state: Finding["state"], passages: Passage[] = []) =>
         finding(kind, state, values, passages, number);
@@ -318,7 +330,7 @@ export function createSubmissionService(options: SubmissionOptions) {
       }
       for (const tool of work.tools) {
         if (/^(discovery_|lit_search)/.test(tool)) tasks.add("searching");
-        else if (/^(library_retrieve|workspace_read)/.test(tool)) tasks.add("reading");
+        else if (/^(library_retrieve|library_read|workspace_read)/.test(tool)) tasks.add("reading");
         else if (/^(notebook_(edit|insert)|execute_cell|script_edit|run_script)/.test(tool))
           tasks.add("analysis");
       }
@@ -357,13 +369,12 @@ export function createSubmissionService(options: SubmissionOptions) {
     const language = options.language();
     const confirmed = kept?.confirmed;
     const own = kept?.text ?? statementOf(useOfAi(text), language);
-    const sentence =
-      confirmed === undefined ? "" : responsibility(personOf(confirmed.by), language);
+    const sentence = confirmed === undefined ? "" : responsibility(signedAs(confirmed), language);
     return {
       text: [own, sentence].filter((part) => part !== "").join(" "),
       ...(confirmed === undefined
         ? {}
-        : { confirmed: { by: personOf(confirmed.by), at: confirmed.at } }),
+        : { confirmed: { by: signedAs(confirmed), at: confirmed.at } }),
       ...(kept?.text === undefined ? {} : { edited: true as const }),
     };
   }
@@ -402,9 +413,9 @@ export function createSubmissionService(options: SubmissionOptions) {
                 id,
                 findings: findings.map((one) => {
                   const aside = record.aside[one.id];
-                  return aside === undefined
-                    ? one
-                    : { ...one, aside: { ...aside, by: personOf(aside.by) } };
+                  if (aside === undefined) return one;
+                  const { name: _signed, ...rest } = aside;
+                  return { ...one, aside: { ...rest, by: signedAs(aside) } };
                 }),
               })),
               ...(withRules === undefined ? {} : { rules: withRules }),
@@ -531,6 +542,8 @@ export function createSubmissionService(options: SubmissionOptions) {
           })),
         };
         store.writeCheck(check);
+        // A check is worth having though its version cannot be kept; Versions says why it was not.
+        await options.keep?.(text.path).catch(() => undefined);
         return record;
       }),
 
@@ -641,7 +654,7 @@ export function createSubmissionService(options: SubmissionOptions) {
           (text, one) =>
             one === undefined
               ? text
-              : text?.replace(responsibility(personOf(one.by), language), "").trim(),
+              : text?.replace(responsibility(signedAs(one), language), "").trim(),
           words,
         );
         const next = {
@@ -680,7 +693,7 @@ export function createSubmissionService(options: SubmissionOptions) {
               },
               anchor: anchorOf(own, before.index, before.index + quote.length),
             },
-            { author: options.person(), now: options.now },
+            { author: signer.person(), now: options.now },
           );
           options.reviewChanged(text.path);
           return { path: text.path, proposalId: id };

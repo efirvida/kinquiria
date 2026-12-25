@@ -95,6 +95,7 @@ export function SetupItem({
   ready,
   install,
   className,
+  offer,
 }: {
   id: SetupId;
   on: Readiness;
@@ -106,6 +107,8 @@ export function SetupItem({
   /** In a list of tools: what it is for, in a few words, and "Install…" for its button. */
   install?: string;
   className?: string;
+  /** Where it is offered and not listed: the person does not want it there. A copy that is here cannot be removed there. */
+  offer?: { readonly why: string; onLater(): void };
 }) {
   const { t } = useLingui();
   const [asking, setAsking] = useState(false);
@@ -147,7 +150,7 @@ export function SetupItem({
         )}
         <p className="meta">
           {(state === "ready" && ready) ||
-            (state === "missing" && install) ||
+            (state === "missing" && (install ?? offer?.why)) ||
             setupText(state, words, task)}
         </p>
         {refused !== undefined && (
@@ -207,7 +210,12 @@ export function SetupItem({
             <Trans>Ready</Trans>
           </span>
         )}
-        {state === "ready" && (
+        {offer !== undefined && state === "missing" && (
+          <button className="btn btn-ghost btn-sm" type="button" onClick={offer.onLater}>
+            <Trans>Not now</Trans>
+          </button>
+        )}
+        {state === "ready" && offer === undefined && (
           <button
             className="btn btn-ghost btn-sm"
             type="button"

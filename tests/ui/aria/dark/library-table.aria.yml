@@ -178,7 +178,6 @@
         - listitem: Lab Member
       - paragraph: /Lab Reports · \d+ · citations unknown/
       - paragraph: "Not enriched. Only what the file says is known: no source had answered yet."
-      - button "Ask the agent"
     - region "Abstract":
       - heading "Abstract" [level=3]
       - paragraph: Not known yet.

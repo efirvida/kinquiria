@@ -93,7 +93,8 @@ test("a figure goes in at the cursor and the line that defines it into the pream
 test("the line is added once, and the file that is saved has it with the value and the table", async ({ page, app }) => {
   await open(page, app);
   let dialog = await insert(page, "Value…");
-  await expect(dialog.getByRole("option")).toHaveCount(4);
+  // Four values of claims, and the two tables a number can be taken from.
+  await expect(dialog.getByRole("option")).toHaveCount(6);
   await expect(dialog.getByRole("option", { name: /C-004\/mean/ })).toContainText("231\u202f400");
   await expect(dialog.getByRole("option", { name: /C-007\/interface_count/ })).toHaveAttribute("aria-disabled", "true");
   await dialog.getByRole("option", { name: /C-004\/mean/ }).click();
@@ -270,7 +271,7 @@ test("the bar opens the same window, the arrows move in it, and it stays hidden 
 const LISTS = {
   figure: "Figures you kept",
   table: "Tables you kept",
-  value: "Values of your accepted claims",
+  value: "Values of your claims and tables",
   passage: "Passages you noted",
 };
 

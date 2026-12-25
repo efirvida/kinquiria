@@ -7,7 +7,7 @@ import {
   acquisitionHttp,
   acquisitionLibrary,
 } from "./acquire-tools.js";
-import { pausableLimit, type SiteGate } from "./site-gate.js";
+import { pausableLimit, type SiteGate, type WaitHooks } from "./site-gate.js";
 
 export interface PlanAcquisitionRequest {
   readonly workspace: string;
@@ -255,73 +255,103 @@ export async function runAcquisition(
     });
   report();
   let next = 0;
-  const worker = async () => {
-    for (;;) {
-      if (context.signal?.aborted) return;
-      if (request.requestBudget !== undefined && spent >= total) {
+  /** Works that are looking for their text now. One that waits for the person is not among them. */
+  let busy = 0;
+  let failure: unknown;
+  const running = new Set<Promise<void>>();
+  const fill = () => {
+    while (busy < concurrency && failure === undefined && !context.signal?.aborted) {
+      if (next < works.length && request.requestBudget !== undefined && spent >= total) {
         result.budgetExhausted = true;
         return;
       }
       const item = works[next++];
       if (item === undefined) return;
-      current.add(item.sourceId);
-      report();
-      // The time limit stops counting while the work waits for the person to pass a check.
-      const limit = pausableLimit(PER_WORK_MS, context.signal);
-      const gate = context.gate;
-      let row: BatchAcquisitionResult["results"][number];
-      try {
-        const acquired = await acquireSourceCore(
-          { ...request, sourceId: item.sourceId },
-          {
-            ...context,
-            http: budgeted(gate ? gate.client(shared, limit) : shared, PER_WORK),
-            signal: limit.signal,
-            ...(gate ? { onBlocked: (url: string) => gate.blocked(url, limit) } : {}),
-          },
-        );
-        const { outcome, blocked } = outcomeOf(acquired.status, acquired.attempts);
-        row = {
-          sourceId: item.sourceId,
-          status: acquired.status,
-          outcome,
-          textStatus: acquired.text.status,
-          attemptedLocations: acquired.attempts.length,
-          ...(blocked ? { blocked } : {}),
-        };
-      } catch (error) {
-        const timedOut = limit.signal.aborted && !context.signal?.aborted;
-        row = {
-          sourceId: item.sourceId,
-          status: timedOut ? "timed_out" : "error",
-          outcome: "failed",
-          textStatus: "not_extracted",
-          attemptedLocations: 0,
-          error: timedOut
-            ? `still looking after ${PER_WORK_MS / 1000} s`
-            : (error as Error).message,
-        };
-      }
-      limit.stop();
-      current.delete(item.sourceId);
-      if (context.signal?.aborted && row.status === "error") {
-        report();
-        return;
-      }
-      result.attempted++;
-      result.results.push(row);
-      counts[row.outcome]++;
-      context.onWork?.(row);
-      if (row.status === "budget_exhausted" && spent >= total) result.budgetExhausted = true;
-      if (row.status === "attached") result.stored++;
-      else if (row.status === "not_found") result.notFound++;
-      else result.errors++;
-      // A work that spent its share stays in the queue for the next pass.
-      if (row.status !== "budget_exhausted") result.remainingQueue--;
-      report();
+      busy++;
+      const work = one(item)
+        .catch((error: unknown) => {
+          failure ??= error;
+        })
+        .finally(() => {
+          running.delete(work);
+          busy--;
+          fill();
+        });
+      running.add(work);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, works.length) }, worker));
+  const one = async (item: (typeof works)[number]): Promise<void> => {
+    current.add(item.sourceId);
+    report();
+    // The time limit stops counting while the work waits for the person to pass a check.
+    const limit = pausableLimit(PER_WORK_MS, context.signal);
+    // And it leaves its place to another: a check that nobody answers holds its site, not the rest of the pass.
+    let waits = 0;
+    const hooks: WaitHooks = {
+      pause() {
+        limit.pause();
+        if (waits++ > 0) return;
+        busy--;
+        fill();
+      },
+      resume() {
+        limit.resume();
+        if (--waits === 0) busy++;
+      },
+    };
+    const gate = context.gate;
+    let row: BatchAcquisitionResult["results"][number];
+    try {
+      const acquired = await acquireSourceCore(
+        { ...request, sourceId: item.sourceId },
+        {
+          ...context,
+          http: budgeted(gate ? gate.client(shared, hooks) : shared, PER_WORK),
+          signal: limit.signal,
+          ...(gate ? { onBlocked: (url: string) => gate.blocked(url, hooks) } : {}),
+        },
+      );
+      const { outcome, blocked } = outcomeOf(acquired.status, acquired.attempts);
+      row = {
+        sourceId: item.sourceId,
+        status: acquired.status,
+        outcome,
+        textStatus: acquired.text.status,
+        attemptedLocations: acquired.attempts.length,
+        ...(blocked ? { blocked } : {}),
+      };
+    } catch (error) {
+      const timedOut = limit.signal.aborted && !context.signal?.aborted;
+      row = {
+        sourceId: item.sourceId,
+        status: timedOut ? "timed_out" : "error",
+        outcome: "failed",
+        textStatus: "not_extracted",
+        attemptedLocations: 0,
+        error: timedOut ? `still looking after ${PER_WORK_MS / 1000} s` : (error as Error).message,
+      };
+    }
+    limit.stop();
+    current.delete(item.sourceId);
+    if (context.signal?.aborted && row.status === "error") {
+      report();
+      return;
+    }
+    result.attempted++;
+    result.results.push(row);
+    counts[row.outcome]++;
+    context.onWork?.(row);
+    if (row.status === "budget_exhausted" && spent >= total) result.budgetExhausted = true;
+    if (row.status === "attached") result.stored++;
+    else if (row.status === "not_found") result.notFound++;
+    else result.errors++;
+    // A work that spent its share stays in the queue for the next pass.
+    if (row.status !== "budget_exhausted") result.remainingQueue--;
+    report();
+  };
+  fill();
+  while (running.size > 0) await Promise.race(running);
+  if (failure !== undefined) throw failure;
   if (context.signal?.aborted) result.cancelled = true;
   return result;
 }

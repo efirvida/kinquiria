@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** Accepted (2026-12-24, by the owner's order to build the proposed records that add value). Drafted while building [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md), whose decision 10 cannot be finished without it.
-**Implementation:** decisions 1 to 6 and 8 (unit C9 of `odd/tasks/all-records.md`). Decision 7, one value in the text, is not built.
+**Implementation:** built, decisions 1 to 8 (unit C9 of `odd/tasks/all-records.md`). What decision 7 became is under "As built".
 **Extends:** [ADR-0056](0056-pdf-reader-and-annotations.md) decision 9, [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md)
 **Changes, if accepted:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), which says that a kept output and an `artifact` of the ledger stay two things
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0002](0002-recoverable-portable-ledger.md), [ADR-0016](0016-ledger-and-code-harness.md), [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md)
@@ -23,6 +23,15 @@ Two more things wait for the same step. `\kqvalue` prints only what a ledger adm
 6. **An estimate stays an estimate.** The `artifact` of a table read from a chart says so. A claim with one among its evidence shows "Rests on estimated data" in its row, and the evidence shows it beside its name. It is a fact about the evidence, not a failed check, and it changes no state (ADR-0001). When the source of the chart is retracted, the claim is marked as any other that rests on it.
 7. **One value in the text.** A single number (a cell of a kept table, or a point of a chart) is admitted by the same step when the person puts it in the text, and `\kqvalue` prints it from there. An estimated one is written with its uncertainty and its source.
 8. **On screen** it is one more button in the window of a claim, "Add a result", beside "Add a passage" and "Add a note", with the same window to choose. **It needs its state in `ledger.html`**, which is drawn before it is built.
+
+### As built: one value in the text (decision 7)
+
+- **Choosing it.** The window "Insert a value" lists the values of the accepted claims, the numbers already taken from a table, and the kept tables (`files-manuscript.html#insert-value-cell`). A table shows its rows; the person presses a number and says how many decimals are printed. The table shows the most there are: a number is never given more precision than it has.
+- **What is admitted.** An `artifact` of type `value`, `V-` and the start of the hash of what it is, so the same number is the same record. It holds the number as printed and as the table has it, its row and column by name and by place, the `R-` reference and title of the table, the hash of the file it was read from, and for an estimate that it is one and its uncertainty. The table is admitted before it, and the number uses it, so a retraction of the source reaches both. The server reads the cell from the kept file; the window only says which one.
+- **In which library.** No claim decides it. A library that has the number already answers; else it is the one an estimate was read from, then one that has the table, then the first of the project that can be written in. Without one, the window says why no table is offered.
+- **What is written.** `\kqvalue{V-3f1a09c2/value}`. An estimate has its uncertainty beside it when its table says one, and the credit a table read from a figure already has: `(read from Figure 5 of~\cite{wang2022})`.
+- **When the table changes.** Details compares with what was kept last from the same place. The cell is found by the names of its row and column, and by its place only when the table kept its shape. It says that there is a newer number only when the number as printed is another one. The PDF keeps the admitted one.
+- **What is not there.** A point of a chart goes in as a cell of the table that was kept from the chart. A table extracted from a PDF is offered once it has an `R-` reference, which nothing gives it today. `\kqvalue` prints the characters of the number as they are (ADR-0068): a negative number written with a hyphen in the table has a hyphen in the text; one written with a minus sign (U+2212) prints as a minus.
 
 ## Alternatives
 

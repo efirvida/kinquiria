@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
 import { goClaim, goFile, goReference } from "../../route";
+import { AgentButton } from "../../ui/AgentModel";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
@@ -130,16 +131,15 @@ export function ReferenceDetail({
             )
           )}
           {actions.ask !== undefined && (
-            <button
+            <AgentButton
               className="btn"
-              type="button"
               id="ref-ask"
               title={t`Starts with this reference as context`}
               onClick={() => actions.ask?.(detail)}
             >
               <Icon name="sparkle" className="ico-agent" />
               <Trans>Ask the agent</Trans>
-            </button>
+            </AgentButton>
           )}
         </div>
       </section>

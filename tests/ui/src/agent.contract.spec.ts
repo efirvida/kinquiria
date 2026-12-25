@@ -166,10 +166,10 @@ test.describe("with a run that is stopped", () => {
 });
 
 test.describe("with no agent", () => {
-  test("only app.info, agent.status, the lists that \"For you\" reads and the person's appearance (settings.get) are asked, and all are valid", async ({ page, app }) => {
+  test("only app.info, agent.status, the lists that \"For you\" and the page of a new session read and the person's appearance (settings.get) are asked, and all are valid", async ({ page, app }) => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
-    await expect(page.getByRole("heading", { name: "Agent unavailable" })).toBeVisible();
+    await expect(page.getByText("The agent needs a model.")).toBeVisible();
     await log.settle();
     expect([...new Set(log.exchanges.map((e) => e.method))].sort()).toEqual([
       "agent.status",
@@ -180,7 +180,10 @@ test.describe("with no agent", () => {
       "manuscript.proposals",
       // The saved searches come with the project's metadata, which every page shares.
       "project.prepare",
+      // The models one could choose from.
+      "providers.list",
       "reviews.list",
+      "routing.get",
       "settings.get",
       "tasks.list",
       "vocabulary.proposals.list",

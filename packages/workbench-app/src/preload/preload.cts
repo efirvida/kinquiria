@@ -80,7 +80,8 @@ const bridge: WorkbenchBridge = {
       (method as string) === "dialog.chooseFolder" ||
       (method as string) === "dialog.chooseFile" ||
       (method as string) === "dialog.chooseDocument" ||
-      (method as string) === "dialog.chooseVocabulary"
+      (method as string) === "dialog.chooseVocabulary" ||
+      (method as string) === "dialog.chooseReview"
     ) {
       return ipcRenderer.invoke(method) as Promise<Methods[M]["result"]>;
     }
@@ -94,6 +95,8 @@ const bridge: WorkbenchBridge = {
       (method as string) === "appearance.setZoom" ||
       // A picture for another program: the page itself may not write to the clipboard.
       (method as string) === "clipboard.writeImage" ||
+      // A file the person keeps outside the project: main asks them where.
+      (method as string) === "dialog.saveFile" ||
       // Closing the window with unsaved text: the page reports a count and answers main's question (main/window-close.ts).
       (method as string) === "window.unsaved" ||
       (method as string) === "window.close" ||

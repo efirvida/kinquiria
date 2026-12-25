@@ -117,7 +117,7 @@ export function LibrarySwitcher({
   };
   const add: readonly MenuRow[] = [
     { label: t`Add a reference…`, icon: "plus", run: onAddReference },
-    { label: t`Import a .bib file…`, icon: "upload", run: onImportBib },
+    { label: t`Import references (.bib, .ris)…`, icon: "upload", run: onImportBib },
     { label: t`Import a folder of PDFs…`, icon: "folder-open", run: () => goImport() },
     "-",
     { label: t`Manage libraries…`, icon: "library", run: () => go("manage") },

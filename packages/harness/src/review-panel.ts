@@ -17,6 +17,8 @@ import {
   type Evidence,
   type FrozenItem,
   JUDGE_ANSWER_SCHEMA,
+  MAX_CONCERNS,
+  MAX_MAJOR,
   majorConcerns,
   PANEL_PROPOSAL_SCHEMA,
   REFEREE_REPORT_SCHEMA,
@@ -24,6 +26,7 @@ import {
   type Reviewer,
   readBy,
   SECOND_REPORT_SCHEMA,
+  toldTo,
   validateAnswerDraft,
   validateJudgeAnswer,
   validatePanelProposal,
@@ -115,14 +118,14 @@ export function refereeTask({ review, texts }: Briefing, reviewer: Reviewer): Re
     `You are a referee of a scientific journal. Read the whole work under review and write your technical report, from your speciality ("Your profile" in the material: ask what it says you always ask).
 Answer: what is claimed and what is new; whether the design can answer the question; whether the data and the analysis support the conclusion; other explanations of the same result; what is missing; what must be done before it can stand.
 Look for what would make the conclusion wrong, not for what would please the author. Do not invent concerns either: none is a valid answer.
-A concern is major when the conclusion depends on it, minor when it does not. Each points at a passage, a number or a figure of the material, copied exactly, and says what would settle it.
+A concern is major when the conclusion depends on it, minor when it does not. Each points at a passage, a number or a figure of the material, copied exactly, and says what would settle it. Raise at most ${MAX_CONCERNS} concerns, and at most ${MAX_MAJOR} of them major: those the conclusion depends on most.
 Under cannotJudge, say what is outside what you can judge from here.
 ${evidenceNote}`,
     [
       ["Your profile", profileOf(reviewer)],
       ["Checks made before you read", evidenceData(round.evidence)],
       ...itemSections(items, texts),
-      notGiven(round.frozen),
+      notGiven(toldTo(round, reviewer.id)),
     ],
     REFEREE_REPORT_SCHEMA,
     validateRefereeReport,
@@ -185,7 +188,7 @@ ${evidenceNote}`,
       ["What changed", round.changes],
       ["Checks made by programs", evidenceData(round.evidence)],
       ...itemSections(readBy(round, reviewer.id), texts),
-      notGiven(round.frozen),
+      notGiven(toldTo(round, reviewer.id)),
     ],
     SECOND_REPORT_SCHEMA,
     (value) =>
@@ -265,14 +268,19 @@ For each: a short name of the speciality (no person's name), what this referee k
   );
 }
 
-/** Drafts the author's answer to one concern. It is only a draft: the person edits it and sends it, or not. */
-export function answerDraftTask({ review, texts }: Briefing, concern: Concern): ReviewTask {
+/** Drafts the author's answer to one concern, or to several that say the same. It is only a draft: the person edits it and sends it, or not. */
+export function answerDraftTask(
+  { review, texts }: Briefing,
+  concerns: readonly Concern[],
+): ReviewTask {
   const round = currentRound(review);
   return task(
-    `Help the author of a scientific work to answer one concern of a referee. Write a short answer that the author can edit, in the first person of the author and in the language of the work.
+    `Help the author of a scientific work to answer ${concerns.length === 1 ? "one concern of a referee" : "with one text the concerns that several referees raise about the same point"}. Write a short answer that the author can edit, in the first person of the author and in the language of the work.
 Use only what the material holds. When it holds what answers the concern, point at it. When it does not, say plainly that it is a limitation, or name what would have to be done as something not done yet. Never claim an analysis, a number or a change that is not in the material.`,
     [
-      ["Concern", concernData(review, concern)],
+      concerns.length === 1
+        ? ["Concern", concernData(review, concerns[0] as Concern)]
+        : ["Concerns", concerns.map((concern) => concernData(review, concern))],
       ["Checks made by programs", evidenceData(round.evidence)],
       ...itemSections(
         round.frozen.filter((item) => item.given !== "not" && item.only === undefined),

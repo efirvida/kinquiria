@@ -2,7 +2,8 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { CHART_PATH, chartPicture, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { drag, HAND } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
@@ -191,7 +192,7 @@ test("by hand: the axes are put and typed, a point is added, moved by a pixel, t
   expect(Math.abs(Number(y) - s)).toBeLessThanOrEqual(Number(dy));
   expect(saved(app).series[0].points[0].made).toBe("hand");
   await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
-  await button(page, "Delete").click();
+  await button(page, "Delete points and lines").click();
   await click(page, px(n), py(s));
   await expect(page.getByRole("button", { name: /Toughened T1 none yet/ })).toBeVisible();
 });
@@ -201,7 +202,7 @@ test("points that touch are added one by one, and a press on a point takes it", 
   await openApp(page, app, "#/files");
   await openFiles(page, CHART_PATH);
   await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
-  await button(page, "Add").first().click();
+  await button(page, "Add points").click();
   const place = await at(page, 300, 200);
   await page.mouse.click(place.x, place.y);
   await page.mouse.click(place.x + 6, place.y);
@@ -215,7 +216,7 @@ test("a point's menu moves it to another series and marks it as hard to read, an
   await openApp(page, app, "#/files");
   await openFiles(page, CHART_PATH);
   await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
-  await button(page, "Move").click();
+  await button(page, "Move points and lines").click();
   const place = await at(page, px(TOUGHENED[2]![0]), py(TOUGHENED[2]![1]));
   await page.mouse.click(place.x, place.y, { button: "right" });
   await page.getByRole("menuitemcheckbox", { name: "Hard to read" }).click();
@@ -299,13 +300,12 @@ test("the agent says what a chart shows after a person sees what is sent, and no
     await openApp(page, app, "#/files");
     await openFiles(page, CHART_PATH);
     const ask = button(page, "Ask the agent what it shows");
-    await expect(ask, "without a model it says why").toHaveAttribute("aria-disabled", "true");
-    await expect(page.getByText("The agent needs a model.")).toBeVisible();
+    await expect(button(page, "Next: series")).toBeVisible();
+    await expect(ask, "with no model set up nobody is offered").toHaveCount(0);
 
     await app.call("providers.connect", { id: "ollama", authMethod: "local", baseUrl: server.baseUrl });
     await app.call("routing.set", { scope: "user", kind: "conversation", model: { provider: "ollama", id: "see", family: "see" } });
-    await page.reload();
-    await openFiles(page, CHART_PATH);
+    // It appears without opening the page again.
     await ask.click();
     const question = page.getByRole("dialog", { name: /^Send this picture to .+\?$/ });
     await expect(question.getByRole("img", { name: "The picture that would be sent" })).toBeVisible();
@@ -335,4 +335,117 @@ test("the agent says what a chart shows after a person sees what is sent, and no
   } finally {
     await server.close();
   }
+});
+
+/* ---------- Drawn by the person, and tightened (ADR-0082, amendment of 2026-12-25) ---------- */
+
+const EMPTY = { label: "", scale: "linear", known: [] };
+const save = async (page: Page) => {
+  await button(page, "Next: data").click();
+  await button(page, "Save as CSV").click();
+  await button(page, "Open the table").waitFor();
+};
+
+test("an axis is drawn in one drag, and its two values are typed after", async ({ page, app }) => {
+  writeChart(app, { series: SERIES(0, 0), x: { ...EMPTY, scale: "log10" }, y: EMPTY });
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await picture(page).waitFor();
+  await drag(page, [90, 380], [618, 380]);
+  await expect(page.locator(".cd-where")).toHaveText("Drag along the vertical axis");
+  // Shift draws it straight up, although the hand is not.
+  await page.keyboard.down("Shift");
+  await drag(page, [90, 380], [97, 40]);
+  await page.keyboard.up("Shift");
+  for (const [tag, value] of [["x1", "1000"], ["x2", "10000000"], ["y1", "100"], ["y2", "500"]] as const) await page.getByLabel(`Value at ${tag}`).fill(value);
+  await button(page, "Next: series").click();
+  await click(page, px(1e5), py(300));
+  await save(page);
+  const [, [, x, y, dx, dy]] = table(app) as [string[], [string, string, string, string, string]];
+  expect(Math.abs(Number(x) - 1e5)).toBeLessThanOrEqual(Number(dx));
+  expect(Math.abs(Number(y) - 300)).toBeLessThanOrEqual(Number(dy));
+  expect(saved(app).y.known[1].at[0]).toBeCloseTo(saved(app).y.known[0].at[0], 1);
+});
+
+test("a curve drawn by eye goes to the line under it, becomes its function, and goes back to what was drawn", async ({ page, app }) => {
+  writeChart(app, { series: SERIES(0, 0) }, chartPicture(true));
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await button(page, "Next: series").click();
+  await page.locator(".cd-pic").focus();
+  await page.keyboard.press("c");
+  for (const place of HAND) await click(page, ...place);
+  await expect(page.getByRole("button", { name: /5 corners/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /20 points/ })).toBeVisible();
+  await button(page, "Tighten to the drawing").click();
+  await expect(page.getByText(/It moved by \d+ pixels on average/)).toBeVisible();
+  await page.getByLabel("Turn it into").selectOption({ label: "A function" });
+  // Its axes are one logarithmic and one linear: the function that is straight there is offered first.
+  await expect(page.getByLabel("Function", { exact: true })).toHaveValue("logarithmic");
+  await page.getByLabel("Function", { exact: true }).selectOption({ label: "Power law" });
+  await page.evaluate(() => Object.assign(navigator.clipboard, { writeText: async (text: string) => void ((window as unknown as { copied: string }).copied = text) }));
+  await button(page, "Copy as Python").click();
+  const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied);
+  const [, a, b] = /^y = ([\d.]+) \* x \*\* \((-[\d.]+)\)$/.exec(copied) ?? [];
+  // The authors' line is 790 N^-0.098.
+  for (const cycles of [3e3, 1e5, 4e6]) expect(Math.abs(Number(a) * cycles ** Number(b) - FIT(cycles)), copied).toBeLessThan(2.5);
+  await page.getByLabel("Turn it into").selectOption({ label: "Points along it" });
+  await save(page);
+  const rows = table(app).slice(1);
+  expect(rows).toHaveLength(20);
+  for (const [, x, y, , dy] of rows) expect(Math.abs(Number(y) - FIT(Number(x))), `${x}`).toBeLessThanOrEqual(Math.max(2, Number(dy)));
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
+  await button(page, "Back to my drawing").click();
+  await expect(button(page, "Tighten to the drawing")).toBeVisible();
+  await expect.poll(() => page.locator(".cd-drawn").count()).toBe(1);
+  // The line goes with its points.
+  await page.keyboard.press("d");
+  await button(page, "Delete points and lines").click();
+  const [first, second] = [HAND[0]!, HAND[1]!];
+  await click(page, (first[0] + second[0]) / 2, (first[1] + second[1]) / 2);
+  await expect(page.locator(".cd-drawn")).toHaveCount(0);
+  await expect(page.getByText("none yet").first()).toBeVisible();
+});
+
+test("one bar is drawn and the ones like it are found, and an error bar is dragged from its end", async ({ page, app }) => {
+  writeChart(app, BAR_AXES, barsPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await button(page, "Next: series").click();
+  await button(page, "Draw a bar").click();
+  await expect(button(page, "Find the ones like these")).toBeDisabled();
+  await drag(page, [141, 379], [185, barTop(BARS[0][1])]);
+  await button(page, "Find the ones like these").click();
+  await expect(page.getByText("2 points found.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /3 bars/ })).toBeVisible();
+  await drag(page, [163, barTop(168)], [163, barTop(178)]);
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  BARS.forEach(([name, value], i) => {
+    const row = rows[i]!;
+    expect(row[at("x")]).toBe(name);
+    expect(Math.abs(Number(row[at("y")]) - value), name).toBeLessThanOrEqual(Number(row[at("y_uncertainty")]));
+  });
+  expect(Number(rows[0]![at("y_high")])).toBeCloseTo(178, -1);
+  expect(Number(rows[0]![at("y_low")])).toBeCloseTo(158, -1);
+});
+
+test("two places are measured in the values of the axes, and kept as a note without touching the data", async ({ page, app }) => {
+  writeChart(app);
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series" }).click();
+  await button(page, "Measure").click();
+  await drag(page, [px(1e4), py(320)], [px(1e6), py(200)]);
+  const facts = page.locator(".fx-facts");
+  await expect(facts).toContainText("2 decades");
+  await expect(facts).toContainText(/-?−?120.*MPa/);
+  await expect(facts).toContainText(/60.*MPa for each decade/);
+  await button(page, "Make a note").click();
+  await expect(page.getByLabel("Note", { exact: true })).toHaveValue(/not the authors’ numbers/);
+  await button(page, "Create note").click();
+  await expect(page.getByText(/The note “.*” was made/)).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Unsaved changes/ })).toHaveCount(0);
 });

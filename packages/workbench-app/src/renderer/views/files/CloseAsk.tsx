@@ -1,9 +1,9 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Ask } from "../../ui/Ask";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import type { Answer, Failure } from "./closeAsk";
-import { iconOf } from "./icons";
 import { baseName } from "./types";
 
 /**
@@ -62,7 +62,7 @@ export function CloseAsk({
         <ul className="dialog-list" aria-label={t`Files with unsaved changes`}>
           {files.map((path) => (
             <li key={path}>
-              <Icon name={iconOf({ kind: "file", name: baseName(path) })} />
+              <FileIcon name={baseName(path)} />
               <span>{path}</span>
             </li>
           ))}

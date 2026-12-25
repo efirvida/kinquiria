@@ -7,7 +7,7 @@ const NEEDS_DESKTOP = "Choosing a file needs the desktop app";
 
 async function importBib(page: Page) {
   await page.getByRole("button", { name: "Add to the library", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Import a .bib file…", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Import references (.bib, .ris)…", exact: true }).click();
 }
 
 test("in the browser the .bib item is live, and a click refuses in words, never by method name", async ({ page, app }) => {

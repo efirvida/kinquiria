@@ -13,6 +13,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 import { layoutPath } from "@kinquiria/workbench-server";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import {
@@ -671,4 +672,57 @@ test("a list of recent projects written before this, with names and paths only, 
   const answer = await service.handle({ id: "1", method: "project.session", params: {} });
   assert.deepEqual((answer as { result: { recent: unknown[] } }).result.recent, [old]);
   await service.close();
+});
+
+test("a copy to review becomes a project beside its file, once; one that is no copy leaves nothing", async (t) => {
+  const f = await fixture(t);
+  const file = join(f.root, "main-review.kqreview");
+  writeFileSync(
+    file,
+    gzipSync(
+      JSON.stringify({
+        kind: "kinquiria-review-copy",
+        schemaVersion: 1,
+        id: "K-00000000-0001",
+        from: "M. Alvarez",
+        at: "2026-10-25T12:00:00.000Z",
+        main: "main.tex",
+        files: [{ path: "main.tex", bytes: Buffer.from("The text.").toString("base64") }],
+        comments: [],
+      }),
+    ),
+  );
+  const path = realpathSync(f.root) + "/main-review";
+  assert.equal((await f.ok("project.openReview", { file })).active.path, path);
+  assert.equal(readFileSync(join(path, "main.tex"), "utf8"), "The text.");
+  assert.ok(existsSync(layoutPath(path, "projectFile")));
+  assert.equal((await f.ok("project.openReview", { file })).active.path, path);
+  assert.equal((await f.ok("project.session")).recent.length, 1);
+
+  const other = join(f.root, "other.kqreview");
+  writeFileSync(other, "not a review file");
+  failure(
+    await f.call("project.openReview", { file: other }),
+    "rejected",
+    "this is not a review file, or it is damaged",
+  );
+  failure(
+    await f.call("project.openReview", { file: "main-review.kqreview" }),
+    "invalid_params",
+    "file must be a full path",
+  );
+  // One that cannot be opened is taken away again.
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
+  const again = join(f.root, "again.kqreview");
+  writeFileSync(again, readFileSync(file));
+  assert.equal((await f.call("project.openReview", { file: again })).ok, false);
+  assert.deepEqual(readdirSync(f.root).sort(), [
+    "again.kqreview",
+    "main-review",
+    "main-review.kqreview",
+    "other.kqreview",
+    "user",
+  ]);
 });

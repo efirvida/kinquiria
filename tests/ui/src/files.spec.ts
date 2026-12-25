@@ -140,6 +140,9 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
   expect.soft(seen.errors, "console and uncaught errors").toEqual([]);
 }
 
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
 test("the tree with a CSV shows only the data and passes every check", async ({
   page,
   app,

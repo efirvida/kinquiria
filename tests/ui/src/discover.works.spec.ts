@@ -160,15 +160,14 @@ test("Works I have: direction, steps, years and requests are sent, and what was 
   }
 });
 
-test("Works I have: assessing what was found waits for an agent, and says so", async ({ page, app }) => {
+test("Works I have: with no model set up, nobody is offered to assess what was found", async ({ page, app }) => {
   seedDiscover(app);
   await openApp(page, app, "#/discover");
   await page.locator("#lit-recent li").filter({ hasText: "Works that cite" }).getByRole("button").click();
   await expect(found(page)).toHaveCount(9);
   await page.getByRole("button", { name: "More", exact: true }).click();
-  const item = page.getByRole("menuitem", { name: /Ask the agent to assess them/ });
-  await expect(item).toHaveAttribute("aria-disabled", "true");
-  await expect(item).toHaveAttribute("title", /No agent is connected/);
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Ask the agent to assess them/ })).toHaveCount(0);
 });
 
 test.describe("with an agent", () => {

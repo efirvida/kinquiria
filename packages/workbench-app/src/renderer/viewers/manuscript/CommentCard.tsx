@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useImperativeHandle, useState } from "react";
+import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { relativeTime } from "../../ui/relativeTime";
 import { KIND_NAMES } from "./commentKinds";
@@ -37,8 +38,14 @@ export function CommentCard({
   const [answer, setAnswer] = useState<string>();
   const { id, comment, at } = item;
   const { people } = review;
+  const hasModel = useHasModel();
   const { resolved } = comment;
-  const lost = at === undefined;
+  const { printed } = comment;
+  const noPlace = at === undefined;
+  /** A note of a PDF whose words were not found has lost nothing: it has a page and no place yet. */
+  const lost = noPlace && comment.anchor.exact !== "";
+  const { page = 0, on } = printed ?? {};
+  const onPage = on === undefined ? t`page ${page}` : t`page ${page}, on ${on}`;
   const busy = review.busy === id;
   const name = comment.byYou ? t`You` : comment.by;
   const reply = () => setAnswer((now) => now ?? "");
@@ -54,17 +61,17 @@ export function CommentCard({
     if (await review.resolve(id, true)) onSay(t`Resolved. It is still in Show, Resolved.`);
   };
   const waitsForAgent =
-    resolved === undefined && asksAgent((comment.answers.at(-1) ?? comment).text);
+    hasModel && resolved === undefined && asksAgent((comment.answers.at(-1) ?? comment).text);
   return (
     <Card
       id={id}
       acts={acts}
-      className={`comment rv ${people.colour(comment)}${lost ? " is-orphaned" : ""}`}
+      className={`comment rv ${people.colour(comment)}${noPlace ? " is-orphaned" : ""}`}
       current={review.current === id}
       label={lost ? t`Comment by ${name}, its place was lost` : t`Comment by ${name}`}
       onKey={(event) => {
         if (resolved !== undefined) return false;
-        if (event.key === "Enter" && event.ctrlKey) void resolve();
+        if (event.key === "Enter" && event.ctrlKey && !review.copy) void resolve();
         else if (event.key.toLowerCase() === "r" && !event.ctrlKey && !event.altKey) reply();
         else return false;
         return true;
@@ -84,12 +91,21 @@ export function CommentCard({
             <Trans>Lost its place</Trans>
           </span>
         )}
-        {lost ? <span className="when">{relativeTime(comment.at)}</span> : <When line={at.line} />}
+        {at !== undefined ? (
+          <When line={at.line} page={printed?.page} />
+        ) : (
+          <span className="when">{lost ? relativeTime(comment.at) : onPage}</span>
+        )}
       </header>
-      <blockquote className="quote">{comment.words}</blockquote>
+      {comment.words !== "" && <blockquote className="quote">{comment.words}</blockquote>}
       <div className="thread">
         <div className="thread-item">
-          <p>{comment.text}</p>
+          {(printed?.struck || comment.text === "") && (
+            <p className="meta">
+              {printed?.struck ? <Trans>Struck out</Trans> : <Trans>Marked, with no words</Trans>}
+            </p>
+          )}
+          {comment.text !== "" && <p>{comment.text}</p>}
         </div>
         {comment.answers.map((one) => (
           <div className="thread-item" key={one.id}>
@@ -127,7 +143,9 @@ export function CommentCard({
           onText={setAnswer}
           names={people.names}
           label={t`Your answer`}
-          placeholder={t`Write an answer. @ mentions a person or the agent.`}
+          placeholder={
+            hasModel ? t`Write an answer. @ mentions a person or the agent.` : t`Write an answer.`
+          }
           onSend={() => void send()}
           onCancel={() => setAnswer(undefined)}
         />
@@ -144,7 +162,7 @@ export function CommentCard({
           </button>
         ) : (
           <>
-            {lost ? (
+            {noPlace ? (
               <button className="btn btn-sm" type="button" onClick={() => onPlace(item)}>
                 <Trans>Choose its place…</Trans>
               </button>
@@ -158,14 +176,16 @@ export function CommentCard({
                 <Trans>Reply</Trans>
               </button>
             )}
-            <button
-              className="btn btn-sm btn-ghost"
-              type="button"
-              disabled={busy}
-              onClick={() => void resolve()}
-            >
-              <Trans>Resolve</Trans>
-            </button>
+            {!review.copy && (
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                disabled={busy}
+                onClick={() => void resolve()}
+              >
+                <Trans>Resolve</Trans>
+              </button>
+            )}
             {answer !== undefined && <span className="meta">Ctrl+Enter</span>}
           </>
         )}

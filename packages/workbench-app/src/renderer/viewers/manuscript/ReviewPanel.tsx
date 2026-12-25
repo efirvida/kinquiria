@@ -138,10 +138,13 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
       : { run: () => acts.go(at) }),
   });
   const suggestionRows = ({ id, proposal, suggestion }: SuggestionItem): readonly MenuRow[] => [
-    ...(isStale(proposal) || proposal.blocked
+    ...(isStale(proposal) || proposal.blocked || review.copy
       ? []
       : [{ label: t`Accept`, run: () => review.decide(id, "accept") }]),
-    { label: t`Reject`, run: () => review.decide(id, "reject") },
+    {
+      label: review.copy ? t`Take back` : t`Reject`,
+      run: () => review.decide(id, "reject"),
+    },
     goRow(suggestion.at),
     { label: t`Copy the text`, run: () => void copyText(suggestion.added.trim()) },
   ];
@@ -153,14 +156,20 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
       ...(comment.resolved === undefined
         ? [
             { label: t`Reply`, keys: "R", run: () => comments.current.get(id)?.reply() },
-            {
-              label: t`Resolve`,
-              keys: "Ctrl+Enter",
-              run: () =>
-                void review
-                  .resolve(id, true)
-                  .then((done) => done && acts.say(t`Resolved. It is still in Show, Resolved.`)),
-            },
+            ...(review.copy
+              ? []
+              : [
+                  {
+                    label: t`Resolve`,
+                    keys: "Ctrl+Enter",
+                    run: () =>
+                      void review
+                        .resolve(id, true)
+                        .then(
+                          (done) => done && acts.say(t`Resolved. It is still in Show, Resolved.`),
+                        ),
+                  },
+                ]),
           ]
         : [{ label: t`Open again`, run: () => void review.resolve(id, false) }]),
       goRow(at),
@@ -210,7 +219,34 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
     ) : (
       <Done key={item.id} item={item} review={review} />
     );
+  const commentCard = (item: CommentItem): ReactNode => (
+    <CommentCard
+      key={item.id}
+      item={item}
+      review={review}
+      acts={cards}
+      handle={(card) => {
+        if (card) comments.current.set(item.id, card);
+        else comments.current.delete(item.id);
+      }}
+      onSay={acts.say}
+      onAsk={({ comment }, text) => acts.ask(comment.words, text)}
+      onPlace={({ id }) => acts.choosePlace(id)}
+    />
+  );
   const blockedCount = blocked.length;
+  // A review can come back when the text has gone on: what was said of words that are gone is kept apart.
+  const goneSuggestion = ({ proposal, decided }: SuggestionItem) =>
+    proposal.by.guest === true && decided === undefined && isStale(proposal);
+  const goneComment = ({ comment, at }: CommentItem) =>
+    comment.guest === true && at === undefined && comment.resolved === undefined;
+  // A note of a PDF that never had a place in the text.
+  const unplaced = (item: CommentItem) => goneComment(item) && item.comment.anchor.exact === "";
+  const gone = [
+    ...suggestions.filter(goneSuggestion).map(suggestionCard),
+    ...said.filter((one) => goneComment(one) && !unplaced(one)).map(commentCard),
+  ];
+  const notes = said.filter(unplaced).map(commentCard);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only notes that the focus was in the list.
     <div
@@ -234,22 +270,36 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
           onCancel={acts.cancel}
         />
       )}
-      {suggestions.map(suggestionCard)}
-      {said.map((item) => (
-        <CommentCard
-          key={item.id}
-          item={item}
-          review={review}
-          acts={cards}
-          handle={(card) => {
-            if (card) comments.current.set(item.id, card);
-            else comments.current.delete(item.id);
-          }}
-          onSay={acts.say}
-          onAsk={({ comment }, text) => acts.ask(comment.words, text)}
-          onPlace={({ id }) => acts.choosePlace(id)}
-        />
-      ))}
+      {suggestions.filter((one) => !goneSuggestion(one)).map(suggestionCard)}
+      {said.filter((one) => !goneComment(one)).map(commentCard)}
+      {gone.length > 0 && (
+        <details className="rv-fold">
+          <summary>
+            <Icon name="chevron-right" size="sm" className="twisty" />
+            <span className="grow">
+              {plural(gone.length, {
+                one: "# on words that are no longer in the text",
+                other: "# on words that are no longer in the text",
+              })}
+            </span>
+          </summary>
+          <div className="stack">{gone}</div>
+        </details>
+      )}
+      {notes.length > 0 && (
+        <details className="rv-fold" open>
+          <summary>
+            <Icon name="chevron-right" size="sm" className="twisty" />
+            <span className="grow">
+              {plural(notes.length, {
+                one: "# note without a place in the text",
+                other: "# notes without a place in the text",
+              })}
+            </span>
+          </summary>
+          <div className="stack">{notes}</div>
+        </details>
+      )}
       {nothing && filter !== "all" && (
         <p className="fx-empty">
           <Trans>Nothing here.</Trans>

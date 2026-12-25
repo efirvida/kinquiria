@@ -2,6 +2,7 @@ import { settleText } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
 import { HREF } from "../../route";
+import { AgentButton } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import { Equation } from "../../ui/Math";
@@ -256,10 +257,10 @@ export function ErrorOutput({
           </button>
         )}
         {missing === undefined && (
-          <button className="btn btn-sm btn-ghost btn-ask" type="button" onClick={onFix}>
+          <AgentButton className="btn btn-sm btn-ghost btn-ask" onClick={onFix}>
             <Icon name="sparkle" />
             <Trans>Ask the agent to fix it</Trans>
-          </button>
+          </AgentButton>
         )}
       </div>
       <Trace output={output} />

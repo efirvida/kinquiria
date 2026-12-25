@@ -20,6 +20,15 @@ export interface ProviderNetwork {
   /** Whether this endpoint has a live model list. Others show the library's own catalog. */
   lists?(config: Config): boolean;
 }
+/** What the person's models can do now, for `agent.status`. */
+export type ModelState =
+  | { readonly state: "none" }
+  /** `local`: a model runs on this computer, so it answers with no network. */
+  | { readonly state: "ready"; readonly local: boolean }
+  | { readonly state: "loading" | "checking" | "failed"; readonly reason: string };
+const LOOPBACK = ["127.0.0.1", "localhost", "[::1]"];
+const onThisComputer = (baseUrl: string): boolean => LOOPBACK.includes(new URL(baseUrl).hostname);
+
 /** Sign-in with a subscription account. Real implementation: the driver's Pi OAuth, tokens in an owner-only file. */
 export interface SubscriptionPort {
   signIn(
@@ -196,9 +205,20 @@ export function createProvidersService(options: {
   plugins: () => readonly string[];
   /** Whether a plugin, not the model library, supplies this provider. Only then are plugins loaded for it. */
   isPluginProvider?: (id: string) => boolean;
+  /** How the plugins stand: they still load, or one of them did not. */
+  pluginsState?: () => "loading" | "failed" | undefined;
   subscriptionsPath: string;
   subscriptions?: SubscriptionPort;
+  /** Called after what a provider can do may have changed: connected, tested, signed out. */
+  changed?: () => void;
 }) {
+  const told = async <T>(work: Promise<T>): Promise<T> => {
+    try {
+      return await work;
+    } finally {
+      options.changed?.();
+    }
+  };
   const subscriptions = options.subscriptions ?? driverSubscriptions;
   const pending = new Map<Id, AbortController>();
   // Loading a plugin runs its code and can claim process-wide slots (the Claude bridge takes the one primary slot),
@@ -268,8 +288,7 @@ export function createProvidersService(options: {
         "Endpoint must be an HTTP URL without credentials, query or fragment.",
       );
     if (config.authMethod === "local" && config.baseUrl) {
-      const url = new URL(config.baseUrl);
-      if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname))
+      if (!onThisComputer(config.baseUrl))
         throw new InvalidParams("Local endpoints must use a loopback address.");
     }
   };
@@ -401,7 +420,130 @@ export function createProvidersService(options: {
       );
     }
   };
+  const disconnect = async ({ id }: Methods["providers.disconnect"]["params"]) => {
+    const data = read();
+    pending.get(id)?.abort();
+    if (data[id]?.authMethod === "subscription")
+      await subscriptions
+        .signOut(id, options.subscriptionsPath, pluginsFor(id))
+        .catch(() => undefined);
+    options.credentials.clear(key(id));
+    data[id] = {
+      ...(data[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key")),
+      connected: false,
+      models: [],
+    };
+    writeConfiguration(options.path, data);
+    bump(id);
+    transient.delete(id);
+    return result(id, "ok");
+  };
+  const signIn = async ({ id }: Methods["providers.signIn"]["params"]) => {
+    if (!methodsOf(id).includes("subscription"))
+      return { ...result(id, "not_available", SUBSCRIPTION) };
+    const ambient = entry(id)?.ambient;
+    if (ambient) {
+      const data = read();
+      data[id] = { id, authMethod: "subscription", connected: true, models: [] };
+      writeConfiguration(options.path, data);
+      bump(id);
+      transient.delete(id);
+      const refreshed = await action(id, true);
+      return refreshed.status === "ok"
+        ? result(id, "ok", `Using ${ambient} on this machine.`)
+        : refreshed;
+    }
+    if (!options.network?.online())
+      return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
+    pending.get(id)?.abort();
+    const controller = new AbortController();
+    pending.set(id, controller);
+    const generation = bump(id);
+    transient.set(id, {
+      status: "Checking",
+      reason: "Waiting for you to sign in in the browser.",
+    });
+    const url = new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("The sign-in page did not start.")), 15_000);
+      const flow = subscriptions.signIn(
+        id,
+        options.subscriptionsPath,
+        (address) => {
+          clearTimeout(timer);
+          resolve(address);
+        },
+        AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60_000)]),
+        pluginsFor(id),
+      );
+      flow
+        .then(() => {
+          if (controller.signal.aborted || generations.get(id) !== generation) return;
+          const data = read();
+          data[id] = { id, authMethod: "subscription", connected: true, models: [] };
+          writeConfiguration(options.path, data);
+          transient.delete(id);
+          void told(action(id, true));
+        })
+        .catch(() => {
+          clearTimeout(timer);
+          if (controller.signal.aborted || generations.get(id) !== generation) return;
+          transient.set(id, {
+            status: "Error",
+            reason: "Sign-in did not finish. Check that port 1455 is free and try again.",
+          });
+          reject(new Error("failed"));
+        })
+        .finally(() => {
+          if (pending.get(id) === controller) pending.delete(id);
+        });
+    });
+    try {
+      const authUrl = await url;
+      return { ...result(id, "ok"), authUrl };
+    } catch {
+      transient.set(id, { status: "Error", reason: "Sign-in could not start; try again." });
+      return result(id, "error", "Sign-in could not start; try again.");
+    }
+  };
+  /** The providers the person set up, whether or not they can be used now. */
+  const setUp = () => Object.entries(read()).filter(([, saved]) => saved?.connected === true);
   return {
+    /**
+     * What the person's models can do now. `none`: none was ever set up. The rest is a set up that cannot be used now, with the
+     * reason; one provider that works is enough for `ready`.
+     */
+    state: (): ModelState => {
+      const known = new Set(ids());
+      const plugins = options.pluginsState?.();
+      const standing = setUp().flatMap(([id]): ModelState[] => {
+        if (known.has(id)) {
+          const { status, reason, baseUrl } = row(id);
+          if (status === "Connected")
+            return [{ state: "ready", local: baseUrl !== undefined && onThisComputer(baseUrl) }];
+          return status === "Checking"
+            ? [{ state: "checking", reason: "The provider is being asked whether it works." }]
+            : [{ state: "failed", reason: reason ?? "The provider does not answer." }];
+        }
+        // A provider whose plugin was taken away is no provider; one whose plugin loads, or failed to, is.
+        return plugins === undefined
+          ? []
+          : [
+              plugins === "loading"
+                ? { state: "loading", reason: "The plugin that brings the model is loading." }
+                : {
+                    state: "failed",
+                    reason: "The plugin that brings the model could not be loaded.",
+                  },
+            ];
+      });
+      const ready = standing.filter((one) => one.state === "ready");
+      return (
+        ready.find((one) => one.local) ??
+        ready[0] ??
+        standing.find((one) => one.state !== "failed") ??
+        standing[0] ?? { state: "none" }
+      );
+    },
     list: (): Methods["providers.list"]["result"] => {
       const providers = ids().map(row);
       const agentAvailable = providers.some((provider) => provider.status === "Connected");
@@ -412,98 +554,12 @@ export function createProvidersService(options: {
         subscription: { status: "available" as const },
       };
     },
-    connect: connectAndRefresh,
-    edit: connectAndRefresh,
-    async disconnect({ id }: Methods["providers.disconnect"]["params"]) {
-      const data = read();
-      pending.get(id)?.abort();
-      if (data[id]?.authMethod === "subscription")
-        await subscriptions
-          .signOut(id, options.subscriptionsPath, pluginsFor(id))
-          .catch(() => undefined);
-      options.credentials.clear(key(id));
-      data[id] = {
-        ...(data[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key")),
-        connected: false,
-        models: [],
-      };
-      writeConfiguration(options.path, data);
-      bump(id);
-      transient.delete(id);
-      return result(id, "ok");
-    },
-    async signIn({ id }: Methods["providers.signIn"]["params"]) {
-      if (!methodsOf(id).includes("subscription"))
-        return { ...result(id, "not_available", SUBSCRIPTION) };
-      const ambient = entry(id)?.ambient;
-      if (ambient) {
-        const data = read();
-        data[id] = { id, authMethod: "subscription", connected: true, models: [] };
-        writeConfiguration(options.path, data);
-        bump(id);
-        transient.delete(id);
-        const refreshed = await action(id, true);
-        return refreshed.status === "ok"
-          ? result(id, "ok", `Using ${ambient} on this machine.`)
-          : refreshed;
-      }
-      if (!options.network?.online())
-        return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
-      pending.get(id)?.abort();
-      const controller = new AbortController();
-      pending.set(id, controller);
-      const generation = bump(id);
-      transient.set(id, {
-        status: "Checking",
-        reason: "Waiting for you to sign in in the browser.",
-      });
-      const url = new Promise<string>((resolve, reject) => {
-        const timer = setTimeout(
-          () => reject(new Error("The sign-in page did not start.")),
-          15_000,
-        );
-        const flow = subscriptions.signIn(
-          id,
-          options.subscriptionsPath,
-          (address) => {
-            clearTimeout(timer);
-            resolve(address);
-          },
-          AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60_000)]),
-          pluginsFor(id),
-        );
-        flow
-          .then(() => {
-            if (controller.signal.aborted || generations.get(id) !== generation) return;
-            const data = read();
-            data[id] = { id, authMethod: "subscription", connected: true, models: [] };
-            writeConfiguration(options.path, data);
-            transient.delete(id);
-            void action(id, true);
-          })
-          .catch(() => {
-            clearTimeout(timer);
-            if (controller.signal.aborted || generations.get(id) !== generation) return;
-            transient.set(id, {
-              status: "Error",
-              reason: "Sign-in did not finish. Check that port 1455 is free and try again.",
-            });
-            reject(new Error("failed"));
-          })
-          .finally(() => {
-            if (pending.get(id) === controller) pending.delete(id);
-          });
-      });
-      try {
-        const authUrl = await url;
-        return { ...result(id, "ok"), authUrl };
-      } catch {
-        transient.set(id, { status: "Error", reason: "Sign-in could not start; try again." });
-        return result(id, "error", "Sign-in could not start; try again.");
-      }
-    },
-    test: ({ id }: Methods["providers.test"]["params"]) => action(id, false),
-    refreshModels: ({ id }: Methods["providers.refreshModels"]["params"]) => action(id, true),
+    connect: (params: Methods["providers.connect"]["params"]) => told(connectAndRefresh(params)),
+    edit: (params: Methods["providers.edit"]["params"]) => told(connectAndRefresh(params)),
+    disconnect: (params: Methods["providers.disconnect"]["params"]) => told(disconnect(params)),
+    signIn: (params: Methods["providers.signIn"]["params"]) => told(signIn(params)),
+    test: ({ id }: Methods["providers.test"]["params"]) => told(action(id, false)),
+    refreshModels: ({ id }: Methods["providers.refreshModels"]["params"]) => told(action(id, true)),
     /** Providers already signed in on this machine that the person never connected or disconnected are connected once. */
     async connectAmbient(): Promise<void> {
       const saved = read();

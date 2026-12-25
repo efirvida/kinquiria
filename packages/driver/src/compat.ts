@@ -7,7 +7,7 @@ import type {
 import { confirmDecision, permissionOffer, rememberOffer } from "./confirm.js";
 import type { DialogAnswer, DialogRequest, DriverEvent } from "./types.js";
 
-/** Pi 1.4 does not export AuthStorage. Reuse its in-memory store rather than
+/** Pi 1.11 does not export AuthStorage. Reuse its in-memory store rather than
  * implementing credential storage or ever opening a host credential file.
  */
 export async function inMemoryAuthCompat(
@@ -63,7 +63,7 @@ export async function combinedAuthCompat(
   }) as Store;
 }
 
-/** Pi 1.4 headless UI seam. No private SDK members are accessed.
+/** Pi 1.11 headless UI seam. No private SDK members are accessed.
  * Unknown terminal-only capabilities fail explicitly rather than pretending to render.
  */
 export function headlessUiCompat(

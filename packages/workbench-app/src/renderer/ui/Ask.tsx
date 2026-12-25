@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { Reason } from "./AgentModel";
 import { Icon, type IconName } from "./Icon";
 import { Modal } from "./Modal";
 
@@ -71,7 +72,9 @@ export function Ask({
           <Icon name="alert" />
           <div>
             <h3 className="conflict-title">{error[0]}</h3>
-            <p>{error[1]}</p>
+            <p>
+              <Reason text={error[1]} />
+            </p>
           </div>
         </div>
       )}

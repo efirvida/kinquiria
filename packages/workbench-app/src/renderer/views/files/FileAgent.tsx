@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { Reason, useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "../agent/Composer";
 import { SessionTranscript } from "../agent/SessionTranscript";
@@ -94,6 +95,7 @@ export function FileAgent({
 }) {
   const { t } = useLingui();
   const { choice, control } = useFirstChoice();
+  const hasModel = useHasModel();
   const part = agent.part?.path === path ? agent.part?.text : undefined;
   const name = path === undefined ? undefined : baseName(path);
   const whole = named ?? (line === undefined ? name : t`${name}, line ${line}`);
@@ -110,7 +112,7 @@ export function FileAgent({
   const failure = agent.failure !== undefined && (
     <p className="notice is-error" role="alert">
       <Icon name="alert" />
-      {agent.failure}
+      <Reason text={agent.failure} />
     </p>
   );
   if (path !== undefined && sessionId !== undefined)
@@ -131,20 +133,22 @@ export function FileAgent({
     <>
       <div className="dock-scroll">
         {failure}
-        <p className="fx-empty">
-          <Icon name="sparkle" />
-          <br />
-          {line === undefined ? (
-            <Trans>
-              Ask about this file, or ask for a change. Changes come back as suggestions.
-            </Trans>
-          ) : (
-            <Trans>
-              Ask about the text you selected, or ask for a change. Changes come back as
-              suggestions.
-            </Trans>
-          )}
-        </p>
+        {hasModel && (
+          <p className="fx-empty">
+            <Icon name="sparkle" />
+            <br />
+            {line === undefined ? (
+              <Trans>
+                Ask about this file, or ask for a change. Changes come back as suggestions.
+              </Trans>
+            ) : (
+              <Trans>
+                Ask about the text you selected, or ask for a change. Changes come back as
+                suggestions.
+              </Trans>
+            )}
+          </p>
+        )}
       </div>
       <Composer
         place="dock"

@@ -7,7 +7,7 @@
 
 /** How to ask library_retrieve and library_search_across, and what to do with the answer; shared by every brief. */
 export const RETRIEVAL_ADVICE =
-  "They match words, not languages: pass the question as asked in query and its formulations in the languages the library holds in queries (the answer lists them; at first assume English and the researcher's language). A hit with weak: true is a lead to read the source and check, not support. no_evidence or degraded means go to the next tier, and say so.";
+  "They match words, not languages: pass the question as asked in query and its formulations in the languages the library holds in queries (the answer lists them; at first assume English and the researcher's language). A hit with weak: true is a lead to read the source and check, not support. no_evidence or degraded means go to the next tier, and say so. A hit is a cut passage: to read around it, or a number it does not reach, read the page with library_read before you say that a source does not give something.";
 
 /** First line of the orchestrator's system prompt each turn (extensions/project.js), outside the brief's cap. */
 export const GROUNDING_RULE =
@@ -15,7 +15,7 @@ export const GROUNDING_RULE =
 
 /** Appended to the delegated code process's system prompt. */
 export const GROUNDING_BRIEF = `Project grounding (research harness).
-This code belongs to a research project whose sources, notes and ledger you can read with the grounding tools: workspace_search, workspace_read, library_retrieve, ledger_lineage, ledger_findings and discovery_search.
+This code belongs to a research project whose sources, notes and ledger you can read with the grounding tools: workspace_search, workspace_read, library_retrieve, library_read, ledger_lineage, ledger_findings and discovery_search.
 - Look in this order and say which answered: memory_search (what the person already said), library_retrieve and workspace_search (the project's sources and notes), discovery_search (online, only when those have nothing). Your own knowledge comes last and is labelled as such.
 - library_retrieve and library_search_across: ${RETRIEVAL_ADVICE}
 - Take equations, parameters, constants and methods from the project's sources and notes, not from memory.
@@ -31,7 +31,7 @@ export const GROUNDING_EXTENSION = new URL("../../extensions/grounding.js", impo
  * tools are the ones the agent already has; in this session they search only the selected sources and every hit
  * carries a handle, and what the person sees is built from the handles the agent writes.
  */
-export const GROUNDED_BRIEF = `GROUNDED SESSION. You answer only from the sources the person selected (below). Read them with library_retrieve (one library: pass its libraryRoot), library_search_across (all selected libraries) and workspace_search (the project's notes); they search nothing outside the selection whatever you pass, and say so in their result.
+export const GROUNDED_BRIEF = `GROUNDED SESSION. You answer only from the sources the person selected (below). Read them with library_retrieve (one library: pass its libraryRoot), library_search_across (all selected libraries), library_read (the pages of one source, in full) and workspace_search (the project's notes); they search nothing outside the selection whatever you pass, and say so in their result.
 - Before you answer any question, search. Rewrite a follow-up into a self-contained query, and search again for each aspect of the question the first passages do not cover. A turn that answers without searching is shown to the person as not from their sources.
 - ${RETRIEVAL_ADVICE}
 - Every hit has a handle (for example [[h:3]]). Write the handle of the hit a statement rests on right after that statement, copied exactly from the result. Never write a handle you were not given, and never put one after a statement the passage does not state. The person sees the stored passage, not your wording of it.

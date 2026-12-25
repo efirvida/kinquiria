@@ -83,6 +83,25 @@ test.describe("a download that ends", () => {
   });
 });
 
+test.describe("a message while the person writes to the agent", () => {
+  test.use({ ltex: "slow", agent: { version: 1, steps: [{ action: "prompt", text: "*" }, { action: "event", event: { type: "turn_start" } }, { action: "event", event: { type: "text", text: "An answer." } }, { action: "event", event: { type: "turn_end" } }] } });
+
+  test("is above the box, not over its Send", async ({ page, app }, info) => {
+    await working(page, app, NOON);
+    await page.evaluate(() => { location.hash = "#/agent"; });
+    const box = page.locator(".composer-box");
+    await box.getByRole("textbox").fill("A question");
+    await box.getByRole("textbox").press("Enter");
+    await expect(page.getByText("An answer.")).toBeVisible();
+    await app.ltex?.close();
+    await expect(message(page)).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `toast-${info.project.name}.png`) });
+    const [toast, writing] = [await message(page).boundingBox(), await box.boundingBox()];
+    expect(writing!.y).toBeGreaterThan(600);
+    expect(toast!.y + toast!.height).toBeLessThanOrEqual(writing!.y);
+  });
+});
+
 test("the desktop application sends a message of the system, with its sound, as Settings › Notifications says", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough; the message is the system's own");
   const dir = await mkdtemp(join(tmpdir(), "wb-notices-"));

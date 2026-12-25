@@ -14,6 +14,7 @@ import {
   type GroundedContext,
   GroundedText,
 } from "./GroundedAnswer";
+import { lookedInLibraries, MeaningOffer } from "./MeaningOffer";
 import { type MadeNote, NoteFromAnswer } from "./NoteFromAnswer";
 import { OwnText } from "./OwnText";
 import { RunStateLabel } from "./SessionState";
@@ -299,6 +300,8 @@ export function Conversation({
     (item) => (item.kind === "tool" || item.kind === "work") && item.state === "running",
   );
   const last = items.at(-1);
+  const ended = turns.at(-1);
+  const byWords = !working && ended?.kind === "agent" && ended.pieces.some(lookedInLibraries);
 
   return (
     <section
@@ -324,6 +327,7 @@ export function Conversation({
             />
           ),
         )}
+        {byWords && <MeaningOffer />}
         {working && !running && (
           <WorkLine
             icon="sparkle"

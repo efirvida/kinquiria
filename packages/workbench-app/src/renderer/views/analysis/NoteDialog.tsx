@@ -11,6 +11,7 @@ import { Modal } from "../../ui/Modal";
  */
 export function NoteDialog({
   suggested,
+  text: begun = "",
   about,
   create: write,
   onCancel,
@@ -18,6 +19,8 @@ export function NoteDialog({
 }: {
   /** The title it starts with. */
   suggested: string;
+  /** The words it starts with. */
+  text?: string;
   /** What it is about, in words. */
   about: string;
   /** Writes the note and answers with its path. */
@@ -28,7 +31,7 @@ export function NoteDialog({
   const { t } = useLingui();
   const id = useId();
   const [title, setTitle] = useState(suggested);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(begun);
   const [tags, setTags] = useState<string[]>([]);
   const [typing, setTyping] = useState("");
   const [failure, setFailure] = useState<string>();

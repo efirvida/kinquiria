@@ -40,7 +40,7 @@ async function scoutHost(services) {
 const scoutReads = [
   "capability_search", "capability_describe", "discover_run", "discover_get", "discover_screen", "discover_status", "discovery_search",
   "library_list_libraries", "library_search_across", "library_reference_tree", "library_keyword_groups", "library_author_proposals",
-  "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates", "library_plan_acquisition",
+  "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_read", "library_candidates", "library_plan_acquisition",
   "workspace_search", "workspace_read", "workspace_neighbors",
 ];
 

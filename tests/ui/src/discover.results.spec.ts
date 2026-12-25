@@ -249,13 +249,30 @@ test("Results: the searches of an agent are saved as one, and the list is export
   expect(csv).toContain("10.5555/discover.1");
 });
 
-test("Results: without an agent's session there is nothing the agent looked for", async ({ page, app }) => {
-  const run = seedDiscover(app);
-  await openApp(page, app, resultsOf(run));
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await expect(page.getByRole("menuitem", { name: /What the agent looks for/ })).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "More", exact: true })).toBeFocused();
+test.describe("with an agent that waits", () => {
+  test.use({ agent: { version: 1, steps: [] } });
+  test("Results: without an agent's session there is nothing the agent looked for", async ({ page, app }) => {
+    const run = seedDiscover(app);
+    await openApp(page, app, resultsOf(run));
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: /What the agent looks for/ })).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "More", exact: true })).toBeFocused();
+  });
+
+  test("Results: the Agent tab says how the list was made, and names the model of the conversation", async ({ page, app }) => {
+    const run = seedDiscover(app);
+    await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "fixture", id: "fixture-model-1", family: "fixture" } });
+    await openApp(page, app, resultsOf(run));
+    await dock(page).getByRole("tab", { name: "Details" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(dock(page).getByRole("tab", { name: "Agent" })).toBeFocused();
+    await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
+    await dock(page).locator("summary", { hasText: "How the list was made" }).click();
+    await expect(dock(page)).toContainText("8 works: 8 from the title only, 0 with the abstract");
+    await expect(dock(page)).toContainText("test-model");
+    await expect(dock(page).getByRole("combobox", { name: "Model" })).toContainText("fixture-model-1");
+  });
 });
 
 test.describe("with an agent", () => {
@@ -276,16 +293,3 @@ test.describe("with an agent", () => {
   });
 });
 
-test("Results: the Agent tab says how the list was made, and names the model of the conversation", async ({ page, app }) => {
-  const run = seedDiscover(app);
-  await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "fixture", id: "fixture-model-1", family: "fixture" } });
-  await openApp(page, app, resultsOf(run));
-  await dock(page).getByRole("tab", { name: "Details" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(dock(page).getByRole("tab", { name: "Agent" })).toBeFocused();
-  await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
-  await dock(page).locator("summary", { hasText: "How the list was made" }).click();
-  await expect(dock(page)).toContainText("8 works: 8 from the title only, 0 with the abstract");
-  await expect(dock(page)).toContainText("test-model");
-  await expect(dock(page).getByRole("combobox", { name: "Model" })).toContainText("fixture-model-1");
-});

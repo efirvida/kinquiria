@@ -199,13 +199,16 @@ test.describe("errors", () => {
     await expect.poll(() => onDisk(app).split("\n")[4]).toBe("# raise ValueError()");
   });
 
-  test("a module that is missing leads to Environments, and the agent can be asked", async ({ page, app }) => {
-    await open(page, app, "import meshio\n");
-    await runButton(page).click();
-    await expect(output(page).getByRole("link", { name: "Add meshio to fatigue-fe…" })).toBeVisible();
-    await typeIn(page, "raise");
-    await output(page).getByRole("button", { name: "Ask the agent to fix it" }).click();
-    await expect(dock(page).getByRole("textbox", { name: "Ask the agent" })).toHaveValue("Fix the error of what I ran in the console.");
+  test.describe("with an agent", () => {
+    test.use({ agent: { version: 1, steps: [] } });
+    test("a module that is missing leads to Environments, and the agent can be asked", async ({ page, app }) => {
+      await open(page, app, "import meshio\n");
+      await runButton(page).click();
+      await expect(output(page).getByRole("link", { name: "Add meshio to fatigue-fe…" })).toBeVisible();
+      await typeIn(page, "raise");
+      await output(page).getByRole("button", { name: "Ask the agent to fix it" }).click();
+      await expect(dock(page).getByRole("textbox", { name: "Ask the agent" })).toHaveValue("Fix the error of what I ran in the console.");
+    });
   });
 });
 

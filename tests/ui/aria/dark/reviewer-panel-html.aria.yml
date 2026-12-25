@@ -48,9 +48,9 @@
     - heading "Reviewer panel" [level=1]
     - paragraph: /C-\d+ · Waiting for your answers/
     - region "Review":
-      - paragraph: "The five reports are in: 4 major concerns and 5 minor ones. Answer the major ones; each reviewer then reads your answer and the other reports."
+      - paragraph: "The five reports are in: 5 major concerns and 5 minor ones. Answer the major ones; each reviewer then reads your answer and the other reports. The ones that say the same are answered together."
       - group "Major concerns":
-        - group: Batch and resin lot change together Experimental method, Statistics Answered
+        - group: Batch and resin lot change together Experimental method and Statistics of life data Answered
         - group: /The \d+ % has no interval Statistics Answered/
         - group:
           - text: Two load blocks were left out and the text does not say so Fatigue of adhesives Needs your answer

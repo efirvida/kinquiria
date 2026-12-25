@@ -400,7 +400,7 @@ test("a chart of the rows the table shows: it counts what it leaves out, follows
   const chart = page.locator("figure.ch");
   const caption = chart.locator("figcaption");
   // The first columns that vary and fit.
-  const pick = (name: string) => page.getByRole("region", { name: "Chart" }).getByRole("combobox", { name, exact: true });
+  const pick = (name: string) => page.getByRole("region", { name: "Columns of the chart" }).getByRole("combobox", { name, exact: true });
   await expect(pick("X").locator("option:checked")).toHaveText("cycles");
   await expect(pick("Y").locator("option:checked")).toHaveText("stress");
   await expect(pick("Colour").locator("option:checked")).toHaveText("batch");

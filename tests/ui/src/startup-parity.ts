@@ -32,7 +32,7 @@ test("parity startup welcome selector form loading and start in real Electron", 
     const take = async (state: (typeof STARTUP_PARITY_STATES)[number], address: string) => {
       await mockup.goto("about:blank");
       const [file, hash = ""] = address.split("#");
-      expect((await mockup.goto(`${server.origin}/mockups/${file}?theme=${theme}#${hash}`))?.status(), "the mockup must be served").toBe(200);
+      expect((await mockup.goto(`${server.origin}/mockups/${file}${file?.includes("?") ? "&" : "?"}theme=${theme}#${hash}`))?.status(), "the mockup must be served").toBe(200);
       // The sample project of the loading card has another name than the others.
       await mockup.evaluate(() => { const name = document.getElementById("load-name"); if (name) name.textContent = "Untitled study"; });
       await page.evaluate(() => document.fonts.ready);
@@ -70,7 +70,7 @@ test("parity startup welcome selector form loading and start in real Electron", 
     await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app);
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
-    await take("start", "start.html#no-model");
+    await take("start", "start.html?model=none");
     const switcher = page.getByRole("dialog", { name: "Switch project" });
     const switchTo = async (folder: string) => {
       if ((await switcher.count()) === 0) await page.getByTitle("Switch project", { exact: true }).click();

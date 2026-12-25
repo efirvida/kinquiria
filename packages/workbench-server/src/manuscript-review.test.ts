@@ -7,6 +7,7 @@ import { layoutPath } from "@kinquiria/core";
 import { anchorOf, findPlace } from "@kinquiria/formats";
 import { createManuscriptService } from "./manuscript.js";
 import { createManuscriptComments } from "./manuscript-comments.js";
+import { createSigner } from "./person.js";
 import { modelServer, type Said } from "./test-model-server.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
 
@@ -120,10 +121,14 @@ test("comments and suggestions go with a file renamed here, and comments with on
 test("only who wrote it deletes a comment, and not one that others answered", () =>
   withHarness(async (h) => {
     let who = "human:Ana";
+    let signed: string | undefined;
     const text = read(h);
     const comments = createManuscriptComments({
       projectDir: h.fixture.projectDir,
-      person: () => who,
+      signer: createSigner(
+        () => who,
+        () => signed,
+      ),
       now: () => new Date("2026-12-24T10:00:00Z"),
       textOf: () => text,
       changed: () => undefined,
@@ -142,6 +147,14 @@ test("only who wrote it deletes a comment, and not one that others answered", ()
         .map((row) => [row.by, row.byYou, row.answers[0]?.by, row.answers[0]?.byYou]),
       [["Ana", true, "Eva", undefined]],
     );
+    // Who signs has that name on what they wrote before too, and the others see it.
+    signed = "Ana Ruiz";
+    comments.reply({ commentId: id, text: "Why?" });
+    const names = () => comments.list(path).map((row) => [row.by, row.answers.map(({ by }) => by)]);
+    assert.deepEqual(names(), [["Ana Ruiz", ["Eva", "Ana Ruiz"]]]);
+    who = "human:Eva";
+    signed = undefined;
+    assert.deepEqual(names(), [["Ana", ["Eva", "Ana Ruiz"]]]);
   }));
 
 test("what a person suggests is kept beside the text, written over, taken back and accepted", () =>

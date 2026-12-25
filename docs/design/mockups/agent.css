@@ -115,6 +115,17 @@ a.claim-chip { text-decoration: none; }
 .tk-cite { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); border-radius: 2px; }
 
 /* What the agent asks, at the end of the conversation: a question, a permission or a suggestion, one at a time */
+/* What the search model would add, under an answer that was looked for by its words only: the row of Settings. */
+.ag-offer { margin: var(--s-4) 0; padding: 0; list-style: none; }
+.ag-offer[hidden] { display: none; }
+.ag-offer > li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+.ag-offer .grow { min-width: 0; }
+.ag-offer .row-title { font-weight: 500; }
+.ag-offer .tool-prog { display: flex; align-items: center; gap: var(--s-2); max-width: 360px; margin-top: var(--s-1); }
+.ag-offer .tool-prog .progress { flex: 1; }
+.ag-offer .st { min-width: 0; }
+.ag-offer .acts { display: flex; align-items: center; gap: var(--s-1); }
+@container (max-width: 480px) { .ag-offer > li { flex-wrap: wrap; } }
 .ag-flow { display: flex; flex-direction: column; gap: var(--s-3); }
 .ag-flow [data-card][hidden], [data-answer][hidden], .ag-note[hidden], .saved-line[hidden] { display: none; }
 .convo [data-answer]:not([hidden]) { display: flex; flex-direction: column; gap: var(--s-4); }

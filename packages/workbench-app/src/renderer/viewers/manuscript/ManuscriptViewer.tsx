@@ -6,6 +6,7 @@ import {
   findPlace,
   inputsDefinitions,
   lineForBlock,
+  type Names,
   offsetWithout,
   scanLatex,
 } from "@kinquiria/formats";
@@ -13,6 +14,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HREF } from "../../route";
+import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Menu } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
@@ -29,6 +31,7 @@ import type { ViewerProps } from "../types";
 import { BuildButton } from "./BuildButton";
 import { pdfOf, problemsOf, stateOf } from "./build";
 import { CitePopup } from "./CitePopup";
+import { ComparedText } from "./ComparedText";
 import type { Commented } from "./Compose";
 import { Details, openPdf, type Subject, sourceOf } from "./Details";
 import {
@@ -50,6 +53,8 @@ import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
 import { grouped, type RowView } from "./references";
 import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
+import { GiveDialog, SendDialog, SharingNotice } from "./SharingDialogs";
+import { SignDialog } from "./SignDialog";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
 import type { Comment } from "./types";
 import { type Typed, useCompletions } from "./useCompletions";
@@ -57,7 +62,10 @@ import { useGrammar } from "./useGrammar";
 import { useManuscript } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
 import { type SuggestionItem, useReview, useReviewData } from "./useReview";
+import { useSharing } from "./useSharing";
 import { useSuggesting } from "./useSuggesting";
+import { useCitedNames, useVersions } from "./useVersions";
+import { type VersionAsk, VersionDialog, VersionsPanel } from "./VersionsPanel";
 import { asksAgent } from "./Writing";
 
 /** What the pointer rests on, and where it is on the screen. */
@@ -121,7 +129,19 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   const [line, setLine] = useState(1);
   const { structure, session, build } = useManuscript(host, document);
   const { root, outline } = structure;
-  const review = useReview(host, document, reviewData, suggesting);
+  const sharing = useSharing(host, document, {
+    unsigned: reviewData.unsigned,
+    reload: reviewData.reload,
+    flush: suggesting.flush,
+  });
+  const isCopy = sharing.copy !== undefined;
+  const review = useReview(host, document, reviewData, suggesting, isCopy);
+  // The text of a copy to review stays as it came: what is typed is a suggestion from the start.
+  const { on: suggestsNow, turn } = suggesting;
+  useEffect(() => {
+    if (isCopy && !suggestsNow) void turn(true);
+  }, [isCopy, suggestsNow, turn]);
+  const reviewFile = useRef<HTMLInputElement>(null);
   const openWindow = useCallback(
     (kind: InsertKind, typed: Typed) => setInserting({ kind, typed }),
     [],
@@ -197,6 +217,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     editor.current?.focus();
   };
 
+  const hasModel = useHasModel();
   // The agent was asked from here: when its suggestion comes, the review shows it.
   const awaited = useRef<ReadonlySet<string>>(undefined);
   const agentSuggestions = reviewData.proposals.filter(({ by }) => by.kind === "agent");
@@ -206,6 +227,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   };
   /** Asked from a card: the person stays in the review, unless the agent could not be asked, which its tab says. */
   const askFromReview = (task: string, selection?: string) => {
+    if (!hasModel) return;
     void askAgent(task, selection).then((asked) => asked || host.showDock("agent"));
     host.showDock("review");
   };
@@ -281,7 +303,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         kind === "figure" || kind === "table",
         kind !== "citation" && kind !== "label",
         typed?.length,
-        kind === "citation" || kind === "passage",
+        // A table and a number read from a figure cite the work it is in.
+        kind === "passage" || /\\cite\{/.test(row.insertion ?? ""),
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
     else {
@@ -319,12 +342,10 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     const finding = offset === undefined ? undefined : grammar.at(offset);
     const object = offset === undefined || finding ? undefined : objectAt(objects, offset);
     const claim = object?.kind === "value" ? claimOf(object.name) : undefined;
+    const result = values?.find((one) => one.name === object?.name)?.own?.resultTitle;
+    const from = claim !== undefined ? t`from claim ${claim}` : result && t`from ${result}`;
     editor.current?.setTitle(
-      object?.kind !== "value"
-        ? undefined
-        : claim === undefined
-          ? `\\kqvalue{${object.name}}`
-          : `\\kqvalue{${object.name}} · ${t`from claim ${claim}`}`,
+      object?.kind !== "value" ? undefined : `\\kqvalue{${object.name}}${from ? ` · ${from}` : ""}`,
     );
     const figure = object?.kind === "figure" ? object.name : undefined;
     if (finding === undefined && figure === undefined) {
@@ -434,36 +455,37 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   act.current = { save, suggest };
   const hasPdf = pdf !== undefined;
   const toolbar = useMemo(
-    () => (
-      <>
-        {suggesting.on && (
-          <button
-            className="btn btn-sm btn-ghost"
-            type="button"
-            title={t`Your changes become suggestions. Press to edit directly.`}
-            onClick={() => act.current.suggest(false)}
-          >
-            <Icon name="pencil" />
-            <Trans>Suggesting</Trans>
-            <Icon name="x" size="sm" />
-          </button>
-        )}
-        <BuildButton
-          build={build}
-          conflict={conflict}
-          pages={pages}
-          pdfShown={pdfShown}
-          act={{
-            build: () => session.build(),
-            setAuto: (on) => session.setAuto(on),
-            problems: () => setPanel("build"),
-            showPdf: setPdfShown,
-            savePdf: hasPdf ? () => act.current.save?.() : undefined,
-          }}
-        />
-      </>
-    ),
-    [build, conflict, pages, pdfShown, session, hasPdf, suggesting.on, t],
+    () =>
+      isCopy ? undefined : (
+        <>
+          {suggesting.on && (
+            <button
+              className="btn btn-sm btn-ghost"
+              type="button"
+              title={t`Your changes become suggestions. Press to edit directly.`}
+              onClick={() => act.current.suggest(false)}
+            >
+              <Icon name="pencil" />
+              <Trans>Suggesting</Trans>
+              <Icon name="x" size="sm" />
+            </button>
+          )}
+          <BuildButton
+            build={build}
+            conflict={conflict}
+            pages={pages}
+            pdfShown={pdfShown}
+            act={{
+              build: () => session.build(),
+              setAuto: (on) => session.setAuto(on),
+              problems: () => setPanel("build"),
+              showPdf: setPdfShown,
+              savePdf: hasPdf ? () => act.current.save?.() : undefined,
+            }}
+          />
+        </>
+      ),
+    [build, conflict, pages, pdfShown, session, hasPdf, suggesting.on, isCopy, t],
   );
   const current = outline.findLastIndex((item) => item.file === path && item.line <= line);
   const goToLine = useCallback((target: number) => editor.current?.goToLine(target), []);
@@ -498,6 +520,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       stopComposing();
       review.select(id);
       setSaid(t`Comment added`);
+      review.wrote();
       if (asksAgent(words)) askFromReview(words, anchor.exact);
     },
     discuss: (item: SuggestionItem, words: string) => askAbout(words, item),
@@ -543,6 +566,30 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           },
     [review, composing, t],
   );
+  const versions = useVersions(host, document, text);
+  const [asked, setAsked] = useState<VersionAsk>();
+  const { compared } = versions;
+  const cites = useCitedNames(host, compared === undefined ? undefined : text + compared.was);
+  const names = useMemo<Names>(
+    () => ({
+      value: (value) => {
+        const number = values?.find((one) => one.name === value)?.value;
+        return number === undefined ? undefined : grouped(number);
+      },
+      source: (key) => cites.get(key),
+    }),
+    [values, cites],
+  );
+  const latestVersions = useRef(versions);
+  latestVersions.current = versions;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the panel is drawn again only when what it shows changes.
+  const versionsTab = useMemo(
+    () =>
+      isCopy
+        ? undefined
+        : { panel: <VersionsPanel versions={latestVersions.current} onAsk={setAsked} /> },
+    [versions.days, versions.loaded, versions.problem, versions.notKept, compared, isCopy],
+  );
   const lines = useMemo(
     () =>
       subject?.kind === "cite"
@@ -587,6 +634,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         toolbar,
         details,
         review: reviewed,
+        versions: versionsTab,
         savesItself,
         status: [
           ...(writing === undefined ? [] : [writing]),
@@ -604,11 +652,16 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               suggest,
               bar,
               showBar,
+              versions: () => host.showDock("versions"),
+              nameVersion: () => setAsked({ kind: "name" }),
+              sendForReview: sharing.send,
+              openReview: () => reviewFile.current?.click(),
+              giveBack: isCopy ? sharing.give : undefined,
             }),
         },
       },
-      nodes: [sections, toolbar, details, reviewed],
-      key: JSON.stringify([savesItself, writing, bar, said, suggesting.on]),
+      nodes: [sections, toolbar, details, reviewed, versionsTab],
+      key: JSON.stringify([savesItself, writing, bar, said, suggesting.on, isCopy]),
     },
   });
 
@@ -803,13 +856,33 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   const wrote = writingOf(grammar.view).map((row) => ({ ...row, where: `${name}:${row.line}` }));
   return (
     <>
+      <SharingNotice sharing={sharing} />
       {firstUse !== undefined && !missing && (
         <FirstUseNotice line={firstUse} onClose={() => setFirstUse(undefined)} />
       )}
-      {missing && <MissingNotice text={text} onAdd={() => write("", false, true)} />}
-      <div className={pdfShown ? "split" : "split is-single"}>
+      {missing && !isCopy && <MissingNotice text={text} onAdd={() => write("", false, true)} />}
+      {compared !== undefined && (
+        <ComparedText
+          key={compared.row.id}
+          title={compared.row.title}
+          text={text}
+          edits={versions.edits}
+          names={names}
+          numbers={outline.filter(({ file }) => file === path).map(({ number }) => number)}
+          onBringBack={({ from, to, text: was }) => {
+            const again = text.slice(0, from) + was + text.slice(to);
+            if (suggesting.on) suggesting.type(again);
+            else document.setText(again);
+            setSaid(t`The words of before are back in the text`);
+          }}
+          onGoBack={() => setAsked({ kind: "back", row: compared.row })}
+          onDone={versions.done}
+        />
+      )}
+      {/* The text goes on being there under a comparison, with its place and what can be undone. */}
+      <div className={pdfShown ? "split" : "split is-single"} hidden={compared !== undefined}>
         <section className="pane" aria-label={t`LaTeX source`}>
-          {bar && <InsertBar onInsert={(kind) => setInserting({ kind })} />}
+          {bar && !isCopy && <InsertBar onInsert={(kind) => setInserting({ kind })} />}
           <div className="pane-body ed-pane">
             <div className="ed-scroll ms-source">
               <TextEditor
@@ -963,6 +1036,45 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             setMenu(undefined);
             if (refocus) editor.current?.focus();
           }}
+        />
+      )}
+      {review.signing && sharing.asking === undefined && (
+        <SignDialog host={host} onClose={review.signed} />
+      )}
+      {sharing.asking === "sign" && (
+        <SignDialog host={host} onClose={sharing.close} onSigned={sharing.signed} />
+      )}
+      {sharing.asking === "send" && (
+        <SendDialog host={host} document={document} sharing={sharing} />
+      )}
+      {sharing.asking === "give" && sharing.copy !== undefined && (
+        <GiveDialog
+          copy={sharing.copy}
+          you={reviewData.unsigned ? "" : reviewData.you}
+          sharing={sharing}
+        />
+      )}
+      <input
+        ref={reviewFile}
+        type="file"
+        accept=".kqreview,.pdf"
+        hidden
+        aria-label={t`A review that came back`}
+        onChange={(event) => {
+          const [file] = event.target.files ?? [];
+          event.target.value = "";
+          if (file !== undefined)
+            void sharing.take(file).then((done) => done && host.showDock("review"));
+        }}
+      />
+      {asked !== undefined && (
+        <VersionDialog
+          ask={asked}
+          versions={versions}
+          host={host}
+          path={path}
+          onClose={() => setAsked(undefined)}
+          say={setSaid}
         />
       )}
       {inserting !== undefined && (

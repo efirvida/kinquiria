@@ -21,7 +21,7 @@ test("the add menu brings a reference, a .bib file or a folder", async ({ page, 
   await add.click();
   await expect(add).toHaveAttribute("aria-expanded", "true");
   const menu = page.getByRole("menu", { name: "Add to the library", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Add a reference…", "Import a .bib file…", "Import a folder of PDFs…", "Manage libraries…"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Add a reference…", "Import references (.bib, .ris)…", "Import a folder of PDFs…", "Manage libraries…"]);
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await add.click();

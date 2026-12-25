@@ -325,9 +325,9 @@ function checkSizes(
   });
 }
 
-/** A value of an accepted claim, as `\kqvalue` prints it. */
+/** A value of an accepted claim or a number of a kept table, as `\kqvalue` prints it. */
 export interface ClaimValue {
-  /** `C-004/mean`. */
+  /** `C-004/mean`, `V-3f1a09c2/value`. */
   readonly name: string;
   readonly value?: string;
   /** Why it cannot be printed, in words. */

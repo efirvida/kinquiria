@@ -17,7 +17,7 @@ import {
 } from "../setup/setup-items";
 import { useSetup } from "../setup/useSetup";
 import type { StartupState } from "./controller";
-import { Recents, type StartupController, useOpenFolder } from "./StartupDialog";
+import { Recents, type StartupController, useOpenFolder, useOpenReview } from "./StartupDialog";
 
 /** Everything before a project is open (welcome.html). Launch shows this page and opens nothing by itself (ADR-0037). */
 export function Welcome({
@@ -30,6 +30,7 @@ export function Welcome({
   const { t } = useLingui();
   useSettingsSheet();
   const openFolder = useOpenFolder(controller);
+  const openReview = useOpenReview(controller);
   const start = useRef<HTMLButtonElement>(null);
   const { session } = state;
   const recent = session?.recent ?? [];
@@ -71,6 +72,14 @@ export function Welcome({
               <button className="btn btn-lg" type="button" onClick={openFolder}>
                 <Icon name="folder-open" />
                 <Trans>Open project…</Trans>
+              </button>
+              <button
+                className="btn btn-lg btn-ghost"
+                type="button"
+                title={t`A file somebody sent you: .kqreview`}
+                onClick={openReview}
+              >
+                <Trans>Open a review copy…</Trans>
               </button>
             </div>
           </header>

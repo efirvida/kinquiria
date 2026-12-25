@@ -21,6 +21,7 @@ export {
 export type { Kernel } from "./notebook.js";
 export * from "./protocol.js";
 export type { StartupReadiness } from "./readiness.js";
+export { unpackReviewCopy } from "./review-copies.js";
 export {
   createWorkbenchServer,
   type WorkbenchServerOptions,

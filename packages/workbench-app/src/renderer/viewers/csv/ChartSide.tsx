@@ -31,7 +31,7 @@ export function useChartNames(): {
   };
 }
 
-/** Under the tree while a chart is shown: its kind, and a column for each thing that kind takes (ADR-0072 decision 12). */
+/** The tab Chart of the dock while a chart is shown: its kind, and a column for each thing that kind takes (ADR-0072 decision 12). */
 export function ChartSide({
   choice,
   columns,
@@ -48,8 +48,7 @@ export function ChartSide({
   const names = useChartNames();
   const { kind } = choice;
   return (
-    <section className="ch-side" aria-label={t`Chart`}>
-      <h3>{t`Chart`}</h3>
+    <section className="dock-scroll ch-side" aria-label={t`Columns of the chart`}>
       <label className="row">
         <span>{t`Kind`}</span>
         <select

@@ -47,6 +47,9 @@
     const values = override || { waiting: list.length, ready: 0, confirm: 0, incomplete: 0 };
     if (!override) list.forEach(row => { values[row.dataset.group] += 1; });
     ['waiting', ...GROUPS].forEach(name => { document.getElementById('count-' + name).textContent = values[name] ?? '—'; });
+    const add = document.getElementById('inbox-add-ready'), ready = list.filter(row => row.dataset.group === 'ready' && !row.dataset.excluded).length;
+    add.hidden = !!override || ready === 0;
+    add.lastElementChild.textContent = 'Add the ' + ready + ' ready to a library…';
     if (sidepanelChip) {
       sidepanelChip.textContent = values.waiting;
       sidepanelChip.title = values.waiting === 0 ? 'No documents wait for a person to add them to a library'
@@ -397,9 +400,10 @@
   document.getElementById('ref-edit').addEventListener('click', event => openEditor(selectedRow(), event.currentTarget));
   document.getElementById('ref-add').addEventListener('click', event => openAdd(selectedRow(), event.currentTarget));
   menu(document.getElementById('ref-more'), 'This document', () => actionRows(selectedRow()).slice(1));
+  const addReady = document.getElementById('inbox-add-ready');
+  addReady.addEventListener('click', () => openAddReady(addReady));
   menu(document.getElementById('inbox-more'), 'More', () => [
-    ...(readyRows().length ? [{ label: 'Add the ' + readyRows().length + ' ready to a library…', icon: 'library', act: () => openAddReady(document.getElementById('inbox-more')) }, { sep: true }] : []),
-    { label: 'Import a .bib file…', icon: 'upload', act: () => { location.hash = '#imported'; } },
+    { label: 'Import references (.bib, .ris)…', icon: 'upload', act: () => { location.hash = '#imported'; } },
     { label: 'Import a folder of PDFs…', icon: 'folder-open', act: () => { location.href = 'folder-import.html'; } }
   ]);
 
@@ -436,7 +440,7 @@
       openDiscard(row, document.getElementById('ref-more'));
       return;
     }
-    if (location.hash === '#add-ready') { openAddReady(document.getElementById('inbox-more')); return; }
+    if (location.hash === '#add-ready') { openAddReady(addReady); return; }
     const state = FILL_STATES[location.hash];
     const keywordState = KEYWORD_STATES.includes(location.hash);
     if (state === undefined && !keywordState) {

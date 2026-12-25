@@ -65,9 +65,9 @@ import {
   unavailableReason,
   type Wanted,
 } from "./manuscript-build.js";
-import { createManuscriptComments, personOf } from "./manuscript-comments.js";
+import { createManuscriptComments } from "./manuscript-comments.js";
 import type { Methods } from "./methods.js";
-import { personActorId } from "./person.js";
+import { createSigner, personActorId, type Signer } from "./person.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import {
@@ -102,8 +102,8 @@ export interface ManuscriptServiceOptions {
   readonly reviewChanged?: (path: string) => void;
   /** The project's suggestions, on any file. Without them the service makes its own for the manuscripts. */
   readonly suggestions?: SuggestionsService;
-  /** Who is at the keyboard. Default: the user of this computer. */
-  readonly person?: () => string;
+  /** Who is at the keyboard, and the names of people. Default: the user of this computer. */
+  readonly signer?: Signer;
   /** Whether the agent may put the person's text in another language (ADR-0022 decision 6). Default: it may. */
   readonly translates?: () => boolean;
   /** The languages of the project, as its descriptor says them. */
@@ -124,6 +124,8 @@ export interface ManuscriptServiceOptions {
   /** The libraries of the project, whose public notes are references too (ADR-0063). */
   readonly libraries?: () => readonly NoteLibrary[];
   readonly ledgerRoots?: () => readonly string[];
+  /** The same, and whether each can be written in: a number of a kept table is admitted in one (ADR-0084 decision 7). */
+  readonly ledgers?: () => readonly { readonly readOnly: boolean }[];
   /** Finds and runs latexmk or Tectonic. Default: `PATH` of `env` and real processes. */
   readonly toolchain?: Toolchain;
   /**
@@ -171,6 +173,13 @@ function otherLanguage(quote: string, replacement: string): string | undefined {
   return from === undefined || from === to ? undefined : to;
 }
 
+const valuesClosed = (ledgers: readonly { readonly readOnly: boolean }[]) =>
+  ledgers.length === 0
+    ? { closed: "no_library" as const }
+    : ledgers.every(({ readOnly }) => readOnly)
+      ? { closed: "read_only" as const }
+      : {};
+
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const scanner = options.scanner ?? createProjectScanner({ projectDir: options.projectDir });
   const documents =
@@ -191,7 +200,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return { root, target, rel: posix(relative(root, target)) };
   };
 
-  const person = options.person ?? personActorId;
+  const signer = options.signer ?? createSigner(personActorId);
   const reviewChanged = (path: string) => options.reviewChanged?.(path);
   const suggestions =
     options.suggestions ??
@@ -200,12 +209,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
       now: options.now,
       documents,
-      person,
+      signer,
       changed: reviewChanged,
     });
   const comments = createManuscriptComments({
     projectDir: options.projectDir,
-    person,
+    signer,
     now: options.now,
     changed: reviewChanged,
     textOf: (path) => {
@@ -325,7 +334,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { rel } = confine(params.path);
-        const context = { author: person(), now: options.now };
+        const context = { author: signer.person(), now: options.now };
         for (const id of params.withdrawn) withdrawSuggestion({ ...where, id }, context);
         const ids = params.suggestions.map(
           ({ id, change, anchor }) =>
@@ -659,7 +668,15 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             tables: await tableChoices(options.projectDir, options.citable?.()),
           };
         case "value":
-          return { type: "value", values: await valueChoices(options.ledgerRoots ?? (() => [])) };
+          return {
+            type: "value",
+            values: await valueChoices(
+              options.projectDir,
+              options.ledgerRoots ?? (() => []),
+              options.citable?.(),
+            ),
+            ...valuesClosed(options.ledgers?.() ?? []),
+          };
         case "note":
           return { type: "note", notes: noteChoices(options.projectDir, options.libraries?.()) };
         case "passage":
@@ -725,7 +742,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       suggestions.undo(params, isTex),
     suggest,
     comments: commenting((params: Methods["manuscript.comments"]["params"]) => ({
-      you: personOf(person()),
+      you: signer.nameOf(signer.person()),
+      ...(signer.signed() === undefined ? { unsigned: true as const } : {}),
       comments: comments.list(confine(params.path).rel),
     })),
     comment: commenting((params: Methods["manuscript.comment"]["params"]) =>
@@ -735,6 +753,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     resolve: done(comments.resolve),
     place: done(comments.place),
     deleteComment: done(comments.remove),
+    /** For the copies that are sent and come back (ADR-0086). */
+    commentStore: comments,
     portFor,
     followed,
     moved,

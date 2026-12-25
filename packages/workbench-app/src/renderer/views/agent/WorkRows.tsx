@@ -106,7 +106,7 @@ function sortOf(tool: string): Sort {
     return "run";
   if (/discover|candidate|openalex|crossref|web/i.test(tool)) return "search";
   if (
-    /library|retriev|passage|reference|source|workspace|note|claim|ledger|trace|check|verify/i.test(
+    /library|retriev|passage|reference|source|workspace|note|manuscript|script_read|claim|ledger|trace|check|verify/i.test(
       tool,
     )
   )
@@ -126,7 +126,10 @@ function placesOf(steps: readonly ToolItem[]): string {
   const looked = (test: RegExp) => steps.some((step) => test.test(step.tool));
   const places = [
     ...(looked(/library|retriev|passage|reference|source/i) ? [t`library`] : []),
-    ...(looked(/note|workspace/i) ? [t`notes`] : []),
+    ...(looked(/note(?!book)|workspace/i) ? [t`notes`] : []),
+    ...(looked(/notebook/i) ? [t`notebooks`] : []),
+    ...(looked(/manuscript/i) ? [t`manuscript`] : []),
+    ...(looked(/script_read/i) && !looked(/manuscript/i) ? [t`scripts`] : []),
     ...(looked(/claim|ledger|trace|check|verify/i) ? [t`claims`] : []),
   ];
   return listOf(places);

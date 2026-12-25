@@ -23,22 +23,27 @@ import {
   type Reviewer,
   type ReviewLevel,
   ReviewRefusal,
+  type ReviewRound,
+  readBy,
   reviewChecks,
   reviseReview,
   saveAnswers,
   sendAnswers,
   spreadModels,
   startReview,
+  toldTo,
 } from "./review.js";
 import {
   type Position,
   type RaisedConcern,
+  REFEREE_REPORT_SCHEMA,
   type RefereeReport,
   type Stance,
   validateJudgeAnswer,
   validatePanelProposal,
   validateRefereeReport,
   validateSecondReport,
+  withoutExtras,
 } from "./review-reports.js";
 
 const NOW = "2026-12-23T10:00:00.000Z";
@@ -497,8 +502,24 @@ describe("what the parts hand back", () => {
     assert.match(JSON.stringify(validateRefereeReport({ ...good, score: 7 })), /not part/);
     assert.notDeepEqual(validateRefereeReport("fine"), []);
     assert.notDeepEqual(validateRefereeReport({ ...good, claimed: " " }), []);
-    const many = report(Array.from({ length: 7 }, (_, i) => concern(`c${i}`)));
-    assert.match(JSON.stringify(validateRefereeReport(many)), /at most 6/);
+    const many = (length: number) => report(Array.from({ length }, (_, i) => concern(`c${i}`)));
+    assert.deepEqual(
+      validateRefereeReport(many(7)),
+      [],
+      "one major concern too many loses nothing",
+    );
+    assert.match(JSON.stringify(validateRefereeReport(many(13))), /at most 12/);
+  });
+
+  it("what a model adds of its own is left out, and the report is kept", () => {
+    const added = {
+      ...good,
+      score: 7,
+      design: { ...good.design, holds_note: "a note" },
+      concerns: good.concerns.map((one) => ({ ...one, extra: null })),
+    };
+    assert.deepEqual(withoutExtras(added, REFEREE_REPORT_SCHEMA), good);
+    assert.equal(withoutExtras("fine", REFEREE_REPORT_SCHEMA), "fine");
   });
 
   it("a second report decides once on each concern, and withdraws only its own", () => {
@@ -537,4 +558,20 @@ describe("what the parts hand back", () => {
     assert.deepEqual(validatePanelProposal(panel, ["lib:S-1"]), []);
     assert.match(JSON.stringify(validatePanelProposal(panel, [])), /not in the list/);
   });
+});
+
+it("a work that a reviewer has for themselves takes the place of the abstract that everybody has", () => {
+  const work = { role: "source", title: "White 2005 (lib:S-1)", file: "x.txt" } as const;
+  const round = {
+    frozen: [
+      ...frozen(),
+      { ...work, id: "i2", revision: "abstract", given: "part" },
+      { ...work, id: "i3", revision: "whole", given: "whole", only: ["r1", "r2"] },
+      { ...work, id: "i4", title: "Munn 2013 (lib:S-2)", revision: "absent", given: "not" },
+    ],
+  } as unknown as ReviewRound;
+  const ids = (items: readonly FrozenItem[]) => items.map((item) => item.id);
+  assert.deepEqual(ids(readBy(round, "r1")), ["i1", "i3"]);
+  assert.deepEqual(ids(readBy(round, "r3")), ["i1", "i2"]);
+  assert.deepEqual(ids(toldTo(round, "r2")), ["i1", "i3", "i4"]);
 });

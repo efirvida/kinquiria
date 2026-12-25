@@ -157,3 +157,9 @@ Decision 2 is met by a label and not by a block (ADR-0066 settlement 7): a groun
 3. The acceptance spike is run on the owner's project `p1` and its result is written here.
 
 Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Amendment: sources named in every session (2026-12-24)
+
+A session that is not tied to chosen sources names what it rests on as `agent.html` draws it: a link in the sentence with the authors, the year and the page, which opens the PDF at the passage (`a.cite`). The mechanism is the one of decision 3. The hits of `library_retrieve` and `library_search_across` get a handle, the agent writes the handle, and the server puts the name of the source in its place (`nameSources`, `agent_text.cites`); a handle that no search gave is left out. Nothing is scoped and nothing is limited. Found with real answers: the agent wrote "S-0002, p. 5", which a person cannot open.
+
+Two corrections came with it. The page of a passage is read from where the PDF drew it when the locator is a range of characters (before, the label had no page). And the model reads each hit without its coordinates, scores and hashes of the index, which it cannot use; the application keeps them.

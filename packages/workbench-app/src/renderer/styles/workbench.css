@@ -88,19 +88,12 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* Agent view: what the mockup's static page does not need. Indigo is what the agent wrote or does; teal is the person's. */
 .st.is-agent { color: var(--agent); }
 .agent-main > .empty { padding: var(--s-6); }
-.agent-split { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.agent-unavailable { width: 100%; max-width: 860px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
-.agent-unavailable h1 { font-size: var(--text-xl); font-weight: 600; }
-.agent-unavailable .head { display: flex; align-items: center; gap: var(--s-2); }
-.agent-unavailable .head .i { color: var(--inconclusive); }
-.agent-unavailable .connect { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-muted); }
 .trace > summary .end .st { font-weight: 400; }
 .dialog-field { margin-top: var(--s-3); }
 .dialog-field .select, .dialog-field .input, .dialog-field .textarea { width: 100%; }
 .dialog-note.is-lines { white-space: pre-line; }
 .dialog-label { display: block; margin-bottom: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
 fieldset.dialog { margin: 0; min-width: 0; }
-.agent-split { flex: 1; }
 .msg-body p { white-space: pre-wrap; }
 .trace[open] > summary .twisty { transform: rotate(90deg); }
 .trace > summary .tool-ico { color: var(--agent); }
@@ -157,6 +150,10 @@ table, th, td { cursor: default; }
 /* Messages stand at the corner of the main area, never over the dock's composer. */
 .workbench > .toasts { right: calc(var(--dock-w) + var(--s-4)); }
 .workbench:is(.no-dock, .dock-hidden) > .toasts { right: var(--s-4); }
+/* The box where the person writes to the agent is at the foot of its page: a message never covers its Send. */
+.s-composer { anchor-name: --ask; }
+.ag-start .s-composer { anchor-name: none; }
+.workbench > .toasts { bottom: calc(anchor(--ask top, 0px) + var(--s-4)); }
 /* The line at the foot of a Library page has an Undo: a toast stays above it. */
 .workbench:has(.vt-say) > .toasts { bottom: calc(var(--s-4) + 48px); }
 /* The line under a message that closes by itself shows the time it has left. */

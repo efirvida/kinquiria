@@ -18,6 +18,8 @@ export const scales = (): readonly (readonly [ChartScale, string])[] => [
 ];
 
 const DAY = 86_400_000;
+/** A number below zero has a minus sign, and not a hyphen. */
+const minus = (text: string) => text.replace("-", "−");
 /** A value as it is read on screen. */
 export function shownValue(
   value: ChartValue["x"],
@@ -26,13 +28,12 @@ export function shownValue(
 ): string {
   if (typeof value === "string") return value;
   if (scale === "date") return new Date(Math.round(value / DAY) * DAY).toISOString().slice(0, 10);
-  if (value !== 0 && (Math.abs(value) >= 1e6 || Math.abs(value) < 1e-3))
-    return value.toExponential(2);
+  if (value !== 0 && (Math.abs(value) >= 1e7 || Math.abs(value) < 1e-3)) return shownAmount(value);
   const digits =
     uncertainty === undefined || uncertainty <= 0
       ? 3
       : Math.min(6, Math.max(0, -Math.floor(Math.log10(uncertainty))));
-  return value.toLocaleString(i18n.locale, { maximumFractionDigits: digits });
+  return minus(value.toLocaleString(i18n.locale, { maximumFractionDigits: digits }));
 }
 /** ±: a part of the value on a logarithmic axis, days on one of dates, an amount on the others. */
 export function shownUncertainty(
@@ -49,3 +50,18 @@ export function shownUncertainty(
     maximumSignificantDigits: 2,
   });
 }
+/** A number as it is read on screen, with so many digits; the very great and the very small as a power of ten. */
+export function shownAmount(value: number, digits = 3): string {
+  const size = Math.abs(value);
+  const [own = "", power = ""] = value.toExponential().split("e");
+  if (value !== 0 && (size >= 1e7 || size < 1e-4))
+    return `${minus(Number(Number(own).toPrecision(digits)).toLocaleString(i18n.locale))} × 10${[...String(Number(power))].map((one) => RAISED[one]).join("")}`;
+  return minus(value.toLocaleString(i18n.locale, { maximumSignificantDigits: digits }));
+}
+const RAISED: Readonly<Record<string, string>> = {
+  "-": "⁻",
+  ...Object.fromEntries([..."⁰¹²³⁴⁵⁶⁷⁸⁹"].map((raised, digit) => [digit, raised])),
+};
+/** The unit that the name of an axis ends with: "Stress amplitude (MPa)". */
+export const unitOf = (label: string): string =>
+  /[([]([^()[\]]+)[)\]]\s*$/.exec(label)?.[1]?.trim() ?? "";

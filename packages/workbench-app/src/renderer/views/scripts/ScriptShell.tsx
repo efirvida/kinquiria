@@ -38,6 +38,8 @@ export function ScriptShell({
   fresh,
   goTo,
   onOpen,
+  dockTab,
+  onDockTab,
   onCreateEnvironment,
 }: {
   path: string;
@@ -50,6 +52,9 @@ export function ScriptShell({
   goTo: { readonly line: number } | undefined;
   /** Opens a document of the place in its tab, at a line of it. */
   onOpen(path: string, line?: number): void;
+  /** The tab of the dock, which stays from one document to another. */
+  dockTab: DockTab;
+  onDockTab(tab: DockTab): void;
   onCreateEnvironment(): void;
 }) {
   const { t } = useLingui();
@@ -169,10 +174,9 @@ export function ScriptShell({
   };
 
   const [dialog, setDialog] = useState<"arguments" | "runs">();
-  const [dockTab, setDockTab] = useState<DockTab>("results");
   const [draft, setDraft] = useState<Draft>();
   const ask = (task: string | undefined) => {
-    setDockTab("agent");
+    onDockTab("agent");
     setDraft({ text: task ?? "" });
   };
   const fix = (entry: Entry) => {
@@ -390,7 +394,7 @@ export function ScriptShell({
         about={about}
         subject={`About the script ${path}${from === undefined || to === undefined ? "" : `, lines ${from} to ${to}`}`}
         tab={dockTab}
-        onTab={setDockTab}
+        onTab={onDockTab}
         draft={draft}
       >
         <Results label={t`Results of the console`}>

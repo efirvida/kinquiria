@@ -45,7 +45,12 @@ const ICONS: Record<ListedKind, IconName> = {
 /** One row of a `kq` list: the id and, at the end, the value or the title; why it cannot go in, for one that cannot. */
 const kqOption = (row: RowView): CiteOption => ({
   key: row.key,
-  hint: row.reason ?? row.value ?? row.title,
+  // The name of a number of a table says nothing: what it is of does.
+  hint:
+    row.reason ??
+    (row.value === undefined || row.title === row.key
+      ? (row.value ?? row.title)
+      : `${row.value} · ${row.title}`),
   ...(row.insertion === undefined ? { disabled: true } : {}),
 });
 
@@ -74,12 +79,11 @@ export function useCompletions(
   const settled = useRef<string>(undefined);
   /** What the project keeps of the macro being typed: read once per list, and filtered here at each key. */
   const held = useRef<{ list: string; rows: Promise<readonly RowView[]> }>(undefined);
-  useEvent(
-    "files.changed",
-    useCallback(() => {
-      held.current = undefined;
-    }, []),
-  );
+  const forget = useCallback(() => {
+    held.current = undefined;
+  }, []);
+  useEvent("files.changed", forget);
+  useEvent("ledger.changed", forget);
 
   const close = useCallback(() => {
     asked.current++;

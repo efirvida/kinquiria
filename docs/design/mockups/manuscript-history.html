@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Versions of main.tex — Blade fatigue study — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="file-icons.js"></script>
+<script src="files-shell.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="files.css">
+<link rel="stylesheet" href="files-text.css">
+<link rel="stylesheet" href="manuscript-comment.css">
+<link rel="stylesheet" href="files-shell.css">
+<link rel="stylesheet" href="files-manuscript-page.css">
+<link rel="stylesheet" href="manuscript-history.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<!-- ADR-0086: the versions of a manuscript, and a review copy that goes out as a file and comes back.
+     versions  #versions (default: what changed since a version) #named #name #back #first #outside #space
+     sharing   #send #sent  #received (what a reviewer sees) #give-back  #returned #returned-pdf #your-name -->
+<body>
+<script>Files.chrome();</script>
+<div class="app">
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
+  </header>
+
+  <div class="workbench">
+    <nav class="activitybar" aria-label="Activities" data-current="files"></nav>
+    <script src="activitybar.js"></script>
+    <aside class="sidepanel" aria-label="Files side panel" data-open="main.tex" data-outline="main.tex"></aside>
+
+    <main class="main" aria-label="File viewer">
+      <h1 class="sr-only">main.tex</h1>
+      <div class="tabbar fx-head">
+        <div class="fx-tabs" role="tablist" aria-label="Open files">
+          <button class="tab" role="tab" aria-selected="true" type="button" data-name="main.tex" title="main.tex, the main manuscript"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>main.tex <span class="mod-dot" id="unsaved" role="img" aria-label="Unsaved changes" title="Unsaved changes" hidden></span><span class="tab-close" role="img" aria-label="Close main.tex"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+          <button class="tab" role="tab" aria-selected="false" tabindex="-1" type="button" data-name="results.tex" title="sections/results.tex"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>results.tex <span class="mod-dot" role="img" aria-label="Unsaved changes" title="Unsaved changes"></span></button>
+        </div>
+        <div class="tabbar-end">
+          <button class="btn btn-sm btn-ghost fx-state is-ok" type="button" id="build-state"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span class="trunc">PDF up to date</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <button class="btn btn-sm btn-ghost btn-icon" type="button" id="ms-more" aria-label="More for this manuscript" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </div>
+      <div id="notices"></div>
+
+      <div class="hs-bar" id="hs-bar" hidden></div>
+      <div class="hs-page" id="page" tabindex="0" role="region" aria-label="Text of the manuscript"></div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+        <button class="tab" role="tab" data-tab="review" id="tab-review" aria-controls="panel-review" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review<span class="tab-count" id="rv-count" hidden></span></button>
+        <button class="tab" role="tab" data-tab="versions" id="tab-versions" aria-controls="panel-versions" type="button"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Versions</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="main.tex, line 15"></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
+      <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-panel="review"><div class="dock-scroll" id="review"></div></div>
+      <div class="dock-body" role="tabpanel" id="panel-versions" aria-labelledby="tab-versions" data-panel="versions"><div class="dock-scroll" id="versions"></div></div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div id="sb-left"></div>
+    <div><button class="sb-item" id="sb-pos" type="button" title="Place in the text and kind of file">LaTeX</button></div>
+  </footer>
+</div>
+<script src="manuscript-history.js"></script>
+</body>
+</html>

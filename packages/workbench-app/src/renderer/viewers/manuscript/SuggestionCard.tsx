@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import { AgentButton } from "../../ui/AgentModel";
 import { copyText } from "../../ui/clipboard";
 import { ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
@@ -212,7 +213,7 @@ export function SuggestionCard({
         />
       )}
       <div className="card-actions">
-        {!stale && !blocked && (
+        {!stale && !blocked && !review.copy && (
           <button
             className="btn btn-sm btn-primary"
             type="button"
@@ -223,14 +224,9 @@ export function SuggestionCard({
           </button>
         )}
         {stale && !person && (
-          <button
-            className="btn btn-sm"
-            type="button"
-            disabled={busy}
-            onClick={() => onAgain(item)}
-          >
+          <AgentButton className="btn btn-sm" disabled={busy} onClick={() => onAgain(item)}>
             <Trans>Suggest again</Trans>
-          </button>
+          </AgentButton>
         )}
         {(blocked || (stale && person)) && (
           <button
@@ -247,18 +243,17 @@ export function SuggestionCard({
           disabled={busy}
           onClick={() => review.decide(id, "reject")}
         >
-          <Trans>Reject</Trans>
+          {review.copy ? <Trans>Take back</Trans> : <Trans>Reject</Trans>}
         </button>
         {!stale && !blocked && !own && (
-          <button
+          <AgentButton
             className="btn btn-sm btn-ghost"
-            type="button"
             data-act="discuss"
             aria-expanded={answer !== undefined || undefined}
             onClick={() => (answer === undefined ? setAnswer("") : send())}
           >
             <Trans>Discuss</Trans>
-          </button>
+          </AgentButton>
         )}
         {answer !== undefined && <span className="meta">Ctrl+Enter</span>}
       </div>
@@ -266,9 +261,16 @@ export function SuggestionCard({
   );
 }
 
-export const When = ({ line }: { line: number | undefined }) =>
+/** `page`: of the PDF a note was written on. */
+export const When = ({ line, page }: { line: number | undefined; page?: number | undefined }) =>
   line === undefined ? null : (
     <span className="when">
-      <Trans>line {line}</Trans>
+      {page === undefined ? (
+        <Trans>line {line}</Trans>
+      ) : (
+        <Trans>
+          line {line}, page {page}
+        </Trans>
+      )}
     </span>
   );

@@ -179,7 +179,6 @@ const STATES: Record<string, State> = {
   "menu-more": pressed((page) => menu(page, "More")),
   "menu-options": pressed((page) => menu(page, "Claim options")),
   "menu-check": { claim: "C-011", drive: (page) => menu(page, "Check"), mock: async (mockup) => { await at(mockup, "#C-011"); await menu(mockup, "Check"); } },
-  "no-model": { claim: "C-004", drive: (page) => menu(page, "Check") },
   agent: pressed((page) => dock(page).getByRole("tab", { name: "Agent" }).click()),
   save: pressed(async (page) => {
     await menu(page, "More");
@@ -199,7 +198,6 @@ export const LEDGER_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map
   mockup: "ledger.html",
   mockupHash: state.mock !== undefined || name === "" ? "" : `#${name}`,
   route: "#/ledger",
-  offline: name === "no-model",
   async seed(app) {
     if (state.empty !== true) await seedLedger(app.fixture.thesisRoot, new Date(), state.claims);
     await state.seed?.(app);

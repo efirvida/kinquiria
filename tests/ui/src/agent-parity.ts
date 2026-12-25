@@ -144,6 +144,7 @@ const STATES: Record<string, State> = {
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,
+  meaning: { ...grounded, drive: (page) => expect(page.getByRole("button", { name: "Download the search model…" })).toBeVisible() },
   unsourced: { ...grounded, answer: unsourced },
   "make-note": {
     ...grounded,

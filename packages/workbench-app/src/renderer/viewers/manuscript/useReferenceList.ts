@@ -23,6 +23,11 @@ export function useReferenceList<K extends PickerKind>(
     "files.changed",
     useCallback(() => setAgain((n) => n + 1), []),
   );
+  // A library can be outside the project.
+  useEvent(
+    "ledger.changed",
+    useCallback(() => setAgain((n) => n + 1), []),
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: `again` is what makes the list stale.
   useEffect(() => {
     if (!wanted) return;

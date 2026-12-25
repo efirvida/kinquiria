@@ -47,7 +47,7 @@ export function buildVariantsPrompt(workspace: string, target: VariantsTarget): 
       ? "This keyword is not part of a preferred term yet."
       : `This keyword already belongs to the preferred term “${target.boundTo.label}” (forms: ${target.boundTo.forms.join(", ")}). Look for other labels, not for these.`,
     `Sources to start reading from: ${target.sampleRefs.join(", ")}.`,
-    "Read the titles of those sources and, where the library holds them, their abstracts (library_retrieve flags a source that has only an abstract). Candidate labels must be keywords that sources of the library print: library_keyword_groups lists them. Describe a capability with capability_describe before you call it; the capabilities are lit.propose_keyword_variants, lit.keywords and lit.corpus_search.",
+    "Read the titles of those sources and, where the library holds them, their abstracts (library_retrieve flags a source that has only an abstract). Candidate labels must be keywords that sources of the library print: library_keyword_groups lists them. These tools and keywords_propose_variants are already available: call them directly, without describing a capability first.",
     `For each label that you find to be the same concept, call keywords_propose_variants once with the labels as printed (including the keyword above), one sentence of evidence that a person can check, the packet you read (“titles only” or “with abstract”) and the refs of the sources that show it. Propose at most ${MAX_PROPOSALS}. A label that only relates to the keyword, or is narrower or broader, is not the same concept: leave it out.`,
     "This task only proposes. Nothing is bound or changed by it: a person reviews every proposal in the review queue. Do not call any other tool that writes.",
     "Finally say in one or two sentences how many proposals you recorded, or that you found none.",
@@ -62,7 +62,12 @@ export function createKeywordVariantsService(options: {
   /** Throws `agent_unavailable` when no model is connected; checked before anything else (ADR-0013 decision 20). */
   ready(): void;
   /** Starts the task: a session on the route of that work with this instruction; returns its id. */
-  start(request: { text: string; shown: string; work: typeof VARIANTS_WORK }): Promise<string>;
+  start(request: {
+    text: string;
+    shown: string;
+    work: typeof VARIANTS_WORK;
+    tools: readonly string[];
+  }): Promise<string>;
 }) {
   function target(
     params: Methods["keywords.variants.ask"]["params"],
@@ -117,6 +122,7 @@ export function createKeywordVariantsService(options: {
         text: buildVariantsPrompt(options.workspace, found),
         shown: `Ask for variants of “${found.labels[0] ?? found.normalForm}”`,
         work: VARIANTS_WORK,
+        tools: ["library_keyword_groups", "library_retrieve", "keywords_propose_variants"],
       });
       return { taskId };
     },

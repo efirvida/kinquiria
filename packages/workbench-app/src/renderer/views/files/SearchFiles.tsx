@@ -4,10 +4,10 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import type { DocumentStore } from "./documents";
-import { iconOf } from "./icons";
 import { type Replaced, replaceInFiles, undoReplace } from "./replaceInFiles";
 import { baseName } from "./types";
 
@@ -339,7 +339,7 @@ export function SearchFiles({
                 onChange={(event) => choose(file.path, event.target.checked)}
               />
             )}
-            <Icon name={iconOf({ kind: "file", name: baseName(file.path) })} />
+            <FileIcon name={baseName(file.path)} />
             {file.path}
           </h3>
           {put !== undefined && file.generated && (

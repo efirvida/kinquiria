@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { AgentButton } from "../../ui/AgentModel";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { KeywordPicker } from "../library/KeywordPicker";
@@ -272,16 +273,15 @@ export function WorkDetails({
             </button>
           ))}
           {fromTitle && work.abstract !== undefined && (
-            <button
+            <AgentButton
               className="btn btn-sm btn-ghost"
-              type="button"
-              disabled={cannotAsk !== undefined}
+              aria-disabled={cannotAsk !== undefined}
               title={cannotAsk}
-              onClick={onReassess}
+              onClick={cannotAsk === undefined ? onReassess : undefined}
             >
               <Icon name="sparkle" />
               <Trans>Assess again with the abstract</Trans>
-            </button>
+            </AgentButton>
           )}
         </div>
       </section>

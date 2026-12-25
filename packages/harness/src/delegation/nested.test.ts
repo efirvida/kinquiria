@@ -17,7 +17,12 @@ const contract: TaskContract = {
       ? []
       : [{ path: "$.ok", message: "is required" }],
 };
-const task = (service: DelegationService, brief = "Look.", model = "p/m") =>
+const task = (
+  service: DelegationService,
+  brief = "Look.",
+  model = "p/m",
+  shape: TaskContract = contract,
+) =>
   service.delegate({
     posture: "reviewer",
     brief,
@@ -27,7 +32,7 @@ const task = (service: DelegationService, brief = "Look.", model = "p/m") =>
     background: true,
     cwd: dir,
     personApprovedOverride: true,
-    contract,
+    contract: shape,
   }) as Promise<{ runId: string }>;
 const service = (ask: AskModel, timeout?: number) =>
   new DelegationService(new NestedRuntime(ask, timeout), { ceiling: "medium", artifactDir: dir });
@@ -67,6 +72,24 @@ describe("a delegated task without tools", () => {
     assert.deepEqual(lost.usage, { tokens: 20 });
     assert.equal(users.length, 4);
     assert.ok(readdirSync(dir).length > 0, "the invalid answers are kept");
+  });
+
+  it("a field of its own does not lose an answer whose shape is closed", async () => {
+    const answers = ['{"ok":"yes","ok_note":null,"score":9}'];
+    const one = service(async () => ({ text: answers.shift() as string, tokens: 10 }));
+    const closed: TaskContract = {
+      system: "Say ok.",
+      schema: {
+        type: "object",
+        properties: { ok: { type: "string" } },
+        required: ["ok"],
+        additionalProperties: false,
+      },
+      validate: (value) =>
+        JSON.stringify(value) === '{"ok":"yes"}' ? [] : [{ path: "$", message: "is not closed" }],
+    };
+    const done = await one.wait((await task(one, "Look.", "p/m", closed)).runId);
+    assert.deepEqual(done, { status: "completed", report: { ok: "yes" }, usage: { tokens: 10 } });
   });
 
   it("says why it has no answer: a failure, no end, too long, stopped", async () => {

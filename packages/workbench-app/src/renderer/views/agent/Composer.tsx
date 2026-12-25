@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { NeedsModel, useAgentModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { AttachButton, AttachedList, useAttached } from "./Attach";
 import { LEVELS, ModelPick, useThinkingWords } from "./ModelPick";
@@ -111,35 +112,16 @@ function ThinkingSelect({
 /** The "@…" being typed at the caret. */
 const NAMING = /@([^@\s]*)$/;
 
-/**
- * The message box. Enter sends and Shift+Enter makes a new line; "@" names something of the project. When it is
- * disabled, the reason is its accessible description: the text of `reasonId`, already on the page.
- */
-export function Composer({
-  place,
-  disabled = false,
-  reasonId,
-  working = false,
-  grounded = false,
-  about,
-  inside,
-  label,
-  placeholder,
-  model,
-  thinking = false,
-  naming = false,
-  draft,
-  focus,
-  onSend,
-}: {
+interface ComposerProps {
   /** Where it is: the Agent page, the page of a new session, or a dock (`plain`: with nothing but Send). */
   place: "page" | "start" | "dock" | "plain";
   disabled?: boolean;
-  reasonId?: string;
   /** The agent is busy: sending waits. */
   working?: boolean;
   /** It answers from the person's sources (ADR-0029): the box is "Ask your sources". */
   grounded?: boolean;
+  /** What can be done here by hand, said where there is no model. */
+  byHand?: ReactNode;
   /** What the message is about, over the box, or `inside` it. */
   about?: ReactNode;
   inside?: ReactNode;
@@ -156,7 +138,52 @@ export function Composer({
   focus?: object | undefined;
   /** Resolves true when the message was taken, so that the box can be emptied. */
   onSend(text: string, extras: MessageExtras): Promise<boolean>;
+}
+
+/**
+ * The message box. Enter sends and Shift+Enter makes a new line; "@" names something of the project. When it is
+ * disabled, the reason is its accessible description: the text of `reasonId`, already on the page.
+ *
+ * With no model there is no box: its place says that the agent needs one, and where to set it up.
+ */
+export function Composer(props: ComposerProps) {
+  const agent = useAgentModel();
+  if (agent.state === "unknown") return null;
+  if (agent.state === "none") {
+    const notice = <NeedsModel>{props.byHand}</NeedsModel>;
+    return props.place === "dock" || props.place === "plain" ? (
+      <div className="composer">{notice}</div>
+    ) : (
+      <div className="s-composer">
+        <div className="col">{notice}</div>
+      </div>
+    );
+  }
+  return <Box {...props} cannot={agent.state === "blocked" ? agent.why : undefined} />;
+}
+
+function Box({
+  place,
+  disabled: off = false,
+  working = false,
+  grounded = false,
+  about,
+  inside,
+  label,
+  placeholder,
+  model,
+  thinking = false,
+  naming = false,
+  draft,
+  focus,
+  cannot,
+  onSend,
+}: ComposerProps & {
+  /** Why the model cannot be used now, in words. */
+  cannot: string | undefined;
 }) {
+  const disabled = off || cannot !== undefined;
+  const reasonId = useId();
   const { t } = useLingui();
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -304,7 +331,7 @@ export function Composer({
           value={text}
           disabled={disabled}
           aria-activedescendant={open ? `${id}-at-${chosen}` : undefined}
-          aria-describedby={disabled ? reasonId : undefined}
+          aria-describedby={cannot === undefined ? undefined : reasonId}
           onChange={(event) => change(event.target.value, event.target.selectionStart)}
           onBlur={() => setQuery(undefined)}
           onKeyDown={onKeyDown}
@@ -313,7 +340,9 @@ export function Composer({
           {attaching && (
             <AttachButton
               attached={attached}
-              disabled={disabled ? (placeholder ?? t`The agent cannot be asked now.`) : undefined}
+              disabled={
+                disabled ? (cannot ?? placeholder ?? t`The agent cannot be asked now.`) : undefined
+              }
             />
           )}
           {model !== undefined &&
@@ -339,7 +368,12 @@ export function Composer({
           </button>
         </div>
       </div>
-      {place === "dock" && about === undefined && !grounded && (
+      {cannot !== undefined && (
+        <p className="composer-hint" id={reasonId} role="status">
+          {cannot}
+        </p>
+      )}
+      {cannot === undefined && place === "dock" && about === undefined && !grounded && (
         <p className="composer-hint">{t`Enter to send · Shift+Enter for a new line`}</p>
       )}
     </>

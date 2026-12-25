@@ -19,6 +19,8 @@
 .rp-concern[open] > summary .twisty { transform: rotate(90deg); }
 .rp-body { display: flex; flex-direction: column; gap: var(--s-2); padding: 0 var(--s-3) var(--s-3) calc(var(--s-3) + 22px); }
 .rp-body .quote, .rp-open .quote { margin: 0; }
+.rp-said { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.rp-said li { display: flex; flex-direction: column; gap: var(--s-1); }
 .rp-body .field-label { margin: var(--s-1) 0 0; }
 .rp-todo { font-weight: 500; color: var(--agent); }
 .rp-open { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); }

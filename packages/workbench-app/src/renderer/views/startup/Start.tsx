@@ -6,6 +6,7 @@ import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { go, goNewFile, HREF, settingsAt } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
+import { NeedsModel, Reason, useAgentModel } from "../../ui/AgentModel";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { shortPath } from "../../ui/paths";
@@ -249,7 +250,7 @@ function FilesPanel({ project, onRefresh }: { project: Project; onRefresh(): voi
           </button>
           {problem !== undefined && (
             <p className="field-error" role="alert">
-              {problem}
+              <Reason text={problem} />
             </p>
           )}
         </div>
@@ -258,11 +259,12 @@ function FilesPanel({ project, onRefresh }: { project: Project; onRefresh(): voi
   );
 }
 
-/** The question to the agent and the examples; without a provider, the way to connect one. */
+/** The question to the agent and the examples; with no model, the way to set one up. */
 function Ask() {
   const { t } = useLingui();
   const bridge = useBridge();
-  const status = useRequest("agent.status", {});
+  const agent = useAgentModel();
+  const cannot = agent.state === "blocked" ? agent.why : undefined;
   const providers = useRequest("providers.list", {});
   const routing = useRequest("routing.get", { scope: "project" });
   const [text, setText] = useState("");
@@ -274,7 +276,7 @@ function Ask() {
   const main = routing.data?.rows.find(({ kind }) => kind === "conversation");
   const ceiling: Level = routing.data?.ceiling.value ?? "high";
   const offered = levels.slice(0, levels.indexOf(ceiling) + 1);
-  const ready = text.trim() !== "" && !sending;
+  const ready = text.trim() !== "" && !sending && cannot === undefined;
   const disciplines = [...new Set(EXAMPLES.map((one) => t(one.discipline)))].sort((a, b) =>
     a.localeCompare(b),
   );
@@ -310,25 +312,13 @@ function Ask() {
     }
   };
 
-  if (status.data?.available === false)
+  if (agent.state === "unknown") return null;
+  if (agent.state === "none")
     return (
       <section aria-label={t`Ask the agent`}>
-        <div className="callout is-tight" id="no-model" role="status">
-          <Icon name="plug" />
-          <div className="grow">
-            <p>
-              <strong>
-                <Trans>Connect a provider to ask the agent.</Trans>
-              </strong>
-            </p>
-            <p className="meta">
-              <Trans>Everything below that needs no agent works now.</Trans>
-            </p>
-          </div>
-          <a className="btn btn-primary btn-sm" href={settingsAt("settings-models", "connect")}>
-            <Trans>Connect a provider…</Trans>
-          </a>
-        </div>
+        <NeedsModel>
+          <Trans>Everything below works without one.</Trans>
+        </NeedsModel>
       </section>
     );
   return (
@@ -349,6 +339,7 @@ function Ask() {
             rows={2}
             placeholder={t`What do you want to find out?`}
             value={text}
+            disabled={cannot !== undefined}
             onChange={({ target }) => setText(target.value)}
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -393,7 +384,7 @@ function Ask() {
               id="send"
               disabled={!ready}
               aria-label={t`Send message`}
-              title={ready ? t`Send (Enter)` : t`Write a question first`}
+              title={cannot ?? (ready ? t`Send (Enter)` : t`Write a question first`)}
               onClick={() => void send()}
             >
               <Icon name="arrow-up" />
@@ -402,11 +393,13 @@ function Ask() {
         </div>
         {problem !== undefined && (
           <p className="field-error" role="alert">
-            {problem}
+            <Reason text={problem} />
           </p>
         )}
-        <p className="promise">
-          <Trans>The agent plans first and asks before it imports, edits or runs anything.</Trans>
+        <p className="promise" role={cannot === undefined ? undefined : "status"}>
+          {cannot ?? (
+            <Trans>The agent plans first and asks before it imports, edits or runs anything.</Trans>
+          )}
         </p>
       </section>
       <section aria-labelledby="examples-title" id="try">

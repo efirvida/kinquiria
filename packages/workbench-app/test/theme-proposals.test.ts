@@ -47,23 +47,12 @@ test("the editor starts from the proposal; a variant of a preferred term is pick
   });
 });
 
-test("askThemes returns the task, or the refusal in words with where to connect a model", async () => {
+test("askThemes returns the task, or the refusal in words", async () => {
   assert.deepEqual(
     await askThemes(async () => ({ taskId: "S1", keywordCount: 9, sampleCount: 4 }), {
       libraryId: "thesis",
     }),
     { state: "started", taskId: "S1" },
-  );
-  const refused = Object.assign(new Error("agent_unavailable: No agent is connected"), {
-    code: "agent_unavailable",
-  });
-  const outcome = await askThemes(async () => {
-    throw refused;
-  }, {});
-  assert.equal(outcome.state, "unavailable");
-  assert.match(
-    outcome.state === "unavailable" ? outcome.reason : "",
-    /No agent is connected\. Connect a model in Settings › Models\./,
   );
   const other = Object.assign(new Error("read_only_library: This library is read-only"), {
     code: "read_only_library",

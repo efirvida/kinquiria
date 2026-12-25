@@ -16,6 +16,7 @@ import {
   THINKING_LEVELS,
   type WorkKind,
 } from "./methods.js";
+import { isName } from "./person.js";
 import { validate } from "./schema.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
@@ -42,6 +43,7 @@ const defaults: Record<string, Value> = {
   "manuscript.language": DEFAULT_LANGUAGE,
   "manuscript.translate": true,
   "sources.contactEmail": "",
+  "person.name": "",
   "notifications.longTask": true,
   "notifications.longTaskMinutes": 10,
   "notifications.quietHours": {
@@ -132,6 +134,7 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "packages.mirror") valid = value === "" || safeEndpoint(value);
   else if (key === "sources.contactEmail")
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+  else if (key === "person.name") valid = isName(value);
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
   else if (key === "manuscript.quietSeconds")

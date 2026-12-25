@@ -1,6 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
-import { messageOf, useRequest } from "../bridge/bridge";
+import { messageOf, useEvent, useRequest } from "../bridge/bridge";
+import { MODEL_NOT_CHOSEN } from "../bridge/refusal";
+import { Reason, useAgentModel, useHasModel } from "./AgentModel";
 import { Ask } from "./Ask";
 import { Icon } from "./Icon";
 import { useOnline } from "./useOnline";
@@ -21,7 +23,7 @@ export function pngOf(whole: HTMLCanvasElement): string {
 
 /**
  * Asks the agent about one picture, after showing what is sent and to whom (chart-data.html #permission, #offline; reader.html
- * #extract-permission). Without a model or a network the button says why.
+ * #extract-permission). With no model it is not there; with one that cannot be used now the button says why.
  */
 export function AskPicture({
   label,
@@ -43,20 +45,25 @@ export function AskPicture({
   send(picture: string): Promise<void>;
   className: string;
   /** How the reason that it cannot be asked is said. */
-  children(why: string): ReactNode;
+  children(why: ReactNode): ReactNode;
 }) {
   const { t } = useLingui();
-  const { data: looker } = useRequest("pictures.looker", {});
+  const { data: looker, reload } = useRequest("pictures.looker", {});
+  useEvent("providers.changed", reload);
   const online = useOnline();
+  const model = useAgentModel();
   const [picture, setPicture] = useState<string>();
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const why =
-    looker?.reason !== undefined
-      ? t`The agent needs a model. Connect one in Settings. Everything else works.`
-      : !online && looker?.local !== true
-        ? t`The agent needs a model, and there is no network. Everything else works.`
-        : undefined;
+  const why: ReactNode =
+    !online && looker?.local !== true ? (
+      t`The agent needs a model, and there is no network. Everything else works.`
+    ) : model.state === "blocked" ? (
+      t`${model.why} Everything else works.`
+    ) : looker?.reason !== undefined ? (
+      <Reason text={MODEL_NOT_CHOSEN} />
+    ) : undefined;
+  const drawn = useHasModel();
   const provider = looker?.provider ?? "";
   const ready = why === undefined && looker !== undefined;
   const close = () => {
@@ -75,6 +82,7 @@ export function AskPicture({
       setWorking(false);
     }
   };
+  if (!drawn) return null;
   return (
     <>
       <div className={className}>

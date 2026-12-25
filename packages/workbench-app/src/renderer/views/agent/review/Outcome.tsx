@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useBridge } from "../../../bridge/bridge";
 import { listOf } from "../../../i18n/list";
 import { goClaim, HREF } from "../../../route";
+import { AgentButton, useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
 import { Icon } from "../../../ui/Icon";
 import {
@@ -11,21 +12,36 @@ import {
   MinorFold,
   PointsAt,
   ReportsFold,
+  Said,
   SharedError,
   usePeople,
 } from "./pieces";
 import type { Review } from "./review-model";
+import { together } from "./together";
 
 type Letter = NonNullable<Review["outcome"]>;
 type OpenConcern = Letter["open"][number];
 
-function StillOpen({ concern, review }: { concern: OpenConcern; review: Review }) {
+/** A concern that is still open, or several that say the same: each keeps who holds it and what the judges say of it. */
+function StillOpen({
+  group,
+  review,
+}: {
+  group: readonly [OpenConcern, ...OpenConcern[]];
+  review: Review;
+}) {
   const { t } = useLingui();
   const { name } = usePeople(review);
-  const others = concern.heldBy.filter((id) => id !== concern.raisedBy).map(name);
-  const by = name(concern.raisedBy);
+  const [concern] = group;
+  const raisers = group.map(({ raisedBy }) => raisedBy);
+  const others = [...new Set(group.flatMap(({ heldBy }) => heldBy))]
+    .filter((id) => !raisers.includes(id))
+    .map(name);
+  const by = listOf(raisers.map(name));
+  const judgments = group.flatMap((one) => one.judgments);
+  const judges = new Set(judgments.map(({ from }) => from)).size;
   const with_ = listOf(others);
-  const count = review.reviewers.length - 1;
+  const count = review.reviewers.length - raisers.length;
   const positions = {
     concern_stands: ["s-refuted", t`The concern stands`],
     answer_supported: ["s-supported", t`The answer is supported`],
@@ -40,7 +56,7 @@ function StillOpen({ concern, review }: { concern: OpenConcern; review: Review }
         {others.length > 0
           ? t`Also held by ${with_}.`
           : count > 0 &&
-            concern.said.length > 0 && (
+            group.every(({ said }) => said.length > 0) && (
               <Plural
                 value={count}
                 one="The other one does not hold it."
@@ -52,12 +68,12 @@ function StillOpen({ concern, review }: { concern: OpenConcern; review: Review }
             )}
       </p>
       <PointsAt concern={concern} round={round} />
-      <p>{concern.why}</p>
-      {concern.judgments.length > 0 && (
+      <Said group={group} name={name} />
+      {judgments.length > 0 && (
         <>
           <h3 className="rp-h3">
             <Plural
-              value={concern.judgments.length}
+              value={judges}
               one="One judge read the reports, your answer and the evidence"
               _2="Two judges read the reports, your answer and the evidence"
               _3="Three judges read the reports, your answer and the evidence"
@@ -65,18 +81,20 @@ function StillOpen({ concern, review }: { concern: OpenConcern; review: Review }
             />
           </h3>
           <ul className="rp-list" aria-label={t`Judges`}>
-            {concern.judgments.map((one) => (
-              <li key={one.from}>
-                <span className={`dot ${positions[one.position][0]}`} />
-                <span className="grow">
-                  {positions[one.position][1]}
-                  <span className="meta">
-                    {one.reason}
-                    {one.quote !== undefined && ` “${one.quote}”`}
+            {group
+              .flatMap(({ id, judgments: given }) => given.map((one) => ({ id, one })))
+              .map(({ id, one }) => (
+                <li key={`${id} ${one.from}`}>
+                  <span className={`dot ${positions[one.position][0]}`} />
+                  <span className="grow">
+                    {positions[one.position][1]}
+                    <span className="meta">
+                      {one.reason}
+                      {one.quote !== undefined && ` “${one.quote}”`}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
+                </li>
+              ))}
           </ul>
         </>
       )}
@@ -157,11 +175,17 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
   const bridge = useBridge();
   const { name } = usePeople(review);
   const [asking, setAsking] = useState(false);
+  const hasModel = useHasModel();
   const letter = review.outcome;
   if (letter === undefined) return null;
   const round = review.rounds.at(-1);
-  const open = letter.open.length;
-  const settled = letter.settled.length;
+  const stillOpen = together(letter.open, review.subject.kind) as [OpenConcern, ...OpenConcern[]][];
+  const wereSettled = together(letter.settled, review.subject.kind) as [
+    Letter["settled"][number],
+    ...Letter["settled"][number][],
+  ][];
+  const open = stillOpen.length;
+  const settled = wereSettled.length;
   const agreed = {
     design: {
       yes: t`the design can answer the question`,
@@ -225,8 +249,8 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
           <h2 className="rp-h">
             <Trans>Still open</Trans>
           </h2>
-          {letter.open.map((concern) => (
-            <StillOpen key={concern.id} concern={concern} review={review} />
+          {stillOpen.map((group) => (
+            <StillOpen key={group[0].id} group={group} review={review} />
           ))}
         </section>
       )}
@@ -236,17 +260,25 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
             <Trans>Settled with your answers</Trans>
           </h2>
           <ul className="rows card">
-            {letter.settled.map((concern) => {
-              const last = concern.said.find(({ from }) => from === concern.raisedBy);
+            {wereSettled.map((group) => {
+              const last = group.flatMap(
+                ({ raisedBy, said }) => said.find(({ from }) => from === raisedBy) ?? [],
+              );
               return (
-                <li key={concern.id}>
+                <li key={group[0].id}>
                   <div className="grow">
-                    <p className="row-title">{concern.title}</p>
-                    {last !== undefined && <p className="meta">“{last.reason}”</p>}
+                    <p className="row-title">{group[0].title}</p>
+                    {last.map(({ from, reason }) => (
+                      <p key={from} className="meta">
+                        “{reason}”
+                      </p>
+                    ))}
                   </div>
                   <span className="st is-on">
                     <Icon name="check-circle" />
-                    {last?.stance === "changed_my_mind" ? t`Changed their mind` : t`Resolved`}
+                    {last.length > 0 && last.every(({ stance }) => stance === "changed_my_mind")
+                      ? t`Changed their mind`
+                      : t`Resolved`}
                   </span>
                 </li>
               );
@@ -270,18 +302,17 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
       <div className="ag-flow">
         <Record review={review} act={act} />
       </div>
-      {open > 0 && (
+      {open > 0 && hasModel && (
         <div className="msg-actions">
-          <button
+          <AgentButton
             className="btn btn-sm"
-            type="button"
             disabled={review.revision?.allowed !== true}
             title={reason}
             onClick={() => setAsking(true)}
           >
             <Icon name="refresh" />
             {t`Review again what is open…`}
-          </button>
+          </AgentButton>
         </div>
       )}
       <MinorFold concerns={letter.minor} />

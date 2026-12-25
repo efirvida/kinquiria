@@ -536,3 +536,41 @@ test("a work a publisher profile matches is stored from its address, and the att
     [["stored", { id: "demo-publisher", origin: "project", version: 4 }]],
   );
 });
+
+test("a check that nobody answers holds the works of its site and none of the others", async () => {
+  const plain = recordedHttp({
+    ...emptyEuropePmc,
+    "doi.org": checkPage,
+  });
+  let answer: (() => void) | undefined;
+  const gate = new SiteGate({
+    http: recordedHttp({ "doi.org": checkPage }),
+    challenge: () =>
+      new Promise((done) => {
+        answer = () => done("skipped");
+      }),
+  });
+  const ended: string[] = [];
+  let waiting = 0;
+  const pass = runAcquisition(
+    { ...options(), includeUnknown: true, maxSources: 50, concurrency: 1 },
+    {
+      ...context(plain),
+      gate,
+      onWork: ({ sourceId }) => ended.push(sourceId),
+      onProgress: ({ current }) => {
+        waiting = Math.max(waiting, current.length);
+      },
+    },
+  );
+  // With one place only, a second work can begin just because the first one left it while it waits.
+  const until = Date.now() + 5_000;
+  while (waiting < 2 && Date.now() < until) await new Promise((later) => setTimeout(later, 20));
+  assert.ok(waiting >= 2, "the works after the one that waits were begun");
+  while (answer === undefined) await new Promise((later) => setTimeout(later, 20));
+  answer();
+  const result = await pass;
+  assert.equal(result.attempted, result.results.length);
+  assert.equal(new Set(ended).size, ended.length, "each work ends once");
+  assert.ok(ended.length >= 2);
+});

@@ -5,12 +5,16 @@ import type {
   ChartFile,
   ChartFileSeries,
   ChartPoint,
+  ChartTrace,
   Colour,
+  FitForm,
   Found,
   KnownValue,
+  Pixels,
   Place,
   ReadingAxis,
 } from "@kinquiria/formats";
+import { tracePoints } from "@kinquiria/formats";
 
 /** What a person does to the data of a chart, as changes of its file. Pure. */
 
@@ -143,7 +147,7 @@ export function withFound(
   found: readonly ChartPoint[],
   colour: Colour,
 ): ChartFile {
-  const own = points(chart, series).filter((point) => point.made === "hand");
+  const own = points(chart, series).filter((point) => point.made === "hand" || point.traced);
   const near = (a: Place, b: Place) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 3;
   return changeSeries(chart, series, {
     colour,
@@ -153,6 +157,108 @@ export function withFound(
 
 export const asFound = (found: Found): ChartPoint[] =>
   found.points.map((point) => ({ ...point, made: "found" }));
+
+/* ---------- What is drawn over the picture ---------- */
+
+/** Puts the line that a person drew on a series, with the points it gives; without one, takes it away with its points. */
+export function withTrace(
+  chart: ChartFile,
+  index: number,
+  trace: ChartTrace | undefined,
+): ChartFile {
+  const { trace: _, ...before } = chart.series[index] ?? { name: "", axis: "y", points: [] };
+  const own = before.points.filter((point) => !point.traced);
+  const next: ChartFileSeries = trace
+    ? { ...before, points: [...own, ...tracePoints(trace)], trace }
+    : { ...before, points: own };
+  return { ...chart, series: chart.series.map((one, i) => (i === index ? next : one)) };
+}
+
+/** The same line with other places: what was tightened was of the places before. */
+export function moveKnots(trace: ChartTrace, knots: readonly Place[]): ChartTrace {
+  const { tight: _, unseen: __, ...rest } = trace;
+  return { ...rest, knots };
+}
+
+/** The function that a straight line on these axes is. */
+export const formOf = (x: ChartAxis["scale"], y: ChartAxis["scale"]): FitForm =>
+  x === "linear"
+    ? y === "linear"
+      ? "linear"
+      : "exponential"
+    : y === "linear"
+      ? "logarithmic"
+      : "power";
+
+/** Half the width, in pixels, of a bar that was drawn as a line. */
+const THIN = 4;
+/** A bar drawn from its base to its end: the end is what counts. */
+export const addBar = (chart: ChartFile, series: number, base: Place, end: Place): ChartFile =>
+  changeSeries(chart, series, {
+    points: [
+      ...points(chart, series),
+      {
+        at: [(base[0] + end[0]) / 2, end[1]],
+        made: "hand",
+        bar: [Math.max(THIN, Math.abs(end[0] - base[0]) / 2), base[1]],
+      },
+    ],
+  });
+
+/** An error bar dragged from its point: the same to both sides at first, and then each side by itself. */
+export const withErrorBar = (chart: ChartFile, { series, point }: PointAt, to: number): ChartFile =>
+  changeSeries(chart, series, {
+    points: points(chart, series).map((one, i) => {
+      if (i !== point) return one;
+      const y = one.at[1];
+      const { low, high } = one;
+      if (low !== undefined && high !== undefined)
+        return to < y ? { ...one, high: to } : { ...one, low: to };
+      const by = Math.abs(to - y);
+      return { ...one, high: y - by, low: y + by };
+    }),
+  });
+
+/** The colour that there is most of in the middle of a box, whatever it is, but for the paper. */
+export function colourIn(pixels: Pixels, [x, y]: Place, [half, base]: Place): Colour | undefined {
+  const counts = new Map<number, number>();
+  const [top, bottom] = [Math.min(y, base), Math.max(y, base)];
+  const inset = (bottom - top) / 4;
+  for (let row = Math.round(top + inset); row < bottom - inset; row++)
+    for (let column = Math.round(x - half / 2); column < x + half / 2; column++) {
+      const i = (row * pixels.width + column) * 4;
+      const key =
+        ((pixels.data[i] ?? 255) << 16) |
+        ((pixels.data[i + 1] ?? 255) << 8) |
+        (pixels.data[i + 2] ?? 255);
+      if (key !== 0xffffff) counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  const [most] = [...counts].sort((a, b) => b[1] - a[1]);
+  return most && [most[0] >> 16, (most[0] >> 8) & 255, most[0] & 255];
+}
+
+/** The bars that were found, less those that a person drew already, each as wide as the ones drawn. */
+export function likeBars(drawn: readonly ChartPoint[], found: readonly ChartPoint[]): ChartPoint[] {
+  const like = drawn.find(({ bar }) => bar)?.bar;
+  return found
+    .filter(({ at }) => !drawn.some((one) => one.bar && Math.abs(one.at[0] - at[0]) <= one.bar[0]))
+    .map((one) => ({ ...one, ...(like && { bar: like }) }));
+}
+
+/** An axis drawn from one known value to another: along it is told by the way it goes. */
+export function withDrawnAxis(
+  chart: ChartFile,
+  from: Place,
+  to: Place,
+  second: boolean,
+): { chart: ChartFile; axis: AxisName } {
+  const across = Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]);
+  const axis = across ? "x" : second && chart.y2 ? "y2" : "y";
+  return {
+    axis,
+    chart: changeKnown(changeKnown(chart, axis, 0, { at: from }), axis, 1, { at: to }),
+  };
+}
 
 /** Inside the lines of the frame, which may be of the colour that is looked for. */
 const INSIDE = 3;

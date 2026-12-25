@@ -122,6 +122,8 @@ export function createApplicationServices(
     catalog,
     plugins: plugins.paths,
     isPluginProvider: (id) => plugins.entries().some((e) => e.id === id),
+    pluginsState: () => (plugins.loading() ? "loading" : plugins.failed() ? "failed" : undefined),
+    changed: () => emit({ event: "providers.changed", data: {} }),
     subscriptionsPath,
     ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
     ...(options.providerNetwork ? { network: options.providerNetwork } : {}),
@@ -343,6 +345,8 @@ export function createApplicationServices(
     subscriptionsPath,
     plugins,
     providers,
+    /** The plugins are loaded and the accounts found on this computer are connected. */
+    connected,
     embeddings,
     embeddingSupport,
     tectonic,

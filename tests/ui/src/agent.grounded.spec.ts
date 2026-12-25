@@ -47,6 +47,22 @@ async function openGrounded(page: Page, app: Parameters<typeof seedGrounded>[0])
 test.describe("a grounded session: scope, citations, notes", () => {
   test.use({ agent: mainScript });
 
+  test("sources searched by words only: search by meaning is offered under the answer, and Not now is for good", async ({ page, app }) => {
+    await openGrounded(page, app);
+    const offer = convo(page).getByRole("list", { name: "Search by meaning", exact: true });
+    await expect(offer).toContainText("Your sources were searched by words only");
+    await offer.getByRole("button", { name: "Download the search model…" }).click();
+    const question = page.getByRole("dialog", { name: "Download the search model?" });
+    await expect(question).toContainText("huggingface.co");
+    await question.getByRole("button", { name: "Not now", exact: true }).click();
+    // Said to the question alone, it is still there.
+    await offer.getByRole("button", { name: "Not now", exact: true }).click();
+    await expect(offer).toHaveCount(0);
+    await page.reload();
+    await expect(cite(page, 3)).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  });
+
   test("it starts from the New session menu with the page of a new session, and the list says what it is", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
     await page.getByRole("button", { name: "Choose the kind of session", exact: true }).click();

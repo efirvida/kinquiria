@@ -289,7 +289,7 @@ export const REVIEW_METHODS = {
    * A draft: nothing is frozen and no model is called. *Second look* and *Review* come with their reviewers, one for each
    * model that Settings gives to Reviewing (two at least), spread over the families; a *Panel* has no reviewers until
    * `reviews.propose` or `reviews.edit`. `files` are the data and code to read besides the subject. Errors:
-   * `not_found`, `rejected` (nothing to read, or too long), `agent_unavailable` (no model chosen).
+   * `not_found`, `rejected` (nothing to read, or too long), `model_not_chosen`.
    */
   "reviews.create": {
     params: object({ subject, level }, { files: array(nonEmpty()) }),
@@ -346,9 +346,9 @@ export const REVIEW_METHODS = {
   "reviews.skip": { params: object({ id, reviewer: nonEmpty() }), result: review },
   /** Keeps what the author has written so far; nobody of the panel sees it. */
   "reviews.answers.save": { params: object({ id, answers: array(answer) }), result: review },
-  /** A draft of one answer by the agent's model (one call). It is not saved nor sent. */
+  /** A draft of one answer by the agent's model (one call), to a concern and to others that say the same. It is not saved nor sent. */
   "reviews.answers.draft": {
-    params: object({ id, concern: nonEmpty() }),
+    params: object({ id, concern: nonEmpty() }, { also: array(nonEmpty()) }),
     result: object({ text: nonEmpty() }),
   },
   /** The person sends the answers. A major concern without one is sent as not answered. The second reports begin. */

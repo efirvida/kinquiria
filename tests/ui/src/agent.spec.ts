@@ -393,17 +393,13 @@ test.describe("with no agent", () => {
   }, info) => {
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/agent");
-    await expect(page.getByRole("heading", { name: "Agent unavailable" })).toBeVisible();
-    const reason = page.locator("#agent-reason");
-    await expect(reason).toHaveText(/\S/);
-    const connect = page.getByText("Connect a provider to use the agent");
-    await expect(connect).toBeVisible();
-    await expect(page.getByRole("link", { name: "Connect a provider to use the agent", exact: true })).toHaveAttribute("href", "#/settings/models/connect");
-    const box = composer(page);
-    await expect(box).toBeDisabled();
-    const why = (await reason.textContent()) ?? "";
-    await expect(box).toHaveAccessibleDescription(why);
-    await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
+    // The page of a new session, and one line in the place of the box: what the agent needs, and where it is set up.
+    await expect(page.getByRole("heading", { level: 1, name: "What do you want to find out?" })).toBeVisible();
+    const needs = page.getByRole("status").filter({ hasText: "The agent needs a model." });
+    await expect(needs).toContainText("Everything below works without one.");
+    await expect(needs.getByRole("link", { name: "Set up a model" })).toHaveAttribute("href", "#/settings/models");
+    await expect(page.getByRole("textbox", { name: /the agent$/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "New session" })).toHaveCount(0);
     await checkScreen(page, seen, info, "agent-unavailable");
 
     await page.getByRole("link", { name: "Library" }).click();

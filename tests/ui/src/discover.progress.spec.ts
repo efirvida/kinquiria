@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { writeSessionConstraints } from "../../../packages/harness/dist/index.js";
-import { dock, found, options, progress as strip, search, term, withKey } from "./discover-app.ts";
+import { dock, found, options, progress as strip, search, startFrom, term, withKey } from "./discover-app.ts";
 import { openApp, openSavedSearches, seedDiscover, startLibraryApp, test } from "./library-app.ts";
 
 /**
@@ -78,6 +78,7 @@ test("a search shows a row for each source while it runs, Cancel stops it and no
     // It can be left and found again while it runs, and a second one waits.
     await page.getByRole("button", { name: "New search" }).click();
     await expect(strip(page)).toBeVisible();
+    await startFrom(page, "Works I have").click();
     await expect(search(page)).toBeDisabled();
     await cancel(page).click();
     await expect(page.locator("#prog-cancelled")).toContainText("Cancelled: nothing was kept.");

@@ -68,8 +68,10 @@ const ESCAPES: Readonly<Record<string, string>> = {
   "<": "\\textless{}",
   ">": "\\textgreater{}",
   "|": "\\textbar{}",
+  // A minus sign, as a table of numbers may have it: pdfLaTeX stops at the character.
+  "−": "\\ensuremath{-}",
 };
-const ACTIVE = /[\\{}$&#^_%~[\]*`"<>|]|-(?=-)|'(?=')/g;
+const ACTIVE = /[\\{}$&#^_%~[\]*`"<>|−]|-(?=-)|'(?=')/g;
 
 /** The text as TeX prints it: the special characters escaped, line breaks and control characters as one space. */
 export function texEscape(text: string): string {

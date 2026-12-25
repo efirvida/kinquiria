@@ -48,6 +48,15 @@ function seen(red: number, green: number, blue: number): readonly [number, numbe
 /** Colours nearer than this are the same one. The edge of a mark, mixed with the paper, stays out. */
 export const SAME_COLOUR = 0.11;
 
+/** Whether a colour is the same as this one, to the eye. */
+export function likeColour(colour: Colour, near = SAME_COLOUR): (other: Colour) => boolean {
+  const [l, a, b] = seen(...colour);
+  return (other) => {
+    const [m, c, d] = seen(...other);
+    return Math.hypot(m - l, c - a, d - b) <= near;
+  };
+}
+
 interface Mask {
   readonly width: number;
   readonly height: number;

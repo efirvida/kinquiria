@@ -85,6 +85,31 @@ const screens = [
   ...READER_SCREENS,
   ...["agent-review", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
+/**
+ * Pages again with no model set up (`?model=none` of every mockup, ADR-0075 amendment of 2026-12-24): what needs the agent is not
+ * there, and its places say what they need. They take the allowances of the page, and their own beside them.
+ */
+const NO_MODEL = [
+  "agent empty", "claims C-011", "claims menu-check", "claims agent", "claims comments", "reviewer-panel answer",
+  "library", "keywords", "keywords empty", "taxonomy empty", "keyword review empty", "discover start", "discover works", "discover more",
+  "files text agent", "files text menu-text", "files table menu-cell", "files tree-menu", "files chart axes-empty", "files manuscript review", "files manuscript comment",
+  "check not-run", "check write-list", "check list", "notes", "notes note", "map", "map note", "notebook", "notebook agent", "notebook menu-cell", "script agent",
+  "environments", "reader", "reader selection", "reader figure", "reader extract equation",
+] as const;
+/** What the server says of an agent that never had a model. */
+async function stubNoModel(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    const { id, method } = route.request().postDataJSON() as { id: string; method: string };
+    if (method !== "agent.status") return route.fallback();
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ id, ok: true, result: { available: false, setUp: false, reason: "No agent is connected." } }) });
+  });
+}
+const withoutModel = NO_MODEL.map((name) => {
+  const page = screens.find(({ screen }) => screen === name);
+  if (page === undefined || !("route" in page)) throw new Error(`No parity screen is called ${name}`);
+  return { ...page, model: "none" as const };
+});
+const titleOf = (pair: { screen: string; model?: unknown }) => (pair.model === undefined ? pair.screen : `${pair.screen} with no model`);
 const output = join(root, "tests/ui/test-results");
 interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
 
@@ -132,16 +157,19 @@ test("Literature parity seed matches the manager path and import preview", async
 // session, not an unrelated no-provider empty state.
 test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/src/fixtures/agent-demo.json"), "utf8")) });
 
-for (const pair of screens) {
+for (const pair of [...screens, ...withoutModel]) {
   if (!("route" in pair)) continue;
+  const noModel = "model" in pair;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
   const placed = PLACE_SCREENS.find(({ screen }) => screen === pair.screen);
   const script = placed?.script !== undefined ? placed.script : pair.screen === "notebook grounded" ? groundedParityScript
     : pair.screen === "notebook ask" ? notebookAgent(ASK_RUN) : pair.screen === "notebook ask-edit" ? notebookAgent(ASK_EDIT) : pair.screen === "script ask" ? notebookAgent(ASK_RUN_SCRIPT) : pair.screen === "script ask-edit" ? notebookAgent(ASK_EDIT_SCRIPT) : pair.screen === "script ask-moved" ? notebookAgent(ASK_MOVED_SCRIPT) : /^(notebook|script)/.test(pair.screen) ? notebookAgent() : undefined;
-  const group = (register: () => void) => ((placed ?? CHART_SCREENS.find(({ screen }) => screen === pair.screen))?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
-  group(() => test(`parity ${pair.screen}`, async ({ page, app: shared, browser }, info) => {
+  const group = (register: () => void) => (CHART_SCREENS.find(({ screen }) => screen === pair.screen)?.offline === true ? test.describe("no model", () => { test.use({ agent: undefined }); register(); }) : script === undefined ? register() : test.describe("agent session", () => { test.use({ agent: script }); register(); }));
+  group(() => test(`parity ${titleOf(pair)}`, async ({ page, app: shared, browser }, info) => {
     // Discover needs sources that answer and an agent: its own app.
     const discoverState = DISCOVER_STATES[pair.screen];
+    // The search model is not on this computer; the mockups offer it under an answer in one state only.
+    if (pair.screen !== "agent meaning") await page.addInitScript(() => localStorage.setItem("kinquiria.meaning-offer", "later"));
     const library = libraryState(pair.screen);
     const vocabulary = vocabularyState(pair.screen);
     // The pages of the Library draw the same side panel, and their states share the allowances of the page.
@@ -184,16 +212,16 @@ for (const pair of screens) {
     if (library?.page === "library") await seedReference(app);
     // Every Library mockup draws the same side panel, with a count on Review queue and on Taxonomy.
     if (library !== undefined || reader !== undefined) await seedPanelCounts(app);
-    const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
+    const result: Result = { screen: titleOf(pair), theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
     const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: Number(process.env.PARITY_HEIGHT ?? 900) }, reducedMotion: "reduce", serviceWorkers: "block" });
     try {
       const allowlist = validateAllowlist(JSON.parse(readFileSync(join(root, "tests/ui/parity-allowlist.json"), "utf8")));
-      expect(allowlist.filter((entry) => !screens.some((s) => s.screen === entry.screen && "route" in s) && !STARTUP_PARITY_STATES.some((state) => state === entry.screen)), "allowances for unknown or unbuilt screens are stale").toEqual([]);
+      expect(allowlist.filter((entry) => ![...screens, ...withoutModel].some((s) => titleOf(s) === entry.screen && "route" in s) && !STARTUP_PARITY_STATES.some((state) => state === entry.screen)), "allowances for unknown or unbuilt screens are stale").toEqual([]);
       const blocked: string[] = [];
       await guardNetwork(context, server.origin, blocked);
       const mockup = await context.newPage();
-      await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}${"mockupHash" in pair ? pair.mockupHash : ""}`, { waitUntil: "networkidle" });
+      await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}${noModel ? "&model=none" : ""}${"mockupHash" in pair ? pair.mockupHash : ""}`, { waitUntil: "networkidle" });
       await mockup.evaluate(() => document.fonts.ready);
       await placed?.mock?.(mockup);
       const seen = await watch(page, app.origin);
@@ -207,8 +235,10 @@ for (const pair of screens) {
       }
       if (filesScreen !== undefined || manuscriptScreen !== undefined || submissionScreen !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       await filesScreen?.prepare?.(page, app);
+      // The seeds need an agent that answers (a review, a session that wrote a cell); the page is told afterwards that no model was set up.
+      if (noModel) await stubNoModel(page);
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
-      if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
+      if (filesScreen?.mockup === "files.html" && !pair.screen.startsWith("files table chart")) await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
       if (ofLibrary !== undefined || placed !== undefined || discoverState !== undefined || reader !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       if (reader !== undefined) await openReaderState(page, app, reader);
@@ -228,6 +258,11 @@ for (const pair of screens) {
         await submissionScreen.open(page);
       } else if (pair.screen === "notebook grounded") {
         await askGroundedInTheDock(page);
+      } else if (noModel && /^(notebook|script) agent$/.test(pair.screen)) {
+        // There is nothing to ask: the tab itself is what is compared.
+        if (pair.screen.startsWith("script")) await driveScript(page, "");
+        else await driveNotebook(page, app, "");
+        await page.getByRole("complementary", { name: "Dock" }).getByRole("tab", { name: "Agent" }).click();
       } else if (pair.screen.startsWith("script")) {
         await driveScript(page, pair.screen.slice("script ".length));
       } else if (pair.screen.startsWith("notebook")) {
@@ -246,7 +281,7 @@ for (const pair of screens) {
       await page.evaluate(() => document.fonts.ready);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
       if (process.env.PARITY_SHOTS) {
-        const slug = pair.screen.replaceAll(" ", "-");
+        const slug = titleOf(pair).replaceAll(" ", "-");
         // A page that opens scrolled (the reader is on page 2) is compared as it is.
         if (!/^(reader|notebook|script|notes|map|Settings)/.test(pair.screen)) await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
         // The app's page is the one in front, as it is for a person: a page behind draws no focus ring.
@@ -268,19 +303,19 @@ for (const pair of screens) {
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
       // The states of Settings take the allowances of their page at rest, and their own beside them.
-      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : pair.screen.startsWith("check ") ? "check check" : (ofLibrary?.page ?? placed?.page ?? (reader !== undefined ? "reader" : notes ? pair.screen.split(" ")[0]! : pair.screen));
+      const allowanceScreen = discoverState !== undefined ? "discover" : pair.screen.startsWith("Settings") ? pair.screen.split(" ").slice(0, 2).join(" ") : pair.screen.startsWith("notebook ") ? "notebook" : pair.screen.startsWith("script ") ? "script" : pair.screen.startsWith("environments ") ? "environments" : pair.screen.startsWith("manuscript versions ") ? "manuscript versions versions" : pair.screen.startsWith("check ") ? "check check" : (ofLibrary?.page ?? placed?.page ?? (reader !== undefined ? "reader" : notes ? pair.screen.split(" ")[0]! : pair.screen));
       // The states of the Analysis pages take the allowances of the page at rest, and their own beside them.
-      const entries = ofLibrary?.state !== undefined || placed !== undefined || reader !== undefined || notes || /^(discover|notebook|script|environments|check|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen ? { ...entry, screen: allowanceScreen } : entry)) : allowlist;
+      const entries = ofLibrary?.state !== undefined || placed !== undefined || reader !== undefined || notes || /^(discover|notebook|script|environments|check|manuscript versions|Settings \w+) /.test(pair.screen) ? allowlist.map((entry) => (entry.screen === pair.screen || entry.screen === titleOf(pair) ? { ...entry, screen: allowanceScreen } : entry)) : allowlist.map((entry) => (entry.screen === titleOf(pair) ? { ...entry, screen: allowanceScreen } : entry));
       const checked = applyAllowlist(allowanceScreen, differences, entries);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
       await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
-      expect.soft(allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => ((ofLibrary ?? placed) !== undefined || discoverState !== undefined) && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
+      expect.soft(noModel ? allowlist.filter((entry) => entry.screen === titleOf(pair) && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)) : allowanceScreen === pair.screen ? checked.stale : allowlist.filter((entry) => ((ofLibrary ?? placed) !== undefined || discoverState !== undefined) && entry.screen === pair.screen && checked.stale.some((stale) => stale.kind === entry.kind && stale.item === entry.item)), "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
-      expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${pair.screen} (${info.project.name})`).toEqual([]);
+      expect(checked.remaining.map((d) => `${d.kind}: ${d.item}`), `Structural drift: ${titleOf(pair)} (${info.project.name})`).toEqual([]);
     } catch (error) {
       if (result.status === "error") result.error = error instanceof Error ? error.message : String(error);
       throw error;

@@ -183,6 +183,33 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // A copy to review, which becomes a project of its own (ADR-0086).
+  ipcMain.handle("dialog.chooseReview", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      filters: [{ name: "Review files", extensions: ["kqreview"] }],
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
+  // A file the person keeps outside the project: they say where, and only what they chose is written. The name it got, or null.
+  ipcMain.handle("dialog.saveFile", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return null;
+    const { name, data } = (params ?? {}) as { name?: unknown; data?: unknown };
+    if (typeof name !== "string" || typeof data !== "string") return null;
+    const { basename, extname } = await import("node:path");
+    const { writeFile } = await import("node:fs/promises");
+    const ext = extname(name).slice(1);
+    const chosen = await dialog.showSaveDialog(window, {
+      defaultPath: basename(name),
+      ...(ext === "" ? {} : { filters: [{ name: ext, extensions: [ext] }] }),
+    });
+    if (chosen.canceled || !chosen.filePath) return null;
+    await writeFile(chosen.filePath, Buffer.from(data, "base64"));
+    return basename(chosen.filePath);
+  });
+
   // Files for the project (Start's drop zone): the ones dropped on the window, or those chosen in the system's dialog.
   // They are copied into the project folder; null when the person cancelled the dialog.
   ipcMain.handle("files.add", async (event, params: unknown) => {

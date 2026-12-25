@@ -1,6 +1,6 @@
 import { placesIn, type TextAnchor } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { DocumentHandle, HostApi } from "../types";
@@ -42,6 +42,8 @@ export interface ReviewData {
   readonly proposals: readonly Proposal[];
   readonly comments: readonly Comment[];
   readonly you: string;
+  /** The person has not said how they sign. */
+  readonly unsigned: boolean;
   readonly error: string | undefined;
   reload(): void;
 }
@@ -50,7 +52,9 @@ export interface ReviewData {
 export function useReviewData(host: HostApi, document: DocumentHandle): ReviewData {
   const { path, revision } = document;
   const [proposals, setProposals] = useState<readonly Proposal[]>([]);
-  const [{ you, comments }, setSaid] = useState<Methods["manuscript.comments"]["result"]>({
+  const [{ you, comments, unsigned = false }, setSaid] = useState<
+    Methods["manuscript.comments"]["result"]
+  >({
     you: "",
     comments: [],
   });
@@ -79,8 +83,8 @@ export function useReviewData(host: HostApi, document: DocumentHandle): ReviewDa
     };
   }, [host, path, revision, again]);
   return useMemo(
-    () => ({ proposals, comments, you, error, reload }),
-    [proposals, comments, you, error, reload],
+    () => ({ proposals, comments, you, unsigned, error, reload }),
+    [proposals, comments, you, unsigned, error, reload],
   );
 }
 
@@ -97,9 +101,16 @@ export interface Review {
   /** What waits for the person: every open card. */
   readonly waiting: number;
   readonly current: string | undefined;
+  /** They wrote for others to read, and have not said how they sign: it is asked once. */
+  readonly signing: boolean;
+  /** A comment of theirs was kept. */
+  wrote(): void;
+  signed(): void;
   /** What was asked of a card is under way. */
   readonly busy: string | undefined;
   readonly error: string | undefined;
+  /** The text is a copy somebody sent: what is said of it goes back to them, and nothing is decided here. */
+  readonly copy: boolean;
   select(id: string): void;
   decide(id: string, decision: "accept" | "reject"): void;
   undo(id: string): void;
@@ -119,9 +130,17 @@ export function useReview(
   document: DocumentHandle,
   data: ReviewData,
   { screen, flush, error: notKept }: Suggesting,
+  copy = false,
 ): Review {
   const { path } = document;
-  const { proposals, comments, you, reload } = data;
+  const { proposals, comments, you, unsigned, reload } = data;
+  const [signing, setSigning] = useState(false);
+  const asked = useRef(false);
+  const wrote = useCallback(() => {
+    if (!unsigned || asked.current) return;
+    asked.current = true;
+    setSigning(true);
+  }, [unsigned]);
   const [decided, setDecided] = useState<ReadonlyMap<string, "accept" | "reject">>(new Map());
   const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map());
   const [chosen, setChosen] = useState<string>();
@@ -240,8 +259,13 @@ export function useReview(
             confirmed: true,
           }),
         ),
-      reply: (id: string, text: string) =>
-        act(id, () => host.request("manuscript.comment.reply", { commentId: id, text })),
+      reply: async (id: string, text: string) => {
+        const done = await act(id, () =>
+          host.request("manuscript.comment.reply", { commentId: id, text }),
+        );
+        if (done) wrote();
+        return done;
+      },
       resolve: (id: string, resolved: boolean) =>
         act(id, () => host.request("manuscript.comment.resolve", { commentId: id, resolved })),
       place: (id: string, anchor: TextAnchor) =>
@@ -254,7 +278,7 @@ export function useReview(
           }),
         ),
     }),
-    [act, host],
+    [act, host, wrote],
   );
   // One object until something in it changes: the dock draws it, and is told of each new one.
   return useMemo(() => {
@@ -270,11 +294,18 @@ export function useReview(
       comments: open,
       resolved: said.filter((item) => item.comment.resolved !== undefined),
       people,
+      signing,
+      wrote,
+      signed: () => {
+        setSigning(false);
+        reload();
+      },
       translations,
       waiting: undecided.length + blocked.length + open.length,
       current: chosen ?? undecided[0]?.id ?? open[0]?.id,
       busy,
       error: notKept ?? data.error,
+      copy,
       select: setChosen,
       decide,
       undo,
@@ -284,11 +315,15 @@ export function useReview(
     suggested,
     said,
     people,
+    signing,
+    wrote,
+    reload,
     translations,
     chosen,
     busy,
     notKept,
     data.error,
+    copy,
     decide,
     undo,
     comment,

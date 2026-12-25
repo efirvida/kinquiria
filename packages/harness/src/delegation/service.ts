@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  type AnswerSchema,
   type RevisionRef,
   SUBAGENT_REPORT_SCHEMAS,
   type SubagentReport,
@@ -11,6 +12,7 @@ import {
   validateScoutReport,
   validateWorkerReport,
   validateWriterReport,
+  withoutExtras,
 } from "@kinquiria/core";
 import { lensBrief, loadLenses } from "../lenses.js";
 import { helperDefinition } from "./helpers.js";
@@ -98,6 +100,7 @@ export class DelegationService {
       repaired: boolean;
       failed?: RunResult;
       validate: (report: unknown) => Problems;
+      tidy: (report: unknown) => unknown;
       /** A task of its own shape: its report is handed back as it is. */
       own: boolean;
     }
@@ -129,7 +132,13 @@ export class DelegationService {
       throw new Error(`brief must be 1–${limit} bytes`);
     this.reserve(request.posture, request.brief, request.personApprovedOverride);
     const reportPath = join(this.directory(), `${randomUUID()}.report.json`);
-    const validate = request.contract?.validate ?? validators[request.posture];
+    const { contract } = request;
+    // What a model adds of its own to an answer of a given shape is left out before it is looked at.
+    const tidy = (report: unknown): unknown =>
+      contract ? withoutExtras(report, contract.schema as AnswerSchema) : report;
+    const validate = contract
+      ? (report: unknown) => contract.validate(tidy(report))
+      : validators[request.posture];
     const run = await this.runtime.launch({
       ...request,
       context: "fresh",
@@ -145,7 +154,8 @@ export class DelegationService {
       currentId: run.runId,
       repaired: false,
       validate,
-      own: request.contract !== undefined,
+      tidy,
+      own: contract !== undefined,
     });
     return request.background ? run : this.wait(run.runId);
   }
@@ -175,7 +185,8 @@ export class DelegationService {
       ...(result.used ? { used: result.used } : {}),
     };
     // What a helper says of its own thinking is not evidence: the runtime's record is.
-    const report = run.own || !isObject(result.report) ? result.report : { ...result.report };
+    const given = run.tidy(result.report);
+    const report = run.own || !isObject(given) ? given : { ...given };
     if (!run.own && isObject(report)) {
       delete report.thinkingRaised;
       if (result.thinkingRaised?.length) report.thinkingRaised = result.thinkingRaised;

@@ -68,7 +68,7 @@ import {
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
 import { type AgentOptions, chosenOf, type OpenModels } from "./agent.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, modelNotChosen } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import { personActorId } from "./person.js";
 import type { WorkbenchEvent } from "./protocol.js";
@@ -163,7 +163,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
       const chosen = row === undefined ? [] : chosenOf(row);
       if (chosen.length > 0) return chosen;
     }
-    throw new MethodError("agent_unavailable", "Choose a model for the agent in Settings.");
+    if (options.agent.available?.() === false)
+      throw new MethodError("agent_unavailable", "No agent is connected.");
+    throw modelNotChosen();
   };
   const thinkingOf = (kind: WorkKind): Thinking =>
     childThinking(rows().rows.find((row) => row.kind === kind)?.thinking.value ?? undefined) ??
@@ -897,14 +899,14 @@ export function createReviewsService(options: ReviewServiceOptions) {
     saveAnswers: ({ id, answers }: Params<"reviews.answers.save">) =>
       view(update(id, (now) => saveAnswers(now, answers))),
 
-    draftAnswer: ({ id, concern }: Params<"reviews.answers.draft">) =>
+    draftAnswer: ({ id, concern, also = [] }: Params<"reviews.answers.draft">) =>
       domainAsync(async () => {
         const review = read(id);
-        const found =
-          review.step === "answers"
-            ? majorConcerns(currentRound(review)).find((one) => one.id === concern)
-            : undefined;
-        if (found === undefined)
+        const major = review.step === "answers" ? majorConcerns(currentRound(review)) : [];
+        const found = [concern, ...also].flatMap(
+          (wanted) => major.find((one) => one.id === wanted) ?? [],
+        );
+        if (found.length !== also.length + 1)
           throw new MethodError("not_found", "no major concern to answer with this id");
         const { answer } = await assist<{ answer: string }>(
           id,

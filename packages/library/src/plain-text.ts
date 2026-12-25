@@ -15,9 +15,17 @@ const MARK = new RegExp(`</?(${KNOWN})(\\s[^<>]*)?/?>`, "gi");
 const APART =
   /^(jats:(p|title|sec|list|list-item|break|disp-formula)|p|br|div|title|sec|li|ul|ol|h[1-6])$/i;
 
+/** "DNA in<i>Parus</i>and its": sources lose the spaces around a name in italics. Two letters are a word, one is a sign. */
+const NAMED = /(\p{L}{2})?<(i|em|italic|jats:italic)>(\p{L}[\p{L}. ]+)<\/\2>(?=(\p{L}{2})?)/giu;
+
 export function plainText(marked: string): string {
+  const spaced = marked.replace(
+    NAMED,
+    (_all, before: string | undefined, _mark, name: string, after: string | undefined) =>
+      `${before === undefined ? "" : `${before} `}${name}${after === undefined ? "" : " "}`,
+  );
   const text = decodeEntities(
-    marked.replace(MARK, (_mark, name: string) => (APART.test(name) ? "\n" : "")),
+    spaced.replace(MARK, (_mark, name: string) => (APART.test(name) ? "\n" : "")),
   );
   if (text === marked) return marked;
   return text

@@ -76,12 +76,13 @@ export async function embedMissing(
   const floor = NO_EVIDENCE_FLOORS[provider.model];
   if (floor !== undefined) setMeta(db, "no_evidence_floor", String(floor));
 
+  // Passages of like length go together: every text of a batch costs as much as its longest one.
   const pending = () =>
     db
       .prepare(
         `SELECT c.chunk_id AS chunk_id, t.text AS text FROM chunks c JOIN chunk_text t ON t.rowid = c.id
          LEFT JOIN vectors v ON v.chunk_id = c.chunk_id AND v.model = ?
-         WHERE v.chunk_id IS NULL ORDER BY c.id LIMIT ?`,
+         WHERE v.chunk_id IS NULL ORDER BY length(t.text), c.id LIMIT ?`,
       )
       .all(provider.model, batchSize) as { chunk_id: string; text: string }[];
   const total = vectorStatus(index, provider.model).chunks;

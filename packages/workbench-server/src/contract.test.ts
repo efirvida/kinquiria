@@ -640,7 +640,14 @@ test("every method's real response and every emitted event pass the protocol val
           picture:
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         });
-        await exercise("charts.keep", { path: chart.path, title: "Stress against Cycles" });
+        const kept = (await exercise("charts.keep", {
+          path: chart.path,
+          title: "Stress against Cycles",
+        })) as { reference: string };
+        const number = { result: kept.reference, row: 0, column: 2, decimals: 0 };
+        await exercise("manuscript.value.look", number);
+        await exercise("manuscript.value.keep", number);
+        await exercise("manuscript.references", { type: "value" });
         await exercise("tables.create", {
           name: "Table 2",
           table: {
@@ -932,6 +939,24 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.comment.resolve", { commentId, resolved: true });
         await exercise("manuscript.comment.place", { commentId, anchor });
         await exercise("manuscript.comments", { path });
+        const named = (await exercise("history.name", { path, name: "Contract" })) as {
+          id: string;
+        };
+        await exercise("history.covers", { path });
+        await exercise("history.list", { path });
+        await exercise("history.read", { path, id: named.id });
+        const { revision: asKept } = (await exercise("manuscript.read", { path })) as {
+          revision: string;
+        };
+        await exercise("history.restore", { path, id: named.id, baseRevision: asKept });
+        await exercise("history.unname", { id: named.id });
+        await exercise("history.space", {});
+        await exercise("history.clear", {});
+        await exercise("review.prepare", { path });
+        await exercise("review.received", {});
+        await exercise("settings.set", { scope: "user", key: "person.name", value: "M. Alvarez" });
+        const copy = (await exercise("review.make", { path, comments: true })) as { id: string };
+        await exercise("review.sent", { id: copy.id });
         await exercise("manuscript.comment.delete", { commentId });
         await exercise("manuscript.suggest", {
           path,
@@ -1252,7 +1277,10 @@ test("every method's real response and every emitted event pass the protocol val
                 name !== "charts.look" &&
                 name !== "reader.transcribe" &&
                 // submission.test.ts calls each of them through the same validators.
-                !name.startsWith("submission."),
+                !name.startsWith("submission.") &&
+                // review-copies.test.ts, on the computer of who gets the copy, and here with what they give back.
+                name !== "review.give" &&
+                name !== "review.take",
             )
             .sort(),
           "every method but the agent's, the kernel's, the reviews' and the check's is exercised",

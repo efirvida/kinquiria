@@ -3,15 +3,45 @@
  * same cell or chart has given a newer one since. The kept file is looked at, never copied and never written.
  */
 import { basename } from "node:path";
-import { layoutRelative } from "@kinquiria/core";
+import { layoutRelative, type Reference } from "@kinquiria/core";
 import type { OwnResult } from "@kinquiria/ledger";
-import { listArtifacts, type Provenance } from "./notebook-notes.js";
+import type { Citable } from "./bibliography.js";
+import { recordOf as sidecarOf } from "./kq-artifacts.js";
+import { sourceName } from "./kq-cite.js";
+import { texEscape } from "./kq-preprocess.js";
+import { type ArtifactRecord, listArtifacts, type Provenance } from "./notebook-notes.js";
 import { listReferences } from "./reference-index.js";
 
 export type { OwnResult };
 
-const recordOf = (projectDir: string, file: string) =>
-  listArtifacts(projectDir).find((record) => record.file === basename(file));
+/** The figure a table was read from, in words and as the TeX that credits it: its source is cited when the project's libraries have it. */
+export async function figureOf(
+  projectDir: string,
+  artifact: string,
+  citable: Citable | undefined,
+): Promise<{ readonly from: string; readonly credit: string }> {
+  const made = (await sidecarOf(projectDir, artifact))?.source as
+    | Record<string, unknown>
+    | undefined;
+  const said = (key: string): string => {
+    const value = made?.[key];
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const figure = said("figure") || "a figure";
+  const named = citable && said("ref") !== "" ? sourceName(said("ref"), citable) : undefined;
+  const work = named?.ok
+    ? ` of~\\cite{${named.name}}`
+    : said("work") === ""
+      ? ""
+      : ` of ${texEscape(said("work"))}`;
+  return {
+    from: [figure, said("work")].filter((part) => part !== "").join(", "),
+    credit: `read from ${texEscape(figure)}${work}`,
+  };
+}
+
+const recordOf = (records: readonly ArtifactRecord[], file: string) =>
+  records.find((record) => record.file === basename(file));
 
 function madeIn(source: Provenance | undefined): string | undefined {
   if (source === undefined) return undefined;
@@ -25,7 +55,7 @@ export function ownResult(projectDir: string, id: string): OwnResult | undefined
   const reference = listReferences(projectDir).find((one) => one.id === id);
   if (reference?.type !== "figure" && reference?.type !== "table") return undefined;
   const { artifact, hash, chart } = reference.anchor;
-  const made = recordOf(projectDir, artifact)?.source;
+  const made = recordOf(listArtifacts(projectDir), artifact)?.source;
   const from = madeIn(made);
   return {
     id,
@@ -49,23 +79,36 @@ function sameOrigin(a: Provenance, b: Provenance): boolean {
   return a.cellId === undefined ? a.cellIndex === b.cellIndex : a.cellId === b.cellId;
 }
 
-/** The title of what was kept from the same place after this file, when it is not the same (ADR-0084 decision 5). */
-export function newerThan(projectDir: string, file: string): string | undefined {
-  const mine = recordOf(projectDir, file);
+export interface NewerResult {
+  readonly title: string;
+  readonly artifact: string;
+  readonly hash: string;
+}
+
+/** What the project keeps, read once by who asks about many. */
+export interface KeptResults {
+  readonly references: readonly Reference[];
+  readonly records: readonly ArtifactRecord[];
+}
+
+/** What was kept last from the same place after this file, when it is not the same (ADR-0084 decision 5). */
+export function newerResult(
+  projectDir: string,
+  file: string,
+  kept?: KeptResults,
+): NewerResult | undefined {
+  const records = kept?.records ?? listArtifacts(projectDir);
+  const mine = recordOf(records, file);
   if (mine === undefined) return undefined;
-  const later = listArtifacts(projectDir)
-    .filter(
-      (one) =>
-        one.createdAt > mine.createdAt &&
-        one.hash !== mine.hash &&
-        sameOrigin(mine.source, one.source),
-    )
+  const later = records
+    .filter((one) => one.createdAt > mine.createdAt && sameOrigin(mine.source, one.source))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .at(-1);
-  if (later === undefined) return undefined;
+  // The one kept last counts: a result that came back to what it was has nothing newer.
+  if (later === undefined || later.hash === mine.hash) return undefined;
   const path = `${layoutRelative("keptOutputs")}/${later.file}`;
-  const named = listReferences(projectDir).find(
+  const named = (kept?.references ?? listReferences(projectDir)).find(
     (one) => (one.type === "figure" || one.type === "table") && one.anchor.artifact === path,
   );
-  return named?.title ?? later.name;
+  return { title: named?.title ?? later.name, artifact: path, hash: later.hash };
 }

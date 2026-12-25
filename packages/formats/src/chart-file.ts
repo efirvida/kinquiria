@@ -17,6 +17,7 @@ import {
 } from "./chart-data.js";
 import type { Area, Colour } from "./chart-find.js";
 import { CHART_KINDS, CHART_SCALES, type ChartReading } from "./chart-reading.js";
+import { type ChartTrace, FIT_FORMS, type FitForm } from "./chart-trace.js";
 import {
   inProject,
   isFields,
@@ -38,6 +39,8 @@ export type ChartSource = PrintedSource;
 export interface ChartFileSeries extends ChartSeries {
   /** The colour it is drawn in, when it was picked. */
   readonly colour?: Colour;
+  /** The line that a person drew over it; its points say `traced`. */
+  readonly trace?: ChartTrace;
 }
 export interface ChartFigure {
   readonly picture: ChartFile["picture"];
@@ -68,7 +71,7 @@ export interface ChartFile extends Chart {
   readonly table?: string;
 }
 
-const MADE: readonly ChartPoint["made"][] = ["hand", "found", "drawn"];
+const MADE: readonly ChartPoint["made"][] = ["hand", "found", "drawn", "tightened"];
 
 function axisProblem(value: unknown, at: string): string | undefined {
   if (!isFields(value)) return `${at}: expected an axis`;
@@ -85,6 +88,18 @@ function axisProblem(value: unknown, at: string): string | undefined {
   return bad < 0 ? undefined : `${at}.known[${bad}]: expected a place and its value`;
 }
 
+const places = (value: unknown, least: number) =>
+  Array.isArray(value) && value.length >= least && value.every((one) => numbers(one, 2));
+const isTrace = (value: unknown) =>
+  isFields(value) &&
+  places(value.knots, 2) &&
+  typeof value.smooth === "boolean" &&
+  ["along", "corners", "function"].includes(value.as as string) &&
+  isNumber(value.count) &&
+  maybe(value.tight, (tight) => places(tight, 2)) &&
+  maybe(value.unseen, (unseen) => Array.isArray(unseen) && unseen.every(isNumber)) &&
+  maybe(value.form, (form) => FIT_FORMS.includes(form as FitForm));
+
 function seriesProblem(value: unknown, at: string): string | undefined {
   if (!isFields(value)) return `${at}: expected a series`;
   if (!words(value.name)) return `${at}.name: expected text`;
@@ -98,8 +113,11 @@ function seriesProblem(value: unknown, at: string): string | undefined {
       !numbers(point.at, 2) ||
       !MADE.includes(point.made as ChartPoint["made"]) ||
       ![point.spread, point.low, point.high].every((one) => maybe(one, isNumber)) ||
+      !maybe(point.bar, (bar) => numbers(bar, 2)) ||
+      !maybe(point.traced, (traced) => traced === true) ||
       !maybe(point.hard, (hard) => typeof hard === "boolean"),
   );
+  if (!maybe(value.trace, isTrace)) return `${at}.trace: expected a line that was drawn`;
   return bad < 0 ? undefined : `${at}.points[${bad}]: expected a point`;
 }
 
@@ -202,6 +220,15 @@ export function serializeChart(chart: ChartFile): string {
     series: chart.series.map((series) => ({
       ...series,
       points: series.points.map((point) => ({ ...point, at: short(point.at) })),
+      ...(series.trace === undefined
+        ? {}
+        : {
+            trace: {
+              ...series.trace,
+              knots: series.trace.knots.map(short),
+              ...(series.trace.tight && { tight: series.trace.tight.map(short) }),
+            },
+          }),
     })),
   };
   // Pairs of numbers stay on one line, so that a change of a point is a change of a line.

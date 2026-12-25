@@ -36,7 +36,7 @@ async function seed({ call, fixture }: Harness): Promise<void> {
  */
 function fakeAgent(seen: { pins: unknown[]; prompts: string[] }): AgentOptions {
   return {
-    createDriver: (_onDialog, _session, work) => {
+    createDriver: (_onDialog, _session, work, _grounded, _choice, _facts, tools) => {
       seen.pins.push(work);
       const driver: PiDriver = {
         subscribe: () => () => undefined,
@@ -45,6 +45,11 @@ function fakeAgent(seen: { pins: unknown[]; prompts: string[] }): AgentOptions {
         dispose: async () => undefined,
         async prompt(text) {
           seen.prompts.push(text);
+          // The tool it is told to call is there from the first word: some providers never show one that is asked for later.
+          assert.ok(
+            tools?.some((name) => text.includes(`call ${name}`) || text.includes(`Call ${name}`)),
+          );
+          assert.doesNotMatch(text, /capability_describe/);
           const root = /^- thesis: (.+)$/m.exec(text)?.[1];
           assert.ok(root, "the instruction names the library root");
           const workspace = /workspace: (.+)$/m.exec(text)?.[1] ?? "";

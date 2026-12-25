@@ -5,15 +5,33 @@ import { openApp, openSavedSearches, seedDiscover, startLibraryApp, test, watch 
 
 const question = "Your question";
 
-test("Discover starts with one question, the three ways to start in their order, and says why the agent cannot search", async ({ page, app }) => {
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
+test.describe("with no model", () => {
+  test.use({ agent: undefined });
+  test("with no model set up, the question says what it needs and the ways by hand stay in front", async ({ page, app }) => {
+    await openApp(page, app, "#/discover");
+    await expect(page.getByRole("group", { name: "Start from" }).getByRole("button")).toHaveText(["A question", "Works I have", "Build a search"]);
+    const needs = page.getByRole("status").filter({ hasText: "The agent needs a model." });
+    await expect(needs).toContainText("You can begin from works you have, or build a search yourself.");
+    await expect(needs.getByRole("link", { name: "Set up a model" })).toHaveAttribute("href", "#/settings/models");
+    await expect(page.getByRole("textbox", { name: question })).toHaveCount(0);
+    await expect(search(page)).toHaveCount(0);
+    await startFrom(page, "Works I have").click();
+    await expect(needs).toHaveCount(0);
+    await expect(search(page)).toBeVisible();
+  });
+});
+
+test("Discover starts with one question and the three ways to start in their order", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/discover");
   await expect(page.getByRole("heading", { level: 1, name: "What do you want to find?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Start from" }).getByRole("button")).toHaveText(["A question", "Works I have", "Build a search"]);
   await expect(startFrom(page, "A question")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("textbox", { name: question }).fill("Which fatigue models?");
-  await expect(search(page)).toBeDisabled();
-  await expect(search(page)).toHaveAttribute("title", /No agent is connected/);
+  await expect(search(page)).toBeEnabled();
   // The options are one line until they are asked for.
   await expect(optionsButton(page)).toContainText(/2015–\d{4} · 5 sources/);
   await expect(options(page)).toHaveCount(0);

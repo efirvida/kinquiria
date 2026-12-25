@@ -123,6 +123,11 @@ msgstr ""
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
 msgstr ""
 
+#. placeholder {0}: points.length
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# bar} other {# bars}}"
+msgstr ""
+
 #. placeholder {0}: doiCounts.taken
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# belongs to another reference} other {# belong to other references}}"
@@ -165,9 +170,19 @@ msgstr ""
 msgid "{0, plural, one {# confirmed reference goes to Not sorted yet} other {# confirmed references go to Not sorted yet}}"
 msgstr ""
 
+#. placeholder {0}: trace.knots.length
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# corner} other {# corners}}"
+msgstr ""
+
 #. placeholder {0}: Math.floor(hours / 24)
 #: src/renderer/ui/relativeTime.ts
 msgid "{0, plural, one {# day} other {# days}}"
+msgstr ""
+
+#. placeholder {0}: Number(decades.toPrecision(3))
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0, plural, one {# decade} other {# decades}}"
 msgstr ""
 
 #. placeholder {0}: places.length
@@ -190,6 +205,13 @@ msgstr ""
 #. placeholder {1}: fill.doi
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
+msgstr ""
+
+#. placeholder {0}: covers.figures
+#. placeholder {0}: holds.figures
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# figure} other {# figures}}"
 msgstr ""
 
 #. placeholder {0}: warnings.length
@@ -254,9 +276,19 @@ msgstr ""
 msgid "{0, plural, one {# not read} other {# not read}}"
 msgstr ""
 
+#. placeholder {0}: notes.length
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "{0, plural, one {# note without a place in the text} other {# notes without a place in the text}}"
+msgstr ""
+
 #. placeholder {0}: item.count
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "{0, plural, one {# note} other {# notes}}"
+msgstr ""
+
+#. placeholder {0}: gone.length
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "{0, plural, one {# on words that are no longer in the text} other {# on words that are no longer in the text}}"
 msgstr ""
 
 #. placeholder {0}: preview.nonPdf
@@ -272,6 +304,11 @@ msgstr ""
 #. placeholder {0}: detail.fullText.pages
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# page} other {# pages}}"
+msgstr ""
+
+#. placeholder {0}: blocks.length
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "{0, plural, one {# paragraph without changes} other {# paragraphs without changes}}"
 msgstr ""
 
 #. placeholder {0}: lines.length
@@ -401,6 +438,11 @@ msgstr ""
 msgid "{0, plural, one {# suggestion is withdrawn} other {# suggestions are withdrawn}}"
 msgstr ""
 
+#. placeholder {0}: covers.texts
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# text file} other {# text files}}"
+msgstr ""
+
 #. placeholder {0}: data.children
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# theme below it moves to the top level} other {# themes below it move to the top level}}"
@@ -409,6 +451,13 @@ msgstr ""
 #. placeholder {0}: row.members.length
 #: src/renderer/views/library/Keywords.tsx
 msgid "{0, plural, one {# variant} other {# variants}}"
+msgstr ""
+
+#. placeholder {0}: space.versions
+#. placeholder {1}: space.files
+#. placeholder {2}: formatBytes(space.bytes)
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 msgstr ""
 
 #. placeholder {0}: sent.length
@@ -461,11 +510,6 @@ msgstr ""
 msgid "{0, plural, one {link} other {links}}"
 msgstr ""
 
-#. placeholder {0}: concern.judgments.length
-#: src/renderer/views/agent/review/Outcome.tsx
-msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
-msgstr ""
-
 #. placeholder {0}: outcome.unsure
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "{0, plural, one {One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.} other {# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.}}"
@@ -481,6 +525,11 @@ msgstr ""
 msgid "{0, plural, one {Searching # source} other {Searching # sources}}"
 msgstr ""
 
+#. placeholder {0}: covers.bibliographies
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{0, plural, one {the bibliography} other {# bibliographies}}"
+msgstr ""
+
 #. placeholder {0}: reports.length
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{0, plural, one {The report} =2 {The two reports} =3 {The three reports} =4 {The four reports} =5 {The five reports} other {The # reports}}"
@@ -489,6 +538,16 @@ msgstr ""
 #. placeholder {0}: differ.length
 #: src/renderer/views/library/MergeReference.tsx
 msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
+msgstr ""
+
+#. placeholder {0}: Math.round(by.moved)
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0, plural, one {Tightened to the line under it. It moved by # pixel on average.} other {Tightened to the line under it. It moved by # pixels on average.}}"
+msgstr ""
+
+#. placeholder {0}: holds.comments
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{0, plural, one {With the open comment} other {With the # open comments}}"
 msgstr ""
 
 #. placeholder {0}: changed.length
@@ -585,6 +644,11 @@ msgstr ""
 msgid "{0} et al."
 msgstr ""
 
+#. placeholder {0}: model.why
+#: src/renderer/ui/AskPicture.tsx
+msgid "{0} Everything else works."
+msgstr ""
+
 #. placeholder {0}: checks.failed
 #. placeholder {0}: detailCounts.failed
 #. placeholder {0}: doiCounts.failed
@@ -595,6 +659,17 @@ msgstr ""
 #. placeholder {0}: row.supporting
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "{0} for"
+msgstr ""
+
+#. placeholder {0}: joined(steep ?? "", yUnit)
+#. placeholder {1}: xUnit || t`unit`
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} for each {1}"
+msgstr ""
+
+#. placeholder {0}: joined(steep ?? "", yUnit)
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} for each decade"
 msgstr ""
 
 #. placeholder {0}: v("for")
@@ -610,6 +685,11 @@ msgstr ""
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} found"
+msgstr ""
+
+#. placeholder {0}: [shownAmount(fit.farthest, 2), unit].filter(Boolean).join(" ")
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} from what you drew"
 msgstr ""
 
 #. placeholder {0}: partName(v("part"))
@@ -866,6 +946,12 @@ msgstr ""
 msgid "{0} The key was not kept."
 msgstr ""
 
+#. placeholder {0}: shownAmount(fit.from)
+#. placeholder {1}: shownAmount(fit.to)
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} to {1}"
+msgstr ""
+
 #. placeholder {0}: toDecide.toLocaleString(i18n.locale)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} to decide"
@@ -1042,6 +1128,14 @@ msgstr ""
 msgid "{added, plural, one {# reference} other {# references}} added to {0}."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{added, plural, one {# word added} other {# words added}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{added, plural, one {# word added} other {# words added}}, {removed} removed"
+msgstr ""
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
 msgstr ""
@@ -1173,6 +1267,10 @@ msgstr ""
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/references.ts
 msgid "{columns, plural, one {# column} other {# columns}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{comments, plural, one {# comment} other {# comments}}"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -1575,6 +1673,10 @@ msgstr ""
 msgid "{items, plural, one {# item} other {# items}}"
 msgstr ""
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{judges, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
+msgstr ""
+
 #: src/renderer/views/library/Ranking.tsx
 msgid "{key} citations"
 msgstr ""
@@ -1645,7 +1747,7 @@ msgid "{left, plural, one {# reference without a theme} other {# references with
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
-msgid "{left} of {all} without an answer. They will be sent as not answered."
+msgid "{left} of {places} without an answer. They will be sent as not answered."
 msgstr ""
 
 #. placeholder {0}: i18n.number(drawn.missing)
@@ -1705,6 +1807,10 @@ msgstr ""
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/startup/recent.ts
 msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "{many}, as in the table"
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
@@ -2122,6 +2228,12 @@ msgstr ""
 msgid "{offer} · about {about}"
 msgstr ""
 
+#. placeholder {0}: formatBytes(space.old.bytes)
+#. placeholder {1}: space.named
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr ""
@@ -2210,6 +2322,14 @@ msgstr ""
 msgid "{place} for “{query}”"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{placed, plural, one {# found its place, {unplaced} did not.} other {# found their place, {unplaced} did not.}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{placed, plural, one {# found its place.} other {# found their place.}}"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "{places, plural, one {{name}, # place} other {{name}, # places}}"
 msgstr ""
@@ -2255,7 +2375,7 @@ msgstr ""
 msgid "{read} were read"
 msgstr ""
 
-#. placeholder {0}: /** * Small parts every vocabulary page shares (docs/design/mockups/vocabulary-ui.js): who gave a keyword to its references, * the line that says what happened with its Undo, the dialog with one decision, and *Suggest missing keywords*. */ import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState, } from "react"; import { createPortal } from "react-dom"; import { messageOf, refusalOf, useBridge } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { HREF, useRoute } from "../../route"; import { Icon, type IconName } from "../../ui/Icon"; import type { MenuAction } from "../../ui/Menu"; import { Modal } from "../../ui/Modal"; import type { KeywordMember } from "./keyword-group-list"; import { fileName } from "./library-import"; import { isWritable, type Location, nameOf } from "./types"; /** Who gave a keyword, a term or a variant to its references: the authors, the agent or the person. */ export function Origin({ row, }: { row: Pick<KeywordMember, "extracted" | "inferred" | "manual" | "written">; }) { const { t } = useLingui(); const { extracted, inferred, manual, written } = row; return ( <span className="kt-prov"> {extracted + inferred + manual === 0 && written && ( <span>{t`by you, no references yet`}</span> )} {extracted > 0 && ( <span title={t`Printed by the authors in their keywords`}> <Trans>{extracted} by authors</Trans> </span> )} {inferred > 0 && ( <span className="is-inferred" title={t`Suggested by the agent and accepted by you. The authors did not print it.`} > <Icon name="sparkle" /> <Trans>{inferred} by the agent</Trans> </span> )} {manual > 0 && ( <span title={t`Added by you`}> <Icon name="user" /> <Trans>{manual} by you</Trans> </span> )} </span> ); } interface Said { readonly text: ReactNode; readonly undo?: (() => Promise<unknown>) | undefined; readonly wrong?: boolean | undefined; } interface Speech { readonly said: Said | undefined; /** One line at the foot of the page; `undo` adds an Undo button. */ say(text: ReactNode, undo?: () => Promise<unknown>): void; /** What went wrong, in the same place. */ fail(failure: unknown): void; hide(): void; } const SpeechContext = createContext<Speech>({ said: undefined, say: () => undefined, fail: () => undefined, hide: () => undefined, }); export const useSay = (): Speech => useContext(SpeechContext); export function SpeechProvider({ children }: { children: ReactNode }) { const route = useRoute(); const [said, setSaid] = useState<Said>(); // What was said belongs to the page it was said on. // biome-ignore lint/correctness/useExhaustiveDependencies: another page starts silent useEffect(() => setSaid(undefined), [route]); const say = useCallback( (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }), [], ); const fail = useCallback( (failure: unknown) => setSaid({ text: messageOf(failure), wrong: true }), [], ); const hide = useCallback(() => setSaid(undefined), []); const value = useMemo(() => ({ said, say, fail, hide }), [said, say, fail, hide]); return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>; } /** The line itself, at the foot of the main area. */ export function SayLine() { const { t } = useLingui(); const { said, hide, fail } = useSay(); if (said === undefined) return null; const { undo } = said; return ( <div className="vt-say" id="vt-say" role={said.wrong ? "alert" : "status"}> <Icon name={said.wrong ? "alert" : "check-circle"} /> <span className="grow">{said.text}</span> {undo !== undefined && ( <button className="btn btn-ghost btn-sm" type="button" onClick={() => { hide(); undo().catch(fail); }} > <Trans>Undo</Trans> </button> )} <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label={t`Hide this message`} title={t`Hide`} onClick={hide} > <Icon name="x" /> </button> </div> ); } /** Where a suggestion waits, as every message of the agent's work says it. */ export function QueueLink() { return ( <a href={HREF["review-queue"]}> <Trans>review queue</Trans> </a> ); } /** A dialog with Cancel and one decision; it stays open, with the reason, when the decision is refused. */ export function VocabularyDialog({ title, note, ok, danger = false, disabled = false, onOk, onClose, children, }: { title: string; note?: ReactNode; ok: string; danger?: boolean; /** The decision cannot be made yet. */ disabled?: boolean; onOk(): Promise<unknown>; onClose(): void; children?: ReactNode; }) { const [busy, setBusy] = useState(false); const [failure, setFailure] = useState<string>(); return createPortal( <Modal title={title} className="kt-editor vt-dialog" onCancel={() => !busy && onClose()}> {note !== undefined && <p className="dialog-note">{note}</p>} <form onSubmit={(event) => { event.preventDefault(); if (busy || disabled) return; setBusy(true); setFailure(undefined); onOk().then(onClose, (reason: unknown) => { setFailure(messageOf(reason)); setBusy(false); }); }} > {children} <p className="notice is-error" role="alert" hidden={failure === undefined}> {failure} </p> <div className="dialog-actions"> <button className="btn" type="button" data-autofocus={danger ? "" : undefined} disabled={busy} onClick={onClose} > <Trans>Cancel</Trans> </button> <button className={`btn ${danger ? "btn-danger" : "btn-primary"}`} type="submit" disabled={busy || disabled} > {ok} </button> </div> </form> </Modal>, document.body, ); } /** One radio of a dialog that asks which: a title and what it means. */ export function Choice({ name, title, text, checked, onChoose, }: { name: string; title: string; text: string; checked: boolean; onChoose(): void; }) { return ( <label className="choice"> <input type="radio" name={name} checked={checked} onChange={onChoose} data-autofocus={checked ? "" : undefined} /> <span> <b>{title}</b> <span className="meta">{text}</span> </span> </label> ); } /** The agent reads references that have no keywords and suggests some; what it finds waits in the review queue. */ export function SuggestKeywords({ libraryId, without, onClose, }: { libraryId: string | null; /** How many references print no keyword. */ without: number; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); return ( <VocabularyDialog title={t`Suggest missing keywords`} ok={t`Start`} note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`} disabled={without === 0} onClose={onClose} onOk={async () => { const { batch, remaining } = await bridge.request( "keywords.infer.ask", libraryId === null ? {} : { libraryId }, ); say( <> <Trans> The agent is reading {plural(batch, { one: "# reference", other: "# references" })}. Its suggestions will wait in the <QueueLink />. </Trans>{" "} {remaining > 0 && t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`} </>, ); }} > <div className="choices" role="radiogroup" aria-label={t`Which references`}> <Choice name="which" title={t`${plural(without, { one: "# reference without keywords", other: "# references without keywords" })}`} text={t`It reads their title and abstract, 25 references at a time.`} checked onChoose={() => undefined} /> </div> </VocabularyDialog> ); } /** *Import a vocabulary…*: the row every vocabulary page has in a menu, and the dialog it opens. */ export function useImportVocabulary( path: readonly Location[], /** The library the page shows; absent when it shows the project's or all of them. */ libraryId: string | null | undefined, ): { readonly row: MenuAction; readonly dialog: ReactNode } { const { t } = useLingui(); const [open, setOpen] = useState(false); // The review queue holds the suggestions of one library, so a vocabulary is matched with the keywords of that one. const reviewed = path.find(isWritable); const reason = reviewed === undefined ? t`No library here can be changed` : libraryId == null || libraryId === reviewed.id ? undefined : t`The review queue holds the suggestions for ${nameOf(reviewed)} only`; return { row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason }, dialog: open && reviewed !== undefined && ( <ImportVocabulary libraryId={reviewed.id} onClose={() => setOpen(false)} /> ), }; } /** The person chooses a published list of subjects in a file; what it says of their keywords waits in the queue. */ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose(): void }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); const [file, setFile] = useState<string>(); const [failure, setFailure] = useState<string>(); const choose = async () => { setFailure(undefined); try { if (!isDesktop()) throw new Error(t`Choosing a file needs the desktop app`); const picked = await desktop(bridge).request("dialog.chooseVocabulary", {}); if (picked !== null) setFile(picked); } catch (reason) { setFailure(messageOf(reason)); } }; return ( <VocabularyDialog title={t`Import a vocabulary`} ok={t`Look for matches`} note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.`} disabled={file === undefined} onClose={onClose} onOk={async () => { const { vocabulary, subjects, proposed } = await bridge .request("vocabulary.importFile", { path: file ?? "", libraryId }) .catch((reason: unknown) => { throw refusalOf(reason).code === "not_a_vocabulary" ? new Error( t`No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject.`, ) : reason; }); const read = t`${vocabulary}: ${plural(subjects, { one: "# subject read", other: "# subjects read" })}`; say( proposed === 0 ? ( <Trans>{read}. It suggests nothing new about your keywords.</Trans> ) : ( <Trans> {read}, {plural(proposed, { one: "# suggestion", other: "# suggestions" })}. They wait in the <QueueLink />. </Trans> ), ); }} > <div className="vt-file"> <button className="btn" type="button" data-autofocus="" onClick={() => void choose()}> <Icon name="folder-open" /> <Trans>Choose a file…</Trans> </button> <span className="meta trunc" role="status" title={file}> {file === undefined ? t`No file chosen` : fileName(file)} </span> </div> <p className="field-help"> <Trans> A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names. </Trans> </p> <p className="notice is-error" role="alert" hidden={failure === undefined}> {failure} </p> </VocabularyDialog> ); } /** What a page shows when its list is empty: why, and the one thing to do about it. */ export function EmptyList({ children, action, }: { children: ReactNode; action?: | { readonly label: string; readonly icon?: IconName; readonly run: () => void } | undefined; }) { return ( <div className="vt-empty"> <p>{children}</p> {action !== undefined && ( <button className="btn" type="button" onClick={action.run}> {action.icon !== undefined && ( <Icon name={action.icon} className={action.icon === "sparkle" ? "ico-agent" : ""} /> )} {action.label} </button> )} </div> ); } 
+#. placeholder {0}: /** * Small parts every vocabulary page shares (docs/design/mockups/vocabulary-ui.js): who gave a keyword to its references, * the line that says what happened with its Undo, the dialog with one decision, and *Suggest missing keywords*. */ import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState, } from "react"; import { createPortal } from "react-dom"; import { messageOf, refusalOf, useBridge } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { HREF, useRoute } from "../../route"; import { AgentButton, Reason } from "../../ui/AgentModel"; import { Icon, type IconName } from "../../ui/Icon"; import type { MenuAction } from "../../ui/Menu"; import { Modal } from "../../ui/Modal"; import type { KeywordMember } from "./keyword-group-list"; import { fileName } from "./library-import"; import { isWritable, type Location, nameOf } from "./types"; /** Who gave a keyword, a term or a variant to its references: the authors, the agent or the person. */ export function Origin({ row, }: { row: Pick<KeywordMember, "extracted" | "inferred" | "manual" | "written">; }) { const { t } = useLingui(); const { extracted, inferred, manual, written } = row; return ( <span className="kt-prov"> {extracted + inferred + manual === 0 && written && ( <span>{t`by you, no references yet`}</span> )} {extracted > 0 && ( <span title={t`Printed by the authors in their keywords`}> <Trans>{extracted} by authors</Trans> </span> )} {inferred > 0 && ( <span className="is-inferred" title={t`Suggested by the agent and accepted by you. The authors did not print it.`} > <Icon name="sparkle" /> <Trans>{inferred} by the agent</Trans> </span> )} {manual > 0 && ( <span title={t`Added by you`}> <Icon name="user" /> <Trans>{manual} by you</Trans> </span> )} </span> ); } interface Said { readonly text: ReactNode; readonly undo?: (() => Promise<unknown>) | undefined; readonly wrong?: boolean | undefined; } interface Speech { readonly said: Said | undefined; /** One line at the foot of the page; `undo` adds an Undo button. */ say(text: ReactNode, undo?: () => Promise<unknown>): void; /** What went wrong, in the same place. */ fail(failure: unknown): void; hide(): void; } const SpeechContext = createContext<Speech>({ said: undefined, say: () => undefined, fail: () => undefined, hide: () => undefined, }); export const useSay = (): Speech => useContext(SpeechContext); export function SpeechProvider({ children }: { children: ReactNode }) { const route = useRoute(); const [said, setSaid] = useState<Said>(); // What was said belongs to the page it was said on. // biome-ignore lint/correctness/useExhaustiveDependencies: another page starts silent useEffect(() => setSaid(undefined), [route]); const say = useCallback( (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }), [], ); const fail = useCallback( (failure: unknown) => setSaid({ text: <Reason text={messageOf(failure)} />, wrong: true }), [], ); const hide = useCallback(() => setSaid(undefined), []); const value = useMemo(() => ({ said, say, fail, hide }), [said, say, fail, hide]); return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>; } /** The line itself, at the foot of the main area. */ export function SayLine() { const { t } = useLingui(); const { said, hide, fail } = useSay(); if (said === undefined) return null; const { undo } = said; return ( <div className="vt-say" id="vt-say" role={said.wrong ? "alert" : "status"}> <Icon name={said.wrong ? "alert" : "check-circle"} /> <span className="grow">{said.text}</span> {undo !== undefined && ( <button className="btn btn-ghost btn-sm" type="button" onClick={() => { hide(); undo().catch(fail); }} > <Trans>Undo</Trans> </button> )} <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label={t`Hide this message`} title={t`Hide`} onClick={hide} > <Icon name="x" /> </button> </div> ); } /** Where a suggestion waits, as every message of the agent's work says it. */ export function QueueLink() { return ( <a href={HREF["review-queue"]}> <Trans>review queue</Trans> </a> ); } /** A dialog with Cancel and one decision; it stays open, with the reason, when the decision is refused. */ export function VocabularyDialog({ title, note, ok, danger = false, disabled = false, onOk, onClose, children, }: { title: string; note?: ReactNode; ok: string; danger?: boolean; /** The decision cannot be made yet. */ disabled?: boolean; onOk(): Promise<unknown>; onClose(): void; children?: ReactNode; }) { const [busy, setBusy] = useState(false); const [failure, setFailure] = useState<string>(); return createPortal( <Modal title={title} className="kt-editor vt-dialog" onCancel={() => !busy && onClose()}> {note !== undefined && <p className="dialog-note">{note}</p>} <form onSubmit={(event) => { event.preventDefault(); if (busy || disabled) return; setBusy(true); setFailure(undefined); onOk().then(onClose, (reason: unknown) => { setFailure(messageOf(reason)); setBusy(false); }); }} > {children} <p className="notice is-error" role="alert" hidden={failure === undefined}> <Reason text={failure} /> </p> <div className="dialog-actions"> <button className="btn" type="button" data-autofocus={danger ? "" : undefined} disabled={busy} onClick={onClose} > <Trans>Cancel</Trans> </button> <button className={`btn ${danger ? "btn-danger" : "btn-primary"}`} type="submit" disabled={busy || disabled} > {ok} </button> </div> </form> </Modal>, document.body, ); } /** One radio of a dialog that asks which: a title and what it means. */ export function Choice({ name, title, text, checked, onChoose, }: { name: string; title: string; text: string; checked: boolean; onChoose(): void; }) { return ( <label className="choice"> <input type="radio" name={name} checked={checked} onChange={onChoose} data-autofocus={checked ? "" : undefined} /> <span> <b>{title}</b> <span className="meta">{text}</span> </span> </label> ); } /** The agent reads references that have no keywords and suggests some; what it finds waits in the review queue. */ export function SuggestKeywords({ libraryId, without, onClose, }: { libraryId: string | null; /** How many references print no keyword. */ without: number; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); return ( <VocabularyDialog title={t`Suggest missing keywords`} ok={t`Start`} note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`} disabled={without === 0} onClose={onClose} onOk={async () => { const { batch, remaining } = await bridge.request( "keywords.infer.ask", libraryId === null ? {} : { libraryId }, ); say( <> <Trans> The agent is reading {plural(batch, { one: "# reference", other: "# references" })}. Its suggestions will wait in the <QueueLink />. </Trans>{" "} {remaining > 0 && t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`} </>, ); }} > <div className="choices" role="radiogroup" aria-label={t`Which references`}> <Choice name="which" title={t`${plural(without, { one: "# reference without keywords", other: "# references without keywords" })}`} text={t`It reads their title and abstract, 25 references at a time.`} checked onChoose={() => undefined} /> </div> </VocabularyDialog> ); } /** *Import a vocabulary…*: the row every vocabulary page has in a menu, and the dialog it opens. */ export function useImportVocabulary( path: readonly Location[], /** The library the page shows; absent when it shows the project's or all of them. */ libraryId: string | null | undefined, ): { readonly row: MenuAction; readonly dialog: ReactNode } { const { t } = useLingui(); const [open, setOpen] = useState(false); // The review queue holds the suggestions of one library, so a vocabulary is matched with the keywords of that one. const reviewed = path.find(isWritable); const reason = reviewed === undefined ? t`No library here can be changed` : libraryId == null || libraryId === reviewed.id ? undefined : t`The review queue holds the suggestions for ${nameOf(reviewed)} only`; return { row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason }, dialog: open && reviewed !== undefined && ( <ImportVocabulary libraryId={reviewed.id} onClose={() => setOpen(false)} /> ), }; } /** The person chooses a published list of subjects in a file; what it says of their keywords waits in the queue. */ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose(): void }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); const [file, setFile] = useState<string>(); const [failure, setFailure] = useState<string>(); const choose = async () => { setFailure(undefined); try { if (!isDesktop()) throw new Error(t`Choosing a file needs the desktop app`); const picked = await desktop(bridge).request("dialog.chooseVocabulary", {}); if (picked !== null) setFile(picked); } catch (reason) { setFailure(messageOf(reason)); } }; return ( <VocabularyDialog title={t`Import a vocabulary`} ok={t`Look for matches`} note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.`} disabled={file === undefined} onClose={onClose} onOk={async () => { const { vocabulary, subjects, proposed } = await bridge .request("vocabulary.importFile", { path: file ?? "", libraryId }) .catch((reason: unknown) => { throw refusalOf(reason).code === "not_a_vocabulary" ? new Error( t`No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject.`, ) : reason; }); const read = t`${vocabulary}: ${plural(subjects, { one: "# subject read", other: "# subjects read" })}`; say( proposed === 0 ? ( <Trans>{read}. It suggests nothing new about your keywords.</Trans> ) : ( <Trans> {read}, {plural(proposed, { one: "# suggestion", other: "# suggestions" })}. They wait in the <QueueLink />. </Trans> ), ); }} > <div className="vt-file"> <button className="btn" type="button" data-autofocus="" onClick={() => void choose()}> <Icon name="folder-open" /> <Trans>Choose a file…</Trans> </button> <span className="meta trunc" role="status" title={file}> {file === undefined ? t`No file chosen` : fileName(file)} </span> </div> <p className="field-help"> <Trans> A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names. </Trans> </p> <p className="notice is-error" role="alert" hidden={failure === undefined}> <Reason text={failure} /> </p> </VocabularyDialog> ); } /** What a page shows when its list is empty: why, and the one thing to do about it. */ export function EmptyList({ children, action, }: { children: ReactNode; action?: | { readonly label: string; readonly icon?: IconName; /** It needs the agent. */ readonly agent?: true; readonly run: () => void; } | undefined; }) { const Action = action?.agent ? AgentButton : "button"; return ( <div className="vt-empty"> <p>{children}</p> {action !== undefined && ( <Action className="btn" type="button" onClick={action.run}> {action.icon !== undefined && ( <Icon name={action.icon} className={action.icon === "sparkle" ? "ico-agent" : ""} /> )} {action.label} </Action> )} </div> ); } 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{read}, {0}. They wait in the <0/>."
 msgstr ""
@@ -2291,6 +2411,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "{removed, plural, one {# word removed} other {# words removed}}"
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
@@ -2385,6 +2509,10 @@ msgstr ""
 msgid "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{steep}, as a power"
+msgstr ""
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "{steps, plural, one {# step} other {# steps}}"
@@ -2392,6 +2520,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{subject}, frozen {day} at {time}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{suggestions, plural, one {# suggestion} other {# suggestions}}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -2457,6 +2589,10 @@ msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{total, plural, one {{what} was added.} other {{what} were added.}}"
 msgstr ""
 
 #: src/renderer/views/notes/NotesShell.tsx
@@ -2736,7 +2872,7 @@ msgid "<0>{0}</0> in no theme · <1>{1}</1> not sorted · <2>{2}</2> not looked 
 msgstr ""
 
 #. placeholder {0}: number(rows.length)
-#. placeholder {1}: import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { discoverHref, goBuild, takePendingKeyword } from "../../route"; import { Icon } from "../../ui/Icon"; import { MenuButton, type MenuRow } from "../../ui/Menu"; import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails"; import { type KeywordFilter, type KeywordListRow, rowMatches } from "./keyword-group-list"; import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword"; import { ProjectBulk, ProjectCell } from "./ProjectToggle"; import type { ProjectItem } from "./project-selection"; import { EMPTY_SELECTION, move, pick, reconcile, type Selection } from "./selection"; import { termDraft } from "./term-editor"; import type { Location } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope"; import { EmptyList, Origin, SuggestKeywords, useImportVocabulary, VocabularyDialog, } from "./vocabulary-ui"; type Sort = "count" | "name"; type Dialog = "term" | "keyword" | "suggest"; /** * The list of keywords as the person left it, for the page and for its Details: what it shows, in what order, and what is * selected. */ export function useKeywordList(vocabulary: Vocabulary, scope: VocabularyScope | undefined) { const [filter, setFilter] = useState(""); const [filters, setFilters] = useState<ReadonlySet<KeywordFilter>>(new Set()); const [sort, setSort] = useState<Sort>("count"); const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION); const proposals = useRequest("vocabulary.proposals.list", { state: "pending", ...(vocabulary.libraryId === null ? {} : { libraryId: vocabulary.libraryId }), }); useEvent("vocabulary.proposals.changed", proposals.reload); // A form waits in a suggestion of the review queue. const pending = useMemo(() => { const held = new Map<string, number>(); for (const proposal of proposals.data?.proposals ?? []) for (const form of proposal.forms) held.set(form, (held.get(form) ?? 0) + 1); return held; }, [proposals.data]); const { groups, projectRows, projectItems } = vocabulary; const from = scope?.kind === "project" ? projectRows : groups; const rows = useMemo(() => { const shown = from.filter((row) => { const item = projectItems.get(row.id); return rowMatches(row, filter, filters, { selected: item?.state.selected ?? false, cited: item?.state.cited.length ?? 0, pending: row.forms.some((form) => pending.has(form)), }); }); return sort === "name" ? shown.sort((a, b) => a.label.localeCompare(b.label)) : shown; }, [from, projectItems, filter, filters, pending, sort]); const order = useMemo(() => rows.map((row) => row.id), [rows]); // The first row is selected when nothing is, as when the page opens. const active = useMemo(() => reconcile(selection, order), [selection, order]); return { filter, filters, sort, setSort, /** Every row of the scope, before the filters. */ from, rows, order, selection: active, select: setSelection, pendingOf: (row: KeywordListRow) => row.forms.reduce((total, form) => total + (pending.get(form) ?? 0), 0), search(text: string) { setFilter(text); setSelection(EMPTY_SELECTION); }, toggle(key: KeywordFilter) { const next = new Set(filters); if (!next.delete(key)) next.add(key); setFilters(next); setSelection(EMPTY_SELECTION); }, clear() { setFilter(""); setFilters(new Set()); }, }; } export type KeywordList = ReturnType<typeof useKeywordList>; /** The Filters menu, in the order and words of keywords.html. */ function useFilterRows(list: KeywordList): readonly MenuRow[] { const { t } = useLingui(); const row = (key: KeywordFilter, label: string): MenuRow => ({ label, stays: true, checked: list.filters.has(key), run: () => list.toggle(key), }); return [ { note: t`Given by` }, row("extracted", t`The authors`), row("inferred", t`The agent`), row("manual", t`You`), "-", row("loose", t`Not in a preferred term`), row("pending", t`Waiting for review`), "-", row("selected", t`Chosen for this project`), row("cited", t`Cited in this project`), ]; } /** keywords.html: the keywords and preferred terms of the project, of a library or of all of them. */ export function Keywords({ path, vocabulary, scope, onScope, list, banner, old = false, }: { path: readonly Location[]; vocabulary: Vocabulary; scope: VocabularyScope; onScope(scope: VocabularyScope): void; list: KeywordList; /** Over the list: what an old project still has to do. */ banner?: ReactNode; /** The project has terms from an earlier version that wait to be moved. */ old?: boolean; }) { const { t, i18n } = useLingui(); const [showVariants, setShowVariants] = useState(false); // A word Discover asked to add opens the dialog with it. const [asked, setAsked] = useState(takePendingKeyword); const [dialog, setDialog] = useState<Dialog | undefined>( asked === undefined ? undefined : "keyword", ); const body = useRef<HTMLTableSectionElement>(null); const filterRows = useFilterRows(list); const { loading, readOnly, index } = vocabulary; const error = vocabulary.error ?? vocabulary.conceptsError; const { rows, selection, from } = list; const without = index?.withoutKeywords ?? 0; const number = (count: number) => count.toLocaleString(i18n.locale); const omitted = vocabulary.libraryId === null ? path.filter((item) => item.status !== "ok" && item.status !== "unnamed").length : 0; // Another row can be selected from Taxonomy, the map or the side panel: it is brought into view. const { primary } = selection; useEffect(() => { if (primary === undefined || loading) return; const row = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-id]") ?? [])].find( (element) => element.dataset.id === primary, ); row?.scrollIntoView({ block: "nearest" }); }, [primary, loading]); const sortRow = (label: string, key: Sort): MenuRow => ({ label, radio: "end", checked: list.sort === key, run: () => list.setSort(key), }); const imported = useImportVocabulary(path, vocabulary.libraryId); const terms = vocabulary.groups.filter((row) => row.kind === "term").length; return ( <> <h1 className="sr-only"> <Trans>Keywords</Trans> </h1> <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Keyword filters`}> <VocabularyScopeMenu path={path} value={scope} onChange={(next) => { onScope(next); list.select(EMPTY_SELECTION); }} shown={loading ? undefined : from.length} /> <div className="field"> <Icon name="search" /> <input className="input" type="search" placeholder={t`Filter keywords`} aria-label={t`Filter keywords`} value={list.filter} onChange={(event) => list.search(event.currentTarget.value)} /> </div> <MenuButton align="start" id="kt-filter" className={list.filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"} label={t`Filters`} rows={() => filterRows} > <Icon name="filter" /> <span>{list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`}</span> </MenuButton> <span className="grow" /> <MenuButton id="kt-new" className="btn btn-sm btn-primary" label={t`New`} disabled={readOnly} rows={[ { label: t`New keyword…`, icon: "tag", run: () => setDialog("keyword") }, { label: t`New preferred term…`, icon: "layers", run: () => setDialog("term") }, "-", imported.row, ]} > <Icon name="plus" /> <Trans>New</Trans> <Icon name="chevron-down" size="sm" /> </MenuButton> <MenuButton id="kt-more" label={t`More`} rows={() => [ { label: t`Show variants`, checked: showVariants, stays: true, run: () => setShowVariants(!showVariants), }, "-", sortRow(t`Sort by references`, "count"), sortRow(t`Sort by name`, "name"), "-", { label: t`Suggest missing keywords…`, icon: "sparkle", run: () => setDialog("suggest"), reason: readOnly, }, ]} /> </div> {readOnly !== undefined && ( <p className="vt-locked" id="kt-locked"> <Icon name="lock" /> <span> <Trans> {readOnly}. You can choose its keywords for this project, but not change them. </Trans> </span> </p> )} {banner} <div className="table-scroll"> {error !== undefined ? ( <p className="notice is-error" role="alert"> <Icon name="alert" /> {error} </p> ) : loading ? ( <p className="vt-empty" role="status"> <Trans>Loading keywords…</Trans> </p> ) : rows.length === 0 ? ( from.length > 0 ? ( <EmptyList action={{ label: t`Clear filters`, run: list.clear }}> <Trans>No keyword matches.</Trans> </EmptyList> ) : old ? ( <EmptyList> <Trans>The old keywords and terms show here after you move them.</Trans> </EmptyList> ) : ( <EmptyList action={ readOnly === undefined && without > 0 ? { label: t`Suggest keywords…`, icon: "sparkle", run: () => setDialog("suggest"), } : undefined } > <Trans> Keywords come from your references: the ones their authors print, the ones the agent suggests and you accept, and the ones you write. </Trans> </EmptyList> ) ) : ( <table className="table" aria-label={t`Keywords`}> <colgroup> <col /> <col style={{ width: 100 }} /> <col style={{ width: 260 }} /> <col style={{ width: 112 }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Keyword</Trans> </th> <th scope="col" className="r"> <Trans>References</Trans> </th> <th scope="col"> <Trans>Given by</Trans> </th> <th scope="col"> <Trans>Project</Trans> </th> </tr> </thead> <tbody id="keyword-rows" ref={body}> {rows.map((row) => ( <KeywordRow key={row.id} row={row} item={vocabulary.projectItems.get(row.id)} pending={list.pendingOf(row)} selected={selection.selected.includes(row.id)} current={selection.primary === row.id} showVariants={showVariants} onPick={(modifiers) => list.select(pick(selection, list.order, row.id, modifiers)) } onMove={(delta, extend) => { const next = move(selection, list.order, delta, extend); list.select(next); for (const element of body.current?.querySelectorAll<HTMLElement>( "tr[data-id]", ) ?? []) if (element.dataset.id === next.primary) element.focus(); }} /> ))} </tbody> </table> )} </div> <p className="foot-denom" id="kt-denom" role="status"> {!loading && error === undefined && ( <span title={t`${number(terms)} preferred terms · ${number(index?.labelCount ?? 0)} spellings as printed`} > <Trans> <b>{number(rows.length)}</b> of{" "} {plural(from.length, { one: "# keyword", other: "# keywords" })} ·{" "} <b>{number(index?.sourceCount ?? 0)}</b> references, {number(without)} without keywords </Trans> </span> )} {omitted > 0 && ( <span className="tag tag-warn"> {t`${plural(omitted, { one: "# library is unavailable; the totals may be incomplete", other: "# libraries are unavailable; the totals may be incomplete" })}`} </span> )} </p> {dialog === "term" && ( <KeywordTermEditor draft={termDraft([], vocabulary.concepts ?? [])} vocabulary={vocabulary} onClose={() => setDialog(undefined)} /> )} {dialog === "keyword" && ( <NewKeyword libraryId={vocabulary.libraryId} word={asked} onClose={() => { setDialog(undefined); setAsked(undefined); }} /> )} {imported.dialog} {dialog === "suggest" && ( <SuggestKeywords libraryId={vocabulary.libraryId} without={without} onClose={() => setDialog(undefined)} /> )} </> ); } /** One keyword or preferred term; with *Show variants*, a preferred term is followed by one row per variant. */ function KeywordRow({ row, item, pending, selected, current, showVariants, onPick, onMove, }: { row: KeywordListRow; item: ProjectItem | undefined; pending: number; selected: boolean; /** The one row Tab stops at. */ current: boolean; showVariants: boolean; onPick(modifiers: { toggle?: boolean; range?: boolean }): void; onMove(delta: 1 | -1, extend: boolean): void; }) { const { t } = useLingui(); const term = row.kind === "term"; return ( <> <tr data-id={row.id} aria-selected={selected} tabIndex={current ? 0 : -1} onClick={(event) => { event.currentTarget.focus(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); } else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); onMove(event.key === "ArrowDown" ? 1 : -1, event.shiftKey); } }} > <td> <span className="cell-lead"> <Icon name={term ? "layers" : "tag"} /> <span className="cell-title" title={row.label}> {row.label} </span> {term && ( <span className="cell-meta"> {t`${plural(row.members.length, { one: "# variant", other: "# variants" })}`} </span> )} {pending > 0 && ( <span className="kt-pending" title={t`${plural(pending, { one: "# suggestion waits in the review queue", other: "# suggestions wait in the review queue" })}`} > <Icon name="clock" /> <Trans>to review</Trans> </span> )} </span> </td> <td className="r tnum">{row.sourceCount}</td> <td> <Origin row={row} /> </td> <td>{item !== undefined && <ProjectCell item={item} />}</td> </tr> {term && showVariants && row.members.map((member) => ( <tr className="is-child" key={member.form}> <td> <span className="cell-lead"> <Icon name="corner-down" /> <span className="cell-title">{member.label}</span> </span> </td> <td className="r tnum">{member.count}</td> <td> <Origin row={member} /> </td> <td /> </tr> ))} </> ); } /** A keyword a person writes, checked against every keyword and preferred term first. */ function NewKeyword({ libraryId, word = "", onClose, }: { libraryId: string | null; /** The word another page asked to add. */ word?: string | undefined; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const [label, setLabel] = useState(word); const [check, setCheck] = useState<{ readonly typed: string; readonly result: KeywordCheck }>(); const [failure, setFailure] = useState<string>(); const typed = label.trim(); useEffect(() => { if (typed === "") return; let current = true; checkKeyword((method, params) => bridge.request(method, params), typed, libraryId).then( (result) => current && setCheck({ typed, result }), (reason: unknown) => current && setFailure(messageOf(reason)), ); return () => { current = false; }; }, [bridge, typed, libraryId]); const line = check !== undefined && check.typed === typed ? checkLine(check.result) : undefined; return ( <VocabularyDialog title={t`New keyword`} note={t`It is marked as yours. Add it to references from their Details.`} ok={t`Add keyword`} disabled={line?.tone !== "ok"} onClose={onClose} onOk={() => createKeyword((method, params) => bridge.request(method, params), typed, libraryId) } > <div className="dialog-field"> <label className="field-label" htmlFor="keyword-name"> <Trans>Keyword</Trans> </label> <input className="input" id="keyword-name" data-autofocus autoComplete="off" required aria-invalid={line?.tone === "error"} aria-describedby="keyword-check" value={label} onChange={(event) => { setLabel(event.currentTarget.value); setFailure(undefined); }} /> <p className={line === undefined ? "kt-check" : `kt-check is-${line.tone}`} id="keyword-check" aria-live="polite" > {line !== undefined && ( <> <Icon name={line.tone === "ok" ? "check-circle" : "alert"} /> {line.text} </> )} {failure} </p> </div> </VocabularyDialog> ); } /** The Details of the Keywords page: the keyword selected, or what can be done with several. */ export function KeywordsDetails({ vocabulary, list, onShow, }: { vocabulary: Vocabulary; list: KeywordList; onShow(page: Exclude<KeywordPage, "taxonomy">, row: KeywordListRow): void; }) { const { t } = useLingui(); const [making, setMaking] = useState(false); const picked = list.rows.filter((row) => list.selection.selected.includes(row.id)); const { readOnly } = vocabulary; if (vocabulary.loading || picked.length === 1) return ( <KeywordDetails vocabulary={vocabulary} row={picked[0]} page="keywords" onShow={onShow} /> ); if (picked.length === 0) return ( <div className="vt-empty" id="kd-none"> <p> <Trans> Select a keyword to see its variants, its references and where it is used. Select several with Ctrl or Shift to join them. </Trans> </p> </div> ); const items = picked.flatMap((row) => vocabulary.projectItems.get(row.id) ?? []); return ( <div id="kd-multi"> <div className="dock-scroll ref-scroll"> <section className="ref-sec" aria-labelledby="kd-multi-title"> <h2 className="ref-title" id="kd-multi-title"> {t`${plural(picked.length, { one: "# keyword selected", other: "# keywords selected" })}`} </h2> <div className="ref-actions"> <button className="btn btn-primary" type="button" id="bind-selection" aria-haspopup="dialog" disabled={readOnly !== undefined} title={readOnly} onClick={() => setMaking(true)} > <Icon name="layers" /> <Trans>Make a preferred term…</Trans> </button> </div> <div className="ref-actions"> <ProjectBulk items={items} /> <a className="btn" id="kd-multi-search" href={discoverHref("build")} onClick={() => goBuild(picked.map(buildTermOf))} > <Trans>Search literature with them…</Trans> </a> <button className="btn btn-ghost" type="button" id="kd-clear" onClick={() => { const { primary } = list.selection; list.select( primary === undefined ? EMPTY_SELECTION : { selected: [primary], primary }, ); }} > <Trans>Clear selection</Trans> </button> </div> <ul className="kt-list" id="kd-multi-rows"> {picked.map((row) => ( <li key={row.id}> <span className="kt-li-name"> <Icon name={row.kind === "term" ? "layers" : "tag"} /> {row.label} </span> <span className="kt-count tnum">{row.sourceCount}</span> </li> ))} </ul> </section> </div> {making && ( <KeywordTermEditor draft={termDraft( picked.flatMap((row) => row.forms), vocabulary.concepts ?? [], )} vocabulary={vocabulary} onClose={() => setMaking(false)} onSaved={() => list.select(EMPTY_SELECTION)} /> )} </div> ); } 
+#. placeholder {1}: import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { discoverHref, goBuild, takePendingKeyword } from "../../route"; import { useHasModel } from "../../ui/AgentModel"; import { Icon } from "../../ui/Icon"; import { MenuButton, type MenuRow } from "../../ui/Menu"; import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails"; import { type KeywordFilter, type KeywordListRow, rowMatches } from "./keyword-group-list"; import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword"; import { ProjectBulk, ProjectCell } from "./ProjectToggle"; import type { ProjectItem } from "./project-selection"; import { EMPTY_SELECTION, move, pick, reconcile, type Selection } from "./selection"; import { termDraft } from "./term-editor"; import type { Location } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope"; import { EmptyList, Origin, SuggestKeywords, useImportVocabulary, VocabularyDialog, } from "./vocabulary-ui"; type Sort = "count" | "name"; type Dialog = "term" | "keyword" | "suggest"; /** * The list of keywords as the person left it, for the page and for its Details: what it shows, in what order, and what is * selected. */ export function useKeywordList(vocabulary: Vocabulary, scope: VocabularyScope | undefined) { const [filter, setFilter] = useState(""); const [filters, setFilters] = useState<ReadonlySet<KeywordFilter>>(new Set()); const [sort, setSort] = useState<Sort>("count"); const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION); const proposals = useRequest("vocabulary.proposals.list", { state: "pending", ...(vocabulary.libraryId === null ? {} : { libraryId: vocabulary.libraryId }), }); useEvent("vocabulary.proposals.changed", proposals.reload); // A form waits in a suggestion of the review queue. const pending = useMemo(() => { const held = new Map<string, number>(); for (const proposal of proposals.data?.proposals ?? []) for (const form of proposal.forms) held.set(form, (held.get(form) ?? 0) + 1); return held; }, [proposals.data]); const { groups, projectRows, projectItems } = vocabulary; const from = scope?.kind === "project" ? projectRows : groups; const rows = useMemo(() => { const shown = from.filter((row) => { const item = projectItems.get(row.id); return rowMatches(row, filter, filters, { selected: item?.state.selected ?? false, cited: item?.state.cited.length ?? 0, pending: row.forms.some((form) => pending.has(form)), }); }); return sort === "name" ? shown.sort((a, b) => a.label.localeCompare(b.label)) : shown; }, [from, projectItems, filter, filters, pending, sort]); const order = useMemo(() => rows.map((row) => row.id), [rows]); // The first row is selected when nothing is, as when the page opens. const active = useMemo(() => reconcile(selection, order), [selection, order]); return { filter, filters, sort, setSort, /** Every row of the scope, before the filters. */ from, rows, order, selection: active, select: setSelection, pendingOf: (row: KeywordListRow) => row.forms.reduce((total, form) => total + (pending.get(form) ?? 0), 0), search(text: string) { setFilter(text); setSelection(EMPTY_SELECTION); }, toggle(key: KeywordFilter) { const next = new Set(filters); if (!next.delete(key)) next.add(key); setFilters(next); setSelection(EMPTY_SELECTION); }, clear() { setFilter(""); setFilters(new Set()); }, }; } export type KeywordList = ReturnType<typeof useKeywordList>; /** The Filters menu, in the order and words of keywords.html. */ function useFilterRows(list: KeywordList): readonly MenuRow[] { const { t } = useLingui(); const row = (key: KeywordFilter, label: string): MenuRow => ({ label, stays: true, checked: list.filters.has(key), run: () => list.toggle(key), }); return [ { note: t`Given by` }, row("extracted", t`The authors`), row("inferred", t`The agent`), row("manual", t`You`), "-", row("loose", t`Not in a preferred term`), row("pending", t`Waiting for review`), "-", row("selected", t`Chosen for this project`), row("cited", t`Cited in this project`), ]; } /** keywords.html: the keywords and preferred terms of the project, of a library or of all of them. */ export function Keywords({ path, vocabulary, scope, onScope, list, banner, old = false, }: { path: readonly Location[]; vocabulary: Vocabulary; scope: VocabularyScope; onScope(scope: VocabularyScope): void; list: KeywordList; /** Over the list: what an old project still has to do. */ banner?: ReactNode; /** The project has terms from an earlier version that wait to be moved. */ old?: boolean; }) { const { t, i18n } = useLingui(); const hasModel = useHasModel(); const [showVariants, setShowVariants] = useState(false); // A word Discover asked to add opens the dialog with it. const [asked, setAsked] = useState(takePendingKeyword); const [dialog, setDialog] = useState<Dialog | undefined>( asked === undefined ? undefined : "keyword", ); const body = useRef<HTMLTableSectionElement>(null); const filterRows = useFilterRows(list); const { loading, readOnly, index } = vocabulary; const error = vocabulary.error ?? vocabulary.conceptsError; const { rows, selection, from } = list; const without = index?.withoutKeywords ?? 0; const number = (count: number) => count.toLocaleString(i18n.locale); const omitted = vocabulary.libraryId === null ? path.filter((item) => item.status !== "ok" && item.status !== "unnamed").length : 0; // Another row can be selected from Taxonomy, the map or the side panel: it is brought into view. const { primary } = selection; useEffect(() => { if (primary === undefined || loading) return; const row = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-id]") ?? [])].find( (element) => element.dataset.id === primary, ); row?.scrollIntoView({ block: "nearest" }); }, [primary, loading]); const sortRow = (label: string, key: Sort): MenuRow => ({ label, radio: "end", checked: list.sort === key, run: () => list.setSort(key), }); const imported = useImportVocabulary(path, vocabulary.libraryId); const terms = vocabulary.groups.filter((row) => row.kind === "term").length; return ( <> <h1 className="sr-only"> <Trans>Keywords</Trans> </h1> <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Keyword filters`}> <VocabularyScopeMenu path={path} value={scope} onChange={(next) => { onScope(next); list.select(EMPTY_SELECTION); }} shown={loading ? undefined : from.length} /> <div className="field"> <Icon name="search" /> <input className="input" type="search" placeholder={t`Filter keywords`} aria-label={t`Filter keywords`} value={list.filter} onChange={(event) => list.search(event.currentTarget.value)} /> </div> <MenuButton align="start" id="kt-filter" className={list.filters.size > 0 ? "btn btn-sm has-filters" : "btn btn-sm"} label={t`Filters`} rows={() => filterRows} > <Icon name="filter" /> <span>{list.filters.size > 0 ? t`Filters · ${list.filters.size}` : t`Filters`}</span> </MenuButton> <span className="grow" /> <MenuButton id="kt-new" className="btn btn-sm btn-primary" label={t`New`} disabled={readOnly} rows={[ { label: t`New keyword…`, icon: "tag", run: () => setDialog("keyword") }, { label: t`New preferred term…`, icon: "layers", run: () => setDialog("term") }, "-", imported.row, ]} > <Icon name="plus" /> <Trans>New</Trans> <Icon name="chevron-down" size="sm" /> </MenuButton> <MenuButton id="kt-more" label={t`More`} rows={() => [ { label: t`Show variants`, checked: showVariants, stays: true, run: () => setShowVariants(!showVariants), }, "-", sortRow(t`Sort by references`, "count"), sortRow(t`Sort by name`, "name"), "-", { label: t`Suggest missing keywords…`, icon: "sparkle", agent: true, run: () => setDialog("suggest"), reason: readOnly, }, ]} /> </div> {readOnly !== undefined && ( <p className="vt-locked" id="kt-locked"> <Icon name="lock" /> <span> <Trans> {readOnly}. You can choose its keywords for this project, but not change them. </Trans> </span> </p> )} {banner} <div className="table-scroll"> {error !== undefined ? ( <p className="notice is-error" role="alert"> <Icon name="alert" /> {error} </p> ) : loading ? ( <p className="vt-empty" role="status"> <Trans>Loading keywords…</Trans> </p> ) : rows.length === 0 ? ( from.length > 0 ? ( <EmptyList action={{ label: t`Clear filters`, run: list.clear }}> <Trans>No keyword matches.</Trans> </EmptyList> ) : old ? ( <EmptyList> <Trans>The old keywords and terms show here after you move them.</Trans> </EmptyList> ) : ( <EmptyList action={ readOnly === undefined && without > 0 ? { label: t`Suggest keywords…`, icon: "sparkle", agent: true, run: () => setDialog("suggest"), } : undefined } > {hasModel ? ( <Trans> Keywords come from your references: the ones their authors print, the ones the agent suggests and you accept, and the ones you write. </Trans> ) : ( <Trans> Keywords come from your references: the ones their authors print, and the ones you write. </Trans> )} </EmptyList> ) ) : ( <table className="table" aria-label={t`Keywords`}> <colgroup> <col /> <col style={{ width: 100 }} /> <col style={{ width: 260 }} /> <col style={{ width: 112 }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Keyword</Trans> </th> <th scope="col" className="r"> <Trans>References</Trans> </th> <th scope="col"> <Trans>Given by</Trans> </th> <th scope="col"> <Trans>Project</Trans> </th> </tr> </thead> <tbody id="keyword-rows" ref={body}> {rows.map((row) => ( <KeywordRow key={row.id} row={row} item={vocabulary.projectItems.get(row.id)} pending={list.pendingOf(row)} selected={selection.selected.includes(row.id)} current={selection.primary === row.id} showVariants={showVariants} onPick={(modifiers) => list.select(pick(selection, list.order, row.id, modifiers)) } onMove={(delta, extend) => { const next = move(selection, list.order, delta, extend); list.select(next); for (const element of body.current?.querySelectorAll<HTMLElement>( "tr[data-id]", ) ?? []) if (element.dataset.id === next.primary) element.focus(); }} /> ))} </tbody> </table> )} </div> <p className="foot-denom" id="kt-denom" role="status"> {!loading && error === undefined && ( <span title={t`${number(terms)} preferred terms · ${number(index?.labelCount ?? 0)} spellings as printed`} > <Trans> <b>{number(rows.length)}</b> of{" "} {plural(from.length, { one: "# keyword", other: "# keywords" })} ·{" "} <b>{number(index?.sourceCount ?? 0)}</b> references, {number(without)} without keywords </Trans> </span> )} {omitted > 0 && ( <span className="tag tag-warn"> {t`${plural(omitted, { one: "# library is unavailable; the totals may be incomplete", other: "# libraries are unavailable; the totals may be incomplete" })}`} </span> )} </p> {dialog === "term" && ( <KeywordTermEditor draft={termDraft([], vocabulary.concepts ?? [])} vocabulary={vocabulary} onClose={() => setDialog(undefined)} /> )} {dialog === "keyword" && ( <NewKeyword libraryId={vocabulary.libraryId} word={asked} onClose={() => { setDialog(undefined); setAsked(undefined); }} /> )} {imported.dialog} {dialog === "suggest" && ( <SuggestKeywords libraryId={vocabulary.libraryId} without={without} onClose={() => setDialog(undefined)} /> )} </> ); } /** One keyword or preferred term; with *Show variants*, a preferred term is followed by one row per variant. */ function KeywordRow({ row, item, pending, selected, current, showVariants, onPick, onMove, }: { row: KeywordListRow; item: ProjectItem | undefined; pending: number; selected: boolean; /** The one row Tab stops at. */ current: boolean; showVariants: boolean; onPick(modifiers: { toggle?: boolean; range?: boolean }): void; onMove(delta: 1 | -1, extend: boolean): void; }) { const { t } = useLingui(); const term = row.kind === "term"; return ( <> <tr data-id={row.id} aria-selected={selected} tabIndex={current ? 0 : -1} onClick={(event) => { event.currentTarget.focus(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey }); } else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); onMove(event.key === "ArrowDown" ? 1 : -1, event.shiftKey); } }} > <td> <span className="cell-lead"> <Icon name={term ? "layers" : "tag"} /> <span className="cell-title" title={row.label}> {row.label} </span> {term && ( <span className="cell-meta"> {t`${plural(row.members.length, { one: "# variant", other: "# variants" })}`} </span> )} {pending > 0 && ( <span className="kt-pending" title={t`${plural(pending, { one: "# suggestion waits in the review queue", other: "# suggestions wait in the review queue" })}`} > <Icon name="clock" /> <Trans>to review</Trans> </span> )} </span> </td> <td className="r tnum">{row.sourceCount}</td> <td> <Origin row={row} /> </td> <td>{item !== undefined && <ProjectCell item={item} />}</td> </tr> {term && showVariants && row.members.map((member) => ( <tr className="is-child" key={member.form}> <td> <span className="cell-lead"> <Icon name="corner-down" /> <span className="cell-title">{member.label}</span> </span> </td> <td className="r tnum">{member.count}</td> <td> <Origin row={member} /> </td> <td /> </tr> ))} </> ); } /** A keyword a person writes, checked against every keyword and preferred term first. */ function NewKeyword({ libraryId, word = "", onClose, }: { libraryId: string | null; /** The word another page asked to add. */ word?: string | undefined; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const [label, setLabel] = useState(word); const [check, setCheck] = useState<{ readonly typed: string; readonly result: KeywordCheck }>(); const [failure, setFailure] = useState<string>(); const typed = label.trim(); useEffect(() => { if (typed === "") return; let current = true; checkKeyword((method, params) => bridge.request(method, params), typed, libraryId).then( (result) => current && setCheck({ typed, result }), (reason: unknown) => current && setFailure(messageOf(reason)), ); return () => { current = false; }; }, [bridge, typed, libraryId]); const line = check !== undefined && check.typed === typed ? checkLine(check.result) : undefined; return ( <VocabularyDialog title={t`New keyword`} note={t`It is marked as yours. Add it to references from their Details.`} ok={t`Add keyword`} disabled={line?.tone !== "ok"} onClose={onClose} onOk={() => createKeyword((method, params) => bridge.request(method, params), typed, libraryId) } > <div className="dialog-field"> <label className="field-label" htmlFor="keyword-name"> <Trans>Keyword</Trans> </label> <input className="input" id="keyword-name" data-autofocus autoComplete="off" required aria-invalid={line?.tone === "error"} aria-describedby="keyword-check" value={label} onChange={(event) => { setLabel(event.currentTarget.value); setFailure(undefined); }} /> <p className={line === undefined ? "kt-check" : `kt-check is-${line.tone}`} id="keyword-check" aria-live="polite" > {line !== undefined && ( <> <Icon name={line.tone === "ok" ? "check-circle" : "alert"} /> {line.text} </> )} {failure} </p> </div> </VocabularyDialog> ); } /** The Details of the Keywords page: the keyword selected, or what can be done with several. */ export function KeywordsDetails({ vocabulary, list, onShow, }: { vocabulary: Vocabulary; list: KeywordList; onShow(page: Exclude<KeywordPage, "taxonomy">, row: KeywordListRow): void; }) { const { t } = useLingui(); const [making, setMaking] = useState(false); const picked = list.rows.filter((row) => list.selection.selected.includes(row.id)); const { readOnly } = vocabulary; if (vocabulary.loading || picked.length === 1) return ( <KeywordDetails vocabulary={vocabulary} row={picked[0]} page="keywords" onShow={onShow} /> ); if (picked.length === 0) return ( <div className="vt-empty" id="kd-none"> <p> <Trans> Select a keyword to see its variants, its references and where it is used. Select several with Ctrl or Shift to join them. </Trans> </p> </div> ); const items = picked.flatMap((row) => vocabulary.projectItems.get(row.id) ?? []); return ( <div id="kd-multi"> <div className="dock-scroll ref-scroll"> <section className="ref-sec" aria-labelledby="kd-multi-title"> <h2 className="ref-title" id="kd-multi-title"> {t`${plural(picked.length, { one: "# keyword selected", other: "# keywords selected" })}`} </h2> <div className="ref-actions"> <button className="btn btn-primary" type="button" id="bind-selection" aria-haspopup="dialog" disabled={readOnly !== undefined} title={readOnly} onClick={() => setMaking(true)} > <Icon name="layers" /> <Trans>Make a preferred term…</Trans> </button> </div> <div className="ref-actions"> <ProjectBulk items={items} /> <a className="btn" id="kd-multi-search" href={discoverHref("build")} onClick={() => goBuild(picked.map(buildTermOf))} > <Trans>Search literature with them…</Trans> </a> <button className="btn btn-ghost" type="button" id="kd-clear" onClick={() => { const { primary } = list.selection; list.select( primary === undefined ? EMPTY_SELECTION : { selected: [primary], primary }, ); }} > <Trans>Clear selection</Trans> </button> </div> <ul className="kt-list" id="kd-multi-rows"> {picked.map((row) => ( <li key={row.id}> <span className="kt-li-name"> <Icon name={row.kind === "term" ? "layers" : "tag"} /> {row.label} </span> <span className="kt-count tnum">{row.sourceCount}</span> </li> ))} </ul> </section> </div> {making && ( <KeywordTermEditor draft={termDraft( picked.flatMap((row) => row.forms), vocabulary.concepts ?? [], )} vocabulary={vocabulary} onClose={() => setMaking(false)} onSaved={() => list.select(EMPTY_SELECTION)} /> )} </div> ); } 
 #. placeholder {2}: number(index?.sourceCount ?? 0)
 #. placeholder {3}: number(without)
 #: src/renderer/views/library/Keywords.tsx
@@ -2833,6 +2969,10 @@ msgstr ""
 msgid "<0>{works}</0> works so far"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>A review copy of {from}</0>, {day}."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "<0>Blocked:</0> {changes}. Copy the words you want by hand."
 msgstr ""
@@ -2919,8 +3059,20 @@ msgstr ""
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>The notes of this PDF were already in.</0> There is nothing new in it."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>The review could not be opened.</0> <1/> Nothing was added."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>The review of {from} was already in.</0> There is nothing new in this file."
+msgstr ""
+
 #. placeholder {0}: concern.settles
-#: src/renderer/views/agent/review/Answers.tsx
+#: src/renderer/views/agent/review/pieces.tsx
 msgid "<0>What would settle it:</0> {0}"
 msgstr ""
 
@@ -3069,6 +3221,10 @@ msgstr ""
 msgid "A file of this project…"
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "A file somebody sent you: .kqreview"
+msgstr ""
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "A file that another program opens is not seen here."
 msgstr ""
@@ -3087,6 +3243,14 @@ msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A folder of PDFs…"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "a function"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "A function"
 msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -3172,12 +3336,24 @@ msgstr ""
 msgid "A notebook cell"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "A number of a table is kept in a library with the result it comes from, and every library of this project is read-only."
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A panel has five reviewers at most."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A PDF needs LaTeX, and none is set up on this computer."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "A PDF, for anybody"
 msgstr ""
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
@@ -3239,6 +3415,10 @@ msgstr ""
 msgid "A reference…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "A review that came back"
+msgstr ""
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "A run from a clean start does not depend on what ran before it."
 msgstr ""
@@ -3297,6 +3477,10 @@ msgstr ""
 msgid "A theme is a subject you sort your references into. Write the first one, or let the agent suggest some from your keywords."
 msgstr ""
 
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "A theme is a subject you sort your references into. Write the first one."
+msgstr ""
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "A theme needs a definition."
 msgstr ""
@@ -3330,6 +3514,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "about {cost}, {tokens} tokens"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/MeasureNote.tsx
+msgid "About {from}."
 msgstr ""
 
 #. placeholder {0}: claim?.id ?? t`your claims`
@@ -3481,6 +3669,10 @@ msgstr ""
 msgid "Accepted. It is in the text now."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Across"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Action"
 msgstr ""
@@ -3517,7 +3709,6 @@ msgstr ""
 msgid "Activities"
 msgstr ""
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -3752,7 +3943,7 @@ msgid "Add library"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-msgid "Add points (A)"
+msgid "Add points"
 msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
@@ -4018,10 +4209,6 @@ msgstr ""
 msgid "Agent side panel"
 msgstr ""
 
-#: src/renderer/views/agent/Unavailable.tsx
-msgid "Agent unavailable"
-msgstr ""
-
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -4253,12 +4440,20 @@ msgstr ""
 msgid "An answer of the agent"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "An axis of dates or of names has no function."
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "An earlier update was interrupted. Nothing was lost."
 msgstr ""
 
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "An environment is Python or R with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "An estimate, read from a figure"
 msgstr ""
 
 #. placeholder {0}: i18n.number(data.length)
@@ -4339,6 +4534,10 @@ msgstr ""
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Answer actions"
+msgstr ""
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Answer each one apart"
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
@@ -4705,6 +4904,10 @@ msgstr ""
 msgid "Back to Analysis"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Back to my drawing"
+msgstr ""
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Back to Taxonomy"
 msgstr ""
@@ -4733,6 +4936,10 @@ msgstr ""
 msgid "Back to the session"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Bar"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/words.ts
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Bars"
@@ -4747,6 +4954,18 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before going back"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before submitting"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Before the changes of the agent"
+msgstr ""
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -4759,6 +4978,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Between"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Between {from} and {to} no line could be told apart. Your drawing was kept there."
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -4816,6 +5039,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Both records"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Bring back"
 msgstr ""
 
 #: src/renderer/views/ledger/Damage.tsx
@@ -4942,6 +5169,9 @@ msgstr ""
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -5112,6 +5342,11 @@ msgstr ""
 msgid "Cells are running"
 msgstr ""
 
+#. placeholder {0}: now + 1
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Change {0} of {count}"
+msgstr ""
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change {cell} of {name}?"
 msgstr ""
@@ -5130,6 +5365,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Change its name…"
 msgstr ""
 
 #: src/renderer/views/map/MapShell.tsx
@@ -5194,6 +5433,10 @@ msgstr ""
 msgid "Changed for this project"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Changed outside Kinquiria"
+msgstr ""
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "changed since"
 msgstr ""
@@ -5218,7 +5461,7 @@ msgstr ""
 msgid "Channels for each kind"
 msgstr ""
 
-#: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/csv/CsvChart.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "Chart"
 msgstr ""
@@ -5373,6 +5616,14 @@ msgstr ""
 #: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "Choose a model first."
+msgstr ""
+
+#: src/renderer/ui/AgentModel.tsx
+msgid "Choose a model for the agent in <0>Settings › Models</0>."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "Choose a number of the table."
 msgstr ""
 
 #: src/renderer/views/analysis/AnalysisShell.tsx
@@ -5646,6 +5897,7 @@ msgstr ""
 msgid "Clean up {downloads}…"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -5723,6 +5975,10 @@ msgid "Click a known value of the vertical axis"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Click along the curve of {name}, from one end to the other, where it bends. Enter ends it. It is tightened to the drawing after, if you want."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click each point of {name}. The arrow keys move the last one by a pixel."
 msgstr ""
 
@@ -5736,6 +5992,7 @@ msgstr ""
 
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -5862,6 +6119,10 @@ msgstr ""
 msgid "Column {0}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "column {column}"
+msgstr ""
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Column to the left"
 msgstr ""
@@ -5873,6 +6134,10 @@ msgstr ""
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Columns"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Columns of the chart"
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
@@ -6054,11 +6319,6 @@ msgstr ""
 msgid "Connect {0}"
 msgstr ""
 
-#: src/renderer/views/library/ask-variants.ts
-#: src/renderer/views/library/taxonomy.ts
-msgid "Connect a model in Settings › Models."
-msgstr ""
-
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Connect a model provider, with a key or your account."
 msgstr ""
@@ -6068,20 +6328,11 @@ msgstr ""
 msgid "Connect a provider"
 msgstr ""
 
-#: src/renderer/views/startup/Start.tsx
-msgid "Connect a provider to ask the agent."
-msgstr ""
-
-#: src/renderer/views/agent/Unavailable.tsx
-msgid "Connect a provider to use the agent"
-msgstr ""
-
 #: src/renderer/views/settings/Agent.tsx
 msgid "Connect a provider to use the agent."
 msgstr ""
 
 #: src/renderer/views/settings/Agent.tsx
-#: src/renderer/views/startup/Start.tsx
 msgid "Connect a provider…"
 msgstr ""
 
@@ -6178,6 +6429,7 @@ msgstr ""
 msgid "Copied."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -6207,6 +6459,14 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Copy as image"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Copy as LaTeX"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Copy as Python"
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -6375,6 +6635,10 @@ msgstr ""
 msgid "Ctrl C"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Curve"
+msgstr ""
+
 #: src/renderer/views/map/nodes.tsx
 msgid "Custom colour {colour}"
 msgstr ""
@@ -6437,6 +6701,10 @@ msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "decided by you"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "Decimals"
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -6521,7 +6789,7 @@ msgid "Delete map…"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-msgid "Delete points (D)"
+msgid "Delete points and lines"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -6841,6 +7109,7 @@ msgid "done"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/viewers/manuscript/ComparedText.tsx
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
@@ -6954,6 +7223,26 @@ msgstr ""
 msgid "Drafts to accept"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag along a straight line of {name}, or click its corners. Enter ends it. It is tightened to the drawing after, if you want."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag along the horizontal axis"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag along the vertical axis"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Drag from one place to another. It says how far apart they are in the values of the axes, and adds nothing to the data."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag from the base of a bar to its end. The end is what counts; drag from the end to draw its error bar."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Drag over one chart"
 msgstr ""
@@ -6978,8 +7267,32 @@ msgstr ""
 msgid "Drag to change the order"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a bar"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a curve"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a straight line"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Draw each axis from one known value to another, then type the two values. Hold Shift to draw it straight."
+msgstr ""
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Draw notes as"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Draw one bar first"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Drawn by hand. It can stay as it is, or be tightened to the line under it."
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -7030,6 +7343,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Each time you save, the text of that moment is kept here. You can compare it and go back to it."
 msgstr ""
 
 #: src/renderer/views/library/term-editor.ts
@@ -7220,6 +7537,14 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Enter ends the curve"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Enter ends the line"
+msgstr ""
+
 #: src/renderer/views/library/term-editor.ts
 msgid "Enter the preferred term."
 msgstr ""
@@ -7317,6 +7642,10 @@ msgstr ""
 msgid "Every report is kept as its own check, also where they disagree."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Every search is kept here with its results and what you decide."
 msgstr ""
@@ -7357,8 +7686,9 @@ msgstr ""
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
 msgstr ""
 
+#: src/renderer/views/agent/StartPage.tsx
 #: src/renderer/views/startup/Start.tsx
-msgid "Everything below that needs no agent works now."
+msgid "Everything below works without one."
 msgstr ""
 
 #: src/renderer/views/settings/Agent.tsx
@@ -7483,6 +7813,10 @@ msgstr ""
 msgid "Explain this passage: what it claims, what it rests on, and anything in it that needs checking."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Exponential"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Export"
@@ -7547,6 +7881,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Failed or inconclusive"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Farthest"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -7770,6 +8108,7 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -7848,6 +8187,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Find the folder…"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Find the ones like these"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -8080,6 +8423,10 @@ msgstr ""
 msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "For somebody with {PRODUCT_NAME}"
+msgstr ""
+
 #: src/renderer/views/settings/Agent.tsx
 msgid "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
 msgstr ""
@@ -8202,8 +8549,10 @@ msgid "Fri"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
+#: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -8236,6 +8585,10 @@ msgstr ""
 
 #: src/renderer/views/discover/found.ts
 msgid "from {from}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "from {result}"
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -8345,6 +8698,10 @@ msgstr ""
 msgid "Full: every pair counts 1."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Function"
+msgstr ""
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Funders"
 msgstr ""
@@ -8369,12 +8726,34 @@ msgstr ""
 msgid "Getting the full texts"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Give it a name…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Give it back…"
+msgstr ""
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Give the project a name."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Give the review back"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Given by"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back"
+msgstr ""
+
+#. placeholder {0}: row.title
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back to “{0}”?"
 msgstr ""
 
 #: src/renderer/views/settings/page.tsx
@@ -8385,8 +8764,16 @@ msgstr ""
 msgid "Go back to {back}: {label}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Go back to it…"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Go back to the original appearance"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Go back to this version…"
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
@@ -8743,6 +9130,10 @@ msgstr ""
 msgid "Horizontal axis"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "How do you sign?"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "How it bears on the claim"
 msgstr ""
@@ -8753,6 +9144,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "How manuscripts become a PDF, and what helps you write."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "How many points"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -8827,12 +9222,6 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
-#: src/renderer/views/library/ImportsInbox.tsx
-#: src/renderer/views/library/LibraryContainer.tsx
-#: src/renderer/views/library/LibrarySwitcher.tsx
-msgid "Import a .bib file…"
-msgstr ""
-
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Import a folder of PDFs"
 msgstr ""
@@ -8857,6 +9246,12 @@ msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Import references"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import references (.bib, .ris)…"
 msgstr ""
 
 #: src/renderer/views/library/KeywordPicker.tsx
@@ -9090,7 +9485,7 @@ msgid "Insert a value"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
-msgid "Insert a value of an accepted claim"
+msgid "Insert a value of a claim or of a table"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -9399,6 +9794,10 @@ msgstr ""
 msgid "It could not be loaded, so its providers are missing."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "it differs"
 msgstr ""
@@ -9492,6 +9891,10 @@ msgstr ""
 msgid "It is marked as yours. Add it to references from their Details."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It is never thinned out."
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "It is not finished"
 msgstr ""
@@ -9526,6 +9929,14 @@ msgstr ""
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "It is this one"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "It keeps the whole manuscript as it is now. It is never thinned out."
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -9645,6 +10056,10 @@ msgstr ""
 msgid "It was excluded from {library}, so it is deleted from there too."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "It was not saved"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr ""
@@ -9663,6 +10078,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its code"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Its corners only"
 msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
@@ -9685,6 +10104,7 @@ msgstr ""
 msgid "its file is missing"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/references.ts
 msgid "Its file is missing"
 msgstr ""
@@ -9896,6 +10316,10 @@ msgstr ""
 msgid "Kept as plain keywords, because their term goes to another library"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Kept by Kinquiria, {time}"
+msgstr ""
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Kept in a file only you can read. It is never shown again, sent to a model or written to a log."
 msgstr ""
@@ -10032,6 +10456,10 @@ msgid "Keywords chosen for this project"
 msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
+msgid "Keywords come from your references: the ones their authors print, and the ones you write."
+msgstr ""
+
+#: src/renderer/views/library/Keywords.tsx
 msgid "Keywords come from your references: the ones their authors print, the ones the agent suggests and you accept, and the ones you write."
 msgstr ""
 
@@ -10054,6 +10482,7 @@ msgstr ""
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
+#: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Kind"
@@ -10331,6 +10760,7 @@ msgstr ""
 msgid "Limits and package sources…"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/map/CardDetails.tsx
 #: src/renderer/views/map/MapCanvas.tsx
@@ -10362,6 +10792,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "Line {line} was added to the preamble. Figures, tables and values need it."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "line {line}, page {page}"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -10511,6 +10945,7 @@ msgstr ""
 msgid "Log"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Logarithmic"
 msgstr ""
@@ -10727,6 +11162,7 @@ msgstr ""
 msgid "Make a map to start thinking on a canvas."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/Remembers.tsx
@@ -10789,6 +11225,14 @@ msgstr ""
 msgid "Make the PDF"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Makes one file with your {what}. Send it to {from} as you like."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Makes one file. You send it as you like: {PRODUCT_NAME} sends nothing."
+msgstr ""
+
 #: src/renderer/views/library/review-queue.ts
 msgid "Makes one preferred term with these words. Your references keep the words their authors printed."
 msgstr ""
@@ -10830,6 +11274,7 @@ msgstr ""
 msgid "Manage libraries…"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "manuscript"
 msgstr ""
@@ -10923,6 +11368,10 @@ msgstr ""
 msgid "Marked as retracted by you"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Marked, with no words"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Marking a source as retracted"
 msgstr ""
@@ -10962,6 +11411,19 @@ msgstr ""
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "Mean {y} for each {x}"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Measure"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/MeasureNote.tsx
+msgid "Measured on {from}"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/MeasureNote.tsx
+msgid "Measured on the picture. These are not the authors’ numbers."
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -11177,6 +11639,7 @@ msgstr ""
 msgid "Monospace"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -11230,6 +11693,11 @@ msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "More colour schemes, reset"
+msgstr ""
+
+#. placeholder {0}: row.title
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "More for {0}"
 msgstr ""
 
 #: src/renderer/views/settings/page.tsx
@@ -11336,7 +11804,7 @@ msgid "Move or copy"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-msgid "Move points (V)"
+msgid "Move points and lines"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -11423,6 +11891,8 @@ msgstr ""
 msgid "My view"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -11463,6 +11933,15 @@ msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Name or type"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Name this version"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Name this version…"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -11512,6 +11991,10 @@ msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Never read"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Never: the documents of your library, conversations, notes, data and settings"
 msgstr ""
 
 #: src/renderer/views/files/FileTree.tsx
@@ -11714,6 +12197,10 @@ msgstr ""
 msgid "Next (Enter)"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Next change"
+msgstr ""
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Next match"
 msgstr ""
@@ -11767,12 +12254,7 @@ msgid "No abstract was found in the text."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
-msgid "No accepted claim of this project has this value."
-msgstr ""
-
-#: src/renderer/views/agent/AgentShell.tsx
-#: src/renderer/views/discover/DiscoverPage.tsx
-msgid "No agent is connected."
+msgid "No accepted claim and no table of this project has this value."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -11909,6 +12391,10 @@ msgstr ""
 msgid "No library of this project can be added to: add or create one in Libraries"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "No line could be told apart beside your drawing, so it stays as you drew it. Draw it nearer, or pick the colour of the series."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No line of the text was named. The end of the log says where it stopped."
 msgstr ""
@@ -11945,14 +12431,6 @@ msgstr ""
 #: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "No model chosen"
-msgstr ""
-
-#: src/renderer/views/ledger/ClaimPanel.tsx
-msgid "No model is connected."
-msgstr ""
-
-#: src/renderer/views/ledger/ClaimPanel.tsx
-msgid "No model is connected. The rest works without one."
 msgstr ""
 
 #: src/renderer/views/setup/SetupItem.tsx
@@ -11992,7 +12470,7 @@ msgid "No notes yet"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
-msgid "No numbers could be read in this picture. Click two places on each axis whose value you know, and type the values."
+msgid "No numbers could be read in this picture. Click two places on each axis whose value you know, or drag along the axis from one to the other. Then type the values."
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -12765,6 +13243,10 @@ msgstr ""
 msgid "Notebook, read only"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "notebooks"
+msgstr ""
+
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Notebooks"
 msgstr ""
@@ -12846,6 +13328,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Nothing answers it"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Nothing changed"
 msgstr ""
 
 #: src/renderer/views/files/FilesShell.tsx
@@ -13070,6 +13556,10 @@ msgstr ""
 msgid "now"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Now"
+msgstr ""
+
 #. placeholder {0}: placed.page
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Now on p. {0}. The words are the same."
@@ -13118,6 +13608,7 @@ msgid "Off"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/views/files/FileViewer.tsx
 msgid "OK"
 msgstr ""
@@ -13352,6 +13843,14 @@ msgstr ""
 msgid "Open a file from the tree to read it here."
 msgstr ""
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Open a review copy…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Open a review that came back…"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -13527,6 +14026,7 @@ msgstr ""
 msgid "Open the note"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the notebook"
 msgstr ""
@@ -13546,6 +14046,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Open the PDF at this figure"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Open the result"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckDetails.tsx
@@ -13691,6 +14195,10 @@ msgstr ""
 msgid "Others can then cite it."
 msgstr ""
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Others see it on your comments, your suggestions and the review copies you send."
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Outcome"
 msgstr ""
@@ -13762,9 +14270,14 @@ msgstr ""
 msgid "Page {number} of {name}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/views/agent/citation-words.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "page {page}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "page {page}, on {on}"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -14075,8 +14588,20 @@ msgstr ""
 msgid "Points"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Points along it"
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Points need it."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Polynomial"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Power law"
 msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx
@@ -14133,6 +14658,10 @@ msgstr ""
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Previous (Shift+Enter)"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Previous change"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -14699,6 +15228,7 @@ msgid "Reminder"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -14783,8 +15313,16 @@ msgstr ""
 msgid "Remove the key"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Remove the name"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Remove the series"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Remove those without a name older than 30 days"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDock.tsx
@@ -15034,6 +15572,7 @@ msgid "Rests on estimated data"
 msgstr ""
 
 #: src/renderer/ui/claim-words.ts
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/scripts/dialogs.tsx
@@ -15220,6 +15759,10 @@ msgstr ""
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Row"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "row {row}"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -15561,6 +16104,7 @@ msgid "Sat"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
@@ -15624,12 +16168,20 @@ msgstr ""
 msgid "Save search"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Save the file…"
+msgstr ""
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Save the graph as a picture"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Save the list as…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Save the name"
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -15709,6 +16261,10 @@ msgstr ""
 msgid "Script"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "scripts"
+msgstr ""
+
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Scripts"
 msgstr ""
@@ -15745,10 +16301,15 @@ msgstr ""
 msgid "Search and preview…"
 msgstr ""
 
+#: src/renderer/views/agent/MeaningOffer.tsx
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/setup/setup-items.ts
 msgid "Search by meaning"
+msgstr ""
+
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Search by meaning also finds what is said in other words, or in another language."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -15796,7 +16357,7 @@ msgid "Search in the text"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
-msgid "Search in your accepted claims"
+msgid "Search in your claims and tables"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -16162,6 +16723,14 @@ msgstr ""
 msgid "Send a test"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Send for review"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Send for review…"
+msgstr ""
+
 #: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/startup/Start.tsx
 msgid "Send message"
@@ -16181,6 +16750,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Send to review"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "Sent for review"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -16246,6 +16819,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Set this finding aside?"
+msgstr ""
+
+#: src/renderer/ui/AgentModel.tsx
+msgid "Set up a model"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
@@ -16385,6 +16962,7 @@ msgstr ""
 
 #: src/renderer/ui/Diff.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Show all"
 msgstr ""
 
@@ -16637,6 +17215,10 @@ msgstr ""
 msgid "Skip this site"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Slope"
+msgstr ""
+
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Small map"
 msgstr ""
@@ -16758,6 +17340,14 @@ msgstr ""
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Sources claims rest on"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Space the versions use"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Space they use…"
 msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
@@ -16958,6 +17548,10 @@ msgstr ""
 msgid "Stops what the agent is doing"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Straight line"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Straighten"
 msgstr ""
@@ -16969,6 +17563,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Strength"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Struck out"
 msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
@@ -17252,6 +17850,11 @@ msgstr ""
 msgid "Take {name} off this list"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Take back"
+msgstr ""
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Take off this list. The folder stays."
 msgstr ""
@@ -17376,6 +17979,10 @@ msgstr ""
 msgid "Text of the card"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "Text of the manuscript"
+msgstr ""
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Text source"
 msgstr ""
@@ -17434,6 +18041,7 @@ msgid "the agent"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -17499,22 +18107,18 @@ msgstr ""
 msgid "The agent has a question"
 msgstr ""
 
-#: src/renderer/views/reader/ReaderShell.tsx
-msgid "The agent is not available"
-msgstr ""
-
 #. placeholder {0}: outcome.keywordCount
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent is reading {0, plural, one {# keyword} other {# keywords}}. The words it finds that mean the same will wait here."
 msgstr ""
 
-#. placeholder {0}: import { normalizeKeyword } from "@kinquiria/library/keywords"; import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { type ReactNode, useMemo, useState } from "react"; import { useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { type BuildTerm, goBuild, HREF } from "../../route"; import { copyText } from "../../ui/clipboard"; import { Fold } from "../../ui/Fold"; import { Icon } from "../../ui/Icon"; import { MenuButton, type MenuRow } from "../../ui/Menu"; import { ShowMore } from "../../ui/ShowMore"; import { Unavailable } from "../../ui/Unavailable"; import { askVariants } from "./ask-variants"; import { type KeywordListRow, keywordOptions } from "./keyword-group-list"; import { ProjectButton, ProjectLine, ProjectUses, useProjectChange } from "./ProjectToggle"; import { inProject, type ProjectItem, type ProjectRef } from "./project-selection"; import { ReferenceModal } from "./ReferenceModal"; import { TermEditor } from "./TermEditor"; import { authorYear } from "./taxonomy-editor"; import { inLibrary, saveTerm, type TermDraft, termDraft } from "./term-editor"; import type { SourceRow } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { Origin, QueueLink, useSay } from "./vocabulary-ui"; const DOCUMENTS_SHOWN = 5; /** * The list of references shared by the Details of a keyword and of a connection of the map (keyword-dock.js * `documentList`): five rows, then "Show all N" / "Show fewer"; a title opens the reference in a window. `resetKey` folds * the list again when the panel moves to another subject; `cite` writes the citation before the title. */ export function DocumentsList({ sources, listId, moreId, resetKey, cite = false, }: { sources: readonly SourceRow[]; listId: string; moreId: string; resetKey: string; cite?: boolean; }) { const { t } = useLingui(); const [expanded, setExpanded] = useState<string>(); const [reference, setReference] = useState<string>(); const showAll = expanded === resetKey; const shown = showAll ? sources : sources.slice(0, DOCUMENTS_SHOWN); return ( <> <ul className="kt-docs" id={listId}> {shown.map((source) => ( <li key={source.qualifiedRef}> {cite && <span className="kt-cite">{authorYear(source.firstAuthor, source.year)}</span>} <button className="kt-doc" type="button" aria-haspopup="dialog" onClick={() => setReference(source.qualifiedRef)} > {source.title || source.qualifiedRef} </button> </li> ))} </ul> <ShowMore id={moreId} expanded={showAll} controls={listId} collapsedLabel={t`Show all ${sources.length}`} expandedLabel={t`Show fewer`} hidden={sources.length <= DOCUMENTS_SHOWN} onToggle={() => setExpanded(showAll ? undefined : resetKey)} /> {reference && ( <ReferenceModal qualifiedRef={reference} onClose={() => setReference(undefined)} /> )} </> ); } /** The one preferred term editor, saving to the vocabulary it is given. */ export function KeywordTermEditor({ draft, vocabulary, onClose, onSaved, }: { draft: TermDraft; vocabulary: Vocabulary; onClose(): void; onSaved?: (() => void) | undefined; }) { const { t } = useLingui(); const bridge = useBridge(); const concepts = vocabulary.concepts ?? []; const keywords = useMemo( () => keywordOptions(vocabulary.index?.groups ?? [], concepts, vocabulary.provenance), [vocabulary.index, concepts, vocabulary.provenance], ); return ( <TermEditor title={draft.conceptId ? t`Edit preferred term` : t`New preferred term`} draft={draft} keywords={keywords} concepts={concepts} scope={vocabulary.scope} onCancel={onClose} onSave={async ({ name, variants }) => { await saveTerm( inLibrary( (method, params) => bridge.request(method as "vocabulary.concept.bind", params as never), vocabulary.libraryId, ), { ...draft, name, variants }, concepts, ); onSaved?.(); onClose(); }} /> ); } /** What a row searches in Discover: a preferred term searches its variants too. */ export const buildTermOf = (row: KeywordListRow): BuildTerm => row.kind === "term" ? { name: row.label, kind: "concept", labels: row.members.map((member) => member.label) } : { name: row.label, kind: "keyword" }; const SCHEME = { keyword: "kw", term: "term", theme: "theme" } as const; /** The link a note, a map or a manuscript uses to name a keyword, a term or a theme (ADR-0038 decision 5). */ export const noteLink = (ref: ProjectRef): string => `[[${SCHEME[ref.kind]}:${ref.libraryId}/${ref.id}]]`; /** The row of a "…" menu that copies that link and says so. */ export function useCopyLink() { const { t } = useLingui(); const { say } = useSay(); return (ref: ProjectRef | undefined): readonly MenuRow[] => ref === undefined ? [] : [ { label: t`Copy a link for notes`, icon: "copy", run: () => { const link = noteLink(ref); void copyText(link).then(() => say( <Trans> Copied: <code>{link}</code> </Trans>, ), ); }, }, ]; } /** The notes that have a tag which is one of these names (P25). */ function NotesFold({ names }: { names: readonly string[] }) { const { t } = useLingui(); const notes = useRequest("notes.list", {}); useEvent("project.changed", notes.reload); const wanted = new Set(names.map(normalizeKeyword)); const tagged = (notes.data?.notes ?? []).filter((note) => note.tags.some((tag) => wanted.has(normalizeKeyword(tag))), ); return ( <Fold label={t`Notes`} end={<span className="meta tnum">{tagged.length}</span>}> {tagged.length === 0 ? ( <p className="ref-line"> <Trans>No note has this tag.</Trans> </p> ) : ( <ul className="kt-list"> {tagged.map((note) => ( <li key={note.path}> <a className="wikilink-text" href={HREF.map}> {note.name} </a> </li> ))} </ul> )} </Fold> ); } export { NotesFold }; export type KeywordPage = "keywords" | "taxonomy" | "map"; /** * The Details of ONE keyword or preferred term (keyword-dock.js): what it is, whether the project has it, and folded, its * variants, references, notes, uses and history. Keywords, Taxonomy (a keyword of a theme) and the map show the same one. */ export function KeywordDetails({ vocabulary, row, page, onShow, extra, }: { vocabulary: Vocabulary; row: KeywordListRow | undefined; page: KeywordPage; /** Opens the row in the list of keywords or on the map. */ onShow(page: "keywords" | "map", row: KeywordListRow): void; /** Folded sections of the page itself, put first (the map: Appears together with). */ extra?: ReactNode; }) { const { t } = useLingui(); const bridge = useBridge(); const { say, fail } = useSay(); const copyLink = useCopyLink(); const change = useProjectChange(); const [editing, setEditing] = useState<TermDraft>(); const { libraryId, readOnly } = vocabulary; const inThis = libraryId === null ? {} : { libraryId }; // The references of a keyword are the ones that print it and the ones it was given to: by a person, or by // the agent and accepted (ADR-0057). const listed = useRequest( "keywords.documents", row === undefined ? null : { ...inThis, normalForms: [...row.forms], inferred: true }, ); useEvent("keywords.changed", listed.reload); useEvent("library.changed", listed.reload); if (vocabulary.loading) return <Unavailable title={t`Details`}>{t`Loading keywords…`}</Unavailable>; const failure = vocabulary.error ?? vocabulary.conceptsError; if (failure !== undefined) return <Unavailable title={t`Details`}>{failure}</Unavailable>; if (row === undefined) return null; const { concept, members } = row; const isTerm = concept !== undefined; const project: ProjectItem | undefined = vocabulary.projectItems.get(row.id); const refs = new Set( listed.data?.documents.map((document) => document.qualifiedRef) ?? row.sources, ); const documents = (vocabulary.sources ?? []).filter((source) => refs.has(source.qualifiedRef)); const printed = members.flatMap((member) => member.printed); const history = isTerm ? concept.history .map(({ ts, detail, approvedBy }) => ({ ts, text: `${detail} · ${approvedBy}` })) .reverse() : (vocabulary.provenance?.get(row.normalForm)?.assertions ?? []) .map(({ ts, origin, by }) => ({ ts, text: origin === "manual" ? t`Added by ${by}` : t`Suggested by the agent, accepted by ${by}`, })) .sort((a, b) => (a.ts < b.ts ? 1 : -1)); // A preferred term is asked for by the normal form of its name; a keyword by its own. const ask = async () => { const outcome = await askVariants( (method, params) => bridge.request(method, params), isTerm ? normalizeKeyword(concept.preferredLabel) : row.normalForm, libraryId, ); if (outcome.state !== "started") return fail(new Error(outcome.reason)); say( <Trans> The agent is reading{" "} {plural(documents.length, { one: "# reference", other: "# references" })} of {row.label}. The variants it finds will wait in the <QueueLink />. </Trans>, ); }; // A term with fewer than two variants is not one any more: taking out all but one splits it. const split = async () => { if (!isTerm) return; const { id, forms, preferredLabel } = concept; try { for (const form of forms.slice(1)) await bridge.request("vocabulary.concept.unbind", { ...inThis, conceptId: id, form }); say( t`${preferredLabel} is now ${plural(forms.length, { one: "# separate keyword", other: "# separate keywords" })}.`, () => bridge.request("vocabulary.concept.bind", { ...inThis, forms: [...forms], preferredLabel, }), ); } catch (error) { fail(error); } }; const cited = project !== undefined && !project.state.selected && inProject(project.state); const menu = (): readonly MenuRow[] => [ { label: t`Search literature with it…`, icon: "search", run: () => goBuild([buildTermOf(row)]), }, ...(page === "keywords" ? [] : [ { label: t`Show in Keywords`, icon: "tag" as const, run: () => onShow("keywords", row), }, ]), ...(page === "map" ? [] : [ { label: t`Show on the map`, icon: "scatter" as const, run: () => onShow("map", row), }, ]), ...copyLink(project?.refs[0]), // Chosen as well as cited, it stays when the citations go. ...(cited ? [ { label: t`Add to project`, icon: "pin" as const, run: () => void change.run({ action: "add", refs: project.refs }), }, ] : []), ...(readOnly === undefined ? [ { label: t`Ask the agent for variants`, icon: "sparkle" as const, run: () => void ask(), }, ...(isTerm ? [ "-" as const, { label: t`Split into ${row.forms.length} keywords`, icon: "split" as const, run: () => void split(), }, ] : []), ] : []), ]; return ( <div className="dock-scroll ref-scroll" id="kd-single" key={row.id}> <section className="ref-sec" aria-labelledby="kd-name"> <div className="ref-kind"> <span className="chip"> <Icon name={isTerm ? "layers" : "tag"} /> {isTerm ? <Trans>Preferred term</Trans> : <Trans>Keyword</Trans>} </span> <div className="menu-anchor kt-more-anchor"> <MenuButton id="kd-more" label={t`More about this keyword`} title={t`More`} rows={menu} /> </div> </div> <h2 className="ref-title" id="kd-name"> {row.label} </h2> <div className="kt-line"> <span>{t`${plural(row.sourceCount, { one: "# reference", other: "# references" })}`}</span> <Origin row={row} /> </div> {project !== undefined && <ProjectLine item={project} />} <div className="ref-actions"> {project !== undefined && <ProjectButton item={project} />} <button className="btn" type="button" id="edit-term" aria-haspopup="dialog" disabled={readOnly !== undefined} title={readOnly} onClick={() => setEditing(termDraft(row.forms, vocabulary.concepts ?? [], concept))} > <Icon name={isTerm ? "pencil" : "layers"} /> {isTerm ? <Trans>Edit…</Trans> : <Trans>Add to a term…</Trans>} </button> </div> {readOnly !== undefined && ( <p className="kt-line"> <Icon name="lock" /> {readOnly} </p> )} </section> {extra} <Fold label={isTerm ? t`Variants` : t`Printed as`} end={<span className="meta tnum">{isTerm ? members.length : printed.length}</span>} opened={isTerm && page === "keywords"} > <ul className="kt-list" id="kd-variant-rows"> {isTerm ? ( members.map((member) => ( <li key={member.form}> <span className="kt-li-main"> <span className="kt-li-name">{member.label}</span> {member.printed.length > 0 && ( <span className="kt-printed"> <Trans>Printed as {member.printed.join(", ")}</Trans> </span> )} </span> <span className="kt-count tnum">{member.count}</span> </li> )) ) : printed.length > 0 ? ( printed.map((label) => ( <li key={label}> <span className="kt-li-name">{label}</span> </li> )) ) : ( <li> <span className="meta"> {row.written ? ( <Trans>You wrote this keyword; no reference prints it.</Trans> ) : ( <Trans>No reference prints it.</Trans> )} </span> </li> )} </ul> </Fold> <Fold label={t`References`} end={<span className="meta tnum">{documents.length}</span>} id="kd-references" > <DocumentsList sources={documents} listId="group-documents" moreId="kd-docs-more" resetKey={row.id} /> </Fold> {/* On the map, Details says what is linked; the rest is one step away in Keywords. */} {page !== "map" && ( <> <NotesFold names={[row.label, ...row.forms]} /> {project !== undefined && ( <Fold label={t`Used in`} end={<span className="meta tnum">{project.state.cited.length}</span>} > <ProjectUses item={project} /> </Fold> )} <Fold label={t`History`} end={<span className="meta tnum">{history.length}</span>}> {history.length === 0 ? ( <p className="ref-line"> <Trans>Nobody has changed it.</Trans> </p> ) : ( <ul className="hist" id="kd-hist-rows"> {history.map((event) => ( <li key={`${event.ts}\n${event.text}`}> <time>{event.ts.slice(0, 10)}</time> <span>{event.text}</span> </li> ))} </ul> )} </Fold> </> )} {editing !== undefined && ( <KeywordTermEditor draft={editing} vocabulary={vocabulary} onClose={() => setEditing(undefined)} /> )} </div> ); } 
+#. placeholder {0}: import { normalizeKeyword } from "@kinquiria/library/keywords"; import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { type ReactNode, useMemo, useState } from "react"; import { useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { type BuildTerm, goBuild, HREF } from "../../route"; import { copyText } from "../../ui/clipboard"; import { Fold } from "../../ui/Fold"; import { Icon } from "../../ui/Icon"; import { MenuButton, type MenuRow } from "../../ui/Menu"; import { ShowMore } from "../../ui/ShowMore"; import { Unavailable } from "../../ui/Unavailable"; import { askVariants } from "./ask-variants"; import { type KeywordListRow, keywordOptions } from "./keyword-group-list"; import { ProjectButton, ProjectLine, ProjectUses, useProjectChange } from "./ProjectToggle"; import { inProject, type ProjectItem, type ProjectRef } from "./project-selection"; import { ReferenceModal } from "./ReferenceModal"; import { TermEditor } from "./TermEditor"; import { authorYear } from "./taxonomy-editor"; import { inLibrary, saveTerm, type TermDraft, termDraft } from "./term-editor"; import type { SourceRow } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { Origin, QueueLink, useSay } from "./vocabulary-ui"; const DOCUMENTS_SHOWN = 5; /** * The list of references shared by the Details of a keyword and of a connection of the map (keyword-dock.js * `documentList`): five rows, then "Show all N" / "Show fewer"; a title opens the reference in a window. `resetKey` folds * the list again when the panel moves to another subject; `cite` writes the citation before the title. */ export function DocumentsList({ sources, listId, moreId, resetKey, cite = false, }: { sources: readonly SourceRow[]; listId: string; moreId: string; resetKey: string; cite?: boolean; }) { const { t } = useLingui(); const [expanded, setExpanded] = useState<string>(); const [reference, setReference] = useState<string>(); const showAll = expanded === resetKey; const shown = showAll ? sources : sources.slice(0, DOCUMENTS_SHOWN); return ( <> <ul className="kt-docs" id={listId}> {shown.map((source) => ( <li key={source.qualifiedRef}> {cite && <span className="kt-cite">{authorYear(source.firstAuthor, source.year)}</span>} <button className="kt-doc" type="button" aria-haspopup="dialog" onClick={() => setReference(source.qualifiedRef)} > {source.title || source.qualifiedRef} </button> </li> ))} </ul> <ShowMore id={moreId} expanded={showAll} controls={listId} collapsedLabel={t`Show all ${sources.length}`} expandedLabel={t`Show fewer`} hidden={sources.length <= DOCUMENTS_SHOWN} onToggle={() => setExpanded(showAll ? undefined : resetKey)} /> {reference && ( <ReferenceModal qualifiedRef={reference} onClose={() => setReference(undefined)} /> )} </> ); } /** The one preferred term editor, saving to the vocabulary it is given. */ export function KeywordTermEditor({ draft, vocabulary, onClose, onSaved, }: { draft: TermDraft; vocabulary: Vocabulary; onClose(): void; onSaved?: (() => void) | undefined; }) { const { t } = useLingui(); const bridge = useBridge(); const concepts = vocabulary.concepts ?? []; const keywords = useMemo( () => keywordOptions(vocabulary.index?.groups ?? [], concepts, vocabulary.provenance), [vocabulary.index, concepts, vocabulary.provenance], ); return ( <TermEditor title={draft.conceptId ? t`Edit preferred term` : t`New preferred term`} draft={draft} keywords={keywords} concepts={concepts} scope={vocabulary.scope} onCancel={onClose} onSave={async ({ name, variants }) => { await saveTerm( inLibrary( (method, params) => bridge.request(method as "vocabulary.concept.bind", params as never), vocabulary.libraryId, ), { ...draft, name, variants }, concepts, ); onSaved?.(); onClose(); }} /> ); } /** What a row searches in Discover: a preferred term searches its variants too. */ export const buildTermOf = (row: KeywordListRow): BuildTerm => row.kind === "term" ? { name: row.label, kind: "concept", labels: row.members.map((member) => member.label) } : { name: row.label, kind: "keyword" }; const SCHEME = { keyword: "kw", term: "term", theme: "theme" } as const; /** The link a note, a map or a manuscript uses to name a keyword, a term or a theme (ADR-0038 decision 5). */ export const noteLink = (ref: ProjectRef): string => `[[${SCHEME[ref.kind]}:${ref.libraryId}/${ref.id}]]`; /** The row of a "…" menu that copies that link and says so. */ export function useCopyLink() { const { t } = useLingui(); const { say } = useSay(); return (ref: ProjectRef | undefined): readonly MenuRow[] => ref === undefined ? [] : [ { label: t`Copy a link for notes`, icon: "copy", run: () => { const link = noteLink(ref); void copyText(link).then(() => say( <Trans> Copied: <code>{link}</code> </Trans>, ), ); }, }, ]; } /** The notes that have a tag which is one of these names (P25). */ function NotesFold({ names }: { names: readonly string[] }) { const { t } = useLingui(); const notes = useRequest("notes.list", {}); useEvent("project.changed", notes.reload); const wanted = new Set(names.map(normalizeKeyword)); const tagged = (notes.data?.notes ?? []).filter((note) => note.tags.some((tag) => wanted.has(normalizeKeyword(tag))), ); return ( <Fold label={t`Notes`} end={<span className="meta tnum">{tagged.length}</span>}> {tagged.length === 0 ? ( <p className="ref-line"> <Trans>No note has this tag.</Trans> </p> ) : ( <ul className="kt-list"> {tagged.map((note) => ( <li key={note.path}> <a className="wikilink-text" href={HREF.map}> {note.name} </a> </li> ))} </ul> )} </Fold> ); } export { NotesFold }; export type KeywordPage = "keywords" | "taxonomy" | "map"; /** * The Details of ONE keyword or preferred term (keyword-dock.js): what it is, whether the project has it, and folded, its * variants, references, notes, uses and history. Keywords, Taxonomy (a keyword of a theme) and the map show the same one. */ export function KeywordDetails({ vocabulary, row, page, onShow, extra, }: { vocabulary: Vocabulary; row: KeywordListRow | undefined; page: KeywordPage; /** Opens the row in the list of keywords or on the map. */ onShow(page: "keywords" | "map", row: KeywordListRow): void; /** Folded sections of the page itself, put first (the map: Appears together with). */ extra?: ReactNode; }) { const { t } = useLingui(); const bridge = useBridge(); const { say, fail } = useSay(); const copyLink = useCopyLink(); const change = useProjectChange(); const [editing, setEditing] = useState<TermDraft>(); const { libraryId, readOnly } = vocabulary; const inThis = libraryId === null ? {} : { libraryId }; // The references of a keyword are the ones that print it and the ones it was given to: by a person, or by // the agent and accepted (ADR-0057). const listed = useRequest( "keywords.documents", row === undefined ? null : { ...inThis, normalForms: [...row.forms], inferred: true }, ); useEvent("keywords.changed", listed.reload); useEvent("library.changed", listed.reload); if (vocabulary.loading) return <Unavailable title={t`Details`}>{t`Loading keywords…`}</Unavailable>; const failure = vocabulary.error ?? vocabulary.conceptsError; if (failure !== undefined) return <Unavailable title={t`Details`}>{failure}</Unavailable>; if (row === undefined) return null; const { concept, members } = row; const isTerm = concept !== undefined; const project: ProjectItem | undefined = vocabulary.projectItems.get(row.id); const refs = new Set( listed.data?.documents.map((document) => document.qualifiedRef) ?? row.sources, ); const documents = (vocabulary.sources ?? []).filter((source) => refs.has(source.qualifiedRef)); const printed = members.flatMap((member) => member.printed); const history = isTerm ? concept.history .map(({ ts, detail, approvedBy }) => ({ ts, text: `${detail} · ${approvedBy}` })) .reverse() : (vocabulary.provenance?.get(row.normalForm)?.assertions ?? []) .map(({ ts, origin, by }) => ({ ts, text: origin === "manual" ? t`Added by ${by}` : t`Suggested by the agent, accepted by ${by}`, })) .sort((a, b) => (a.ts < b.ts ? 1 : -1)); // A preferred term is asked for by the normal form of its name; a keyword by its own. const ask = async () => { const outcome = await askVariants( (method, params) => bridge.request(method, params), isTerm ? normalizeKeyword(concept.preferredLabel) : row.normalForm, libraryId, ); if (outcome.state !== "started") return fail(new Error(outcome.reason)); say( <Trans> The agent is reading{" "} {plural(documents.length, { one: "# reference", other: "# references" })} of {row.label}. The variants it finds will wait in the <QueueLink />. </Trans>, ); }; // A term with fewer than two variants is not one any more: taking out all but one splits it. const split = async () => { if (!isTerm) return; const { id, forms, preferredLabel } = concept; try { for (const form of forms.slice(1)) await bridge.request("vocabulary.concept.unbind", { ...inThis, conceptId: id, form }); say( t`${preferredLabel} is now ${plural(forms.length, { one: "# separate keyword", other: "# separate keywords" })}.`, () => bridge.request("vocabulary.concept.bind", { ...inThis, forms: [...forms], preferredLabel, }), ); } catch (error) { fail(error); } }; const cited = project !== undefined && !project.state.selected && inProject(project.state); const menu = (): readonly MenuRow[] => [ { label: t`Search literature with it…`, icon: "search", run: () => goBuild([buildTermOf(row)]), }, ...(page === "keywords" ? [] : [ { label: t`Show in Keywords`, icon: "tag" as const, run: () => onShow("keywords", row), }, ]), ...(page === "map" ? [] : [ { label: t`Show on the map`, icon: "scatter" as const, run: () => onShow("map", row), }, ]), ...copyLink(project?.refs[0]), // Chosen as well as cited, it stays when the citations go. ...(cited ? [ { label: t`Add to project`, icon: "pin" as const, run: () => void change.run({ action: "add", refs: project.refs }), }, ] : []), ...(readOnly === undefined ? [ { label: t`Ask the agent for variants`, icon: "sparkle" as const, agent: true as const, run: () => void ask(), }, ...(isTerm ? [ "-" as const, { label: t`Split into ${row.forms.length} keywords`, icon: "split" as const, run: () => void split(), }, ] : []), ] : []), ]; return ( <div className="dock-scroll ref-scroll" id="kd-single" key={row.id}> <section className="ref-sec" aria-labelledby="kd-name"> <div className="ref-kind"> <span className="chip"> <Icon name={isTerm ? "layers" : "tag"} /> {isTerm ? <Trans>Preferred term</Trans> : <Trans>Keyword</Trans>} </span> <div className="menu-anchor kt-more-anchor"> <MenuButton id="kd-more" label={t`More about this keyword`} title={t`More`} rows={menu} /> </div> </div> <h2 className="ref-title" id="kd-name"> {row.label} </h2> <div className="kt-line"> <span>{t`${plural(row.sourceCount, { one: "# reference", other: "# references" })}`}</span> <Origin row={row} /> </div> {project !== undefined && <ProjectLine item={project} />} <div className="ref-actions"> {project !== undefined && <ProjectButton item={project} />} <button className="btn" type="button" id="edit-term" aria-haspopup="dialog" disabled={readOnly !== undefined} title={readOnly} onClick={() => setEditing(termDraft(row.forms, vocabulary.concepts ?? [], concept))} > <Icon name={isTerm ? "pencil" : "layers"} /> {isTerm ? <Trans>Edit…</Trans> : <Trans>Add to a term…</Trans>} </button> </div> {readOnly !== undefined && ( <p className="kt-line"> <Icon name="lock" /> {readOnly} </p> )} </section> {extra} <Fold label={isTerm ? t`Variants` : t`Printed as`} end={<span className="meta tnum">{isTerm ? members.length : printed.length}</span>} opened={isTerm && page === "keywords"} > <ul className="kt-list" id="kd-variant-rows"> {isTerm ? ( members.map((member) => ( <li key={member.form}> <span className="kt-li-main"> <span className="kt-li-name">{member.label}</span> {member.printed.length > 0 && ( <span className="kt-printed"> <Trans>Printed as {member.printed.join(", ")}</Trans> </span> )} </span> <span className="kt-count tnum">{member.count}</span> </li> )) ) : printed.length > 0 ? ( printed.map((label) => ( <li key={label}> <span className="kt-li-name">{label}</span> </li> )) ) : ( <li> <span className="meta"> {row.written ? ( <Trans>You wrote this keyword; no reference prints it.</Trans> ) : ( <Trans>No reference prints it.</Trans> )} </span> </li> )} </ul> </Fold> <Fold label={t`References`} end={<span className="meta tnum">{documents.length}</span>} id="kd-references" > <DocumentsList sources={documents} listId="group-documents" moreId="kd-docs-more" resetKey={row.id} /> </Fold> {/* On the map, Details says what is linked; the rest is one step away in Keywords. */} {page !== "map" && ( <> <NotesFold names={[row.label, ...row.forms]} /> {project !== undefined && ( <Fold label={t`Used in`} end={<span className="meta tnum">{project.state.cited.length}</span>} > <ProjectUses item={project} /> </Fold> )} <Fold label={t`History`} end={<span className="meta tnum">{history.length}</span>}> {history.length === 0 ? ( <p className="ref-line"> <Trans>Nobody has changed it.</Trans> </p> ) : ( <ul className="hist" id="kd-hist-rows"> {history.map((event) => ( <li key={`${event.ts}\n${event.text}`}> <time>{event.ts.slice(0, 10)}</time> <span>{event.text}</span> </li> ))} </ul> )} </Fold> </> )} {editing !== undefined && ( <KeywordTermEditor draft={editing} vocabulary={vocabulary} onClose={() => setEditing(undefined)} /> )} </div> ); } 
 #. placeholder {1}: row.label
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "The agent is reading {0} of {1}. The variants it finds will wait in the <0/>."
 msgstr ""
 
-#. placeholder {0}: /** * Small parts every vocabulary page shares (docs/design/mockups/vocabulary-ui.js): who gave a keyword to its references, * the line that says what happened with its Undo, the dialog with one decision, and *Suggest missing keywords*. */ import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState, } from "react"; import { createPortal } from "react-dom"; import { messageOf, refusalOf, useBridge } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { HREF, useRoute } from "../../route"; import { Icon, type IconName } from "../../ui/Icon"; import type { MenuAction } from "../../ui/Menu"; import { Modal } from "../../ui/Modal"; import type { KeywordMember } from "./keyword-group-list"; import { fileName } from "./library-import"; import { isWritable, type Location, nameOf } from "./types"; /** Who gave a keyword, a term or a variant to its references: the authors, the agent or the person. */ export function Origin({ row, }: { row: Pick<KeywordMember, "extracted" | "inferred" | "manual" | "written">; }) { const { t } = useLingui(); const { extracted, inferred, manual, written } = row; return ( <span className="kt-prov"> {extracted + inferred + manual === 0 && written && ( <span>{t`by you, no references yet`}</span> )} {extracted > 0 && ( <span title={t`Printed by the authors in their keywords`}> <Trans>{extracted} by authors</Trans> </span> )} {inferred > 0 && ( <span className="is-inferred" title={t`Suggested by the agent and accepted by you. The authors did not print it.`} > <Icon name="sparkle" /> <Trans>{inferred} by the agent</Trans> </span> )} {manual > 0 && ( <span title={t`Added by you`}> <Icon name="user" /> <Trans>{manual} by you</Trans> </span> )} </span> ); } interface Said { readonly text: ReactNode; readonly undo?: (() => Promise<unknown>) | undefined; readonly wrong?: boolean | undefined; } interface Speech { readonly said: Said | undefined; /** One line at the foot of the page; `undo` adds an Undo button. */ say(text: ReactNode, undo?: () => Promise<unknown>): void; /** What went wrong, in the same place. */ fail(failure: unknown): void; hide(): void; } const SpeechContext = createContext<Speech>({ said: undefined, say: () => undefined, fail: () => undefined, hide: () => undefined, }); export const useSay = (): Speech => useContext(SpeechContext); export function SpeechProvider({ children }: { children: ReactNode }) { const route = useRoute(); const [said, setSaid] = useState<Said>(); // What was said belongs to the page it was said on. // biome-ignore lint/correctness/useExhaustiveDependencies: another page starts silent useEffect(() => setSaid(undefined), [route]); const say = useCallback( (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }), [], ); const fail = useCallback( (failure: unknown) => setSaid({ text: messageOf(failure), wrong: true }), [], ); const hide = useCallback(() => setSaid(undefined), []); const value = useMemo(() => ({ said, say, fail, hide }), [said, say, fail, hide]); return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>; } /** The line itself, at the foot of the main area. */ export function SayLine() { const { t } = useLingui(); const { said, hide, fail } = useSay(); if (said === undefined) return null; const { undo } = said; return ( <div className="vt-say" id="vt-say" role={said.wrong ? "alert" : "status"}> <Icon name={said.wrong ? "alert" : "check-circle"} /> <span className="grow">{said.text}</span> {undo !== undefined && ( <button className="btn btn-ghost btn-sm" type="button" onClick={() => { hide(); undo().catch(fail); }} > <Trans>Undo</Trans> </button> )} <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label={t`Hide this message`} title={t`Hide`} onClick={hide} > <Icon name="x" /> </button> </div> ); } /** Where a suggestion waits, as every message of the agent's work says it. */ export function QueueLink() { return ( <a href={HREF["review-queue"]}> <Trans>review queue</Trans> </a> ); } /** A dialog with Cancel and one decision; it stays open, with the reason, when the decision is refused. */ export function VocabularyDialog({ title, note, ok, danger = false, disabled = false, onOk, onClose, children, }: { title: string; note?: ReactNode; ok: string; danger?: boolean; /** The decision cannot be made yet. */ disabled?: boolean; onOk(): Promise<unknown>; onClose(): void; children?: ReactNode; }) { const [busy, setBusy] = useState(false); const [failure, setFailure] = useState<string>(); return createPortal( <Modal title={title} className="kt-editor vt-dialog" onCancel={() => !busy && onClose()}> {note !== undefined && <p className="dialog-note">{note}</p>} <form onSubmit={(event) => { event.preventDefault(); if (busy || disabled) return; setBusy(true); setFailure(undefined); onOk().then(onClose, (reason: unknown) => { setFailure(messageOf(reason)); setBusy(false); }); }} > {children} <p className="notice is-error" role="alert" hidden={failure === undefined}> {failure} </p> <div className="dialog-actions"> <button className="btn" type="button" data-autofocus={danger ? "" : undefined} disabled={busy} onClick={onClose} > <Trans>Cancel</Trans> </button> <button className={`btn ${danger ? "btn-danger" : "btn-primary"}`} type="submit" disabled={busy || disabled} > {ok} </button> </div> </form> </Modal>, document.body, ); } /** One radio of a dialog that asks which: a title and what it means. */ export function Choice({ name, title, text, checked, onChoose, }: { name: string; title: string; text: string; checked: boolean; onChoose(): void; }) { return ( <label className="choice"> <input type="radio" name={name} checked={checked} onChange={onChoose} data-autofocus={checked ? "" : undefined} /> <span> <b>{title}</b> <span className="meta">{text}</span> </span> </label> ); } /** The agent reads references that have no keywords and suggests some; what it finds waits in the review queue. */ export function SuggestKeywords({ libraryId, without, onClose, }: { libraryId: string | null; /** How many references print no keyword. */ without: number; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); return ( <VocabularyDialog title={t`Suggest missing keywords`} ok={t`Start`} note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`} disabled={without === 0} onClose={onClose} onOk={async () => { const { batch, remaining } = await bridge.request( "keywords.infer.ask", libraryId === null ? {} : { libraryId }, ); say( <> <Trans> The agent is reading {plural(batch, { one: "# reference", other: "# references" })}. Its suggestions will wait in the <QueueLink />. </Trans>{" "} {remaining > 0 && t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`} </>, ); }} > <div className="choices" role="radiogroup" aria-label={t`Which references`}> <Choice name="which" title={t`${plural(without, { one: "# reference without keywords", other: "# references without keywords" })}`} text={t`It reads their title and abstract, 25 references at a time.`} checked onChoose={() => undefined} /> </div> </VocabularyDialog> ); } /** *Import a vocabulary…*: the row every vocabulary page has in a menu, and the dialog it opens. */ export function useImportVocabulary( path: readonly Location[], /** The library the page shows; absent when it shows the project's or all of them. */ libraryId: string | null | undefined, ): { readonly row: MenuAction; readonly dialog: ReactNode } { const { t } = useLingui(); const [open, setOpen] = useState(false); // The review queue holds the suggestions of one library, so a vocabulary is matched with the keywords of that one. const reviewed = path.find(isWritable); const reason = reviewed === undefined ? t`No library here can be changed` : libraryId == null || libraryId === reviewed.id ? undefined : t`The review queue holds the suggestions for ${nameOf(reviewed)} only`; return { row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason }, dialog: open && reviewed !== undefined && ( <ImportVocabulary libraryId={reviewed.id} onClose={() => setOpen(false)} /> ), }; } /** The person chooses a published list of subjects in a file; what it says of their keywords waits in the queue. */ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose(): void }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); const [file, setFile] = useState<string>(); const [failure, setFailure] = useState<string>(); const choose = async () => { setFailure(undefined); try { if (!isDesktop()) throw new Error(t`Choosing a file needs the desktop app`); const picked = await desktop(bridge).request("dialog.chooseVocabulary", {}); if (picked !== null) setFile(picked); } catch (reason) { setFailure(messageOf(reason)); } }; return ( <VocabularyDialog title={t`Import a vocabulary`} ok={t`Look for matches`} note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.`} disabled={file === undefined} onClose={onClose} onOk={async () => { const { vocabulary, subjects, proposed } = await bridge .request("vocabulary.importFile", { path: file ?? "", libraryId }) .catch((reason: unknown) => { throw refusalOf(reason).code === "not_a_vocabulary" ? new Error( t`No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject.`, ) : reason; }); const read = t`${vocabulary}: ${plural(subjects, { one: "# subject read", other: "# subjects read" })}`; say( proposed === 0 ? ( <Trans>{read}. It suggests nothing new about your keywords.</Trans> ) : ( <Trans> {read}, {plural(proposed, { one: "# suggestion", other: "# suggestions" })}. They wait in the <QueueLink />. </Trans> ), ); }} > <div className="vt-file"> <button className="btn" type="button" data-autofocus="" onClick={() => void choose()}> <Icon name="folder-open" /> <Trans>Choose a file…</Trans> </button> <span className="meta trunc" role="status" title={file}> {file === undefined ? t`No file chosen` : fileName(file)} </span> </div> <p className="field-help"> <Trans> A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names. </Trans> </p> <p className="notice is-error" role="alert" hidden={failure === undefined}> {failure} </p> </VocabularyDialog> ); } /** What a page shows when its list is empty: why, and the one thing to do about it. */ export function EmptyList({ children, action, }: { children: ReactNode; action?: | { readonly label: string; readonly icon?: IconName; readonly run: () => void } | undefined; }) { return ( <div className="vt-empty"> <p>{children}</p> {action !== undefined && ( <button className="btn" type="button" onClick={action.run}> {action.icon !== undefined && ( <Icon name={action.icon} className={action.icon === "sparkle" ? "ico-agent" : ""} /> )} {action.label} </button> )} </div> ); } 
+#. placeholder {0}: /** * Small parts every vocabulary page shares (docs/design/mockups/vocabulary-ui.js): who gave a keyword to its references, * the line that says what happened with its Undo, the dialog with one decision, and *Suggest missing keywords*. */ import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState, } from "react"; import { createPortal } from "react-dom"; import { messageOf, refusalOf, useBridge } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { HREF, useRoute } from "../../route"; import { AgentButton, Reason } from "../../ui/AgentModel"; import { Icon, type IconName } from "../../ui/Icon"; import type { MenuAction } from "../../ui/Menu"; import { Modal } from "../../ui/Modal"; import type { KeywordMember } from "./keyword-group-list"; import { fileName } from "./library-import"; import { isWritable, type Location, nameOf } from "./types"; /** Who gave a keyword, a term or a variant to its references: the authors, the agent or the person. */ export function Origin({ row, }: { row: Pick<KeywordMember, "extracted" | "inferred" | "manual" | "written">; }) { const { t } = useLingui(); const { extracted, inferred, manual, written } = row; return ( <span className="kt-prov"> {extracted + inferred + manual === 0 && written && ( <span>{t`by you, no references yet`}</span> )} {extracted > 0 && ( <span title={t`Printed by the authors in their keywords`}> <Trans>{extracted} by authors</Trans> </span> )} {inferred > 0 && ( <span className="is-inferred" title={t`Suggested by the agent and accepted by you. The authors did not print it.`} > <Icon name="sparkle" /> <Trans>{inferred} by the agent</Trans> </span> )} {manual > 0 && ( <span title={t`Added by you`}> <Icon name="user" /> <Trans>{manual} by you</Trans> </span> )} </span> ); } interface Said { readonly text: ReactNode; readonly undo?: (() => Promise<unknown>) | undefined; readonly wrong?: boolean | undefined; } interface Speech { readonly said: Said | undefined; /** One line at the foot of the page; `undo` adds an Undo button. */ say(text: ReactNode, undo?: () => Promise<unknown>): void; /** What went wrong, in the same place. */ fail(failure: unknown): void; hide(): void; } const SpeechContext = createContext<Speech>({ said: undefined, say: () => undefined, fail: () => undefined, hide: () => undefined, }); export const useSay = (): Speech => useContext(SpeechContext); export function SpeechProvider({ children }: { children: ReactNode }) { const route = useRoute(); const [said, setSaid] = useState<Said>(); // What was said belongs to the page it was said on. // biome-ignore lint/correctness/useExhaustiveDependencies: another page starts silent useEffect(() => setSaid(undefined), [route]); const say = useCallback( (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }), [], ); const fail = useCallback( (failure: unknown) => setSaid({ text: <Reason text={messageOf(failure)} />, wrong: true }), [], ); const hide = useCallback(() => setSaid(undefined), []); const value = useMemo(() => ({ said, say, fail, hide }), [said, say, fail, hide]); return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>; } /** The line itself, at the foot of the main area. */ export function SayLine() { const { t } = useLingui(); const { said, hide, fail } = useSay(); if (said === undefined) return null; const { undo } = said; return ( <div className="vt-say" id="vt-say" role={said.wrong ? "alert" : "status"}> <Icon name={said.wrong ? "alert" : "check-circle"} /> <span className="grow">{said.text}</span> {undo !== undefined && ( <button className="btn btn-ghost btn-sm" type="button" onClick={() => { hide(); undo().catch(fail); }} > <Trans>Undo</Trans> </button> )} <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label={t`Hide this message`} title={t`Hide`} onClick={hide} > <Icon name="x" /> </button> </div> ); } /** Where a suggestion waits, as every message of the agent's work says it. */ export function QueueLink() { return ( <a href={HREF["review-queue"]}> <Trans>review queue</Trans> </a> ); } /** A dialog with Cancel and one decision; it stays open, with the reason, when the decision is refused. */ export function VocabularyDialog({ title, note, ok, danger = false, disabled = false, onOk, onClose, children, }: { title: string; note?: ReactNode; ok: string; danger?: boolean; /** The decision cannot be made yet. */ disabled?: boolean; onOk(): Promise<unknown>; onClose(): void; children?: ReactNode; }) { const [busy, setBusy] = useState(false); const [failure, setFailure] = useState<string>(); return createPortal( <Modal title={title} className="kt-editor vt-dialog" onCancel={() => !busy && onClose()}> {note !== undefined && <p className="dialog-note">{note}</p>} <form onSubmit={(event) => { event.preventDefault(); if (busy || disabled) return; setBusy(true); setFailure(undefined); onOk().then(onClose, (reason: unknown) => { setFailure(messageOf(reason)); setBusy(false); }); }} > {children} <p className="notice is-error" role="alert" hidden={failure === undefined}> <Reason text={failure} /> </p> <div className="dialog-actions"> <button className="btn" type="button" data-autofocus={danger ? "" : undefined} disabled={busy} onClick={onClose} > <Trans>Cancel</Trans> </button> <button className={`btn ${danger ? "btn-danger" : "btn-primary"}`} type="submit" disabled={busy || disabled} > {ok} </button> </div> </form> </Modal>, document.body, ); } /** One radio of a dialog that asks which: a title and what it means. */ export function Choice({ name, title, text, checked, onChoose, }: { name: string; title: string; text: string; checked: boolean; onChoose(): void; }) { return ( <label className="choice"> <input type="radio" name={name} checked={checked} onChange={onChoose} data-autofocus={checked ? "" : undefined} /> <span> <b>{title}</b> <span className="meta">{text}</span> </span> </label> ); } /** The agent reads references that have no keywords and suggests some; what it finds waits in the review queue. */ export function SuggestKeywords({ libraryId, without, onClose, }: { libraryId: string | null; /** How many references print no keyword. */ without: number; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); return ( <VocabularyDialog title={t`Suggest missing keywords`} ok={t`Start`} note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`} disabled={without === 0} onClose={onClose} onOk={async () => { const { batch, remaining } = await bridge.request( "keywords.infer.ask", libraryId === null ? {} : { libraryId }, ); say( <> <Trans> The agent is reading {plural(batch, { one: "# reference", other: "# references" })}. Its suggestions will wait in the <QueueLink />. </Trans>{" "} {remaining > 0 && t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`} </>, ); }} > <div className="choices" role="radiogroup" aria-label={t`Which references`}> <Choice name="which" title={t`${plural(without, { one: "# reference without keywords", other: "# references without keywords" })}`} text={t`It reads their title and abstract, 25 references at a time.`} checked onChoose={() => undefined} /> </div> </VocabularyDialog> ); } /** *Import a vocabulary…*: the row every vocabulary page has in a menu, and the dialog it opens. */ export function useImportVocabulary( path: readonly Location[], /** The library the page shows; absent when it shows the project's or all of them. */ libraryId: string | null | undefined, ): { readonly row: MenuAction; readonly dialog: ReactNode } { const { t } = useLingui(); const [open, setOpen] = useState(false); // The review queue holds the suggestions of one library, so a vocabulary is matched with the keywords of that one. const reviewed = path.find(isWritable); const reason = reviewed === undefined ? t`No library here can be changed` : libraryId == null || libraryId === reviewed.id ? undefined : t`The review queue holds the suggestions for ${nameOf(reviewed)} only`; return { row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason }, dialog: open && reviewed !== undefined && ( <ImportVocabulary libraryId={reviewed.id} onClose={() => setOpen(false)} /> ), }; } /** The person chooses a published list of subjects in a file; what it says of their keywords waits in the queue. */ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose(): void }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); const [file, setFile] = useState<string>(); const [failure, setFailure] = useState<string>(); const choose = async () => { setFailure(undefined); try { if (!isDesktop()) throw new Error(t`Choosing a file needs the desktop app`); const picked = await desktop(bridge).request("dialog.chooseVocabulary", {}); if (picked !== null) setFile(picked); } catch (reason) { setFailure(messageOf(reason)); } }; return ( <VocabularyDialog title={t`Import a vocabulary`} ok={t`Look for matches`} note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.`} disabled={file === undefined} onClose={onClose} onOk={async () => { const { vocabulary, subjects, proposed } = await bridge .request("vocabulary.importFile", { path: file ?? "", libraryId }) .catch((reason: unknown) => { throw refusalOf(reason).code === "not_a_vocabulary" ? new Error( t`No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject.`, ) : reason; }); const read = t`${vocabulary}: ${plural(subjects, { one: "# subject read", other: "# subjects read" })}`; say( proposed === 0 ? ( <Trans>{read}. It suggests nothing new about your keywords.</Trans> ) : ( <Trans> {read}, {plural(proposed, { one: "# suggestion", other: "# suggestions" })}. They wait in the <QueueLink />. </Trans> ), ); }} > <div className="vt-file"> <button className="btn" type="button" data-autofocus="" onClick={() => void choose()}> <Icon name="folder-open" /> <Trans>Choose a file…</Trans> </button> <span className="meta trunc" role="status" title={file}> {file === undefined ? t`No file chosen` : fileName(file)} </span> </div> <p className="field-help"> <Trans> A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names. </Trans> </p> <p className="notice is-error" role="alert" hidden={failure === undefined}> <Reason text={failure} /> </p> </VocabularyDialog> ); } /** What a page shows when its list is empty: why, and the one thing to do about it. */ export function EmptyList({ children, action, }: { children: ReactNode; action?: | { readonly label: string; readonly icon?: IconName; /** It needs the agent. */ readonly agent?: true; readonly run: () => void; } | undefined; }) { const Action = action?.agent ? AgentButton : "button"; return ( <div className="vt-empty"> <p>{children}</p> {action !== undefined && ( <Action className="btn" type="button" onClick={action.run}> {action.icon !== undefined && ( <Icon name={action.icon} className={action.icon === "sparkle" ? "ico-agent" : ""} /> )} {action.label} </Action> )} </div> ); } 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "The agent is reading {0}. Its suggestions will wait in the <0/>."
 msgstr ""
@@ -17547,12 +18151,16 @@ msgstr ""
 msgid "The agent needs a model, and there is no network. Everything else works."
 msgstr ""
 
-#: src/renderer/ui/AskPicture.tsx
-msgid "The agent needs a model. Connect one in Settings. Everything else works."
+#: src/renderer/ui/AgentModel.tsx
+msgid "The agent needs a model."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent needs a question to judge by: search with one first"
+msgstr ""
+
+#: src/renderer/ui/AgentModel.tsx
+msgid "The agent needs its model, and there is no network."
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -17716,6 +18324,10 @@ msgstr ""
 msgid "The bars have error bars"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "the bibliography"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "The bibliography is made from the library"
 msgstr ""
@@ -17818,7 +18430,7 @@ msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing 
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
-msgid "The columns are under the files, on the left."
+msgid "The columns are in Chart, on the right."
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -17839,6 +18451,10 @@ msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "The conversation is deleted. What it changed in the project stays."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "The curve you drew"
 msgstr ""
 
 #: src/renderer/views/notes/NoteDialogs.tsx
@@ -17917,6 +18533,10 @@ msgstr ""
 msgid "The file changed outside the application"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The file changed outside."
+msgstr ""
+
 #: src/renderer/views/scripts/Console.tsx
 msgid "The file changed since this run"
 msgstr ""
@@ -17949,9 +18569,21 @@ msgstr ""
 msgid "The file of the project cannot be read, so nothing here can be changed."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The file of this result is missing. The PDF still prints {said}."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The file of this result is not the one the number was read from. The PDF still prints {said}."
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The file was not made"
 msgstr ""
 
 #: src/renderer/views/notebook/RunDetails.tsx
@@ -17973,6 +18605,12 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "The first"
+msgstr ""
+
+#. placeholder {0}: read.rows.length
+#. placeholder {1}: read.totalRows
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "The first {0} of {1} rows."
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
@@ -18076,6 +18714,10 @@ msgstr ""
 msgid "The last review that ended is shown, and the text may have changed after it."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The last save has no version: the folder of the project could not be written ({notKept})."
+msgstr ""
+
 #: src/renderer/views/files/Compare.tsx
 msgid "the last snapshot"
 msgstr ""
@@ -18108,8 +18750,16 @@ msgstr ""
 msgid "The library that holds it could not be read."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "The line goes back on itself, so it is not a function: it has two heights at one place."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "The line that defines figures, tables and values is missing. Without it the build stops."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "The line you drew"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -18132,12 +18782,20 @@ msgstr ""
 msgid "The method was reviewed"
 msgstr ""
 
+#: src/renderer/ui/AgentModel.tsx
+msgid "The model cannot be used now. {reason}"
+msgstr ""
+
 #: src/renderer/views/agent/work-words.ts
 msgid "The model did not finish its answer."
 msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
+msgstr ""
+
+#: src/renderer/ui/AgentModel.tsx
+msgid "The model is still being loaded."
 msgstr ""
 
 #: src/renderer/views/agent/work-words.ts
@@ -18178,6 +18836,10 @@ msgstr ""
 msgid "The newest one is from {0}."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "The note “{title}” was made."
+msgstr ""
+
 #: src/renderer/ui/Citation.tsx
 msgid "The note changed, and this passage was not found in it."
 msgstr ""
@@ -18206,6 +18868,14 @@ msgstr ""
 msgid "The notebooks of this project run in this environment"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The notes of a PDF are in."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "The number was not put in"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "The old files go to a folder <0>vocabulary-migrated-…/</0> of the project, named with the date. Nothing is deleted, and you can move them back."
 msgstr ""
@@ -18222,8 +18892,16 @@ msgstr ""
 msgid "The old keywords and terms show here after you move them."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The old versions are gone"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
+msgstr ""
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "The ones that say the same are answered together."
 msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
@@ -18286,6 +18964,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The passages of {id} were looked for again."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "the PDF"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -18374,6 +19056,10 @@ msgstr ""
 msgid "The provider did not answer."
 msgstr ""
 
+#: src/renderer/ui/AgentModel.tsx
+msgid "The provider is being asked whether the model works."
+msgstr ""
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "The provider refused the key."
 msgstr ""
@@ -18408,6 +19094,15 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The result can be repeated"
+msgstr ""
+
+#. placeholder {0}: note.file
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The review copy is in <0>{0}</0>. This version is kept as “Sent for review”."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The review of {from} is in."
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -18530,8 +19225,16 @@ msgstr ""
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "the text"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "The text"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -18550,6 +19253,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/words.ts
 msgid "The text holds the name of the table and not its numbers."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "The text is what it was then"
 msgstr ""
 
 #. placeholder {0}: v("reported")
@@ -18640,8 +19347,16 @@ msgstr ""
 msgid "The whole source"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "the whole text, its figures and its bibliography"
+msgstr ""
+
 #: src/renderer/views/library/TermEditor.tsx
 msgid "The word you want to see in the list: one of the variants or a new one."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "The words of before are back in the text"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -18771,9 +19486,19 @@ msgstr ""
 msgid "There are no words here to comment on."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "There are none."
+msgstr ""
+
 #. placeholder {0}: target.newer
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "There is a newer one: {0}"
+msgstr ""
+
+#. placeholder {0}: grouped(newer.value)
+#. placeholder {1}: grouped(own.value)
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
 msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -18849,6 +19574,10 @@ msgstr ""
 msgid "There is no search to save yet"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
+msgstr ""
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "There is nothing here yet. You can still type it in the search."
 msgstr ""
@@ -18910,6 +19639,10 @@ msgstr ""
 msgid "They are kept for this file."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "They comment and suggest on the text, and give you a file back"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "They have no DOI, so they could not be looked up."
 msgstr ""
@@ -18940,6 +19673,10 @@ msgstr ""
 
 #: src/renderer/views/settings/models.tsx
 msgid "They work without seeing each other. Models from different families make different mistakes; each one adds time and cost."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "They write notes on it with their own reader. The notes come back as comments"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -19096,6 +19833,10 @@ msgstr ""
 msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "This function needs values above zero, and the line has others. Choose another one."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "This holds only when each answer is a whole number."
 msgstr ""
@@ -19153,6 +19894,10 @@ msgstr ""
 msgid "This manuscript has no label yet."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "This manuscript has no PDF yet. Make it first."
+msgstr ""
+
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "This map cannot be shown"
 msgstr ""
@@ -19171,6 +19916,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "This month"
+msgstr ""
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "This name is too long, or has a sign that cannot be read. It was not saved."
 msgstr ""
 
 #: src/renderer/views/notes/NotePage.tsx
@@ -19326,6 +20075,10 @@ msgstr ""
 msgid "This reference is no longer in the library."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "This result was kept again, and the new one does not have this number. The text and the PDF keep {said}."
+msgstr ""
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "This says who it is meant for. It does not lock the folder: whoever can open the folder can read it."
 msgstr ""
@@ -19367,6 +20120,10 @@ msgstr ""
 msgid "This theme does not exist any more."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "This version has a name now"
+msgstr ""
+
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "This week"
 msgstr ""
@@ -19377,6 +20134,14 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Tick what you want to search and add it."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Tighten to the drawing"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Tightened to the line under it. It was on it already."
 msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
@@ -19456,6 +20221,7 @@ msgid "to"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "To"
 msgstr ""
@@ -19494,6 +20260,7 @@ msgstr ""
 msgid "To year"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Today"
 msgstr ""
@@ -19557,6 +20324,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Turn it into"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -19671,6 +20442,10 @@ msgstr ""
 msgid "Unfold this section"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "unit"
+msgstr ""
+
 #: src/renderer/views/settings/Usage.tsx
 msgctxt "cost"
 msgid "unknown"
@@ -19721,6 +20496,10 @@ msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "Until then, you can write but not make a PDF."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Up"
 msgstr ""
 
 #. placeholder {0}: options.each
@@ -19901,7 +20680,7 @@ msgid "Value…"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
-msgid "Values of your accepted claims"
+msgid "Values of your claims and tables"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -19960,6 +20739,11 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Version {revision}: the text or its limits changed, {when}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Versions"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
@@ -20129,6 +20913,10 @@ msgstr ""
 msgid "What"
 msgstr ""
 
+#: src/renderer/views/library/ReviewQueue.tsx
+msgid "What a vocabulary you import matches with your keywords waits here too."
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 msgid "What a work must be about"
 msgstr ""
@@ -20139,6 +20927,14 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ComparedText.tsx
+msgid "What changed since <0>{title}</0>"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "What changed since then"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
@@ -20189,6 +20985,10 @@ msgstr ""
 msgid "What each library is for"
 msgstr ""
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "What each one says"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "What each one still lacks is in Claims."
 msgstr ""
@@ -20211,6 +21011,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "What for"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "What goes in the file"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -20421,6 +21225,14 @@ msgstr ""
 msgid "What would settle it: {0}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "What you ask of them"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "What you change becomes a suggestion."
+msgstr ""
+
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "What you change here is only for {projectName}."
 msgstr ""
@@ -20514,6 +21326,10 @@ msgstr ""
 msgid "Which services the agent uses, and which model does what. Changes apply to new work."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Which versions"
+msgstr ""
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Which vocabulary"
 msgstr ""
@@ -20544,6 +21360,10 @@ msgstr ""
 msgid "Who can read it"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Who gets it"
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Who reads it"
 msgstr ""
@@ -20571,6 +21391,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "With a name"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -20678,6 +21502,10 @@ msgstr ""
 msgid "Working in the project"
 msgstr ""
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Working with others"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/Ranking.tsx
 msgid "works"
@@ -20766,6 +21594,10 @@ msgid "Wrap long lines"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Write a comment."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Compose.tsx
 msgid "Write a comment. @ mentions a person or the agent."
 msgstr ""
 
@@ -20784,6 +21616,10 @@ msgstr ""
 
 #: src/renderer/views/agent/StartPage.tsx
 msgid "Write a section"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Write an answer."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
@@ -20820,6 +21656,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write or paste its items. The agent can look for the passage that answers each one, and you confirm it."
+msgstr ""
+
+#: src/renderer/views/files/check/CheckDialogs.tsx
+msgid "Write or paste its items. You say which passage answers each one."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Writing.tsx
@@ -20952,6 +21792,7 @@ msgstr ""
 msgid "Yes."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
 msgstr ""
@@ -20972,6 +21813,7 @@ msgid "you"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
+#: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -20984,6 +21826,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses."
+msgstr ""
+
+#: src/renderer/views/discover/Start.tsx
+msgid "You can begin from works you have, or build a search yourself."
 msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
@@ -21066,6 +21912,10 @@ msgstr ""
 msgid "You have not noted a passage yet. Select one in the reader."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "You have not suggested or commented anything yet."
+msgstr ""
+
 #: src/renderer/views/library/MergeReference.tsx
 msgid "You joined them on {day}. Each record goes back to what it was."
 msgstr ""
@@ -21102,8 +21952,12 @@ msgstr ""
 msgid "You wrote this keyword; no reference prints it."
 msgstr ""
 
-#: src/renderer/viewers/manuscript/InsertDialog.tsx
-msgid "Your accepted claims have no value yet."
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "You, {time}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/useVersions.ts
+msgid "You, the agent"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
@@ -21143,6 +21997,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "your claims"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "Your comments and suggestions carry this name. You can change it in Settings."
 msgstr ""
 
 #: src/renderer/views/agent/SessionList.tsx
@@ -21197,6 +22055,12 @@ msgstr ""
 msgid "Your library has no source yet."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Writing.tsx
+msgid "Your name"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/useCards.ts
@@ -21246,6 +22110,10 @@ msgstr ""
 msgid "Your own text is kept beside it."
 msgstr ""
 
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Your passages are being prepared while you work. Then ask again: it looks for the meaning too."
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Your publisher rules"
 msgstr ""
@@ -21264,12 +22132,20 @@ msgstr ""
 msgid "Your result: {name}"
 msgstr ""
 
+#: src/renderer/views/agent/MeaningOffer.tsx
+msgid "Your sources were searched by words only"
+msgstr ""
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your system installs them and may ask for the administrator’s password. The application does not."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Your text"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Your text did not change."
 msgstr ""
 
 #: src/renderer/views/files/FileViewer.tsx

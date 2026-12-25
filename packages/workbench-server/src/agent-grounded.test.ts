@@ -445,7 +445,7 @@ test("a grounded turn: plain-words trace, numbered citations with the stored quo
       assert.equal(first.n, 1);
       assert.equal(first.evidence, "literature");
       assert.equal(first.stale, false);
-      assert.match(first.label, /^[A-Z][a-z]+ 20\d\d$/); // authors and year; the fixture's text has no pages
+      assert.match(first.label, /^[A-Z][a-z]+ 20\d\d · p\. \d+$/); // authors and year; the fixture's text has no pages
       assert.ok(first.quote?.includes("wave propagation"));
       assert.ok(first.locator);
       assert.ok(first.textAssetId?.startsWith("sha256:"));

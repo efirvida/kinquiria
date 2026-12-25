@@ -44,7 +44,7 @@
     - heading "This library is empty" [level=1]
     - paragraph: Add the works you read and cite. What you import waits in Documents to review until you put it in a library.
     - button "Add a reference…"
-    - button "Import a .bib file…"
+    - button "Import references (.bib, .ris)…"
     - link "Import a folder of PDFs…":
       - /url: "#/library/import"
     - link "Search literature":

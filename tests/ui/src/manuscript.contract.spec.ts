@@ -21,7 +21,7 @@ interface Exchange {
  * Every method the manuscript viewer is allowed to use: app, files and manuscript (and no agent), and
  * `reader.open`, by which its PDF pane opens the built PDF with the Reader's pages.
  */
-const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\.|^settings\.get$|^reader\.open$/;
+const ALLOWED = /^(app|files|history|manuscript|tasks|project|review|routing|vocabulary)\.|^settings\.get$|^reader\.open$/;
 const FILE = "manuscript/main.tex";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */

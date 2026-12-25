@@ -429,6 +429,20 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "library_read",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.read",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Read the stored text of one source in order, by pages or by section, with whole paragraphs.",
+      consumes: ["source", "asset"],
+      limitations:
+        "Only what was extracted from the file: tables and equations of a PDF can be garbled. A source without full text gives its abstract, or nothing.",
+    },
+  },
+  {
     tool: "library_candidates",
     manifest: {
       ...libraryRead,

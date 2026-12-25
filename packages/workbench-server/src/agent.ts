@@ -21,6 +21,7 @@ import type {
 } from "@kinquiria/driver";
 import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
+  citedExtension,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -37,9 +38,10 @@ import {
 import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
 import type { Attached } from "./attachments.js";
 import type { CredentialsStore } from "./credentials.js";
-import { InvalidParams, MethodError, safeMessage } from "./errors.js";
+import { InvalidParams, MethodError, modelNotChosen, safeMessage } from "./errors.js";
 import {
   HitRegistry,
+  nameSources,
   newTurn,
   type Places,
   plainWords,
@@ -61,12 +63,14 @@ import type {
 } from "./methods.js";
 import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./origins.js";
 import type { WorkbenchEvent } from "./protocol.js";
-import type { createProvidersService } from "./providers.js";
+import type { createProvidersService, ModelState } from "./providers.js";
 import { type createRoutingService, WORK_LABELS } from "./routing.js";
 import { type WorkStep, workDone } from "./work-trace.js";
 
 export interface AgentOptions {
   available?(): boolean;
+  /** What the person's models can do now; absent, the agent is ready. */
+  models?(): ModelState;
   guardPrompt?(text: string): void;
   /** `session` asks Pi to keep the conversation in its own file, and to resume `file` when it is given. */
   createDriver(
@@ -80,6 +84,8 @@ export interface AgentOptions {
     choice?: ModelChoice,
     /** The conversation the driver serves, for a tool that has to know it. */
     conversation?: ConversationFacts,
+    /** Tools of ours that are on from the first word, for a task that only has to use them. */
+    tools?: readonly string[],
   ): PiDriver | Promise<PiDriver>;
   /** The model that kind of work runs with now, as it is said to the person. */
   routed?(work: WorkKind, choice?: ModelChoice): UsedModel | undefined;
@@ -100,6 +106,8 @@ export interface ConversationFacts {
   said(): readonly string[];
   /** The model that answers in it, `provider/id`. */
   model(): string | undefined;
+  /** The project's libraries, for the passages it finds to be named and opened from its answers. */
+  readonly cites?: GroundedPort | undefined;
 }
 
 type Thinking = NonNullable<AgentSession["thinking"]>;
@@ -214,6 +222,7 @@ export function configuredAgent(options: {
     "medium";
   return {
     available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
+    models: () => options.providers.state(),
     routed(work, choice) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const chosen = work === "conversation" ? choice : undefined;
@@ -229,10 +238,10 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session, work, grounded, choice, conversation) {
+    async createDriver(onDialog, session, work, grounded, choice, conversation, tools) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = choice?.model ?? route?.model.value;
-      if (!model || !route) throw new Error("Choose a conversation model in Settings.");
+      if (!model || !route) throw modelNotChosen();
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
@@ -273,17 +282,20 @@ export function configuredAgent(options: {
         ...(options.notebookPort === undefined &&
         options.manuscriptPort === undefined &&
         options.suggestionPort === undefined &&
-        grounded === undefined
+        grounded === undefined &&
+        tools === undefined
           ? {}
           : {
               extensionFactory: piExtension({
                 ...workplaces,
                 grounded,
+                tools,
                 // A grounded conversation answers from its sources and has nothing wider.
                 ...(grounded === undefined && conversation !== undefined
                   ? {
                       manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
+                      cites: conversation.cites,
                     }
                   : {}),
               }),
@@ -297,7 +309,7 @@ export function configuredAgent(options: {
     },
     async openModels() {
       const model = routeOf(options.routing.get({ scope: "project" }).rows)?.model.value;
-      if (!model) throw new Error("Choose a conversation model in Settings.");
+      if (!model) throw modelNotChosen();
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
@@ -349,6 +361,18 @@ const sessionOf = (
   otherEndpoints: reach.endpoints,
 });
 
+/** Turns tools on as the session opens, beside those that already are. */
+const readyTools =
+  (names: readonly string[]) =>
+  (pi: {
+    on(event: "session_start", handler: () => void): void;
+    getActiveTools(): string[];
+    setActiveTools(names: string[]): void;
+  }): void =>
+    pi.on("session_start", () =>
+      pi.setActiveTools([...new Set([...pi.getActiveTools(), ...names])]),
+    );
+
 /**
  * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this
  * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
@@ -358,16 +382,20 @@ function piExtension(ports: {
   scripts?: ScriptPort | undefined;
   permissions?: NotebookPermissions | undefined;
   grounded?: GroundedPort | undefined;
+  cites?: GroundedPort | undefined;
   manuscript?: ManuscriptPort | undefined;
   suggestions?: SuggestionPort | undefined;
+  tools?: readonly string[] | undefined;
 }): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  const { notebook, scripts, permissions, grounded, manuscript, suggestions } = ports;
+  const { notebook, scripts, permissions, grounded, cites, manuscript, suggestions, tools } = ports;
   const parts = [
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
     grounded && groundedExtension(grounded),
+    cites && citedExtension(cites),
     manuscript && manuscriptExtension(manuscript),
     suggestions && suggestionExtension(suggestions),
+    tools && readyTools(tools),
   ];
   return ((pi: never) => {
     for (const part of parts) part?.(pi);
@@ -582,6 +610,8 @@ export interface AgentService {
     thinking?: ModelChoice["thinking"];
     /** A task of its own kind of work, routed in Settings › Models; the public method never sets it. */
     work?: WorkKind;
+    /** The tools a task of ours cannot do without: a provider may fix its list before the agent could ask for them. */
+    tools?: readonly string[];
   }): Promise<{ sessionId: string }>;
   /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
   /** `text` is all the agent is told; `shown` and `files` are what the conversation shows of it. */
@@ -782,6 +812,13 @@ export function createAgentService(options: {
     id: session.id,
     said: () => saidIn(session),
     model: () => options.agent?.routed?.("conversation", session.choice)?.model,
+    cites:
+      session.grounded || !sources
+        ? undefined
+        : {
+            scope: () => ({ workspace: sources.workspace, libraries: sources.libraries() }),
+            handle: () => ++session.handleCounter,
+          },
   });
   const portOf = (session: Session): GroundedPort | undefined =>
     session.grounded && sources
@@ -996,8 +1033,14 @@ export function createAgentService(options: {
           if (resolved.text.trim() !== "") session.turn.answered = true;
           session.text = { ...text, text: resolved.text, segments: resolved.segments };
         } else {
-          const { text: said, origins } = readOrigins(session.text.text, session.asked);
-          session.text = { ...text, text: said, ...(origins.length === 0 ? {} : { origins }) };
+          const said = readOrigins(session.text.text, session.asked);
+          const named = nameSources(said.text, session.registry, said.origins);
+          session.text = {
+            ...text,
+            text: named.text,
+            ...(named.marks.length === 0 ? {} : { origins: named.marks }),
+            ...(named.cites.length === 0 ? {} : { cites: named.cites }),
+          };
         }
         put(session, session.text);
         return;
@@ -1005,6 +1048,8 @@ export function createAgentService(options: {
       case "tool_start":
         session.text = undefined;
         if (HANDS_OVER.has(event.name) || OFFERS.has(event.name)) return;
+        // Looking for a tool is no work of the project.
+        if (!session.grounded && event.name === "capability_search") return;
         session.calls.set(event.id, {
           name: event.name,
           input: event.input,
@@ -1037,8 +1082,11 @@ export function createAgentService(options: {
         if (HANDS_OVER.has(event.name)) return;
         if (!event.isError) offer(session, event.result);
         if (OFFERS.has(event.name)) return;
+        if (!session.grounded && event.name === "capability_search") return;
         if (!session.grounded && !event.isError) {
           const input = session.calls.get(event.id)?.input;
+          if (RETRIEVAL_TOOLS.has(event.name))
+            for (const hit of searchOutcome(event.result)?.hits ?? []) session.registry.add(hit);
           for (const database of databasesOf(event.name, input, event.result))
             session.asked.add(database);
           for (const one of readBy(event.name, input, event.result, (root, id) =>
@@ -1081,7 +1129,7 @@ export function createAgentService(options: {
           if (outcome !== undefined && session.turn !== undefined) {
             for (const hit of outcome.hits) session.registry.add(hit);
             session.turn.searches++;
-            if (outcome.status === "no_evidence")
+            if (outcome.status === "no_evidence" && name !== "library_read")
               session.turn.empty.push(
                 String((args as { query?: unknown } | undefined)?.query ?? "").trim(),
               );
@@ -1244,10 +1292,21 @@ export function createAgentService(options: {
         models: used,
         tools: items.flatMap((item) => (item.kind === "tool" ? [item.tool] : [])),
       })),
-    status: () =>
-      options.agent && options.agent.available?.() !== false
-        ? { available: true }
-        : { available: false, reason: "No agent is connected." },
+    status: () => {
+      const none = { available: false, setUp: false, reason: "No agent is connected." };
+      if (!options.agent) return none;
+      const models = options.agent.models?.();
+      if (models === undefined)
+        return options.agent.available?.() === false ? none : { available: true, setUp: true };
+      switch (models.state) {
+        case "none":
+          return none;
+        case "ready":
+          return { available: true, setUp: true, local: models.local };
+        default:
+          return { available: false, setUp: true, reason: models.reason, cause: models.state };
+      }
+    },
     sessions: () => {
       available();
       return {
@@ -1269,7 +1328,7 @@ export function createAgentService(options: {
         }),
       };
     },
-    async create({ kind, work, grounded, model, thinking }) {
+    async create({ kind, work, grounded, model, thinking, tools }) {
       const agent = available();
       if (closed) throw new MethodError("closed", "server is closed");
       let scope: { libraries: string[]; notes: boolean } | undefined;
@@ -1319,6 +1378,7 @@ export function createAgentService(options: {
           portOf(session),
           session.choice,
           factsOf(session),
+          tools,
         );
         noteModel(session, work ?? "conversation");
         session.driver = driver;
@@ -1326,9 +1386,9 @@ export function createAgentService(options: {
         keep(session);
         session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
       } catch (error) {
+        if (error instanceof MethodError && error.code === "model_not_chosen") throw error;
         // Say what the person can act on: our own refusals and the one Pi message that means a missing model.
         const known = [
-          "Choose a conversation model in Settings.",
           "Connect the routed provider first.",
           "This provider has no subscription sign-in.",
         ];

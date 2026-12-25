@@ -7,6 +7,7 @@
 <script src="theme.js"></script>
 <script src="shared-ui.js"></script>
 <script src="menu.js"></script>
+<script src="file-icons.js"></script>
 <script src="files-shell.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -25,8 +26,10 @@
                #translate (a paragraph in another language) #translated (accepted: what the person wrote) #menu-translated
      menus     #menu-text #menu-value #menu-cite #menu-ref #menu-grammar #menu-more #menu-build
      insert    #insert-citation #insert-passage #insert-label #insert-value #insert-figure #insert-table #insert-note
+               a number of a result of one's own: #insert-value-table #insert-value-cell #insert-value-estimate #insert-value-none (no library)
      review    #review (default) #comment #comment-me #comment-empty #commented #accepted #rejected #stale #blocked #lost #resolved
      details   #claim #value #citation #details         #agent
+               a number of a result of one's own: #value-own #value-newer #value-changed #value-estimate
      build     #built #waiting #building #failed #timeout #unresolved #notes #off #conflict #compare #unavailable #log
      writing   #writing #writing-clean #writing-checking #writing-missing #writing-stopped
      export    #export-tex #export-word                  and those of files-shell.js (#tree-menu #new-file #rename #delete #tab-menu #close #search-files…). -->
@@ -66,7 +69,7 @@
 
       <div class="split" id="split">
         <section class="pane" aria-label="LaTeX source" id="source">
-          <div class="ms-bar" id="ms-bar" role="toolbar" aria-label="Insert from the project"><button class="btn btn-sm btn-ghost" type="button" data-insert="citation" title="Insert a citation (Ctrl+Alt+C)"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg><span>Citation</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="passage" title="Insert a passage you noted from a source" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-text-quote"/></svg><span>Passage</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="label" title="Insert a reference to a label" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span>Label</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="value" title="Insert a value of an accepted claim" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span>Value</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="figure" title="Insert a figure you kept" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Figure</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="table" title="Insert a table you kept" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span>Table</span></button></div>
+          <div class="ms-bar" id="ms-bar" role="toolbar" aria-label="Insert from the project"><button class="btn btn-sm btn-ghost" type="button" data-insert="citation" title="Insert a citation (Ctrl+Alt+C)"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg><span>Citation</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="passage" title="Insert a passage you noted from a source" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-text-quote"/></svg><span>Passage</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="label" title="Insert a reference to a label" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span>Label</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="value" title="Insert a value of a claim or of a table" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span>Value</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="figure" title="Insert a figure you kept" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Figure</span></button><button class="btn btn-sm btn-ghost" type="button" data-insert="table" title="Insert a table you kept" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span>Table</span></button></div>
           <div class="pane-body" id="source-body">
             <div class="code" role="textbox" aria-multiline="true" aria-label="main.tex source" tabindex="0" id="code">
               <div class="code-line" data-only="first-use" data-ln="5"><span class="ln">5</span><span class="lc"><span class="tk-cmd">\input</span><span class="tk-br">{</span>kq-generated/references<span class="tk-br">}</span></span></div>
@@ -149,10 +152,12 @@
         <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
         <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
         <button class="tab" role="tab" data-tab="review" id="tab-review" aria-controls="panel-review" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review <span class="tab-count" id="rv-count">6</span></button>
+        <button class="tab" role="tab" data-tab="versions" id="tab-versions" aria-controls="panel-versions" type="button"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Versions</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="main.tex, line 15"></div>
       <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
       <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-panel="review"><div class="dock-scroll" id="review"></div></div>
+      <div class="dock-body" role="tabpanel" id="panel-versions" aria-labelledby="tab-versions" data-panel="versions"><div class="dock-scroll"><p class="fx-empty">The versions of this text are drawn in <a href="manuscript-history.html">their own page</a>.</p></div></div>
     </aside>
   </div>
 

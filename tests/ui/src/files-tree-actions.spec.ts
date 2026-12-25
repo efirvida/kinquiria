@@ -27,6 +27,9 @@ async function start(page: Page, app: LibraryApp): Promise<string> {
   return dir;
 }
 
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
 test("the menu opens from a right-click, the Menu key and Shift+F10, and gives the focus back on Escape", async ({ page, app }) => {
   await start(page, app);
   const menu = page.locator(".fx-menu:not(.is-sub)");

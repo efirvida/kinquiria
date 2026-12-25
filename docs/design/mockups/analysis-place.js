@@ -59,10 +59,12 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const fold = (label, meta, inner, open = false) => `<details class="ref-fold"${open ? ' open' : ''}><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">${label}</span><span class="meta">${meta}</span></summary>${inner}</details>`;
 
+  document.querySelectorAll('[role=tablist][aria-label="Open files"]').forEach(FileIcons.tabs);
+
   /* ---------- Side panel: scripts and notebooks ---------- */
   const files = $('[data-part="files"]');
   if (files) {
-    const row = (name, ico, href, extra = '') => `<li><a class="tree-row" href="${href}"${name === files.dataset.open ? ' aria-current="page"' : ''}>${icon(ico)}<span class="label">${name}</span>${extra}</a></li>`;
+    const row = (name, ico, href, extra = '') => `<li><a class="tree-row" href="${href}"${name === files.dataset.open ? ' aria-current="page"' : ''}>${FileIcons.file(ico === 'notebook' ? `${name}.ipynb` : name)}<span class="label">${name}</span>${extra}</a></li>`;
     const waits = `<span class="trail"><span class="ico-box" title="The agent wrote a cell that has not run">${icon('sparkle', 'i-sm ico-agent')}</span></span>`;
     files.innerHTML = `<div class="panel-head"><h2 class="panel-title">Analysis</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="new" aria-label="New" title="New">${icon('plus')}</button></div>
       <div class="panel-body">

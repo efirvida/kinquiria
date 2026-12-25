@@ -4,6 +4,7 @@ import type { GroundedHit } from "@kinquiria/harness";
 import {
   citationOf,
   HitRegistry,
+  nameSources,
   newTurn,
   plainWords,
   resolveText,
@@ -223,4 +224,31 @@ test("the trace is plain words: no tool, handle or syntax; what was found is tol
   );
   const other = plainWords("workspace_read", { path: "notes/a.md" }, {}, places);
   assert.doesNotMatch(JSON.stringify(other), /workspace|notes\/a/);
+});
+
+test("outside a grounded session a handle becomes the source's name, with its place to open", () => {
+  const registry = new HitRegistry([
+    passage(1, { label: "Okonkwo et al. 2019 · p. 7 · §4.1", page: 7 }),
+    passage(2, { label: "Reyes 2020 · § Results" }),
+  ]);
+  const raw =
+    "It is 0.75 [[h:1]], not 0.67 [[h:2]][[h:1]].\n\nUnknown [[h:9]]. (see [[h:2]])\n\nMine.";
+  const own = { at: raw.indexOf("\n\nUnknown"), from: "own" as const };
+  const { text, cites, marks } = nameSources(raw, registry, [own]);
+  assert.equal(
+    text,
+    "It is 0.75 (Okonkwo et al. 2019, p. 7), not 0.67 (Reyes 2020, § Results; Okonkwo et al. 2019, p. 7).\n\nUnknown. (see Reyes 2020, § Results)\n\nMine.",
+  );
+  assert.deepEqual(
+    cites.map(({ at, end }) => text.slice(at, end)),
+    [
+      "Okonkwo et al. 2019, p. 7",
+      "Reyes 2020, § Results",
+      "Okonkwo et al. 2019, p. 7",
+      "Reyes 2020, § Results",
+    ],
+  );
+  assert.deepEqual(cites[0], { at: 12, end: 37, quote: "quote 1", ref: "thesis:S-0001", page: 7 });
+  assert.equal(text.slice(0, marks[0]?.at).endsWith("p. 7)."), true);
+  assert.equal(nameSources("Said [[h:", registry, []).text, "Said ");
 });

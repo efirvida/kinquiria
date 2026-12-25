@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../../bridge/bridge";
 import { listOf } from "../../../i18n/list";
 import { HREF } from "../../../route";
+import { AgentButton, useAgentModel, useHasModel } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
 import { MenuButton } from "../../../ui/Menu";
 import { SharedError, usePeople } from "./pieces";
@@ -105,9 +106,12 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
     await doing(() => bridge.request("reviews.propose", { id }));
     choosing.delete(id);
   };
+  const agent = useAgentModel();
+  const hasModel = useHasModel();
   const alone = level === "panel" && reviewers.length === 0;
   const wanted = useRef(alone);
   useEffect(() => {
+    if (agent.state !== "ready") return;
     if (alone && wanted.current) void suggest();
     wanted.current = !alone;
   });
@@ -160,7 +164,7 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
           ))}
         </div>
       </div>
-      {level === "panel" && (
+      {level === "panel" && (hasModel || readers > 0) && (
         <div className="rp-block" id="rp-who">
           <h2 className="rp-h">
             <Trans>Who reads it</Trans>
@@ -171,7 +175,7 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
               seeing the others.
             </Trans>
           </p>
-          {alone && (
+          {alone && agent.state === "ready" && (
             <p className="meta" role="status">
               {busy ? t`Choosing who reads it…` : t`Nobody was suggested.`}
             </p>
@@ -187,16 +191,15 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
                     </p>
                   </div>
                   <div className="acts">
-                    <button
+                    <AgentButton
                       className="btn btn-ghost btn-icon btn-sm"
-                      type="button"
                       aria-label={t`Edit ${name(one.id)}`}
                       title={t`Edit`}
                       disabled={busy}
                       onClick={() => setAsked(one)}
                     >
                       <Icon name="pencil" />
-                    </button>
+                    </AgentButton>
                     <button
                       className="btn btn-ghost btn-icon btn-sm"
                       type="button"
@@ -216,16 +219,15 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
             </ul>
           )}
           <div className="msg-actions">
-            <button
+            <AgentButton
               className="btn btn-sm"
-              type="button"
               disabled={busy || readers >= 5}
               title={readers >= 5 ? t`A panel has five reviewers at most.` : undefined}
               onClick={() => setAsked("new")}
             >
               <Icon name="plus" />
               {t`Add a speciality…`}
-            </button>
+            </AgentButton>
           </div>
         </div>
       )}
@@ -236,16 +238,15 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
         </p>
       )}
       <div className="msg-actions rp-end">
-        <button
+        <AgentButton
           className="btn btn-primary"
-          type="button"
           id="rp-start"
           disabled={busy || problem !== undefined}
           aria-describedby={problem === undefined ? undefined : "rp-problem"}
           onClick={() => void doing(() => bridge.request("reviews.start", { id }))}
         >
           {t`Start the review`}
-        </button>
+        </AgentButton>
         <a
           className="btn"
           href={HREF.agent}

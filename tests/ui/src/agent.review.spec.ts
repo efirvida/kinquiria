@@ -42,11 +42,19 @@ test.describe("a claim is reviewed by a panel", () => {
     await lot.locator("summary").click();
     await lot.getByRole("button", { name: "Draft an answer" }).click();
     await expect(lot.getByRole("textbox", { name: "Your answer" })).toHaveValue(/one lot/);
-    await expect(main(page)).toContainText("2 of 4 without an answer.");
+    // Two reviewers say the same about the same words: one answer for both, or one for each.
+    await expect(lot.getByRole("list", { name: "What each one says" }).getByRole("listitem")).toHaveCount(2);
+    await lot.getByRole("button", { name: "Answer each one apart" }).click();
+    const own = concern("The resin lot of a batch is not in the model");
+    await own.locator("summary").click();
+    await expect(own.getByRole("textbox", { name: "Your answer" })).toHaveValue(/one lot/);
+    await own.getByRole("textbox", { name: "Your answer" }).fill("The lot is now a factor of the fit.");
+    await expect(lot.getByRole("textbox", { name: "Your answer" })).toHaveValue(/one lot/);
+    await expect(main(page)).toContainText("2 of 5 without an answer.");
     await expect.poll(async () => (await app.call("reviews.list", {}) as { reviews: { toAnswer?: number }[] }).reviews[0]?.toAnswer).toBe(2);
     // What was written survives leaving the page.
     await page.reload();
-    await expect(main(page)).toContainText("2 of 4 without an answer.");
+    await expect(main(page)).toContainText("2 of 5 without an answer.");
     await main(page).getByRole("button", { name: "Send the answers" }).click();
 
     // The letter: what is open stays open, said in words.

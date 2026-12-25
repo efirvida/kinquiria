@@ -21,7 +21,7 @@
   Files.side($('.sidepanel')); Files.tabs($('#tabs')); Files.dock($('.dock'), 'details');
   function show(key) {
     now = key; const [folder, name, ico, kind, size, draw, go] = V[key], tab = $('#tab-open');
-    $('#page-title').textContent = `${folder}/${name}`; document.title = `${name} — Blade fatigue study — Kinquiria`; tab.dataset.name = name; tab.title = `${folder}/${name}`; $('.trunc', tab).textContent = name; $('use', tab).setAttribute('href', `#i-${ico}`); $('.tab-close', tab).setAttribute('aria-label', `Close ${name}`);
+    $('#page-title').textContent = `${folder}/${name}`; document.title = `${name} — Blade fatigue study — Kinquiria`; tab.dataset.name = name; tab.title = `${folder}/${name}`; $('.trunc', tab).textContent = name; FileIcons.retab(tab, name, icon(ico)); $('.tab-close', tab).setAttribute('aria-label', `Close ${name}`);
     $('#stage').innerHTML = draw(); $('#sb-pos').textContent = kind; const b = $('#go'); b.hidden = !go; if (go) b.textContent = go[0];
     $('#details').innerHTML = `<p class="fx-title">${esc(name)}</p><dl class="fx-facts"><dt>Place</dt><dd>${folder}/${name}</dd><dt>Size</dt><dd>${size}</dd><dt>Changed</dt><dd>today, 09:12</dd></dl>`; $('.fx-about .trunc').textContent = name;
     Files.reveal(`${folder}/${name}`, ico);

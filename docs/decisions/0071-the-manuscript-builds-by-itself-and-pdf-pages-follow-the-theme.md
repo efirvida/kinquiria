@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-10
 **Status:** Accepted (intent; the owner's request of 2026-12-10; decisions 3 to 7 and 10 to 14 were filled in by the orchestrator and can be reversed by the owner)
-**Implementation:** none in the application. The technique for dark pages is measured in `experiments/pdf-dark/`. Agent drafts of the mockups are in hand.
+**Implementation:** built 2026-12-24: the build after a pause with its switch, and pages of a PDF that follow the theme (*PDF pages* in Appearance). The dark page was measured in `experiments/pdf-dark/`, not on many real papers.
 **Amends:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md) (when a build starts), [ADR-0056](0056-pdf-reader-and-annotations.md) (how a page is drawn), [ADR-0065](0065-appearance-editor-colour-schemes-and-text-size.md) (one more appearance setting)
 **Related:** [ADR-0051](0051-a-notebook-is-saved-by-hand-or-by-each-run.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md)
 

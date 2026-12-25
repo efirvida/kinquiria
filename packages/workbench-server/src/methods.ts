@@ -95,6 +95,31 @@ const foundTool = object(
 
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });
+/** One number of a kept table, for the text: `result` is the table's reference; the places count from 1, under the header. */
+const ownValue = {
+  entity: nonEmpty(),
+  /** As it is printed, and as the table has it. */
+  value: nonEmpty(),
+  exact: nonEmpty(),
+  /** What the table calls the row and the column; empty when it does not. */
+  row: str(),
+  column: str(),
+  rowAt: int(),
+  columnAt: int(),
+  result: nonEmpty(),
+  resultTitle: nonEmpty(),
+  file: nonEmpty(),
+};
+const ownValueOptional = {
+  from: nonEmpty(),
+  estimate: lit(true),
+  uncertainty: nonEmpty(),
+  /** The TeX that says an estimate was read from a figure, and cites it. */
+  credit: nonEmpty(),
+  notebook: nonEmpty(),
+};
+const cellAsked = { result: nonEmpty(), row: int(), column: int() };
+
 const artifactChoiceFields = {
   id: nonEmpty(),
   title: str(),
@@ -486,7 +511,11 @@ const folderImportTask = object(
 /** `watch` is present only when the project cannot be watched; absent means it is. */
 const appInfo = object(
   { protocol: lit(PROTOCOL_VERSION), projectName: str(), serverPid: int() },
-  { watch: lit("unavailable") },
+  {
+    watch: lit("unavailable"),
+    /** The project is a copy to review: its main file (ADR-0086 decision 9). */
+    reviewCopy: nonEmpty(),
+  },
 );
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -1295,6 +1324,8 @@ const textAnchor = object({ exact: nonEmpty(), prefix: str(), suffix: str(), sta
 /** Who said something and when; `byYou`: the person at the keyboard. */
 const saidBy = { by: nonEmpty(), at: str() };
 const byYou = { byYou: lit(true) };
+/** It came in a review file (ADR-0086). */
+const guest = { guest: lit(true) };
 const commentKind = oneOf(["comment", "question", "suggestion", "todo"]);
 const manuscriptComment = object(
   {
@@ -1305,10 +1336,17 @@ const manuscriptComment = object(
     text: str(),
     /** The words it was made on, as they were then. */
     words: str(),
-    anchor: textAnchor,
+    /** Of a note of a PDF without a place in the text, all of it is empty. */
+    anchor: object({ exact: str(), prefix: str(), suffix: str(), start: int() }),
     answers: array(object({ id: nonEmpty(), ...saidBy, text: str() }, byYou)),
   },
-  { ...byYou, resolved: object(saidBy, byYou) },
+  {
+    ...byYou,
+    ...guest,
+    resolved: object(saidBy, byYou),
+    /** It was written on a PDF. `on`: the figure or the table; `struck`: its words were struck out. */
+    printed: object({ page: int() }, { on: nonEmpty(), struck: lit(true) }),
+  },
 );
 const proposalShape = {
   id: nonEmpty(),
@@ -1318,7 +1356,7 @@ const proposalShape = {
   inputsChanged: bool(),
   ts: str(),
   /** Who suggests it: the agent, or a person by name. */
-  by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
+  by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, { ...byYou, ...guest }),
   change: proposalChange,
 };
 const proposalExtras = {
@@ -1512,6 +1550,10 @@ const agentItem = tagged("kind", {
     {
       segments: array(answerSegment),
       ts: str(),
+      /** The sources named in `text`, in order: the characters `at` to `end` open `ref` at the page of the passage. */
+      cites: array(
+        object({ at: int(), end: int(), quote: str() }, { ref: nonEmpty(), page: int() }),
+      ),
       /**
        * Where the statements before the character `at` come from, when it is not the project: a database of the web, or the
        * agent's `own` knowledge; and what it looked for and is `missing`, or names and has `unread`.
@@ -1716,6 +1758,8 @@ export const SETTING_KEYS = [
   // Whether the agent may put the person's text in another language (ADR-0022 decision 6).
   "manuscript.translate",
   "sources.contactEmail",
+  // How the person signs what others read (ADR-0086 decision 12).
+  "person.name",
   "notifications.quietHours",
   "notifications.longTask",
   "notifications.longTaskMinutes",
@@ -3053,7 +3097,118 @@ export const METHODS = {
   "manuscript.comments": {
     params: object({ path: nonEmpty() }),
     /** `you`: the name of the person at the keyboard, as others see it on their comments. */
-    result: object({ you: nonEmpty(), comments: array(manuscriptComment) }),
+    result: object(
+      { you: nonEmpty(), comments: array(manuscriptComment) },
+      /** The person has not said yet how they sign: `you` is their account on this computer. */
+      { unsigned: lit(true) },
+    ),
+  },
+  // The versions of the texts (ADR-0086), kept by the application. `id`: of a version, or of one with a name.
+  "history.list": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        /** Oldest first; the last is the text as it was last saved. */
+        versions: array(
+          object({
+            id: nonEmpty(),
+            at: str(),
+            by: array(oneOf(["you", "agent", "outside"])),
+            added: int(),
+            removed: int(),
+          }),
+        ),
+        /** Those with a name, of the person or (`own`) of the application, that have this file. */
+        named: array(
+          object(
+            { id: nonEmpty(), at: str(), files: int() },
+            {
+              name: nonEmpty(),
+              own: oneOf(["before-agent", "before-restore", "sent", "submission"]),
+            },
+          ),
+        ),
+      },
+      /** The last save could not be kept: the code of the error. */
+      { problem: nonEmpty() },
+    ),
+  },
+  "history.read": {
+    params: object({ path: nonEmpty(), id: nonEmpty() }),
+    result: object({ text: str() }),
+  },
+  /** What a version with a name would keep now. */
+  "history.covers": {
+    params: object({ path: nonEmpty() }),
+    result: object({ texts: int(), bibliographies: int(), figures: int() }),
+  },
+  /** Names the text as it is now with all of its manuscript, or, with `id`, one of the list. */
+  "history.name": {
+    params: object({ path: nonEmpty(), name: nonEmpty() }, { id: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "history.unname": { params: object({ id: nonEmpty() }), result: empty },
+  /** `files`: how many changed. What was there is a version before anything is written. */
+  "history.restore": {
+    params: object({ path: nonEmpty(), id: nonEmpty(), baseRevision: revision }),
+    result: object({ files: int(), revision }),
+  },
+  "history.space": {
+    params: empty,
+    result: object({
+      versions: int(),
+      files: int(),
+      bytes: int(),
+      named: int(),
+      /** Those without a name older than thirty days, and what removing them would free. */
+      old: object({ versions: int(), bytes: int() }),
+    }),
+  },
+  "history.clear": { params: empty, result: empty },
+  // A manuscript shared as a file (ADR-0086 decisions 8 to 10). `file`: the bytes of a `.kqreview`, in base64.
+  /** What a copy would have in it now. */
+  "review.prepare": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      texts: int(),
+      bibliographies: int(),
+      figures: int(),
+      pdf: bool(),
+      /** The open ones. */
+      comments: int(),
+    }),
+  },
+  /** Makes the copy and gives it back: nothing is written until `review.sent` says it was saved. */
+  "review.make": {
+    /** `pdf`: the PDF alone, for somebody without the application. */
+    params: object({ path: nonEmpty(), comments: bool() }, { ask: str(), pdf: lit(true) }),
+    result: object({ id: nonEmpty(), name: nonEmpty(), file: nonEmpty() }),
+  },
+  "review.sent": { params: object({ id: nonEmpty() }), result: empty },
+  /** `copy`: this project is a copy to review, with what the person has written on it so far. */
+  "review.received": {
+    params: empty,
+    result: object(
+      {},
+      {
+        copy: object(
+          { from: nonEmpty(), at: str(), main: nonEmpty(), suggestions: int(), comments: int() },
+          { ask: nonEmpty() },
+        ),
+      },
+    ),
+  },
+  /** The person's review of the copy, as the file to give back. */
+  "review.give": { params: empty, result: object({ name: nonEmpty(), file: nonEmpty() }) },
+  /** A review that came back. `comments`: comments and answers; what was here already is not counted. */
+  "review.take": {
+    /** `path`: the open manuscript; the notes of a PDF are of it. */
+    params: object({ file: nonEmpty(), path: nonEmpty() }),
+    result: object(
+      { from: nonEmpty(), main: nonEmpty(), comments: int(), suggestions: int() },
+      /** Of a PDF: how many of its new notes have a place in the text, and how many have none. */
+      { notes: object({ placed: int(), unplaced: int() }) },
+    ),
   },
   "manuscript.comment": {
     params: object({ path: nonEmpty(), anchor: textAnchor, kind: commentKind, text: nonEmpty() }),
@@ -3147,21 +3302,39 @@ export const METHODS = {
           }),
         ),
       }),
-      value: object({
-        values: array(
-          object(
-            {
-              name: nonEmpty(),
-              entity: nonEmpty(),
-              field: nonEmpty(),
-              kind: str(),
-              state: oneOf(["admitted", "drifted"]),
-              insertable: bool(),
-            },
-            { value: str(), reason: nonEmpty() },
+      value: object(
+        {
+          values: array(
+            object(
+              {
+                name: nonEmpty(),
+                entity: nonEmpty(),
+                field: nonEmpty(),
+                kind: str(),
+                state: oneOf(["admitted", "drifted"]),
+                insertable: bool(),
+              },
+              {
+                value: str(),
+                reason: nonEmpty(),
+                // A number of a table the person kept (ADR-0084 decision 7). `state` is of the file it was read from; `newer`, the
+                // table kept since from the same place when it says another number, or (no `value`) when it does not have it.
+                own: object(
+                  { ...ownValue, state: oneOf(["kept", "changed", "missing"]) },
+                  {
+                    ...ownValueOptional,
+                    newer: object({ title: nonEmpty() }, { value: nonEmpty() }),
+                  },
+                ),
+              },
+            ),
           ),
-        ),
-      }),
+        },
+        {
+          // Why no number of a kept table can be put in the text: it is admitted in a library, and there is none, or none to write in.
+          closed: oneOf(["no_library", "read_only"]),
+        },
+      ),
       passage: object({
         passages: array(
           object(
@@ -3190,6 +3363,17 @@ export const METHODS = {
         ),
       }),
     }),
+  },
+  // One number of a table the person kept (ADR-0084 decision 7): `row` counts from 0 under the header, `column` from 0. The server
+  // reads the cell from the kept file; `look` says what would be printed and writes nothing, `keep` admits it in a library, once,
+  // and gives the same answer. The text is `\\kqvalue{<entity>/value}`, and `/uncertainty` of an estimate that has one.
+  "manuscript.value.look": {
+    params: object(cellAsked, { decimals: int() }),
+    result: object(ownValue, ownValueOptional),
+  },
+  "manuscript.value.keep": {
+    params: object(cellAsked, { decimals: int() }),
+    result: object(ownValue, ownValueOptional),
   },
   // What the build's scan finds in the manuscript and the files it inputs: the `kq` macros it uses (by name) and whether the
   // manuscript or a file it inputs inputs `kq-generated/references` (`own`: the file itself does). The editor's "the definitions are not input" line is this, not its own guess.
@@ -3693,7 +3877,17 @@ export const METHODS = {
     result: object({ granted: bool() }),
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
-  "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
+  /**
+   * `available`: the agent can be asked now. `setUp`: a model was set up, so one that is not available is told with its `reason`
+   * and why it waits (`cause`); without it nobody connected one. `local`: a model runs on this computer, so it needs no network.
+   */
+  "agent.status": {
+    params: empty,
+    result: object(
+      { available: bool(), setUp: bool() },
+      { reason: str(), cause: oneOf(["loading", "checking", "failed"]), local: bool() },
+    ),
+  },
   /**
    * What the person has in front, for the card the agent gets with each message (ADR-0014 decision 1): identifiers and
    * places, never content. The last call stands; the server adds the revision of the file when a message is sent.
@@ -3847,6 +4041,8 @@ export const EVENTS = {
   /** `revisions` is by path, `absent` for a path that no longer exists, for the changes the document service made. */
   "files.changed": object({ paths: array(nonEmpty()) }, { revisions: record(nonEmpty()) }),
   "annotations.changed": object({}),
+  /** The versions of these files are others: read them again. */
+  "history.changed": object({ paths: array(nonEmpty()) }),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   /** A comment or a suggestion on this manuscript was made, changed or decided: read them again. */
   "manuscript.review.changed": object({ path: nonEmpty() }),

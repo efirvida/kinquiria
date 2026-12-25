@@ -449,7 +449,7 @@ export function TextSetting({
 }: {
   name: string;
   id: string;
-  type: "email" | "url";
+  type: "email" | "url" | "text";
   label: string;
   note?: ReactNode;
   refusal: string;

@@ -373,8 +373,7 @@ const INBOX: Record<string, State> = {
   "add ready": {
     hash: "#add-ready",
     async drive(page) {
-      await page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click();
-      await row(page, /^Add the \d+ ready to a library…$/).click();
+      await page.getByRole("button", { name: /^Add the \d+ ready to a library…$/ }).click();
     },
   },
 };
@@ -427,6 +426,8 @@ const RECORD = {
 /** An application whose sources are a stand-in: they know every DOI, know none, or do not answer. */
 export async function startWithSources(sources: Sources): Promise<LibraryApp> {
   return startLibraryApp({
+    // The mockups of the Library draw what one asks the agent.
+    agent: { version: 1, steps: [] },
     discoverHttp: {
       async get(url: string) {
         if (sources === "down") return { status: 503, headers: {}, body: "unavailable" };

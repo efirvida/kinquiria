@@ -18,6 +18,8 @@ export const BASELINE = series(760, 0.112, 1.7, 12);
 export const BLUE = [0, 114, 178] as const;
 export const ORANGE = [213, 94, 0] as const;
 
+export const FIT = (cycles: number) => 790 * cycles ** -0.098;
+
 type Ink = readonly [number, number, number];
 function png(paint: (dot: (x: number, y: number, ink: Ink) => void) => void): Buffer {
   const row = WIDTH * 3 + 1;
@@ -42,7 +44,7 @@ function png(paint: (dot: (x: number, y: number, ink: Ink) => void) => void): Bu
 }
 const BLACK: Ink = [26, 26, 26];
 /** The picture of the chart: its frame, its marks along the axes and a disc for each point. */
-export const chartPicture = (): Buffer =>
+export const chartPicture = (lines = false): Buffer =>
   png((dot) => {
     const box = (x0: number, y0: number, x1: number, y1: number, ink: Ink) => {
       for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) dot(x, y, ink);
@@ -53,6 +55,8 @@ export const chartPicture = (): Buffer =>
     box(617, 39, 619, 381, BLACK);
     for (let e = 4; e < 7; e++) box(px(10 ** e) - 1, 373, px(10 ** e) + 1, 380, BLACK);
     for (const v of [200, 300, 400]) box(90, py(v) - 1, 97, py(v) + 1, BLACK);
+    // The line of the authors, a power law, that goes through the first series.
+    if (lines) for (let x = px(2200); x < px(5.4e6); x += 0.25) dot(Math.round(x), Math.round(py(FIT(10 ** ((x - 90) / 132 + 3)))), BLUE), dot(Math.round(x), Math.round(py(FIT(10 ** ((x - 90) / 132 + 3)))) + 1, BLUE);
     for (const [points, ink] of [[TOUGHENED, BLUE], [BASELINE, ORANGE]] as const)
       for (const [n, s] of points)
         for (let y = -6; y <= 6; y++)
@@ -70,11 +74,29 @@ export const SERIES = (first = TOUGHENED.length, second = BASELINE.length) => [
 ];
 export const CHART_PATH = "data/charts/wang2022-figure-5.chart.json";
 
+/** The bars of chart-data.js: a blue one and an orange one for each environment, from 0 to 200. */
+export const BARS = [["Dry", 168, 121], ["Humid", 139, 88], ["Salt", 117, 71]] as const;
+export const barTop = (value: number) => 380 - value * 1.6;
+export const barsPicture = (): Buffer =>
+  png((dot) => {
+    BARS.forEach(([, a, b], i) => {
+      for (const [left, value, ink] of [[140 + i * 160, a, BLUE], [190 + i * 160, b, ORANGE]] as const)
+        for (let y = Math.round(barTop(value)); y < 380; y++) for (let x = left; x < left + 46; x++) dot(x, y, ink);
+    });
+    for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
+  });
+export const BAR_AXES = {
+  kind: "bars",
+  x: { label: "Environment", scale: "category", known: BARS.map(([value], i) => ({ at: [188 + i * 160, 380], value })) },
+  y: { label: "Mean life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "200" }] },
+  series: [{ name: "Untreated", axis: "y", points: [] }, { name: "Aged", axis: "y", points: [] }],
+};
+
 /** A chart as the project keeps it, with its picture beside it. */
-export function writeChart(app: LibraryApp, change: Record<string, unknown> = {}): void {
+export function writeChart(app: LibraryApp, change: Record<string, unknown> = {}, picture = chartPicture()): void {
   const dir = join(app.fixture.projectDir, "data/charts");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "wang2022-figure-5.png"), chartPicture());
+  writeFileSync(join(dir, "wang2022-figure-5.png"), picture);
   writeFileSync(
     join(app.fixture.projectDir, CHART_PATH),
     `${JSON.stringify({

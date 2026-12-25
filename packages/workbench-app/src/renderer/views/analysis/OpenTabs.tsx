@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent } from "react";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
 import { baseName } from "../notebook/types";
@@ -75,7 +76,7 @@ export function OpenTabs({
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
           >
-            <Icon name={kindOf(path) === "script" ? "file-code" : "notebook"} />
+            <FileIcon name={path} />
             <span className="tab-name">{name}</span>{" "}
             {isDirty(path) && (
               <span

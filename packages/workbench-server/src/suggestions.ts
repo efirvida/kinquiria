@@ -5,6 +5,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { normalize, sep } from "node:path";
 import { formatNote, isInsideApplicationFolder, layoutRelative, parseNote } from "@kinquiria/core";
 import { placeOfReplacement } from "@kinquiria/formats";
@@ -14,6 +15,7 @@ import {
   listProposals,
   type ProposalView,
   proposeChange,
+  receiveSuggestion,
   type SuggestionPort,
   undoDecision,
   WRITE_ACTOR,
@@ -21,12 +23,15 @@ import {
 } from "@kinquiria/harness";
 import { tagLabel } from "@kinquiria/library";
 import type { DocumentService } from "./documents.js";
-import { revisionOf } from "./documents.js";
+import { REVIEW_COPY, revisionOf } from "./documents.js";
 import { domainAsync, MethodError } from "./errors.js";
-import { personOf } from "./manuscript-comments.js";
+import type { History } from "./history.js";
+import type { HistoryService } from "./history-service.js";
 import type { createMapSuggestions } from "./map-suggestions.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
+import { isGuest, type Signer } from "./person.js";
+import type { SharedSuggestion } from "./review-file.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
 export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
@@ -39,8 +44,10 @@ export interface SuggestionsOptions {
   readonly proposalsRoot?: string;
   readonly now: () => Date;
   readonly documents: Pick<DocumentService, "announce">;
-  /** Who is at the keyboard. */
-  readonly person: () => string;
+  /** Who is at the keyboard, and the names of people. */
+  readonly signer: Signer;
+  /** The versions of the texts (ADR-0086): one is kept before the agent's changes are written, and each change is one more. */
+  readonly history?: Pick<History, "wrote" | "list"> & Pick<HistoryService, "keep">;
   /** The tags the project's notes have. */
   readonly usedTags?: () => Promise<ReadonlySet<string>>;
   /** The names of the project's notes that are in a library: a new note takes none of them. */
@@ -49,6 +56,8 @@ export interface SuggestionsOptions {
   readonly bind?: (labels: readonly string[]) => string[];
   /** The maps a suggested card can go on; without them no card is suggested. */
   readonly maps?: Pick<ReturnType<typeof createMapSuggestions>, "cardNamed" | "placeOf" | "put">;
+  /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
+  readonly locked?: (path: string) => boolean;
   /** A suggestion on this file was made or decided. */
   readonly changed: (path: string) => void;
 }
@@ -117,8 +126,9 @@ export function createSuggestionsService(options: SuggestionsOptions) {
           ? { kind: "agent", name: author.id }
           : {
               kind: "person",
-              name: personOf(author.id),
-              ...(author.id === options.person() ? { byYou: true as const } : {}),
+              name: options.signer.nameOf(author.id),
+              ...(author.id === options.signer.person() ? { byYou: true as const } : {}),
+              ...(isGuest(author.id) ? { guest: true as const } : {}),
             },
       change: proposal.change,
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
@@ -197,6 +207,8 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       domainAsync(async () => {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
         if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        if (params.decision === "accept" && options.locked?.(row.path))
+          throw new MethodError("rejected", REVIEW_COPY);
         const card = listProposals(where).proposals.find(
           ({ proposal }) => proposal.id === params.proposalId,
         )?.proposal.card;
@@ -205,6 +217,9 @@ export function createSuggestionsService(options: SuggestionsOptions) {
           card === undefined || params.decision !== "accept"
             ? undefined
             : await options.maps?.placeOf(params.proposalId, card);
+        const before = params.decision === "accept" ? await bytesOf(row.path) : undefined;
+        const by = row.by.kind === "agent" ? "agent" : "you";
+        if (by === "agent" && before !== undefined) await keepBefore(row.path);
         const outcome = await decideProposal(
           {
             ...where,
@@ -215,6 +230,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
           { ui: confirmed, now: options.now },
         );
         if (outcome.status === "accepted") {
+          await written(row.path, before, by);
           announce(row.path);
           // The note is written: a map that cannot take its card does not undo it.
           if (card !== undefined && place !== undefined)
@@ -225,6 +241,23 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       }),
     );
   }
+
+  const bytesOf = (path: string): Promise<Buffer | undefined> =>
+    readFile(workspacePath(options.projectDir, path)).catch(() => undefined);
+  const written = async (path: string, before: Buffer | undefined, by: "you" | "agent") => {
+    const after = await bytesOf(path);
+    if (after !== undefined) await options.history?.wrote(path, before, after, by);
+  };
+  /** The manuscript as the person left it: once for a row of accepted changes, not one for each. */
+  const keepBefore = async (path: string): Promise<void> => {
+    try {
+      const known = await options.history?.list(path);
+      if (known === undefined || known.versions.at(-1)?.by.includes("agent")) return;
+      await options.history?.keep(path, { own: "before-agent" });
+    } catch {
+      // A history that cannot be written does not stop the person's decision.
+    }
+  };
 
   const announce = (path: string) =>
     options.documents.announce(
@@ -245,11 +278,15 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       domainAsync(async () => {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
         if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        const before = await bytesOf(row.path);
         const outcome = await undoDecision(
           { ...where, proposalId: params.proposalId },
           { ui: confirmed, now: options.now },
         );
-        if (outcome.reverted) announce(row.path);
+        if (outcome.reverted) {
+          await written(row.path, before, "you");
+          announce(row.path);
+        }
         options.changed(row.path);
         return { proposalId: outcome.proposal.id, reverted: outcome.reverted };
       }),
@@ -350,6 +387,20 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     decide,
     undo,
     portFor,
+    /** Those of somebody else that came in a file (ADR-0086): how many were not here, or say another thing now. */
+    receive: (all: readonly SharedSuggestion[], author: string): Promise<number> =>
+      serial(async () => {
+        let added = 0;
+        for (const { id, at, path, change, anchor } of all) {
+          const outcome = receiveSuggestion(
+            { ...where, id, ts: at, target: path, change: { type: "replace", ...change }, anchor },
+            { author },
+          );
+          if (outcome !== "known") added++;
+        }
+        for (const path of new Set(all.map((one) => one.path))) options.changed(path);
+        return added;
+      }),
     /** The cards that wait for a map, the oldest first. */
     cardsFor: (map: string) =>
       listProposals({ ...where, status: "pending" }).proposals.flatMap((view) => {

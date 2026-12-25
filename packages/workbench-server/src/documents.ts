@@ -48,6 +48,7 @@ import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { History, HistoryAuthor } from "./history.js";
 import {
   emptyNotebook,
   languageOf,
@@ -89,6 +90,10 @@ export interface DocumentServiceOptions {
   readonly projectDir: string;
   /** Called once per change made through this service, with the new revision of each path (`absent` when gone). */
   readonly changed: Changed;
+  /** The versions of the texts (ADR-0086): told of each write, and of a change made by another program. */
+  readonly history?: Pick<History, "wrote" | "outside" | "moved">;
+  /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
+  readonly locked?: (path: string) => boolean;
   /** For tests: the rename that makes a write visible. */
   readonly renameFn?: typeof rename;
 }
@@ -103,6 +108,8 @@ export interface Commit {
   readonly limit: number;
   /** The refusal for bytes above `limit`. */
   readonly tooLarge: string;
+  /** Who writes it, for its versions. Default: the person. */
+  readonly by?: HistoryAuthor;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
@@ -114,6 +121,9 @@ export const revisionOf = (bytes: Buffer): string =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 const ABSENT = "absent";
+/** Why the text of a copy to review stays as it came. */
+export const REVIEW_COPY =
+  "this is a copy to review: its text is not changed, and what you change becomes a suggestion";
 
 export function createDocumentService(options: DocumentServiceOptions) {
   const renameFn = options.renameFn ?? rename;
@@ -160,6 +170,11 @@ export function createDocumentService(options: DocumentServiceOptions) {
     if (LEDGER_JOURNAL.test(place.rel))
       throw new MethodError("rejected", "the ledger is changed only through its own tools");
     return place;
+  };
+
+  /** Refuses to change a file of a copy to review, or a folder that has one. */
+  const unlocked = (rel: string): void => {
+    if (options.locked?.(rel)) throw new MethodError("rejected", REVIEW_COPY);
   };
 
   // Writes, creations, renames and deletions take one at a time, so a revision check and its write are one step.
@@ -216,11 +231,13 @@ export function createDocumentService(options: DocumentServiceOptions) {
       if (skippedPath(path)) continue;
       await serial(async () => {
         const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return ABSENT;
+        const bytes = await readFile(target).catch((error: unknown) => {
+          if (errno(error) === "ENOENT") return undefined;
           throw error;
         });
+        const revision = bytes === undefined ? ABSENT : revisionOf(bytes);
         if (announced.get(rel) === revision) return;
+        if (bytes !== undefined) void options.history?.outside(rel, bytes);
         announced.set(rel, revision);
         changed(rel, revision);
       }).catch(() => undefined); // Outside the project, a symlink, unreadable: not ours to announce.
@@ -233,14 +250,17 @@ export function createDocumentService(options: DocumentServiceOptions) {
    */
   function commit(change: Commit): Promise<{ revision: string }> {
     return serial(async () => {
+      unlocked(change.rel);
       if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
-      const current = revisionOf(await readBytes(change.target, change.limit));
+      const before = await readBytes(change.target, change.limit);
+      const current = revisionOf(before);
       if (current !== change.baseRevision)
         throw new MethodError("conflict", "the file changed since it was read", {
           revision: current,
         });
       await replaceFile(change.target, change.bytes);
       const revision = revisionOf(change.bytes);
+      void options.history?.wrote(change.rel, before, change.bytes, change.by);
       announce({ [change.rel]: revision });
       return { revision };
     });
@@ -661,6 +681,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           throw new MethodError("rejected", "content too large");
         await writeNew(target, bytes);
         const revision = revisionOf(bytes);
+        if (bytes.length > 0) void options.history?.wrote(rel, undefined, bytes);
         announce({ [rel]: revision });
         return { revision };
       }),
@@ -739,6 +760,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const from = writable(params.from);
+        unlocked(from.rel);
         const to = writableNew(params.to);
         const source = await lstat(from.target).catch((error: unknown) => {
           if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
@@ -778,6 +800,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           for (const path of await filesUnder(to.target, to.rel))
             revisions[path.rel] = await hashFile(path.target);
         }
+        void options.history?.moved(from.rel, to.rel);
         announce({ [from.rel]: ABSENT, ...revisions });
         return {};
       }),
@@ -802,6 +825,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = writable(params.path);
+        unlocked(rel);
         const stat = await lstat(target).catch((error: unknown) => {
           if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
           throw error;

@@ -18,6 +18,7 @@ import {
   SetDialog,
   Subject,
   SwitchSetting,
+  TextSetting,
 } from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
@@ -471,6 +472,22 @@ export function Writing() {
                 you ask about goes to the model the agent uses.
               </Trans>
             }
+          />
+        </div>
+      </Block>
+      <Block id="signing" title={t`Working with others`}>
+        <div className="card rows">
+          <TextSetting
+            name="person.name"
+            id="sign-name"
+            type="text"
+            label={t`Your name`}
+            note={
+              <Trans>
+                Others see it on your comments, your suggestions and the review copies you send.
+              </Trans>
+            }
+            refusal={t`This name is too long, or has a sign that cannot be read. It was not saved.`}
           />
         </div>
       </Block>

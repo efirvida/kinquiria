@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { discoverHref, HREF } from "../../route";
+import { NeedsModel, useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { ShowMore } from "../../ui/ShowMore";
@@ -479,6 +480,7 @@ export function Start({
     ({ id, keyState }) => keyState !== "missing" && !options.without.has(id),
   ).length;
   const years = yearsWords(options.yearFrom, options.yearTo);
+  const hasModel = useHasModel();
   const { steps } = options;
   return (
     <section
@@ -503,19 +505,26 @@ export function Start({
       />
       {from === "question" && (
         <div className="lit-mode">
-          <textarea
-            className="textarea"
-            aria-label={t`Your question`}
-            rows={3}
-            value={options.question}
-            onChange={(event) => onChange({ question: event.currentTarget.value })}
-          />
-          <p className="meta">
-            <Trans>
-              The agent writes the searches, runs them and suggests which works are relevant. You
-              decide.
-            </Trans>
-          </p>
+          <NeedsModel>
+            <Trans>You can begin from works you have, or build a search yourself.</Trans>
+          </NeedsModel>
+          {hasModel && (
+            <>
+              <textarea
+                className="textarea"
+                aria-label={t`Your question`}
+                rows={3}
+                value={options.question}
+                onChange={(event) => onChange({ question: event.currentTarget.value })}
+              />
+              <p className="meta">
+                <Trans>
+                  The agent writes the searches, runs them and suggests which works are relevant.
+                  You decide.
+                </Trans>
+              </p>
+            </>
+          )}
         </div>
       )}
       {from === "works" && (
@@ -537,40 +546,49 @@ export function Start({
           <Builder build={build} vocabulary={vocabulary} say={say} />
         </div>
       )}
-      {open && (
-        <SearchOptions from={from} options={options} providers={providers} onChange={onChange} />
+      {(from !== "question" || hasModel) && (
+        <>
+          {open && (
+            <SearchOptions
+              from={from}
+              options={options}
+              providers={providers}
+              onChange={onChange}
+            />
+          )}
+          <div className="lit-go">
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              id="opts-b"
+              aria-expanded={open}
+              aria-controls="opts"
+              onClick={() => setTurned(!open)}
+            >
+              <Icon name="sliders" />
+              <span id="opts-t">
+                {years} ·{" "}
+                {from === "works"
+                  ? t`${plural(steps, { one: "# step", other: "# steps" })}`
+                  : t`${plural(sources, { one: "# source", other: "# sources" })}`}
+              </span>
+              <Icon name="chevron-down" size="sm" />
+            </button>
+            <span className="grow" />
+            <button
+              className="btn btn-primary"
+              type="button"
+              id="go"
+              disabled={cannotSearch !== undefined || busy}
+              title={cannotSearch || undefined}
+              onClick={onSearch}
+            >
+              <Icon name="search" />
+              <Trans>Search</Trans>
+            </button>
+          </div>
+        </>
       )}
-      <div className="lit-go">
-        <button
-          className="btn btn-ghost btn-sm"
-          type="button"
-          id="opts-b"
-          aria-expanded={open}
-          aria-controls="opts"
-          onClick={() => setTurned(!open)}
-        >
-          <Icon name="sliders" />
-          <span id="opts-t">
-            {years} ·{" "}
-            {from === "works"
-              ? t`${plural(steps, { one: "# step", other: "# steps" })}`
-              : t`${plural(sources, { one: "# source", other: "# sources" })}`}
-          </span>
-          <Icon name="chevron-down" size="sm" />
-        </button>
-        <span className="grow" />
-        <button
-          className="btn btn-primary"
-          type="button"
-          id="go"
-          disabled={cannotSearch !== undefined || busy}
-          title={cannotSearch || undefined}
-          onClick={onSearch}
-        >
-          <Icon name="search" />
-          <Trans>Search</Trans>
-        </button>
-      </div>
       {children}
       <LastSearches recent={recent} onOpen={onOpen} />
     </section>

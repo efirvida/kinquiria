@@ -1,4 +1,4 @@
-import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibraryIndexed, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
+import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, readFromLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibraryIndexed, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
 import { SOURCE_FIELDS } from "@kinquiria/library";
 
 const string = { type: "string", minLength: 1 };
@@ -160,6 +160,35 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await retrieveFromLibraryIndexed(params);
+      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+    },
+  });
+  host.registerTool({
+    name: "library_read",
+    label: "Read a source",
+    description:
+      "Read the text of one source in order, whole paragraphs with their pages, as a person reads the paper: by `page` (and how many `pages`), or by `section`. " +
+      "Use it after library_retrieve, which shows only cut passages: to find the number, the table or the condition around a hit, to check what a sentence says in full, or when a search does not reach the part that is needed. " +
+      "The answer lists the headings with their pages; without page or section it starts at the beginning. `next` means that there is more: call again with it as `after`. no_text: the library holds no text of that source. The text comes from a PDF: tables and equations can be garbled and very short lines are left out, and then say so instead of guessing. Read-only.",
+    executionMode: "sequential",
+    defaultActive: true, // the same reason as library_retrieve
+    annotations,
+    parameters: {
+      type: "object",
+      properties: {
+        ...location,
+        sourceId: { ...string, description: "The source, as a hit names it: S-0002" },
+        page: { type: "integer", minimum: 1, description: "First page to read" },
+        pages: { type: "integer", minimum: 1, maximum: 5, description: "How many pages, 1 by default" },
+        section: { ...string, description: "Words of a heading, to read only that section" },
+        after: { type: "integer", minimum: 0, description: "The `next` of an earlier answer, to go on" },
+      },
+      required: ["workspace", "libraryRoot", "sourceId"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      const details = await readFromLibrary(params);
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },
   });

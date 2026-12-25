@@ -41,6 +41,8 @@ import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
 import { createGrammarStore } from "./grammar-store.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
+import { createHistory } from "./history.js";
+import { createHistoryService } from "./history-service.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createJupyterLab } from "./jupyterlab.js";
 import {
@@ -77,9 +79,10 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
-import { newerThan, ownResult } from "./own-results.js";
+import { newerResult, ownResult } from "./own-results.js";
+import { ownValue, saidOf } from "./own-values.js";
 import { createPeopleService } from "./people.js";
-import { personActorId } from "./person.js";
+import { createSigner, personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { createPrinted } from "./printed.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
@@ -98,6 +101,7 @@ import {
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createRetractionService } from "./retractions.js";
+import { createReviewCopies } from "./review-copies.js";
 import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
@@ -258,6 +262,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return typeof saved === "string" && saved.trim() !== "" ? saved.trim() : undefined;
     },
   });
+  const signer = createSigner(personActorId, () => {
+    const name = settings.get({ scope: "user" }).values["person.name"]?.value;
+    return typeof name === "string" && name !== "" ? name : undefined;
+  });
   const fullText = createFullTextService({
     projectDir: resolve(options.projectDir),
     env: providerEnv,
@@ -394,8 +402,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   // The one place a change made through the document service is announced: `files.changed` with the new
   // revisions, and the typed event of each path's workspace (ADR-0060, Migration step 2).
+  const history = createHistory({
+    projectDir: options.projectDir,
+    now,
+    changed: (paths) => emit({ event: "history.changed", data: { paths: [...paths] } }),
+  });
+  const rootOf = async (path: string) => (await manuscript.structure({ path })).root;
+  const historyService = createHistoryService({
+    projectDir: options.projectDir,
+    history,
+    documents: () => documents,
+    rootOf,
+  });
   const documents = createDocumentService({
     projectDir: options.projectDir,
+    history,
+    locked: (path) => reviewCopies.locked(path),
     changed: (paths, revisions) => {
       void scanner.changed(paths);
       void manuscript.followed(paths);
@@ -450,10 +472,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const suggestions = createSuggestionsService({
     projectDir: options.projectDir,
     maps: mapSuggestions,
+    history: { wrote: history.wrote, list: history.list, keep: historyService.keep },
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     documents,
-    person: personActorId,
+    signer,
+    locked: (path) => reviewCopies.locked(path),
     usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
     takenNotes: () => notes.takenNames(),
     bind: (labels) => noteTags.bind(labels),
@@ -465,6 +489,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
   const manuscript = createManuscriptService({
     suggestions,
+    signer,
     managed: tectonic,
     documents,
     projectDir: options.projectDir,
@@ -490,8 +515,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     citable: () => library.citable(),
     libraries: () => library.scopes(),
     ledgerRoots: () => library.ledgerRoots(),
+    ledgers: () => library.ledgers(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+  });
+
+  const reviewCopies = createReviewCopies({
+    projectDir: options.projectDir,
+    signer,
+    now,
+    history,
+    filesOf: historyService.filesOf,
+    rootOf,
+    comments: manuscript.commentStore,
+    suggestions,
   });
 
   const map = createMapService({
@@ -810,7 +847,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     passages: () => annotations.passages(),
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
-    newerResult: (file) => newerThan(options.projectDir, file),
+    newerResult: (file) => newerResult(options.projectDir, file)?.title,
     sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -946,10 +983,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const submission = createSubmissionService({
     projectDir: options.projectDir,
     now,
-    person: personActorId,
+    signer,
     manuscript,
     suggestions,
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+    keep: (path) => historyService.keep(path, { own: "submission" }),
     citable: () => library.citable(),
     ledgerRoots: () => library.ledgerRoots(),
     ledger: { claims: () => ledger.claims(), claim: (id) => ledger.claim(id) },
@@ -980,8 +1018,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
     },
-    async start({ text, shown, work }) {
-      const created = await agent.create({ kind: "research", work });
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
@@ -1002,8 +1040,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
     },
-    async start({ text, shown, work }) {
-      const created = await agent.create({ kind: "research", work });
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
@@ -1025,8 +1063,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
     },
-    async start({ text, shown, work }) {
-      const created = await agent.create({ kind: "research", work });
+    async start({ text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
@@ -1114,6 +1152,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       projectName: basename(options.projectDir),
       serverPid: process.pid,
       ...(files.watch === "unavailable" ? { watch: "unavailable" as const } : {}),
+      ...((main) => (main === undefined ? {} : { reviewCopy: main }))(reviewCopies.main()),
     }),
     "app.ping": () => {
       emit({ event: "app.pinged", data: { at: now().toISOString() } });
@@ -1395,6 +1434,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.undoDecision": (params) => manuscript.undoDecision(params),
     "manuscript.suggest": (params) => manuscript.suggest(params),
+    "history.list": (params) => historyService.list(params),
+    "history.read": (params) => historyService.read(params),
+    "history.covers": (params) => historyService.covers(params),
+    "history.name": (params) => historyService.name(params),
+    "history.unname": (params) => historyService.unname(params),
+    "history.restore": (params) => historyService.restore(params),
+    "history.space": () => historyService.space(),
+    "history.clear": () => historyService.clear(),
+    "review.prepare": (params) => reviewCopies.prepare(params),
+    "review.make": (params) => reviewCopies.make(params),
+    "review.sent": (params) => reviewCopies.sent(params),
+    "review.received": () => reviewCopies.received(),
+    "review.give": () => reviewCopies.give(),
+    "review.take": (params) => reviewCopies.take(params),
     "manuscript.comments": (params) => manuscript.comments(params),
     "manuscript.comment": (params) => manuscript.comment(params),
     "manuscript.comment.reply": (params) => manuscript.reply(params),
@@ -1403,6 +1456,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.comment.delete": (params) => manuscript.deleteComment(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.references": (params) => manuscript.references(params),
+    "manuscript.value.look": (params) =>
+      domainAsync(async () => {
+        const { value } = await ownValue(options.projectDir, params);
+        return saidOf(options.projectDir, value, library.citable());
+      }),
+    "manuscript.value.keep": (params) =>
+      domainAsync(async () => {
+        const { result, value } = await ownValue(options.projectDir, params);
+        await ledger.keepValue(result, value);
+        return saidOf(options.projectDir, value, library.citable());
+      }),
     "manuscript.definitions": (params) => manuscript.definitions(params),
     "manuscript.structure": (params) => manuscript.structure(params),
     "submission.get": (params) => submission.get(params),
@@ -1514,7 +1578,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.citationCounts.preview": (params) => citationCounts.preview(params),
     "library.citationCounts.start": (params) => citationCounts.start(params),
     "library.citationCounts.cancel": (params) => citationCounts.cancel(params),
-    "agent.status": () => agent.status(),
+    "agent.status": async () => {
+      // A plugin's provider exists once the plugin is loaded, seconds after the project opens: not yet is not "none".
+      if (!agent.status().setUp) await application.connected;
+      return agent.status();
+    },
     "agent.looking": (params) => looking.set(params),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
@@ -1589,6 +1657,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await application.close();
       await reviews.close();
       await agent.close();
+      await history.settled();
       listeners.clear();
     },
   };
