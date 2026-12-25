@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted (2026-12-23: the owner asked the agent for the first proposal and approved it).
-**Implementation:** built (`packages/workbench-app/src/renderer/views/discover/`, `discover.*.spec.ts`), except decision 7: nothing watches a saved search yet, so its tick is not drawn. Mockup: [discover-search.html](../design/mockups/discover-search.html); a new search is `discover-search.html#start`.
+**Implementation:** built (`packages/workbench-app/src/renderer/views/discover/`, `discover.*.spec.ts`), with the watching of a saved search (`saved-watch.test.ts`). Mockup: [discover-search.html](../design/mockups/discover-search.html).
 **Supersedes:** the layout of the discovery modes in [ADR-0013](0013-desktop-workbench.md) decision 9, and `discover.html` and `discover-citations.html`
 **Related:** [ADR-0008](0008-external-discovery-connector.md), [ADR-0010](0010-acquisition-and-enrichment.md), [ADR-0020](0020-watching-the-literature-and-retractions.md), [ADR-0047](0047-discovery-and-indexing-after-claude-science.md)
 

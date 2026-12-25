@@ -366,11 +366,21 @@ const finish = (review: Review, now: string): Review => ({
 export const majorConcerns = (round: ReviewRound): readonly Concern[] =>
   round.concerns.filter((one) => one.weight === "major");
 
+/**
+ * What a reviewer is told of. A work that they have for themselves takes the place of the one that everybody has, which may be its
+ * abstract or nothing: nobody is given the same work twice.
+ */
+export function toldTo(round: ReviewRound, reviewer: string): readonly FrozenItem[] {
+  const own = round.frozen.filter((item) => item.given !== "not" && item.only?.includes(reviewer));
+  const titles = new Set(own.map((item) => item.title));
+  return round.frozen.filter((item) =>
+    item.only === undefined ? !titles.has(item.title) : item.only.includes(reviewer),
+  );
+}
+
 /** What a reviewer was given to read. */
 export const readBy = (round: ReviewRound, reviewer: string): readonly FrozenItem[] =>
-  round.frozen.filter(
-    (item) => item.given !== "not" && (item.only === undefined || item.only.includes(reviewer)),
-  );
+  toldTo(round, reviewer).filter((item) => item.given !== "not");
 
 /** Step 3: a report, or that it is missing. `texts` are the frozen texts the reviewer read, by item. */
 export function addReport(

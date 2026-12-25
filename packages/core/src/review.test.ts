@@ -23,12 +23,15 @@ import {
   type Reviewer,
   type ReviewLevel,
   ReviewRefusal,
+  type ReviewRound,
+  readBy,
   reviewChecks,
   reviseReview,
   saveAnswers,
   sendAnswers,
   spreadModels,
   startReview,
+  toldTo,
 } from "./review.js";
 import {
   type Position,
@@ -555,4 +558,20 @@ describe("what the parts hand back", () => {
     assert.deepEqual(validatePanelProposal(panel, ["lib:S-1"]), []);
     assert.match(JSON.stringify(validatePanelProposal(panel, [])), /not in the list/);
   });
+});
+
+it("a work that a reviewer has for themselves takes the place of the abstract that everybody has", () => {
+  const work = { role: "source", title: "White 2005 (lib:S-1)", file: "x.txt" } as const;
+  const round = {
+    frozen: [
+      ...frozen(),
+      { ...work, id: "i2", revision: "abstract", given: "part" },
+      { ...work, id: "i3", revision: "whole", given: "whole", only: ["r1", "r2"] },
+      { ...work, id: "i4", title: "Munn 2013 (lib:S-2)", revision: "absent", given: "not" },
+    ],
+  } as unknown as ReviewRound;
+  const ids = (items: readonly FrozenItem[]) => items.map((item) => item.id);
+  assert.deepEqual(ids(readBy(round, "r1")), ["i1", "i3"]);
+  assert.deepEqual(ids(readBy(round, "r3")), ["i1", "i2"]);
+  assert.deepEqual(ids(toldTo(round, "r2")), ["i1", "i3", "i4"]);
 });

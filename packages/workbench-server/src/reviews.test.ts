@@ -481,6 +481,23 @@ test("what cannot be reviewed is refused with words, and nothing is asked", () =
     assert.deepEqual((await call("reviews.list", {})).reviews, []);
   }));
 
+test("two reviewers who read the same work are given one item, which the third is not told of", () =>
+  bench(async ({ call, settled }) => {
+    const { id } = await call("reviews.create", { subject: CLAIM, level: "panel" });
+    const { reviewers } = await call("reviews.propose", { id });
+    const work = "thesis:S-0099";
+    await call("reviews.edit", {
+      id,
+      reviewers: reviewers.map((one, i) => ({ ...one, reads: i < 2 ? [work] : [] })),
+    });
+    await call("reviews.start", { id });
+    const items = (await settled(id)).rounds[0]?.frozen.filter((one) => one.title.includes(work));
+    assert.deepEqual(
+      items?.map((one) => one.only),
+      [["r1", "r2"]],
+    );
+  }));
+
 test("a proposal that is no panel is refused, and the draft is as it was", () =>
   bench(
     async ({ call, raw }) => {
