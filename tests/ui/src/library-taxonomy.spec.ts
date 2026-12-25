@@ -237,10 +237,10 @@ test("Taxonomy: the page of a theme lists its references and its coverage; a the
 test("Taxonomy: a library that cannot be written shows its themes and says why nothing changes; no model, no suggestions", async ({ page, app }) => {
   await seed(app);
   await open(page, app);
-  await more(page, "Suggest themes…");
-  await dialog(page, "Suggest themes").getByRole("button", { name: "Start" }).click();
-  await expect(dialog(page, "Suggest themes").getByRole("alert")).toContainText("Settings › Models");
-  await dialog(page, "Suggest themes").getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Suggest themes…" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.locator("#kt-scope-button").click();
   await page.getByRole("menuitemradio", { name: /Read-only/ }).click();
   await expect(page.locator("#tx-locked")).toContainText("You can choose its themes for this project, but not change them.");

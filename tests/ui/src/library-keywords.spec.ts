@@ -56,8 +56,8 @@ test("Keywords: the scope says where the list comes from, filters and sort are i
 
   // With no model set up, nobody can be asked for variants.
   await row(page, "floating platform").click();
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await expect(page.getByRole("menu").getByRole("menuitem").first()).toBeVisible();
+  await dock(page).getByRole("button", { name: "More about this keyword" }).click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Ask the agent for variants" })).toHaveCount(0);
 });
 

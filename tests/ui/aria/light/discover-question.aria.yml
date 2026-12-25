@@ -297,7 +297,7 @@
       - spinbutton "The agent reads": /\d+/
       - text: works at most
     - button /\d+–\d+ · 5 sources/ [expanded]
-    - button "Search" [disabled]
+    - button "Search"
     - heading "Your last searches" [level=2]
     - list:
       - listitem:

@@ -60,7 +60,6 @@
     - text: "[2]"
     - code: import numpy as np np.polyfit(np.log10(coupons["cycles"]), np.log10(coupons["stress_max_mpa"]), 1)
     - text: "ValueError: cycles must be positive"
-    - button "Ask the agent to fix it"
     - group: Details
   - button "Code"
   - button "Text"

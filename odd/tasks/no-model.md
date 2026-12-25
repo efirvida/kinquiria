@@ -54,7 +54,7 @@ Built 2026-12-24 on `work/no-model`. The rule is in ADR-0075, amendment of 2026-
 | Manuscript, the list of names after "@": the agent | `viewers/manuscript/Writing.tsx:54` | offered |
 | Check before submitting, checklist: Ask the agent to look for the passages | `views/files/check/CheckPage.tsx:476` | drawn, disabled, one line |
 | Check before submitting, the words that offer it | `views/files/check/CheckDialogs.tsx:542` | said |
-| Agent page: New session and the kinds of session | `views/agent/NewSessionMenu.tsx:2` | not drawn: the whole page was "Agent unavailable" |
+| Agent page: New session and the kinds of session | `views/agent/NewSessionMenu.tsx:16` | not drawn: the whole page was "Agent unavailable" |
 | Agent page: For example | `views/agent/StartPage.tsx:61` | not drawn |
 | Agent page: Write a section | `views/agent/StartPage.tsx:117` | not drawn |
 | A review: Start the review, Edit, Remove, Add a speciality… | `views/agent/review/Draft.tsx:194` | drawn; the start failed |

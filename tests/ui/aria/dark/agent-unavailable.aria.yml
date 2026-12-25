@@ -25,13 +25,24 @@
   - heading "Agent" [level=2]
   - paragraph: Your conversations with the agent are listed here.
 - main "Agent session":
-  - heading "Agent unavailable" [level=1]
-  - paragraph: No agent is connected.
-  - paragraph:
-    - link "Connect a provider to use the agent":
-      - /url: "#/settings/models/connect"
-  - text: Message the agent
-  - textbox "Message the agent" [disabled]
-  - button "Send message" [disabled]
+  - region "New session":
+    - heading "What do you want to find out?" [level=1]
+    - status:
+      - paragraph:
+        - strong: The agent needs a model.
+      - paragraph: Everything below works without one.
+      - link "Set up a model":
+        - /url: "#/settings/models"
+    - heading "Or begin with" [level=2]
+    - list:
+      - listitem:
+        - link "Add your references A .bib file or a folder of PDFs":
+          - /url: "#/library"
+      - listitem:
+        - link "Search the literature Find works and decide which matter":
+          - /url: "#/discover"
+      - listitem:
+        - link "Analyse data A script or a notebook":
+          - /url: "#/notebook"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project
