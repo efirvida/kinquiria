@@ -47,7 +47,7 @@ test("two references are merged and split, and what was made on each keeps worki
   await expect(dialog(page)).toContainText("C-0011 cites the other record. Its check of the passage has to be done again.");
   // Any other one can be searched for.
   await dialog(page).getByRole("searchbox", { name: "The other reference" }).fill("Krylov");
-  await expect(dialog(page).getByRole("radio", { name: /^Krylov/ })).toBeChecked();
+  await expect(dialog(page).getByRole("radio", { name: /^Krylov/ }).first()).toBeChecked();
   await dialog(page).getByRole("searchbox", { name: "The other reference" }).fill("");
   await expect(dialog(page)).toContainText("They differ in 3 fields. Keep:");
   await dialog(page).getByRole("row", { name: /^Year/ }).getByRole("radio", { name: "2018" }).check();
