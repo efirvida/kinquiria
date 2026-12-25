@@ -24,7 +24,7 @@ One review so far, Viguié 2020, one run (2026-12-25, Claude Sonnet 5.6, any yea
 | Written by the agent, in two rounds | 7 | 68 | 983 |
 
 - The two are not asked for the same amount: up to about 500 records for each source by hand, 100 for the agent, which is what the screen asks for. Two of its searches had 220 and 397 records in OpenAlex and only 100 were taken.
-- The second round, three narrow searches, added two studies: they gave 3 to 9 records in OpenAlex.
+- The second round, three narrow searches, added three studies: they gave 3 to 9 records in OpenAlex.
 - Of the 40 works it read, it called 14 relevant (2 are in the review), 10 unclear (4 are) and 16 not relevant (none is). It left out no study of the review.
 - An earlier run found 30 and is not counted: the sources did not answer in time because the preparation of the library was stopping the server.
 - One run does not say how much another would change.
