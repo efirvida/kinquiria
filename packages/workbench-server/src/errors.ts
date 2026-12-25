@@ -33,6 +33,10 @@ export class MethodError extends Error {
   }
 }
 
+/** A provider is connected and nobody chose a model: the person does it in Settings › Models. */
+export const modelNotChosen = (): MethodError =>
+  new MethodError("model_not_chosen", "Choose a model for the agent in Settings.");
+
 /**
  * Library and harness errors are plain `Error`s with fixed texts. System errors (they carry a
  * `code`), parse errors and anything else can echo paths or file contents, so they never leave.

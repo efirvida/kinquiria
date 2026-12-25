@@ -1,7 +1,7 @@
 /** One question to the person's model outside any conversation: it reads what it is given, and nothing else (ADR-0079). */
 import { type AskModel, childThinking, type TaskUsage } from "@kinquiria/harness";
 import { type AgentOptions, chosenOf, routeOf } from "./agent.js";
-import { MethodError } from "./errors.js";
+import { MethodError, modelNotChosen } from "./errors.js";
 import type { WorkKind } from "./methods.js";
 import type { createRoutingService } from "./routing.js";
 
@@ -27,11 +27,15 @@ export async function askOnce(
   if (openModels === undefined || options.agent.available?.() === false)
     throw new MethodError("agent_unavailable", "No agent is connected.");
   const { route, model } = modelFor(options, work);
+  if (model === undefined) throw modelNotChosen();
   options.agent.guardPrompt?.(question.user);
   const models = await openModels();
   try {
-    if (model === undefined || !models.reaches(model.provider))
-      throw new MethodError("agent_unavailable", "Choose a model in Settings first.");
+    if (!models.reaches(model.provider))
+      throw new MethodError(
+        "agent_unavailable",
+        "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider.",
+      );
     const { timeoutMs, ...asked } = question;
     const { text, ...usage } = await models.ask({
       model: `${model.provider}/${model.id}`,

@@ -38,7 +38,7 @@ import {
 import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
 import type { Attached } from "./attachments.js";
 import type { CredentialsStore } from "./credentials.js";
-import { InvalidParams, MethodError, safeMessage } from "./errors.js";
+import { InvalidParams, MethodError, modelNotChosen, safeMessage } from "./errors.js";
 import {
   HitRegistry,
   nameSources,
@@ -63,12 +63,14 @@ import type {
 } from "./methods.js";
 import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./origins.js";
 import type { WorkbenchEvent } from "./protocol.js";
-import type { createProvidersService } from "./providers.js";
+import type { createProvidersService, ModelState } from "./providers.js";
 import { type createRoutingService, WORK_LABELS } from "./routing.js";
 import { type WorkStep, workDone } from "./work-trace.js";
 
 export interface AgentOptions {
   available?(): boolean;
+  /** What the person's models can do now; absent, the agent is ready. */
+  models?(): ModelState;
   guardPrompt?(text: string): void;
   /** `session` asks Pi to keep the conversation in its own file, and to resume `file` when it is given. */
   createDriver(
@@ -218,6 +220,7 @@ export function configuredAgent(options: {
     "medium";
   return {
     available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
+    models: () => options.providers.state(),
     routed(work, choice) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const chosen = work === "conversation" ? choice : undefined;
@@ -236,7 +239,7 @@ export function configuredAgent(options: {
     async createDriver(onDialog, session, work, grounded, choice, conversation) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = choice?.model ?? route?.model.value;
-      if (!model || !route) throw new Error("Choose a conversation model in Settings.");
+      if (!model || !route) throw modelNotChosen();
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
@@ -302,7 +305,7 @@ export function configuredAgent(options: {
     },
     async openModels() {
       const model = routeOf(options.routing.get({ scope: "project" }).rows)?.model.value;
-      if (!model) throw new Error("Choose a conversation model in Settings.");
+      if (!model) throw modelNotChosen();
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
@@ -1269,10 +1272,21 @@ export function createAgentService(options: {
         models: used,
         tools: items.flatMap((item) => (item.kind === "tool" ? [item.tool] : [])),
       })),
-    status: () =>
-      options.agent && options.agent.available?.() !== false
-        ? { available: true }
-        : { available: false, reason: "No agent is connected." },
+    status: () => {
+      const none = { available: false, setUp: false, reason: "No agent is connected." };
+      if (!options.agent) return none;
+      const models = options.agent.models?.();
+      if (models === undefined)
+        return options.agent.available?.() === false ? none : { available: true, setUp: true };
+      switch (models.state) {
+        case "none":
+          return none;
+        case "ready":
+          return { available: true, setUp: true, local: models.local };
+        default:
+          return { available: false, setUp: true, reason: models.reason, cause: models.state };
+      }
+    },
     sessions: () => {
       available();
       return {
@@ -1351,9 +1365,9 @@ export function createAgentService(options: {
         keep(session);
         session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
       } catch (error) {
+        if (error instanceof MethodError && error.code === "model_not_chosen") throw error;
         // Say what the person can act on: our own refusals and the one Pi message that means a missing model.
         const known = [
-          "Choose a conversation model in Settings.",
           "Connect the routed provider first.",
           "This provider has no subscription sign-in.",
         ];

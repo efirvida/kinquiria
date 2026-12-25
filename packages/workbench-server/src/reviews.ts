@@ -68,7 +68,7 @@ import {
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
 import { type AgentOptions, chosenOf, type OpenModels } from "./agent.js";
-import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, modelNotChosen } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import { personActorId } from "./person.js";
 import type { WorkbenchEvent } from "./protocol.js";
@@ -163,7 +163,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
       const chosen = row === undefined ? [] : chosenOf(row);
       if (chosen.length > 0) return chosen;
     }
-    throw new MethodError("agent_unavailable", "Choose a model for the agent in Settings.");
+    if (options.agent.available?.() === false)
+      throw new MethodError("agent_unavailable", "No agent is connected.");
+    throw modelNotChosen();
   };
   const thinkingOf = (kind: WorkKind): Thinking =>
     childThinking(rows().rows.find((row) => row.kind === kind)?.thinking.value ?? undefined) ??

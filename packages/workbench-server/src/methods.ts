@@ -3697,7 +3697,17 @@ export const METHODS = {
     result: object({ granted: bool() }),
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
-  "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
+  /**
+   * `available`: the agent can be asked now. `setUp`: a model was set up, so one that is not available is told with its `reason`
+   * and why it waits (`cause`); without it nobody connected one. `local`: a model runs on this computer, so it needs no network.
+   */
+  "agent.status": {
+    params: empty,
+    result: object(
+      { available: bool(), setUp: bool() },
+      { reason: str(), cause: oneOf(["loading", "checking", "failed"]), local: bool() },
+    ),
+  },
   /**
    * What the person has in front, for the card the agent gets with each message (ADR-0014 decision 1): identifiers and
    * places, never content. The last call stands; the server adds the revision of the file when a message is sent.
