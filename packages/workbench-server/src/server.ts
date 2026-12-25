@@ -77,7 +77,8 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
-import { newerThan, ownResult } from "./own-results.js";
+import { newerResult, ownResult } from "./own-results.js";
+import { ownValue, saidOf } from "./own-values.js";
 import { createPeopleService } from "./people.js";
 import { personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
@@ -490,6 +491,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     citable: () => library.citable(),
     libraries: () => library.scopes(),
     ledgerRoots: () => library.ledgerRoots(),
+    ledgers: () => library.ledgers(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
   });
@@ -810,7 +812,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     passages: () => annotations.passages(),
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
-    newerResult: (file) => newerThan(options.projectDir, file),
+    newerResult: (file) => newerResult(options.projectDir, file)?.title,
     sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -1403,6 +1405,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.comment.delete": (params) => manuscript.deleteComment(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.references": (params) => manuscript.references(params),
+    "manuscript.value.look": (params) =>
+      domainAsync(async () => {
+        const { value } = await ownValue(options.projectDir, params);
+        return saidOf(options.projectDir, value, library.citable());
+      }),
+    "manuscript.value.keep": (params) =>
+      domainAsync(async () => {
+        const { result, value } = await ownValue(options.projectDir, params);
+        await ledger.keepValue(result, value);
+        return saidOf(options.projectDir, value, library.citable());
+      }),
     "manuscript.definitions": (params) => manuscript.definitions(params),
     "manuscript.structure": (params) => manuscript.structure(params),
     "submission.get": (params) => submission.get(params),

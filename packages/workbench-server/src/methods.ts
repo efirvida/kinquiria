@@ -95,6 +95,31 @@ const foundTool = object(
 
 /** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });
+/** One number of a kept table, for the text: `result` is the table's reference; the places count from 1, under the header. */
+const ownValue = {
+  entity: nonEmpty(),
+  /** As it is printed, and as the table has it. */
+  value: nonEmpty(),
+  exact: nonEmpty(),
+  /** What the table calls the row and the column; empty when it does not. */
+  row: str(),
+  column: str(),
+  rowAt: int(),
+  columnAt: int(),
+  result: nonEmpty(),
+  resultTitle: nonEmpty(),
+  file: nonEmpty(),
+};
+const ownValueOptional = {
+  from: nonEmpty(),
+  estimate: lit(true),
+  uncertainty: nonEmpty(),
+  /** The TeX that says an estimate was read from a figure, and cites it. */
+  credit: nonEmpty(),
+  notebook: nonEmpty(),
+};
+const cellAsked = { result: nonEmpty(), row: int(), column: int() };
+
 const artifactChoiceFields = {
   id: nonEmpty(),
   title: str(),
@@ -3151,21 +3176,39 @@ export const METHODS = {
           }),
         ),
       }),
-      value: object({
-        values: array(
-          object(
-            {
-              name: nonEmpty(),
-              entity: nonEmpty(),
-              field: nonEmpty(),
-              kind: str(),
-              state: oneOf(["admitted", "drifted"]),
-              insertable: bool(),
-            },
-            { value: str(), reason: nonEmpty() },
+      value: object(
+        {
+          values: array(
+            object(
+              {
+                name: nonEmpty(),
+                entity: nonEmpty(),
+                field: nonEmpty(),
+                kind: str(),
+                state: oneOf(["admitted", "drifted"]),
+                insertable: bool(),
+              },
+              {
+                value: str(),
+                reason: nonEmpty(),
+                // A number of a table the person kept (ADR-0084 decision 7). `state` is of the file it was read from; `newer`, the
+                // table kept since from the same place when it says another number, or (no `value`) when it does not have it.
+                own: object(
+                  { ...ownValue, state: oneOf(["kept", "changed", "missing"]) },
+                  {
+                    ...ownValueOptional,
+                    newer: object({ title: nonEmpty() }, { value: nonEmpty() }),
+                  },
+                ),
+              },
+            ),
           ),
-        ),
-      }),
+        },
+        {
+          // Why no number of a kept table can be put in the text: it is admitted in a library, and there is none, or none to write in.
+          closed: oneOf(["no_library", "read_only"]),
+        },
+      ),
       passage: object({
         passages: array(
           object(
@@ -3194,6 +3237,17 @@ export const METHODS = {
         ),
       }),
     }),
+  },
+  // One number of a table the person kept (ADR-0084 decision 7): `row` counts from 0 under the header, `column` from 0. The server
+  // reads the cell from the kept file; `look` says what would be printed and writes nothing, `keep` admits it in a library, once,
+  // and gives the same answer. The text is `\\kqvalue{<entity>/value}`, and `/uncertainty` of an estimate that has one.
+  "manuscript.value.look": {
+    params: object(cellAsked, { decimals: int() }),
+    result: object(ownValue, ownValueOptional),
+  },
+  "manuscript.value.keep": {
+    params: object(cellAsked, { decimals: int() }),
+    result: object(ownValue, ownValueOptional),
   },
   // What the build's scan finds in the manuscript and the files it inputs: the `kq` macros it uses (by name) and whether the
   // manuscript or a file it inputs inputs `kq-generated/references` (`own`: the file itself does). The editor's "the definitions are not input" line is this, not its own guess.

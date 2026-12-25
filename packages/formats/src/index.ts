@@ -212,6 +212,7 @@ export {
   tableCsv,
   tableProblem,
 } from "./table-file.js";
+export { decimalsOf, isTableNumber, withDecimals } from "./table-number.js";
 export {
   anchorOf,
   findPlace,

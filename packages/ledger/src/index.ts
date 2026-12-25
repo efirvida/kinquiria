@@ -38,13 +38,16 @@ export type {
   DamagedClaim,
   NewEvidence,
   OwnResult,
+  OwnValue,
 } from "./claim-writes.js";
 export {
   acceptDraft,
   addEvidence,
   admitResult,
+  admitValue,
   ClaimRefusal,
   discardDraft,
+  holdsArtifact,
   linksOf,
   nextClaimId,
   recordCheck,
