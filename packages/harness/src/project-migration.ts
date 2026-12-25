@@ -744,6 +744,8 @@ const MOVE_LABELS: Record<MigrationEntry, string> = {
   imports: "Settings and searches",
   sessions: "Settings and searches",
   reviews: "Reviews",
+  sentCopies: "Reviews",
+  reviewCopy: "Reviews",
   build: "Settings and searches",
   settings: "Settings and searches",
   notebookPermissions: "Settings and searches",

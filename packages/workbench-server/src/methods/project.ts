@@ -92,6 +92,8 @@ export const PROJECT_METHODS = {
   "project.migration": { params: object({ path: nonEmpty() }), result: projectMigration },
   /** Migrate an old-layout project, then open it. Answers like `project.open`; a failure leaves it as it was. */
   "project.migrate": { params: object({ path: nonEmpty() }), result: projectSession },
+  /** Makes a project of a copy to review (`.kqreview`), in a folder beside the file, and opens it (ADR-0086). */
+  "project.openReview": { params: object({ file: nonEmpty() }), result: projectSession },
   "project.clearRecent": { params: object({}), result: projectSession },
   "project.cancel": { params: object({}), result: projectSession },
 } as const;

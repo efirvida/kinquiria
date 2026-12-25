@@ -16,6 +16,7 @@ import {
   THINKING_LEVELS,
   type WorkKind,
 } from "./methods.js";
+import { isName } from "./person.js";
 import { validate } from "./schema.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
@@ -133,12 +134,7 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "packages.mirror") valid = value === "" || safeEndpoint(value);
   else if (key === "sources.contactEmail")
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
-  else if (key === "person.name")
-    valid =
-      typeof value === "string" &&
-      value.length <= 80 &&
-      value === value.trim() &&
-      !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
+  else if (key === "person.name") valid = isName(value);
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
   else if (key === "manuscript.quietSeconds")

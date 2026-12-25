@@ -1,3 +1,4 @@
+import { citedIn } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/macro";
 import { useEffect, useMemo, useState } from "react";
@@ -7,7 +8,7 @@ import { clock } from "../../views/notebook/when";
 import type { DocumentHandle, HostApi } from "../types";
 import { authorOf } from "./citations";
 import { sourceOf } from "./Details";
-import { changesSince, citedIn } from "./readable";
+import { changesSince } from "./readable";
 
 type Listed = Methods["history.list"]["result"];
 type Kept = Listed["versions"][number];
@@ -68,6 +69,10 @@ export function dayName(at: Date, now: Date): string {
   const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
   if (days <= 0) return i18n._(msg`Today`);
   if (days === 1) return i18n._(msg`Yesterday`);
+  return dateText(at, now);
+}
+/** The day as a date, inside a sentence. */
+export function dateText(at: Date, now: Date): string {
   return new Intl.DateTimeFormat(i18n.locale === "es" ? "es" : "en-GB", {
     day: "numeric",
     month: "long",

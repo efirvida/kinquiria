@@ -6,6 +6,7 @@ import { expect as baseExpect, test, type Page } from "@playwright/test";
 
 // Opening a project starts a server for it and prepares its data for real; that takes seconds, not milliseconds.
 const expect = baseExpect.configure({ timeout: 30_000 });
+import { packCopy } from "../../../packages/workbench-server/dist/review-file.js";
 import { chooseNativeFolder, gatePreparation, launchStartup, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
 
 async function switchProject(page: Page, name: string) {
@@ -222,6 +223,34 @@ test("startup Electron descriptor: library metadata and locations update, resear
     await expect(libraries).toContainText("Startup created library");
     expect(await readFile(yaml, "utf8")).toMatch(/name: Startup created library/);
     expect(await readFile(yaml, "utf8")).toMatch(/root:/);
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a copy somebody sent to review opens from the first page, on the manuscript it is about", { tag: "@real" }, async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough: the page of the copy is drawn in both themes by its own tests");
+  const dir = await mkdtemp(join(tmpdir(), "wb-review-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    const file = join(dir, "blade-review.kqreview");
+    await writeFile(file, packCopy({
+      id: "K-00000000-0001", from: "M. Alvarez", at: "2026-10-25T12:00:00.000Z", ask: "Please look at the results first.", main: "paper/main.tex",
+      files: [{ path: "paper/main.tex", bytes: Buffer.from("\\documentclass{article}\n\\begin{document}\nThe text.\n\\end{document}\n") }], comments: [],
+    }));
+    await mkdir(join(dir, "global"));
+    app = await launchStartup(dir, join(dir, "global", "libraries.json"));
+    const page = await startupPage(app, info.project.name);
+    const welcome = page.getByRole("main", { name: "Welcome", exact: true });
+    await chooseNativeFolder(app, null);
+    await welcome.getByRole("button", { name: "Open a review copy…", exact: true }).click();
+    await expect(welcome).toBeVisible();
+    await chooseNativeFolder(app, file);
+    await welcome.getByRole("button", { name: "Open a review copy…", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "A review copy of M. Alvarez" })).toContainText("“Please look at the results first.”");
+    await expect(page.getByRole("textbox", { name: "main.tex source" })).toBeAttached();
+    expect(await readFile(join(dir, "blade-review", "paper", "main.tex"), "utf8")).toContain("The text.");
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });

@@ -73,6 +73,8 @@ export interface SubmissionOptions {
   readonly signer: Signer;
   readonly manuscript: Pick<ReturnType<typeof createManuscriptService>, "structure" | "read">;
   readonly suggestions: Pick<SuggestionsService, "where" | "serial" | "rows">;
+  /** Keeps the manuscript that is checked as a version with a name (ADR-0086 decision 3). */
+  readonly keep?: (path: string) => Promise<unknown>;
   readonly reviewChanged: (path: string) => void;
   readonly citable: () => Citable;
   readonly ledgerRoots: () => readonly string[];
@@ -540,6 +542,8 @@ export function createSubmissionService(options: SubmissionOptions) {
           })),
         };
         store.writeCheck(check);
+        // A check is worth having though its version cannot be kept; Versions says why it was not.
+        await options.keep?.(text.path).catch(() => undefined);
         return record;
       }),
 

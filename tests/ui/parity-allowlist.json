@@ -10778,5 +10778,509 @@
     "kind": "extra",
     "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
     "reason": "Nothing is removed until the person ticks what goes: the button waits for it."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "region \"Text of the manuscript\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "region \"LaTeX source\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "button \"Citation\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "button \"Label\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-hash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "button \"Value\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-list-checks\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "button \"Figure\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-image\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "button \"Table\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "textbox \"main.tex source\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "region \"PDF preview\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
+    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The Review tab is there while something waits in it (files-manuscript.html): here, the comments that go in the copy."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "region \"Text of the manuscript\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "region \"LaTeX source\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "button \"Citation\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "button \"Label\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-hash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "button \"Value\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-list-checks\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "button \"Figure\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-image\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "button \"Table\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "textbox \"main.tex source\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "region \"PDF preview\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
+    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The Review tab is there while something waits in it (files-manuscript.html): here, the comments that go in the copy."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "region \"Text of the manuscript\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "region \"LaTeX source\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Citation\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Label\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-hash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Value\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-list-checks\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Figure\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-image\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Table\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "textbox \"main.tex source\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "region \"PDF preview\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The filter of the Review tab, as files-manuscript.html draws it; the page of the versions leaves it out."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "region \"Text of the manuscript\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "region \"LaTeX source\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Citation\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Label\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-hash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Value\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-list-checks\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Figure\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-image\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Table\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "textbox \"main.tex source\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "region \"PDF preview\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The filter of the Review tab, as files-manuscript.html draws it; the page of the versions leaves it out."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "region \"Text of the manuscript\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "region \"LaTeX source\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "textbox \"main.tex source\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "region \"PDF preview\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions received",
+    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The filter of the Review tab, as files-manuscript.html draws it; the page of the versions leaves it out."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "region \"Text of the manuscript\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"Text of the manuscript\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "region \"LaTeX source\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "textbox \"main.tex source\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "region \"PDF preview\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions give-back",
+    "item": "button \"Show all\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The filter of the Review tab, as files-manuscript.html draws it; the page of the versions leaves it out."
   }
 ]

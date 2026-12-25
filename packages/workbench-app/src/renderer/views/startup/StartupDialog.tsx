@@ -22,6 +22,18 @@ export function useOpenFolder(controller: StartupController, failed?: (reason: s
       .catch((error: unknown) => failed?.(messageOf(error)));
 }
 
+/** Asks for a file somebody sent to review, and opens it as a project of its own (ADR-0086). */
+export function useOpenReview(controller: StartupController) {
+  const bridge = useBridge();
+  return () =>
+    void desktop(bridge)
+      .request("dialog.chooseReview", {})
+      .then((file) => {
+        if (file) return controller.openReview(file);
+      })
+      .catch(() => undefined);
+}
+
 /** The projects of before. Welcome says what each held and when it was open; the switcher only names them. */
 export function Recents({
   projects,

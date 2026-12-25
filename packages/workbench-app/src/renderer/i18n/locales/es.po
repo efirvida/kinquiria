@@ -193,6 +193,8 @@ msgid "{0, plural, one {# field was} other {# fields were}} updated from the rec
 msgstr "{0, plural, one {# campo cambió} other {# campos cambiaron}} con el registro del DOI {1}. Acepta cada cambio o deja el valor anterior; no puedes guardar hasta decidirlos todos."
 
 #. placeholder {0}: covers.figures
+#. placeholder {0}: holds.figures
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "{0, plural, one {# figure} other {# figures}}"
 msgstr "{0, plural, one {# figura} other {# figuras}}"
@@ -259,10 +261,20 @@ msgstr "{0, plural, one {# más: sigue escribiendo para acotar} other {# más: s
 msgid "{0, plural, one {# not read} other {# not read}}"
 msgstr "{0, plural, one {# sin leer} other {# sin leer}}"
 
+#. placeholder {0}: notes.length
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "{0, plural, one {# note without a place in the text} other {# notes without a place in the text}}"
+msgstr "{0, plural, one {# nota sin lugar en el texto} other {# notas sin lugar en el texto}}"
+
 #. placeholder {0}: item.count
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "{0, plural, one {# note} other {# notes}}"
 msgstr "{0, plural, one {# nota} other {# notas}}"
+
+#. placeholder {0}: gone.length
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "{0, plural, one {# on words that are no longer in the text} other {# on words that are no longer in the text}}"
+msgstr "{0, plural, one {# sobre palabras que ya no están en el texto} other {# sobre palabras que ya no están en el texto}}"
 
 #. placeholder {0}: preview.nonPdf
 #: src/renderer/views/library/FolderImport.tsx
@@ -517,6 +529,11 @@ msgstr "{0, plural, one {El informe} =2 {Los dos informes} =3 {Los tres informes
 #: src/renderer/views/library/MergeReference.tsx
 msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 msgstr "{0, plural, one {Difieren en # campo. Conservar:} other {Difieren en # campos. Conservar:}}"
+
+#. placeholder {0}: holds.comments
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{0, plural, one {With the open comment} other {With the # open comments}}"
+msgstr "{0, plural, one {Con el comentario abierto} other {Con los # comentarios abiertos}}"
 
 #. placeholder {0}: changed.length
 #: src/renderer/views/reader/Printed.tsx
@@ -1214,6 +1231,10 @@ msgstr "{colour}, media"
 #: src/renderer/viewers/manuscript/references.ts
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# columna} other {# columnas}}"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{comments, plural, one {# comment} other {# comments}}"
+msgstr "{comments, plural, one {# comentario} other {# comentarios}}"
 
 #: src/renderer/views/files/check/words.ts
 msgid "{confirm} to confirm"
@@ -2260,6 +2281,14 @@ msgstr "{pendingProposals, plural, one {# propuesta espera a una persona} other 
 msgid "{place} for “{query}”"
 msgstr "{place}: «{query}»"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{placed, plural, one {# found its place, {unplaced} did not.} other {# found their place, {unplaced} did not.}}"
+msgstr "{placed, plural, one {# encontró su lugar, {unplaced} no.} other {# encontraron su lugar, {unplaced} no.}}"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{placed, plural, one {# found its place.} other {# found their place.}}"
+msgstr "{placed, plural, one {# encontró su lugar.} other {# encontraron su lugar.}}"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "{places, plural, one {{name}, # place} other {{name}, # places}}"
 msgstr "{places, plural, one {{name}, # lugar} other {{name}, # lugares}}"
@@ -2448,6 +2477,10 @@ msgstr "{steps, plural, one {# paso} other {# pasos}}"
 msgid "{subject}, frozen {day} at {time}"
 msgstr "{subject}, fijado el {day} a las {time}"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{suggestions, plural, one {# suggestion} other {# suggestions}}"
+msgstr "{suggestions, plural, one {# sugerencia} other {# sugerencias}}"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{supporting, plural, one {# passage for it} other {# passages for it}}"
 msgstr "{supporting, plural, one {# pasaje a favor} other {# pasajes a favor}}"
@@ -2512,6 +2545,10 @@ msgstr "{TOP} de {0}"
 #: src/renderer/shell/useForYou.ts
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
 msgstr "{toReview, plural, one {# documento por revisar} other {# documentos por revisar}}"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{total, plural, one {{what} was added.} other {{what} were added.}}"
+msgstr "{total, plural, one {Se añadió {what}.} other {Se añadieron {what}.}}"
 
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "{total, plural, one {# note} other {# notes}}"
@@ -2887,6 +2924,10 @@ msgstr "<0>{shown}</0> se elimina del proyecto. No se puede deshacer."
 msgid "<0>{works}</0> works so far"
 msgstr "<0>{works}</0> obras hasta ahora"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>A review copy of {from}</0>, {day}."
+msgstr "<0>Copia para revisar de {from}</0>, {day}."
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "<0>Blocked:</0> {changes}. Copy the words you want by hand."
 msgstr "<0>Bloqueada:</0> {changes}. Copia a mano las palabras que quieras."
@@ -2972,6 +3013,18 @@ msgstr "<0>Solo lectura.</0> Los archivos de más de 2 MB se abren para leer. Pu
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr "<0>Redes de referencias.</0> Usan las referencias guardadas de cada obra. Una lista puede estar incompleta, y que no haya lista no significa que no cite nada."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>The notes of this PDF were already in.</0> There is nothing new in it."
+msgstr "<0>Las notas de este PDF ya estaban añadidas.</0> No tiene nada nuevo."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>The review could not be opened.</0> <1/> Nothing was added."
+msgstr "<0>No se pudo abrir la revisión.</0> <1/> No se añadió nada."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "<0>The review of {from} was already in.</0> There is nothing new in this file."
+msgstr "<0>La revisión de {from} ya estaba añadida.</0> No hay nada nuevo en este archivo."
 
 #. placeholder {0}: concern.settles
 #: src/renderer/views/agent/review/Answers.tsx
@@ -3123,6 +3176,10 @@ msgstr "Un archivo del proyecto"
 msgid "A file of this project…"
 msgstr "Un archivo de este proyecto…"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "A file somebody sent you: .kqreview"
+msgstr "Un archivo que te enviaron: .kqreview"
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "A file that another program opens is not seen here."
 msgstr "Aquí no se ven los archivos que abre otro programa."
@@ -3242,6 +3299,10 @@ msgstr "Un panel tiene cinco revisores como máximo."
 msgid "A PDF needs LaTeX, and none is set up on this computer."
 msgstr "Un PDF necesita LaTeX, y no hay ninguno configurado en este equipo."
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "A PDF, for anybody"
+msgstr "Un PDF, para cualquiera"
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "A plugin adds providers that are not in the list. It is a program: it runs on this computer and sees the keys you give it. Add only those you trust."
 msgstr "Un complemento añade proveedores que no están en la lista. Es un programa: se ejecuta en este equipo y ve las claves que le das. Añade solo los que sean de tu confianza."
@@ -3300,6 +3361,10 @@ msgstr "Una referencia que tenga una de estas queda fuera."
 #: src/renderer/views/map/MapShell.tsx
 msgid "A reference…"
 msgstr "Una referencia…"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "A review that came back"
+msgstr "Una revisión que volvió"
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "A run from a clean start does not depend on what ran before it."
@@ -5024,6 +5089,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
@@ -7880,6 +7946,7 @@ msgstr "Filtros · {on}"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -8190,6 +8257,10 @@ msgstr "Por ejemplo: tesis"
 msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 msgstr "Para una obra que está dos veces en {libraryName}. Se conservan las notas, los archivos y las afirmaciones de ambas, y puedes separarlas de nuevo."
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "For somebody with {PRODUCT_NAME}"
+msgstr "Para alguien con {PRODUCT_NAME}"
+
 #: src/renderer/views/settings/Agent.tsx
 msgid "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
 msgstr "Para la conversación. Cada tipo de trabajo delegado tiene el suyo, en <0>Avanzado</0>."
@@ -8488,9 +8559,18 @@ msgstr "Obteniendo los textos completos"
 msgid "Give it a name…"
 msgstr "Ponerle un nombre…"
 
+#: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Give it back…"
+msgstr "Devolverla…"
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Give the project a name."
 msgstr "Ponle un nombre al proyecto."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Give the review back"
+msgstr "Devolver la revisión"
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "Given by"
@@ -10530,6 +10610,10 @@ msgstr "Línea {line}"
 msgid "Line {line} was added to the preamble. Figures, tables and values need it."
 msgstr "Se añadió la línea {line} al preámbulo. Las figuras, las tablas y los valores la necesitan."
 
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "line {line}, page {page}"
+msgstr "línea {line}, página {page}"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Line endings"
@@ -10955,6 +11039,14 @@ msgstr "Hacer mapa"
 msgid "Make the PDF"
 msgstr "Crean el PDF"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Makes one file with your {what}. Send it to {from} as you like."
+msgstr "Crea un archivo con lo que escribiste: {what}. Envíaselo a {from} como quieras."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Makes one file. You send it as you like: {PRODUCT_NAME} sends nothing."
+msgstr "Crea un archivo. Lo envías como quieras: {PRODUCT_NAME} no envía nada."
+
 #: src/renderer/views/library/review-queue.ts
 msgid "Makes one preferred term with these words. Your references keep the words their authors printed."
 msgstr "Crea un término preferido con estas palabras. Tus referencias conservan las palabras que imprimieron sus autores."
@@ -11089,6 +11181,10 @@ msgstr "Área marcada"
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Marked as retracted by you"
 msgstr "Marcado como retractado por ti"
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Marked, with no words"
+msgstr "Marcado, sin comentario"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Marking a source as retracted"
@@ -11697,6 +11793,10 @@ msgstr "Redes"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Never read"
 msgstr "Nunca leído"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Never: the documents of your library, conversations, notes, data and settings"
+msgstr "Nunca: los documentos de tu biblioteca, las conversaciones, las notas, los datos ni los ajustes"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "new"
@@ -13305,6 +13405,7 @@ msgid "Off"
 msgstr "Desactivado"
 
 #: src/renderer/viewers/manuscript/definitions.tsx
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/views/files/FileViewer.tsx
 msgid "OK"
 msgstr "Aceptar"
@@ -13538,6 +13639,14 @@ msgstr "Abre una comprobación y selecciona un resultado para ver sus pasajes y 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Open a file from the tree to read it here."
 msgstr "Abre un archivo del árbol para leerlo aquí."
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Open a review copy…"
+msgstr "Abrir una copia para revisar…"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Open a review that came back…"
+msgstr "Abrir una revisión que volvió…"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -13958,10 +14067,15 @@ msgstr "Página"
 msgid "Page {number} of {name}"
 msgstr "Página {number} de {name}"
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/views/agent/citation-words.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "page {page}"
 msgstr "página {page}"
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "page {page}, on {on}"
+msgstr "página {page}, en {on}"
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Page number"
@@ -15839,6 +15953,10 @@ msgstr "Guardar término preferido"
 msgid "Save search"
 msgstr "Guardar búsqueda"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Save the file…"
+msgstr "Guardar el archivo…"
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Save the graph as a picture"
 msgstr "Guardar el grafo como imagen"
@@ -16384,6 +16502,14 @@ msgstr "Enviar (Intro)"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Send a test"
 msgstr "Enviar una prueba"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Send for review"
+msgstr "Enviar para revisión"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Send for review…"
+msgstr "Enviar para revisión…"
 
 #: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/startup/Start.tsx
@@ -17211,6 +17337,10 @@ msgstr "Enderezar la imagen"
 msgid "Strength"
 msgstr "Fuerza"
 
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Struck out"
+msgstr "Tachado"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Subject"
 msgstr "Objeto"
@@ -17491,6 +17621,11 @@ msgstr "Etiquetas"
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Take {name} off this list"
 msgstr "Quitar {name} de esta lista"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SuggestionCard.tsx
+msgid "Take back"
+msgstr "Retirar"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Take off this list. The folder stays."
@@ -17961,6 +18096,10 @@ msgstr "Los ejes aún no se pueden leer. Vuelve al primer paso."
 msgid "The bars have error bars"
 msgstr "Las barras tienen barras de error"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "the bibliography"
+msgstr "la bibliografía"
+
 #: src/renderer/views/files/check/words.ts
 msgid "The bibliography is made from the library"
 msgstr "La bibliografía se hace desde la biblioteca"
@@ -18162,6 +18301,10 @@ msgstr "El archivo cambió en el disco después de abrirse."
 msgid "The file changed outside the application"
 msgstr "El archivo ha cambiado fuera de la aplicación"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The file changed outside."
+msgstr "El archivo cambió fuera de la aplicación."
+
 #: src/renderer/views/scripts/Console.tsx
 msgid "The file changed since this run"
 msgstr "El archivo ha cambiado desde esta ejecución"
@@ -18206,6 +18349,10 @@ msgstr "El archivo de este resultado no es el mismo del que se leyó el número.
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
 msgstr "El archivo no se adjuntó."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The file was not made"
+msgstr "No se creó el archivo"
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "The file was not there when the run ended"
@@ -18477,6 +18624,10 @@ msgstr "El cuaderno lo dice cuando ocurre. Las variables se pierden; los resulta
 msgid "The notebooks of this project run in this environment"
 msgstr "Los cuadernos de este proyecto se ejecutan en este entorno"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The notes of a PDF are in."
+msgstr "Las notas del PDF ya están aquí."
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "The number was not put in"
 msgstr "El número no se insertó"
@@ -18566,6 +18717,10 @@ msgstr "El pasaje la respalda"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The passages of {id} were looked for again."
 msgstr "Se buscaron de nuevo los pasajes de {id}."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "the PDF"
+msgstr "el PDF"
 
 #: src/renderer/views/files/check/words.ts
 msgid "The PDF shows ?? in its place."
@@ -18693,6 +18848,15 @@ msgstr "La referencia sale de la biblioteca para siempre, y se borra su copia de
 msgid "The result can be repeated"
 msgstr "El resultado se puede repetir"
 
+#. placeholder {0}: note.file
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The review copy is in <0>{0}</0>. This version is kept as “Sent for review”."
+msgstr "La copia para revisar está en <0>{0}</0>. Esta versión se guarda como «Enviada a revisión»."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The review of {from} is in."
+msgstr "La revisión de {from} ya está aquí."
+
 #: src/renderer/shell/useForYou.ts
 msgid "The review of {what} waits for your answers"
 msgstr "La revisión de {what} espera tus respuestas"
@@ -18812,6 +18976,10 @@ msgstr "El objeto de la revisión."
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr "La pestaña sigue abierta con tus cambios. No se ha perdido nada."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "the text"
+msgstr "el texto"
 
 #: src/renderer/views/files/check/words.ts
 msgid "The text"
@@ -19223,6 +19391,10 @@ msgstr "Están en el proyecto porque se citan. Quita las citas para sacarlas."
 msgid "They are kept for this file."
 msgstr "Se guardan para este archivo."
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "They comment and suggest on the text, and give you a file back"
+msgstr "Comenta y sugiere cambios sobre el texto, y te devuelve un archivo"
+
 #: src/renderer/views/files/check/words.ts
 msgid "They have no DOI, so they could not be looked up."
 msgstr "No tienen DOI, así que no se pudieron consultar."
@@ -19254,6 +19426,10 @@ msgstr "Nunca se consultaron. En la Biblioteca, «Completar esta biblioteca» la
 #: src/renderer/views/settings/models.tsx
 msgid "They work without seeing each other. Models from different families make different mistakes; each one adds time and cost."
 msgstr "Trabajan sin verse entre sí. Los modelos de familias distintas cometen errores distintos; cada uno añade tiempo y coste."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "They write notes on it with their own reader. The notes come back as comments"
+msgstr "Escribe notas con su propio lector. Las notas vuelven como comentarios"
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Things to look at in {name}, checked {when}. There is no score: what is ready to send is for you to decide."
@@ -19465,6 +19641,10 @@ msgstr "Esto crea la versión {next}. Hay que repetir las comprobaciones."
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "This manuscript has no label yet."
 msgstr "Este manuscrito aún no tiene etiquetas."
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "This manuscript has no PDF yet. Make it first."
+msgstr "Este manuscrito todavía no tiene PDF. Créalo primero."
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 msgid "This map cannot be shown"
@@ -20556,6 +20736,10 @@ msgstr "¿Qué modelos de fatiga se usan para uniones adhesivas y cómo se valid
 msgid "What for"
 msgstr "Para qué"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "What goes in the file"
+msgstr "Qué va en el archivo"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "What goes into the text"
 msgstr "Lo que entra en el texto"
@@ -20764,6 +20948,14 @@ msgstr "Lo que se ejecutaría"
 msgid "What would settle it: {0}"
 msgstr "Lo que lo resolvería: {0}"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "What you ask of them"
+msgstr "Qué les pides"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "What you change becomes a suggestion."
+msgstr "Lo que cambies será una sugerencia."
+
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "What you change here is only for {projectName}."
 msgstr "Lo que cambies aquí es solo para {projectName}."
@@ -20890,6 +21082,10 @@ msgstr "Quién"
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Who can read it"
 msgstr "Quién puede leerla"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Who gets it"
+msgstr "Quién lo recibe"
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Who reads it"
@@ -21439,6 +21635,10 @@ msgstr "Aún no has guardado una tabla. Guarda una en un cuaderno."
 msgid "You have not noted a passage yet. Select one in the reader."
 msgstr "Aún no has anotado un pasaje. Selecciona uno en el lector."
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "You have not suggested or commented anything yet."
+msgstr "Todavía no has sugerido ni comentado nada."
+
 #: src/renderer/views/library/MergeReference.tsx
 msgid "You joined them on {day}. Each record goes back to what it was."
 msgstr "Los uniste el {day}. Cada registro vuelve a ser lo que era."
@@ -21578,6 +21778,7 @@ msgstr "Primero tu biblioteca, después trabajos en línea"
 msgid "Your library has no source yet."
 msgstr "Tu biblioteca aún no tiene fuentes."
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your name"
@@ -21657,6 +21858,10 @@ msgstr "Los instala tu sistema, que puede pedir la contraseña de administrador.
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Your text"
 msgstr "Tu texto"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Your text did not change."
+msgstr "Tu texto no cambió."
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Your text is still here and has not been saved."

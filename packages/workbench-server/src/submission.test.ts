@@ -89,6 +89,24 @@ test("a check says what to look at, where, and against which rules; it gives no 
     assert.doesNotMatch(JSON.stringify(view.check), /score|"pass"|ready/);
   }));
 
+test("the manuscript that was checked is kept as a version, once for the same text", () =>
+  withHarness(async (h) => {
+    const { rules, list } = await ready(h);
+    const named = async () =>
+      (await h.call("history.list", { path })).named.map(({ own }) => own ?? "");
+    assert.deepEqual(await named(), ["submission"]);
+    await h.call("submission.check", { path, rules, list });
+    assert.deepEqual(await named(), ["submission"]);
+    const { text, revision } = await h.call("manuscript.read", { path });
+    await h.call("manuscript.save", {
+      path,
+      text: text.replace("46 coupons", "48 coupons"),
+      baseRevision: revision,
+    });
+    await h.call("submission.check", { path, rules, list });
+    assert.deepEqual(await named(), ["submission", "submission"]);
+  }));
+
 test("the references: a key the library has not, what the own bibliography says, and retractions with their date", () =>
   withHarness(async (h) => {
     const before = (await ready(h)).view;

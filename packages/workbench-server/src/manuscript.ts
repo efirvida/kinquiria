@@ -753,6 +753,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     resolve: done(comments.resolve),
     place: done(comments.place),
     deleteComment: done(comments.remove),
+    /** For the copies that are sent and come back (ADR-0086). */
+    commentStore: comments,
     portFor,
     followed,
     moved,

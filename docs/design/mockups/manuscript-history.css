@@ -26,5 +26,6 @@
 .hs-goes { margin: var(--s-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .hs-goes li { display: flex; gap: 6px; padding: 2px 0; }
 .hs-goes .i { flex: none; margin-top: 2px; color: var(--ink-muted); }
-.fx-ask .field { display: block; margin-top: var(--s-3); }
+.fx-ask .field[hidden] { display: none; }
+.fx-ask .field:not([hidden]) { display: block; margin-top: var(--s-3); }
 .fx-ask .field .input, .fx-ask .field .textarea { width: 100%; margin-top: 4px; }

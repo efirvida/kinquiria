@@ -101,6 +101,7 @@ import {
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createRetractionService } from "./retractions.js";
+import { createReviewCopies } from "./review-copies.js";
 import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
@@ -406,15 +407,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     changed: (paths) => emit({ event: "history.changed", data: { paths: [...paths] } }),
   });
+  const rootOf = async (path: string) => (await manuscript.structure({ path })).root;
   const historyService = createHistoryService({
     projectDir: options.projectDir,
     history,
     documents: () => documents,
-    rootOf: async (path) => (await manuscript.structure({ path })).root,
+    rootOf,
   });
   const documents = createDocumentService({
     projectDir: options.projectDir,
     history,
+    locked: (path) => reviewCopies.locked(path),
     changed: (paths, revisions) => {
       void scanner.changed(paths);
       void manuscript.followed(paths);
@@ -474,6 +477,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     documents,
     signer,
+    locked: (path) => reviewCopies.locked(path),
     usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
     takenNotes: () => notes.takenNames(),
     bind: (labels) => noteTags.bind(labels),
@@ -514,6 +518,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ledgers: () => library.ledgers(),
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+  });
+
+  const reviewCopies = createReviewCopies({
+    projectDir: options.projectDir,
+    signer,
+    now,
+    history,
+    filesOf: historyService.filesOf,
+    rootOf,
+    comments: manuscript.commentStore,
+    suggestions,
   });
 
   const map = createMapService({
@@ -972,6 +987,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     manuscript,
     suggestions,
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+    keep: (path) => historyService.keep(path, { own: "submission" }),
     citable: () => library.citable(),
     ledgerRoots: () => library.ledgerRoots(),
     ledger: { claims: () => ledger.claims(), claim: (id) => ledger.claim(id) },
@@ -1136,6 +1152,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       projectName: basename(options.projectDir),
       serverPid: process.pid,
       ...(files.watch === "unavailable" ? { watch: "unavailable" as const } : {}),
+      ...((main) => (main === undefined ? {} : { reviewCopy: main }))(reviewCopies.main()),
     }),
     "app.ping": () => {
       emit({ event: "app.pinged", data: { at: now().toISOString() } });
@@ -1425,6 +1442,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "history.restore": (params) => historyService.restore(params),
     "history.space": () => historyService.space(),
     "history.clear": () => historyService.clear(),
+    "review.prepare": (params) => reviewCopies.prepare(params),
+    "review.make": (params) => reviewCopies.make(params),
+    "review.sent": (params) => reviewCopies.sent(params),
+    "review.received": () => reviewCopies.received(),
+    "review.give": () => reviewCopies.give(),
+    "review.take": (params) => reviewCopies.take(params),
     "manuscript.comments": (params) => manuscript.comments(params),
     "manuscript.comment": (params) => manuscript.comment(params),
     "manuscript.comment.reply": (params) => manuscript.reply(params),

@@ -7,8 +7,14 @@ interface Desktop {
       | "dialog.chooseFolder"
       | "dialog.chooseFile"
       | "dialog.chooseDocument"
-      | "dialog.chooseVocabulary",
+      | "dialog.chooseVocabulary"
+      | "dialog.chooseReview",
     params: object,
+  ): Promise<string | null>;
+  /** Writes bytes (base64) where the person chooses; the name the file got, or null when they chose none. */
+  request(
+    method: "dialog.saveFile",
+    params: { name: string; data: string },
   ): Promise<string | null>;
   request(method: "shell.openExternal", params: { url: string }): Promise<boolean>;
   /** Opens the description of a project that could not be opened, in the editor the system uses for it. */
@@ -49,6 +55,23 @@ export function browserPage(bridge: WorkbenchBridge): { go(url: string): void; d
     },
     drop: () => tab?.close(),
   };
+}
+
+/** Saves a file the server made (base64) outside the project; the name it got, or null when the person chose no place. */
+export async function saveFile(
+  bridge: WorkbenchBridge,
+  name: string,
+  data: string,
+): Promise<string | null> {
+  if (isDesktop()) return desktop(bridge).request("dialog.saveFile", { name, data });
+  const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
 }
 
 export const desktop = (bridge: WorkbenchBridge): Desktop => bridge as unknown as Desktop;

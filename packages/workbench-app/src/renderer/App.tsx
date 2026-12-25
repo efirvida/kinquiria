@@ -107,12 +107,16 @@ function Workbench({
   const info = useRequest("app.info", {});
   const files = useRequest("files.tree", project ? {} : null);
   const projectPath = project?.path;
+  const about = info.data;
   useEffect(() => {
-    if (!projectPath || !files.data) return;
+    if (!projectPath || !files.data || !about) return;
     // The descriptor is in the hidden folder, which the tree never lists: an empty project has no entries.
     const empty = files.data.entries.length === 0;
-    if (!window.location.hash || empty) go(empty ? "start" : "library");
-  }, [projectPath, files.data]);
+    if (window.location.hash && !empty) return;
+    // A copy to review is one manuscript: it opens there.
+    if (about.reviewCopy !== undefined) goFile(about.reviewCopy);
+    else go(empty ? "start" : "library");
+  }, [projectPath, files.data, about]);
   const route = useRoute();
   const view =
     route === "start" && project

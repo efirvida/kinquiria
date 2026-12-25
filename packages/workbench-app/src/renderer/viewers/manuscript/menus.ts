@@ -243,27 +243,13 @@ export const moreRows = (
     showBar(shown: boolean): void;
     versions(): void;
     nameVersion(): void;
+    sendForReview(): void;
+    openReview(): void;
+    /** In a copy somebody sent, the text is not the person's: only what they say of it is. */
+    giveBack?: (() => void) | undefined;
   },
-): readonly MenuRow[] => [
-  { label: i18n._(msg`Save`), keys: "Ctrl+S", run: act.save },
-  {
-    label: i18n._(msg`Find and replace`),
-    keys: "Ctrl+F",
-    run: () => act.editor?.run("findReplace"),
-  },
-  "-",
-  {
-    label: i18n._(msg`Suggest instead of editing`),
-    checked: act.suggesting,
-    run: () => act.suggest(!act.suggesting),
-  },
-  { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
-  "-",
-  { label: i18n._(msg`Versions`), icon: "history", run: act.versions },
-  { label: i18n._(msg`Name this version…`), run: act.nameVersion },
-  "-",
-  { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
-  {
+): readonly MenuRow[] => {
+  const pdf: MenuRow = {
     label: i18n._(msg`Export`),
     sub: [
       {
@@ -271,12 +257,44 @@ export const moreRows = (
         ...(act.exportPdf ? { run: act.exportPdf } : { reason: i18n._(msg`There is no PDF yet.`) }),
       },
     ],
-  },
-  ...host.openAs,
-  "-",
-  {
-    label: i18n._(msg`All commands of the editor`),
-    keys: "F1",
-    run: () => act.editor?.run("commands"),
-  },
-];
+  };
+  if (act.giveBack !== undefined)
+    return [
+      { label: i18n._(msg`Give it back…`), run: act.giveBack },
+      "-",
+      { label: i18n._(msg`Find`), keys: "Ctrl+F", run: () => act.editor?.run("find") },
+      pdf,
+      ...host.openAs,
+    ];
+  return [
+    { label: i18n._(msg`Save`), keys: "Ctrl+S", run: act.save },
+    {
+      label: i18n._(msg`Find and replace`),
+      keys: "Ctrl+F",
+      run: () => act.editor?.run("findReplace"),
+    },
+    "-",
+    {
+      label: i18n._(msg`Suggest instead of editing`),
+      checked: act.suggesting,
+      run: () => act.suggest(!act.suggesting),
+    },
+    { label: i18n._(msg`Insert bar`), checked: act.bar, run: () => act.showBar(!act.bar) },
+    "-",
+    { label: i18n._(msg`Versions`), icon: "history", run: act.versions },
+    { label: i18n._(msg`Name this version…`), run: act.nameVersion },
+    "-",
+    { label: i18n._(msg`Send for review…`), run: act.sendForReview },
+    { label: i18n._(msg`Open a review that came back…`), run: act.openReview },
+    "-",
+    { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
+    pdf,
+    ...host.openAs,
+    "-",
+    {
+      label: i18n._(msg`All commands of the editor`),
+      keys: "F1",
+      run: () => act.editor?.run("commands"),
+    },
+  ];
+};

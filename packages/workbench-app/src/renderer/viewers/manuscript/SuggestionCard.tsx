@@ -213,7 +213,7 @@ export function SuggestionCard({
         />
       )}
       <div className="card-actions">
-        {!stale && !blocked && (
+        {!stale && !blocked && !review.copy && (
           <button
             className="btn btn-sm btn-primary"
             type="button"
@@ -243,7 +243,7 @@ export function SuggestionCard({
           disabled={busy}
           onClick={() => review.decide(id, "reject")}
         >
-          <Trans>Reject</Trans>
+          {review.copy ? <Trans>Take back</Trans> : <Trans>Reject</Trans>}
         </button>
         {!stale && !blocked && !own && (
           <AgentButton
@@ -261,9 +261,16 @@ export function SuggestionCard({
   );
 }
 
-export const When = ({ line }: { line: number | undefined }) =>
+/** `page`: of the PDF a note was written on. */
+export const When = ({ line, page }: { line: number | undefined; page?: number | undefined }) =>
   line === undefined ? null : (
     <span className="when">
-      <Trans>line {line}</Trans>
+      {page === undefined ? (
+        <Trans>line {line}</Trans>
+      ) : (
+        <Trans>
+          line {line}, page {page}
+        </Trans>
+      )}
     </span>
   );

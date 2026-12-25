@@ -5,7 +5,16 @@ import { Ask } from "../../ui/Ask";
 import type { HostApi } from "../types";
 
 /** The name that others see on what the person writes (manuscript-history.html #your-name). */
-export function SignDialog({ host, onClose }: { host: HostApi; onClose(): void }) {
+export function SignDialog({
+  host,
+  onClose,
+  onSigned = onClose,
+}: {
+  host: HostApi;
+  onClose(): void;
+  /** The name was kept; without it, the window only closes. */
+  onSigned?(): void;
+}) {
   const { t } = useLingui();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -16,7 +25,7 @@ export function SignDialog({ host, onClose }: { host: HostApi; onClose(): void }
     setBusy(true);
     host
       .request("settings.set", { scope: "user", key: "person.name", value })
-      .then(onClose, (error: unknown) => {
+      .then(onSigned, (error: unknown) => {
         setFailure(messageOf(error));
         setBusy(false);
       });

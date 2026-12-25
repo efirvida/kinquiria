@@ -109,6 +109,8 @@ export interface Review {
   /** What was asked of a card is under way. */
   readonly busy: string | undefined;
   readonly error: string | undefined;
+  /** The text is a copy somebody sent: what is said of it goes back to them, and nothing is decided here. */
+  readonly copy: boolean;
   select(id: string): void;
   decide(id: string, decision: "accept" | "reject"): void;
   undo(id: string): void;
@@ -128,6 +130,7 @@ export function useReview(
   document: DocumentHandle,
   data: ReviewData,
   { screen, flush, error: notKept }: Suggesting,
+  copy = false,
 ): Review {
   const { path } = document;
   const { proposals, comments, you, unsigned, reload } = data;
@@ -302,6 +305,7 @@ export function useReview(
       current: chosen ?? undecided[0]?.id ?? open[0]?.id,
       busy,
       error: notKept ?? data.error,
+      copy,
       select: setChosen,
       decide,
       undo,
@@ -319,6 +323,7 @@ export function useReview(
     busy,
     notKept,
     data.error,
+    copy,
     decide,
     undo,
     comment,

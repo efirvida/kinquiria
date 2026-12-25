@@ -45,6 +45,10 @@ export interface LayoutTable {
   readonly sessions: string;
   /** The reviews of important results, one folder each: the review and the texts it froze (ADR-0079). */
   readonly reviews: string;
+  /** The copies of a manuscript that were sent for review, one record each (ADR-0086). */
+  readonly sentCopies: string;
+  /** What a project that is itself a copy to review says of it: who sent it, and what they ask. */
+  readonly reviewCopy: string;
   readonly build: string;
   readonly settings: string;
   readonly notebookPermissions: string;
@@ -82,6 +86,8 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   imports: ".workbench/imports",
   sessions: ".workbench/sessions",
   reviews: ".workbench/reviews",
+  sentCopies: ".workbench/sent-copies",
+  reviewCopy: ".workbench/review-copy.json",
   build: ".workbench/build",
   settings: ".workbench/settings.json",
   notebookPermissions: ".workbench/notebook-permissions.json",
@@ -119,6 +125,8 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   imports: ".kinquiria/imports",
   sessions: ".kinquiria/sessions",
   reviews: ".kinquiria/reviews",
+  sentCopies: ".kinquiria/sent-copies",
+  reviewCopy: ".kinquiria/review-copy.json",
   build: ".kinquiria/build",
   settings: ".kinquiria/settings.json",
   notebookPermissions: ".kinquiria/notebook-permissions.json",

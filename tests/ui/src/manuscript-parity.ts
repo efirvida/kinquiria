@@ -6,14 +6,16 @@ import { dirname, join } from "node:path";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { anchorOf } from "../../../packages/formats/dist/index.js";
+import { annotatedPdf } from "../../../packages/harness/dist/pdf-notes-test-support.js";
 import { proposeChange, suggestChange } from "../../../packages/harness/dist/index.js";
 import { createHistory } from "../../../packages/workbench-server/dist/history.js";
+import { packReview } from "../../../packages/workbench-server/dist/review-file.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 import { importBibliography } from "./bibliography-seed.ts";
 import { button, choose, fileTab, openFiles, seedFilesProject } from "./files-parity.ts";
 import { type LibraryApp, openApp } from "./library-app.ts";
-import { type BuildParityState, driveBuild, fakeLatexmk, UNRESOLVED_LINES } from "./manuscript-build-fake.ts";
+import { type BuildParityState, driveBuild, fakeLatexmk, samplePdf, UNRESOLVED_LINES } from "./manuscript-build-fake.ts";
 import { installFakeLtex } from "../../../packages/workbench-server/test-fixtures/install-fake-ltex.mjs";
 
 /** main.tex of files-manuscript.html: its lines 7 to 33 are the page's, and the six before them are what such a file starts with. */
@@ -397,17 +399,139 @@ export async function compareWith(page: Page, version = "Sent to Priya"): Promis
   await dock(page).getByRole("listitem").filter({ hasText: version }).getByRole("button").first().click();
   await expect(page.getByText(`What changed since ${version}`)).toBeVisible();
 }
-const versions = (name: string, act: ManuscriptScreen["open"], old = false): ManuscriptScreen => ({
+/** Who the person is, said in Settings before the paper is opened. */
+const signed = (app: LibraryApp, value: string) => app.call("settings.set", { scope: "user", key: "person.name", value });
+const readyToSend = async (app: LibraryApp) => {
+  await signed(app, "M. Alvarez");
+  seedComment(app, { by: "Priya Nair", words: "constant-amplitude tests", text: "Which ones?" });
+  seedComment(app, { by: "Ines Karlsson", words: "48 coupons", text: "Table 2 lists 46." });
+};
+const versions = (name: string, act: ManuscriptScreen["open"], old = false, before?: (app: LibraryApp) => Promise<unknown>): ManuscriptScreen => ({
   screen: `manuscript versions ${name}`,
   mockup: "manuscript-history.html",
   mockupHash: `#${name}`,
   seed: { proposals: false },
   open: async (page, app) => {
     await seedVersions(app, { old });
+    await before?.(app);
     await openPaper(page);
     await act(page, app);
   },
 });
+
+const received = (name: string, act: ManuscriptScreen["open"]): ManuscriptScreen => ({
+  ...versions(name, act),
+  open: async (page, app) => {
+    await signed(app, "Priya Nair");
+    await seedReceived(app);
+    // The copy brings its PDF; there is nothing to build in it.
+    writeFileSync(join(app.fixture.projectDir, "main.pdf"), samplePdf());
+    await openPaper(page, { built: false });
+    await button(page, "Give it back…").waitFor();
+    await dock(page).getByRole("tab", { name: "Review" }).click();
+    await act(page, app);
+  },
+});
+/** The paper as a copy that M. Alvarez sent, with what the person has said of it so far. */
+export async function seedReceived(app: LibraryApp, said = true): Promise<void> {
+  const file = join(app.fixture.projectDir, layoutRelative("reviewCopy"));
+  mkdirSync(join(file, ".."), { recursive: true });
+  await writeFile(
+    file,
+    JSON.stringify({
+      schemaVersion: 1,
+      id: "K-00000000-0001",
+      from: "M. Alvarez",
+      at: "2026-12-23T09:00:00.000Z",
+      ask: "Please look at the results first.",
+      main: "main.tex",
+      files: ["main.tex", "sections/results.tex"],
+    }),
+  );
+  if (!said) return;
+  const text = saved(app);
+  const on = (words: string) => anchorOf(text, text.indexOf(words), text.indexOf(words) + words.length);
+  await app.call("manuscript.suggest", {
+    path: "main.tex",
+    suggestions: [{ change: { quote: "markedly", prefix: "", suffix: "", replacement: "1.4 times" }, anchor: on("markedly") }],
+    withdrawn: [],
+  });
+  await app.call("manuscript.comment", {
+    path: "main.tex",
+    anchor: on("load blocks"),
+    kind: "comment",
+    text: "Can we cite the spectrum standard here? Reviewers will ask which one.",
+  });
+}
+/** What Priya Nair gives back of a copy that was sent: a suggestion, a comment, and one on words that are gone. */
+export async function seedReturned(app: LibraryApp): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+  await signed(app, "M. Alvarez");
+  const { id } = (await app.call("review.make", { path: "main.tex", comments: true })) as { id: string };
+  await app.call("review.sent", { id });
+  const text = saved(app);
+  const on = (words: string) => anchorOf(text, text.indexOf(words), text.indexOf(words) + words.length);
+  const at = "2026-10-24T10:00:00.000Z";
+  const comment = (n: number, words: string, said: string, anchor = on(words)) => ({
+    id: `C-0000000${n}-0000`,
+    name: "Priya Nair",
+    at,
+    text: said,
+    path: "main.tex",
+    about: "comment" as const,
+    words,
+    anchor,
+    answers: [],
+  });
+  const buffer = packReview({
+    id,
+    from: "Priya Nair",
+    at,
+    comments: [
+      comment(1, "load blocks", "Can we cite the spectrum standard here? Reviewers will ask which one."),
+      comment(2, "The coating is brittle.", "Compared with what?", {
+        exact: "The coating is brittle.",
+        prefix: "Nothing of this ",
+        suffix: " is in the paper",
+        start: 10,
+      }),
+    ],
+    answers: [],
+    suggestions: [
+      {
+        id: "P-00000001-0000",
+        at,
+        path: "main.tex",
+        change: { quote: "markedly", prefix: "", suffix: "", replacement: "1.4 times" },
+        anchor: on("markedly"),
+      },
+    ],
+  });
+  return { name: "main-review-priya-nair.kqreview", mimeType: "application/octet-stream", buffer };
+}
+/** The paper as a PDF with the notes of Ines Karlsson: on words of the text, on a figure, and on words that are not in it. */
+export function annotatedPaper(): { name: string; mimeType: string; buffer: Buffer } {
+  const author = "Ines Karlsson";
+  const buffer = annotatedPdf([
+    {
+      lines: [
+        [72, 700, "design rules rely on constant-amplitude tests."],
+        [72, 686, "Across 48 coupons the mean life to failure rose to"],
+        [72, 672, "231 400 cycles, markedly longer than the baseline layup."],
+      ],
+      notes: [{ on: "48 coupons", author, text: "Table 2 lists 46 valid specimens." }],
+    },
+    {
+      lines: [[72, 300, "Figure 1: Life of the coupons."]],
+      notes: [{ point: [300, 450], author, text: "The axis has no units." }],
+    },
+    { lines: [[72, 700, "median"]], notes: [{ on: "median", author, text: "Or the mean?" }] },
+  ]);
+  return { name: "main-review.pdf", mimeType: "application/pdf", buffer };
+}
+export const takeReview = async (page: Page, app: LibraryApp): Promise<void> => {
+  await page.getByLabel("A review that came back").setInputFiles(await seedReturned(app));
+  await page.getByText("The review of Priya Nair is in.").waitFor();
+};
 
 /** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
 export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
@@ -432,6 +556,30 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await choose(page, "Space they use…");
     await expect(page.getByRole("dialog").getByRole("checkbox")).toBeEnabled();
   }, true),
+  versions("send", async (page) => {
+    await dock(page).getByRole("tab", { name: "Versions" }).click();
+    await button(page, "More for this manuscript").click();
+    await choose(page, "Send for review…");
+    await page.getByRole("dialog").getByRole("textbox", { name: "What you ask of them" }).fill("Please look at the results first.");
+    await page.getByRole("dialog").getByRole("list").waitFor();
+  }, false, readyToSend),
+  versions("send-pdf", async (page) => {
+    await dock(page).getByRole("tab", { name: "Versions" }).click();
+    await button(page, "More for this manuscript").click();
+    await choose(page, "Send for review…");
+    await page.getByRole("dialog").getByRole("radio", { name: /^A PDF, for anybody/ }).click();
+    await page.getByRole("dialog").getByRole("list").waitFor();
+  }, false, readyToSend),
+  versions("returned", takeReview),
+  versions("returned-pdf", async (page) => {
+    await page.getByLabel("A review that came back").setInputFiles(annotatedPaper());
+    await page.getByText("The notes of a PDF are in.").waitFor();
+  }),
+  received("received", nothing),
+  received("give-back", async (page) => {
+    await button(page, "Give it back…").click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "Your name" }).fill("Priya Nair");
+  }),
   state("review", nothing),
   state("accepted", async (page) => {
     await dock(page).getByRole("article").first().getByRole("button", { name: "Accept" }).click();

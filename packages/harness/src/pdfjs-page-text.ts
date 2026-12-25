@@ -24,7 +24,8 @@ import {
 } from "./pdf.js";
 import { loadPdfjs } from "./pdfjs.js";
 
-interface Run {
+/** A stretch of upright text as the PDF gives it: `x` from the left, `baseline` from the bottom of the page. */
+export interface Run {
   readonly str: string;
   readonly x: number;
   readonly baseline: number;
@@ -33,7 +34,7 @@ interface Run {
   group?: string;
 }
 
-interface PdfjsItem {
+export interface PdfjsItem {
   readonly str?: string;
   readonly transform?: readonly number[];
   readonly width?: number;
@@ -122,8 +123,33 @@ function order(runs: readonly Run[], gutterAt: number | null): void {
   }
 }
 
-/** The text of the page: lines by baseline within each group, groups in reading order, one line per `\n`. */
-function pageText(runs: readonly Run[]): string {
+/** Whether `run` begins a word after what ends at `end`. */
+const apart = (end: number, run: Run): boolean => run.x - end > 0.15 * run.size;
+
+/** The lines of the page as the program that made it wrote them: what LaTeX makes is in reading order, however near its columns. */
+export function writtenLines(
+  items: readonly PdfjsItem[],
+  viewport: { readonly transform: readonly number[]; readonly height: number },
+): Run[][] {
+  const lines: Run[][] = [];
+  for (const run of runsOf(items, viewport)) {
+    const line = lines.at(-1);
+    const last = line?.at(-1);
+    // An index or an accent is a little above or below its line, and goes on where it ends.
+    if (
+      line !== undefined &&
+      last !== undefined &&
+      Math.abs(last.baseline - run.baseline) <= 0.5 * Math.max(last.size, run.size) &&
+      run.x >= last.x + last.width - 0.5 * last.size
+    )
+      line.push(run);
+    else lines.push([run]);
+  }
+  return lines;
+}
+
+/** Lines by baseline within each group, groups in reading order. */
+function inLines(runs: readonly Run[]): Run[][] {
   const groups = new Map<string, Run[]>();
   for (const run of runs) {
     const key = run.group ?? "0:0";
@@ -137,27 +163,12 @@ function pageText(runs: readonly Run[]): string {
     const [bandQ, columnQ] = rank(q);
     return bandP - bandQ || columnP - columnQ;
   });
-  const lines: string[] = [];
+  const lines: Run[][] = [];
   for (const key of keys) {
     const members = (groups.get(key) ?? []).sort((p, q) => q.baseline - p.baseline || p.x - q.x);
     let current: Run[] = [];
     const flush = () => {
-      current.sort((p, q) => p.x - q.x);
-      let text = "";
-      let end: number | undefined;
-      for (const run of current) {
-        if (
-          end !== undefined &&
-          run.x - end > 0.15 * run.size &&
-          !text.endsWith(" ") &&
-          !run.str.startsWith(" ")
-        )
-          text += " ";
-        text += run.str;
-        end = run.x + run.width;
-      }
-      const clean = text.replace(/\s+/g, " ").trim();
-      if (clean !== "") lines.push(clean);
+      if (current.length > 0) lines.push(current.sort((p, q) => p.x - q.x));
       current = [];
     };
     for (const run of members) {
@@ -171,7 +182,57 @@ function pageText(runs: readonly Run[]): string {
     }
     flush();
   }
-  return lines.join("\n");
+  return lines;
+}
+
+/** The text of the page, one line per `\n`. */
+function pageText(lines: readonly (readonly Run[])[]): string {
+  return lines
+    .map((line) => {
+      let text = "";
+      let end: number | undefined;
+      for (const run of line) {
+        if (end !== undefined && apart(end, run) && !text.endsWith(" ") && !run.str.startsWith(" "))
+          text += " ";
+        text += run.str;
+        end = run.x + run.width;
+      }
+      return text.replace(/\s+/g, " ").trim();
+    })
+    .filter((line) => line !== "")
+    .join("\n");
+}
+
+/** A word of a line, and where it is on the page. */
+export interface PrintedWord {
+  readonly text: string;
+  readonly x0: number;
+  readonly x1: number;
+}
+/** The words of a line. A run tells its whole width only: the letters are given a like part of it each. */
+export function wordsOfLine(line: readonly Run[]): PrintedWord[] {
+  const words: PrintedWord[] = [];
+  let [text, x0, x1] = ["", 0, 0];
+  const flush = () => {
+    if (text !== "") words.push({ text, x0, x1 });
+    text = "";
+  };
+  for (const run of line) {
+    if (text !== "" && apart(x1, run)) flush();
+    const letters = [...run.str];
+    const width = run.width / Math.max(1, letters.length);
+    letters.forEach((letter, i) => {
+      if (/\s/.test(letter)) {
+        flush();
+        return;
+      }
+      if (text === "") x0 = run.x + i * width;
+      text += letter;
+      x1 = run.x + (i + 1) * width;
+    });
+  }
+  flush();
+  return words;
 }
 
 /** Page count and text of every page of `bytes`, under the limits and with the errors of `pdfPagesText`. */
@@ -222,7 +283,7 @@ export async function readPdfPages(
         const content = await page.getTextContent();
         const runs = runsOf(content.items as PdfjsItem[], viewport);
         order(runs, gutter(runs, viewport.width));
-        text = pageText(runs);
+        text = pageText(inLines(runs));
         page.cleanup();
       } catch (error) {
         signal.throwIfAborted();

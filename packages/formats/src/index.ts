@@ -173,6 +173,16 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export {
+  citedIn,
+  type Look,
+  type Names,
+  NO_NAMES,
+  type Part,
+  type Piece,
+  partsOf,
+  piecesOf,
+} from "./latex-reading.js";
 export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
 export { type EquationPlace, equationsOfPage } from "./pdf-equations.js";
@@ -193,6 +203,7 @@ export {
   UNIT,
 } from "./pdf-matrix.js";
 export { type PrintedTable, tableOfPrinted } from "./pdf-table.js";
+export { type Passage, type PassagePlace, passagesIn } from "./printed-passage.js";
 export type { PrintedSource } from "./printed-source.js";
 export {
   onlyIn,

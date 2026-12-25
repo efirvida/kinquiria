@@ -151,6 +151,14 @@ export function createStartup(bridge: WorkbenchBridge) {
       operation = () => bridge.request("project.open", { path: project.path });
       await run();
     },
+    /** A copy to review: it becomes a project in a folder of its own. */
+    async openReview(file: string) {
+      const name = (file.split(/[\\/]/).at(-1) ?? file).replace(/\.kqreview$/i, "");
+      update({ target: { path: file.replace(/\.kqreview$/i, ""), name } });
+      running = "loading";
+      operation = () => bridge.request("project.openReview", { file });
+      await run();
+    },
     /** Confirmed: migrate the earlier project, then open it. */
     async migrate() {
       const project = state.target;

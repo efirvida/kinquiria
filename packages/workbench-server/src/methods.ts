@@ -511,7 +511,11 @@ const folderImportTask = object(
 /** `watch` is present only when the project cannot be watched; absent means it is. */
 const appInfo = object(
   { protocol: lit(PROTOCOL_VERSION), projectName: str(), serverPid: int() },
-  { watch: lit("unavailable") },
+  {
+    watch: lit("unavailable"),
+    /** The project is a copy to review: its main file (ADR-0086 decision 9). */
+    reviewCopy: nonEmpty(),
+  },
 );
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -1320,6 +1324,8 @@ const textAnchor = object({ exact: nonEmpty(), prefix: str(), suffix: str(), sta
 /** Who said something and when; `byYou`: the person at the keyboard. */
 const saidBy = { by: nonEmpty(), at: str() };
 const byYou = { byYou: lit(true) };
+/** It came in a review file (ADR-0086). */
+const guest = { guest: lit(true) };
 const commentKind = oneOf(["comment", "question", "suggestion", "todo"]);
 const manuscriptComment = object(
   {
@@ -1330,10 +1336,17 @@ const manuscriptComment = object(
     text: str(),
     /** The words it was made on, as they were then. */
     words: str(),
-    anchor: textAnchor,
+    /** Of a note of a PDF without a place in the text, all of it is empty. */
+    anchor: object({ exact: str(), prefix: str(), suffix: str(), start: int() }),
     answers: array(object({ id: nonEmpty(), ...saidBy, text: str() }, byYou)),
   },
-  { ...byYou, resolved: object(saidBy, byYou) },
+  {
+    ...byYou,
+    ...guest,
+    resolved: object(saidBy, byYou),
+    /** It was written on a PDF. `on`: the figure or the table; `struck`: its words were struck out. */
+    printed: object({ page: int() }, { on: nonEmpty(), struck: lit(true) }),
+  },
 );
 const proposalShape = {
   id: nonEmpty(),
@@ -1343,7 +1356,7 @@ const proposalShape = {
   inputsChanged: bool(),
   ts: str(),
   /** Who suggests it: the agent, or a person by name. */
-  by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, byYou),
+  by: object({ kind: oneOf(["agent", "person"]), name: nonEmpty() }, { ...byYou, ...guest }),
   change: proposalChange,
 };
 const proposalExtras = {
@@ -3152,6 +3165,51 @@ export const METHODS = {
     }),
   },
   "history.clear": { params: empty, result: empty },
+  // A manuscript shared as a file (ADR-0086 decisions 8 to 10). `file`: the bytes of a `.kqreview`, in base64.
+  /** What a copy would have in it now. */
+  "review.prepare": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      texts: int(),
+      bibliographies: int(),
+      figures: int(),
+      pdf: bool(),
+      /** The open ones. */
+      comments: int(),
+    }),
+  },
+  /** Makes the copy and gives it back: nothing is written until `review.sent` says it was saved. */
+  "review.make": {
+    /** `pdf`: the PDF alone, for somebody without the application. */
+    params: object({ path: nonEmpty(), comments: bool() }, { ask: str(), pdf: lit(true) }),
+    result: object({ id: nonEmpty(), name: nonEmpty(), file: nonEmpty() }),
+  },
+  "review.sent": { params: object({ id: nonEmpty() }), result: empty },
+  /** `copy`: this project is a copy to review, with what the person has written on it so far. */
+  "review.received": {
+    params: empty,
+    result: object(
+      {},
+      {
+        copy: object(
+          { from: nonEmpty(), at: str(), main: nonEmpty(), suggestions: int(), comments: int() },
+          { ask: nonEmpty() },
+        ),
+      },
+    ),
+  },
+  /** The person's review of the copy, as the file to give back. */
+  "review.give": { params: empty, result: object({ name: nonEmpty(), file: nonEmpty() }) },
+  /** A review that came back. `comments`: comments and answers; what was here already is not counted. */
+  "review.take": {
+    /** `path`: the open manuscript; the notes of a PDF are of it. */
+    params: object({ file: nonEmpty(), path: nonEmpty() }),
+    result: object(
+      { from: nonEmpty(), main: nonEmpty(), comments: int(), suggestions: int() },
+      /** Of a PDF: how many of its new notes have a place in the text, and how many have none. */
+      { notes: object({ placed: int(), unplaced: int() }) },
+    ),
+  },
   "manuscript.comment": {
     params: object({ path: nonEmpty(), anchor: textAnchor, kind: commentKind, text: nonEmpty() }),
     result: object({ id: nonEmpty() }),

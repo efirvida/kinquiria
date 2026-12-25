@@ -952,6 +952,11 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("history.unname", { id: named.id });
         await exercise("history.space", {});
         await exercise("history.clear", {});
+        await exercise("review.prepare", { path });
+        await exercise("review.received", {});
+        await exercise("settings.set", { scope: "user", key: "person.name", value: "M. Alvarez" });
+        const copy = (await exercise("review.make", { path, comments: true })) as { id: string };
+        await exercise("review.sent", { id: copy.id });
         await exercise("manuscript.comment.delete", { commentId });
         await exercise("manuscript.suggest", {
           path,
@@ -1272,7 +1277,10 @@ test("every method's real response and every emitted event pass the protocol val
                 name !== "charts.look" &&
                 name !== "reader.transcribe" &&
                 // submission.test.ts calls each of them through the same validators.
-                !name.startsWith("submission."),
+                !name.startsWith("submission.") &&
+                // review-copies.test.ts, on the computer of who gets the copy, and here with what they give back.
+                name !== "review.give" &&
+                name !== "review.take",
             )
             .sort(),
           "every method but the agent's, the kernel's, the reviews' and the check's is exercised",

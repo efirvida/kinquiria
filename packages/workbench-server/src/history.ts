@@ -349,7 +349,13 @@ export function createHistory(options: {
             })),
           ),
         };
-        await writeNamed([...(await allNamed()), kept]);
+        const all = await allNamed();
+        // One of the application's says a moment, and the same text again is the same one.
+        const last = "own" in as ? all.findLast(({ own }) => own === as.own) : undefined;
+        const holds = (one: NamedVersion) =>
+          JSON.stringify(one.files.map(({ path, content }) => [path, content]).sort());
+        if (last !== undefined && holds(last) === holds(kept)) return last;
+        await writeNamed([...all, kept]);
         options.changed(files.map(({ path }) => path));
         return kept;
       });

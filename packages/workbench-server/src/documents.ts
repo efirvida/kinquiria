@@ -92,6 +92,8 @@ export interface DocumentServiceOptions {
   readonly changed: Changed;
   /** The versions of the texts (ADR-0086): told of each write, and of a change made by another program. */
   readonly history?: Pick<History, "wrote" | "outside" | "moved">;
+  /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
+  readonly locked?: (path: string) => boolean;
   /** For tests: the rename that makes a write visible. */
   readonly renameFn?: typeof rename;
 }
@@ -119,6 +121,9 @@ export const revisionOf = (bytes: Buffer): string =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 const ABSENT = "absent";
+/** Why the text of a copy to review stays as it came. */
+export const REVIEW_COPY =
+  "this is a copy to review: its text is not changed, and what you change becomes a suggestion";
 
 export function createDocumentService(options: DocumentServiceOptions) {
   const renameFn = options.renameFn ?? rename;
@@ -165,6 +170,11 @@ export function createDocumentService(options: DocumentServiceOptions) {
     if (LEDGER_JOURNAL.test(place.rel))
       throw new MethodError("rejected", "the ledger is changed only through its own tools");
     return place;
+  };
+
+  /** Refuses to change a file of a copy to review, or a folder that has one. */
+  const unlocked = (rel: string): void => {
+    if (options.locked?.(rel)) throw new MethodError("rejected", REVIEW_COPY);
   };
 
   // Writes, creations, renames and deletions take one at a time, so a revision check and its write are one step.
@@ -240,6 +250,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
    */
   function commit(change: Commit): Promise<{ revision: string }> {
     return serial(async () => {
+      unlocked(change.rel);
       if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
       const before = await readBytes(change.target, change.limit);
       const current = revisionOf(before);
@@ -749,6 +760,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const from = writable(params.from);
+        unlocked(from.rel);
         const to = writableNew(params.to);
         const source = await lstat(from.target).catch((error: unknown) => {
           if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
@@ -813,6 +825,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = writable(params.path);
+        unlocked(rel);
         const stat = await lstat(target).catch((error: unknown) => {
           if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
           throw error;

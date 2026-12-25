@@ -15,6 +15,7 @@ import {
   listProposals,
   type ProposalView,
   proposeChange,
+  receiveSuggestion,
   type SuggestionPort,
   undoDecision,
   WRITE_ACTOR,
@@ -22,14 +23,15 @@ import {
 } from "@kinquiria/harness";
 import { tagLabel } from "@kinquiria/library";
 import type { DocumentService } from "./documents.js";
-import { revisionOf } from "./documents.js";
+import { REVIEW_COPY, revisionOf } from "./documents.js";
 import { domainAsync, MethodError } from "./errors.js";
 import type { History } from "./history.js";
 import type { HistoryService } from "./history-service.js";
 import type { createMapSuggestions } from "./map-suggestions.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
-import type { Signer } from "./person.js";
+import { isGuest, type Signer } from "./person.js";
+import type { SharedSuggestion } from "./review-file.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
 export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
@@ -54,6 +56,8 @@ export interface SuggestionsOptions {
   readonly bind?: (labels: readonly string[]) => string[];
   /** The maps a suggested card can go on; without them no card is suggested. */
   readonly maps?: Pick<ReturnType<typeof createMapSuggestions>, "cardNamed" | "placeOf" | "put">;
+  /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
+  readonly locked?: (path: string) => boolean;
   /** A suggestion on this file was made or decided. */
   readonly changed: (path: string) => void;
 }
@@ -124,6 +128,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
               kind: "person",
               name: options.signer.nameOf(author.id),
               ...(author.id === options.signer.person() ? { byYou: true as const } : {}),
+              ...(isGuest(author.id) ? { guest: true as const } : {}),
             },
       change: proposal.change,
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),
@@ -202,6 +207,8 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       domainAsync(async () => {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
         if (row === undefined) throw new MethodError("rejected", "no such proposal");
+        if (params.decision === "accept" && options.locked?.(row.path))
+          throw new MethodError("rejected", REVIEW_COPY);
         const card = listProposals(where).proposals.find(
           ({ proposal }) => proposal.id === params.proposalId,
         )?.proposal.card;
@@ -380,6 +387,20 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     decide,
     undo,
     portFor,
+    /** Those of somebody else that came in a file (ADR-0086): how many were not here, or say another thing now. */
+    receive: (all: readonly SharedSuggestion[], author: string): Promise<number> =>
+      serial(async () => {
+        let added = 0;
+        for (const { id, at, path, change, anchor } of all) {
+          const outcome = receiveSuggestion(
+            { ...where, id, ts: at, target: path, change: { type: "replace", ...change }, anchor },
+            { author },
+          );
+          if (outcome !== "known") added++;
+        }
+        for (const path of new Set(all.map((one) => one.path))) options.changed(path);
+        return added;
+      }),
     /** The cards that wait for a map, the oldest first. */
     cardsFor: (map: string) =>
       listProposals({ ...where, status: "pending" }).proposals.flatMap((view) => {

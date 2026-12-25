@@ -1,8 +1,8 @@
-import type { TextEdit } from "@kinquiria/formats";
+import type { Names, TextEdit } from "@kinquiria/formats";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { type Block, type Names, readable, type Seg } from "./readable";
+import { type Block, readable, type Seg } from "./readable";
 
 /** Two paragraphs without changes are read; more of them are one line that opens them. */
 const FEW = 2;
