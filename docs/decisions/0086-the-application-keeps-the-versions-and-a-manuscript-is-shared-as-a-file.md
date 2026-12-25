@@ -1,8 +1,8 @@
 # ADR-0086 — The application keeps the versions, and a manuscript is shared as a file
 
 **Date:** 2026-12-24
-**Status:** Proposed. The owner asked on 2026-12-24 for a history as visual as that of an office suite, because Git is not for everyone, and asked how work is shared while the application is offline. The details are a first proposal and wait for the owner.
-**Implementation:** none.
+**Status:** Accepted by the owner on 2026-12-24, with its mockup (`docs/design/mockups/manuscript-history.html`). The owner had asked for a history as visual as that of an office suite, because Git is not for everyone, and how work is shared while the application is offline.
+**Implementation:** in progress, units V1 to V5 below.
 **Related:** [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0075](0075-a-simpler-shell-and-nothing-dead-on-screen.md), OQ5 of `ARCHITECTURE.md`, unit J11 of `odd/tasks/all-records.md`.
 
 ## Context
