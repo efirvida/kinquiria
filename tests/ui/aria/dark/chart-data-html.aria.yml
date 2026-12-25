@@ -62,7 +62,8 @@
     - button "Smaller"
     - button "Fit"
     - button "Larger"
-  - 'img "Figure 5: stress amplitude against cycles to failure, two series"': /\d+³ \d+⁴ \d+⁵ \d+⁶ \d+⁷ \d+ \d+ \d+ \d+ \d+ Cycles to failure, N Stress amplitude \(MPa\) Toughened T1 Baseline x1 x2 y1 y2/
+    - text: Drag along the vertical axis
+  - 'img "Figure 5: stress amplitude against cycles to failure, two series"': /\d+³ \d+⁴ \d+⁵ \d+⁶ \d+⁷ \d+ \d+ \d+ \d+ \d+ Cycles to failure, N Stress amplitude \(MPa\) Toughened T1 Baseline x1 x2/
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
@@ -83,7 +84,7 @@
         - option "Polar"
         - option "Ternary"
         - option "Colour map"
-    - paragraph: Read from the numbers printed beside the axes. Look at the marks, and correct what is wrong.
+    - paragraph: Draw each axis from one known value to another, then type the two values. Hold Shift to draw it straight.
     - region "Horizontal axis":
       - heading "Horizontal axis" [level=2]
       - text: Name and unit
@@ -104,7 +105,7 @@
     - region "Vertical axis":
       - heading "Vertical axis" [level=2]
       - text: Name and unit
-      - textbox "Name and unit": Stress amplitude (MPa)
+      - textbox "Name and unit"
       - text: Scale
       - combobox "Scale":
         - option "Linear" [selected]
@@ -112,17 +113,18 @@
         - option "Dates"
         - option "Categories"
       - text: y1
-      - textbox "Value at y1": /\d+/
-      - button "Place y1 again"
+      - textbox "Value at y1"
+      - button "Place y1"
       - text: y2
-      - textbox "Value at y2": /\d+/
-      - button "Place y2 again"
+      - textbox "Value at y2"
+      - button "Place y2"
       - button "Add a known value"
     - checkbox "The points have error bars"
     - text: The points have error bars
     - button "Second vertical axis"
     - button "Straighten the picture"
-    - 'button "Next: series"'
+    - button "Ask the agent what it shows"
+    - 'button "Next: series" [disabled]'
 - contentinfo "Status bar":
   - button "2 running"
   - text: Estimated from a picture

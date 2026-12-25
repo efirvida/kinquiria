@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
-import { messageOf, useRequest } from "../bridge/bridge";
+import { messageOf, useEvent, useRequest } from "../bridge/bridge";
 import { MODEL_NOT_CHOSEN } from "../bridge/refusal";
 import { Reason, useAgentModel, useHasModel } from "./AgentModel";
 import { Ask } from "./Ask";
@@ -48,7 +48,8 @@ export function AskPicture({
   children(why: ReactNode): ReactNode;
 }) {
   const { t } = useLingui();
-  const { data: looker } = useRequest("pictures.looker", {});
+  const { data: looker, reload } = useRequest("pictures.looker", {});
+  useEvent("providers.changed", reload);
   const online = useOnline();
   const model = useAgentModel();
   const [picture, setPicture] = useState<string>();

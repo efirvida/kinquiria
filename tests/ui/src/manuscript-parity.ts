@@ -625,6 +625,8 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await page.keyboard.type("Is this from claim C-004 or from the raw count?");
     await page.keyboard.press("Control+Enter");
     await dock(page).getByRole("article", { name: "Comment by You" }).waitFor();
+    // Asked once, the first time a person writes with no name in Settings.
+    await page.getByRole("dialog", { name: "How do you sign?" }).getByRole("button", { name: "Cancel" }).click();
   }),
   state("suggesting", suggestInstead),
   state("suggested", async (page) => {
