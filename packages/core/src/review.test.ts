@@ -33,12 +33,14 @@ import {
 import {
   type Position,
   type RaisedConcern,
+  REFEREE_REPORT_SCHEMA,
   type RefereeReport,
   type Stance,
   validateJudgeAnswer,
   validatePanelProposal,
   validateRefereeReport,
   validateSecondReport,
+  withoutExtras,
 } from "./review-reports.js";
 
 const NOW = "2026-12-23T10:00:00.000Z";
@@ -497,8 +499,24 @@ describe("what the parts hand back", () => {
     assert.match(JSON.stringify(validateRefereeReport({ ...good, score: 7 })), /not part/);
     assert.notDeepEqual(validateRefereeReport("fine"), []);
     assert.notDeepEqual(validateRefereeReport({ ...good, claimed: " " }), []);
-    const many = report(Array.from({ length: 7 }, (_, i) => concern(`c${i}`)));
-    assert.match(JSON.stringify(validateRefereeReport(many)), /at most 6/);
+    const many = (length: number) => report(Array.from({ length }, (_, i) => concern(`c${i}`)));
+    assert.deepEqual(
+      validateRefereeReport(many(7)),
+      [],
+      "one major concern too many loses nothing",
+    );
+    assert.match(JSON.stringify(validateRefereeReport(many(13))), /at most 12/);
+  });
+
+  it("what a model adds of its own is left out, and the report is kept", () => {
+    const added = {
+      ...good,
+      score: 7,
+      design: { ...good.design, holds_note: "a note" },
+      concerns: good.concerns.map((one) => ({ ...one, extra: null })),
+    };
+    assert.deepEqual(withoutExtras(added, REFEREE_REPORT_SCHEMA), good);
+    assert.equal(withoutExtras("fine", REFEREE_REPORT_SCHEMA), "fine");
   });
 
   it("a second report decides once on each concern, and withdraws only its own", () => {

@@ -91,14 +91,33 @@ export function answerProblems(
   ];
 }
 
+/**
+ * `value` without the fields that `schema` does not have. A model that adds a note or an empty field of its own has
+ * still written the report: what it added is not read, a score included, and the rest is not lost for it.
+ */
+export function withoutExtras(value: unknown, schema: AnswerSchema): unknown {
+  if (Array.isArray(value) && schema.type === "array")
+    return value.map((item) => withoutExtras(item, schema.items as AnswerSchema));
+  if (typeof value !== "object" || value === null || schema.additionalProperties !== false)
+    return value;
+  const properties = schema.properties ?? {};
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) => {
+      const child = Object.hasOwn(properties, key) ? properties[key] : undefined;
+      return child === undefined ? [] : [[key, withoutExtras(entry, child)]];
+    }),
+  );
+}
+
 // ---- a referee's report ------------------------------------------------------------------------------------
 
 export const HOLDS = ["yes", "partly", "no", "cannot_tell"] as const;
 export type Holds = (typeof HOLDS)[number];
 export const CONCERN_WEIGHTS = ["major", "minor"] as const;
 export const POINTER_KINDS = ["passage", "number", "figure"] as const;
-/** Concerns of each weight one reviewer may raise: a referee chooses what matters. */
+/** Concerns one reviewer may raise: a referee chooses what matters. */
 export const MAX_CONCERNS = 12;
+/** How many are asked to be major. It is said to the reviewer; a report with one more is not thrown away for it. */
 export const MAX_MAJOR = 6;
 
 /** What a concern points at: the exact words, the number or the figure, as the subject writes it. */
@@ -154,12 +173,7 @@ export const REFEREE_REPORT_SCHEMA: AnswerSchema = shape({
 });
 
 export function validateRefereeReport(value: unknown): readonly ValidationProblem[] {
-  const problems = answerProblems(value, REFEREE_REPORT_SCHEMA);
-  if (problems.length > 0) return problems;
-  const major = (value as RefereeReport).concerns.filter((c) => c.weight === "major").length;
-  return major > MAX_MAJOR
-    ? [{ path: "$.concerns", message: `at most ${MAX_MAJOR} concerns may be major` }]
-    : [];
+  return answerProblems(value, REFEREE_REPORT_SCHEMA);
 }
 
 // ---- the second report -------------------------------------------------------------------------------------

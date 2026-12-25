@@ -17,6 +17,8 @@ import {
   type Evidence,
   type FrozenItem,
   JUDGE_ANSWER_SCHEMA,
+  MAX_CONCERNS,
+  MAX_MAJOR,
   majorConcerns,
   PANEL_PROPOSAL_SCHEMA,
   REFEREE_REPORT_SCHEMA,
@@ -115,7 +117,7 @@ export function refereeTask({ review, texts }: Briefing, reviewer: Reviewer): Re
     `You are a referee of a scientific journal. Read the whole work under review and write your technical report, from your speciality ("Your profile" in the material: ask what it says you always ask).
 Answer: what is claimed and what is new; whether the design can answer the question; whether the data and the analysis support the conclusion; other explanations of the same result; what is missing; what must be done before it can stand.
 Look for what would make the conclusion wrong, not for what would please the author. Do not invent concerns either: none is a valid answer.
-A concern is major when the conclusion depends on it, minor when it does not. Each points at a passage, a number or a figure of the material, copied exactly, and says what would settle it.
+A concern is major when the conclusion depends on it, minor when it does not. Each points at a passage, a number or a figure of the material, copied exactly, and says what would settle it. Raise at most ${MAX_CONCERNS} concerns, and at most ${MAX_MAJOR} of them major: those the conclusion depends on most.
 Under cannotJudge, say what is outside what you can judge from here.
 ${evidenceNote}`,
     [
