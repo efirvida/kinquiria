@@ -151,7 +151,9 @@ table, th, td { cursor: default; }
 .workbench > .toasts { right: calc(var(--dock-w) + var(--s-4)); }
 .workbench:is(.no-dock, .dock-hidden) > .toasts { right: var(--s-4); }
 /* The box where the person writes to the agent is at the foot of its page: a message never covers its Send. */
-.workbench:has(.main .composer-box) > .toasts { bottom: calc(var(--s-4) + 132px); }
+.s-composer { anchor-name: --ask; }
+.ag-start .s-composer { anchor-name: none; }
+.workbench > .toasts { bottom: calc(anchor(--ask top, 0px) + var(--s-4)); }
 /* The line at the foot of a Library page has an Undo: a toast stays above it. */
 .workbench:has(.vt-say) > .toasts { bottom: calc(var(--s-4) + 48px); }
 /* The line under a message that closes by itself shows the time it has left. */
