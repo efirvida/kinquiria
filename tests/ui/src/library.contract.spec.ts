@@ -10,7 +10,7 @@ interface Exchange {
 }
 
 /** Every method the Library view is allowed to use: library, import, tasks and app, plus the reads the shell does for every view (what For you lists). */
-const ALLOWED = /^((app|library|import|imports|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$|notes\.tags\.list|settings\.get$|(agent\.(status|sessions)|environments\.status|manuscript\.proposals)$)/;
+const ALLOWED = /^((app|library|import|imports|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$|notes\.tags\.list|settings\.get$|(agent\.(status|sessions)|environments\.status|manuscript\.proposals|systematic\.list)$)/;
 
 test("every request the Library view makes honours the protocol, and none names an agent", async ({
   page,

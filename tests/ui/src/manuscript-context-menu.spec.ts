@@ -11,7 +11,7 @@ import { startServer } from "./server.ts";
  * those rows are the ones named in `NOT_BUILT`, each with its record in parity-allowlist.json.
  */
 const NOT_BUILT = [
-  "Show in the PDF", "Look at it here", "Rename the label…", "Claims that rest on it", "Take the newest value", "Ignore it here",
+  "Look at it here", "Rename the label…", "Claims that rest on it", "Take the newest value", "Ignore it here",
   "Note, cell or link…", "Link to a claim…", "Tidy the LaTeX", "Visual editor",
   "One .tex for the journal…", "Word document…", "Original page colours",
 ];
