@@ -77,6 +77,9 @@ async function menuAtCaret(page: Page) {
   await page.getByRole("menu", { name: "Text" }).waitFor();
 }
 
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
 test("Format wraps the selection as one undo, and with nothing selected puts the caret between the marks", async ({ page, app }) => {
   await open(page, app);
   await caret(page, 18);

@@ -20,6 +20,9 @@ async function start(page: Page, app: LibraryApp, name = "okonkwo-2019.pdf") {
 const editorOf = (page: Page) => page.getByRole("dialog", { name: "Edit note", exact: true });
 const cardOf = (page: Page) => page.getByRole("dialog", { name: /^(Note|Highlight)$/ });
 
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
 test("reader: open, text layer, zoom, go to page, search", async ({ page, app }) => {
   await start(page, app);
   const main = page.getByRole("main", { name: "Reader" });

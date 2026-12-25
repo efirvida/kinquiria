@@ -21,6 +21,9 @@ const serious = async (page: Page) =>
     .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
 test("a project with no claims begins with one: it is written by hand, kept as a draft and discarded", async ({ page, app }) => {
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/ledger");

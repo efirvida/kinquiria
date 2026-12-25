@@ -54,10 +54,11 @@ test("Keywords: the scope says where the list comes from, filters and sort are i
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(row(page, "floating platform")).toHaveCount(1);
 
-  // With no model connected, asking for variants says so in words.
+  // With no model set up, nobody can be asked for variants.
   await row(page, "floating platform").click();
-  await more(page, "Ask the agent for variants");
-  await expect(page.getByRole("alert").filter({ hasText: "No agent is connected" })).toBeVisible();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menu").getByRole("menuitem").first()).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Ask the agent for variants" })).toHaveCount(0);
 });
 
 test("Keywords: rows select like a desktop list, and several become one preferred term", async ({ page, app }) => {

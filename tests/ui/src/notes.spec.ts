@@ -46,6 +46,9 @@ async function edit(page: Page) {
   await page.keyboard.press("ControlOrMeta+End");
 }
 
+/** An agent with a model, which has nothing to say: what asks it is drawn (ADR-0075, amendment of 2026-12-24). */
+test.use({ agent: { version: 1, steps: [] } });
+
 test("the list says what each note is, where it belongs and how much it is used; a row chosen is told in Details", async ({ page, app }) => {
   await open(page, app);
   await expect(titles(page)).toHaveText([SPECTRUM, RAINFLOW, INTERFACE, RATIO, RESIDUALS]);

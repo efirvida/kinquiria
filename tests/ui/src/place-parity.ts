@@ -14,8 +14,6 @@ export interface PlaceScreen {
   readonly route: string;
   /** What the agent answers in this state. */
   readonly script?: AgentScript | AgentScripts;
-  /** No model is connected in this state. */
-  readonly offline?: boolean;
   seed(app: LibraryApp): Promise<void>;
   open(page: Page, app: LibraryApp): Promise<void>;
   /** What is pressed in the mockup, when the state has no address of its own. */
