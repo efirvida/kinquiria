@@ -1,3 +1,4 @@
+import { Reason } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 
 /** A group of buttons of which one is on (`.seg`). */
@@ -39,7 +40,7 @@ export function Notice({ error }: { error: string | undefined }) {
   return error === undefined ? null : (
     <p className="notice is-error" role="alert">
       <Icon name="alert" />
-      {error}
+      <Reason text={error} />
     </p>
   );
 }

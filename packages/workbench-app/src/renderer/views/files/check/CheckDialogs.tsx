@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
+import { useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
 import { ChooseDialog } from "../../notes/ChooseDialog";
 import { baseName } from "../types";
@@ -538,6 +539,7 @@ function WriteList({
     items: "",
   });
   const { refusal, save, check } = useSave(state, onClose);
+  const hasModel = useHasModel();
   const ready = [fields.name, fields.source, fields.takenOn, fields.items].every(
     (one) => one.trim() !== "",
   );
@@ -545,7 +547,11 @@ function WriteList({
     <Ask
       title={t`A checklist`}
       wide
-      note={t`Write or paste its items. The agent can look for the passage that answers each one, and you confirm it.`}
+      note={
+        hasModel
+          ? t`Write or paste its items. The agent can look for the passage that answers each one, and you confirm it.`
+          : t`Write or paste its items. You say which passage answers each one.`
+      }
       error={refusal === undefined ? undefined : [t`The checklist was not kept`, refusal]}
       onCancel={onClose}
       actions={[

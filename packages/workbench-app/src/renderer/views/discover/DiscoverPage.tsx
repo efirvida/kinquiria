@@ -12,6 +12,7 @@ import {
   takePendingBuild,
   useHash,
 } from "../../route";
+import { useAgentConnected, useAgentModel, useHasModel } from "../../ui/AgentModel";
 import type { MenuRow } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
 import { csvOf, fileStem, saveFile } from "../library/chart-export";
@@ -121,9 +122,10 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   const providersRead = useRequest("discover.providers", {});
   const providers = providersRead.data?.providers ?? [];
   const nameOfSource = (id: string) => providers.find((item) => item.id === id)?.name ?? id;
-  const agent = useRequest("agent.status", {});
+  const agent = useAgentModel();
+  const hasModel = useHasModel();
   const runsRead = useRequest("discover.runs", {});
-  const sessionsRead = useRequest("agent.sessions", {});
+  const sessionsRead = useRequest("agent.sessions", useAgentConnected() ? {} : null);
   const expansionsRead = useRequest("discover.expansions", {});
   const savedRead = useRequest("discover.saved.list", {});
   const again = () => {
@@ -134,7 +136,6 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   };
   useEvent("discover.changed", again);
   useEvent("agent.state", again);
-  useEvent("providers.changed", agent.reload);
   const views = usePerLibrary("discover.citations", path).read;
   const libraryName = (id: string | undefined) => {
     const location = path.find((item) => item.id === id);
@@ -178,8 +179,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   const sources = providers.filter(
     ({ id, keyState }) => keyState !== "missing" && !options.without.has(id),
   );
-  const noAgent =
-    agent.data?.available === false ? (agent.data.reason ?? t`No agent is connected.`) : undefined;
+  const noAgent = agent.state === "blocked" ? agent.why : undefined;
 
   const [live, setLive] = useState<Live>();
   const [error, setError] = useState<string>();
@@ -565,38 +565,43 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   };
   const helpQuestion = newest?.question ?? lastQuestion;
   const cannotAsk =
-    noAgent ??
-    (helpQuestion === undefined
+    helpQuestion === undefined
       ? t`The agent needs a question to judge by: search with one first`
-      : undefined);
+      : undefined;
   const noList = works.length === 0 ? t`There is no list yet` : undefined;
   const more: readonly MenuRow[] = [
     {
       label: t`Run again`,
       icon: "refresh",
+      ...(target?.kind === "session" && { agent: true }),
       ...(operations.running || starting
         ? { reason: t`A search is running. Wait for it, or cancel it.` }
         : { run: () => void rerun().catch(fail) }),
     },
-    {
-      label: t`What the agent looks for…`,
-      icon: "sparkle",
-      ...(target?.kind === "session"
-        ? {
-            run: () => {
-              setHelping(undefined);
-              setCriteria(true);
-              setDock("agent");
-            },
-          }
-        : { reason: t`No agent took part in this search` }),
-    },
+    ...(hasModel || target?.kind === "session"
+      ? [
+          {
+            label: t`What the agent looks for…`,
+            icon: "sparkle" as const,
+            ...(target?.kind === "session"
+              ? {
+                  run: () => {
+                    setHelping(undefined);
+                    setCriteria(true);
+                    setDock("agent");
+                  },
+                }
+              : { reason: t`No agent took part in this search` }),
+          },
+        ]
+      : []),
     ...(expansion === undefined
       ? []
       : [
           {
             label: t`Ask the agent to assess them…`,
             icon: "sparkle" as const,
+            agent: true as const,
             ...(cannotAsk === undefined
               ? {
                   run: () =>

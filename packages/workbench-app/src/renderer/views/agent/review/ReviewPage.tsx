@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { HREF } from "../../../route";
+import { AgentButton, NeedsModel, Reason } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
 import { clock } from "../when";
 import { Answers } from "./Answers";
@@ -97,7 +98,7 @@ export function ReviewPage({ id }: { id: string }) {
             {(failure ?? error) !== undefined && (
               <p className="notice is-error" role="alert">
                 <Icon name="alert" />
-                {failure ?? error}
+                <Reason text={failure ?? error} />
               </p>
             )}
             {review?.resumable !== undefined && !review.running && (
@@ -110,14 +111,16 @@ export function ReviewPage({ id }: { id: string }) {
                     <Trans>Somebody did not hand in what was asked.</Trans>
                   )}
                 </span>
-                <button
+                <AgentButton
                   className="btn btn-sm"
-                  type="button"
                   onClick={() => void act(() => bridge.request("reviews.resume", { id }))}
                 >
                   {review.resumable === "interrupted" ? t`Go on` : t`Ask again`}
-                </button>
+                </AgentButton>
               </div>
+            )}
+            {review !== undefined && review.step !== "finished" && review.step !== "cancelled" && (
+              <NeedsModel />
             )}
             {body}
             {review !== undefined && !isUnderWay(review.step) && review.running && (

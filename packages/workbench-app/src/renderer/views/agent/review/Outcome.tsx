@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useBridge } from "../../../bridge/bridge";
 import { listOf } from "../../../i18n/list";
 import { goClaim, HREF } from "../../../route";
+import { AgentButton, useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
 import { Icon } from "../../../ui/Icon";
 import {
@@ -157,6 +158,7 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
   const bridge = useBridge();
   const { name } = usePeople(review);
   const [asking, setAsking] = useState(false);
+  const hasModel = useHasModel();
   const letter = review.outcome;
   if (letter === undefined) return null;
   const round = review.rounds.at(-1);
@@ -270,18 +272,17 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
       <div className="ag-flow">
         <Record review={review} act={act} />
       </div>
-      {open > 0 && (
+      {open > 0 && hasModel && (
         <div className="msg-actions">
-          <button
+          <AgentButton
             className="btn btn-sm"
-            type="button"
             disabled={review.revision?.allowed !== true}
             title={reason}
             onClick={() => setAsking(true)}
           >
             <Icon name="refresh" />
             {t`Review again what is open…`}
-          </button>
+          </AgentButton>
         </div>
       )}
       <MinorFold concerns={letter.minor} />

@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useImperativeHandle, useState } from "react";
+import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { relativeTime } from "../../ui/relativeTime";
 import { KIND_NAMES } from "./commentKinds";
@@ -37,6 +38,7 @@ export function CommentCard({
   const [answer, setAnswer] = useState<string>();
   const { id, comment, at } = item;
   const { people } = review;
+  const hasModel = useHasModel();
   const { resolved } = comment;
   const lost = at === undefined;
   const busy = review.busy === id;
@@ -54,7 +56,7 @@ export function CommentCard({
     if (await review.resolve(id, true)) onSay(t`Resolved. It is still in Show, Resolved.`);
   };
   const waitsForAgent =
-    resolved === undefined && asksAgent((comment.answers.at(-1) ?? comment).text);
+    hasModel && resolved === undefined && asksAgent((comment.answers.at(-1) ?? comment).text);
   return (
     <Card
       id={id}
@@ -127,7 +129,9 @@ export function CommentCard({
           onText={setAnswer}
           names={people.names}
           label={t`Your answer`}
-          placeholder={t`Write an answer. @ mentions a person or the agent.`}
+          placeholder={
+            hasModel ? t`Write an answer. @ mentions a person or the agent.` : t`Write an answer.`
+          }
           onSend={() => void send()}
           onCancel={() => setAnswer(undefined)}
         />

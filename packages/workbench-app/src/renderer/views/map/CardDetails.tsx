@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { goNotebook, goReference, HREF } from "../../route";
+import { AgentButton } from "../../ui/AgentModel";
 import { ProposalHead, SuggestionCheck } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -158,10 +159,10 @@ export function CardDetails({
           <button className="btn" type="button" onClick={onEdit}>
             <Trans>Edit</Trans>
           </button>
-          <button className="btn" type="button" onClick={onAsk}>
+          <AgentButton className="btn" onClick={onAsk}>
             <Icon name="sparkle" className="ico-agent" />
             <Trans>Ask the agent</Trans>
-          </button>
+          </AgentButton>
         </>
       );
       break;

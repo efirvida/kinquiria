@@ -1,6 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBridge } from "../../../bridge/bridge";
+import { AgentButton } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
 import { DetailsFold, EvidenceFold, MinorFold, PointsAt, ReportsFold, usePeople } from "./pieces";
 import type { Concern, Review, Round } from "./review-model";
@@ -75,9 +76,8 @@ function ConcernToAnswer({
           }
         />
         <div className="msg-actions">
-          <button
+          <AgentButton
             className="btn btn-sm"
-            type="button"
             disabled={busy}
             onClick={() => {
               box.current?.focus();
@@ -86,7 +86,7 @@ function ConcernToAnswer({
           >
             <Icon name="sparkle" />
             {t`Draft an answer`}
-          </button>
+          </AgentButton>
           <button
             className="btn btn-sm"
             type="button"
@@ -219,9 +219,8 @@ export function Answers({
         ))}
       </fieldset>
       <div className="msg-actions rp-end">
-        <button
+        <AgentButton
           className="btn btn-primary"
-          type="button"
           id="rp-send"
           disabled={sending || drafting}
           onClick={async () => {
@@ -235,7 +234,7 @@ export function Answers({
           }}
         >
           {t`Send the answers`}
-        </button>
+        </AgentButton>
         <span className="meta" id="rp-left" role="status">
           {drafting
             ? t`Drafting an answer…`

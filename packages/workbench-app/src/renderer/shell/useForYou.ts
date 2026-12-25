@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
 import { goFile, goReference, HREF, resultsHref, reviewHref, settingsAt, useRoute } from "../route";
+import { useAgentConnected, useAgentModel } from "../ui/AgentModel";
 import type { IconName } from "../ui/Icon";
 import { permissionWords } from "../views/agent/permission-words";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
@@ -122,8 +123,9 @@ export function useForYou(): ForYou {
   const { t } = useLingui();
   const bridge = useBridge();
   const [problem, setProblem] = useState<string>();
-  const agent = useRequest("agent.status", {});
-  const sessions = useRequest("agent.sessions", agent.data?.available === true ? {} : null);
+  const agent = useAgentModel();
+  const connected = useAgentConnected();
+  const sessions = useRequest("agent.sessions", connected ? {} : null);
   useEvent("agent.state", sessions.reload);
   useEvent("agent.sessions.changed", sessions.reload);
   const tasks = useRequest("tasks.list", {});
@@ -478,8 +480,9 @@ export function useForYou(): ForYou {
 
   const waiting = ask.length + decide.length;
   const ready =
-    [agent, tasks, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
-    (agent.data?.available !== true || sessions.data !== undefined);
+    agent.state !== "unknown" &&
+    [tasks, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
+    (!connected || sessions.data !== undefined);
   return {
     ask,
     decide,

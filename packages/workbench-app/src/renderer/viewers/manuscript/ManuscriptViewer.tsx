@@ -13,6 +13,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HREF } from "../../route";
+import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Menu } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
@@ -197,6 +198,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     editor.current?.focus();
   };
 
+  const hasModel = useHasModel();
   // The agent was asked from here: when its suggestion comes, the review shows it.
   const awaited = useRef<ReadonlySet<string>>(undefined);
   const agentSuggestions = reviewData.proposals.filter(({ by }) => by.kind === "agent");
@@ -206,6 +208,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   };
   /** Asked from a card: the person stays in the review, unless the agent could not be asked, which its tab says. */
   const askFromReview = (task: string, selection?: string) => {
+    if (!hasModel) return;
     void askAgent(task, selection).then((asked) => asked || host.showDock("agent"));
     host.showDock("review");
   };

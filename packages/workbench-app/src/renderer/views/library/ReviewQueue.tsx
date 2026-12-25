@@ -3,6 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { AgentButton, NeedsModel } from "../../ui/AgentModel";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -388,11 +389,13 @@ export function ReviewQueueMain({
             {
               label: t`Suggest missing keywords…`,
               icon: "sparkle",
+              agent: true,
               run: () => setSuggesting(true),
             },
             {
               label: t`Ask the agent for words that mean the same`,
               icon: "sparkle",
+              agent: true,
               run: () => void find(),
             },
             vocabulary.row,
@@ -466,10 +469,13 @@ export function ReviewQueueMain({
               reject it.
             </Trans>
           </p>
-          <button className="btn" type="button" id="rq-ask" onClick={() => setSuggesting(true)}>
+          <NeedsModel>
+            <Trans>What a vocabulary you import matches with your keywords waits here too.</Trans>
+          </NeedsModel>
+          <AgentButton className="btn" id="rq-ask" onClick={() => setSuggesting(true)}>
             <Icon name="sparkle" className="ico-agent" />
             <Trans>Suggest missing keywords…</Trans>
-          </button>
+          </AgentButton>
         </div>
       )}
       {vocabulary.dialog}

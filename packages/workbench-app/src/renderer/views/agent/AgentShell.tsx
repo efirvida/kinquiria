@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, useReviewTarget } from "../../route";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
+import { Reason, useAgentConnected, useAgentModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
-import { Composer } from "./Composer";
 import { NewSessionMenu } from "./NewSessionMenu";
 import { ReviewPage } from "./review/ReviewPage";
 import { setUpReview } from "./review/review-model";
@@ -12,16 +12,15 @@ import { SessionList } from "./SessionList";
 import { SessionView } from "./SessionView";
 import { StartPage } from "./StartPage";
 import type { MessageExtras } from "./types";
-import { Unavailable } from "./Unavailable";
 import type { ModelChoice } from "./useModels";
 
 /** The Agent place: the sessions in the side panel, one conversation in the main area. */
 export function AgentShell() {
   const { t } = useLingui();
   const bridge = useBridge();
-  const status = useRequest("agent.status", {});
-  const available = status.data?.available === true;
-  const sessions = useRequest("agent.sessions", available ? {} : null);
+  const agent = useAgentModel();
+  const connected = useAgentConnected();
+  const sessions = useRequest("agent.sessions", connected ? {} : null);
   useEvent("agent.state", sessions.reload);
   useEvent("agent.sessions.changed", sessions.reload);
   // The scope or the counts of a grounded session changed: its header says so.
@@ -73,20 +72,12 @@ export function AgentShell() {
 
   let main = null;
   if (review !== undefined) main = <ReviewPage key={review} id={review} />;
-  else if (status.data === undefined || (available && sessions.data === undefined)) {
-    const error = status.error ?? sessions.error;
+  else if (agent.state === "unknown" || (connected && sessions.data === undefined)) {
+    const { error } = sessions;
     main = (
       <p className="empty" role={error !== undefined ? "alert" : undefined}>
         {error ?? t`Checking the agent…`}
       </p>
-    );
-  } else if (!available) {
-    main = (
-      <>
-        <Unavailable reason={status.data.reason ?? t`No agent is connected.`} />
-        <div className="agent-split" />
-        <Composer place="page" disabled reasonId="agent-reason" onSend={async () => false} />
-      </>
     );
   } else if (current === undefined) {
     main = (
@@ -108,25 +99,23 @@ export function AgentShell() {
             <Trans>Agent</Trans>
           </h2>
         </div>
-        {available && (
-          <NewSessionMenu
-            onNew={(onlyMySources) => {
-              setFresh({ onlyMySources });
-              go("agent");
-            }}
-            onReview={(subject) =>
-              void setUpReview(bridge, subject).then(
-                () => setProblem(undefined),
-                (failure) => setProblem(messageOf(failure)),
-              )
-            }
-          />
-        )}
+        <NewSessionMenu
+          onNew={(onlyMySources) => {
+            setFresh({ onlyMySources });
+            go("agent");
+          }}
+          onReview={(subject) =>
+            void setUpReview(bridge, subject).then(
+              () => setProblem(undefined),
+              (failure) => setProblem(messageOf(failure)),
+            )
+          }
+        />
         <div className="panel-body">
           {problem !== undefined && (
             <p className="notice is-error" role="alert">
               <Icon name="alert" />
-              {problem}
+              <Reason text={problem} />
             </p>
           )}
           <SessionList

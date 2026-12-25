@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { goNotebook, noteHref } from "../../route";
+import { AgentButton } from "../../ui/AgentModel";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -324,10 +325,10 @@ export function NoteDetails({
             >
               <Trans>Open note</Trans>
             </a>
-            <button className="btn" type="button" onClick={onAsk}>
+            <AgentButton className="btn" onClick={onAsk}>
               <Icon name="sparkle" className="ico-agent" />
               <Trans>Ask the agent</Trans>
-            </button>
+            </AgentButton>
           </div>
         )}
       </section>

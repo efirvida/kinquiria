@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 
 /** The name that calls the agent into a conversation. */
@@ -10,7 +11,7 @@ export const asksAgent = (text: string): boolean =>
 
 /**
  * Where something is written on a card of the review: a comment, an answer, what to change of a suggestion. `@` offers the people and
- * the agent when there are any; Ctrl+Enter sends, Escape closes the list and then the card.
+ * the agent when there are any (the agent, when a model was set up); Ctrl+Enter sends, Escape closes the list and then the card.
  */
 export function Writing({
   text,
@@ -38,6 +39,7 @@ export function Writing({
   onCancel(): void;
 }) {
   const { t } = useLingui();
+  const hasModel = useHasModel();
   const area = useRef<HTMLTextAreaElement>(null);
   const [closed, setClosed] = useState(false);
   const [at, setAt] = useState(0);
@@ -49,7 +51,9 @@ export function Writing({
   const found =
     asked === undefined
       ? []
-      : [AGENT, ...(names ?? [])].filter((name) => name.toLowerCase().includes(asked));
+      : [...(hasModel ? [AGENT] : []), ...(names ?? [])].filter((name) =>
+          name.toLowerCase().includes(asked),
+        );
   const pick = (name: string) => {
     onText(text.replace(MENTION, () => `@${name} `));
     setAt(0);

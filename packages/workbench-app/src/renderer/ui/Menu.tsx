@@ -11,6 +11,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useAgentModel } from "./AgentModel";
+import { rowsWith } from "./agent-model";
 import { Icon, type IconName } from "./Icon";
 
 /** A row that does something, or that says why it cannot. */
@@ -18,6 +20,8 @@ export interface MenuAction {
   readonly label: string;
   /** The sparkle is the agent's: it takes the agent's colour. */
   readonly icon?: IconName;
+  /** It needs the agent: with no model the row is not drawn, and with one that cannot be used it says why (ADR-0075). */
+  readonly agent?: boolean;
   /** A word of the row beside its label ("Read-only"). */
   readonly meta?: string;
   /** A word or a count at the end of the row. */
@@ -246,6 +250,7 @@ export function Menu({
   /** `refocus`: the focus goes back to what opened the menu. */
   onClose(refocus: boolean): void;
 }) {
+  const model = useAgentModel();
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<string>();
   const [, redraw] = useReducer((count: number) => count + 1, 0);
@@ -347,7 +352,7 @@ export function Menu({
         event.stopPropagation();
       }}
     >
-      <Rows rows={typeof rows === "function" ? rows() : rows}>
+      <Rows rows={rowsWith(model, typeof rows === "function" ? rows() : rows)}>
         {(row) =>
           row.sub ? (
             <div className="fx-host" role="none">

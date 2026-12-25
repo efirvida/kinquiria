@@ -147,6 +147,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   const askAbout = (words: string): MenuRow => ({
     label: words,
     icon: "sparkle",
+    agent: true,
     run: () => desk.askWith(words),
   });
   const openCard = (id: string) => openRow(id)?.run?.();
@@ -278,6 +279,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
             {
               label: t`Ask the agent`,
               icon: "sparkle",
+              agent: true,
               sub: [askAbout(t`Suggest connections`), askAbout(t`Find related notes`)],
             },
             "-",
@@ -292,6 +294,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
     {
       label: t`Ask the agent`,
       icon: "sparkle",
+      agent: true,
       sub: [askAbout(t`Explain this link`), askAbout(t`Suggest connections`)],
     },
     "-",
@@ -321,6 +324,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
     {
       label: t`Ask the agent`,
       icon: "sparkle",
+      agent: true,
       sub: [askAbout(t`Suggest connections`), askAbout(t`Suggest a card from the library`)],
     },
   ];

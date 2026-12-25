@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { messageOf } from "../bridge/bridge";
+import { Reason } from "./AgentModel";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
@@ -45,7 +46,7 @@ export function Asking({
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
-          {failure}
+          <Reason text={failure} />
         </p>
       )}
       <div className="dialog-actions">

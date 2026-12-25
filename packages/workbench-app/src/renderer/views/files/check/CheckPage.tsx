@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
+import { AgentButton, NeedsModel, Reason, useHasModel } from "../../../ui/AgentModel";
 import { copyText } from "../../../ui/clipboard";
 import { Icon } from "../../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../../ui/Menu";
@@ -149,7 +150,7 @@ export function CheckPage({
   const said = failure !== undefined && (
     <p className="notice is-error" role="alert">
       <Icon name="alert" />
-      {failure}
+      <Reason text={failure} />
     </p>
   );
   if (view === undefined)
@@ -398,6 +399,7 @@ function SectionBody({
   const bridge = useBridge();
   const { place, busy, act, fail } = state;
   const { id, findings } = section;
+  const hasModel = useHasModel();
   if (findings.length === 0)
     return id === "rules" ? (
       <>
@@ -423,7 +425,9 @@ function SectionBody({
             major concerns.
           </Trans>
         </p>
+        <NeedsModel />
         <Act
+          agent
           label={t`Have it reviewed…`}
           run={() =>
             leaveFor(
@@ -464,12 +468,14 @@ function SectionBody({
         </p>
       )}
       {id === "list" &&
+        hasModel &&
         place.earlier === undefined &&
         findings.some(({ kind }) => kind === "item_unlooked") && (
           <>
             <Act
               label={looking ? t`Looking…` : t`Ask the agent to look for the passages`}
               icon="sparkle"
+              agent
               busy={busy !== undefined}
               run={() => void act("submission.look", {})}
             />
@@ -488,20 +494,26 @@ function SectionBody({
 function Act({
   label,
   icon,
+  agent = false,
   busy = false,
   run,
 }: {
   label: string;
   icon?: "sparkle";
+  /** It needs the agent. */
+  agent?: boolean;
   busy?: boolean;
   run(): void;
 }) {
+  const Button = agent ? AgentButton : "button";
+  const hasModel = useHasModel();
+  if (agent && !hasModel) return null;
   return (
     <div className="sc-acts">
-      <button className="btn btn-sm" type="button" disabled={busy} onClick={run}>
+      <Button className="btn btn-sm" type="button" disabled={busy} onClick={run}>
         {icon && <Icon name={icon} />}
         {label}
-      </button>
+      </Button>
     </div>
   );
 }

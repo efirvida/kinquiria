@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
+import { Reason, useAgentConnected } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { DockTurns } from "./Conversation";
@@ -119,7 +120,8 @@ export function SessionTranscript({
   const { t } = useLingui();
   const bridge = useBridge();
   const conversation = useConversation(sessionId);
-  const sessions = useRequest("agent.sessions", {});
+  const connected = useAgentConnected();
+  const sessions = useRequest("agent.sessions", connected ? {} : null);
   useEvent("agent.state", sessions.reload);
   const session = sessions.data?.sessions.find((item) => item.id === sessionId);
   const [error, setError] = useState<string>();
@@ -202,10 +204,11 @@ export function SessionTranscript({
             {answered}
           </p>
         )}
-        {(error ?? conversation.error ?? sessions.error) !== undefined && (
+        {/* Why there is no agent is said under the conversation, in place of the message box. */}
+        {connected && (error ?? conversation.error ?? sessions.error) !== undefined && (
           <p className="notice is-error" role="alert">
             <Icon name="alert" />
-            {error ?? conversation.error ?? sessions.error}
+            <Reason text={error ?? conversation.error ?? sessions.error} />
           </p>
         )}
       </section>

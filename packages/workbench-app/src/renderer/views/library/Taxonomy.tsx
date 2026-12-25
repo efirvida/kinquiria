@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { goBuild, themeHref } from "../../route";
+import { useHasModel } from "../../ui/AgentModel";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -130,6 +131,7 @@ export function TaxonomyMain({
   vocabulary: Vocabulary;
 }) {
   const { t, i18n } = useLingui();
+  const hasModel = useHasModel();
   const fixedName = useFixedName();
   const [dialog, setDialog] = useState<Dialog>();
   const body = useRef<HTMLTableSectionElement>(null);
@@ -277,6 +279,7 @@ export function TaxonomyMain({
             {
               label: t`Suggest themes…`,
               icon: "sparkle",
+              agent: true,
               run: () => setDialog("suggest"),
               reason: readOnly,
             },
@@ -324,15 +327,22 @@ export function TaxonomyMain({
                 ? {
                     label: t`Suggest themes…`,
                     icon: "sparkle",
+                    agent: true,
                     run: () => setDialog("suggest"),
                   }
                 : undefined
             }
           >
-            <Trans>
-              A theme is a subject you sort your references into. Write the first one, or let the
-              agent suggest some from your keywords.
-            </Trans>
+            {hasModel ? (
+              <Trans>
+                A theme is a subject you sort your references into. Write the first one, or let the
+                agent suggest some from your keywords.
+              </Trans>
+            ) : (
+              <Trans>
+                A theme is a subject you sort your references into. Write the first one.
+              </Trans>
+            )}
           </EmptyList>
         ) : rows.length === 0 ? (
           <EmptyList action={{ label: t`Clear filters`, run: taxonomy.clear }}>

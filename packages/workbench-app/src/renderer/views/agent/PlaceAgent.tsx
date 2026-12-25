@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { Reason, useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { AskBox, type Draft } from "./AskBox";
 import type { Offer } from "./remember-rows";
@@ -28,6 +29,7 @@ export function PlaceAgent({
   /** The agent asks to run or change a cell, or no longer does. */
   onAsked?(offer: Offer | undefined): void;
 }) {
+  const hasModel = useHasModel();
   const { t } = useLingui();
   const bridge = useBridge();
   const [sessionId, setSessionId] = useState<string>();
@@ -86,15 +88,19 @@ export function PlaceAgent({
     );
   return (
     <>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard */}
-      <section className="dock-scroll" tabIndex={0} aria-label={label}>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
-      </section>
+      {hasModel ? (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+        <section className="dock-scroll" tabIndex={0} aria-label={label}>
+          {failure !== undefined && (
+            <p className="notice is-error" role="alert">
+              <Icon name="alert" />
+              <Reason text={failure} />
+            </p>
+          )}
+        </section>
+      ) : (
+        <div className="dock-scroll" />
+      )}
       <AskBox
         placeholder={placeholder}
         about={about}
