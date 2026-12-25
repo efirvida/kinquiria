@@ -5594,13 +5594,6 @@
   },
   {
     "screen": "files manuscript menu-ref",
-    "item": "menuitem \"Show in the PDF Ctrl+Alt+J\" in menu \"fig:life\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
-    "reason": "Not built: SyncTeX, the jump between a place of the text and its place in the PDF."
-  },
-  {
-    "screen": "files manuscript menu-ref",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -5661,13 +5654,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
-  },
-  {
-    "screen": "files manuscript menu-text",
-    "item": "menuitem \"Show in the PDF Ctrl+Alt+J\" in menu \"Text\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
-    "reason": "Not built: SyncTeX, the jump between a place of the text and its place in the PDF."
   },
   {
     "screen": "files manuscript menu-text",
@@ -5738,13 +5724,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0068-manuscript-preprocessor-makes-references-usable-in-latex.md#decision-9",
     "reason": "Not built: a value written by hand and replaced by the newest one; the macro always prints the value of the accepted claim."
-  },
-  {
-    "screen": "files manuscript menu-value",
-    "item": "menuitem \"Show in the PDF Ctrl+Alt+J\" in menu \"Value C-#/mean\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
-    "reason": "Not built: SyncTeX, the jump between a place of the text and its place in the PDF."
   },
   {
     "screen": "files manuscript menu-value",
@@ -9738,13 +9717,6 @@
   },
   {
     "screen": "files manuscript menu-translated",
-    "item": "menuitem \"Show in the PDF Ctrl+Alt+J\" in menu \"Text\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-5",
-    "reason": "Not built: SyncTeX, the jump between a place of the text and its place in the PDF."
-  },
-  {
-    "screen": "files manuscript menu-translated",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -11604,5 +11576,47 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "reviews",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "reviews",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "reviews",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "reviews",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "reviews menu-more",
+    "item": "menuitem \"Export the report\" in menu \"This review\" {\"expanded\":false} icons=[\"i-download\",\"i-chevron-right\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0019-systematic-review-as-ledger-records.md#amendment-how-it-was-built-2026-12-25",
+    "reason": "Not built: the report of a review (Word, LaTeX, into a manuscript) has no method yet (ADR-0019); the unit that builds the report draws it. The decisions and values are exported as CSV."
+  },
+  {
+    "screen": "reviews menu-more",
+    "item": "menuitem \"Export the flow\" in menu \"This review\" {\"expanded\":false} icons=[\"i-share\",\"i-chevron-right\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0019-systematic-review-as-ledger-records.md#amendment-how-it-was-built-2026-12-25",
+    "reason": "Not built: the flow has no export as a figure yet (ADR-0019); the unit that builds the report of a review draws it."
   }
 ]

@@ -310,3 +310,71 @@ test(
       );
     }),
 );
+
+test(
+  "SyncTeX: a line of the manuscript, and of a file it reads, is found in the built PDF, and a place of the page goes back",
+  { skip },
+  () =>
+    withTools(async (h) => {
+      const never = await h.call("manuscript.sync.forward", {
+        path: h.fixture.manuscript,
+        line: 3,
+      });
+      assert.equal(never.status, "none");
+      writeFileSync(
+        MAIN(h),
+        "\\documentclass{article}\n\\begin{document}\nAlphaone opens the paper.\n\n\\input{part}\n\\end{document}\n",
+      );
+      writeFileSync(join(dir(h), "part.tex"), "Betatwo is in the part.\n");
+      const built = await h.call("manuscript.build", {
+        path: h.fixture.manuscript,
+        tool: "pdflatex",
+      });
+      assert.equal(built.status, "built", JSON.stringify(built));
+      const main = await h.call("manuscript.sync.forward", {
+        path: h.fixture.manuscript,
+        line: 3,
+      });
+      assert.equal(main.status, "found", JSON.stringify(main));
+      if (main.status !== "found") return;
+      assert.equal(main.pdf, "manuscript/main.pdf");
+      assert.equal(main.line, 3);
+      const first = main.rects[0];
+      assert.ok(first !== undefined && first.page === 1 && first.width > 20 && first.height > 5);
+      const part = await h.call("manuscript.sync.forward", {
+        path: h.fixture.manuscript,
+        file: "manuscript/part.tex",
+        line: 1,
+      });
+      assert.equal(part.status, "found", JSON.stringify(part));
+      if (part.status !== "found") return;
+      const second = part.rects[0];
+      assert.ok(second !== undefined && second.y > first.y);
+      // Back from the middle of each place.
+      const back = (rect: typeof first) =>
+        h.call("manuscript.sync.inverse", {
+          path: h.fixture.manuscript,
+          page: rect.page,
+          x: rect.x + rect.width / 2,
+          y: rect.y + rect.height / 2,
+        });
+      assert.deepEqual(await back(first), {
+        status: "found",
+        file: "manuscript/main.tex",
+        line: 3,
+      });
+      assert.deepEqual(await back(second), {
+        status: "found",
+        file: "manuscript/part.tex",
+        line: 1,
+      });
+      // A file the manuscript does not read.
+      writeFileSync(join(dir(h), "other.tex"), "Not read.\n");
+      const other = await h.call("manuscript.sync.forward", {
+        path: h.fixture.manuscript,
+        file: "manuscript/other.tex",
+        line: 1,
+      });
+      assert.equal(other.status, "none");
+    }),
+);

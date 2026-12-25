@@ -13,6 +13,7 @@ import {
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { messageOf } from "../../bridge/refusal";
 import { HREF } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
@@ -25,6 +26,7 @@ import {
   type TextEditorHandle,
 } from "../../ui/TextEditor";
 import type { OpenedPdf } from "../../views/reader/pdf";
+import type { Shown } from "../shared/PdfGutter";
 import { TextBody } from "../shared/text/TextBody";
 import { useTextTools } from "../shared/text/useTextTools";
 import type { ViewerProps } from "../types";
@@ -665,15 +667,58 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     },
   });
 
-  // Ctrl+Alt+B builds and Ctrl+Alt+M comments from wherever the focus is.
+  // SyncTeX: the PDF goes to the line of the caret, and a place of the PDF brings the text to its line.
+  const [sync, setSync] = useState<Shown>();
+  const noSync = useCallback(
+    (why: "not_built" | "not_there" | "outside") =>
+      setSaid(
+        why === "not_built"
+          ? t`Build the manuscript first: where each line is in the PDF is written then`
+          : why === "outside"
+            ? t`This place comes from a file that is not in the project`
+            : t`Nothing near this place is in the PDF of the last build`,
+      ),
+    [t],
+  );
+  const showInPdf = useCallback(() => {
+    const at = editor.current?.caret()?.line ?? line;
+    setPdfShown(true);
+    void host
+      .request("manuscript.sync.forward", {
+        path: root,
+        line: at,
+        ...(path === root ? {} : { file: path }),
+      })
+      .then(
+        (found) =>
+          found.status === "found"
+            ? setSync((before) => ({ rects: found.rects, n: (before?.n ?? 0) + 1 }))
+            : noSync(found.why),
+        (error: unknown) => setSaid(messageOf(error)),
+      );
+  }, [host, root, path, line, noSync]);
+  const toSource = useCallback(
+    (place: { page: number; x: number; y: number }) =>
+      void host.request("manuscript.sync.inverse", { path: root, ...place }).then(
+        (found) =>
+          found.status === "found" ? goToPlace(found.file, found.line) : noSync(found.why),
+        (error: unknown) => setSaid(messageOf(error)),
+      ),
+    [host, root, goToPlace, noSync],
+  );
+
+  // Ctrl+Alt+B builds, Ctrl+Alt+M comments and Ctrl+Alt+J shows the line in the PDF, from wherever the focus is.
   const commentKey = useRef(comment);
   commentKey.current = comment;
+  const pdfKey = useRef(showInPdf);
+  pdfKey.current = showInPdf;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.ctrlKey || !event.altKey || !host.isCurrent()) return;
       const key = event.key.toLowerCase();
       if (key === "b") session.build();
       else if (key === "m") commentKey.current();
+      else if (key === "j") pdfKey.current();
       else return;
       event.preventDefault();
     };
@@ -945,6 +990,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             made={build.made}
             state={stateOf(build, conflict === undefined ? {} : { conflict })}
             onPdf={setPdf}
+            sync={sync}
+            onPoint={toSource}
           />
         )}
       </div>
@@ -996,6 +1043,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               setInserting({ kind, ...(menu.object === undefined ? {} : { over: menu.object }) }),
             ask: (task) => ask(task, menu.object),
             translates: build.translates,
+            showInPdf,
             comment: (() => {
               const words = chosenWords();
               return words && (() => comment(words));

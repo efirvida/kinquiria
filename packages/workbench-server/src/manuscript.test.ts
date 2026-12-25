@@ -524,4 +524,16 @@ test("a part belongs to the main manuscript that brings it in; the structure has
     );
     const loose = await h.call("manuscript.structure", { path: "manuscript/loose.tex" });
     assert.deepEqual([loose.root, loose.files], ["manuscript/loose.tex", ["manuscript/loose.tex"]]);
+    // A project that names no main file: the part finds the document of the folders over it that reads it.
+    await writeFile(
+      layoutPath(h.fixture.projectDir, "projectFile"),
+      "schema: kinquiria.project/1\nproject:\n  title: P\n",
+    );
+    await writeFile(join(dir, "another.tex"), "\\begin{document}Alone.\\end{document}\n");
+    assert.deepEqual(
+      await h.call("manuscript.structure", { path: "manuscript/sections/results.tex" }),
+      whole,
+    );
+    const still = await h.call("manuscript.structure", { path: "manuscript/loose.tex" });
+    assert.equal(still.root, "manuscript/loose.tex");
   }));

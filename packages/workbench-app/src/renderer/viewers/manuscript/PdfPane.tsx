@@ -4,7 +4,7 @@ import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import type { OpenedPdf } from "../../views/reader/pdf";
 import { useOpenPdf } from "../../views/reader/useReader";
-import { PdfGutter } from "../shared/PdfGutter";
+import { PdfGutter, type Shown } from "../shared/PdfGutter";
 import type { BuildState } from "./build";
 
 /** Where the person is in the PDF: the scroll of its column. */
@@ -19,7 +19,11 @@ function Reading({
   onFailed,
   onPages,
   onPlace,
+  sync,
+  onPoint,
 }: {
+  sync: Shown | undefined;
+  onPoint: ((place: { page: number; x: number; y: number }) => void) | undefined;
   path: string;
   hidden: boolean;
   at: Place;
@@ -89,6 +93,8 @@ function Reading({
         label={pages === undefined ? t`PDF` : t`PDF page ${shown} of ${pages}`}
         opens={t`Opening the PDF…`}
         onPage={setPage}
+        shown={sync}
+        onPoint={onPoint}
       />
     </div>
   );
@@ -104,7 +110,13 @@ export function PdfPane({
   made,
   state,
   onPdf,
+  sync,
+  onPoint,
 }: {
+  /** The place of the text to show in the pages (SyncTeX). */
+  sync?: Shown | undefined;
+  /** Ctrl and a press on a page: the text goes to where that place comes from. */
+  onPoint?: ((place: { page: number; x: number; y: number }) => void) | undefined;
   /** The PDF's project path. */
   path: string;
   made: number;
@@ -162,6 +174,8 @@ export function PdfPane({
               key={key}
               path={path}
               hidden={key !== shown.key}
+              sync={key === shown.key ? sync : undefined}
+              onPoint={onPoint}
               at={place.current}
               onReady={() => setShown({ key, missing: false })}
               onFailed={() => key === wanted && setShown({ key, missing: true })}

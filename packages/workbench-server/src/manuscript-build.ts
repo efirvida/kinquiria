@@ -98,6 +98,8 @@ const SAFE_FLAGS = [
   "-halt-on-error",
   "-file-line-error",
   "-no-shell-escape",
+  // Where each line of the source is on the pages, for going from the text to the PDF and back (`synctex.ts`).
+  "-synctex=1",
 ] as const;
 
 /** The argument list of each tool. The file is named by its base name: the cwd is its folder. */
@@ -107,7 +109,7 @@ export function buildArgs(
   file: string,
   engine: Engine = "pdflatex",
 ): string[] {
-  if (tool === "tectonic") return ["--outdir", outDir, "--untrusted", file];
+  if (tool === "tectonic") return ["--outdir", outDir, "--untrusted", "--synctex", file];
   if (tool === "latexmk")
     return [
       engine === "xelatex" ? "-pdfxe" : engine === "lualatex" ? "-pdflua" : "-pdf",

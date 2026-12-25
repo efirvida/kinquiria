@@ -31,6 +31,8 @@ export interface TextActions {
   readonly translates: boolean;
   /** Absent when there are no words to comment on. */
   comment: (() => void) | undefined;
+  /** Takes the PDF to the line of the caret (SyncTeX). */
+  showInPdf(): void;
   fix(text: string): void;
   ignoreRule(): void;
   addWord(): void;
@@ -131,7 +133,14 @@ export function textMenu(
   const { ownText } = act;
   const own: readonly MenuRow[] =
     ownText === undefined ? [] : [{ label: i18n._(msg`Show the text you wrote`), run: ownText }];
-  const rest: readonly MenuRow[] = ["-", copy, comment, ...own, asks(act)];
+  const inPdf: MenuRow = {
+    label: i18n._(msg`Show in the PDF`),
+    keys: "Ctrl+Alt+J",
+    run: act.showInPdf,
+  };
+  /** A finding and a citation have no place of their own in the PDF to show (files-manuscript.html). */
+  const plain: readonly MenuRow[] = ["-", copy, comment, ...own, asks(act)];
+  const rest: readonly MenuRow[] = ["-", copy, comment, ...own, inPdf, asks(act)];
   if (target.kind === "finding") {
     const { words } = target;
     return {
@@ -148,7 +157,7 @@ export function textMenu(
             ? { reason: i18n._(msg`The dictionary takes one word, and this is more than one.`) }
             : { run: act.addWord }),
         },
-        ...rest,
+        ...plain,
       ],
     };
   }
@@ -174,7 +183,7 @@ export function textMenu(
           { label: i18n._(msg`Show the reference`), run: () => act.show("cite", name) },
           { label: i18n._(msg`Open its PDF`), run: () => act.openPdf(name) },
           { label: i18n._(msg`Add another citation…`), run: () => act.replace("citation") },
-          ...rest,
+          ...plain,
         ],
       };
     if (object.kind === "ref" || object.kind === "label")
@@ -224,6 +233,7 @@ export function textMenu(
       "-",
       comment,
       ...own,
+      inPdf,
       asks(act),
     ],
   };

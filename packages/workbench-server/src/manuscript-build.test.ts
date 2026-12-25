@@ -274,6 +274,7 @@ test("the argv is fixed: no shell metacharacter in a name changes it", () => {
     "--outdir",
     "/o",
     "--untrusted",
+    "--synctex",
     "a b;rm.tex",
   ]);
 });
@@ -521,6 +522,7 @@ test("plain engine argv: fixed, shell escape off, output folder, the base name l
     "-halt-on-error",
     "-file-line-error",
     "-no-shell-escape",
+    "-synctex=1",
     "-output-directory=/o",
     "a b;rm.tex",
   ]);
