@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
 import { checkedBy } from "./check/check-tab";
-import { iconOf } from "./icons";
 import { baseName } from "./types";
 
 /**
@@ -106,7 +106,7 @@ export function OpenFiles({
               });
             }}
           >
-            <Icon name={check ? "list-checks" : iconOf({ kind: "file", name })} />
+            {check ? <Icon name="list-checks" /> : <FileIcon name={name} />}
             <span className="trunc">{name}</span>{" "}
             {dirty(path) && (
               <span

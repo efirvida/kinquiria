@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MouseEvent } from "react";
 import { HREF } from "../../route";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { baseName, type NotebookFile, notebookName } from "../notebook/types";
@@ -76,7 +77,7 @@ export function SidePanel({
             {(scripts ?? []).map(({ path }) => (
               <li key={path}>
                 <a {...row(path)}>
-                  <Icon name="file-code" />
+                  <FileIcon name={path} />
                   <span className="label">{baseName(path)}</span>
                 </a>
               </li>
@@ -96,7 +97,7 @@ export function SidePanel({
             {(notebooks ?? []).map((notebook) => (
               <li key={notebook.path}>
                 <a {...row(notebook.path, notebook.problem ?? notebook.path)}>
-                  <Icon name="notebook" />
+                  <FileIcon name={notebook.path} />
                   <span className="label">{notebookName(notebook.path)}</span>
                   {notebook.problem !== undefined ? (
                     <span className="trail">

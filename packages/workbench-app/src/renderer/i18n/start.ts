@@ -5,6 +5,10 @@ declare global {
   interface ImportMeta {
     /** Vite replaces this with one dynamic import for each file that matches. */
     glob<T>(pattern: string): Record<string, () => Promise<T>>;
+    glob<T>(
+      pattern: string,
+      now: { eager: true; import: string; query: string },
+    ): Record<string, T>;
   }
 }
 

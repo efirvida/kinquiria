@@ -12,7 +12,7 @@
   const editor = (f, lock) => `<div class="ed-scroll"><div class="code ed" role="textbox" aria-multiline="true"${lock ? ' aria-readonly="true"' : ''} aria-label="${f[1]}${lock ? ', read only' : ''}" tabindex="0" id="code">${f[2].split('\n').map((l, i) => `<div class="code-line${i + 1 === f[3] ? ' is-cur' : ''}"><span class="ln">${i + 1}</span><span class="lc">${esc(l)}${i + 1 === f[3] && !lock ? '<span class="caret" aria-hidden="true"></span>' : ''}</span></div>`).join('')}</div></div>`;
   function show(key, mode = 'page') {
     now = key; const f = FILE[key], lock = key === 'log', tab = $('#tab-open');
-    $('#page-title').textContent = `${f[0]}/${f[1]}`; tab.dataset.name = f[1]; tab.title = `${f[0]}/${f[1]}`; $('.trunc', tab).textContent = f[1]; $('.tab-close', tab).setAttribute('aria-label', `Close ${f[1]}`);
+    $('#page-title').textContent = `${f[0]}/${f[1]}`; tab.dataset.name = f[1]; tab.title = `${f[0]}/${f[1]}`; $('.trunc', tab).textContent = f[1]; FileIcons.retab(tab, f[1]); $('.tab-close', tab).setAttribute('aria-label', `Close ${f[1]}`);
     dirty(key === 'notes'); $('#md-mode').hidden = key !== 'md'; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     const doc = $('#doc'), page = `<div class="md-page"><div role="textbox" aria-multiline="true" aria-label="protocol.md as a page" tabindex="0">${PAGE}</div></div>`;
     doc.className = `md-split${key === 'md' && mode === 'split' ? '' : ' is-one'}`; doc.innerHTML = key !== 'md' || mode === 'source' ? editor(f, lock) : mode === 'page' ? page : editor(f) + page;

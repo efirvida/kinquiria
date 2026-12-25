@@ -232,7 +232,7 @@
 
   const fileRow = ([name, ico, href, mark, why], folder, open) => {
     const path = (folder ? folder + '/' : '') + name;
-    return `<li class="tree-row" role="treeitem" aria-level="${folder ? 2 : 1}" aria-selected="${path === open}" tabindex="-1" data-path="${path}" data-href="${href}" style="--lvl:${folder ? 1 : 0}"${why ? ` title="${why === 'made from the library' ? 'Made from the library. Change the library, not this file.' : 'Made by the build. Your changes here would be lost.'}"` : ''}><span class="twisty-gap"></span>${icon(ico)}<span class="label">${name}</span>${why ? `<span class="trail"><span class="tag">${why}</span></span>` : MARK[mark] || ''}</li>`;
+    return `<li class="tree-row" role="treeitem" aria-level="${folder ? 2 : 1}" aria-selected="${path === open}" tabindex="-1" data-path="${path}" data-href="${href}" style="--lvl:${folder ? 1 : 0}"${why ? ` title="${why === 'made from the library' ? 'Made from the library. Change the library, not this file.' : 'Made by the build. Your changes here would be lost.'}"` : ''}><span class="twisty-gap"></span>${ico === 'folder' ? FileIcons.folder(name) : FileIcons.file(name, icon(ico))}<span class="label">${name}</span>${why ? `<span class="trail"><span class="tag">${why}</span></span>` : MARK[mark] || ''}</li>`;
   };
   function side(aside) {
     let open = aside.dataset.open || '';
@@ -252,7 +252,7 @@
         if (onlyChanged && !rows.length) return '';
         if (!folder) return rows.map((f) => fileRow(f, '', open)).join('');
         const on = unfolded.has(folder) || onlyChanged, dirty = files.some((f) => f[3]);
-        return `<li class="tree-row" role="treeitem" aria-level="1" aria-expanded="${on}" aria-selected="false" tabindex="-1" data-folder="${folder}" data-path="${folder}/" style="--lvl:0">${icon(on ? 'chevron-down' : 'chevron-right', 'twisty')}${icon(on ? 'folder-open' : 'folder')}<span class="label">${folder}</span>${!on && dirty ? MARK.mod.replace('aria-label="changed" title="Changed since the last snapshot"', 'aria-label="has changed files" title="Has changed files"') : ''}</li>` + (on ? rows.map((f) => fileRow(f, folder, open)).join('') : '');
+        return `<li class="tree-row" role="treeitem" aria-level="1" aria-expanded="${on}" aria-selected="false" tabindex="-1" data-folder="${folder}" data-path="${folder}/" style="--lvl:0">${icon(on ? 'chevron-down' : 'chevron-right', 'twisty')}${FileIcons.folder(folder, on)}<span class="label">${folder}</span>${!on && dirty ? MARK.mod.replace('aria-label="changed" title="Changed since the last snapshot"', 'aria-label="has changed files" title="Has changed files"') : ''}</li>` + (on ? rows.map((f) => fileRow(f, folder, open)).join('') : '');
       }).join('') + (extra ? EXTRA.map((f) => fileRow(f, '', open)).join('') : '');
       const cur = $('[aria-selected="true"]', tree) || $('[role=treeitem]', tree); if (cur) cur.tabIndex = 0;
     }
@@ -324,7 +324,7 @@
         ${asked.replace ? '<div class="fx-search-row"><input class="input" type="text" aria-label="Replace with" placeholder="Replace with" value="interphase"><button class="btn btn-sm" type="button" id="fx-replace">Replace</button></div>' : ''}
         ${asked.only ? '<div class="fx-search-row"><input class="input" type="text" aria-label="Only in these files" placeholder="*.tex, data/" value="*.tex, data/"></div>' : ''}
         <p class="meta" role="status">${asked.replace ? '4 of 4 matches chosen, in 3 files' : '7 matches in 3 files'}</p>
-        ${[['main.tex', [['17', 'Failure initiated at the adhesive <mark>interface</mark> in 41 of…']]], ['sections/results.tex', [['8', 'the crack followed the <mark>interface</mark> in batch B2'], ['23', 'cohesive, not <mark>interface</mark>, failure']]], ['data/coupons.csv', [['2', 'BJ-B2-07,B2,61.5,0.1,0,<mark>interface</mark>']]]].map(([f, hits]) => `<h3 class="fx-hit-file">${asked.replace ? `<input type="checkbox" checked aria-label="Replace in ${f}">` : ''}${icon(f.endsWith('csv') ? 'table' : 'file-code')}${f}</h3><ul>${hits.map(([n, t]) => `<li>${asked.replace ? `<input type="checkbox" checked aria-label="Replace in line ${n} of ${f}">` : ''}<button class="fx-hit" type="button"><span class="ln">${n}</span><span class="trunc">${asked.replace ? t.replace(/^.{2,}(.{8}<mark>)/, '…$1').replace(/<mark>(.*?)<\/mark>/g, '<del class="tc by-1">$1</del><ins class="tc by-1">interphase</ins>') : t}</span></button></li>`).join('')}</ul>`).join('')}`;
+        ${[['main.tex', [['17', 'Failure initiated at the adhesive <mark>interface</mark> in 41 of…']]], ['sections/results.tex', [['8', 'the crack followed the <mark>interface</mark> in batch B2'], ['23', 'cohesive, not <mark>interface</mark>, failure']]], ['data/coupons.csv', [['2', 'BJ-B2-07,B2,61.5,0.1,0,<mark>interface</mark>']]]].map(([f, hits]) => `<h3 class="fx-hit-file">${asked.replace ? `<input type="checkbox" checked aria-label="Replace in ${f}">` : ''}${FileIcons.file(f)}${f}</h3><ul>${hits.map(([n, t]) => `<li>${asked.replace ? `<input type="checkbox" checked aria-label="Replace in line ${n} of ${f}">` : ''}<button class="fx-hit" type="button"><span class="ln">${n}</span><span class="trunc">${asked.replace ? t.replace(/^.{2,}(.{8}<mark>)/, '…$1').replace(/<mark>(.*?)<\/mark>/g, '<del class="tc by-1">$1</del><ins class="tc by-1">interphase</ins>') : t}</span></button></li>`).join('')}</ul>`).join('')}`;
       const back = () => { box.hidden = true; $('.panel-body', aside).hidden = false; if (o) o.hidden = false; $('#fx-side-more').focus(); };
       $('#fx-search-x').addEventListener('click', back);
       box.onkeydown = (event) => { if (event.key === 'Escape') back(); };
@@ -363,6 +363,7 @@
 
   /* ---------- Tabs of open files ---------- */
   function tabs(list) {
+    FileIcons.tabs(list);
     const close = (tab) => {
       const name = tab.dataset.name;
       if (!tab.querySelector('.mod-dot')) { tab.remove(); return; }
@@ -376,7 +377,7 @@
     SHARED['tab-menu'] = () => { const tab = $('.tab[aria-selected="true"]', list); const r = tab.getBoundingClientRect(); tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.bottom - 6 })); };
     SHARED.close = () => { const t = $('.tab .mod-dot', list); close(t ? t.closest('.tab') : $('.tab', list)); };
     SHARED['close-many'] = () => ask({ title: '2 files have changes that are not saved', note: 'Closing now loses the changes in these files.',
-      body: `<ul class="dialog-list" aria-label="Files with unsaved changes"><li>${icon('file-text')}<span>data/batch-notes.txt</span></li><li>${icon('table')}<span>data/coupons.csv</span></li></ul>`,
+      body: `<ul class="dialog-list" aria-label="Files with unsaved changes"><li>${FileIcons.file('batch-notes.txt')}<span>data/batch-notes.txt</span></li><li>${FileIcons.file('coupons.csv')}<span>data/coupons.csv</span></li></ul>`,
       actions: [{ label: 'Don’t save', apart: true }, { label: 'Cancel', focus: true }, { label: 'Save all', kind: 'btn-primary' }] });
     SHARED['save-failed'] = () => ask({ title: 'batch-notes.txt was not saved', note: 'The tab stays open and your changes are still in it. Nothing was lost.', error: ['The file could not be written', 'The disk is full. Free some space, then save again.'],
       actions: [{ label: 'Don’t save', apart: true }, { label: 'Cancel', focus: true }, { label: 'Save', kind: 'btn-primary' }] });
@@ -418,7 +419,7 @@
   function split(main, { name, path, tools, body, down }) {
     unsplit(main);
     const kept = [...main.children].filter((c) => c.id !== 'page-title');
-    const box = el(`<div class="fx-groups is-split${down ? ' is-down' : ''}"><div class="fx-group" role="region" aria-label="${down ? 'Files above' : 'Files on the left'}"></div><div class="fx-divider" role="separator" tabindex="0" aria-orientation="${down ? 'horizontal' : 'vertical'}" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Room for each side. Arrows resize."></div><div class="fx-group is-current" role="region" aria-label="${down ? 'Files below' : 'Files on the right'}"><div class="tabbar fx-head"><div class="fx-tabs" role="tablist" aria-label="Open files"><button class="tab" role="tab" aria-selected="true" type="button" data-name="${name}" title="${path}">${icon('file-text')}<span class="trunc">${name}</span> <span class="tab-close" role="img" aria-label="Close ${name}">${icon('x', 'i-sm')}</span></button></div><div class="tabbar-end">${tools}<button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="More for this file" title="More">${icon('more')}</button></div></div>${body}</div></div>`);
+    const box = el(`<div class="fx-groups is-split${down ? ' is-down' : ''}"><div class="fx-group" role="region" aria-label="${down ? 'Files above' : 'Files on the left'}"></div><div class="fx-divider" role="separator" tabindex="0" aria-orientation="${down ? 'horizontal' : 'vertical'}" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Room for each side. Arrows resize."></div><div class="fx-group is-current" role="region" aria-label="${down ? 'Files below' : 'Files on the right'}"><div class="tabbar fx-head"><div class="fx-tabs" role="tablist" aria-label="Open files"><button class="tab" role="tab" aria-selected="true" type="button" data-name="${name}" title="${path}">${FileIcons.file(name)}<span class="trunc">${name}</span> <span class="tab-close" role="img" aria-label="Close ${name}">${icon('x', 'i-sm')}</span></button></div><div class="tabbar-end">${tools}<button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="More for this file" title="More">${icon('more')}</button></div></div>${body}</div></div>`);
     box.firstElementChild.append(...kept); main.append(box); $('#page-title').textContent = path;
     popup($('.fx-group:last-child [aria-label="More for this file"]', box), [{ label: 'Copy path', key: 'Ctrl+Alt+C' }], 'More for this file');
     $$('.fx-group', box).forEach((g) => g.addEventListener('pointerdown', () => $$('.fx-group', box).forEach((o) => o.classList.toggle('is-current', o === g))));

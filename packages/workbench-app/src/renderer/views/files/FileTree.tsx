@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
-import { iconOf } from "./icons";
 import type { Entry } from "./types";
 import { isGenerated, type Row } from "./useFileTree";
 
@@ -187,7 +187,7 @@ export function FileTree({
             ) : (
               <span className="twisty-gap" />
             )}
-            <Icon name={iconOf(entry, row.expanded)} />
+            <FileIcon name={entry.name} folder={isDir} open={row.expanded} />
             <span className="label">{entry.name}</span>
             <Trail entry={entry} folded={!row.expanded} />
           </li>
