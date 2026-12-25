@@ -151,16 +151,16 @@ describe("S1.2 OpenAlex fielded terms", () => {
     assert.equal(filterOf("abstract:grid").filter, "abstract.search:grid");
   });
 
-  it("an AND of fielded and plain terms splits into filters and the search", () => {
+  it("an AND of fielded and plain terms becomes one filter for each", () => {
     const r = filterOf('title:mesh AND abstract:"finite element" AND flow', {
       yearFrom: 2020,
       yearTo: 2024,
     });
     assert.equal(
       r.filter,
-      'title.search:mesh,abstract.search:"finite element",publication_year:2020-2024',
+      'title.search:mesh,abstract.search:"finite element",title_and_abstract.search:flow,publication_year:2020-2024',
     );
-    assert.equal(r.search, "flow");
+    assert.equal(r.search, null);
   });
 
   it("two terms of one field share one filter", () => {
@@ -187,8 +187,17 @@ describe("S1.2 OpenAlex fielded terms", () => {
     if (t.status === "unsupported_query") assert.match(t.reason, /comma/);
   });
 
-  it("a query with no field still goes to search as before", () => {
-    assert.deepEqual(filterOf("a b"), { filter: null, search: "(a AND b)" });
+  it("a query with no field is looked for in the title and the abstract", () => {
+    assert.deepEqual(filterOf("a b"), {
+      filter: "title_and_abstract.search:(a AND b)",
+      search: null,
+    });
+  });
+
+  it("what a filter cannot carry, or who asks for everything, searches the full text", () => {
+    assert.deepEqual(filterOf('"a, b"'), { filter: null, search: '"a, b"' });
+    const url = new URL(requestsOf(openalex({ within: "everything" }), "a b")[0] as string);
+    assert.equal(url.searchParams.get("search"), "(a AND b)");
   });
 });
 

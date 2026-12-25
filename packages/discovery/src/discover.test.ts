@@ -63,10 +63,9 @@ describe("connector translation", () => {
     const url = new URL(t.requests[0] as string);
     assert.equal(url.hostname, "api.openalex.org");
     assert.equal(
-      url.searchParams.get("search"),
-      '("finite element" AND (mesh OR grid) AND NOT linear)',
+      url.searchParams.get("filter"),
+      'title_and_abstract.search:("finite element" AND (mesh OR grid) AND NOT linear),publication_year:2015-2020',
     );
-    assert.equal(url.searchParams.get("filter"), "publication_year:2015-2020");
     assert.equal(url.searchParams.get("per-page"), "25");
   });
 

@@ -1,8 +1,8 @@
 # ADR-0021 — Measuring our own recall and extraction, with cost, on frozen sets
 
 **Date:** 2026-10-26
-**Status:** Accepted (intent, 2026-12-10, acceptance review; not built). History: Proposed (no spike run)
-**Implementation:** none. #164/#165 cover classification only.
+**Status:** Accepted (intent, 2026-12-10, acceptance review; built in part). History: Proposed (no spike run)
+**Implementation:** decisions 1 and 4, for searches written by hand: `experiments/discover-recall/` (2026-12-25). Not built: searches made by the agent, extraction (decision 2), model cost (decision 3), three reviews of the owner's field (decision 7).
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [research note](../research/2026-10-competitive-landscape.md); epic #162
 

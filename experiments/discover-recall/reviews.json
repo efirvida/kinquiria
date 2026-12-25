@@ -1,0 +1,28 @@
+{
+  "source": "SYNERGY+ (CC0 1.0), https://github.com/asreview/synergy-dataset, doi 10.34894/DDCVCV",
+  "limit": 500,
+  "reviews": [
+    { "id": "Wassenaar_2017", "doi": "10.1289/ehp1233", "field": "toxicology", "yearTo": 2015,
+      "strategy": "The article declares three components (endocrine disrupting chemicals, obesity, rodents); the full string is in its supplement and was not read. The review keeps only bisphenol A, so the first component is said with it.",
+      "faithful": "by its components",
+      "queries": ["(\"bisphenol A\" OR BPA OR \"endocrine disruptor\") AND (obesity OR \"body weight\" OR adipose OR leptin OR triglycerides) AND (rat OR mouse OR rodent)"] },
+    { "id": "Cozim-Melges_2024", "doi": "10.1038/s44185-023-00034-2", "field": "ecology", "yearTo": 2022,
+      "strategy": "Table 2 of the article, one search per row. Truncated words are written whole, since the application has no truncation. The article does not state the day of the search: the limit is the year before its publication.",
+      "faithful": "string of the article",
+      "queries": [
+        "(agriculture OR agricultural) AND practice AND bee AND (richness OR abundance)",
+        "(agriculture OR agricultural) AND practice AND wasp AND (richness OR abundance)",
+        "(agriculture OR agricultural) AND practice AND bird AND (richness OR abundance)",
+        "(agriculture OR agricultural) AND practice AND rodent AND (richness OR abundance)",
+        "(agriculture OR agricultural) AND practice AND bat AND (richness OR abundance)",
+        "(grassland OR rangeland) AND practice AND rodent AND (richness OR abundance)",
+        "(grassland OR rangeland) AND practice AND bat AND (richness OR abundance)",
+        "(agriculture OR agricultural OR grazing) AND practice AND soil AND nematode AND (richness OR abundance)",
+        "(agriculture OR agricultural OR grazing) AND practice AND soil AND earthworm AND (richness OR abundance)",
+        "(agriculture OR agricultural OR grazing) AND practice AND soil AND bacteria AND fungi AND ratio AND biomass"] },
+    { "id": "Viguie_2020", "doi": "10.1088/1748-9326/abc044", "field": "energy", "yearTo": 2019,
+      "strategy": "The string of the article, whose distances between words (W/3, W/2, W/15) and truncation the application cannot say: the groups are joined with AND and the commonest forms are written whole.",
+      "faithful": "string of the article, without distances",
+      "queries": ["(\"climate change\" OR \"climate variability\" OR \"climate scenarios\" OR \"future climate\" OR \"global warming\" OR \"future weather\") AND (adaptation OR response OR impact OR effect) AND (\"energy demand\" OR \"energy consumption\" OR \"energy use\" OR \"electricity demand\" OR \"electricity consumption\" OR \"electric load\")"] }
+  ]
+}

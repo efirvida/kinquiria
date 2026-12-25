@@ -125,11 +125,14 @@ function unitOf(node: QueryNode): Unit | { reason: string } {
 }
 
 /**
- * OpenAlex: its `search` takes quoted phrases, AND, OR, NOT and parentheses. Fielded terms become
+ * OpenAlex: its search takes quoted phrases, AND, OR, NOT and parentheses. Terms without a field are looked for in the
+ * title and the abstract: in the full text the same searches bury what matters (measured, ADR-0021). Fielded terms become
  * `title.search`, `abstract.search`, `raw_author_name.search` filters when the whole query can be
  * said that way; otherwise the query is refused, naming the construct.
  */
-export function openalex(options: { readonly mailto?: string } = {}): Connector {
+export function openalex(
+  options: { readonly mailto?: string; readonly within?: "everything" | "title_and_abstract" } = {},
+): Connector {
   return {
     id: "openalex",
     version: "openalex-connector@1",
@@ -154,7 +157,12 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
               );
       }
       const url = new URL("https://api.openalex.org/works");
-      if (free !== undefined) url.searchParams.set("search", free);
+      if (free !== undefined) {
+        // A filter cannot carry a comma or a bar: such a text is searched for everywhere.
+        if (options.within !== "everything" && !/[,|]/.test(free))
+          filters.push(`title_and_abstract.search:${free}`);
+        else url.searchParams.set("search", free);
+      }
       if (search.yearFrom !== undefined || search.yearTo !== undefined)
         filters.push(`publication_year:${search.yearFrom ?? ""}-${search.yearTo ?? ""}`);
       if (filters.length > 0) url.searchParams.set("filter", filters.join(","));

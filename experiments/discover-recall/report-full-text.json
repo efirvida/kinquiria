@@ -1,0 +1,2588 @@
+[
+ {
+  "id": "Wassenaar_2017",
+  "date": "2026-12-25T16:58:05.438Z",
+  "ms": 11450,
+  "answers": "62943d7c17cba32f7a02111ff619b8824338b8f158b9f0b90fd28b32ba5e5cea",
+  "asked": {
+   "openalex": {
+    "requests": 3,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 10118
+   },
+   "crossref": {
+    "requests": 0,
+    "statuses": {
+     "unsupported_query": 1
+    },
+    "total": 0
+   },
+   "pubmed": {
+    "requests": 6,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 465
+   },
+   "arxiv": {
+    "requests": 1,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 0
+   },
+   "semanticscholar": {
+    "requests": 1,
+    "statuses": {
+     "rate_limited": 1
+    },
+    "total": 0
+   }
+  },
+  "problems": [],
+  "included": 44,
+  "unresolvable": 0,
+  "known": 44,
+  "found": 35,
+  "distinctRecords": 916,
+  "within": {
+   "25": 6,
+   "100": 9,
+   "500": 34
+  },
+  "providers": {
+   "openalex": {
+    "records": 600,
+    "found": 23
+   },
+   "pubmed": {
+    "records": 465,
+    "found": 31
+   },
+   "arxiv": {
+    "records": 0,
+    "found": 0
+   }
+  },
+  "onlyBy": {
+   "openalex": 4,
+   "pubmed": 12,
+   "arxiv": 0
+  },
+  "missed": [
+   {
+    "doi": "https://doi.org/10.1016/s0890-6238(99)00017-9",
+    "openalex": "https://openalex.org/W1995084475",
+    "title": "Reproductive function in rats exposed neonatally to bisphenol A and estradiol benzoate",
+    "year": 1999
+   },
+   {
+    "doi": "https://doi.org/10.1093/toxsci/55.2.399",
+    "openalex": "https://openalex.org/W2060448730",
+    "title": "Pubertal Development and Reproductive Functions of Crl:CD BR Sprague-Dawley Rats Exposed to Bisphenol A during Prenatal and Postnatal Development",
+    "year": 2000
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.yhbeh.2006.01.007",
+    "openalex": "https://openalex.org/W2167384747",
+    "title": "Developmental exposure to environmental estrogens alters anxiety and spatial memory in female mice",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.yhbeh.2008.01.008",
+    "openalex": "https://openalex.org/W2088344644",
+    "title": "Neonatal exposure to endocrine active compounds or an ERβ agonist increases adult anxiety and aggression in gonadally intact male rats",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.reprotox.2008.09.015",
+    "openalex": "https://openalex.org/W1989873377",
+    "title": "Perinatal exposure to the xenoestrogen bisphenol-A induces mammary intraductal hyperplasias in adult CD-1 mice",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.lfs.2009.10.004",
+    "openalex": "https://openalex.org/W2037278965",
+    "title": "Perinatal exposure of rats to Bisphenol A affects the fertility of male offspring",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.yhbeh.2010.02.012",
+    "openalex": "https://openalex.org/W2085280717",
+    "title": "Perinatal exposure to bisphenol-A impairs learning-memory by concomitant down-regulation of N-methyl-d-aspartate receptors of hippocampus in male offspring mice",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.tox.2011.09.006",
+    "openalex": "https://openalex.org/W2072384141",
+    "title": "Dose-dependent behavioral disturbances after a single neonatal Bisphenol A dose",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.fct.2012.12.046",
+    "openalex": "https://openalex.org/W1967446178",
+    "title": "Perturbation of male sexual behavior in mice (Mus musculus) within a discrete range of perinatal bisphenol-A doses in the context of a high- or low-phytoestrogen diet",
+    "year": 2013
+   }
+  ]
+ },
+ {
+  "id": "Cozim-Melges_2024",
+  "date": "2026-12-25T16:58:43.926Z",
+  "ms": 372465,
+  "answers": "321415159bcf5aca780a11f538fc59b5b79e1eaee3758f73d13c542843f24c6d",
+  "asked": {
+   "openalex": {
+    "requests": 30,
+    "statuses": {
+     "ok": 10
+    },
+    "total": 302365
+   },
+   "crossref": {
+    "requests": 60,
+    "statuses": {
+     "ok": 10
+    },
+    "total": 0
+   },
+   "pubmed": {
+    "requests": 19,
+    "statuses": {
+     "ok": 10
+    },
+    "total": 304
+   },
+   "arxiv": {
+    "requests": 10,
+    "statuses": {
+     "ok": 10
+    },
+    "total": 0
+   },
+   "semanticscholar": {
+    "requests": 10,
+    "statuses": {
+     "ok": 10
+    },
+    "total": 1100
+   }
+  },
+  "problems": [],
+  "included": 323,
+  "unresolvable": 13,
+  "known": 310,
+  "found": 150,
+  "distinctRecords": 6819,
+  "within": {
+   "25": 51,
+   "100": 113,
+   "500": 147
+  },
+  "providers": {
+   "openalex": {
+    "records": 6000,
+    "found": 103
+   },
+   "crossref": {
+    "records": 2910,
+    "found": 18
+   },
+   "pubmed": {
+    "records": 304,
+    "found": 20
+   },
+   "arxiv": {
+    "records": 0,
+    "found": 0
+   },
+   "semanticscholar": {
+    "records": 1100,
+    "found": 112
+   }
+  },
+  "onlyBy": {
+   "openalex": 21,
+   "crossref": 8,
+   "pubmed": 5,
+   "arxiv": 0,
+   "semanticscholar": 30
+  },
+  "missed": [
+   {
+    "doi": "https://doi.org/10.1079/SUM2002132",
+    "openalex": "https://openalex.org/W4236602985",
+    "title": "Comparisons of earthworm populations and cast properties in conventional and organic arable rotations",
+    "year": 2002
+   },
+   {
+    "doi": "https://doi.org/10.1002/jpln.201300610",
+    "openalex": "https://openalex.org/W2131852956",
+    "title": "Effects of organic and other management practices on soil nematode communities in tea plantation: a case study in southern China",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-015-1077-1",
+    "openalex": "https://openalex.org/W2181222430",
+    "title": "Shifts in the composition and potential functions of soil microbial communities responding to a no-tillage practice and bagasse mulching on a sugarcane plantation",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2015.09.014",
+    "openalex": "https://openalex.org/W1780522707",
+    "title": "Tillage, seasonal and depths effects on soil microbial properties in black soil of Northeast China",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2017.06.010",
+    "openalex": "https://openalex.org/W2739478459",
+    "title": "Assessing the influence of farm fertility amendments, field management, and sorghum genotypes on soil microbial communities and grain quality",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.geoderma.2017.01.006",
+    "openalex": "https://openalex.org/W2578983122",
+    "title": "Fertilization alters microbial community composition and functional patterns by changing the chemical nature of soil organic carbon: A field study in a Halosol",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2014.12.010",
+    "openalex": "https://openalex.org/W2046131404",
+    "title": "Responses of soil nematode community structure to soil carbon changes due to different tillage and cover crop management practices over a nine-year period in Kanto, Japan",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.fcr.2015.04.008",
+    "openalex": "https://openalex.org/W209347236",
+    "title": "No-tillage cultivation reduces rice cyst nematode (Heterodera elachista) in continuous upland rice (Oryza sativa) culture and after conversion to soybean (Glycine max) in Kanto, Japan",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2015.02.003",
+    "openalex": "https://openalex.org/W2088749528",
+    "title": "Nematode community structures in different deciduous tree fruits and grape in Colorado, USA and impact of organic peach and apple production practices",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.3390/f9030149",
+    "openalex": "https://openalex.org/W2792687281",
+    "title": "Analysis of Soil Degradation Causes in Phyllostachys edulis Forests with Different Mulching Years",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1515/helmin-2015-0022",
+    "openalex": "https://openalex.org/W2327604723",
+    "title": "Changes of nematode community under monoculture wheat and wheat/jujube intercropping system in Xinjiang, Northwest China",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2016.06.007",
+    "openalex": "https://openalex.org/W2492262473",
+    "title": "Strip tillage improves soil biological activity, fruit yield and sugar content of triploid watermelon",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1038/s41586-020-2090-6",
+    "openalex": "https://openalex.org/W3010768757",
+    "title": "Intensive farming drives long-term shifts in avian community composition",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.geoderma.2018.06.022",
+    "openalex": "https://openalex.org/W2812043435",
+    "title": "Long-term effects of organic amendments on bacterial and fungal communities in a degraded Mediterranean soil",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1071/CP19264",
+    "openalex": "https://openalex.org/W2991107145",
+    "title": "Amending sugarcane monoculture through rotation breaks and fungicides: effects on soil chemical and microbial properties, and sucrose yields",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.indcrop.2019.02.045",
+    "openalex": "https://openalex.org/W2918606483",
+    "title": "Calla lily intercropping in rubber tree plantations changes the nutrient content, microbial abundance, and enzyme activity of both rhizosphere and non-rhizosphere soil and calla lily growth",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.geoderma.2018.07.017",
+    "openalex": "https://openalex.org/W2883797789",
+    "title": "Dynamic contribution of microbial residues to soil organic matter accumulation influenced by maize straw mulching",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2016.03.023",
+    "openalex": "https://openalex.org/W2324630316",
+    "title": "Effects of mulching on above and below ground pests and beneficials in a green onion agroecosystem",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.15244/pjoes/93294",
+    "openalex": "https://openalex.org/W2920341820",
+    "title": "Effects of Sewage Sludge Biochar on Soil Characteristics and Crop Yield in Loamy Sand Soil",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1080/03650340.2018.1486031",
+    "openalex": "https://openalex.org/W2806219041",
+    "title": "Microbial residues were increased by film mulching with manure amendment in a semiarid agroecosystem",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agsy.2020.102820",
+    "openalex": "https://openalex.org/W3014160589",
+    "title": "Impacts of organic fertilization with a drip irrigation system on bacterial and fungal communities in cotton field",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1007/s11356-015-5812-9",
+    "openalex": "https://openalex.org/W2270429025",
+    "title": "No tillage combined with crop rotation improves soil microbial community composition and metabolic activity",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.actao.2016.12.010",
+    "openalex": "https://openalex.org/W2570921034",
+    "title": "The importance of traditional orchards for breeding birds: The preliminary study on Central European example",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2011.06.008",
+    "openalex": "https://openalex.org/W2055827987",
+    "title": "Can using a strip-tilled cover cropping system followed by surface mulch practice enhance organisms higher up in the soil food web hierarchy?",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1890/09-0666.1",
+    "openalex": "https://openalex.org/W2107530491",
+    "title": "Soil biota community structure and abundance under agricultural intensification and extensification",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2010.01.004",
+    "openalex": "https://openalex.org/W1981212351",
+    "title": "Responses of soil nematode community structure to different long-term fertilizer strategies in the soybean phase of a soybean–wheat–corn rotation",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.geoderma.2011.07.020",
+    "openalex": "https://openalex.org/W1999256828",
+    "title": "Responses of extracellular enzyme activities and microbial community in both the rhizosphere and bulk soil to long-term fertilization practices in a fluvo-aquic soil",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2012.05.011",
+    "openalex": "https://openalex.org/W2106657281",
+    "title": "Soil microbial community dynamics over a maize (Zea mays L.) growing season under conventional- and no-tillage practices in a rainfed agroecosystem",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1071/SR13043",
+    "openalex": "https://openalex.org/W2117783954",
+    "title": "Impact of carbon farming practices on soil carbon in northern New South Wales",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-013-0779-5",
+    "openalex": "https://openalex.org/W2061521291",
+    "title": "Influence of long-term fertilisation and crop rotation on changes in fungal and bacterial residues in a tropical rice-field soil",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.soilbio.2012.10.042",
+    "openalex": "https://openalex.org/W1969545717",
+    "title": "No tillage and bagasse mulching alter fungal biomass and community structure during decomposition of sugarcane leaf litter in Lampung Province, Sumatra, Indonesia",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1007/s13593-012-0099-4",
+    "openalex": "https://openalex.org/W1981570757",
+    "title": "No-till and cover crops shift soil microbial abundance and diversity in Laos tropical grasslands",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.5424/sjar/2014122-4634",
+    "openalex": "https://openalex.org/W2158098593",
+    "title": "Soil nematode responses to fertilization with ammonium nitrate after six years of unfertilized apple orchard",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2014.06.007",
+    "openalex": "https://openalex.org/W1997532615",
+    "title": "Changes in soil microbial community composition in response to fertilization of paddy soils in subtropical China",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.soilbio.2014.02.019",
+    "openalex": "https://openalex.org/W1995191493",
+    "title": "Collembola feeding habits and niche specialization in agricultural grasslands of different composition",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2014.10.003",
+    "openalex": "https://openalex.org/W2080886925",
+    "title": "Effects of tillage and residue incorporation on composition and abundance of microbial communities of a fluvo-aquic soil",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12155-014-9417-9",
+    "openalex": "https://openalex.org/W2063313264",
+    "title": "Soil Microbial Community Response to Corn Stover Harvesting Under Rain-Fed, No-Till Conditions at Multiple US Locations",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1080/01140671.2014.979839",
+    "openalex": "https://openalex.org/W2016440497",
+    "title": "Different vegetable crop rotations affect soil microbial communities and soilborne diseases of potato and onion: literature review and a long‐term field evaluation",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-014-0951-6",
+    "openalex": "https://openalex.org/W2058090515",
+    "title": "Effects of short-term conservation management practices on soil organic carbon fractions and microbial community composition under a rice-wheat rotation system",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2018.01.004",
+    "openalex": "https://openalex.org/W2784296613",
+    "title": "Weed control method drives conservation tillage efficiency on farmland breeding birds",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1365-2664.2011.01958.x",
+    "openalex": "https://openalex.org/W1570375727",
+    "title": "Adaptive management and targeting of agri-environment schemes does benefit biodiversity: a case study of the corn bunting Emberiza calandra",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1046/j.1523-1739.2002.01228.x",
+    "openalex": "https://openalex.org/W1993344576",
+    "title": "Agroecology of Birds in Organic and Nonorganic Farmland",
+    "year": 2002
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1365-2664.2006.01186.x",
+    "openalex": "https://openalex.org/W1506442620",
+    "title": "Altering perceived predation risk and food availability: management prescriptions to benefit farmland birds on stubble fields",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1023/A:1024199513365",
+    "openalex": "https://openalex.org/W2139399151",
+    "title": "Effects of habitat management on vegetation and above-ground nesting bees and wasps of orchard meadows in Central Europe",
+    "year": 2003
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2015.05.007",
+    "openalex": "https://openalex.org/W578223845",
+    "title": "Small mammals in farmlands of Argentina: Responses to organic and conventional farming",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1071/WR14195",
+    "openalex": "https://openalex.org/W1499993823",
+    "title": "Population ecology of the Asian house rat (Rattus tanezumi) in complex lowland agroecosystems in the Philippines",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.cropro.2011.05.025",
+    "openalex": "https://openalex.org/W1972598110",
+    "title": "Understanding of relationships between ground cover and rat abundances: An integrative approach for management of the oil palm agroecosystem",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.biocon.2010.12.032",
+    "openalex": "https://openalex.org/W1988344735",
+    "title": "Small mammals in agricultural landscapes: Opposing responses to farming practices and landscape complexity",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1365-2664.2004.00983.x",
+    "openalex": "https://openalex.org/W2047397192",
+    "title": "Are epiphytes important for birds in coffee plantations? An experimental assessment",
+    "year": 2005
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2017.12.020",
+    "openalex": "https://openalex.org/W2782796546",
+    "title": "Microfaunal soil food webs in Mediterranean semi-arid agroecosystems. Does organic management improve soil health?",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2016.11.001",
+    "openalex": "https://openalex.org/W2560300474",
+    "title": "Fertilization influences the nematode community through changing the plant community in the Tibetan Plateau",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1002/ldr.3783",
+    "openalex": "https://openalex.org/W3090720814",
+    "title": "Effects of mowing and fertilization on soil quality in a semiarid grassland of North China",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1111/ejss.12954",
+    "openalex": "https://openalex.org/W3008820195",
+    "title": "Effects of plastic mulch and nitrogen fertilizer on the soil microbial community, enzymatic activity and yield performance in a dryland maize cropping system",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1016/S1002-0160(17)60464-8",
+    "openalex": "https://openalex.org/W2743633256",
+    "title": "Responses of Saline Soil Properties and Cotton Growth to Different Organic Amendments",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.scitotenv.2021.145930",
+    "openalex": "https://openalex.org/W3129413548",
+    "title": "Long-term straw mulching with nitrogen fertilization increases nutrient and microbial determinants of soil quality in a maize–wheat rotation on China's Loess Plateau",
+    "year": 2021
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2020.104753",
+    "openalex": "https://openalex.org/W3047079652",
+    "title": "Partial substitution of chemical nitrogen with organic nitrogen improves rice yield, soil biochemical indictors and microbial composition in a double rice cropping system in south China",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1002/ldr.3685",
+    "openalex": "https://openalex.org/W3033230794",
+    "title": "Exploring N fertilizer reduction and organic material addition practices: An examination of their alleviating effect on the nematode food web in cropland",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2020.104839",
+    "openalex": "https://openalex.org/W3105050290",
+    "title": "Short-term impacts to the soil microbial population during grassland conversion to cropland",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1038/s41598-018-20366-5",
+    "openalex": "https://openalex.org/W2803488921",
+    "title": "Characterization of soil nematode communities in three cropping systems through morphological and DNA metabarcoding approaches",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2021.107413",
+    "openalex": "https://openalex.org/W3137251229",
+    "title": "Structure of rhizospheric microbial community and N cycling functional gene shifts with reduced N input in sugarcane-soybean intercropping in South China",
+    "year": 2021
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2021.104210",
+    "openalex": "https://openalex.org/W3197184474",
+    "title": "Responses of soil microbial community composition and enzyme activities to long-term organic amendments in a continuous tobacco cropping system",
+    "year": 2021
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2020.107028",
+    "openalex": "https://openalex.org/W3033310321",
+    "title": "Impact of vineyard ground cover management on the occurrence and activity of entomopathogenic nematodes and associated soil organisms",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.2326/osj.16.147",
+    "openalex": "https://openalex.org/W2741037866",
+    "title": "Variation in Bird Assemblages Along an Agricultural Intensification Gradient: A Case Study of Olive Orchards in North-Eastern Algeria",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2008.10.004",
+    "openalex": "https://openalex.org/W2151215603",
+    "title": "Effects of cover crop quality and quantity on nematode-based soil food webs and nutrient cycling",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1365-2664.2009.01617.x",
+    "openalex": "https://openalex.org/W1998889488",
+    "title": "Effects of genetically modified, herbicide‐tolerant crops and their management on soil food web properties and crop litter decomposition",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2008.04.009",
+    "openalex": "https://openalex.org/W2108028922",
+    "title": "Diversity and abundance of earthworms across an agricultural land-use intensity gradient",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1071/SR07003",
+    "openalex": "https://openalex.org/W2112605529",
+    "title": "Effects of 15 years of conservation tillage on soil structure and productivity of wheat cultivation in northern China",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2007.08.056",
+    "openalex": "https://openalex.org/W2025657535",
+    "title": "Effect of reduced tillage systems on earthworm communities in a 6-year organic rotation",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2007.06.005",
+    "openalex": "https://openalex.org/W2008154989",
+    "title": "Earthworm populations in two low-input cereal farming systems",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1071/SR05144",
+    "openalex": "https://openalex.org/W2082874276",
+    "title": "Earthworm population dynamics under conservation tillage systems in south-eastern Australia",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2018.08.007",
+    "openalex": "https://openalex.org/W2888007048",
+    "title": "Soil physical quality response to sugarcane straw removal in Brazil: A multi-approach assessment",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.2326/osj.20.185",
+    "openalex": "https://openalex.org/W3186264485",
+    "title": "Resident Birds Show Different Patterns in Species Composition and Functional Diversity in Differently Managed Coffee Plantations in the Western Ghats, India",
+    "year": 2021
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12155-019-10053-2",
+    "openalex": "https://openalex.org/W2981555157",
+    "title": "Soil Macrofauna Responses to Sugarcane Straw Removal for Bioenergy Production",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2019.05.022",
+    "openalex": "https://openalex.org/W2949857310",
+    "title": "Tillage and residue management drive rapid changes in soil macrofauna communities and soil properties in a semiarid cropping system of Eastern Colorado",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1080/00063650109461198",
+    "openalex": "https://openalex.org/W2014977531",
+    "title": "Numbers and distribution of Northern Lapwings Vanellus vanellus breeding in England and Wales in 1998",
+    "year": 2001
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2017.12.012",
+    "openalex": "https://openalex.org/W2784932091",
+    "title": "Application of oil palm empty fruit bunch effects on soil biota and functions: A case study in Sumatra, Indonesia",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ecolind.2008.08.002",
+    "openalex": "https://openalex.org/W2082131672",
+    "title": "Earthworm communities a bioindicator of arable land management practices: A case study in semiarid region of India",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2010.12.004",
+    "openalex": "https://openalex.org/W2091905112",
+    "title": "Soil invertebrates in durum wheat (Triticum durum L.) cropping system under Mediterranean semi arid conditions: A comparison between conventional and no-tillage management",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1080/00103624.2013.741904",
+    "openalex": "https://openalex.org/W1963567592",
+    "title": "Species Richness and Density of Earthworms in Relation to Soil Factors in Olive Orchard Production Systems in Central Greece",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2011.09.006",
+    "openalex": "https://openalex.org/W2092169542",
+    "title": "The effect of crops and farming practices on earthworm communities in Soummam valley, Algeria",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2011.12.008",
+    "openalex": "https://openalex.org/W2051478529",
+    "title": "Short-term effects of ploughing on the abundance and dynamics of two endogeic earthworm species in organic cropping systems in northern France",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1098/rsbl.2006.0571",
+    "openalex": "https://openalex.org/W2169370450",
+    "title": "Positive short-term effects of sheep grazing on the alpine avifauna",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1672/0277-5212(2004)024[0235:PVCABU]2.0.CO;2",
+    "openalex": "https://openalex.org/W2135053310",
+    "title": "Post-fire vegetation change and bird use of a salt marsh in coastal Argentina",
+    "year": 2004
+   },
+   {
+    "doi": "https://doi.org/10.1603/EN12122",
+    "openalex": "https://openalex.org/W1982866273",
+    "title": "Ground and Rove Beetles (Coleoptera: Carabidae and Staphylinidae) are Affected by Mulches and Weeds in Highbush Blueberries",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.5424/sjar/2010082-1189",
+    "openalex": "https://openalex.org/W2124057218",
+    "title": "Tillage system does not affect soil macrofauna in southeastern Buenos Aires province, Argentina",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2009.08.004",
+    "openalex": "https://openalex.org/W2068732619",
+    "title": "Influence of texture and amendments on soil properties and earthworm communities",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2009.02.002",
+    "openalex": "https://openalex.org/W2016495843",
+    "title": "Impact of five different tillage systems on soil organic carbon content and the density, biomass, and community composition of earthworms after a ten year period",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1080/09064710802342327",
+    "openalex": "https://openalex.org/W2061160820",
+    "title": "Earthworm populations as affected by crop practices on clay loam soil in a Mediterranean climate",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0167-8809(00)00131-6",
+    "openalex": "https://openalex.org/W2151215955",
+    "title": "Systematic method for rating soil quality of conventional, organic, and integrated apple orchards in Washington State",
+    "year": 2000
+   },
+   {
+    "doi": "https://doi.org/10.1111/1365-2664.13530",
+    "openalex": "https://openalex.org/W2982404247",
+    "title": "Rubber agroforestry in Thailand provides some biodiversity benefits without reducing yields",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1007/s003740050491",
+    "openalex": "https://openalex.org/W2093845410",
+    "title": "Effects of increasing periods under intensive arable vegetable production on biological, chemical and physical indices of soil quality",
+    "year": 1999
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-002-0459-3",
+    "openalex": "https://openalex.org/W2028848086",
+    "title": "Impact of a change in tillage and crop residue management practice on soil chemical and microbiological properties in a cereal-producing red duplex soil in NSW, Australia",
+    "year": 2002
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2006.09.011",
+    "openalex": "https://openalex.org/W2091119599",
+    "title": "Soil enzyme activities, microbial community composition and function after 47 years of continuous green manuring",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.soilbio.2004.11.013",
+    "openalex": "https://openalex.org/W2076912524",
+    "title": "Responses of grassland soil nematodes and protozoa to multi-year and single-year applications of dairy manure slurry and fertilizer",
+    "year": 2005
+   },
+   {
+    "doi": "https://doi.org/10.1007/s11104-004-3610-0",
+    "openalex": "https://openalex.org/W2006807418",
+    "title": "Orchard floor management practices that maintain vegetative or biomass groundcover stimulate soil microbial activity and alter soil microbial community composition",
+    "year": 2005
+   },
+   {
+    "doi": "https://doi.org/10.2478/s11687-006-0022-0",
+    "openalex": "https://openalex.org/W1996084610",
+    "title": "Effect of mechanical disturbances on nematode communities in arable land",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-008-0320-4",
+    "openalex": "https://openalex.org/W2033680542",
+    "title": "Evaluation of rice–legume–rice cropping system on grain yield, nutrient uptake, nitrogen fixation, and chemical, physical, and biological properties of soil",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.soilbio.2008.10.008",
+    "openalex": "https://openalex.org/W2037952987",
+    "title": "Microbial community composition and rhizodeposit-carbon assimilation in differently managed temperate grassland soils",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.pedobi.2007.04.002",
+    "openalex": "https://openalex.org/W2110131310",
+    "title": "Microbial and microfaunal community structure in cropping systems with genetically modified plants",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1007/s003740050555",
+    "openalex": "https://openalex.org/W2036707089",
+    "title": "Microbial biomass in soils of Russia under long-term management practices",
+    "year": 1999
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ejsobi.2010.04.002",
+    "openalex": "https://openalex.org/W2024898237",
+    "title": "Effect of compost and chemical fertilizer on soil nematode community in a Chinese maize field",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2019.03.007",
+    "openalex": "https://openalex.org/W2922322430",
+    "title": "Landscape-moderated biodiversity effects of ground herb cover in olive groves: Implications for regional biodiversity conservation",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-009-0433-4",
+    "openalex": "https://openalex.org/W2061385700",
+    "title": "Long-term effects of organic farming on fungal and bacterial residues in relation to microbial energy metabolism",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2010.07.004",
+    "openalex": "https://openalex.org/W2021232796",
+    "title": "The impact of farming practice on soil microorganisms and arbuscular mycorrhizal fungi: Crop type versus long-term mineral and organic fertilization",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ecolind.2011.02.008",
+    "openalex": "https://openalex.org/W2062962244",
+    "title": "Assessment of soil microbial diversity measurements as indicators of soil functioning in organic and conventional horticulture systems",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00374-008-0304-4",
+    "openalex": "https://openalex.org/W2047859268",
+    "title": "Orchard floor management effects on nitrogen fertility and soil biological activity in a newly established organic apple orchard",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2007.10.007",
+    "openalex": "https://openalex.org/W2038601066",
+    "title": "Effects of long-term turfgrass management practices on soil nematode community and nutrient pools",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.17221/416/2011-PSE",
+    "openalex": "https://openalex.org/W177525333",
+    "title": "Effects of tillage and residue management on soil microbial communities in North China",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0929-1393(99)00037-2",
+    "openalex": "https://openalex.org/W2147897329",
+    "title": "Earthworm populations in a cool and wet district as affected by tractor traffic and fertilisation",
+    "year": 1999
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.still.2019.104442",
+    "openalex": "https://openalex.org/W2982022158",
+    "title": "Combining no-till with rye (Secale cereale L.) cover crop mitigates nitrous oxide emissions without decreasing yield",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0929-1393(98)00091-2",
+    "openalex": "https://openalex.org/W1990205684",
+    "title": "The effects of cereal straw management practices on lumbricid earthworm populations",
+    "year": 1998
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.soilbio.2020.107803",
+    "openalex": "https://openalex.org/W3015363121",
+    "title": "Contrasting responses of macro- and meso-fauna to biochar additions in a bioenergy cropping system",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0038-0717(96)00031-4",
+    "openalex": "https://openalex.org/W2083008926",
+    "title": "Responses of earthworm abundance and production of surface casts and their physico-chemical properties to soil management in relation to those of an undisturbed area on a semi-arid tropical Alfisol",
+    "year": 1997
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0038-0717(96)00033-8",
+    "openalex": "https://openalex.org/W1981703364",
+    "title": "Earthworms as indicators of sustainable production in dryland cropping in southern Australia",
+    "year": 1997
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2020.103505",
+    "openalex": "https://openalex.org/W2998980219",
+    "title": "Soil microbial and macrofauna dynamics under different green manure termination methods",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0167-8809(97)00130-8",
+    "openalex": "https://openalex.org/W2071856693",
+    "title": "Agronomic, economic, and environmental comparison of pest management in conventional and alternative tomato and corn systems in northern California",
+    "year": 1998
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2021.107517",
+    "openalex": "https://openalex.org/W3172953697",
+    "title": "Biochar amendment improves soil physico-chemical properties and alters root biomass and the soil food web in grazed pastures",
+    "year": 2021
+   },
+   {
+    "doi": "https://doi.org/10.1016/0038-0717(92)90118-H",
+    "openalex": "https://openalex.org/W1996203140",
+    "title": "Abundance and distribution of earthworms in relation to landscape factors on the Georgia Piedmont, U.S.A.",
+    "year": 1992
+   },
+   {
+    "doi": "https://doi.org/10.1080/00015128309435350",
+    "openalex": "https://openalex.org/W2042202150",
+    "title": "Soil Fauna (Microarthropods, Enchytraeids, Nematodes) in Swedish Agricultural Cropping Systems",
+    "year": 1983
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apsoil.2021.103931",
+    "openalex": "https://openalex.org/W3132975121",
+    "title": "Differential impact of altitude and a plantain cultivation system on soil macroinvertebrates in the Colombian Coffee Region",
+    "year": 2021
+   },
+   {
+    "doi": "https://doi.org/10.2307/1939274",
+    "openalex": "https://openalex.org/W2010247014",
+    "title": "Litter Placement Effects on Microbial and Organic Matter Dynamics in an Agroecosystem",
+    "year": 1987
+   },
+   {
+    "doi": "https://doi.org/10.1016/0929-1393(95)00088-7",
+    "openalex": "https://openalex.org/W2029187564",
+    "title": "Effects of management practices on nematode community structure in tallgrass prairie",
+    "year": 1996
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2006.11.014",
+    "openalex": "https://openalex.org/W1996286424",
+    "title": "Agricultural intensification and small mammal assemblages in agroecosystems of the Rolling Pampas, central Argentina",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.biocon.2012.09.017",
+    "openalex": "https://openalex.org/W2116139251",
+    "title": "A burning issue: Fire overrides grazing as a disturbance driver for South African grassland bird and arthropod assemblage structure and diversity",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1111/rec.12364",
+    "openalex": "https://openalex.org/W2379226034",
+    "title": "Livestock grazing limits beaver restoration in northern New Mexico",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1093/jmammal/gyx106",
+    "openalex": "https://openalex.org/W2772127170",
+    "title": "Influence of grazing management on resource selection by a small mammal in a temperate desert of South America",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2007.02.005",
+    "openalex": "https://openalex.org/W2094542955",
+    "title": "Responses of Arvicola terrestris scherman populations to agricultural practices, and to Talpa europaea abundance in eastern France",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2006.03.032",
+    "openalex": "https://openalex.org/W2027014530",
+    "title": "Effects of set-aside management on birds breeding in lowland Ireland",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2008.08.004",
+    "openalex": "https://openalex.org/W2006231265",
+    "title": "Effects of organic and soil conservation management on specialist bird species",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.baae.2014.06.001",
+    "openalex": "https://openalex.org/W2019177566",
+    "title": "Effects of monoculture and polyculture practices in oil palm smallholdings on tropical farmland birds",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1139/Z11-128",
+    "openalex": "https://openalex.org/W2168904499",
+    "title": "Multiple factors limit use of local sites by Elliot’s short-tailed shrews (Blarina hylophaga) in tallgrass prairie",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.2326/osj.18.81",
+    "openalex": "https://openalex.org/W2913481182",
+    "title": "Cattle Grazing Benefits Farmland Bird Community Composition in Oil Palm Plantations",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1111/mec.13144",
+    "openalex": "https://openalex.org/W2095811884",
+    "title": "Targeted agri‐environment schemes significantly improve the population size of common farmland bumblebee species",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10980-008-9216-9",
+    "openalex": "https://openalex.org/W2070498835",
+    "title": "Neighbourhood landscape effect on population kinetics of the fossorial water vole (Arvicola terrestris scherman)",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1894/0038-4909(2007)52[296:EOLUAS]2.0.CO;2",
+    "openalex": "https://openalex.org/W2178962537",
+    "title": "EFFECTS OF LAND USE AND SOIL TEXTURE ON DISTRIBUTIONS OF POCKET GOPHERS IN KANSAS",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1186/s40555-014-0060-0",
+    "openalex": "https://openalex.org/W2121816167",
+    "title": "Seasonally flooded stepping stones: emerging diversity of small mammal assemblage in the Amazonia-Cerrado ecotone, central Brazil",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1675/063.043.0109",
+    "openalex": "https://openalex.org/W3027554369",
+    "title": "Benefits of the European Agri-Environment Schemes for Wintering Lapwings: A Case Study from Rice Fields in the Mediterranean Region",
+    "year": 2020
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.cropro.2009.03.018",
+    "openalex": "https://openalex.org/W1993235955",
+    "title": "Comparison of multimammate mouse (Mastomys natalensis) demography in monoculture and mosaic agricultural habitat: Implications for pest management",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1365-2028.2006.00709.x",
+    "openalex": "https://openalex.org/W2103524679",
+    "title": "Do farming practices influence population dynamics of rodents? A case study of the multimammate field rats, Mastomys natalensis, in Tanzania",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agee.2006.02.010",
+    "openalex": "https://openalex.org/W1999769758",
+    "title": "Plant and small mammal diversity in orchard versus non-crop habitats",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.actao.2005.12.006",
+    "openalex": "https://openalex.org/W2047036444",
+    "title": "How does landscape use influence small mammal diversity, abundance and biomass in hedgerow networks of farming landscapes?",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1046/j.1523-1739.2000.98246.x",
+    "openalex": "https://openalex.org/W2112540947",
+    "title": "Bird Communities of Prairie Uplands and Wetlands in Relation to Farming Practices in Saskatchewan",
+    "year": 2000
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0167-8809(03)00137-3",
+    "openalex": "https://openalex.org/W1980652093",
+    "title": "Habitat characteristics of harvest mouse nests on arable farmland",
+    "year": 2003
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0167-8809(00)00259-0",
+    "openalex": "https://openalex.org/W2134587223",
+    "title": "Importance of riparian habitats for small mammal and herpetofaunal communities in agricultural landscapes of southern Québec",
+    "year": 2001
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.baae.2019.09.002",
+    "openalex": "https://openalex.org/W2976347949",
+    "title": "Relationships between agri-environment scheme habitat characteristics and insectivorous bats on arable farmland",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1365-2664.2006.01238.x",
+    "openalex": "https://openalex.org/W1607124715",
+    "title": "Direct and indirect effects of the most widely implemented Dutch agri‐environment schemes on breeding waders",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1111/j.1442-9993.2011.02317.x",
+    "openalex": "https://openalex.org/W1548784367",
+    "title": "Differential responses of plants, reptiles and birds to grazing management, fertilizer and tree clearing",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1006/jare.1999.0553",
+    "openalex": "https://openalex.org/W2033408086",
+    "title": "Differences in mammal and bird assemblages between commercial and communal rangelands in the Succulent Karoo, South Africa",
+    "year": 1999
+   },
+   {
+    "doi": "https://doi.org/10.1515/MAMM.2006.042",
+    "openalex": "https://openalex.org/W4300408372",
+    "title": "Distribution of small mammals in a pastoral landscape of the Tibetan plateaus (Western Sichuan, China) and relationship with grazing practices",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0167-8809(01)00154-2",
+    "openalex": "https://openalex.org/W2006547533",
+    "title": "The impact of buffer strips and stream-side grazing on small mammals in southwestern Wisconsin",
+    "year": 2002
+   },
+   {
+    "doi": "https://doi.org/10.1674/0003-0031(1998)139[0262:COSMIS]2.0.CO;2",
+    "openalex": "https://openalex.org/W2183203089",
+    "title": "Communities of Small Mammals in Six Grass-dominated Habitats of Southeastern Oklahoma",
+    "year": 1998
+   },
+   {
+    "doi": "https://doi.org/10.2307/2426602",
+    "openalex": "https://openalex.org/W2016459709",
+    "title": "Effects of Haying and Old-Field Succession on Small Mammals in Tallgrass Prairie",
+    "year": 1994
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.actao.2016.06.005",
+    "openalex": "https://openalex.org/W2436983083",
+    "title": "Responses of tropical fruit bats to monoculture and polyculture farming in oil palm smallholdings",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1111/acv.12209",
+    "openalex": "https://openalex.org/W2159694939",
+    "title": "Community composition and activity of insectivorous bats in M editerranean olive farms",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10344-019-1286-2",
+    "openalex": "https://openalex.org/W2947321398",
+    "title": "Spatial and seasonal variation in occupation and abundance of common vole burrows in highly disturbed agricultural ecosystems",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.cropro.2018.02.007",
+    "openalex": "https://openalex.org/W2793063561",
+    "title": "Influence of living mulches on vole populations and feeding damage to apple trees",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1071/WR03063",
+    "openalex": "https://openalex.org/W2036947196",
+    "title": "Can farm-management practices reduce the impact of house mouse populations on crops in an irrigated farming system?",
+    "year": 2004
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0006-3207(99)00098-1",
+    "openalex": "https://openalex.org/W2043863789",
+    "title": "Managing set-aside for field voles (Microtus agrestis)",
+    "year": 2000
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0006-3207(03)00264-7",
+    "openalex": "https://openalex.org/W1988921874",
+    "title": "Assessing conservation trade-offs: identifying the effects of flooding rice fields for waterbirds on non-target bird species",
+    "year": 2003
+   },
+   {
+    "doi": "https://doi.org/10.3390/d13030134",
+    "openalex": "https://openalex.org/W3138892886",
+    "title": "Common Vole as a Focal Small Mammal Species in Orchards of the Northern Zone",
+    "year": 2021
+   }
+  ]
+ },
+ {
+  "id": "Viguie_2020",
+  "date": "2026-12-25T16:58:17.967Z",
+  "ms": 11978,
+  "answers": "3e66d483af885acb841a943eeff3d44ffd5cdb4112d8aa70f29239ad6f9efb8c",
+  "asked": {
+   "openalex": {
+    "requests": 3,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 172600
+   },
+   "crossref": {
+    "requests": 0,
+    "statuses": {
+     "unsupported_query": 1
+    },
+    "total": 0
+   },
+   "pubmed": {
+    "requests": 6,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 507
+   },
+   "arxiv": {
+    "requests": 1,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 15
+   },
+   "semanticscholar": {
+    "requests": 1,
+    "statuses": {
+     "ok": 1
+    },
+    "total": 9071
+   }
+  },
+  "problems": [],
+  "included": 329,
+  "unresolvable": 34,
+  "known": 295,
+  "found": 72,
+  "distinctRecords": 1556,
+  "within": {
+   "25": 9,
+   "100": 25,
+   "500": 67
+  },
+  "providers": {
+   "openalex": {
+    "records": 600,
+    "found": 60
+   },
+   "pubmed": {
+    "records": 499,
+    "found": 11
+   },
+   "arxiv": {
+    "records": 15,
+    "found": 0
+   },
+   "semanticscholar": {
+    "records": 500,
+    "found": 6
+   }
+  },
+  "onlyBy": {
+   "openalex": 55,
+   "pubmed": 8,
+   "arxiv": 0,
+   "semanticscholar": 4
+  },
+  "missed": [
+   {
+    "doi": "https://doi.org/10.1007/s13412-012-0097-5",
+    "openalex": "https://openalex.org/W2030568303",
+    "title": "A case study on regional impacts of climate change: peak loads on the power grid in Rochester, New York",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2017.12.687",
+    "openalex": "https://openalex.org/W2751764077",
+    "title": "A Comprehensive Case Study of Climate Change Impacts on the Cooling Load in an Air-Conditioned Office Building in Malaysia",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1029/2017WR022478",
+    "openalex": "https://openalex.org/W2889678130",
+    "title": "A Continental‐Scale Hydroeconomic Model for Integrating Water‐Energy‐Land Nexus Solutions",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1007/s11027-016-9728-6",
+    "openalex": "https://openalex.org/W2561021689",
+    "title": "A global analysis of residential heating and cooling service demand and cost-effective energy consumption under different climate change scenarios up to 2050",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.3390/su10041134",
+    "openalex": "https://openalex.org/W2788555232",
+    "title": "A New Framework to Evaluate Urban Design Using Urban Microclimatic Modeling in Future Climatic Conditions",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2010.10.016",
+    "openalex": "https://openalex.org/W2101559353",
+    "title": "A probabilistic analysis of the future potential of evaporative cooling systems in a temperate climate",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.uclim.2014.03.004",
+    "openalex": "https://openalex.org/W2033077216",
+    "title": "Adapting cities to climate change: A systemic modelling approach",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/S0360-5442(03)00033-1",
+    "openalex": "https://openalex.org/W1986511531",
+    "title": "Air conditioning market saturation and long-term response of residential cooling energy demand to climate change",
+    "year": 2003
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2015.12.020",
+    "openalex": "https://openalex.org/W2218565324",
+    "title": "An alternative method to predict future weather data for building energy demand simulation under global climate change",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10113-011-0219-8",
+    "openalex": "https://openalex.org/W2080587071",
+    "title": "An integrated assessment of climate change impacts for Greece in the near future",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.jglr.2010.03.011",
+    "openalex": "https://openalex.org/W2102295760",
+    "title": "An integrated framework for quantifying and valuing climate change impacts on urban energy and infrastructure: A Chicago case study",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.renene.2015.01.017",
+    "openalex": "https://openalex.org/W2072393924",
+    "title": "Analysis of the effect of global climate change on ground source heat pump systems in different climate categories",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2015.11.036",
+    "openalex": "https://openalex.org/W2217992977",
+    "title": "Analysis of the predicted effect of passive climate adaptation measures on energy demand for cooling and heating in a residential building",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1007/978-3-319-16540-0_21",
+    "openalex": "https://openalex.org/W1630364331",
+    "title": "Assessing Climate Impacts on the Energy Sector with TIAM-WORLD: Focus on Heating and Cooling and Hydropower Potential",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1080/09613218.2013.769297",
+    "openalex": "https://openalex.org/W2066103402",
+    "title": "Assessing future climate change and energy price scenarios: institutional building investment",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1080/01998595.2010.10012622",
+    "openalex": "https://openalex.org/W1569047090",
+    "title": "Assessing the Impact of Climate Change on Long-term Energy savings with eQUEST",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2011.01.033",
+    "openalex": "https://openalex.org/W1977437825",
+    "title": "Assessment of climate change impact on building energy use and mitigation measures in subtropical climates",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2010.01.022",
+    "openalex": "https://openalex.org/W2045459825",
+    "title": "Assessment of climate change impact on residential building heating and cooling energy requirement in Australia",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2014.04.032",
+    "openalex": "https://openalex.org/W1979582266",
+    "title": "Assessment of projected temperature impacts from climate change on the U.S. electric power sector using the Integrated Planning Model®",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1088/1748-9326/aab724",
+    "openalex": "https://openalex.org/W2791255468",
+    "title": "Avoided economic impacts of energy demand changes by 1.5 and 2 °C climate stabilization",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.techfore.2015.09.001",
+    "openalex": "https://openalex.org/W2287023253",
+    "title": "Bounding US electricity demand in 2050",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1080/14786451.2014.966711",
+    "openalex": "https://openalex.org/W2074916084",
+    "title": "Building envelope design for climate change mitigation: a case study of hotels in Greece",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1002/joc.5362",
+    "openalex": "https://openalex.org/W2778835160",
+    "title": "Changes of heating and cooling degree‐days in Europe from 1981 to 2100",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2014.03.009",
+    "openalex": "https://openalex.org/W2058410809",
+    "title": "Changing climate: The effects on energy demand and human comfort",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.3390/en20400805",
+    "openalex": "https://openalex.org/W2161750650",
+    "title": "Changing Energy Requirements in the Mediterranean Under Changing Climatic Conditions",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1175/JAMC-D-14-0241.1",
+    "openalex": "https://openalex.org/W2017964899",
+    "title": "Chicago’s Heat Island and Climate Change: Bridging the Scales via Dynamical Downscaling",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2017.03.635",
+    "openalex": "https://openalex.org/W2621146669",
+    "title": "Climate Change Adaptation Pathways for Residential Buildings in Southern China",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2016.03.003",
+    "openalex": "https://openalex.org/W2293337434",
+    "title": "Climate change and building ageing impact on building energy performance and mitigation measures application: A case study in Turin, northern Italy",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.esd.2018.05.001",
+    "openalex": "https://openalex.org/W2804158385",
+    "title": "Climate change and the building sector: Modelling and energy implications to an office building in southern Europe",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.13044/j.sdewes.2015.03.0008",
+    "openalex": "https://openalex.org/W2162393713",
+    "title": "Climate Change and Vulnerabilities of the European Energy Balance",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.agsy.2012.12.009",
+    "openalex": "https://openalex.org/W2056188825",
+    "title": "Climate change and water security: Estimating the greenhouse gas costs of achieving water security through investments in modern irrigation technology",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.5194/isprs-archives-XLII-3-W2-83-2017",
+    "openalex": "https://openalex.org/W2768607500",
+    "title": "CLIMATE CHANGE EFFECTS ON URBAN LEVEL: CITIZEN HEALTH AND BUILDING ENERGY DEMAND",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2005.06.019",
+    "openalex": "https://openalex.org/W2040190334",
+    "title": "Climate change impacts on building heating and cooling energy demand in Switzerland",
+    "year": 2005
+   },
+   {
+    "doi": "https://doi.org/10.1088/1748-9326/aad8d0",
+    "openalex": "https://openalex.org/W2886397483",
+    "title": "Climate change impacts on peak building cooling energy demand in a coastal megacity",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1109/TPWRS.2009.2030387",
+    "openalex": "https://openalex.org/W2127438382",
+    "title": "Climate Change Impacts on Residential and Commercial Loads in the Western U.S. Grid",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1007/978-3-642-39103-3-5"
+   },
+   {
+    "doi": "https://doi.org/10.1191/0143624402bt045oa",
+    "openalex": "https://openalex.org/W1987149373",
+    "title": "Climate change impacts on the thermal performance of Portuguese buildings. Results of the SIAM study",
+    "year": 2002
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10113-015-0885-z",
+    "openalex": "https://openalex.org/W2268676822",
+    "title": "Climate change impacts, vulnerability and adaptive capacity of the electrical energy sector in Cyprus",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1175/JAMC-D-15-0182.1",
+    "openalex": "https://openalex.org/W2195254546",
+    "title": "Climate Change Implications for Tropical Islands: Interpolating and Interpreting Statistically Downscaled GCM Projections for Management and Planning",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-011-0316-1",
+    "openalex": "https://openalex.org/W2053925939",
+    "title": "Climate change-related impacts in the San Diego region by 2050",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-011-0348-6",
+    "openalex": "https://openalex.org/W2073784187",
+    "title": "Climate change: impacts on electricity markets in Western Europe",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1109/EFEA.2018.8617066",
+    "openalex": "https://openalex.org/W2914310811",
+    "title": "Climate Impact and Energy Sustainability of Future European Neighborhoods",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1007/978-94-007-5769-1_4",
+    "openalex": "https://openalex.org/W1907394089",
+    "title": "Climate Impact Assessments",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1142/S2010007816500044",
+    "openalex": "https://openalex.org/W2300319177",
+    "title": "CLIMATE IMPACT ON ENERGY DEMAND FOR SPACE HEATING IN ICELAND",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2007.06.006",
+    "openalex": "https://openalex.org/W2059273489",
+    "title": "Climatic and internal factors affecting future UK office heating and cooling energy consumptions",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.gloplacha.2009.06.001",
+    "openalex": "https://openalex.org/W2102106091",
+    "title": "Climatic changes and associated impacts in the Mediterranean resulting from a 2 °C global warming",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2012.08.022",
+    "openalex": "https://openalex.org/W2050087598",
+    "title": "Climatic influence on the design and operation of chiller systems serving office buildings in a subtropical climate",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1175/1520-0450(1992)031<1492:CREOTS>2.0.CO;2",
+    "openalex": "https://openalex.org/W2178451590",
+    "title": "Climatic-related Evaluations of the Summer Peak-Hours' Electric Load in Israel",
+    "year": 1992
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.jobe.2018.02.001",
+    "openalex": "https://openalex.org/W2794186493",
+    "title": "Cooling and heating energy performance of a building with a variety of roof designs; the effects of future weather data in a cold climate",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2012.09.006",
+    "openalex": "https://openalex.org/W2013665539",
+    "title": "Cooling energy consumption and reduction effect for residential buildings in South East Queensland, Australia",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.3390/su9112039",
+    "openalex": "https://openalex.org/W2767323220",
+    "title": "Cooling Energy Implications of Occupant Factor in Buildings under Climate Change",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12053-018-9719-4",
+    "openalex": "https://openalex.org/W2885434355",
+    "title": "Design strategies and measures to minimise operation energy use for passive houses under different climate scenarios",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2011.07.003",
+    "openalex": "https://openalex.org/W2018202505",
+    "title": "Developing future hourly weather files for studying the impact of climate change on building energy performance in Hong Kong",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.crm.2017.01.001",
+    "openalex": "https://openalex.org/W2576101625",
+    "title": "Development and appraisal of long-term adaptation pathways for managing heat-risk in London",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2016.12.037",
+    "openalex": "https://openalex.org/W2562723580",
+    "title": "Development of test reference year using ISO 15927-4 and the influence of climatic parameters on building energy performance",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10113-014-0706-9",
+    "openalex": "https://openalex.org/W2076025857",
+    "title": "Development, water and energy in the context of climate change in North Africa",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.ecolecon.2014.12.025",
+    "openalex": "https://openalex.org/W2027670917",
+    "title": "Dynamics of energy transitions under changing socioeconomic, technological and climate conditions in Northwest Germany",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2015.08.019",
+    "openalex": "https://openalex.org/W1467764622",
+    "title": "Effect of climate change on building cooling loads in Tokyo in the summers of the 2030s using dynamically downscaled GCM data",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1051/matecconf/201825103018",
+    "openalex": "https://openalex.org/W2904361490",
+    "title": "Effect of climate change on the annual energy consumption of a single family house in British Columbia",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1515/ceer-2016-0013",
+    "openalex": "https://openalex.org/W2530613309",
+    "title": "Effect of Extending Hot Weather Periods on Approach to Floor Construction in Moderate Climate Residential Buildings / Wpływ Przedłużających Się Okresów Występowania Wysokich Temperatur Letnich Na Podejście Do Projektowania Podłogi Na Gruncie w Budynkach Mieszkalnych w Krajach Klimatu Umiarkowanego",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1504/IJGW.2011.043423",
+    "openalex": "https://openalex.org/W2023633009",
+    "title": "Effect of the global warming and energy consumption on residential buildings for environmental sustainability: a case study in Turkey",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12273-016-0346-8",
+    "openalex": "https://openalex.org/W2582544271",
+    "title": "Effectiveness of passive measures against climate change: Case studies in Central Italy",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1007/BF00865545",
+    "openalex": "https://openalex.org/W1971527263",
+    "title": "Effects of climate change on building energy consumption in cities",
+    "year": 1995
+   },
+   {
+    "doi": "https://doi.org/10.3354/cr01360",
+    "openalex": "https://openalex.org/W2223218777",
+    "title": "Effects of climate change on heating and cooling degree days and potential energy demand in the household sector of China",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.2298/TSCI1403771H",
+    "openalex": "https://openalex.org/W2010184078",
+    "title": "Effects of climate change on regional energy systems focussing on space heating and cooling: A case study of Austria",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2014.11.1048",
+    "openalex": "https://openalex.org/W1985897858",
+    "title": "Effects of Future Climate Change Scenarios on Overheating Risk and Primary Energy Use for Swedish Residential Buildings",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.2307/41323449"
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.eneco.2018.01.003",
+    "openalex": "https://openalex.org/W2782444107",
+    "title": "Effects of long-term climate change on global building energy expenditures",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-010-9857-y",
+    "openalex": "https://openalex.org/W2168941358",
+    "title": "Effects of projected climate change on energy supply and demand in the Pacific Northwest and Washington State",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1109/POWERCON.2010.5666077",
+    "openalex": "https://openalex.org/W2077567934",
+    "title": "Elasticity coefficient of climatic conditions for electricity consumption analysis",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2013.05.015",
+    "openalex": "https://openalex.org/W1968829587",
+    "title": "Energy and economic performance of green roof system under future climatic conditions in Hong Kong",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.2307/2845964",
+    "openalex": "https://openalex.org/W2327140776",
+    "title": "Energy and Irrigation in South Eastern U. S. Agriculture Under Climate Change",
+    "year": 1995
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2015.04.001",
+    "openalex": "https://openalex.org/W2087006280",
+    "title": "Energy demand for the heating and cooling of residential houses in Finland in a changing climate",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1038/ncomms14916",
+    "openalex": "https://openalex.org/W2614177614",
+    "title": "Energy efficiency to reduce residential electricity and natural gas use under climate change",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.05.092",
+    "openalex": "https://openalex.org/W2411281380",
+    "title": "Energy retrofit for a climate resilient child care centre",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.3390/app7121219",
+    "openalex": "https://openalex.org/W2769619870",
+    "title": "Energy Saving Potential of PCMs in Buildings under Future Climate Conditions",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2013.04.027",
+    "openalex": "https://openalex.org/W2075886110",
+    "title": "Energy simulation of sustainable air-cooled chiller system for commercial buildings under climate change",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2015.12.086",
+    "openalex": "https://openalex.org/W2292091265",
+    "title": "Energy use and overheating risk of Swedish multi-storey residential buildings under different climate scenarios",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2017.07.123",
+    "openalex": "https://openalex.org/W2738268582",
+    "title": "Energy use implications of different design strategies for multi-storey residential buildings under future climates",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1080/2093761X.2013.845617",
+    "openalex": "https://openalex.org/W2084813909",
+    "title": "Environmental benefits of sustainable chiller system under climate change",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1080/10298436.2017.1326236",
+    "openalex": "https://openalex.org/W2612475716",
+    "title": "Environmental impacts of climate change adaptation of road pavements and mitigation options",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2016.12.039",
+    "openalex": "https://openalex.org/W2564971957",
+    "title": "Equivalent full-load hours for assessing climate change impact on building cooling and heating energy consumption in large Asian cities",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.gloenvcha.2012.12.005",
+    "openalex": "https://openalex.org/W2074343118",
+    "title": "Estimating impacts of warming temperatures on California's electricity system",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.uclim.2019.100452",
+    "openalex": "https://openalex.org/W2913157282",
+    "title": "Estimating the daily peak and annual total electricity demand for cooling in Vienna, Austria by 2050",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2015.11.038",
+    "openalex": "https://openalex.org/W2188940401",
+    "title": "Estimating the impact of climate change and local operational procedures on the energy use in several supermarkets throughout Great Britain",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2017.09.020",
+    "openalex": "https://openalex.org/W2762457531",
+    "title": "Estimation of climate change impact on energy consumption in a residential building in Kaunas, Lithuania, using HEED Software",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2007.09.021",
+    "openalex": "https://openalex.org/W1975397963",
+    "title": "Estimation of potential impact of climate change on the heating energy use of existing houses",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.uclim.2017.01.003",
+    "openalex": "https://openalex.org/W2594139765",
+    "title": "Evaluating the impacts of greening scenarios on thermal comfort and energy and water consumptions for adapting Paris city to climate change",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.3390/su71115284",
+    "openalex": "https://openalex.org/W2173282925",
+    "title": "Evaluating the Relationship between the Population Trends, Prices, Heat Waves, and the Demands of Energy Consumption in Cities",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2013.11.028",
+    "openalex": "https://openalex.org/W2029344861",
+    "title": "Evaluation of fenestration specifications in Egypt in terms of energy consumption and long term cost-effectiveness",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.12989/eri.2017.5.1.065",
+    "openalex": "https://openalex.org/W2619011125",
+    "title": "Evaluation of thermal comfort and cooling loads for a multistory building",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.07.045",
+    "openalex": "https://openalex.org/W2486673617",
+    "title": "Exploring future climate trends on the thermal performance of attics: Part 1 – Standard roofs",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2015.07.080",
+    "openalex": "https://openalex.org/W1187272075",
+    "title": "Feasibility of energy reduction targets under climate change: The case of the residential heating energy sector of the Netherlands",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2009.10.019",
+    "openalex": "https://openalex.org/W2091580349",
+    "title": "Forecast of electricity consumption in Cyprus up to the year 2030: The potential impact of climate change",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1177/0143624413498245",
+    "openalex": "https://openalex.org/W1976533877",
+    "title": "Future climate change and building energy demand in Tianjin, China",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1080/09613210902924898",
+    "openalex": "https://openalex.org/W1994771233",
+    "title": "Future environmental impacts of room air-conditioners in Europe",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2015.11.008",
+    "openalex": "https://openalex.org/W2218406563",
+    "title": "Future trends of residential building cooling energy and passive adaptation measures to counteract climate change: The case of Taiwan",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1177/0143624411431775",
+    "openalex": "https://openalex.org/W2133360219",
+    "title": "Generating design reference years from the UKCP09 projections and their application to future air-conditioning loads",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1177/0143624411418132",
+    "openalex": "https://openalex.org/W2164369136",
+    "title": "Generating test reference years from the UKCP09 projections and their application in building energy simulations",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2011.06.041",
+    "openalex": "https://openalex.org/W2104093187",
+    "title": "Heating and cooling energy demand and related emissions of the German residential building stock under climate change",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.proeng.2015.08.467",
+    "openalex": "https://openalex.org/W1898300958",
+    "title": "Heating and Cooling Loads in High Performance Construction Systems- Will Climate Change Alter Design Decisions?",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.3354/cr00782",
+    "openalex": "https://openalex.org/W2069982758",
+    "title": "Household heating and cooling energy use in the northeast USA: comparing the effects of climate change with those of purposive behaviors",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12273-009-9116-1",
+    "openalex": "https://openalex.org/W2015707335",
+    "title": "Identification of key factors for uncertainty in the prediction of the thermal performance of an office building under climate change",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2014.07.034",
+    "openalex": "https://openalex.org/W2124379446",
+    "title": "Impact of climate change heating and cooling energy use in buildings in the United States",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2011.11.048",
+    "openalex": "https://openalex.org/W1971249596",
+    "title": "Impact of climate change on building energy use in different climate zones and mitigation and adaptation implications",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2009.11.003",
+    "openalex": "https://openalex.org/W2079505445",
+    "title": "Impact of climate change on commercial sector air conditioning energy consumption in subtropical Hong Kong",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.scs.2018.10.031",
+    "openalex": "https://openalex.org/W2898885809",
+    "title": "Impact of climate change on demands for heating and cooling energy in hospitals: An in-depth case study of six islands located in the Indian Ocean region",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2018.12.015",
+    "openalex": "https://openalex.org/W2906612927",
+    "title": "Impact of climate change on energy use and bioclimatic design of residential buildings in the 21st century in Argentina",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.07.067",
+    "openalex": "https://openalex.org/W2500548390",
+    "title": "Impact of climate change on heating and cooling energy demand in houses in Brazil",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2010.06.021",
+    "openalex": "https://openalex.org/W2022409145",
+    "title": "Impact of climate change on residential building envelope cooling loads in subtropical climates",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.3390/su10082914",
+    "openalex": "https://openalex.org/W2885083941",
+    "title": "Impact of Climate Change: Environmental Assessment of Passive Solutions in a Single-Family Home in Southern Spain",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1134/S0040601516080061",
+    "openalex": "https://openalex.org/W2509352293",
+    "title": "Impact of climatic factors on energy consumption during the heating season",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1007/s11069-014-1375-1",
+    "openalex": "https://openalex.org/W1994412318",
+    "title": "Impact of climatic factors on monthly electricity consumption of China’s sectors",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/0378-7788(87)90012-0",
+    "openalex": "https://openalex.org/W2041792975",
+    "title": "Impact of CO2-induced climate change on residential heating and cooling energy requirements in Ontario, Canada",
+    "year": 1987
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enconman.2015.06.027",
+    "openalex": "https://openalex.org/W913519223",
+    "title": "Impact of global warming on performance of ground source heat pumps in US climate zones",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2014.12.404",
+    "openalex": "https://openalex.org/W2035778368",
+    "title": "Impact of the Envelope Geometry on Cooling Demand in Very Airtight UK Dwellings Under Current and Future Weather Projections",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1088/1748-9326/aa6f64",
+    "openalex": "https://openalex.org/W2624677717",
+    "title": "Impact of warmer weather on electricity sector emissions due to building energy use",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2012.11.005",
+    "openalex": "https://openalex.org/W2031545884",
+    "title": "Impact study of the climate change on the energy performance of the building stock in Stockholm considering four climate uncertainties",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1080/15567036.2011.554696",
+    "openalex": "https://openalex.org/W1976245991",
+    "title": "Impacts from Climate Change and Adaptation Responses on Energy Economy and Greenhouse Gas Emissions in the Toronto-Niagara Region, Canada",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00704-017-2175-9",
+    "openalex": "https://openalex.org/W2617695162",
+    "title": "Impacts of climate change on building energy demands in the intra-Americas region",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2012.05.013",
+    "openalex": "https://openalex.org/W2162796242",
+    "title": "Impacts of climate change on building heating and cooling energy patterns in California",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2017.12.210",
+    "openalex": "https://openalex.org/W2790696143",
+    "title": "Impacts of climate change on the cooling loads of residential buildings differences between occupants with different age",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-018-2309-9",
+    "openalex": "https://openalex.org/W2907506140",
+    "title": "Impacts of climate change on the state of Indiana: ensemble future projections based on statistical downscaling",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.09.028",
+    "openalex": "https://openalex.org/W2522371509",
+    "title": "Impacts of climate change on U.S. building energy use by using downscaled hourly future weather data",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2014.03.084",
+    "openalex": "https://openalex.org/W2028778970",
+    "title": "Impacts of climate change upon cooling and heating energy demand of office buildings in Vienna, Austria",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1007/s11434-007-0386-7",
+    "openalex": "https://openalex.org/W2040032284",
+    "title": "Impacts of climate warming on heating energy consumption and southern boundaries of severe cold and cold regions in China",
+    "year": 2007
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.jobe.2015.11.005",
+    "openalex": "https://openalex.org/W2232674988",
+    "title": "Impacts of external insulation and reduced internal heat loads upon energy demand of offices in the context of climate change in Vienna, Austria",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2019.01.085",
+    "openalex": "https://openalex.org/W2912770354",
+    "title": "Impacts of future weather data typology on building energy performance – Investigating long-term patterns of climate change and extreme weather conditions",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1038/srep12427",
+    "openalex": "https://openalex.org/W1097101551",
+    "title": "Impacts of global warming on residential heating and cooling degree-days in the United States",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-015-1380-8",
+    "openalex": "https://openalex.org/W1526832639",
+    "title": "Impacts of rising air temperatures and emissions mitigation on electricity demand and supply in the United States: a multi-model comparison",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1088/1748-9326/11/11/114008",
+    "openalex": "https://openalex.org/W2546955223",
+    "title": "Impacts of rising air temperatures on electric transmission ampacity and peak electricity load in the United States",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2014.07.007",
+    "openalex": "https://openalex.org/W2085868403",
+    "title": "Impacts of urban location and climate change upon energy demand of office buildings in Vienna, Austria",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1080/09613210802611025",
+    "openalex": "https://openalex.org/W2013273471",
+    "title": "Implication of global warming on air-conditioned office buildings in Australia",
+    "year": 2009
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.scs.2018.10.043",
+    "openalex": "https://openalex.org/W2898673644",
+    "title": "Implications of climate changes to building energy and design",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2014.01.008",
+    "openalex": "https://openalex.org/W2079934349",
+    "title": "Implications of global warming for commercial building retrofitting in Australian cities",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1002/joc.1997",
+    "openalex": "https://openalex.org/W2159252225",
+    "title": "Influence of climate change on heating and cooling energy demand in Ireland",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-017-2058-1",
+    "openalex": "https://openalex.org/W2754804923",
+    "title": "Influence of climate change on summer cooling costs and heat stress in urban office buildings",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1080/10286608.2011.637624",
+    "openalex": "https://openalex.org/W2067718903",
+    "title": "Influence of climate change on the energy efficiency of light-weight steel residential buildings",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1080/02508068708686631",
+    "openalex": "https://openalex.org/W2088196822",
+    "title": "Influences Of Past And Future Climates On The Great Lakes Region Of North America",
+    "year": 1987
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2016.10.043",
+    "openalex": "https://openalex.org/W2550940920",
+    "title": "Integrating climate change and energy mix scenarios in LCA of buildings and districts",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1007/978-94-007-5769-1_5",
+    "openalex": "https://openalex.org/W1259807296",
+    "title": "Integration of the Climate Impact Assessments with Future Projections",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egypro.2017.07.434",
+    "openalex": "https://openalex.org/W2755302560",
+    "title": "Investigating the importance of future climate typology on estimating the energy performance of buildings in the EPFL campus",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.gloenvcha.2010.01.004",
+    "openalex": "https://openalex.org/W2003656631",
+    "title": "Least-cost adaptation options for global climate change impacts on the Brazilian electric power system",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2017.10.070",
+    "openalex": "https://openalex.org/W2766532256",
+    "title": "Load forecasting under changing climatic conditions for the city of Sydney, Australia",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.esr.2016.05.002",
+    "openalex": "https://openalex.org/W2414266601",
+    "title": "LP-CEM: A modeling tool for power systems planning incorporating climate change effects and macroeconomic trends for New Jersey, United States",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2016.05.107",
+    "openalex": "https://openalex.org/W2418443295",
+    "title": "Making energy simulation easier for future climate – Synthesizing typical and extreme weather data sets out of regional climate models (RCMs)",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1080/19390459.2013.811852",
+    "openalex": "https://openalex.org/W2092810770",
+    "title": "Medium-term electricity load forecasting and climate change in arid cities",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1061/(ASCE)AE.1943-5568.0000124",
+    "openalex": "https://openalex.org/W2043008746",
+    "title": "Mitigation Methods of Climate Change Impact on the Cooling Load of Public Residential Buildings in Singapore",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.hazards.2004.12.002",
+    "openalex": "https://openalex.org/W1995907923",
+    "title": "Mitigation of the heat island effect in urban New Jersey",
+    "year": 2005
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12053-017-9546-z",
+    "openalex": "https://openalex.org/W2736364481",
+    "title": "Mixed-mode ventilation and air conditioning as alternative for energy savings: a case study in Beirut current and future climate",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2008.09.051",
+    "openalex": "https://openalex.org/W2090519047",
+    "title": "Modeling global residential sector energy demand for heating and air conditioning in the context of climate change",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2013.08.034",
+    "openalex": "https://openalex.org/W2073045424",
+    "title": "Modeling the effect of climate change on U.S. state-level buildings energy demands in an integrated assessment framework",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.04.082",
+    "openalex": "https://openalex.org/W2346432999",
+    "title": "Modeling the long-term effect of climate change on building heat demand: Case study on a district level",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2017.10.110",
+    "openalex": "https://openalex.org/W2766474656",
+    "title": "Modelling study of the impact of thermal comfort criteria on housing energy use in Australia",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2011.08.054",
+    "openalex": "https://openalex.org/W2062608455",
+    "title": "Modelling the effects of climate change on the energy system—A case study of Norway",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2012.02.043",
+    "openalex": "https://openalex.org/W2004114580",
+    "title": "Modelling the energy demand projection of the building sector in Greece in the 21st century",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2018.06.006",
+    "openalex": "https://openalex.org/W2809346184",
+    "title": "Modelling the long-term effect of climate change on a zero energy and carbon dioxide building through energy efficiency and renewables",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.3390/ijgi7110447",
+    "openalex": "https://openalex.org/W2901710912",
+    "title": "Modelling, Validation and Quantification of Climate and Other Sensitivities of Building Energy Model on 3D City Models",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1115/FEDSM2014-21581",
+    "openalex": "https://openalex.org/W2075549326",
+    "title": "Multi-Scale Simulations of Climate-Change Influence on Chicago Heat Island",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2018.10.023",
+    "openalex": "https://openalex.org/W2898168347",
+    "title": "On the assessment of alternatives for building cooling load reductions for a tropical coastal city",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12273-010-0002-7",
+    "openalex": "https://openalex.org/W2068775187",
+    "title": "On the influence of building design, occupants and heat waves on comfort and greenhouse gas emissions in naturally ventilated offices. A study based on the EN 15251 adaptive thermal comfort model in Athens, Greece",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2014.08.027",
+    "openalex": "https://openalex.org/W2122470085",
+    "title": "On the predicted effectiveness of climate adaptation measures for residential buildings",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2018.01.029",
+    "openalex": "https://openalex.org/W2792740143",
+    "title": "Optimized design of low-rise commercial buildings under various climates – Energy performance and passive cooling strategies",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.3390/buildings7010006",
+    "openalex": "https://openalex.org/W2579272137",
+    "title": "Performance Evaluation of Well-Insulated Versions of Contemporary Wall Systems—A Case Study of London for a Warmer Climate",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.pce.2010.03.003",
+    "openalex": "https://openalex.org/W2075092785",
+    "title": "Predicted changes in energy demands for heating and cooling due to climate change",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2017.01.007",
+    "openalex": "https://openalex.org/W2570707240",
+    "title": "Prediction of the impacts of climate change on energy consumption for a medium-size office building with two climate models",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-018-2299-7",
+    "openalex": "https://openalex.org/W2911521996",
+    "title": "Projected climate change impacts on Indiana’s Energy demand and supply",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2019.03.053",
+    "openalex": "https://openalex.org/W2934792641",
+    "title": "Projecting the impact of climate change on design recommendations for residential buildings in Iran",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.3390/buildings5030985",
+    "openalex": "https://openalex.org/W1916650836",
+    "title": "Quantifying Change in Buildings in a Future Climate and Their Effect on Energy Systems",
+    "year": 2015
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2017.08.004",
+    "openalex": "https://openalex.org/W2744938264",
+    "title": "Resilience of robust cost-optimal energy retrofit of buildings to global warming: A multi-stage, multi-objective approach",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1080/09613218.2012.698069",
+    "openalex": "https://openalex.org/W1979708968",
+    "title": "Resilience to increasing temperatures: residential building stock adaptation through codes and standards",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.renene.2016.09.064",
+    "openalex": "https://openalex.org/W2555659179",
+    "title": "Retrospective analysis of the energy consumption of single-family dwellings in central Argentina. Retrofitting and adaptation to the climate change",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1115/IMECE2017-70527",
+    "openalex": "https://openalex.org/W2782736623",
+    "title": "Risk Assessment of Energy Systems Exposed to Climate Change Induced Stresses: A Systematic Framework",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2013.12.072",
+    "openalex": "https://openalex.org/W1992361848",
+    "title": "Scenarios of building energy demand for China with a detailed regional representation",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-012-0514-5",
+    "openalex": "https://openalex.org/W1580010946",
+    "title": "Seasonal temperature variations and energy demand: A panel cointegration analysis for climate change impact assessment",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2012.05.017",
+    "openalex": "https://openalex.org/W2087777472",
+    "title": "Selection of climatic variables and time scales for future weather preparation in building heating and cooling energy predictions",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-011-0299-y",
+    "openalex": "https://openalex.org/W2035543797",
+    "title": "Simulating the impacts of climate change, prices and population on California’s residential electricity consumption",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2012.07.020",
+    "openalex": "https://openalex.org/W1971863603",
+    "title": "Simulation of climate change impact on energy consumption in buildings, case study of Iran",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1061/41204(426)5",
+    "openalex": "https://openalex.org/W2331854658",
+    "title": "Simulation of the Impact of Climate Change on the Current Building's Residential Envelope Thermal Transfer Value (ETTV) Regulation in Singapore",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.11.016",
+    "openalex": "https://openalex.org/W2555971710",
+    "title": "Spatial and temporal analysis of urban heat island and global warming on residential thermal comfort and cooling energy in Taiwan",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1007/BF00866183",
+    "openalex": "https://openalex.org/W1985818842",
+    "title": "Spatial-temporal controls on Cooling Degree Hours: An energy demand parameter",
+    "year": 1993
+   },
+   {
+    "doi": "https://doi.org/10.1007/978-3-319-51442-0_32",
+    "openalex": "https://openalex.org/W2595711197",
+    "title": "Study on Envelope in Office Buildings Under the Influence of Climate Change in Santiago, Chile",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.scs.2014.08.007",
+    "openalex": "https://openalex.org/W2007460316",
+    "title": "Study on the future weather data considering the global and local climate change for building energy simulation",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1080/1523908X.2012.719693",
+    "openalex": "https://openalex.org/W1971352389",
+    "title": "The Case for Policy Changes in New Zealand Housing Standards Due to Cooling and Climate Change",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2014.09.001",
+    "openalex": "https://openalex.org/W2042795116",
+    "title": "The effect of climate change on electricity needs – A case study from Mediterranean Europe",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2016.02.023",
+    "openalex": "https://openalex.org/W2287901505",
+    "title": "The effect of climate change on office building energy consumption in Japan",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2012.11.012",
+    "openalex": "https://openalex.org/W1974180527",
+    "title": "The effectiveness of retrofitting existing public buildings in face of future climate change in the hot summer cold winter region of China",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1002/er.1410",
+    "openalex": "https://openalex.org/W2122525182",
+    "title": "The effects of changes in the climate on the energy demands of buildings",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2010.06.001",
+    "openalex": "https://openalex.org/W2027754539",
+    "title": "The effects of climate change on energy consumption of cooling systems in Tehran",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1177/0143624410371284",
+    "openalex": "https://openalex.org/W2119076155",
+    "title": "The effects of future climate change on heating and cooling demands in office buildings in the UK",
+    "year": 2010
+   },
+   {
+    "doi": "https://doi.org/10.1007/s00704-017-2324-1",
+    "openalex": "https://openalex.org/W2770967053",
+    "title": "The impact of climate change on air conditioning requirements in Andalusia at a detailed scale",
+    "year": 2017
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enpol.2013.05.093",
+    "openalex": "https://openalex.org/W1987511722",
+    "title": "The impact of climate change on the European energy system",
+    "year": 2013
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2004.12.015",
+    "openalex": "https://openalex.org/W1977372208",
+    "title": "The impact of climate change uncertainties on the performance of energy efficiency measures applied to dwellings",
+    "year": 2005
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2018.03.027",
+    "openalex": "https://openalex.org/W2792478301",
+    "title": "The impact of global warming and building renovation measures on district heating system techno-economic parameters",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2011.05.024",
+    "openalex": "https://openalex.org/W2058853619",
+    "title": "The impact of the projected changes in temperature on heating and cooling requirements in buildings in Dhaka, Bangladesh",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-014-1281-2",
+    "openalex": "https://openalex.org/W2152670735",
+    "title": "The impacts of climate change across the globe: A multi-sectoral assessment",
+    "year": 2014
+   },
+   {
+    "doi": "https://doi.org/10.5194/piahs-379-301-2018",
+    "openalex": "https://openalex.org/W2807215574",
+    "title": "The impacts of climate change on irrigation and crop production in Northeast China and implications for energy use and GHG Emission",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2008.01.006",
+    "openalex": "https://openalex.org/W2029173348",
+    "title": "The impacts of climatic and economic factors on residential electricity consumption of Bangkok Metropolis",
+    "year": 2008
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2012.03.014",
+    "openalex": "https://openalex.org/W2102689221",
+    "title": "The implications of a changing climate for buildings",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1260/095830504322986529",
+    "openalex": "https://openalex.org/W2040864646",
+    "title": "The Influence of Climate Change on Energy Production & Heating Energy Demand in Finland",
+    "year": 2004
+   },
+   {
+    "doi": "https://doi.org/10.1007/978-3-319-30746-6_30",
+    "openalex": "https://openalex.org/W2565113304",
+    "title": "The Possible Shift Between Heating and Cooling Demand of Buildings Under Climate Change Conditions: Are Some Mitigation Policies Wrongly Understood?",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1093/ijlct/cts035",
+    "openalex": "https://openalex.org/W2162004954",
+    "title": "The potential impact of climate change on heating and cooling loads for office buildings in the Yangtze River Delta",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.energy.2016.05.118",
+    "openalex": "https://openalex.org/W2412399029",
+    "title": "The variation of climate change impact on building energy consumption to building type and spatiotemporal scale",
+    "year": 2016
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.enbuild.2019.02.002",
+    "openalex": "https://openalex.org/W2911712037",
+    "title": "Towards the quantification of energy demand and consumption through the adaptive comfort approach in mixed mode office buildings considering climate change",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2018.05.003",
+    "openalex": "https://openalex.org/W2804146389",
+    "title": "Translating climate change and heating system electrification impacts on building energy use to future greenhouse gas emissions and electric grid capacity requirements in California",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.3354/cr031097",
+    "openalex": "https://openalex.org/W2035751525",
+    "title": "Trends in energy load demand for Athens, Greece: weather and non-weather related factors",
+    "year": 2006
+   },
+   {
+    "doi": "https://doi.org/10.1080/1573062X.2010.546861",
+    "openalex": "https://openalex.org/W2025665933",
+    "title": "Urban water management strategies based on a total urban water cycle model and energy aspects – Case study for Tel Aviv",
+    "year": 2011
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.buildenv.2012.01.014",
+    "openalex": "https://openalex.org/W1966226873",
+    "title": "Using UK climate change projections to adapt existing English homes for a warming climate",
+    "year": 2012
+   },
+   {
+    "doi": "https://doi.org/10.1038/s41598-019-44068-8",
+    "openalex": "https://openalex.org/W2947969248",
+    "title": "Climate controls on snow reliability in French Alps ski resorts",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.scs.2019.101843",
+    "openalex": "https://openalex.org/W2973554047",
+    "title": "The influence of climate change on renewable energy systems designed to achieve zero energy buildings in the present: A case study in the Brazilian Savannah",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.apenergy.2019.113821",
+    "openalex": "https://openalex.org/W2973500654",
+    "title": "Simulating future energy consumption in office buildings using an ensemble of morphed climate data",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.renene.2019.03.150",
+    "openalex": "https://openalex.org/W2932958092",
+    "title": "Impact of climate change on the existing residential building stock in Turkey: An analysis on energy use, greenhouse gas emissions and occupant comfort",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1680/jmuen.17.00035",
+    "openalex": "https://openalex.org/W2794677979",
+    "title": "Sustainable urban drainage systems: a tool to adapt combined sewer systems to climate change",
+    "year": 2018
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.uclim.2019.100486",
+    "openalex": "https://openalex.org/W2949829506",
+    "title": "Climate change: Variabilities, vulnerabilities and adaptation analysis - A case of seven cities located in seven countries of Central Africa",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1051/e3sconf/201911106006",
+    "openalex": "https://openalex.org/W2967080799",
+    "title": "Resilient optimal design of multi-family buildings in future climate scenarios",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1088/1748-9326/ab31de",
+    "openalex": "https://openalex.org/W2962468025",
+    "title": "Climate-driven changes in CO2 emissions associated with residential heating and cooling demand by end-century in China",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1007/s12273-019-0509-5",
+    "openalex": "https://openalex.org/W2920355917",
+    "title": "Climate change: Projections and implications to building energy use",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1088/1748-9326/ab22d2",
+    "openalex": "https://openalex.org/W2946137487",
+    "title": "Shift in seasonal climate patterns likely to impact residential energy consumption in the United States",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.scs.2019.101580",
+    "openalex": "https://openalex.org/W2942802685",
+    "title": "Energy and environmental performance based decision support process for early design stages of residential buildings under climate change",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1177/0143624419844753",
+    "openalex": "https://openalex.org/W2936822936",
+    "title": "Investigating the impacts of a changing climate on the risk of overheating and energy performance for a UK retirement village adapted to the nZEB standards",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1007/s10584-019-02405-w",
+    "openalex": "https://openalex.org/W2932906561",
+    "title": "Climate change in Africa: costs of mitigating heat stress",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.3390/en12081498",
+    "openalex": "https://openalex.org/W2938327613",
+    "title": "Adaptive Comfort Control Implemented Model (ACCIM) for Energy Consumption Predictions in Dwellings under Current and Future Climate Conditions: A Case Study Located in Spain",
+    "year": 2019
+   },
+   {
+    "doi": "https://doi.org/10.1016/j.egyr.2019.09.030",
+    "openalex": "https://openalex.org/W2975648787",
+    "title": "Climate change implications for environmental performance of residential building energy use: The case of Qatar",
+    "year": 2019
+   }
+  ]
+ }
+]
