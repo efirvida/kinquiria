@@ -5,9 +5,11 @@ import type {
   Methods,
   WorkbenchBridge,
 } from "@kinquiria/workbench-server/protocol";
+
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { projectCache } from "./project-cache";
+import { messageOf } from "./refusal";
 
 /** What puts a note to use: a map, another note, a manuscript or a claim. */
 export type NoteUse = Methods["notes.read"]["result"]["backlinks"][number];
@@ -21,11 +23,8 @@ export function useBridge(): WorkbenchBridge {
   return projectCache(bridge).bridge;
 }
 
-/** The bridge rejects with `code: message`; the person reads the message. */
-export function messageOf(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
-  return text.replace(/^[a-z_]+: /, "");
-}
+/** What a refusal says to the person, in their language: there is one, in `refusal.ts`. */
+export { messageOf };
 
 /**
  * What a client acts on in a refusal: the `code`, for a conflict the file's current revision, and for a note in use what
