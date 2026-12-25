@@ -13,7 +13,7 @@ import {
   Said,
   usePeople,
 } from "./pieces";
-import { type Concern, type Review, type Round } from "./review-model";
+import type { Concern, Review, Round } from "./review-model";
 import { together } from "./together";
 
 type Answer = Round["answers"][number];

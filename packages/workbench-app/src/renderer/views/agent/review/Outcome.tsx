@@ -16,7 +16,7 @@ import {
   SharedError,
   usePeople,
 } from "./pieces";
-import { type Review } from "./review-model";
+import type { Review } from "./review-model";
 import { together } from "./together";
 
 type Letter = NonNullable<Review["outcome"]>;

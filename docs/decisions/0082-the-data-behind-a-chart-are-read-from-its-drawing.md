@@ -59,7 +59,7 @@ The first unit is built: points, lines and bars, on linear, logarithmic, date an
 
 ## Amendment 2026-12-25: by hand, found, and by hand with help
 
-The owner: *"tal vez no tenga que ser completamente automatico, puedes agregar funciones manuales [...] trazar ejes, lineas, puntos, barras [...] que luego se puedan convertir en funciones o medir [...] automatico, manual, asistido"*. By hand there were only single points and the known values of the axes. Drawn in `chart-data.html`; **not built yet**. The decisions are the agent's proposal.
+The owner: *"tal vez no tenga que ser completamente automatico, puedes agregar funciones manuales [...] trazar ejes, lineas, puntos, barras [...] que luego se puedan convertir en funciones o medir [...] automatico, manual, asistido"*. By hand there were only single points and the known values of the axes. Drawn in `chart-data.html` and built the same day. The decisions are the agent's proposal.
 
 1. **Three ways, one result.** By hand, found by the application, and by hand and then tightened. They can be mixed inside one series, and each point keeps how it was made: `hand`, `found`, `drawn` (in the PDF), and now `tightened`.
 2. **Tools over the picture:** move, point, line, curve, bar, measure, delete. An error bar is dragged from the end of its bar or point.
@@ -69,4 +69,18 @@ The owner: *"tal vez no tenga que ser completamente automatico, puedes agregar f
 6. **Measuring** two places gives the values, the difference with its uncertainty, the ratio and the slope, by decade on a logarithmic axis. It can be made a note of the figure. It adds nothing to the data.
 7. The model still gives no value of a point (decision 1).
 
-It has to be tried against charts whose data are known, for the three ways, before anything is said of which one is better.
+Built with it: a line belongs to a series, one for each, and drawing another takes its place (undo brings it back). Moving a place of a tightened line tightens it again. A polynomial is of the second degree, or of the third when that one is seen to be another line. The note of a measure is on the figure of its page when the chart is of a PDF, and else a note by itself.
+
+### Tried on lines whose values are known
+
+Four curves (a power, a wave, a bell, a straight line) drawn by a program on 660 by 440 pixels, 2 pixels thick, in five ways. The hand is simulated: nine places, each with a normal error of 4 pixels up and 2 across, six times for each curve. How far the result is from the true line, in pixels, median / 95th percentile, mean of the runs:
+
+| Drawing | By hand | By hand, tightened | Found |
+| --- | --- | --- | --- |
+| Alone | 2.3 / 6.7 | 0.1 / 0.3 | 0.2 / 0.4 |
+| Dashed | 2.5 / 7.2 | 0.1 / 0.4 | 0.2 / 0.4 |
+| Another line of the same colour crosses | 2.2 / 6.2 | 0.1 / 0.3 | 13.7 / 155.2 |
+| Marks of its colour over and beside it | 2.4 / 6.6 | 0.1 / 0.4 | 0.2 / 2.7 |
+| Dark grey, over a grid | 2.2 / 6.0 | 0.1 / 0.3 | 0.2 / 0.4 |
+
+So the application alone is enough for a line that is alone, and by hand with help is the one that holds when two lines are of one colour. These are clean pictures made by a program and a simulated hand: neither scans nor people have been tried.

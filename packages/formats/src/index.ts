@@ -67,6 +67,22 @@ export {
 } from "./chart-find.js";
 export { type ChartReading, parseReading, type ReadingAxis } from "./chart-reading.js";
 export {
+  type ChartFit,
+  type ChartTrace,
+  curveOf,
+  FIT_FORMS,
+  type FitForm,
+  fitLatex,
+  fitPython,
+  fitTrace,
+  type Measured,
+  measure,
+  type Tightened,
+  tighten,
+  tightenedBy,
+  tracePoints,
+} from "./chart-trace.js";
+export {
   type ColumnKind,
   type ColumnProfile,
   describeColumns,

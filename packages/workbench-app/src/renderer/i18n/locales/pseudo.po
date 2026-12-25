@@ -123,6 +123,11 @@ msgstr ""
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
 msgstr ""
 
+#. placeholder {0}: points.length
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# bar} other {# bars}}"
+msgstr ""
+
 #. placeholder {0}: doiCounts.taken
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# belongs to another reference} other {# belong to other references}}"
@@ -165,9 +170,19 @@ msgstr ""
 msgid "{0, plural, one {# confirmed reference goes to Not sorted yet} other {# confirmed references go to Not sorted yet}}"
 msgstr ""
 
+#. placeholder {0}: trace.knots.length
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{0, plural, one {# corner} other {# corners}}"
+msgstr ""
+
 #. placeholder {0}: Math.floor(hours / 24)
 #: src/renderer/ui/relativeTime.ts
 msgid "{0, plural, one {# day} other {# days}}"
+msgstr ""
+
+#. placeholder {0}: Number(decades.toPrecision(3))
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0, plural, one {# decade} other {# decades}}"
 msgstr ""
 
 #. placeholder {0}: places.length
@@ -525,6 +540,11 @@ msgstr ""
 msgid "{0, plural, one {They differ in # field. Keep:} other {They differ in # fields. Keep:}}"
 msgstr ""
 
+#. placeholder {0}: Math.round(by.moved)
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0, plural, one {Tightened to the line under it. It moved by # pixel on average.} other {Tightened to the line under it. It moved by # pixels on average.}}"
+msgstr ""
+
 #. placeholder {0}: holds.comments
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "{0, plural, one {With the open comment} other {With the # open comments}}"
@@ -641,6 +661,17 @@ msgstr ""
 msgid "{0} for"
 msgstr ""
 
+#. placeholder {0}: joined(steep ?? "", yUnit)
+#. placeholder {1}: xUnit || t`unit`
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} for each {1}"
+msgstr ""
+
+#. placeholder {0}: joined(steep ?? "", yUnit)
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} for each decade"
+msgstr ""
+
 #. placeholder {0}: v("for")
 #. placeholder {1}: v("against")
 #: src/renderer/views/files/check/words.ts
@@ -654,6 +685,11 @@ msgstr ""
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} found"
+msgstr ""
+
+#. placeholder {0}: [shownAmount(fit.farthest, 2), unit].filter(Boolean).join(" ")
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} from what you drew"
 msgstr ""
 
 #. placeholder {0}: partName(v("part"))
@@ -908,6 +944,12 @@ msgstr ""
 #. placeholder {0}: answer.reason
 #: src/renderer/views/settings/Library.tsx
 msgid "{0} The key was not kept."
+msgstr ""
+
+#. placeholder {0}: shownAmount(fit.from)
+#. placeholder {1}: shownAmount(fit.to)
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{0} to {1}"
 msgstr ""
 
 #. placeholder {0}: toDecide.toLocaleString(i18n.locale)
@@ -2467,6 +2509,10 @@ msgstr ""
 msgid "{stayed, plural, one {# term stays in the project until you solve it or put the old files away.} other {# terms stay in the project until you solve them or put the old files away.}}"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "{steep}, as a power"
+msgstr ""
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "{steps, plural, one {# step} other {# steps}}"
@@ -3199,6 +3245,14 @@ msgstr ""
 msgid "A folder of PDFs…"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "a function"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "A function"
+msgstr ""
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "A judge"
 msgstr ""
@@ -3462,6 +3516,10 @@ msgstr ""
 msgid "about {cost}, {tokens} tokens"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/MeasureNote.tsx
+msgid "About {from}."
+msgstr ""
+
 #. placeholder {0}: claim?.id ?? t`your claims`
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "About <0>{0}</0>"
@@ -3611,6 +3669,10 @@ msgstr ""
 msgid "Accepted. It is in the text now."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Across"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Action"
 msgstr ""
@@ -3647,7 +3709,6 @@ msgstr ""
 msgid "Activities"
 msgstr ""
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -3882,7 +3943,7 @@ msgid "Add library"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-msgid "Add points (A)"
+msgid "Add points"
 msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
@@ -4379,6 +4440,10 @@ msgstr ""
 msgid "An answer of the agent"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "An axis of dates or of names has no function."
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "An earlier update was interrupted. Nothing was lost."
 msgstr ""
@@ -4839,6 +4904,10 @@ msgstr ""
 msgid "Back to Analysis"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Back to my drawing"
+msgstr ""
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Back to Taxonomy"
 msgstr ""
@@ -4865,6 +4934,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Back to the session"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Bar"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/words.ts
@@ -4905,6 +4978,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Between"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Between {from} and {to} no line could be told apart. Your drawing was kept there."
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -5820,6 +5897,7 @@ msgstr ""
 msgid "Clean up {downloads}…"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -5894,6 +5972,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Click a known value of the vertical axis"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Click along the curve of {name}, from one end to the other, where it bends. Enter ends it. It is tightened to the drawing after, if you want."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -6347,6 +6429,7 @@ msgstr ""
 msgid "Copied."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -6376,6 +6459,14 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Copy as image"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Copy as LaTeX"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Copy as Python"
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -6544,6 +6635,10 @@ msgstr ""
 msgid "Ctrl C"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Curve"
+msgstr ""
+
 #: src/renderer/views/map/nodes.tsx
 msgid "Custom colour {colour}"
 msgstr ""
@@ -6694,7 +6789,7 @@ msgid "Delete map…"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-msgid "Delete points (D)"
+msgid "Delete points and lines"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -7128,6 +7223,26 @@ msgstr ""
 msgid "Drafts to accept"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag along a straight line of {name}, or click its corners. Enter ends it. It is tightened to the drawing after, if you want."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag along the horizontal axis"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag along the vertical axis"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Drag from one place to another. It says how far apart they are in the values of the axes, and adds nothing to the data."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag from the base of a bar to its end. The end is what counts; drag from the end to draw its error bar."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Drag over one chart"
 msgstr ""
@@ -7152,8 +7267,32 @@ msgstr ""
 msgid "Drag to change the order"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a bar"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a curve"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a straight line"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Draw each axis from one known value to another, then type the two values. Hold Shift to draw it straight."
+msgstr ""
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Draw notes as"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Draw one bar first"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Drawn by hand. It can stay as it is, or be tightened to the line under it."
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -7396,6 +7535,14 @@ msgstr ""
 
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Enter"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Enter ends the curve"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Enter ends the line"
 msgstr ""
 
 #: src/renderer/views/library/term-editor.ts
@@ -7666,6 +7813,10 @@ msgstr ""
 msgid "Explain this passage: what it claims, what it rests on, and anything in it that needs checking."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Exponential"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/library/ChartBlock.tsx
 msgid "Export"
@@ -7730,6 +7881,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Failed or inconclusive"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Farthest"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceHistory.tsx
@@ -8032,6 +8187,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Find the folder…"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Find the ones like these"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -8390,6 +8549,7 @@ msgid "Fri"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
@@ -8536,6 +8696,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Full: every pair counts 1."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Function"
 msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
@@ -8980,6 +9144,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "How manuscripts become a PDF, and what helps you write."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "How many points"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -9626,6 +9794,10 @@ msgstr ""
 msgid "It could not be loaded, so its providers are missing."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "it differs"
 msgstr ""
@@ -9906,6 +10078,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its code"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Its corners only"
 msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
@@ -10584,6 +10760,7 @@ msgstr ""
 msgid "Limits and package sources…"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/map/CardDetails.tsx
 #: src/renderer/views/map/MapCanvas.tsx
@@ -10768,6 +10945,7 @@ msgstr ""
 msgid "Log"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Logarithmic"
 msgstr ""
@@ -10984,6 +11162,7 @@ msgstr ""
 msgid "Make a map to start thinking on a canvas."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/Remembers.tsx
@@ -11232,6 +11411,19 @@ msgstr ""
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "Mean {y} for each {x}"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Measure"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/MeasureNote.tsx
+msgid "Measured on {from}"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/MeasureNote.tsx
+msgid "Measured on the picture. These are not the authors’ numbers."
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -11612,7 +11804,7 @@ msgid "Move or copy"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-msgid "Move points (V)"
+msgid "Move points and lines"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
@@ -12199,6 +12391,10 @@ msgstr ""
 msgid "No library of this project can be added to: add or create one in Libraries"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "No line could be told apart beside your drawing, so it stays as you drew it. Draw it nearer, or pick the colour of the series."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "No line of the text was named. The end of the log says where it stopped."
 msgstr ""
@@ -12274,7 +12470,7 @@ msgid "No notes yet"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
-msgid "No numbers could be read in this picture. Click two places on each axis whose value you know, and type the values."
+msgid "No numbers could be read in this picture. Click two places on each axis whose value you know, or drag along the axis from one to the other. Then type the values."
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -14392,8 +14588,20 @@ msgstr ""
 msgid "Points"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Points along it"
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Points need it."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Polynomial"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Power law"
 msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx
@@ -17007,6 +17215,10 @@ msgstr ""
 msgid "Skip this site"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Slope"
+msgstr ""
+
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Small map"
 msgstr ""
@@ -17334,6 +17546,10 @@ msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Stops what the agent is doing"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Straight line"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
@@ -18237,6 +18453,10 @@ msgstr ""
 msgid "The conversation is deleted. What it changed in the project stays."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "The curve you drew"
+msgstr ""
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "The default for every note."
 msgstr ""
@@ -18530,8 +18750,16 @@ msgstr ""
 msgid "The library that holds it could not be read."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "The line goes back on itself, so it is not a function: it has two heights at one place."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "The line that defines figures, tables and values is missing. Without it the build stops."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "The line you drew"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -18606,6 +18834,10 @@ msgstr ""
 #. placeholder {0}: String(newest)
 #: src/renderer/views/library/ThemePage.tsx
 msgid "The newest one is from {0}."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "The note “{title}” was made."
 msgstr ""
 
 #: src/renderer/ui/Citation.tsx
@@ -19601,6 +19833,10 @@ msgstr ""
 msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "This function needs values above zero, and the line has others. Choose another one."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "This holds only when each answer is a whole number."
 msgstr ""
@@ -19900,6 +20136,14 @@ msgstr ""
 msgid "Tick what you want to search and add it."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Tighten to the drawing"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Tightened to the line under it. It was on it already."
+msgstr ""
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Time"
 msgstr ""
@@ -19977,6 +20221,7 @@ msgid "to"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "To"
 msgstr ""
@@ -20079,6 +20324,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Turn it into"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -20193,6 +20442,10 @@ msgstr ""
 msgid "Unfold this section"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "unit"
+msgstr ""
+
 #: src/renderer/views/settings/Usage.tsx
 msgctxt "cost"
 msgid "unknown"
@@ -20243,6 +20496,10 @@ msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "Until then, you can write but not make a PDF."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/Drawn.tsx
+msgid "Up"
 msgstr ""
 
 #. placeholder {0}: options.each

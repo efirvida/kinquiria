@@ -8,6 +8,9 @@ import { Line, Pick } from "./parts";
 
 export const css = ([r, g, b]: Colour): string => `rgb(${r} ${g} ${b})`;
 
+/** What the pointer does on the picture in this step. */
+export type Tool = "move" | "add" | "line" | "curve" | "bar" | "measure" | "delete";
+
 /** What was found last, for the series it was found for. */
 export interface Outcome {
   readonly series: number;
@@ -25,8 +28,12 @@ export function SeriesStep({
   colours,
   picking,
   outcome,
+  tool,
+  drawn,
+  measured,
   change,
   onSelect,
+  onLike,
   onLook,
   onPick,
   onColour,
@@ -40,22 +47,36 @@ export function SeriesStep({
   colours: readonly Colour[];
   picking: boolean;
   outcome: Outcome | undefined;
+  tool: Tool;
+  /** The line that was drawn over the series, and what it becomes; `open` while it is being drawn. */
+  drawn: { readonly open: boolean; readonly group: ReactNode } | undefined;
+  /** What was measured, while that is what is done. */
+  measured: ReactNode;
   change(chart: ChartFile): void;
   onSelect(series: number): void;
   onLook(look: "marks" | "line"): void;
   onPick(): void;
   onColour(colour: Colour): void;
   onFind(): void;
+  /** Finds the bars that are like the ones that were drawn. */
+  onLike(): void;
   /** Asks the agent what the series are called. */
   ask?: ReactNode;
 }) {
   const { t } = useLingui();
   const id = useId();
   const series: ChartFileSeries | undefined = chart.series[selected];
-  const count = ({ points }: ChartFileSeries) =>
+  const count = ({ points, trace }: ChartFileSeries, open: boolean) =>
     points.length === 0
       ? t`none yet`
-      : plural(points.length, { one: "# point", other: "# points" });
+      : open && trace
+        ? plural(trace.knots.length, { one: "# corner", other: "# corners" })
+        : trace?.as === "function" && points.every(({ traced }) => traced)
+          ? t`a function`
+          : points.every(({ bar }) => bar)
+            ? plural(points.length, { one: "# bar", other: "# bars" })
+            : plural(points.length, { one: "# point", other: "# points" });
+  const wasDrawn = series?.points.some(({ made }) => made === "drawn") === true;
   const colour = series?.colour;
   return (
     <>
@@ -90,7 +111,7 @@ export function SeriesStep({
                 style={one.colour ? { background: css(one.colour) } : undefined}
               />
               <span className="trunc">{one.name}</span>
-              <span className="meta">{count(one)}</span>
+              <span className="meta">{count(one, i === selected && drawn?.open === true)}</span>
             </button>
           ))}
         </div>
@@ -130,9 +151,33 @@ export function SeriesStep({
           />
         )}
       </section>
-      {series && (
+      {tool === "measure" && measured}
+      {series && tool === "bar" && (
         <>
-          {series.points.some(({ made }) => made === "drawn") && (
+          <Line icon="info">
+            <Trans>
+              Drag from the base of a bar to its end. The end is what counts; drag from the end to
+              draw its error bar.
+            </Trans>
+          </Line>
+          <div className="cd-actions">
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={!series.points.some(({ bar }) => bar)}
+              title={series.points.some(({ bar }) => bar) ? undefined : t`Draw one bar first`}
+              onClick={onLike}
+            >
+              <Icon name="search" />
+              <Trans>Find the ones like these</Trans>
+            </button>
+          </div>
+          {outcome?.series === selected && <Said outcome={outcome} />}
+        </>
+      )}
+      {series && tool !== "measure" && tool !== "bar" && (
+        <>
+          {wasDrawn && (
             <Line icon="check" look="ok">
               <Trans>
                 This chart is drawn in the PDF, so its marks were taken from the drawing. They are
@@ -140,21 +185,41 @@ export function SeriesStep({
               </Trans>
             </Line>
           )}
-          {outcome?.series !== selected && !series.points.some(({ made }) => made === "drawn") && (
-            <Line icon="info">
-              {chart.kind === "bars" ? (
+          {drawn?.group}
+          {drawn === undefined && (tool === "line" || tool === "curve") && (
+            <Line icon={tool}>
+              {tool === "line" ? (
                 <Trans>
-                  Click the top of each bar of {{ name: series.name }}. The arrow keys move the last
-                  one by a pixel.
+                  Drag along a straight line of {{ name: series.name }}, or click its corners. Enter
+                  ends it. It is tightened to the drawing after, if you want.
                 </Trans>
               ) : (
                 <Trans>
-                  Click each point of {{ name: series.name }}. The arrow keys move the last one by a
-                  pixel.
+                  Click along the curve of {{ name: series.name }}, from one end to the other, where
+                  it bends. Enter ends it. It is tightened to the drawing after, if you want.
                 </Trans>
               )}
             </Line>
           )}
+          {drawn === undefined &&
+            tool !== "line" &&
+            tool !== "curve" &&
+            outcome?.series !== selected &&
+            !wasDrawn && (
+              <Line icon="info">
+                {chart.kind === "bars" ? (
+                  <Trans>
+                    Click the top of each bar of {{ name: series.name }}. The arrow keys move the
+                    last one by a pixel.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    Click each point of {{ name: series.name }}. The arrow keys move the last one by
+                    a pixel.
+                  </Trans>
+                )}
+              </Line>
+            )}
           <section className="cd-group" aria-labelledby={`${id}-find`}>
             <h2 id={`${id}-find`}>
               <Trans>Find the points</Trans>
@@ -225,36 +290,39 @@ export function SeriesStep({
                 <Trans>Find</Trans>
               </button>
             </div>
-            {outcome?.series === selected && (
-              <div role="status">
-                {outcome.count === 0 ? (
-                  <Line icon="alert" look="warn">
-                    <Trans>
-                      Nothing of this colour was found. Pick it again, or put the points by hand.
-                    </Trans>
-                  </Line>
-                ) : (
-                  <Line icon="check" look="ok">
-                    {outcome.marks
-                      ? plural(outcome.count, { one: "# mark found.", other: "# marks found." })
-                      : plural(outcome.count, { one: "# point found.", other: "# points found." })}
-                  </Line>
-                )}
-                {outcome.unsure > 0 && (
-                  <Line icon="alert" look="warn">
-                    {plural(outcome.unsure, {
-                      one: "One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.",
-                      other:
-                        "# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.",
-                    })}
-                  </Line>
-                )}
-              </div>
-            )}
+            {outcome?.series === selected && <Said outcome={outcome} />}
           </section>
         </>
       )}
-      {ask}
+      {tool !== "measure" && tool !== "bar" && ask}
     </>
+  );
+}
+
+/** What was found, and what could not be told apart. */
+function Said({ outcome }: { outcome: Outcome }) {
+  return (
+    <div role="status">
+      {outcome.count === 0 ? (
+        <Line icon="alert" look="warn">
+          <Trans>Nothing of this colour was found. Pick it again, or put the points by hand.</Trans>
+        </Line>
+      ) : (
+        <Line icon="check" look="ok">
+          {outcome.marks
+            ? plural(outcome.count, { one: "# mark found.", other: "# marks found." })
+            : plural(outcome.count, { one: "# point found.", other: "# points found." })}
+        </Line>
+      )}
+      {outcome.unsure > 0 && (
+        <Line icon="alert" look="warn">
+          {plural(outcome.unsure, {
+            one: "One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.",
+            other:
+              "# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.",
+          })}
+        </Line>
+      )}
+    </div>
   );
 }

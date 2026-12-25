@@ -1,5 +1,6 @@
 /* The data behind a chart (chart-data.html). */
 .cd-bar { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.cd-bar .seg button .i { width: 16px; height: 16px; }
 .cd-bar .cd-where { margin-left: auto; font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .cd-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--s-5); overflow: auto; background: var(--sunken); }
 .cd-pic { width: min(100%, 900px); height: auto; max-height: 100%; border: 1px solid var(--border); background: var(--pdf-paper); color: var(--pdf-ink); font-family: var(--font-serif); }
@@ -43,6 +44,12 @@
 .cd-shot { display: grid; place-items: center; margin-top: var(--s-3); } .cd-shot .cd-pic { width: 320px; }
 .cd-hair { fill: none; stroke: var(--hl-pink-rule); stroke-width: .5; }
 .cd-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+/* What the person draws over the picture, and what it is tightened to. */
+.cd-drawn { fill: none; stroke: var(--hl-pink-rule); stroke-width: 2.4; } .cd-drawn.is-rough { stroke-dasharray: 3 5; opacity: .75; }
+.cd-knot { fill: var(--pdf-paper); stroke: var(--hl-pink-rule); stroke-width: 2; }
+.cd-box { fill: var(--hl-pink-rule); fill-opacity: .14; stroke: var(--hl-pink-rule); stroke-width: 2; }
+.cd-size { fill: var(--pdf-ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--pdf-paper); stroke-width: 4px; }
+.cd-formula { padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font-family: var(--font-serif); font-size: var(--text-lg); }
 /* The colours the picture has, offered to be taken without a click on it. */
 .cd-table thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; padding-block: 5px; }
 .cd-colours { display: flex; flex-wrap: wrap; gap: var(--s-1); }
@@ -53,6 +60,6 @@
 .cd-page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .cd-pic { touch-action: none; user-select: none; }
 .cd-pic:focus-visible { box-shadow: var(--focus-ring); }
-.cd-pic.is-add, .cd-pic.is-pick { cursor: crosshair; }
+.cd-pic:is(.is-add, .is-pick, .is-line, .is-curve, .is-bar, .is-measure) { cursor: crosshair; }
 .cd-whisker { stroke-dasharray: 2 3; }
 .cd-over .cd-unsure { fill: none; stroke: var(--hl-pink-rule); stroke-width: 2; }

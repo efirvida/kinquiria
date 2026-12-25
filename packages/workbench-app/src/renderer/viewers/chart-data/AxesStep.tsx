@@ -29,6 +29,8 @@ export interface AxesProps {
   change(chart: ChartFile): void;
   place(at: { axis: AxisName; index: number } | undefined): void;
   straighten(): void;
+  /** An axis was drawn in one drag. */
+  drawing: boolean;
   /** Asks the agent what the chart shows; drawn when nothing is known of it. */
   ask?: ReactNode;
 }
@@ -51,7 +53,7 @@ export function AxesStep(props: AxesProps) {
           onPick={(kind) => change({ ...chart, kind })}
         />
       </section>
-      {props.proposed && (
+      {props.proposed && !props.drawing && (
         <Line icon="check" look="ok">
           <Trans>
             Read from the numbers printed beside the axes. Look at the marks, and correct what is
@@ -59,11 +61,19 @@ export function AxesStep(props: AxesProps) {
           </Trans>
         </Line>
       )}
+      {props.drawing && (
+        <Line icon="line">
+          <Trans>
+            Draw each axis from one known value to another, then type the two values. Hold Shift to
+            draw it straight.
+          </Trans>
+        </Line>
+      )}
       {nothing && !waiting && (
         <Line icon="target">
           <Trans>
             No numbers could be read in this picture. Click two places on each axis whose value you
-            know, and type the values.
+            know, or drag along the axis from one to the other. Then type the values.
           </Trans>
         </Line>
       )}

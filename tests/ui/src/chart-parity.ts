@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { CHART_PATH, SERIES, writeChart, Y } from "./chart-fixture.ts";
+import { BAR_AXES, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
 import { button, openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -14,11 +14,11 @@ interface ChartScreen {
   open(page: Page): Promise<void>;
 }
 const step = (page: Page, name: string) => page.getByRole("group", { name: "Steps" }).getByRole("button", { name, exact: true }).click();
-const state = (hash: string, chart: Record<string, unknown>, act: (page: Page) => Promise<void> = async () => {}): ChartScreen => ({
+const state = (hash: string, chart: Record<string, unknown>, act: (page: Page) => Promise<void> = async () => {}, picture?: Buffer): ChartScreen => ({
   screen: `files chart ${hash}`,
   mockup: "chart-data.html",
   mockupHash: `#${hash}`,
-  prepare: async (_page, app) => writeChart(app, chart),
+  prepare: async (_page, app) => writeChart(app, chart, picture),
   open: async (page) => {
     await openFiles(page, CHART_PATH);
     await page.locator(".cd-pic").waitFor();
@@ -39,6 +39,31 @@ const withModel = (screen: ChartScreen, before: (page: Page) => Promise<void> = 
 const ASK = "Ask the agent what it shows";
 const EMPTY = { label: "", scale: "linear", known: [] };
 const none = SERIES(0, 0);
+
+/** Drags over the picture, in its pixels. */
+export async function drag(page: Page, from: readonly [number, number], to: readonly [number, number]): Promise<void> {
+  const box = (await page.locator(".cd-pic").boundingBox())!;
+  const at = ([x, y]: readonly [number, number]) => [box.x + (x * box.width) / 660, box.y + (y * box.height) / 440] as const;
+  await page.mouse.move(...at(from));
+  await page.mouse.down();
+  await page.mouse.move(...at(to), { steps: 6 });
+  await page.mouse.up();
+}
+export async function press(page: Page, x: number, y: number): Promise<void> {
+  const box = (await page.locator(".cd-pic").boundingBox())!;
+  await page.mouse.click(box.x + (x * box.width) / 660, box.y + (y * box.height) / 440);
+}
+/** Five places along the line of the authors, each some pixels away from it, as a hand puts them. */
+export const HAND = [9, -8, 8, -8, 9].map((off, i): [number, number] => {
+  const cycles = 10 ** (3.4 + i * 0.82);
+  return [px(cycles), py(FIT(cycles)) + off];
+});
+const drawCurve = async (page: Page) => {
+  await step(page, "Series");
+  await button(page, "Draw a curve").click();
+  for (const place of HAND) await press(page, ...place);
+};
+const withLine = chartPicture(true);
 
 export const CHART_SCREENS: readonly ChartScreen[] = [
   state("axes", { series: none }),
@@ -95,6 +120,42 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     await button(page, "Find").click();
     await page.getByRole("status").filter({ hasText: "found" }).waitFor();
   })),
+  state("trace-axis", { series: none, y: EMPTY, x: { ...EMPTY, label: "Cycles to failure", scale: "log10" } }, async (page) => {
+    await drag(page, [90, 380], [618, 380]);
+    await page.getByLabel("Value at x1").fill("1000");
+    await page.getByLabel("Value at x2").fill("10000000");
+  }),
+  withModel(state("draw-start", { series: none }, async (page) => {
+    await step(page, "Series");
+    await button(page, "Draw a curve").click();
+  })),
+  withModel(state("draw-line", { series: none }, drawCurve, withLine)),
+  withModel(state("draw-snap", { series: none }, async (page) => {
+    await drawCurve(page);
+    await button(page, "Tighten to the drawing").click();
+    await page.getByText("Tightened to the line under it.").waitFor();
+  }, withLine)),
+  state("draw-bar", BAR_AXES, async (page) => {
+    await step(page, "Series");
+    await button(page, "Draw a bar").click();
+    await drag(page, [140, 380], [186, barTop(168)]);
+    await drag(page, [300, 380], [346, barTop(139)]);
+  }, barsPicture()),
+  withModel(state("function", { series: SERIES(0, 12) }, async (page) => {
+    await drawCurve(page);
+    await button(page, "Tighten to the drawing").click();
+    await page.getByLabel("Turn it into").selectOption({ label: "A function" });
+    await page.getByLabel("Function", { exact: true }).selectOption({ label: "Power law" });
+  }, withLine)),
+  state("measure-start", {}, async (page) => {
+    await step(page, "Series");
+    await button(page, "Measure").click();
+  }),
+  state("measure", {}, async (page) => {
+    await step(page, "Series");
+    await button(page, "Measure").click();
+    await drag(page, [px(1e4), py(FIT(1e4))], [px(1e6), py(FIT(1e6))]);
+  }),
   state("data", {}),
   state("saved", {}, async (page) => {
     await button(page, "Save as CSV").click();

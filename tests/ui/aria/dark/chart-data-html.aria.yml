@@ -114,7 +114,7 @@
         - option "Categories"
       - text: y1
       - textbox "Value at y1"
-      - button "Place y1"
+      - button "Place y1" [pressed]
       - text: y2
       - textbox "Value at y2"
       - button "Place y2"
@@ -123,7 +123,6 @@
     - text: The points have error bars
     - button "Second vertical axis"
     - button "Straighten the picture"
-    - button "Ask the agent what it shows"
     - 'button "Next: series" [disabled]'
 - contentinfo "Status bar":
   - button "2 running"
