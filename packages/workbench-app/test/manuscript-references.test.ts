@@ -4,7 +4,10 @@ import {
   choicesOf,
   filtered,
   grouped,
+  ownNumber,
+  placeOf,
   step,
+  valueRows,
 } from "../src/renderer/viewers/manuscript/references.ts";
 
 const figures = {
@@ -181,5 +184,94 @@ describe("the filter and the keyboard", () => {
     assert.equal(step(rows, 1, 1), 1);
     assert.equal(step(rows, 0, -1), 0);
     assert.equal(step([], -1, 1), -1);
+  });
+});
+
+describe("the numbers of one's own tables", () => {
+  const own = {
+    entity: "V-1a2b3c4d",
+    value: "41.2",
+    exact: "41.2",
+    row: "",
+    column: "Stress (MPa)",
+    rowAt: 3,
+    columnAt: 3,
+    result: "R-4c81d9a0",
+    resultTitle: "Stress against cycles",
+    file: "artifacts/s.csv",
+    estimate: true,
+    uncertainty: "0.3",
+    credit: "read from Figure 5 of~\\cite{wang2022}",
+    state: "kept",
+  } as const;
+  const value = (field: string, text: string) => ({
+    name: `V-1a2b3c4d/${field}`,
+    entity: "V-1a2b3c4d",
+    field,
+    kind: "artifact",
+    state: "accepted" as const,
+    insertable: true,
+    value: text,
+    own,
+  });
+  const table = {
+    id: "R-6a2fd1b8",
+    title: "Fit",
+    artifact: "artifacts/fit.csv",
+    state: "kept",
+    insertable: true,
+    rows: 3,
+    columns: 4,
+  } as const;
+  const long = {
+    ...table,
+    id: "R-e83f5b60",
+    title: "Long",
+    state: "too_large",
+    insertable: false,
+    reason: "46 rows, at most 40",
+    rows: 46,
+  } as const;
+  const gone = {
+    ...table,
+    id: "R-00000001",
+    title: "Gone",
+    state: "missing",
+    insertable: false,
+    reason: "file missing",
+  } as const;
+  const values = {
+    type: "value",
+    values: [value("uncertainty", "0.3"), value("value", "41.2")],
+  } as const;
+  const tables = { type: "table", tables: [gone, table, long] } as const;
+
+  it("are one row with how sure the number is, written with it and with its source", () => {
+    const rows = valueRows(values, undefined);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]?.title, "Stress (MPa) · row 3");
+    assert.equal(
+      rows[0]?.insertion,
+      "\\kqvalue{V-1a2b3c4d/value}~$\\pm$~\\kqvalue{V-1a2b3c4d/uncertainty} (read from Figure 5 of~\\cite{wang2022})",
+    );
+    assert.equal(ownNumber(own), "41.2 ± 0.3");
+    assert.equal(placeOf({ ...own, row: "B2", column: "" }), "column 3 · B2");
+  });
+  it("can be taken from a table, also from one too long for a page, and the arrows stop at it", () => {
+    const rows = valueRows(values, tables);
+    assert.deepEqual(
+      rows.map((row) => [row.title, row.cells !== undefined, row.insertion !== undefined]),
+      [
+        ["Stress (MPa) · row 3", false, true],
+        ["Fit", true, false],
+        ["Long", true, false],
+        ["Gone", false, false],
+      ],
+    );
+    assert.equal(step(rows, 1, 1), 2);
+    assert.equal(step(rows, 2, 1), 2);
+  });
+  it("offer no table when there is no library to keep the number in", () => {
+    assert.equal(valueRows({ ...values, closed: "no_library" }, tables).length, 1);
   });
 });

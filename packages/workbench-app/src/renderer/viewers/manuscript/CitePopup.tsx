@@ -50,7 +50,7 @@ export function CitePopup({
       kqfigure: t`Figures you kept`,
       kqtable: t`Tables you kept`,
       kqcaption: t`Figures and tables you kept`,
-      kqvalue: t`Values of your accepted claims`,
+      kqvalue: t`Values of your claims and tables`,
       kqcite: t`Passages you noted`,
       kqnote: t`Your notes`,
       insert: t`Insert`,

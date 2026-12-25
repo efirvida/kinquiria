@@ -10,7 +10,7 @@ import { RetractionMark } from "../../ui/RetractionMark";
 import { passageHash, readerHref } from "../../views/reader/target";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
-import { grouped, type ValueChoice } from "./references";
+import { grouped, ownFacts, ownNumber, placeOf, type ValueChoice } from "./references";
 import { languageName, type Translation } from "./suggestion";
 import type { Structure } from "./useManuscript";
 
@@ -163,6 +163,62 @@ function ClaimDetails({
   );
 }
 
+/** A number of a table of one's own (files-manuscript.html #value-own): where it is from, and what happened to its table since. */
+function OwnValueDetails({ own, host }: { own: NonNullable<ValueChoice["own"]>; host: HostApi }) {
+  const { t } = useLingui();
+  const { state, newer, notebook, file } = own;
+  const said = ownNumber(own);
+  const since = [
+    ...(newer === undefined
+      ? []
+      : [
+          newer.value === undefined
+            ? t`This result was kept again, and the new one does not have this number. The text and the PDF keep ${said}.`
+            : t`There is a newer one: ${grouped(newer.value)}. The text and the PDF keep ${grouped(own.value)} until you choose another.`,
+        ]),
+    ...(state === "changed"
+      ? [
+          t`The file of this result is not the one the number was read from. The PDF still prints ${said}.`,
+        ]
+      : state === "missing"
+        ? [t`The file of this result is missing. The PDF still prints ${said}.`]
+        : []),
+  ];
+  return (
+    <>
+      <p className="fx-title tnum">{said}</p>
+      <p>{placeOf(own)}</p>
+      {since.map((words) => (
+        <p className="rv-check is-warn" key={words}>
+          <Icon name="alert" />
+          <span>{words}</span>
+        </p>
+      ))}
+      <Facts facts={[[t`Result`, own.resultTitle], ...ownFacts(own)]} />
+      <div className="det-actions">
+        <button
+          className="btn btn-sm"
+          type="button"
+          {...(state === "missing"
+            ? { "aria-disabled": true, title: t`Its file is missing` }
+            : { onClick: () => host.openAt(file, 1) })}
+        >
+          <Trans>Open the result</Trans>
+        </button>
+        {notebook !== undefined && (
+          <button
+            className="btn btn-sm btn-ghost"
+            type="button"
+            onClick={() => host.leaveTo("analysis", notebook)}
+          >
+            <Trans>Open the notebook</Trans>
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 function ValueDetails({
   name,
   values,
@@ -189,8 +245,10 @@ function ValueDetails({
       </p>
       {row === undefined ? (
         <p>
-          <Trans>No accepted claim of this project has this value.</Trans>
+          <Trans>No accepted claim and no table of this project has this value.</Trans>
         </p>
+      ) : row.own !== undefined ? (
+        <OwnValueDetails own={row.own} host={host} />
       ) : (
         <>
           {row.value !== undefined && <p className="fx-title tnum">{grouped(row.value)}</p>}

@@ -1707,6 +1707,10 @@ msgstr "{manual} by you"
 msgid "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
 msgstr "{manuscripts, plural, one {# manuscript} other {# manuscripts}}"
 
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "{many}, as in the table"
+msgstr "{many}, as in the table"
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
 msgstr "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
@@ -3172,6 +3176,14 @@ msgstr "A notebook"
 msgid "A notebook cell"
 msgstr "A notebook cell"
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries."
+msgstr "A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries."
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "A number of a table is kept in a library with the result it comes from, and every library of this project is read-only."
+msgstr "A number of a table is kept in a library with the result it comes from, and every library of this project is read-only."
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A panel has five reviewers at most."
 msgstr "A panel has five reviewers at most."
@@ -4260,6 +4272,10 @@ msgstr "An earlier update was interrupted. Nothing was lost."
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 msgid "An environment is Python or R with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
 msgstr "An environment is Python or R with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create."
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "An estimate, read from a figure"
+msgstr "An estimate, read from a figure"
 
 #. placeholder {0}: i18n.number(data.length)
 #: src/renderer/viewers/csv/chartDrawing.tsx
@@ -5375,6 +5391,10 @@ msgstr "Choose a model"
 msgid "Choose a model first."
 msgstr "Choose a model first."
 
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "Choose a number of the table."
+msgstr "Choose a number of the table."
+
 #: src/renderer/views/analysis/AnalysisShell.tsx
 msgid "Choose a script or a notebook in the list to open it here."
 msgstr "Choose a script or a notebook in the list to open it here."
@@ -5861,6 +5881,10 @@ msgstr "Column"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Column {0}"
 msgstr "Column {0}"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "column {column}"
+msgstr "column {column}"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Column to the left"
@@ -6438,6 +6462,10 @@ msgstr "Decide in Discover"
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "decided by you"
 msgstr "decided by you"
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "Decimals"
+msgstr "Decimals"
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "default"
@@ -8204,6 +8232,7 @@ msgstr "Fri"
 #: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
+#: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -8237,6 +8266,10 @@ msgstr "From {FONT_MIN} to {FONT_MAX} px."
 #: src/renderer/views/discover/found.ts
 msgid "from {from}"
 msgstr "from {from}"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "from {result}"
+msgstr "from {result}"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "from {vocabulary}"
@@ -9090,8 +9123,8 @@ msgid "Insert a value"
 msgstr "Insert a value"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
-msgid "Insert a value of an accepted claim"
-msgstr "Insert a value of an accepted claim"
+msgid "Insert a value of a claim or of a table"
+msgstr "Insert a value of a claim or of a table"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Insert bar"
@@ -9685,6 +9718,7 @@ msgstr "Its document was discarded"
 msgid "its file is missing"
 msgstr "its file is missing"
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/references.ts
 msgid "Its file is missing"
 msgstr "Its file is missing"
@@ -10054,6 +10088,7 @@ msgstr "Keywords of this work"
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
+#: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Kind"
@@ -11768,8 +11803,8 @@ msgid "No abstract was found in the text."
 msgstr "No abstract was found in the text."
 
 #: src/renderer/viewers/manuscript/Details.tsx
-msgid "No accepted claim of this project has this value."
-msgstr "No accepted claim of this project has this value."
+msgid "No accepted claim and no table of this project has this value."
+msgstr "No accepted claim and no table of this project has this value."
 
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -13532,6 +13567,7 @@ msgstr "Open the folder"
 msgid "Open the note"
 msgstr "Open the note"
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the notebook"
 msgstr "Open the notebook"
@@ -13552,6 +13588,10 @@ msgstr "Open the PDF"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Open the PDF at this figure"
 msgstr "Open the PDF at this figure"
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Open the result"
+msgstr "Open the result"
 
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Open the review"
@@ -15039,6 +15079,7 @@ msgid "Rests on estimated data"
 msgstr "Rests on estimated data"
 
 #: src/renderer/ui/claim-words.ts
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/scripts/dialogs.tsx
@@ -15226,6 +15267,10 @@ msgstr "Rounding of the statistic was allowed for. A test of one side is recogni
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Row"
 msgstr "Row"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "row {row}"
+msgstr "row {row}"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Row above"
@@ -15805,8 +15850,8 @@ msgid "Search in the text"
 msgstr "Search in the text"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
-msgid "Search in your accepted claims"
-msgstr "Search in your accepted claims"
+msgid "Search in your claims and tables"
+msgstr "Search in your claims and tables"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/views/settings/Library.tsx
@@ -17958,6 +18003,14 @@ msgstr "The file is not the one expected, so it was deleted."
 msgid "The file of the project cannot be read, so nothing here can be changed."
 msgstr "The file of the project cannot be read, so nothing here can be changed."
 
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The file of this result is missing. The PDF still prints {said}."
+msgstr "The file of this result is missing. The PDF still prints {said}."
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "The file of this result is not the one the number was read from. The PDF still prints {said}."
+msgstr "The file of this result is not the one the number was read from. The PDF still prints {said}."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
@@ -17983,6 +18036,12 @@ msgstr "The filter hides {0} more."
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "The first"
 msgstr "The first"
+
+#. placeholder {0}: read.rows.length
+#. placeholder {1}: read.totalRows
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "The first {0} of {1} rows."
+msgstr "The first {0} of {1} rows."
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "The first {matches} matches, in {files} files"
@@ -18214,6 +18273,10 @@ msgstr "The notebook says so when it happens. Variables are lost; results stay. 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "The notebooks of this project run in this environment"
 msgstr "The notebooks of this project run in this environment"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "The number was not put in"
+msgstr "The number was not put in"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "The old files go to a folder <0>vocabulary-migrated-…/</0> of the project, named with the date. Nothing is deleted, and you can move them back."
@@ -18785,6 +18848,12 @@ msgstr "There are no words here to comment on."
 msgid "There is a newer one: {0}"
 msgstr "There is a newer one: {0}"
 
+#. placeholder {0}: grouped(newer.value)
+#. placeholder {1}: grouped(own.value)
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
+msgstr "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "There is already a folder with this name there."
 msgstr "There is already a folder with this name there."
@@ -18857,6 +18926,10 @@ msgstr "There is no search here yet."
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "There is no search to save yet"
 msgstr "There is no search to save yet"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
+msgstr "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "There is nothing here yet. You can still type it in the search."
@@ -19334,6 +19407,10 @@ msgstr "This reference has no DOI."
 #: src/renderer/views/library/ReferenceDock.tsx
 msgid "This reference is no longer in the library."
 msgstr "This reference is no longer in the library."
+
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "This result was kept again, and the new one does not have this number. The text and the PDF keep {said}."
+msgstr "This result was kept again, and the new one does not have this number. The text and the PDF keep {said}."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "This says who it is meant for. It does not lock the folder: whoever can open the folder can read it."
@@ -19910,8 +19987,8 @@ msgid "Value…"
 msgstr "Value…"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
-msgid "Values of your accepted claims"
-msgstr "Values of your accepted claims"
+msgid "Values of your claims and tables"
+msgstr "Values of your claims and tables"
 
 #: src/renderer/views/files/check/words.ts
 msgid "Values written with the claims cannot differ."
@@ -21110,10 +21187,6 @@ msgstr "You write the search and it runs as you write it. No agent takes part."
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "You wrote this keyword; no reference prints it."
 msgstr "You wrote this keyword; no reference prints it."
-
-#: src/renderer/viewers/manuscript/InsertDialog.tsx
-msgid "Your accepted claims have no value yet."
-msgstr "Your accepted claims have no value yet."
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx

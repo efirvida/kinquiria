@@ -281,7 +281,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         kind === "figure" || kind === "table",
         kind !== "citation" && kind !== "label",
         typed?.length,
-        kind === "citation" || kind === "passage",
+        // A table and a number read from a figure cite the work it is in.
+        kind === "passage" || /\\cite\{/.test(row.insertion ?? ""),
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
     else {
@@ -319,12 +320,10 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     const finding = offset === undefined ? undefined : grammar.at(offset);
     const object = offset === undefined || finding ? undefined : objectAt(objects, offset);
     const claim = object?.kind === "value" ? claimOf(object.name) : undefined;
+    const result = values?.find((one) => one.name === object?.name)?.own?.resultTitle;
+    const from = claim !== undefined ? t`from claim ${claim}` : result && t`from ${result}`;
     editor.current?.setTitle(
-      object?.kind !== "value"
-        ? undefined
-        : claim === undefined
-          ? `\\kqvalue{${object.name}}`
-          : `\\kqvalue{${object.name}} · ${t`from claim ${claim}`}`,
+      object?.kind !== "value" ? undefined : `\\kqvalue{${object.name}}${from ? ` · ${from}` : ""}`,
     );
     const figure = object?.kind === "figure" ? object.name : undefined;
     if (finding === undefined && figure === undefined) {

@@ -46,7 +46,7 @@ export const INSERT_KINDS: readonly {
     kind: "value",
     icon: "list-checks",
     name: msg`Value`,
-    tip: msg`Insert a value of an accepted claim`,
+    tip: msg`Insert a value of a claim or of a table`,
     row: msg`Value…`,
     commands: ["kqvalue"],
   },

@@ -2,14 +2,22 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { checksDone, Facts, openPdf, sourceOf, useAnswer } from "./Details";
 import { latexOf } from "./objects";
-import { grouped, type KeptChoice, madeBy, type ValueChoice } from "./references";
+import { PickTable } from "./PickTable";
+import {
+  grouped,
+  type KeptChoice,
+  madeBy,
+  ownFacts,
+  ownNumber,
+  placeOf,
+  type ValueChoice,
+} from "./references";
 import { usePicture } from "./usePicture";
 
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];
@@ -141,6 +149,17 @@ function Value({ value, host }: Around & { value: ValueChoice }) {
     value.kind === "claim" ? host.request("ledger.claim", { id: entity }) : null,
   );
   const done = claim ? checksDone(claim) : 0;
+  const { own } = value;
+  if (own !== undefined)
+    return (
+      <>
+        <p className="fx-title tnum">{ownNumber(own)}</p>
+        <p>
+          {placeOf(own)}, {own.resultTitle}
+        </p>
+        <Facts facts={ownFacts(own)} />
+      </>
+    );
   return (
     <>
       {value.value !== undefined && <p className="fx-title tnum">{grouped(value.value)}</p>}
@@ -196,31 +215,7 @@ function Kept({ kept, host, onLeave, ...rest }: Around & { kept: KeptChoice; tab
           />
         </div>
       )}
-      {head && (
-        <div className="pick-table">
-          <table className="table">
-            <thead>
-              <tr>
-                {head.columns.map((name, at) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: two columns can have one name; their place is what they are.
-                  <th key={at}>{name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {head.rows.map((row, line) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a row is its place in the file.
-                <tr key={line}>
-                  {row.map((cell, at) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: the same.
-                    <td key={at}>{cell}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {head && <PickTable table={head} />}
       <b>{kept.title || kept.id}</b>
       {facts.length > 0 && <Facts facts={facts} />}
       {notebook !== undefined && (
