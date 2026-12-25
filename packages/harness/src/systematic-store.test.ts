@@ -273,6 +273,27 @@ test("the agent reading after the person and saying otherwise is a disagreement 
     );
   }));
 
+test("a work that one database gave twice is found twice too", () =>
+  withReview(TITLES, (workspace, id) => {
+    // A second search: the database says it gave three records, and they were two works.
+    const again = recordRun(workspace, {
+      ts: at(5).toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "again",
+          providers: ["openalex"],
+          coverage: [{ provider: "openalex", status: "ok", returned: 3, kept: 3 }],
+          works: [work("A fifth work"), work("A sixth work")],
+        },
+      ],
+    });
+    const review = attachRun(workspace, id, again.id);
+    const flow = flowOf(workspace, review, () => false);
+    // With the one that two databases gave in the first search, that is two.
+    assert.deepEqual([flow.found, flow.different, flow.twice], [8, 6, 2]);
+  }));
+
 test("the flow is counted from the records: found, found twice, each stage and what could not be read", () =>
   withReview(TITLES, (workspace, id, [first = "", second = "", third = "", fourth = ""]) => {
     const [review] = listSystematic(workspace);

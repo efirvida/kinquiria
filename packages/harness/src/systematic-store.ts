@@ -540,7 +540,19 @@ export function flowOf(
   const abstract = decisions(workspace, review.id, "abstract");
   const read = decisions(workspace, review.id, "full");
   const different = reviewKeys(workspace, review);
-  const found = runs.reduce((sum, { hits }) => sum + hits, 0);
+  // What the databases gave in each search, before the same work from two of them, or twice from one, became one.
+  const found = runs.reduce(
+    (sum, { hits, queries }) =>
+      sum +
+      Math.max(
+        hits,
+        queries.reduce(
+          (all, query) => all + query.coverage.reduce((n, { kept: k }) => n + (k ?? 0), 0),
+          0,
+        ),
+      ),
+    0,
+  );
   const pairs = [...abstract.values(), ...read.values()].filter((one) => one.agent !== undefined);
   return {
     found,
