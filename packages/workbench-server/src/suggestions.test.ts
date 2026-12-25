@@ -9,6 +9,7 @@ import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { createMapService } from "./map.js";
 import { createMapSuggestions, freePlace } from "./map-suggestions.js";
+import { createSigner } from "./person.js";
 import type { MethodName, Methods, WorkbenchEvent } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
 import { changedLines, createSuggestionsService } from "./suggestions.js";
@@ -52,7 +53,7 @@ async function withProject(
     proposalsRoot: fixture.proposalsRoot,
     now: () => NOW,
     documents: { announce: () => undefined },
-    person: () => "human:test",
+    signer: createSigner(() => "human:test"),
     changed: () => undefined,
   }).portFor(() => "s7");
   const server = createWorkbenchServer({

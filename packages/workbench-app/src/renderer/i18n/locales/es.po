@@ -5024,6 +5024,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
@@ -8878,6 +8879,10 @@ msgstr "Horizontal"
 msgid "Horizontal axis"
 msgstr "Eje horizontal"
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "How do you sign?"
+msgstr "¿Cómo firmas?"
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "How it bears on the claim"
 msgstr "Qué dice sobre la afirmación"
@@ -9791,6 +9796,10 @@ msgstr "Se le preguntó con las palabras en los dos órdenes."
 #: src/renderer/views/library/library-remove.ts
 msgid "It was excluded from {library}, so it is deleted from there too."
 msgstr "Se excluyó de {library}, así que también se elimina de allí."
+
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "It was not saved"
+msgstr "No se guardó"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
@@ -11587,6 +11596,7 @@ msgstr "Mi grupo"
 msgid "My view"
 msgstr "Mi vista"
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Variables.tsx
@@ -13873,6 +13883,10 @@ msgstr "Otras personas respondieron. Puedes resolverlo."
 msgid "Others can then cite it."
 msgstr "Otros pueden citarla después."
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Others see it on your comments, your suggestions and the review copies you send."
+msgstr "Los demás lo ven en tus comentarios, tus sugerencias y las copias de revisión que envías."
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Outcome"
 msgstr "Resultado"
@@ -15761,6 +15775,7 @@ msgid "Sat"
 msgstr "Sáb"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
@@ -19471,6 +19486,10 @@ msgstr "Este modelo no está disponible en esta sesión."
 msgid "This month"
 msgstr "Este mes"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "This name is too long, or has a sign that cannot be read. It was not saved."
+msgstr "Este nombre es demasiado largo o tiene un signo que no se puede leer. No se guardó."
+
 #: src/renderer/views/notes/NotePage.tsx
 msgid "This note changed outside the app"
 msgstr "Esta nota cambió fuera de la aplicación"
@@ -21010,6 +21029,10 @@ msgstr "En curso"
 msgid "Working in the project"
 msgstr "Trabajando en el proyecto"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Working with others"
+msgstr "Trabajar con otros"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/Ranking.tsx
 msgid "works"
@@ -21499,6 +21522,10 @@ msgstr "Tus cambios van directo al texto"
 msgid "your claims"
 msgstr "tus afirmaciones"
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "Your comments and suggestions carry this name. You can change it in Settings."
+msgstr "Tus comentarios y sugerencias llevan este nombre. Puedes cambiarlo en Ajustes."
+
 #: src/renderer/views/agent/SessionList.tsx
 msgid "Your conversations with the agent are listed here."
 msgstr "Aquí aparecen tus conversaciones con el agente."
@@ -21550,6 +21577,11 @@ msgstr "Primero tu biblioteca, después trabajos en línea"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your library has no source yet."
 msgstr "Tu biblioteca aún no tiene fuentes."
+
+#: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Writing.tsx
+msgid "Your name"
+msgstr "Tu nombre"
 
 #: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/ReferenceDetail.tsx

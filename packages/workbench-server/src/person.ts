@@ -12,3 +12,26 @@ export function personActorId(): string {
     return "human:unknown";
   }
 }
+
+/** Who an actor id names, for the screen, when it has given no other name. */
+export const personOf = (actor: string): string => actor.replace(/^[a-z]+:/, "");
+
+/** The person at the keyboard and the names people go by (ADR-0086 decision 12). */
+export interface Signer {
+  /** Their actor id, as every record names them. */
+  readonly person: () => string;
+  /** The name they gave in Settings; nothing until they give one. */
+  readonly signed: () => string | undefined;
+  /** What the screen calls somebody: `name` is the one kept beside what they wrote. */
+  readonly nameOf: (actor: string, name?: string) => string;
+}
+export function createSigner(
+  person: () => string,
+  signed: () => string | undefined = () => undefined,
+): Signer {
+  return {
+    person,
+    signed,
+    nameOf: (actor, name) => (actor === person() ? signed() : undefined) ?? name ?? personOf(actor),
+  };
+}

@@ -59,6 +59,16 @@ test("a person comments on some words, answers, resolves, opens again and delete
   await draft.getByRole("combobox", { name: "Kind" }).selectOption("Question");
   await draft.getByRole("button", { name: "Comment" }).click();
   await said(page, "Comment added");
+  // The first time, how the person signs (manuscript-history.html #your-name). It is asked once.
+  const sign = page.getByRole("dialog", { name: "How do you sign?" });
+  await expect(sign).toHaveAccessibleDescription("Your comments and suggestions carry this name. You can change it in Settings.");
+  await expect(sign.getByRole("textbox", { name: "Name" })).toBeFocused();
+  await expect(sign.getByRole("button", { name: "Save" })).toBeDisabled();
+  await page.keyboard.type("Ana Ruiz");
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `sign-${test.info().project.name}.png`) });
+  await page.keyboard.press("Enter");
+  await expect(sign).toHaveCount(0);
+  await expect.poll(async () => ((await app.call("manuscript.comments", { path: "main.tex" })) as { you: string }).you).toBe("Ana Ruiz");
   const mine = card(page, "Comment by You");
   await expect(mine).toContainText("Question");
   await expect(mine).toHaveAttribute("aria-current", "true");
@@ -117,9 +127,18 @@ test("the comment of somebody else can be answered and resolved, not deleted", a
   await page.keyboard.type("EN 12345.");
   await theirs.getByRole("button", { name: "Reply" }).click();
   await expect(theirs.locator(".thread-item").last()).toHaveText("You @Priya Nair EN 12345.");
+  // Who does not want to say it now goes on: the answer is kept, and it is not asked again.
+  const sign = page.getByRole("dialog", { name: "How do you sign?" });
+  await sign.getByRole("button", { name: "Cancel" }).click();
+  await theirs.getByRole("button", { name: "Reply" }).click();
+  await page.keyboard.type("Or ISO.");
+  await page.keyboard.press("Control+Enter");
+  await expect(theirs.locator(".thread-item").last()).toHaveText("You Or ISO.");
+  await expect(sign).toHaveCount(0);
 });
 
 test("a comment keeps its place when the file is changed outside, and says so when its words are gone", async ({ page, app }) => {
+  await app.call("settings.set", { scope: "user", key: "person.name", value: "Ana Ruiz" });
   await open(page, app);
   await comment(page, 15, "48 coupons", "How many?");
   // Lines before it, and the words round it, changed by another program.

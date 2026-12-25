@@ -17,12 +17,15 @@ import { layoutPath } from "@kinquiria/core";
 import { anchorOf, placesIn, type TextAnchor } from "@kinquiria/formats";
 import { MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
+import type { Signer } from "./person.js";
 
 type Row = Methods["manuscript.comments"]["result"]["comments"][number];
 type Params<M extends keyof Methods> = Methods[M]["params"];
 
 interface Said {
   readonly by: string;
+  /** How they signed then; not there while they had given no name. */
+  readonly name?: string;
   readonly at: string;
 }
 interface CommentRecord extends Said {
@@ -39,12 +42,9 @@ interface CommentRecord extends Said {
   readonly resolved?: Said;
 }
 
-/** Who an actor id names, for the screen. */
-export const personOf = (actor: string): string => actor.replace(/^[a-z]+:/, "");
-
 export function createManuscriptComments(options: {
   readonly projectDir: string;
-  readonly person: () => string;
+  readonly signer: Signer;
   readonly now: () => Date;
   /** The text of a project file as it is on disk; nothing when it cannot be read. */
   readonly textOf: (path: string) => string | undefined;
@@ -93,16 +93,24 @@ export function createManuscriptComments(options: {
       throw new MethodError("not_found", "this comment is not there any more");
     return record;
   }
-  const said = (): Said => ({ by: options.person(), at: options.now().toISOString() });
+  const { signer } = options;
+  const said = (): Said => {
+    const name = signer.signed();
+    return {
+      by: signer.person(),
+      ...(name === undefined ? {} : { name }),
+      at: options.now().toISOString(),
+    };
+  };
   const save = (record: CommentRecord): void => {
     write(record);
     options.changed(record.path);
   };
 
-  const who = ({ by, at }: Said) => ({
-    by: personOf(by),
+  const who = ({ by, name, at }: Said) => ({
+    by: signer.nameOf(by, name),
     at,
-    ...(by === options.person() ? { byYou: true as const } : {}),
+    ...(by === signer.person() ? { byYou: true as const } : {}),
   });
   const rowOf = (record: CommentRecord): Row => ({
     id: record.id,
@@ -177,7 +185,7 @@ export function createManuscriptComments(options: {
     },
     remove({ commentId, answerId }: Params<"manuscript.comment.delete">): void {
       const record = one(commentId);
-      const you = options.person();
+      const you = signer.person();
       if (answerId !== undefined) {
         const answer = record.answers.find((candidate) => candidate.id === answerId);
         if (answer === undefined)

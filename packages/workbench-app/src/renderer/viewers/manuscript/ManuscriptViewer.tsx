@@ -53,6 +53,7 @@ import { Ghost, ReviewPanel } from "./ReviewPanel";
 import type { Names } from "./readable";
 import { grouped, type RowView } from "./references";
 import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
+import { SignDialog } from "./SignDialog";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
 import type { Comment } from "./types";
 import { type Typed, useCompletions } from "./useCompletions";
@@ -504,6 +505,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       stopComposing();
       review.select(id);
       setSaid(t`Comment added`);
+      review.wrote();
       if (asksAgent(words)) askFromReview(words, anchor.exact);
     },
     discuss: (item: SuggestionItem, words: string) => askAbout(words, item),
@@ -1014,6 +1016,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           }}
         />
       )}
+      {review.signing && <SignDialog host={host} onClose={review.signed} />}
       {asked !== undefined && (
         <VersionDialog
           ask={asked}

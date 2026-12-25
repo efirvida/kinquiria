@@ -26,10 +26,10 @@ import { revisionOf } from "./documents.js";
 import { domainAsync, MethodError } from "./errors.js";
 import type { History } from "./history.js";
 import type { HistoryService } from "./history-service.js";
-import { personOf } from "./manuscript-comments.js";
 import type { createMapSuggestions } from "./map-suggestions.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
+import type { Signer } from "./person.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
 export const DEFAULT_PROPOSALS_ROOT = layoutRelative("proposals");
@@ -42,8 +42,8 @@ export interface SuggestionsOptions {
   readonly proposalsRoot?: string;
   readonly now: () => Date;
   readonly documents: Pick<DocumentService, "announce">;
-  /** Who is at the keyboard. */
-  readonly person: () => string;
+  /** Who is at the keyboard, and the names of people. */
+  readonly signer: Signer;
   /** The versions of the texts (ADR-0086): one is kept before the agent's changes are written, and each change is one more. */
   readonly history?: Pick<History, "wrote" | "list"> & Pick<HistoryService, "keep">;
   /** The tags the project's notes have. */
@@ -122,8 +122,8 @@ export function createSuggestionsService(options: SuggestionsOptions) {
           ? { kind: "agent", name: author.id }
           : {
               kind: "person",
-              name: personOf(author.id),
-              ...(author.id === options.person() ? { byYou: true as const } : {}),
+              name: options.signer.nameOf(author.id),
+              ...(author.id === options.signer.person() ? { byYou: true as const } : {}),
             },
       change: proposal.change,
       ...(proposal.rationale === undefined ? {} : { rationale: proposal.rationale }),

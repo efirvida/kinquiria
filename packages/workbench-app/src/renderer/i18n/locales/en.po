@@ -5024,6 +5024,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
@@ -8878,6 +8879,10 @@ msgstr "Horizontal"
 msgid "Horizontal axis"
 msgstr "Horizontal axis"
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "How do you sign?"
+msgstr "How do you sign?"
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "How it bears on the claim"
 msgstr "How it bears on the claim"
@@ -9791,6 +9796,10 @@ msgstr "It was asked with the words in each order."
 #: src/renderer/views/library/library-remove.ts
 msgid "It was excluded from {library}, so it is deleted from there too."
 msgstr "It was excluded from {library}, so it is deleted from there too."
+
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "It was not saved"
+msgstr "It was not saved"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
@@ -11587,6 +11596,7 @@ msgstr "My group"
 msgid "My view"
 msgstr "My view"
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Variables.tsx
@@ -13873,6 +13883,10 @@ msgstr "Others answered it. You can resolve it."
 msgid "Others can then cite it."
 msgstr "Others can then cite it."
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Others see it on your comments, your suggestions and the review copies you send."
+msgstr "Others see it on your comments, your suggestions and the review copies you send."
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Outcome"
 msgstr "Outcome"
@@ -15761,6 +15775,7 @@ msgid "Sat"
 msgstr "Sat"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
@@ -19471,6 +19486,10 @@ msgstr "This model is not available in this session."
 msgid "This month"
 msgstr "This month"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "This name is too long, or has a sign that cannot be read. It was not saved."
+msgstr "This name is too long, or has a sign that cannot be read. It was not saved."
+
 #: src/renderer/views/notes/NotePage.tsx
 msgid "This note changed outside the app"
 msgstr "This note changed outside the app"
@@ -21010,6 +21029,10 @@ msgstr "Working"
 msgid "Working in the project"
 msgstr "Working in the project"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Working with others"
+msgstr "Working with others"
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/Ranking.tsx
 msgid "works"
@@ -21499,6 +21522,10 @@ msgstr "Your changes go straight into the text"
 msgid "your claims"
 msgstr "your claims"
 
+#: src/renderer/viewers/manuscript/SignDialog.tsx
+msgid "Your comments and suggestions carry this name. You can change it in Settings."
+msgstr "Your comments and suggestions carry this name. You can change it in Settings."
+
 #: src/renderer/views/agent/SessionList.tsx
 msgid "Your conversations with the agent are listed here."
 msgstr "Your conversations with the agent are listed here."
@@ -21550,6 +21577,11 @@ msgstr "Your library first, then works online"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your library has no source yet."
 msgstr "Your library has no source yet."
+
+#: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Writing.tsx
+msgid "Your name"
+msgstr "Your name"
 
 #: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/ReferenceDetail.tsx

@@ -1745,6 +1745,8 @@ export const SETTING_KEYS = [
   // Whether the agent may put the person's text in another language (ADR-0022 decision 6).
   "manuscript.translate",
   "sources.contactEmail",
+  // How the person signs what others read (ADR-0086 decision 12).
+  "person.name",
   "notifications.quietHours",
   "notifications.longTask",
   "notifications.longTaskMinutes",
@@ -3082,7 +3084,11 @@ export const METHODS = {
   "manuscript.comments": {
     params: object({ path: nonEmpty() }),
     /** `you`: the name of the person at the keyboard, as others see it on their comments. */
-    result: object({ you: nonEmpty(), comments: array(manuscriptComment) }),
+    result: object(
+      { you: nonEmpty(), comments: array(manuscriptComment) },
+      /** The person has not said yet how they sign: `you` is their account on this computer. */
+      { unsigned: lit(true) },
+    ),
   },
   // The versions of the texts (ADR-0086), kept by the application. `id`: of a version, or of one with a name.
   "history.list": {

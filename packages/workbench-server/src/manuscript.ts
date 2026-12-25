@@ -65,9 +65,9 @@ import {
   unavailableReason,
   type Wanted,
 } from "./manuscript-build.js";
-import { createManuscriptComments, personOf } from "./manuscript-comments.js";
+import { createManuscriptComments } from "./manuscript-comments.js";
 import type { Methods } from "./methods.js";
-import { personActorId } from "./person.js";
+import { createSigner, personActorId, type Signer } from "./person.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import {
@@ -102,8 +102,8 @@ export interface ManuscriptServiceOptions {
   readonly reviewChanged?: (path: string) => void;
   /** The project's suggestions, on any file. Without them the service makes its own for the manuscripts. */
   readonly suggestions?: SuggestionsService;
-  /** Who is at the keyboard. Default: the user of this computer. */
-  readonly person?: () => string;
+  /** Who is at the keyboard, and the names of people. Default: the user of this computer. */
+  readonly signer?: Signer;
   /** Whether the agent may put the person's text in another language (ADR-0022 decision 6). Default: it may. */
   readonly translates?: () => boolean;
   /** The languages of the project, as its descriptor says them. */
@@ -200,7 +200,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return { root, target, rel: posix(relative(root, target)) };
   };
 
-  const person = options.person ?? personActorId;
+  const signer = options.signer ?? createSigner(personActorId);
   const reviewChanged = (path: string) => options.reviewChanged?.(path);
   const suggestions =
     options.suggestions ??
@@ -209,12 +209,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
       now: options.now,
       documents,
-      person,
+      signer,
       changed: reviewChanged,
     });
   const comments = createManuscriptComments({
     projectDir: options.projectDir,
-    person,
+    signer,
     now: options.now,
     changed: reviewChanged,
     textOf: (path) => {
@@ -334,7 +334,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { rel } = confine(params.path);
-        const context = { author: person(), now: options.now };
+        const context = { author: signer.person(), now: options.now };
         for (const id of params.withdrawn) withdrawSuggestion({ ...where, id }, context);
         const ids = params.suggestions.map(
           ({ id, change, anchor }) =>
@@ -742,7 +742,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       suggestions.undo(params, isTex),
     suggest,
     comments: commenting((params: Methods["manuscript.comments"]["params"]) => ({
-      you: personOf(person()),
+      you: signer.nameOf(signer.person()),
+      ...(signer.signed() === undefined ? { unsigned: true as const } : {}),
       comments: comments.list(confine(params.path).rel),
     })),
     comment: commenting((params: Methods["manuscript.comment"]["params"]) =>

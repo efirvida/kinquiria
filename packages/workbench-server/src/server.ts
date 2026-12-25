@@ -82,7 +82,7 @@ import { createNoteTagsService } from "./notes-tags.js";
 import { newerResult, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPeopleService } from "./people.js";
-import { personActorId } from "./person.js";
+import { createSigner, personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { createPrinted } from "./printed.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
@@ -260,6 +260,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const saved = settings.get({ scope: "user" }).values["sources.contactEmail"]?.value;
       return typeof saved === "string" && saved.trim() !== "" ? saved.trim() : undefined;
     },
+  });
+  const signer = createSigner(personActorId, () => {
+    const name = settings.get({ scope: "user" }).values["person.name"]?.value;
+    return typeof name === "string" && name !== "" ? name : undefined;
   });
   const fullText = createFullTextService({
     projectDir: resolve(options.projectDir),
@@ -469,7 +473,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     documents,
-    person: personActorId,
+    signer,
     usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
     takenNotes: () => notes.takenNames(),
     bind: (labels) => noteTags.bind(labels),
@@ -481,6 +485,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
   const manuscript = createManuscriptService({
     suggestions,
+    signer,
     managed: tectonic,
     documents,
     projectDir: options.projectDir,
@@ -963,7 +968,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const submission = createSubmissionService({
     projectDir: options.projectDir,
     now,
-    person: personActorId,
+    signer,
     manuscript,
     suggestions,
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),

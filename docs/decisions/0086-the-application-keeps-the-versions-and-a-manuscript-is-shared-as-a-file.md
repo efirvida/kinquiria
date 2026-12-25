@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** Accepted by the owner on 2026-12-24, with its mockup (`docs/design/mockups/manuscript-history.html`). The owner had asked for a history as visual as that of an office suite, because Git is not for everyone, and how work is shared while the application is offline.
-**Implementation:** V1 and V2 are built. V3 to V5 are not, nor is opening a version in a tab of its own.
+**Implementation:** V1, V2 and V5 are built. V3 and V4 are not, nor is opening a version in a tab of its own.
 **Related:** [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0075](0075-a-simpler-shell-and-nothing-dead-on-screen.md), OQ5 of `ARCHITECTURE.md`, unit J11 of `odd/tasks/all-records.md`.
 
 ## Context

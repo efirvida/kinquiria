@@ -42,6 +42,7 @@ const defaults: Record<string, Value> = {
   "manuscript.language": DEFAULT_LANGUAGE,
   "manuscript.translate": true,
   "sources.contactEmail": "",
+  "person.name": "",
   "notifications.longTask": true,
   "notifications.longTaskMinutes": 10,
   "notifications.quietHours": {
@@ -132,6 +133,12 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "packages.mirror") valid = value === "" || safeEndpoint(value);
   else if (key === "sources.contactEmail")
     valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+  else if (key === "person.name")
+    valid =
+      typeof value === "string" &&
+      value.length <= 80 &&
+      value === value.trim() &&
+      !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
   else if (key === "manuscript.quietSeconds")

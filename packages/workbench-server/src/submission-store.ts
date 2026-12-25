@@ -25,6 +25,8 @@ export type Finding = Check["sections"][number]["findings"][number];
 
 export interface Said {
   readonly by: string;
+  /** How they signed then; not there while they had given no name. */
+  readonly name?: string;
   readonly at: string;
 }
 /** A check as it was made: what changed since and what was set aside are said when it is read. */
