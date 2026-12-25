@@ -4753,6 +4753,258 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
+    "screen": "files manuscript insert-value-table",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-table",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-cell",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-estimate",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript insert-value-none",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
     "screen": "files manuscript line-missing",
     "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
     "kind": "missing",
@@ -5958,6 +6210,258 @@
   },
   {
     "screen": "files manuscript value",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-own",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-newer",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-changed",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "heading \"Fatigue life of bonded composite joints under variable-amplitude loading\" in main \"File viewer\" > region \"PDF preview\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "heading \"Abstract\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "heading \"# Introduction\" in main \"File viewer\" > region \"PDF preview\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md#decision-3",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files manuscript value-estimate",
+    "item": "tab \"results.tex\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[\"i-file-code\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-2",
+    "reason": "A build saves every open file of the manuscript first, so another file of it does not stay with unsaved changes after a PDF was made, as the page draws it."
+  },
+  {
+    "screen": "files manuscript value-estimate",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
