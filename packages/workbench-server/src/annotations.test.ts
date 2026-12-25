@@ -113,6 +113,34 @@ test("a highlight has no text and a note needs some", () =>
     );
   }));
 
+test("the same passage highlighted twice is one highlight; another page, another PDF or a note is another", () =>
+  withService(async (ctx) => {
+    const { service, dir } = ctx;
+    const base = { qualifiedRef: "thesis:S-0001", anchor: anchorOn(A) };
+    const first = await service.create({ kind: "highlight", ...base });
+    const changes = ctx.changes;
+    const again = await service.create({ kind: "highlight", ...base });
+    assert.equal(again.annotation.id, first.annotation.id);
+    assert.equal(again.annotation.notePath, first.annotation.notePath);
+    assert.equal(ctx.changes, changes);
+    // In another colour it is the same highlight, with the new colour.
+    const green = await service.create({ kind: "highlight", ...base, color: "green" });
+    assert.deepEqual([green.annotation.id, green.annotation.color], [first.annotation.id, "green"]);
+    // After a restart too: it is found in the files, not remembered.
+    assert.equal(
+      (await ctx.again().create({ kind: "highlight", ...base })).annotation.id,
+      first.annotation.id,
+    );
+    for (const other of [
+      { kind: "highlight" as const, qualifiedRef: "thesis:S-0001", anchor: anchorOn(A, 4) },
+      { kind: "highlight" as const, qualifiedRef: "thesis:S-0002", anchor: anchorOn(A) },
+      { kind: "highlight" as const, path: "papers/a.pdf", anchor: anchorOn(A) },
+      { kind: "note" as const, ...base, text: "What it means" },
+    ])
+      assert.notEqual((await service.create(other)).annotation.id, first.annotation.id);
+    assert.equal((await readdir(layoutPath(dir, "notes"))).length, 5);
+  }));
+
 test("a list holds the PDF's annotations by reference, by file or by the bytes, with `current` told apart", () =>
   withService(async ({ service }) => {
     await service.create({
@@ -347,7 +375,12 @@ test("a highlight's colour is stored with it, changed by update, kept by a resta
     assert.equal(plain.annotation.color, undefined);
     assert.doesNotMatch(await readFile(join(dir, plain.annotation.notePath), "utf8"), /"color"/);
 
-    const green = await service.create({ kind: "highlight", ...base, color: "green" });
+    const green = await service.create({
+      kind: "highlight",
+      qualifiedRef: base.qualifiedRef,
+      anchor: anchorOn(A, 4),
+      color: "green",
+    });
     assert.equal(green.annotation.color, "green");
     assert.match(
       await readFile(join(dir, green.annotation.notePath), "utf8"),

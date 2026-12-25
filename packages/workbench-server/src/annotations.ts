@@ -174,6 +174,32 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     if (params.color !== undefined && !isAnnotationColor(params.color))
       throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
     const tags = checkedTags(params.tags);
+    // The same passage highlighted twice is one highlight: the second time answers with the first.
+    if (params.kind === "highlight") {
+      const placed = (at: AnnotationRecord["anchor"]) =>
+        JSON.stringify([
+          at.asset,
+          at.page,
+          at.rects,
+          at.selectors.map((one) =>
+            one.type === "TextQuoteSelector" ? [one.exact, one.prefix, one.suffix] : [one.value],
+          ),
+        ]);
+      const here = placed(anchor);
+      const first = (await scan()).find(
+        ({ record }) =>
+          record.kind === "highlight" &&
+          ("ref" in where
+            ? "ref" in record && record.ref === where.ref
+            : "file" in record && record.file === where.file) &&
+          placed(record.anchor) === here,
+      );
+      if (first !== undefined)
+        // In another colour, it is the first one that changes colour.
+        return params.color !== undefined && params.color !== first.record.color
+          ? update({ id: first.record.id, color: params.color })
+          : { annotation: wire(first.record, first.path, anchor.asset) };
+    }
     const now = options.now().toISOString();
     const id = `R-${randomBytes(4).toString("hex")}`;
     const record: AnnotationRecord = {
