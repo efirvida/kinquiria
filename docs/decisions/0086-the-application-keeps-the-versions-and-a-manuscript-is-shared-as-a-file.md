@@ -17,7 +17,7 @@ Two things were missing, and the help spoke as if they were there.
 ### Versions
 
 1. **Kept by the application, with nothing to set up.** No account, no Git, no words such as commit or branch. Git goes on working for whoever uses it, and is not needed for anything.
-2. **Each save is a version** of a text of the project: manuscript, bibliography, note, script or notebook. A change made by another program is seen when the file is next read, and kept as "changed outside Kinquiria".
+2. **Each save is a version** of a text of the project: manuscript, bibliography, note, script or notebook. The application saves by itself when the person stops typing, so the saves of ten minutes are one version, unless one takes out thirty words or more: what was there then stays apart. A change made by another program is seen when the file is next read, and kept as "changed outside Kinquiria".
 3. **A version can be given a name** ("Sent to Ana", "Submitted"). A named version covers the whole manuscript: its text files, its bibliography and its figures. The application names some by itself: before the agent's changes are written, when a review copy is made, and when a submission is prepared.
 4. **Old versions without a name are thinned**: all of the last day, one for each hour of the last week, one for each day after that. A named one is never removed by the application. The space used is shown, and the person can empty it.
 5. **They are compared in the text**, word by word, with the marks that suggestions already have: added words underlined, removed words struck through, in the manuscript and not in two columns of code.

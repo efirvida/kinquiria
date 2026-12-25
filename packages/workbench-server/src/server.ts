@@ -41,6 +41,8 @@ import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
 import { createGrammarStore } from "./grammar-store.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
+import { createHistory } from "./history.js";
+import { createHistoryService } from "./history-service.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createJupyterLab } from "./jupyterlab.js";
 import {
@@ -395,8 +397,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   // The one place a change made through the document service is announced: `files.changed` with the new
   // revisions, and the typed event of each path's workspace (ADR-0060, Migration step 2).
+  const history = createHistory({
+    projectDir: options.projectDir,
+    now,
+    changed: (paths) => emit({ event: "history.changed", data: { paths: [...paths] } }),
+  });
+  const historyService = createHistoryService({
+    projectDir: options.projectDir,
+    history,
+    documents: () => documents,
+    rootOf: async (path) => (await manuscript.structure({ path })).root,
+  });
   const documents = createDocumentService({
     projectDir: options.projectDir,
+    history,
     changed: (paths, revisions) => {
       void scanner.changed(paths);
       void manuscript.followed(paths);
@@ -451,6 +465,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const suggestions = createSuggestionsService({
     projectDir: options.projectDir,
     maps: mapSuggestions,
+    history: { wrote: history.wrote, list: history.list, keep: historyService.keep },
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
     documents,
@@ -1397,6 +1412,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.undoDecision": (params) => manuscript.undoDecision(params),
     "manuscript.suggest": (params) => manuscript.suggest(params),
+    "history.list": (params) => historyService.list(params),
+    "history.read": (params) => historyService.read(params),
+    "history.covers": (params) => historyService.covers(params),
+    "history.name": (params) => historyService.name(params),
+    "history.unname": (params) => historyService.unname(params),
+    "history.restore": (params) => historyService.restore(params),
+    "history.space": () => historyService.space(),
+    "history.clear": () => historyService.clear(),
     "manuscript.comments": (params) => manuscript.comments(params),
     "manuscript.comment": (params) => manuscript.comment(params),
     "manuscript.comment.reply": (params) => manuscript.reply(params),
@@ -1606,6 +1629,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await application.close();
       await reviews.close();
       await agent.close();
+      await history.settled();
       listeners.clear();
     },
   };

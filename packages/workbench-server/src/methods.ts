@@ -3084,6 +3084,68 @@ export const METHODS = {
     /** `you`: the name of the person at the keyboard, as others see it on their comments. */
     result: object({ you: nonEmpty(), comments: array(manuscriptComment) }),
   },
+  // The versions of the texts (ADR-0086), kept by the application. `id`: of a version, or of one with a name.
+  "history.list": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        /** Oldest first; the last is the text as it was last saved. */
+        versions: array(
+          object({
+            id: nonEmpty(),
+            at: str(),
+            by: array(oneOf(["you", "agent", "outside"])),
+            added: int(),
+            removed: int(),
+          }),
+        ),
+        /** Those with a name, of the person or (`own`) of the application, that have this file. */
+        named: array(
+          object(
+            { id: nonEmpty(), at: str(), files: int() },
+            {
+              name: nonEmpty(),
+              own: oneOf(["before-agent", "before-restore", "sent", "submission"]),
+            },
+          ),
+        ),
+      },
+      /** The last save could not be kept: the code of the error. */
+      { problem: nonEmpty() },
+    ),
+  },
+  "history.read": {
+    params: object({ path: nonEmpty(), id: nonEmpty() }),
+    result: object({ text: str() }),
+  },
+  /** What a version with a name would keep now. */
+  "history.covers": {
+    params: object({ path: nonEmpty() }),
+    result: object({ texts: int(), bibliographies: int(), figures: int() }),
+  },
+  /** Names the text as it is now with all of its manuscript, or, with `id`, one of the list. */
+  "history.name": {
+    params: object({ path: nonEmpty(), name: nonEmpty() }, { id: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "history.unname": { params: object({ id: nonEmpty() }), result: empty },
+  /** `files`: how many changed. What was there is a version before anything is written. */
+  "history.restore": {
+    params: object({ path: nonEmpty(), id: nonEmpty(), baseRevision: revision }),
+    result: object({ files: int(), revision }),
+  },
+  "history.space": {
+    params: empty,
+    result: object({
+      versions: int(),
+      files: int(),
+      bytes: int(),
+      named: int(),
+      /** Those without a name older than thirty days, and what removing them would free. */
+      old: object({ versions: int(), bytes: int() }),
+    }),
+  },
+  "history.clear": { params: empty, result: empty },
   "manuscript.comment": {
     params: object({ path: nonEmpty(), anchor: textAnchor, kind: commentKind, text: nonEmpty() }),
     result: object({ id: nonEmpty() }),
@@ -3905,6 +3967,8 @@ export const EVENTS = {
   /** `revisions` is by path, `absent` for a path that no longer exists, for the changes the document service made. */
   "files.changed": object({ paths: array(nonEmpty()) }, { revisions: record(nonEmpty()) }),
   "annotations.changed": object({}),
+  /** The versions of these files are others: read them again. */
+  "history.changed": object({ paths: array(nonEmpty()) }),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   /** A comment or a suggestion on this manuscript was made, changed or decided: read them again. */
   "manuscript.review.changed": object({ path: nonEmpty() }),

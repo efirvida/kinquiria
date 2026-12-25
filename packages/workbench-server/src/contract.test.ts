@@ -939,6 +939,19 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.comment.resolve", { commentId, resolved: true });
         await exercise("manuscript.comment.place", { commentId, anchor });
         await exercise("manuscript.comments", { path });
+        const named = (await exercise("history.name", { path, name: "Contract" })) as {
+          id: string;
+        };
+        await exercise("history.covers", { path });
+        await exercise("history.list", { path });
+        await exercise("history.read", { path, id: named.id });
+        const { revision: asKept } = (await exercise("manuscript.read", { path })) as {
+          revision: string;
+        };
+        await exercise("history.restore", { path, id: named.id, baseRevision: asKept });
+        await exercise("history.unname", { id: named.id });
+        await exercise("history.space", {});
+        await exercise("history.clear", {});
         await exercise("manuscript.comment.delete", { commentId });
         await exercise("manuscript.suggest", {
           path,

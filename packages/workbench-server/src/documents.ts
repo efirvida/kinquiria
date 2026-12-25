@@ -48,6 +48,7 @@ import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { History, HistoryAuthor } from "./history.js";
 import {
   emptyNotebook,
   languageOf,
@@ -89,6 +90,8 @@ export interface DocumentServiceOptions {
   readonly projectDir: string;
   /** Called once per change made through this service, with the new revision of each path (`absent` when gone). */
   readonly changed: Changed;
+  /** The versions of the texts (ADR-0086): told of each write, and of a change made by another program. */
+  readonly history?: Pick<History, "wrote" | "outside" | "moved">;
   /** For tests: the rename that makes a write visible. */
   readonly renameFn?: typeof rename;
 }
@@ -103,6 +106,8 @@ export interface Commit {
   readonly limit: number;
   /** The refusal for bytes above `limit`. */
   readonly tooLarge: string;
+  /** Who writes it, for its versions. Default: the person. */
+  readonly by?: HistoryAuthor;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
@@ -216,11 +221,13 @@ export function createDocumentService(options: DocumentServiceOptions) {
       if (skippedPath(path)) continue;
       await serial(async () => {
         const { target, rel } = confine(path);
-        const revision = await readFile(target).then(revisionOf, (error: unknown) => {
-          if (errno(error) === "ENOENT") return ABSENT;
+        const bytes = await readFile(target).catch((error: unknown) => {
+          if (errno(error) === "ENOENT") return undefined;
           throw error;
         });
+        const revision = bytes === undefined ? ABSENT : revisionOf(bytes);
         if (announced.get(rel) === revision) return;
+        if (bytes !== undefined) void options.history?.outside(rel, bytes);
         announced.set(rel, revision);
         changed(rel, revision);
       }).catch(() => undefined); // Outside the project, a symlink, unreadable: not ours to announce.
@@ -234,13 +241,15 @@ export function createDocumentService(options: DocumentServiceOptions) {
   function commit(change: Commit): Promise<{ revision: string }> {
     return serial(async () => {
       if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
-      const current = revisionOf(await readBytes(change.target, change.limit));
+      const before = await readBytes(change.target, change.limit);
+      const current = revisionOf(before);
       if (current !== change.baseRevision)
         throw new MethodError("conflict", "the file changed since it was read", {
           revision: current,
         });
       await replaceFile(change.target, change.bytes);
       const revision = revisionOf(change.bytes);
+      void options.history?.wrote(change.rel, before, change.bytes, change.by);
       announce({ [change.rel]: revision });
       return { revision };
     });
@@ -661,6 +670,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           throw new MethodError("rejected", "content too large");
         await writeNew(target, bytes);
         const revision = revisionOf(bytes);
+        if (bytes.length > 0) void options.history?.wrote(rel, undefined, bytes);
         announce({ [rel]: revision });
         return { revision };
       }),
@@ -778,6 +788,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           for (const path of await filesUnder(to.target, to.rel))
             revisions[path.rel] = await hashFile(path.target);
         }
+        void options.history?.moved(from.rel, to.rel);
         announce({ [from.rel]: ABSENT, ...revisions });
         return {};
       }),

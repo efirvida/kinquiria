@@ -732,6 +732,7 @@ const MOVE_LABELS: Record<MigrationEntry, string> = {
   notes: "Notes",
   proposals: "Proposals",
   comments: "Comments on the manuscripts",
+  history: "Versions of the texts",
   submission: "Checks before submitting",
   vocabulary: "Keyword records",
   librarySelection: "Library selection",
