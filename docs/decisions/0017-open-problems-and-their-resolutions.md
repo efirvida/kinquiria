@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted (intent, 2026-12-10, acceptance review; not built; to build before the first version is released). History: Proposed (no spike run)
-**Implementation:** none. No record kind, tool or case family exists yet.
+**Implementation:** none. No record kind, tool or case family exists yet. The trial of option D was done once on 2026-12-25 on a demonstration library ([result](../../experiments/open-problems/README.md)): every proposal rested on its passage, and nine of twelve problems were missed.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0010](0010-acquisition-and-enrichment.md) decision 8; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0016](0016-ledger-and-code-harness.md); classification epic #162, cases #164, spike #165, taxonomy #174, assignments #175
 

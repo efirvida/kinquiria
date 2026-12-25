@@ -1,0 +1,109 @@
+# ADR-0087 — An analysis can run on another computer
+
+**Date:** 2026-12-25
+**Status:** Proposed. The owner asked for it on 2026-12-25: run analyses remotely, with or without the agent, on a cluster, on Google Colab or on a computer reached by SSH. The details are a first proposal and wait for the owner.
+**Implementation:** none against a real computer. `packages/compute` has the contract (grants, recoverable runs) and a simulated remote backend.
+**Supersedes:** the closing of M5 "for lack of demand" (2026-10-23, `odd/tasks/m5-extensions-and-remote-compute.md`): the owner's request is the demand.
+**Related:** [ADR-0003](0003-core-extension-boundary.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs); [ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md); [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md); [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md); issue #35 (Slurm)
+
+## Context
+
+Scripts and notebooks run on the person's computer. Some analyses need more: days of time, more memory, a GPU, or data that already is on the cluster. Today the person leaves the application, copies files by hand, and brings back results that nothing ties to the code that made them. That tie is what the application is for.
+
+What carries the weight:
+
+1. **The run outlives the connection.** The laptop is closed, the network falls. A job must go on, and the application must find it again.
+2. **The person's access is theirs.** Keys, passwords and second factors are not the application's to read or keep.
+3. **Data leaves the computer.** Some may not (patients, agreements). What goes, and where, is seen before it goes.
+4. **A cluster has rules**: no work on the login node, queues, accounts, often no internet on the nodes.
+5. **A remote result is worth what a local one is** only if code, data, environment and machine are recorded.
+
+Checked on 2026-12-25: Google publishes a [Colab CLI](https://github.com/googlecolab/google-colab-cli) (Apache-2.0, Linux and macOS, not Windows) that opens a runtime, runs a script or a notebook, moves files and stops it. Colab's [FAQ](https://research.google.com/colaboratory/faq.html) restricts SSH and remote control on runtimes of accounts with no compute units, and says runtimes can end without notice. Slurm gives the id of a job with [`sbatch --parsable`](https://slurm.schedmd.com/sbatch.html) and its state as JSON with [`sacct --json`](https://slurm.schedmd.com/sacct.html). None of it has been tried here.
+
+## Decision
+
+1. **Where it runs is a choice of the run**, beside the environment: *This computer* (the default) or a computer the person added. Scripts and notebooks have the same button and the same record wherever they run. Nothing else in the application changes with the place.
+
+2. **Three kinds of computer, one contract** (`ComputeBackend`: submit, poll, cancel, and now send and bring files):
+   - **A computer by SSH.** The job is started detached, writes its state and its output to its own folder, and is found again after a disconnection.
+   - **A cluster by SSH.** The same connection, with the job sent to Slurm: time, memory, cores, GPU, partition and account. Nothing but sending, asking and copying is done on the login node. The state is asked for at most once a minute.
+   - **Google Colab**, through Google's own CLI, which the person installs and signs in to. The runtime is stopped when the run ends, fails or is cancelled. No tunnel or other way around its terms.
+
+   Another queue (PBS, SGE) or a cloud is another backend and not another design.
+
+3. **The access is the system's.** The application calls the `ssh` of the computer with the person's own configuration. It never reads a private key and never keeps a password. A second factor or a new host key is asked in a window, with what `ssh` says. A computer is added by the person, by name; the application does not look for computers.
+
+4. **What goes is shown first**: the code, the declared input files, and the environment, with their sizes and the destination. Never the whole project, the library or its PDFs. A project can be marked *stays on this computer*, and then no run leaves it. Colab says that the files go to Google.
+
+5. **The environment travels as its lock** ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md)), solved also for the platform of the other computer. Where the nodes have no internet it goes packed. If the person prefers what the cluster has (`module load …`), they write those lines and the run is recorded as *not pinned*.
+
+6. **What comes back** is the output, the log and the files the run declares, each with its hash. A large file can stay there: the record keeps its path, size and hash, and *Bring* copies it. The run record has what a local one has, plus the name the person gave to the computer, its processor, memory and GPU, the id of the job, and the times in the queue and running. A value of a remote run enters the manuscript as any other.
+
+7. **What is not known is said.** A computer that does not answer leaves the run as *not known since 14:20*, never as finished or failed. A job that ran out of time or memory says so.
+
+8. **With the agent, the person approves.** The agent can propose a remote run (the place, the resources, what is sent, the longest time and the cost when it can be known) and it is a card the person accepts, as any change ([ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md)). The approval is for that run, or for a number of runs, on one computer, until a date (`Grant`). The agent has no shell on the other computer and never sees a credential. Without a model everything of this record works the same.
+
+9. **An interactive notebook on another computer comes last.** The kernel is one more process at the end of an `ssh`, but a session that depends on the connection is another problem than a job: variables are lost when it falls. Runs of a whole notebook come first.
+
+**Order:** SSH; Slurm; Colab; the remote kernel. Each is useful alone. The *Jobs* card of ADR-0043 is where they are seen. Mockups before building.
+
+## Options considered
+
+### Option A — Only document how to do it by hand
+
+- **Pros:** Nothing to build.
+- **Cons:** The results return with no tie to the code, data and environment.
+- **Rejected because:** it is today's gap.
+
+### Option B — A terminal inside the application
+
+- **Pros:** Anything can be done with it.
+- **Cons:** Nothing of what is done is recorded, and an agent with it would have the person's whole access.
+- **Rejected because:** of points 2 and 5 of the context. The person already has a terminal.
+
+### Option C — A server of ours on the other computer (as VS Code's or JupyterHub)
+
+- **Pros:** Good for interactive work.
+- **Cons:** Something to install, update and keep safe on computers that are not the person's; many clusters forbid it on the login node.
+- **Rejected because:** `ssh` and the queue are already there.
+
+### Option D — Slurm's REST API instead of SSH
+
+- **Pros:** Structured answers.
+- **Cons:** The centre must run it and give tokens. Files still need another way.
+- **Rejected as the first way**, not for good: it would be another backend.
+
+### Option E — One cloud of ours
+
+- **Rejected because:** it would make the application a service, with accounts, costs and other people's data.
+
+## Consequences
+
+### Positive
+
+- A result of a cluster has the same provenance as one of the laptop.
+- The laptop can be closed.
+- The same record serves for a workstation in the next room and for a national centre.
+
+### Negative
+
+- Every centre is different. Some will not work, or only with lines the person writes.
+- Solving an environment for another platform can fail where the local one works.
+- Colab can change its CLI, its limits or its terms, and it is not offered on Windows.
+- Copies of data remain on the other computer until the person deletes them: the record says where, and *Delete there* is offered and never automatic.
+- It cannot be tested only with simulations: it needs a computer by SSH and a small Slurm in a container, and one real centre before it is called done.
+
+### Neutral
+
+- ADR-0003 asks for demonstrated demand and for the reuse test (#58) before remote execution. The demand is this request; #58 is still open, and accepting this record sets that condition aside for this case.
+
+## Compliance
+
+- **ADR-0042:** the record says what isolated the run. On another computer it is the account of the person, and it says so.
+- **ADR-0046:** the confirmation shows what goes, where, and for how long.
+- **ADR-0077:** no code sessions come back with this: the agent proposes a run, and does not work on the other computer.
+
+## Asked of the owner
+
+1. A real job and a computer to try it on, with permission to use it, when the first part is built.
+2. Whether this enters the first version or comes after it.
