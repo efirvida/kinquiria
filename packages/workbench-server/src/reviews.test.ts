@@ -109,6 +109,10 @@ test("a panel goes from the proposal to the letter, and a person starts, answers
       assert.doesNotMatch(user, /agent panel/, "no opinion recorded before is told to a referee");
     }
 
+    await assert.rejects(
+      call("reviews.answers.draft", { id: draft.id, concern: "r1-1", also: ["r9-9"] }),
+      /no major concern/,
+    );
     const { text } = await call("reviews.answers.draft", { id: draft.id, concern: "r1-1" });
     assert.match(text, /limitation/);
     const answers = [{ concern: "r2-1", text: "I added the interval." }];

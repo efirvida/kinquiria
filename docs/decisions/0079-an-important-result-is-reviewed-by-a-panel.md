@@ -76,7 +76,7 @@ What was open is settled with the simplest choice that can be changed later (202
 - **Reviewers and judges have no tools.** All that they read goes in one call: their profile, the evidence, and the texts as they were frozen. So no reviewer can look for another's report or for the agent's reasons, and a text that gives orders has nothing to act with. The work is given whole, up to 200,000 characters, or the review does not start. Data, code and sources follow up to 300,000 in all; what is cut or left out is named, to them and to the person. For a manuscript, the works it cites are given by their abstracts.
 - **They run inside the application,** as calls of their own behind the same delegation service, five at a time at most. The keys and the servers of models stay in its memory.
 - **An answer out of shape is asked for once more** with what was wrong. After that, the reviewer is shown as missing with the reason, and the person can ask again. A panel goes on with two valid reports or more.
-- **One reviewer keeps a concern open.** It is settled when who raised it says *resolved* or *changed my mind* and nobody says *not resolved*. A second report that never came settles nothing. Judges receive what is open and the author has not accepted. Similar concerns of two reviewers are not joined.
+- **One reviewer keeps a concern open.** It is settled when who raised it says *resolved* or *changed my mind* and nobody says *not resolved*. A second report that never came settles nothing. Judges receive what is open and the author has not accepted. Similar concerns of two reviewers are not joined; since 2026-12-25 they are shown together (see the amendment).
 - **Default reviewers.** A *Review* has one for each model of Settings › Reviewing, from two to five, spread over the families. A *Panel* has none until it is proposed or written. The models are the same for every kind of subject.
 - **After a revision** there are no new first reports: the open concerns, the author's answers, second reports, judges.
 - **Evidence that exists:** a quotation is in the text of its source; the place it points at, as the ledger's check says; a reproduction recorded in the ledger; whether this version of a script ran whole in a clean session, or a notebook holds an error; values of a manuscript that are the ledger's; cited works that are in the library. **Listed as not checked:** running a calculation again and comparing its numbers, a known case, units, and numbers typed by hand.
@@ -84,3 +84,13 @@ What was open is settled with the simplest choice that can be changed later (202
 - **The cost** is told before the start as calls and tokens, from the least (no major concern) to the most (all disputed). It is estimated from the length of the texts; there is no estimate in money.
 
 Not measured: whether specialities, second reports or judges find more (points 1 to 4 above).
+
+## Amendment 2026-12-25: what says the same is answered once
+
+In the reviews of the worked example, five reviewers of a manuscript raised 25 major concerns, and all five said that the species are treated as independent, about the same sentence. The author was asked to write 25 answers.
+
+- **Concerns of different reviewers that point at the same words, one quotation inside the other, and share a longer word of their titles are shown together**, with what each one says under their name and one box for the answer. For a claim, which is one sentence, the titles have to share two words. It is a rule of words, with no model and no cost.
+- **Nothing is joined in the record.** The answer is kept for each concern, each reviewer decides on their own, and each check of the ledger stays apart. The letter shows them together in the same way, and counts them so.
+- **The person can answer each one apart.** The rule can put two different concerns about one sentence side by side; it cannot hide one.
+
+On the three reviews at hand: 25 concerns in 10 places, 25 in 13 and 29 in 17, read by hand. Not measured on other subjects or languages.

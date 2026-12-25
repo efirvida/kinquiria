@@ -18,6 +18,8 @@ const MAJOR: Record<string, readonly [title: string, why: string, settles: strin
   [PANEL[0][0]]: ["Two load blocks were left out and the text does not say so", "With them the factor is 3.4, not 2.", "Say it and give the reason, or put them back."],
   [POLYMERS]: ["The specimens may have warmed up", "At this frequency an epoxy can heat itself, which changes its life. No temperature is reported.", "A temperature record, or a test at a lower frequency."],
 };
+/** What the statistician adds: the same as the experimentalist, about the same words. */
+const SAME = ["The resin lot of a batch is not in the model", "The resin lot is not in the model, so its effect is counted as the effect of the geometry.", "The lot as a factor of the fit."] as const;
 const MINOR = ["Name the spectrum in the title or the abstract", "Give the load ratio in the caption of Figure 3", "Say how many tests ended without failure", "Use one symbol for the stress amplitude", "Cite the standard for the counting method"];
 /** Words of C-004 as it is in the test ledger. */
 const POINTS = "exceeds the baseline by at least 30 %";
@@ -41,6 +43,7 @@ export function panelModels(slow: readonly string[] = []): PanelModels {
         needed: "Say what was left out.",
         concerns: [
           ...(major === undefined ? [] : [{ weight: "major", title: major[0], pointsAt: { kind: "passage", text: POINTS }, why: major[1], settles: major[2] }]),
+          ...(name === PANEL[2][0] ? [{ weight: "major", title: SAME[0], pointsAt: { kind: "passage", text: POINTS }, why: SAME[1], settles: SAME[2] }] : []),
           { weight: "minor", title: MINOR[speaks], pointsAt: { kind: "passage", text: POINTS }, why: "It helps who reads.", settles: "A word." },
         ],
         cannotJudge: speaks === 0 ? ["Whether the gain holds for other laminates: there are no data."] : speaks === 1 ? ["The original strain records: they are not in the project."] : [],
@@ -93,7 +96,11 @@ export async function seedReview(app: LibraryApp, step: "draft" | "reports" | "a
   await expect.poll(async () => (await read(app, id)).step).toBe("answers");
   const major = (await read(app, id)).rounds[0]!.concerns.filter(({ weight }) => weight === "major");
   const said = ["The text now says so, with both figures.", "Within lot R-4417 alone the gain is 27 % (12 joints).", "Added: 30 %, with a 95 % interval from 11 % to 52 %."];
-  const answers = major.map(({ id: concern }, i) => ({ concern, text: step === "answers" && i === 0 ? "" : (said[i] ?? (step === "answers" ? "" : "Temperature was not recorded.")) }));
+  const answers = major.map(({ id: concern, title }, n) => {
+    // The two that say the same have one answer; the statistician's comes after the interval.
+    const i = title === SAME[0] ? 1 : n > 3 ? n - 1 : n;
+    return { concern, text: step === "answers" && i === 0 ? "" : (said[i] ?? (step === "answers" ? "" : "Temperature was not recorded.")) };
+  });
   await app.call(step === "answers" ? "reviews.answers.save" : "reviews.answers.send", { id, answers });
   if (step === "finished") await expect.poll(async () => (await read(app, id)).step).toBe("finished");
   return id;

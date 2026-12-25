@@ -267,14 +267,19 @@ For each: a short name of the speciality (no person's name), what this referee k
   );
 }
 
-/** Drafts the author's answer to one concern. It is only a draft: the person edits it and sends it, or not. */
-export function answerDraftTask({ review, texts }: Briefing, concern: Concern): ReviewTask {
+/** Drafts the author's answer to one concern, or to several that say the same. It is only a draft: the person edits it and sends it, or not. */
+export function answerDraftTask(
+  { review, texts }: Briefing,
+  concerns: readonly Concern[],
+): ReviewTask {
   const round = currentRound(review);
   return task(
-    `Help the author of a scientific work to answer one concern of a referee. Write a short answer that the author can edit, in the first person of the author and in the language of the work.
+    `Help the author of a scientific work to answer ${concerns.length === 1 ? "one concern of a referee" : "with one text the concerns that several referees raise about the same point"}. Write a short answer that the author can edit, in the first person of the author and in the language of the work.
 Use only what the material holds. When it holds what answers the concern, point at it. When it does not, say plainly that it is a limitation, or name what would have to be done as something not done yet. Never claim an analysis, a number or a change that is not in the material.`,
     [
-      ["Concern", concernData(review, concern)],
+      concerns.length === 1
+        ? ["Concern", concernData(review, concerns[0] as Concern)]
+        : ["Concerns", concerns.map((concern) => concernData(review, concern))],
       ["Checks made by programs", evidenceData(round.evidence)],
       ...itemSections(
         round.frozen.filter((item) => item.given !== "not" && item.only === undefined),

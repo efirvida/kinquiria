@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { listOf } from "../../../i18n/list";
 import { goClaim, goFile, HREF } from "../../../route";
 import { dollars } from "../../../ui/amounts";
@@ -50,6 +50,46 @@ export function PointsAt({ concern, round }: { concern: Concern; round: Round | 
       <blockquote className="quote">“{concern.pointsAt.text}”</blockquote>
       <p className="meta">{where}</p>
     </>
+  );
+}
+
+/** What the concerns shown together say: one plainly, several each under the name of who raised it. */
+export function Said({
+  group,
+  name,
+  settles = false,
+}: {
+  group: readonly Concern[];
+  name(id: string): string;
+  settles?: boolean;
+}) {
+  const { t } = useLingui();
+  const needed = (concern: Concern) =>
+    settles && (
+      <p>
+        <Trans>
+          <b>What would settle it:</b> {concern.settles}
+        </Trans>
+      </p>
+    );
+  if (group.length === 1)
+    return group.map((concern) => (
+      <Fragment key={concern.id}>
+        <p>{concern.why}</p>
+        {needed(concern)}
+      </Fragment>
+    ));
+  return (
+    <ul className="rp-said" aria-label={t`What each one says`}>
+      {group.map((concern) => (
+        <li key={concern.id}>
+          <p>
+            <b>{name(concern.raisedBy)}.</b> {concern.why}
+          </p>
+          {needed(concern)}
+        </li>
+      ))}
+    </ul>
   );
 }
 

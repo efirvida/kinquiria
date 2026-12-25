@@ -495,11 +495,6 @@ msgstr ""
 msgid "{0, plural, one {link} other {links}}"
 msgstr ""
 
-#. placeholder {0}: concern.judgments.length
-#: src/renderer/views/agent/review/Outcome.tsx
-msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
-msgstr ""
-
 #. placeholder {0}: outcome.unsure
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "{0, plural, one {One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.} other {# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.}}"
@@ -1636,6 +1631,10 @@ msgstr ""
 msgid "{items, plural, one {# item} other {# items}}"
 msgstr ""
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{judges, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
+msgstr ""
+
 #: src/renderer/views/library/Ranking.tsx
 msgid "{key} citations"
 msgstr ""
@@ -1706,7 +1705,7 @@ msgid "{left, plural, one {# reference without a theme} other {# references with
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
-msgid "{left} of {all} without an answer. They will be sent as not answered."
+msgid "{left} of {places} without an answer. They will be sent as not answered."
 msgstr ""
 
 #. placeholder {0}: i18n.number(drawn.missing)
@@ -3027,7 +3026,7 @@ msgid "<0>The review of {from} was already in.</0> There is nothing new in this 
 msgstr ""
 
 #. placeholder {0}: concern.settles
-#: src/renderer/views/agent/review/Answers.tsx
+#: src/renderer/views/agent/review/pieces.tsx
 msgid "<0>What would settle it:</0> {0}"
 msgstr ""
 
@@ -4470,6 +4469,10 @@ msgstr ""
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Answer actions"
+msgstr ""
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Answer each one apart"
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
@@ -18665,6 +18668,10 @@ msgstr ""
 msgid "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
 msgstr ""
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "The ones that say the same are answered together."
+msgstr ""
+
 #: src/renderer/views/settings/Project.tsx
 msgid "The ones you read and write, with commas between them."
 msgstr ""
@@ -20719,6 +20726,10 @@ msgstr ""
 #: src/renderer/views/settings/Project.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "What each library is for"
+msgstr ""
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "What each one says"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts

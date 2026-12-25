@@ -12,8 +12,8 @@
     ['A neighbouring field: polymers', 'Questions what the others take for granted', 'Claude Opus 5.5'],
   ];
   const MAJOR = [
-    { title: 'Batch and resin lot change together', by: 'Experimental method, Statistics', quote: ['B3 was cast with resin lot R-4502.', 'sections/methods.tex, line 9'],
-      why: 'The gain could come from the resin and not from the geometry.', need: 'A comparison inside one lot, or a sentence that says it cannot be separated.',
+    { title: 'Batch and resin lot change together', by: 'Experimental method and Statistics of life data', quote: ['B3 was cast with resin lot R-4502.', 'sections/methods.tex, line 9'],
+      said: [['Experimental method', 'The gain could come from the resin and not from the geometry.', 'A comparison inside one lot, or a sentence that says it cannot be separated.'], ['Statistics of life data', 'The resin lot is not in the model, so its effect is counted as the effect of the geometry.', 'The lot as a factor of the fit.']],
       answer: 'Within lot R-4417 alone the gain is 27 % (12 joints). Added to the results as a second row of Table 4.', settled: ['Resolved', 'Both reviewers accept the comparison inside one lot.'] },
     { title: 'The 30 % has no interval', by: 'Statistics', quote: ['fatigue life exceeds the baseline by 30 %', 'sections/results.tex, line 27'],
       why: 'With 18 joints and this scatter the gain could be small.', need: 'An interval for the ratio of the lives.',
@@ -55,13 +55,13 @@
     ${evidence(true)}${about}`;
 
   /* ---- 3. The person answers ---- */
-  $('#rp-answer').innerHTML = `<p>The five reports are in: <b>4 major concerns</b> and 5 minor ones. Answer the major ones; each reviewer then reads your answer and the other reports.</p>
+  $('#rp-answer').innerHTML = `<p>The five reports are in: <b>5 major concerns</b> and 5 minor ones. Answer the major ones; each reviewer then reads your answer and the other reports. The ones that say the same are answered together.</p>
     <div class="rp-concerns" aria-label="Major concerns" role="group">${MAJOR.map((c, i) => `
       <details class="rp-concern"${c.answer || i !== 2 ? '' : ' open'}><summary>${small('chevron-right')}<span class="grow"><b>${c.title}</b><span class="meta">${c.by}</span></span><span class="st st-sm" data-state></span></summary>
-        <div class="rp-body">${quote(...c.quote)}<p>${c.why}</p><p><b>What would settle it:</b> ${c.need}</p>
+        <div class="rp-body">${quote(...c.quote)}${c.said ? `<ul class="rp-said" aria-label="What each one says">${c.said.map(([who, why, need]) => `<li><p><b>${who}.</b> ${why}</p><p><b>What would settle it:</b> ${need}</p></li>`).join('')}</ul>` : `<p>${c.why}</p><p><b>What would settle it:</b> ${c.need}</p>`}
           <label class="field-label" for="rp-a${i}">Your answer</label>
           <textarea class="textarea" id="rp-a${i}" rows="3" placeholder="Answer with a result, a change in the text, or say that it is a limitation.">${c.answer}</textarea>
-          <div class="msg-actions"><button class="btn btn-sm" type="button" data-draft>${icon('sparkle')}Draft an answer</button><button class="btn btn-sm" type="button" data-limit>It is a limitation</button></div></div>
+          <div class="msg-actions"><button class="btn btn-sm" type="button" data-draft>${icon('sparkle')}Draft an answer</button><button class="btn btn-sm" type="button" data-limit>It is a limitation</button>${c.said ? '<button class="btn btn-ghost btn-sm" type="button">Answer each one apart</button>' : ''}</div></div>
       </details>`).join('')}</div>
     <div class="msg-actions rp-end"><button class="btn btn-primary" type="button" id="rp-send">Send the answers</button><span class="meta" id="rp-left" role="status"></span></div>
     <details class="ref-fold"><summary>${small('chevron-right')}<span class="label">Minor concerns</span><span class="meta">5, no answer needed</span></summary><ul class="rp-list">${MINOR.map((m) => `<li><span class="grow">${m}</span></li>`).join('')}</ul></details>

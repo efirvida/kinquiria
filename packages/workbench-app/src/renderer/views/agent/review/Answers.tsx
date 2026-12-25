@@ -1,37 +1,51 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBridge } from "../../../bridge/bridge";
+import { listOf } from "../../../i18n/list";
 import { AgentButton } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
-import { DetailsFold, EvidenceFold, MinorFold, PointsAt, ReportsFold, usePeople } from "./pieces";
-import type { Concern, Review, Round } from "./review-model";
+import {
+  DetailsFold,
+  EvidenceFold,
+  MinorFold,
+  PointsAt,
+  ReportsFold,
+  Said,
+  usePeople,
+} from "./pieces";
+import { type Concern, type Review, type Round } from "./review-model";
+import { together } from "./together";
 
 type Answer = Round["answers"][number];
 const SAVE_AFTER = 700;
 
-/** One major concern, with the box where the person answers it. */
+/** A major concern, or several that say the same, with the box where the person answers. */
 function ConcernToAnswer({
-  concern,
+  group,
   round,
-  by,
+  name,
   answer,
   opened,
   busy,
   onChange,
   onDraft,
+  onApart,
 }: {
-  concern: Concern;
+  group: readonly [Concern, ...Concern[]];
   round: Round;
-  by: string;
+  name(id: string): string;
   answer: Answer | undefined;
   opened: boolean;
   busy: boolean;
-  onChange(next: Answer): void;
+  onChange(next: Omit<Answer, "concern">): void;
   onDraft(): void;
+  onApart(): void;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(opened);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [concern] = group;
+  const by = listOf(group.map(({ raisedBy }) => name(raisedBy)));
   const text = answer?.text ?? "";
   const answered = text.trim() !== "";
   const limitation = t`We accept it, and the discussion now names it as a limitation.`;
@@ -54,12 +68,7 @@ function ConcernToAnswer({
       </summary>
       <div className="rp-body">
         <PointsAt concern={concern} round={round} />
-        <p>{concern.why}</p>
-        <p>
-          <Trans>
-            <b>What would settle it:</b> {concern.settles}
-          </Trans>
-        </p>
+        <Said group={group} name={name} settles />
         <label className="field-label" htmlFor={`rp-a-${concern.id}`}>
           {t`Your answer`}
         </label>
@@ -72,7 +81,7 @@ function ConcernToAnswer({
           value={text}
           onChange={(event) =>
             // Other words are no longer the words that accept it.
-            onChange({ concern: concern.id, text: event.target.value })
+            onChange({ text: event.target.value })
           }
         />
         <div className="msg-actions">
@@ -92,11 +101,16 @@ function ConcernToAnswer({
             type="button"
             onClick={() => {
               box.current?.focus();
-              onChange({ concern: concern.id, text: limitation, accepted: true });
+              onChange({ text: limitation, accepted: true });
             }}
           >
             {t`It is a limitation`}
           </button>
+          {group.length > 1 && (
+            <button className="btn btn-ghost btn-sm" type="button" onClick={onApart}>
+              {t`Answer each one apart`}
+            </button>
+          )}
         </div>
       </div>
     </details>
@@ -120,6 +134,14 @@ export function Answers({
   const [answers, setAnswers] = useState<ReadonlyMap<string, Answer>>(
     () => new Map(round.answers.map((one) => [one.concern, one])),
   );
+  const [apart, setApart] = useState<ReadonlySet<string>>(new Set());
+  const textOf = (concern: Concern) => answers.get(concern.id)?.text.trim() ?? "";
+  // The ones that have different answers were answered one by one.
+  const groups = together(major, review.subject.kind).flatMap((group) =>
+    group.some((one) => apart.has(one.id) || textOf(one) !== textOf(group[0] as Concern))
+      ? group.map((one) => [one])
+      : [group],
+  ) as [Concern, ...Concern[]][];
   const [drafting, setDrafting] = useState(false);
   const [sending, setSending] = useState(false);
   // What is written is kept as it is written: also when the person goes to another page.
@@ -146,26 +168,33 @@ export function Answers({
   }, []);
   const shown = useRef(answers);
   /** Shows an answer and keeps it: at once, or a moment after the last key while the person types. */
-  const keep = (next: Answer, after: number) => {
-    const now = new Map(shown.current).set(next.concern, next);
+  const keep = (group: readonly Concern[], next: Omit<Answer, "concern">, after: number) => {
+    const now = new Map(shown.current);
+    for (const { id: concern } of group) now.set(concern, { concern, ...next });
     shown.current = now;
     unsaved.current = now;
     setAnswers(now);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current(), after);
   };
-  const draft = async (concern: string) => {
+  const draft = async (group: readonly [Concern, ...Concern[]]) => {
     setDrafting(true);
     await act(async () => {
-      const { text } = await bridge.request("reviews.answers.draft", { id, concern });
+      const [concern, ...also] = group.map((one) => one.id) as [string, ...string[]];
+      const { text } = await bridge.request("reviews.answers.draft", {
+        id,
+        concern,
+        ...(also.length > 0 && { also }),
+      });
       // What the person had written stays over it.
       const own = shown.current.get(concern)?.text.trim() ?? "";
-      keep({ concern, text: own === "" ? text : `${own}\n\n${text}` }, 0);
+      keep(group, { text: own === "" ? text : `${own}\n\n${text}` }, 0);
     });
     setDrafting(false);
   };
-  const empty = major.filter((one) => (answers.get(one.id)?.text.trim() ?? "") === "");
+  const empty = groups.filter(([one]) => textOf(one) === "");
   const left = empty.length;
+  const places = groups.length;
   const all = major.length;
   const minor = round.concerns.length - all;
   const reports = review.reports?.length ?? 0;
@@ -202,19 +231,21 @@ export function Answers({
             answer.
           </Trans>
         )}
+        {places < all && ` ${t`The ones that say the same are answered together.`}`}
       </p>
       <fieldset className="rp-concerns" aria-label={t`Major concerns`}>
-        {major.map((concern) => (
+        {groups.map((group) => (
           <ConcernToAnswer
-            key={concern.id}
-            concern={concern}
+            key={group[0].id}
+            group={group}
             round={round}
-            by={name(concern.raisedBy)}
-            answer={answers.get(concern.id)}
-            opened={concern.id === empty[0]?.id}
+            name={name}
+            answer={answers.get(group[0].id)}
+            opened={group[0].id === empty[0]?.[0].id}
             busy={drafting || sending}
-            onChange={(next) => keep(next, next.accepted === true ? 0 : SAVE_AFTER)}
-            onDraft={() => void draft(concern.id)}
+            onChange={(next) => keep(group, next, next.accepted === true ? 0 : SAVE_AFTER)}
+            onDraft={() => void draft(group)}
+            onApart={() => setApart(new Set([...apart, ...group.map((one) => one.id)]))}
           />
         ))}
       </fieldset>
@@ -240,7 +271,7 @@ export function Answers({
             ? t`Drafting an answer…`
             : left === 0
               ? t`All of them have an answer.`
-              : t`${left} of ${all} without an answer. They will be sent as not answered.`}
+              : t`${left} of ${places} without an answer. They will be sent as not answered.`}
         </span>
       </div>
       <MinorFold concerns={round.concerns} />

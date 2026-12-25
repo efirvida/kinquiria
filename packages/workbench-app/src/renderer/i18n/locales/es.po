@@ -495,11 +495,6 @@ msgstr "{0, plural, one {conserva la nota hecha desde entonces} other {conserva 
 msgid "{0, plural, one {link} other {links}}"
 msgstr "{0, plural, one {conexión} other {conexiones}}"
 
-#. placeholder {0}: concern.judgments.length
-#: src/renderer/views/agent/review/Outcome.tsx
-msgid "{0, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
-msgstr "{0, plural, one {Un juez leyó los informes, tu respuesta y las pruebas} =2 {Dos jueces leyeron los informes, tu respuesta y las pruebas} =3 {Tres jueces leyeron los informes, tu respuesta y las pruebas} other {# jueces leyeron los informes, tu respuesta y las pruebas}}"
-
 #. placeholder {0}: outcome.unsure
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "{0, plural, one {One place could not be told apart: it is marked with a circle. Add its points by hand if you can see them.} other {# places could not be told apart: they are marked with a circle. Add their points by hand if you can see them.}}"
@@ -1636,6 +1631,10 @@ msgstr "{inNotes} de tus notas"
 msgid "{items, plural, one {# item} other {# items}}"
 msgstr "{items, plural, one {# elemento} other {# elementos}}"
 
+#: src/renderer/views/agent/review/Outcome.tsx
+msgid "{judges, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
+msgstr "{judges, plural, one {Un juez leyó los informes, tu respuesta y las pruebas} =2 {Dos jueces leyeron los informes, tu respuesta y las pruebas} =3 {Tres jueces leyeron los informes, tu respuesta y las pruebas} other {# jueces leyeron los informes, tu respuesta y las pruebas}}"
+
 #: src/renderer/views/library/Ranking.tsx
 msgid "{key} citations"
 msgstr "{key} citas"
@@ -1706,8 +1705,8 @@ msgid "{left, plural, one {# reference without a theme} other {# references with
 msgstr "{left, plural, one {# referencia sin tema} other {# referencias sin tema}}"
 
 #: src/renderer/views/agent/review/Answers.tsx
-msgid "{left} of {all} without an answer. They will be sent as not answered."
-msgstr "{left} de {all} sin respuesta. Se enviarán como no respondidas."
+msgid "{left} of {places} without an answer. They will be sent as not answered."
+msgstr "{left} de {places} sin respuesta. Se enviarán como no respondidas."
 
 #. placeholder {0}: i18n.number(drawn.missing)
 #. placeholder {1}: i18n.number(drawn.notNumbers)
@@ -3027,7 +3026,7 @@ msgid "<0>The review of {from} was already in.</0> There is nothing new in this 
 msgstr "<0>La revisión de {from} ya estaba añadida.</0> No hay nada nuevo en este archivo."
 
 #. placeholder {0}: concern.settles
-#: src/renderer/views/agent/review/Answers.tsx
+#: src/renderer/views/agent/review/pieces.tsx
 msgid "<0>What would settle it:</0> {0}"
 msgstr "<0>Qué la resolvería:</0> {0}"
 
@@ -4471,6 +4470,10 @@ msgstr "Respuesta"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Answer actions"
 msgstr "Acciones de la respuesta"
+
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "Answer each one apart"
+msgstr "Responder a cada una por separado"
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Answer with a result, a change in the text, or say that it is a limitation."
@@ -18665,6 +18668,10 @@ msgstr "Se quitaron las versiones antiguas"
 msgid "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
 msgstr "El que no se pudo mover solo estará ahí. Se guarda en <0>leftovers.txt</0>."
 
+#: src/renderer/views/agent/review/Answers.tsx
+msgid "The ones that say the same are answered together."
+msgstr "Las que dicen lo mismo se responden juntas."
+
 #: src/renderer/views/settings/Project.tsx
 msgid "The ones you read and write, with commas between them."
 msgstr "Los que lees y escribes, separados por comas."
@@ -20720,6 +20727,10 @@ msgstr "Lo que hace cada tipo"
 #: src/renderer/views/settings/sections.ts
 msgid "What each library is for"
 msgstr "Para qué es cada biblioteca"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "What each one says"
+msgstr "Lo que dice cada una"
 
 #: src/renderer/views/files/check/words.ts
 msgid "What each one still lacks is in Claims."

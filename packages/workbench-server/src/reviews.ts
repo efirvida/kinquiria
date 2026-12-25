@@ -899,14 +899,14 @@ export function createReviewsService(options: ReviewServiceOptions) {
     saveAnswers: ({ id, answers }: Params<"reviews.answers.save">) =>
       view(update(id, (now) => saveAnswers(now, answers))),
 
-    draftAnswer: ({ id, concern }: Params<"reviews.answers.draft">) =>
+    draftAnswer: ({ id, concern, also = [] }: Params<"reviews.answers.draft">) =>
       domainAsync(async () => {
         const review = read(id);
-        const found =
-          review.step === "answers"
-            ? majorConcerns(currentRound(review)).find((one) => one.id === concern)
-            : undefined;
-        if (found === undefined)
+        const major = review.step === "answers" ? majorConcerns(currentRound(review)) : [];
+        const found = [concern, ...also].flatMap(
+          (wanted) => major.find((one) => one.id === wanted) ?? [],
+        );
+        if (found.length !== also.length + 1)
           throw new MethodError("not_found", "no major concern to answer with this id");
         const { answer } = await assist<{ answer: string }>(
           id,
