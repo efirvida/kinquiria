@@ -15,10 +15,17 @@ import {
   VIEWS,
   type ViewId,
 } from "./ledger-model";
+import type { Problem } from "./problems-model";
+
+/** The open problems that are kept, or those the agent proposes (problems.html). */
+export type ProblemsShown = "kept" | "proposed";
 
 /** What the list shows: a part of the claims, a view the person kept, or what the claims rest on. */
 export type Shown =
-  { readonly part: ViewId } | { readonly saved: string } | { readonly records: RecordKind };
+  | { readonly part: ViewId }
+  | { readonly saved: string }
+  | { readonly records: RecordKind }
+  | { readonly problems: ProblemsShown };
 
 const PARTS: Record<ViewId, { icon: IconName; label: ReturnType<typeof msg> }> = {
   all: { icon: "list-checks", label: msg`All claims` },
@@ -93,16 +100,20 @@ export function LedgerSidePanel({
   claims,
   records,
   views,
+  problems,
   shown,
   onShow,
   onNew,
+  onNewProblem,
 }: {
   claims: readonly ClaimRow[];
   records: Records | undefined;
   views: readonly SavedView[];
+  problems: readonly Problem[];
   shown: Shown;
   onShow(shown: Shown): void;
   onNew(): void;
+  onNewProblem(): void;
 }) {
   const { t, i18n } = useLingui();
   const rests = RECORD_KINDS.map((kind) => ({
@@ -140,6 +151,32 @@ export function LedgerSidePanel({
               count: filtered(claims, { ...NO_FILTERS, view: part }).length,
               on: "part" in shown && shown.part === part,
               shown: { part },
+            }))}
+          />
+        </div>
+        <div className="panel-section">
+          <div className="lg-sec lg-side">
+            <h3>{t`Open problems`}</h3>
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label={t`New open problem`}
+              title={t`New open problem`}
+              onClick={onNewProblem}
+            >
+              <Icon name="plus" />
+            </button>
+          </div>
+          <Tree
+            label={t`Open problems to show`}
+            onShow={onShow}
+            rows={(["kept", "proposed"] as const).map((part) => ({
+              key: part,
+              icon: part === "kept" ? "circle-dot" : "sparkle",
+              label: part === "kept" ? t`All problems` : t`Proposed by the agent`,
+              count: problems.filter(({ proposed }) => proposed === (part === "proposed")).length,
+              on: "problems" in shown && shown.problems === part,
+              shown: { problems: part },
             }))}
           />
         </div>

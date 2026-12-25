@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { AGENT_SCREENS } from "./agent-parity.ts";
 import { LEDGER_SCREENS } from "./ledger-parity.ts";
+import { PROBLEM_SCREENS } from "./problems-parity.ts";
 import { REVIEW_SCREENS } from "./review-screens.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
 
@@ -21,4 +22,4 @@ export interface PlaceScreen {
 }
 
 /** The pages of Claims and of the Agent (U6). */
-export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS];
+export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS];

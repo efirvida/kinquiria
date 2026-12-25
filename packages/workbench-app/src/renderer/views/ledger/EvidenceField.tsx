@@ -1,0 +1,116 @@
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useState } from "react";
+import { Icon, type IconName } from "../../ui/Icon";
+import { type EvidenceKind, PickEvidence, type Picked } from "./PickEvidence";
+
+/** A passage in the window of a claim or of a problem: what it has (`id`), or what the person adds now (`key`). */
+export type Line<R extends string> = { readonly place: string; readonly relation: R } & (
+  | { readonly id: string }
+  | Picked
+);
+
+/** What was added in this window, as it is sent. */
+export const added = <R extends string>(lines: readonly Line<R>[]) =>
+  lines.flatMap((line) => ("key" in line ? [line] : []));
+
+/** The passages of a claim or of a problem, and how each one bears on it (ledger.html, problems.html). */
+export function EvidenceField<R extends string>({
+  label,
+  bears,
+  relations,
+  names,
+  kinds,
+  lines,
+  fixed,
+  opened,
+  onLines,
+}: {
+  label: string;
+  /** What the choice beside a passage that is added says. */
+  bears: string;
+  /** The first is what a passage is until the person says something else. */
+  relations: readonly [R, ...R[]];
+  names: Readonly<Record<R, string>>;
+  /** What a passage can be taken from. */
+  kinds: readonly EvidenceKind[];
+  lines: readonly Line<R>[];
+  /** What it already has stays. */
+  fixed: boolean;
+  /** The window opens with this choice open. */
+  opened?: EvidenceKind | undefined;
+  onLines(lines: readonly Line<R>[]): void;
+}) {
+  const { t } = useLingui();
+  const [picking, setPicking] = useState<EvidenceKind>();
+  // After the window is open: a window that opens later would be drawn over the choice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the window opens
+  useEffect(() => setPicking(opened), []);
+  const from: Record<EvidenceKind, { icon: IconName; label: string }> = {
+    passage: { icon: "quote", label: t`From a passage…` },
+    note: { icon: "pencil", label: t`From a note…` },
+    result: { icon: "image", label: t`From a result…` },
+  };
+  return (
+    <div className="dialog-field">
+      <span className="field-label">{label}</span>
+      {lines.length > 0 && (
+        <ul className="dialog-list" id="e-ev">
+          {lines.map((line) => (
+            <li key={"id" in line ? line.id : line.key}>
+              <span className="grow">{line.place}</span>
+              {"key" in line ? (
+                <select
+                  className="select"
+                  aria-label={bears}
+                  value={line.relation}
+                  onChange={(event) =>
+                    onLines(
+                      lines.map((one) =>
+                        one === line ? { ...one, relation: event.target.value as R } : one,
+                      ),
+                    )
+                  }
+                >
+                  {relations.map((relation) => (
+                    <option key={relation} value={relation}>
+                      {names[relation]}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="meta">{names[line.relation]}</span>
+              )}
+              {("key" in line || !fixed) && (
+                <button
+                  className="btn btn-ghost btn-icon btn-sm"
+                  type="button"
+                  aria-label={t`Remove ${line.place}`}
+                  title={t`Remove`}
+                  onClick={() => onLines(lines.filter((one) => one !== line))}
+                >
+                  <Icon name="x" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="card-actions">
+        {kinds.map((kind) => (
+          <button key={kind} className="btn btn-sm" type="button" onClick={() => setPicking(kind)}>
+            <Icon name={from[kind].icon} />
+            {from[kind].label}
+          </button>
+        ))}
+      </div>
+      {picking !== undefined && (
+        <PickEvidence
+          kind={picking}
+          taken={added(lines).map(({ key }) => key)}
+          onPick={(picked) => onLines([...lines, { ...picked, relation: relations[0] }])}
+          onClose={() => setPicking(undefined)}
+        />
+      )}
+    </div>
+  );
+}

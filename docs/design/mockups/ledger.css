@@ -7,6 +7,9 @@
 .lg-group > summary { padding: 0 var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .lg-group > summary .label { font-weight: 600; }
 
+.lg-side { padding: 0 var(--s-2); }
+.lg-side h3 { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+
 /* ---------- Filters ---------- */
 .lg-pop {
   position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: 260px; padding: var(--s-3);
@@ -105,3 +108,8 @@ summary.lg-check:hover { background: var(--sunken); }
 /* A row's action shows on the row that is hovered or focused */
 .lg-other tr:not(:hover):not(:focus-within) button { opacity: 0; }
 .lg-modal .dialog-list .mono { flex: none; white-space: nowrap; }
+
+/* ---------- Open problems (problems.html) ---------- */
+.lg-read { margin-top: var(--s-3); }
+.lg-ev .tag { margin-left: var(--s-1); }
+.lg-ev .card-actions { margin-top: var(--s-1); }

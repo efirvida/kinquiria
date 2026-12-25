@@ -13,7 +13,6 @@
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="note-parts.css">
 <link rel="stylesheet" href="ledger.css">
-<link rel="stylesheet" href="problems.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
 <script src="palette.js" defer></script>
@@ -87,12 +86,16 @@
       <div class="panel-head"><h2 class="panel-title">Claims</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" id="claim-new" aria-label="New claim" title="New claim"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
       <div class="panel-body">
         <div class="panel-section">
-          <ul role="tree" class="tree" aria-label="Claims to show"><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="claims"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="label">All claims</span><span class="trail"><span class="badge-count">10</span></span></li></ul>
+          <ul role="tree" class="tree" aria-label="Claims to show"><li role="treeitem" class="tree-row" tabindex="0" aria-selected="false" data-show="all"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="label">All claims</span><span class="trail"><span class="badge-count">10</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="drafts"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><span class="label">Drafts to accept</span><span class="trail"><span class="badge-count">2</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="unsettled"><svg class="i" aria-hidden="true"><use href="#i-circle-half"/></svg><span class="label">Failed or inconclusive</span><span class="trail"><span class="badge-count">7</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="findings"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">Open comments</span><span class="trail"><span class="badge-count">1</span></span></li></ul>
         </div>
         <div class="panel-section">
-          <div class="lg-sec op-head"><h3>Open problems</h3><button class="btn btn-ghost btn-icon btn-sm" type="button" id="problem-new" aria-label="New open problem" title="New open problem"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
-          <ul role="tree" class="tree" aria-label="Open problems to show"><li role="treeitem" class="tree-row" tabindex="0" aria-selected="true" data-show="all"><svg class="i" aria-hidden="true"><use href="#i-circle-dot"/></svg><span class="label">All problems</span><span class="trail"><span class="badge-count">3</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="proposed"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Proposed by the agent</span><span class="trail"><span class="badge-count">3</span></span></li></ul>
+          <div class="lg-sec lg-side"><h3>Open problems</h3><button class="btn btn-ghost btn-icon btn-sm" type="button" id="problem-new" aria-label="New open problem" title="New open problem"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+          <ul role="tree" class="tree" aria-label="Open problems to show"><li role="treeitem" class="tree-row" tabindex="0" aria-selected="true" data-show="problems"><svg class="i" aria-hidden="true"><use href="#i-circle-dot"/></svg><span class="label">All problems</span><span class="trail"><span class="badge-count">3</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="proposed"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Proposed by the agent</span><span class="trail"><span class="badge-count">3</span></span></li></ul>
         </div>
+        <details class="panel-section is-folded lg-group"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Saved views</span><span class="count" id="saved-n">1</span></summary>
+          <ul role="tree" class="tree" aria-label="Saved views" id="saved"><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="saved"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">Scarf repair</span><span class="trail"><span class="badge-count">2</span></span></li></ul></details>
+        <details class="panel-section is-folded lg-group" id="records"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What claims rest on</span><span class="count">11</span></summary>
+          <ul role="tree" class="tree" aria-label="What claims rest on"><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="sources"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><span class="label">Sources</span><span class="trail"><span class="badge-count">5</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="runs"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span class="label">Runs</span><span class="trail"><span class="badge-count">3</span></span></li><li role="treeitem" class="tree-row" tabindex="-1" aria-selected="false" data-show="results"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="label">Results</span><span class="trail"><span class="badge-count">3</span></span></li></ul></details>
       </div>
     </aside>
 
@@ -104,6 +107,7 @@
         <span class="meta tnum" id="count" role="status"></span>
         <button class="btn btn-sm" type="button" id="look"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Look in my library…</button>
       </div>
+      <p class="saved-line lg-fixed" id="looking" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>The agent is reading your library. What it finds appears here. <a href="agent.html">See its work</a></span></p>
       <div class="table-scroll lg-table" role="region" aria-label="Open problems" tabindex="0" id="list">
         <table class="table is-wrap" aria-label="Open problems" id="problems">
           <colgroup><col><col style="width:128px"><col style="width:200px"></colgroup>
@@ -139,17 +143,17 @@
 <div class="scrim" id="edit-scrim" hidden></div>
 <div class="dialog is-modal lg-modal" id="edit" role="dialog" aria-modal="true" aria-labelledby="edit-title" hidden>
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 class="dialog-title" id="edit-title">New open problem</h2><p class="dialog-note">It needs the words of a work that says it is not known.</p>
+  <h2 class="dialog-title" id="edit-title">New open problem</h2><p class="dialog-note" id="edit-note">It needs the words of a work that says it is not known.</p>
   <div class="dialog-field"><label class="field-label" for="e-text">What is not known?</label><textarea class="textarea" id="e-text" rows="3" data-initial></textarea></div>
   <div class="dialog-field"><label class="field-label" for="e-scope">Applies to</label><input class="input" id="e-scope"><p class="field-help">A later work solves it only if it holds under these conditions.</p></div>
-  <div class="dialog-field"><span class="field-label">Who says so</span><div class="card-actions"><button class="btn btn-sm" type="button" id="e-pass"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>From a passage…</button><button class="btn btn-sm" type="button" id="e-note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>From a note…</button></div></div>
-  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="e-save" disabled>Save</button></div>
+  <div class="dialog-field"><span class="field-label">Works</span><ul class="dialog-list" id="e-ev" hidden></ul><div class="card-actions"><button class="btn btn-sm" type="button" id="e-pass"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>From a passage…</button><button class="btn btn-sm" type="button" id="e-note"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>From a note…</button></div></div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="e-save">Save</button></div>
 </div>
 <div class="scrim" id="look-dialog-scrim" hidden></div>
 <div class="dialog is-modal lg-modal" id="look-dialog" role="dialog" aria-modal="true" aria-labelledby="look-title" hidden>
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close" data-close><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="look-title">Look for open problems</h2><p class="dialog-note">The agent reads what your works say is not known, and proposes. You decide what is kept.</p>
-  <div class="dialog-field"><label class="field-label" for="l-theme">About</label><select class="select" id="l-theme" data-initial><option>Fatigue of bonded joints</option><option>Scarf repair</option><option>All my library</option></select></div>
+  <div class="dialog-field"><label class="field-label" for="l-theme">About</label><select class="select" id="l-theme" data-initial><option>All my library</option><option>Fatigue of bonded joints</option><option>Scarf repair</option></select></div>
   <p class="dialog-note" id="l-read"><b>14 of 23 works</b> can be read. The other 9 have no text here.</p>
   <p class="dialog-note">It will not find all of them: read the discussion of your main works too.</p>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="l-go">Look</button></div>

@@ -167,6 +167,10 @@
   function refresh() { list(); summary(); detail(); }
   function say(text) { $('fixed').innerHTML = icon('check-circle') + '<span>' + text + '</span>'; $('fixed').hidden = false; }
 
+  /* The open problems are the same page with another list. */
+  document.querySelectorAll('[data-show="problems"], [data-show="proposed"]').forEach(function (row) { row.addEventListener('click', function (event) { event.stopPropagation(); location.href = 'problems.html' + (row.dataset.show === 'proposed' ? '#proposed' : ''); }, true); });
+  $('problem-new').addEventListener('click', function () { location.href = 'problems.html#new'; });
+
   /* ---------- Acts ---------- */
   var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
   var tab = SharedUI.dockTabs(), editing = null, retracting = '';

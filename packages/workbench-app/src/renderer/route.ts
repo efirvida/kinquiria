@@ -286,6 +286,17 @@ export const takePendingBuild = (): readonly BuildTerm[] | undefined => {
   pendingBuild = undefined;
   return terms;
 };
+/** A question Discover opens with, written by another place; that page takes it when it opens. */
+let pendingQuestion: string | undefined;
+export const goQuestion = (text: string): void => {
+  pendingQuestion = text;
+  window.location.hash = discoverHref("question");
+};
+export const takePendingQuestion = (): string | undefined => {
+  const text = pendingQuestion;
+  pendingQuestion = undefined;
+  return text;
+};
 /** Asks for a notebook from another place; the workbench, which keeps the open ones, opens it in Analysis. */
 export const goNotebook = (path: string): void => {
   window.dispatchEvent(new CustomEvent("kinquiria-notebook", { detail: path }));
@@ -299,6 +310,7 @@ export const resetProjectNavigation = (): void => {
   pendingReference = undefined;
   pendingClaim = undefined;
   pendingBuild = undefined;
+  pendingQuestion = undefined;
   pendingKeyword = undefined;
 };
 

@@ -1,7 +1,8 @@
 /* Open problems (problems.html, ADR-0017): what the works of the library say is not known, and what later works did about it.
    No problem is called open or solved: the page says what was read and what was found, and the person judges.
    What the agent proposes is apart: it is drawn only when asked for, with its own mark, and is never counted with the rest.
-   States: #P-01 (or any problem), #none-selected, #proposed, #new, #look, #empty. */
+   States: #P-01 (or any problem), #none-selected, #proposed, #new, #new-work (a passage chosen), #edit, #look,
+   #looking (the agent is reading), #empty. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -16,7 +17,7 @@
       later: [['resolves', 'Duarte et al.', 2023, 'page 9', 'a life model with thickness as a parameter predicts all four spectra'], ['disputes', 'Wang and Li', 2022, 'page 11', 'no single dependence on thickness holds above 0.4 mm'], ['reaffirms', 'Nakamura et al.', 2020, 'page 2', 'thickness effects in spectrum fatigue are still not understood']] },
     { id: 'P-02', text: 'Whether parameters calibrated in mode I hold in mixed-mode fatigue', scope: 'Cohesive-zone models of bonded laminates',
       poses: [['Moreau et al.', 2017, 'page 16', 'transfer to mixed mode has not been tested'], ['Haverkamp et al.', 2018, 'page 12', 'further work should calibrate and validate in different modes']],
-      later: [['addresses', 'Okonkwo et al.', 2019, 'page 12', 'the mode I parameters reproduced two of three mixities']] },
+      later: [['addresses', 'Okonkwo et al.', 2019, 'page 12', 'the mode I parameters reproduced two of three mixities'], ['addresses', 'Wang and Li', 2022, 'page 6', 'the calibration was repeated on mixed-mode bending specimens', true]] },
     { id: 'P-03', text: 'What the humidity of service does to the fatigue threshold', scope: 'Toughened epoxy, 23 to 60 °C',
       poses: [['Nakamura et al.', 2020, 'page 15', 'data on aged specimens near the threshold are lacking']], later: [] }
   ];
@@ -25,11 +26,12 @@
     { id: 'P-05', proposed: true, text: 'Which counting method suits joints whose stiffness falls during the test', scope: 'Not stated in the source', poses: [['Haverkamp et al.', 2018, 'page 11', 'rainflow assumes a constant stiffness, and how to relax this is an open question']], later: [['addresses', 'Duarte et al.', 2023, 'page 7', 'cycles were counted on the measured strain']] },
     { id: 'P-06', proposed: true, text: 'Whether machine-learned S–N curves hold outside the tests they were fitted to', scope: 'Adhesive joints', poses: [['Wang and Li', 2022, 'page 14', 'extrapolation beyond the training range was not assessed']], later: [] }
   ];
-  var state = { view: 'all', selected: 'P-01', empty: false };
+  var state = { view: 'problems', selected: 'P-01', empty: false };
   function all() { return state.empty ? [] : PROBLEMS.concat(PROPOSED); }
   function find(id) { return all().filter(function (p) { return p.id === id; })[0]; }
   function n(count, one, many) { return count + ' ' + (count === 1 ? one : many); }
-  function later(p, kind) { return p.later.filter(function (l) { return l[0] === kind; }); }
+  /* What a person has not kept is drawn beside the problem, and never counted. */
+  function later(p, kind, all) { return p.later.filter(function (l) { return l[0] === kind && (all || !l[5]); }); }
   /* What the later works did, in words, never as a state of the problem. */
   function summary(p) {
     var solved = later(p, 'resolves').length, disputed = later(p, 'disputes').length;
@@ -53,10 +55,10 @@
     var none = !rows.length;
     $('problems').hidden = none; $('empty').hidden = !state.empty; $('none').hidden = !none || state.empty;
     $('count').textContent = state.empty ? '' : n(rows.length, 'problem', 'problems');
-    document.querySelectorAll('.tree-row').forEach(function (row) { var on = row.dataset.show === state.view; row.setAttribute('aria-selected', on); row.tabIndex = on ? 0 : -1; if (row.dataset.show !== 'claims') row.querySelector('.badge-count').textContent = all().filter(function (p) { return !!p.proposed === (row.dataset.show === 'proposed'); }).length; });
+    document.querySelectorAll('.tree-row').forEach(function (row) { var on = row.dataset.show === state.view; row.setAttribute('aria-selected', on); row.tabIndex = on ? 0 : -1; if (row.dataset.show === 'problems' || row.dataset.show === 'proposed') row.querySelector('.badge-count').textContent = all().filter(function (p) { return !!p.proposed === (row.dataset.show === 'proposed'); }).length; });
   }
   function passage(s, proposed) {
-    return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + (proposed ? ' ' + tag : '') + '</div>';
+    return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + (proposed ? tag + '<div class="card-actions"><button class="btn btn-sm" type="button" data-link="keep">Keep</button><button class="btn btn-sm btn-ghost" type="button" data-link="discard">Discard</button></div>' : '') + '</div>';
   }
   function detail() {
     var p = find(state.selected);
@@ -64,41 +66,65 @@
     if (!p) { $('detail').innerHTML = '<p class="lg-nothing">Select a problem to see who states it and what later works did.</p>'; return; }
     var item = function (glyph, name, attr) { return '<button class="menu-item" type="button" role="menuitem" ' + attr + '>' + icon(glyph) + '<span class="grow">' + name + '</span></button>'; };
     var groups = KINDS.map(function (k) {
-      var works = later(p, k[0]);
-      return works.length ? '<h3 class="lg-rel">' + k[1] + '<span class="meta tnum">' + works.length + '</span></h3>' + works.map(function (w) { return passage(w.slice(1)); }).join('') : '';
+      var works = later(p, k[0], true);
+      return works.length ? '<h3 class="lg-rel">' + k[1] + '<span class="meta tnum">' + later(p, k[0]).length + '</span></h3>' + works.map(function (w) { return passage(w.slice(1), w[5]); }).join('') : '';
     }).join('');
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + p.id + '</span><span class="grow"></span>' + (p.proposed ? '' : '<div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Problem options" title="Problem options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Problem options" hidden>' +
-        item('pencil', 'Edit…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + '<div class="menu-sep" role="separator"></div>' + item('trash', 'Remove', 'data-remove') + '</div></div>') + '</div>' +
+        item('pencil', 'Edit…', 'data-edit') + item('copy', 'Copy the text', '') + '<div class="menu-sep" role="separator"></div>' + item('trash', 'Remove', 'data-remove') + '</div></div>') + '</div>' +
       '<h2 class="claim-statement">' + p.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + p.scope + '</p></section>' +
       (p.proposed ? '<section class="proposal" aria-label="Proposal"><div class="proposal-head">' + agent + '<span class="label">Agent proposes</span><span class="what">this problem</span></div><p class="lg-draft-note">Read the words of the work first.</p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-keep>Keep</button><button class="btn btn-sm" type="button" data-edit>Edit…</button><button class="btn btn-sm btn-ghost" type="button" data-remove>Discard</button></div></section>' : '') +
       '<section aria-label="Stated by"><h2 class="ref-label">Stated by</h2>' + p.poses.map(function (s) { return passage(s); }).join('') + '</section>' +
       '<section aria-label="Later work"><div class="lg-sec"><h2 class="ref-label">Later work</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="add" aria-haspopup="menu" aria-expanded="false" aria-controls="add-menu">Look for more' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="add-menu" role="menu" aria-label="Look for more" hidden>' +
-        item('search', 'Search the literature…', 'data-search') + item('quote', 'Add a passage…', '') + '<button class="menu-item" type="button" role="menuitem" data-look>' + agent + '<span class="grow">Look in my library…</span></button></div></div></div>' +
+        item('search', 'Search the literature…', 'data-search') + item('quote', 'Add a passage…', 'data-edit') + '<button class="menu-item" type="button" role="menuitem" data-look>' + agent + '<span class="grow">Look in my library</span></button></div></div></div>' +
         groups + (p.later.length ? '' : '<p class="meta">None found in your library.</p>') +
-        '<p class="meta op-read">14 of 23 works could be read. Works outside your library were not looked at.</p></section>';
+        '<p class="meta lg-read">14 of 23 works could be read. Works outside your library were not looked at.</p></section>';
     AgentUI.menu('opts');
     AgentUI.menu('add');
   }
   function refresh() { list(); detail(); }
+  /* While the agent reads, the line says so and nothing asks it again. */
+  function looking() { $('looking').hidden = false; $('look').style.display = 'none'; }
 
   var edit = AgentUI.modal('edit'), look = AgentUI.modal('look-dialog');
   function openLook() { look.open(); }
   $('look').addEventListener('click', openLook);
   $('empty-look').addEventListener('click', openLook);
-  $('problem-new').addEventListener('click', function () { edit.open(); });
-  $('empty-new').addEventListener('click', function () { edit.open(); });
-  $('l-go').addEventListener('click', function () { look.close(); state.empty = false; state.view = 'proposed'; state.selected = 'P-04'; refresh(); });
+  $('problem-new').addEventListener('click', function () { openEdit(); });
+  $('empty-new').addEventListener('click', function () { openEdit(); });
+  $('l-go').addEventListener('click', function () { look.close(); looking(); });
   $('find').addEventListener('input', refresh);
   $('none-clear').addEventListener('click', function () { $('find').value = ''; refresh(); });
+  /* The window of a problem: the works it has, and each one that is added says what it does about the problem. */
+  var SAYS = ['Says it is not known', 'Says it solves it', 'Disputes a solution', 'Works on it', 'Says it is still not known'];
+  var works = [];
+  function drawWorks() {
+    $('e-ev').hidden = !works.length;
+    $('e-ev').innerHTML = works.map(function (w, i) {
+      return '<li><span class="grow">' + w[0] + '</span>' + (w[2] ? '<select class="select" aria-label="What it says about the problem">' + SAYS.map(function (x) { return '<option' + (x === w[1] ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove ' + w[0] + '" title="Remove" data-drop="' + i + '">' + icon('x') + '</button>' : '<span class="meta">' + w[1] + '</span>') + '</li>';
+    }).join('');
+  }
+  function openEdit(p, added) {
+    $('edit-title').textContent = p ? 'Edit ' + p.id : 'New open problem';
+    $('edit-note').hidden = !!p;
+    $('e-text').value = p ? p.text : ''; $('e-scope').value = p ? p.scope : '';
+    works = p ? p.poses.map(function (s) { return [s[0] + ' ' + s[1] + ', ' + s[2], SAYS[0]]; }).concat(p.later.map(function (l) { return [l[1] + ' ' + l[2] + ', ' + l[3], { resolves: SAYS[1], disputes: SAYS[2], addresses: SAYS[3], reaffirms: SAYS[4] }[l[0]]]; })) : [];
+    if (added) works.push(['Nakamura et al. 2020, page 15', SAYS[0], true]);
+    drawWorks(); edit.open();
+  }
+  ['e-pass', 'e-note'].forEach(function (id) { $(id).addEventListener('click', function () { works.push(['Nakamura et al. 2020, page 15', SAYS[0], true]); drawWorks(); }); });
+  $('e-save').addEventListener('click', edit.close);
   document.addEventListener('click', function (event) {
+    var drop = event.target.closest('[data-drop]');
+    if (drop) { works.splice(Number(drop.dataset.drop), 1); drawWorks(); return; }
     var row = event.target.closest('#problems tbody tr'), side = event.target.closest('.tree-row');
     if (row) { state.selected = row.dataset.id; refresh(); }
-    else if (side && side.dataset.show === 'claims') location.href = 'ledger.html';
+    else if (side && side.dataset.show !== 'problems' && side.dataset.show !== 'proposed') location.href = 'ledger.html';
     else if (side) { state.view = side.dataset.show; refresh(); }
-    else if (event.target.closest('[data-look]')) openLook();
+    else if (event.target.closest('[data-look]')) { looking(); }
+    else if (event.target.closest('[data-link]')) { var kept = event.target.closest('[data-link]').dataset.link === 'keep', q = find(state.selected); q.later = q.later.filter(function (l) { return kept || !l[5]; }); q.later.forEach(function (l) { l.length = 5; }); refresh(); }
     else if (event.target.closest('[data-search]')) location.href = 'discover-search.html';
-    else if (event.target.closest('[data-edit]')) edit.open();
+    else if (event.target.closest('[data-edit]')) openEdit(find(state.selected));
     else if (event.target.closest('[data-keep]')) { var p = find(state.selected); PROPOSED.splice(PROPOSED.indexOf(p), 1); p.proposed = false; PROBLEMS.push(p); refresh(); }
     else if (event.target.closest('[data-remove]')) { [PROBLEMS, PROPOSED].forEach(function (l) { var i = l.indexOf(find(state.selected)); if (i >= 0) l.splice(i, 1); }); refresh(); }
   });
@@ -111,6 +137,9 @@
   if (/^P-\d+$/.test(hash)) { state.selected = hash; if (find(hash) && find(hash).proposed) state.view = 'proposed'; }
   refresh();
   if (hash === 'none-selected') { state.selected = ''; document.querySelectorAll('#problems tr[aria-selected="true"]').forEach(function (r) { r.setAttribute('aria-selected', false); }); detail(); }
-  if (hash === 'new') edit.open();
+  if (hash === 'new') openEdit();
+  if (hash === 'new-work') openEdit(null, true);
+  if (hash === 'edit') openEdit(find(state.selected));
+  if (hash === 'looking') { looking(); }
   if (hash === 'look') openLook();
 })();

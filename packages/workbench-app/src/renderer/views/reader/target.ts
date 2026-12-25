@@ -46,6 +46,12 @@ export function passageHash(base: string, page: number, text: string): string {
   return `${base}&page=${page}${quote === "" ? "" : `&q=${encodeURIComponent(quote)}`}`;
 }
 
+/** The address of a passage of a reference; of the reference alone when its page is not known. */
+export function passageHref(ref: string, page: number, quote: string): string {
+  const base = readerHref({ ref });
+  return Number.isSafeInteger(page) && page >= 1 ? passageHash(base, page, quote) : base;
+}
+
 /** The page an address asks for (`&page=N`, as a grounded answer's "Open source N at the passage" builds it); undefined when it names none. */
 export function parsePage(hash: string): number | undefined {
   const at = hash.indexOf("?");

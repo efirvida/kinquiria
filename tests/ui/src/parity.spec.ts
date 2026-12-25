@@ -90,7 +90,7 @@ const screens = [
  * there, and its places say what they need. They take the allowances of the page, and their own beside them.
  */
 const NO_MODEL = [
-  "agent empty", "claims C-011", "claims menu-check", "claims agent", "claims comments", "reviewer-panel answer",
+  "agent empty", "claims C-011", "claims menu-check", "claims agent", "claims comments", "problems", "problems menu-more", "problems empty", "reviewer-panel answer",
   "library", "keywords", "keywords empty", "taxonomy empty", "keyword review empty", "discover start", "discover works", "discover more",
   "files text agent", "files text menu-text", "files table menu-cell", "files tree-menu", "files chart axes-empty", "files manuscript review", "files manuscript comment",
   "check not-run", "check write-list", "check list", "notes", "notes note", "map", "map note", "notebook", "notebook agent", "notebook menu-cell", "script agent",

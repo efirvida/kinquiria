@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { takePendingClaim } from "../../route";
@@ -6,14 +6,13 @@ import { useLooking } from "../../shell/looking";
 import { AgentLink } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
-import { type TabSpec, Tabs } from "../../ui/Tabs";
-import { DockAgent } from "../agent/DockAgent";
 import { NoteDialog } from "../analysis/NoteDialog";
 import { EditClaim, RecordCheck, RetractSource, SaveView } from "./ClaimDialogs";
 import { ClaimPanel } from "./ClaimPanel";
 import { ClaimsTable } from "./ClaimsTable";
 import { ClaimsToolbar, type Columns } from "./ClaimsToolbar";
 import { Damage } from "./Damage";
+import { type DockTab, LedgerDock } from "./LedgerDock";
 import { LedgerSidePanel, type Shown } from "./LedgerSidePanel";
 import { LedgerSummary } from "./LedgerSummary";
 import {
@@ -28,15 +27,18 @@ import {
   sorted,
   storeViews,
 } from "./ledger-model";
+import { EditProblem } from "./ProblemDialogs";
+import { Problems } from "./Problems";
+import type { Problem } from "./problems-model";
 import { RecordsTable } from "./RecordsTable";
 
-type DockTab = "agent" | "claim";
 type Asked =
   | { readonly kind: "edit"; readonly claim?: ClaimDetail }
   | { readonly kind: "check"; readonly id: string }
   | { readonly kind: "note"; readonly claim: ClaimDetail }
   | { readonly kind: "retract"; readonly ref: string }
-  | { readonly kind: "save" };
+  | { readonly kind: "save" }
+  | { readonly kind: "problem"; readonly problem?: Problem; readonly adding?: boolean };
 
 /**
  * Claims (ledger.html): the sentences the person wants to defend, with the evidence for and against each one and the
@@ -49,7 +51,11 @@ export function LedgerShell() {
   const bridge = useBridge();
   const { data, error, reload } = useRequest("ledger.claims", {});
   const records = useRequest("ledger.records", {});
-  const [selected, setSelected] = useState<string | undefined>(takePendingClaim);
+  const problems = useRequest("problems.list", {});
+  // A note on a passage leads here with what rests on it: a claim, or an open problem (`P-001`).
+  const [opened] = useState(takePendingClaim);
+  const [selected, setSelected] = useState(opened);
+  const [problem, setProblem] = useState(opened);
   const known = data?.claims.some(({ id }) => id === selected) === true;
   const detail = useRequest(
     "ledger.claim",
@@ -58,13 +64,16 @@ export function LedgerShell() {
   useEvent("ledger.changed", () => {
     reload();
     records.reload();
+    problems.reload();
     detail.reload();
   });
   const project = useRequest("app.info", {}).data?.projectName;
   const [kept, setKept] = useState<readonly SavedView[]>();
   const views = kept ?? (project === undefined ? [] : readViews(project));
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [shown, setShown] = useState<Shown>({ part: "all" });
+  const [shown, setShown] = useState<Shown>(
+    opened?.startsWith("P-") === true ? { problems: "kept" } : { part: "all" },
+  );
   const [sort, setSort] = useState<SortId>("id");
   const [columns, setColumns] = useState<Columns>({ last: false, version: false });
   const [dock, setDock] = useState<DockTab>("claim");
@@ -112,21 +121,108 @@ export function LedgerShell() {
     asked?.kind === "retract"
       ? records.data?.sources.find(({ ref }) => ref === asked.ref)
       : undefined;
-  const tabs: readonly TabSpec<DockTab>[] = [
-    { id: "agent", label: t`Agent`, icon: "sparkle" },
-    { id: "claim", label: t`Details`, icon: "target" },
-  ];
-
+  const windows = (
+    <>
+      {asked?.kind === "edit" && (
+        <EditClaim
+          claim={asked.claim}
+          onCancel={close}
+          onDone={(id) => {
+            setSelected(id);
+            if (asked.claim === undefined || "problems" in shown) clear();
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "check" && <RecordCheck id={asked.id} onCancel={close} onDone={close} />}
+      {retracting !== undefined && (
+        <RetractSource
+          source={retracting}
+          claims={claims}
+          onCancel={close}
+          onDone={() => {
+            setSaid(t`${retracting.name} is marked as retracted.`);
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "save" && project !== undefined && (
+        <SaveView
+          suggested={t`My view`}
+          onCancel={close}
+          onSave={(name) => {
+            const next = [...views.filter((view) => view.name !== name), { name, filters, sort }];
+            setKept(next);
+            storeViews(project, next);
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "note" && (
+        <NoteDialog
+          suggested={asked.claim.text}
+          about={t`About claim ${asked.claim.id}`}
+          create={async ({ title, text, tags }) => {
+            const { path } = await bridge.request("references.create", {
+              from: "notebook",
+              title,
+              text: [text, `[[${asked.claim.id}]]`].filter(Boolean).join("\n\n"),
+              tags,
+            });
+            return { path };
+          }}
+          onCancel={close}
+          onMade={({ title }) => {
+            setSaid(t`Added to Notes: ${title}.`);
+            close();
+          }}
+        />
+      )}
+      {asked?.kind === "problem" && (
+        <EditProblem
+          problem={asked.problem}
+          adding={asked.adding === true}
+          onCancel={close}
+          onDone={(id) => {
+            setProblem(id);
+            if (asked.problem === undefined) setShown({ problems: "kept" });
+            close();
+          }}
+        />
+      )}
+    </>
+  );
+  const side = (
+    <LedgerSidePanel
+      claims={claims}
+      records={records.data}
+      views={views}
+      problems={problems.data?.problems ?? []}
+      shown={shown}
+      onShow={show}
+      onNew={() => setAsked({ kind: "edit" })}
+      onNewProblem={() => setAsked({ kind: "problem" })}
+    />
+  );
+  if ("problems" in shown)
+    return (
+      <>
+        {side}
+        <Problems
+          part={shown.problems}
+          list={problems.data}
+          failure={problems.error}
+          selected={problem}
+          onSelect={setProblem}
+          onNew={() => setAsked({ kind: "problem" })}
+          onEdit={(edited, adding) => setAsked({ kind: "problem", problem: edited, adding })}
+        />
+        {windows}
+      </>
+    );
   return (
     <>
-      <LedgerSidePanel
-        claims={claims}
-        records={records.data}
-        views={views}
-        shown={shown}
-        onShow={show}
-        onNew={() => setAsked({ kind: "edit" })}
-      />
+      {side}
       <main className="main lg-main" aria-label={t`Claims`}>
         <h1 className="sr-only">{t`Claims`}</h1>
         <ClaimsToolbar
@@ -228,135 +324,31 @@ export function LedgerShell() {
         </section>
         {data !== undefined && claims.length > 0 && <LedgerSummary counts={data.counts} />}
       </main>
-      <aside className="dock" aria-label={t`Dock`}>
-        <Tabs<DockTab>
-          prefix=""
-          label={t`Dock panels`}
-          tabs={tabs}
-          selected={dock}
-          onSelect={setDock}
-        />
-        <div
-          className="dock-body"
-          role="tabpanel"
-          id="panel-claim"
-          aria-labelledby="tab-claim"
-          hidden={dock !== "claim"}
-        >
-          <section
-            className="dock-scroll"
-            id="detail"
-            aria-label={t`Claim`}
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
-            tabIndex={0}
-          >
-            {claim !== undefined ? (
-              <ClaimPanel
-                key={claim.id}
-                claim={claim}
-                onEdit={() => setAsked({ kind: "edit", claim })}
-                onCheck={() => setAsked({ kind: "check", id: claim.id })}
-                onNote={() => setAsked({ kind: "note", claim })}
-                onRetract={(ref) => setAsked({ kind: "retract", ref })}
-                onSay={setSaid}
-              />
-            ) : (
-              !known && (
-                <p className="lg-nothing">
-                  {t`Select a claim to see its evidence and its checks.`}
-                </p>
-              )
-            )}
-          </section>
-        </div>
-        <div
-          className="dock-body"
-          role="tabpanel"
-          id="panel-agent"
-          aria-labelledby="tab-agent"
-          hidden={dock !== "agent"}
-        >
-          <DockAgent
-            label={t`Agent conversation`}
-            inBox
-            about={
-              <p className="lg-about">
-                <Trans>
-                  About <b>{claim?.id ?? t`your claims`}</b>
-                </Trans>
-              </p>
-            }
-            context={claim === undefined ? undefined : `About claim ${claim.id}: "${claim.text}"`}
-          >
-            <div className="msg msg-agent">
-              <div className="msg-head">
-                <Icon name="sparkle" />
-                {t`Agent`}
-              </div>
-              <div className="msg-body">
-                <p>
-                  {t`Ask me about this claim: what supports it, what contradicts it, or what is still missing.`}
-                </p>
-              </div>
-            </div>
-          </DockAgent>
-        </div>
-      </aside>
-      {asked?.kind === "edit" && (
-        <EditClaim
-          claim={asked.claim}
-          onCancel={close}
-          onDone={(id) => {
-            setSelected(id);
-            if (asked.claim === undefined) clear();
-            close();
-          }}
-        />
-      )}
-      {asked?.kind === "check" && <RecordCheck id={asked.id} onCancel={close} onDone={close} />}
-      {retracting !== undefined && (
-        <RetractSource
-          source={retracting}
-          claims={claims}
-          onCancel={close}
-          onDone={() => {
-            setSaid(t`${retracting.name} is marked as retracted.`);
-            close();
-          }}
-        />
-      )}
-      {asked?.kind === "save" && project !== undefined && (
-        <SaveView
-          suggested={t`My view`}
-          onCancel={close}
-          onSave={(name) => {
-            const next = [...views.filter((view) => view.name !== name), { name, filters, sort }];
-            setKept(next);
-            storeViews(project, next);
-            close();
-          }}
-        />
-      )}
-      {asked?.kind === "note" && (
-        <NoteDialog
-          suggested={asked.claim.text}
-          about={t`About claim ${asked.claim.id}`}
-          create={async ({ title, text, tags }) => {
-            const { path } = await bridge.request("references.create", {
-              from: "notebook",
-              title,
-              text: [text, `[[${asked.claim.id}]]`].filter(Boolean).join("\n\n"),
-              tags,
-            });
-            return { path };
-          }}
-          onCancel={close}
-          onMade={({ title }) => {
-            setSaid(t`Added to Notes: ${title}.`);
-            close();
-          }}
-        />
-      )}
+      <LedgerDock
+        name={t`Claim`}
+        about={claim?.id ?? t`your claims`}
+        context={claim === undefined ? undefined : `About claim ${claim.id}: "${claim.text}"`}
+        hint={t`Ask me about this claim: what supports it, what contradicts it, or what is still missing.`}
+        shown={dock}
+        onShow={setDock}
+      >
+        {claim !== undefined ? (
+          <ClaimPanel
+            key={claim.id}
+            claim={claim}
+            onEdit={() => setAsked({ kind: "edit", claim })}
+            onCheck={() => setAsked({ kind: "check", id: claim.id })}
+            onNote={() => setAsked({ kind: "note", claim })}
+            onRetract={(ref) => setAsked({ kind: "retract", ref })}
+            onSay={setSaid}
+          />
+        ) : (
+          !known && (
+            <p className="lg-nothing">{t`Select a claim to see its evidence and its checks.`}</p>
+          )
+        )}
+      </LedgerDock>
+      {windows}
     </>
   );
 }

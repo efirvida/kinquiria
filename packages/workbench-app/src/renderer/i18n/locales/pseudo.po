@@ -348,6 +348,11 @@ msgstr ""
 msgid "{0, plural, one {# point} other {# points}}"
 msgstr ""
 
+#. placeholder {0}: rows.length
+#: src/renderer/views/ledger/Problems.tsx
+msgid "{0, plural, one {# problem} other {# problems}}"
+msgstr ""
+
 #. placeholder {0}: item.theme.evidence.length
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "{0, plural, one {# quote} other {# quotes}}"
@@ -471,6 +476,8 @@ msgid "{0, plural, one {# work is cited here but is not in the library} other {#
 msgstr ""
 
 #. placeholder {0}: data.selectedWorks
+#. placeholder {0}: stated.length
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "{0, plural, one {# work} other {# works}}"
 msgstr ""
@@ -832,6 +839,12 @@ msgstr ""
 #. placeholder {1}: v("of")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} of {1} reviewers."
+msgstr ""
+
+#. placeholder {0}: readable.read
+#. placeholder {1}: readable.total
+#: src/renderer/views/ledger/Problems.tsx
+msgid "{0} of {1} works could be read. Works outside your library were not looked at."
 msgstr ""
 
 #. placeholder {0}: read.read
@@ -1485,6 +1498,10 @@ msgstr ""
 msgid "{depth, plural, one {# step away} other {# steps away}}"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "{disputed, plural, one {# work disputes it} other {# works dispute it}}"
+msgstr ""
+
 #. placeholder {0}: DIMENSIONS.length
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "{done} of {0} done"
@@ -2113,6 +2130,7 @@ msgid "{name}, page {0} of {pages}"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "{name}, page {page}"
 msgstr ""
 
@@ -2484,6 +2502,10 @@ msgstr ""
 msgid "{silent} does not say."
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "{solved, plural, one {# work says it solves it} other {# works say they solve it}}"
+msgstr ""
+
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "{source}, page {page}"
 msgstr ""
@@ -2617,6 +2639,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "{total} in the application’s folder, shared by all your projects."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "{tried, plural, one {# work tries} other {# works try}}"
 msgstr ""
 
 #: src/renderer/views/agent/Suggested.tsx
@@ -2776,6 +2802,10 @@ msgstr ""
 msgid "{without, plural, one {# reference without keywords} other {# references without keywords}}"
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "{without, plural, one {The other # has no text here.} other {The other # have no text here.}}"
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 msgid "{without} of the {all} works have no DOI and cannot be asked about."
 msgstr ""
@@ -2848,6 +2878,12 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "<0/> mean the same"
+msgstr ""
+
+#. placeholder {0}: readable.read
+#. placeholder {1}: readable.total
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "<0>{0} of {1} works</0> can be read."
 msgstr ""
 
 #. placeholder {0}: number(references)
@@ -3261,6 +3297,10 @@ msgstr ""
 msgid "A keyword is missing? Add it in <0>Keywords</0>."
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "A later work solves it only if it holds under these conditions."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "A line of one colour"
 msgstr ""
@@ -3495,6 +3535,7 @@ msgid "A web page"
 msgstr ""
 
 #: src/renderer/views/agent/NoteFromAnswer.tsx
+#: src/renderer/views/ledger/ProblemDialogs.tsx
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
@@ -3520,9 +3561,8 @@ msgstr ""
 msgid "About {from}."
 msgstr ""
 
-#. placeholder {0}: claim?.id ?? t`your claims`
-#: src/renderer/views/ledger/LedgerShell.tsx
-msgid "About <0>{0}</0>"
+#: src/renderer/views/ledger/LedgerDock.tsx
+msgid "About <0>{about}</0>"
 msgstr ""
 
 #: src/renderer/views/agent/PlaceAgent.tsx
@@ -3837,6 +3877,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Add a passage"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Add a passage…"
 msgstr ""
 
 #: src/renderer/views/library/AddReference.tsx
@@ -4176,7 +4220,7 @@ msgstr ""
 #: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerDock.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
@@ -4189,7 +4233,7 @@ msgid "Agent and models"
 msgstr ""
 
 #: src/renderer/views/agent/SessionTranscript.tsx
-#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerDock.tsx
 #: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Agent conversation"
@@ -4198,6 +4242,7 @@ msgstr ""
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 msgid "Agent proposes"
 msgstr ""
 
@@ -4274,6 +4319,10 @@ msgstr ""
 msgid "All libraries"
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "All my library"
+msgstr ""
+
 #: src/renderer/views/notes/NotePage.tsx
 #: src/renderer/views/notes/NotesSide.tsx
 msgid "All notes"
@@ -4286,6 +4335,10 @@ msgstr ""
 #. placeholder {0}: view.path
 #: src/renderer/views/settings/Project.tsx
 msgid "All of this is in <0>{0}</0>, which you can also edit by hand."
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "All problems"
 msgstr ""
 
 #: src/renderer/views/notes/NotesSide.tsx
@@ -4473,6 +4526,10 @@ msgstr ""
 msgid "An open copy is known."
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "An open problem is something a work says is not known, with its words. Later works that try to solve it are kept beside it."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/references.ts
 msgid "An SVG file: the build makes an image of it at 300 ppi"
 msgstr ""
@@ -4600,6 +4657,8 @@ msgstr ""
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+#: src/renderer/views/ledger/Problems.tsx
 msgid "Applies to"
 msgstr ""
 
@@ -4718,6 +4777,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "Ask me about this claim: what supports it, what contradicts it, or what is still missing."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Ask me about this problem: who worked on it, under which conditions, or what is still missing."
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -5951,6 +6014,10 @@ msgstr ""
 msgid "Clear selection"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Clear the filter"
+msgstr ""
+
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Clear them"
 msgstr ""
@@ -6510,6 +6577,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 msgid "Copy the text"
 msgstr ""
 
@@ -6885,7 +6953,7 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerDock.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -6924,6 +6992,7 @@ msgid "disagreement"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
@@ -6989,6 +7058,14 @@ msgstr ""
 msgid "Dismiss toast"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Dispute a solution"
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Disputes a solution"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Divided between two libraries"
 msgstr ""
@@ -7005,7 +7082,7 @@ msgstr ""
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerDock.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
@@ -7016,7 +7093,7 @@ msgstr ""
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/LedgerDock.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
@@ -7382,10 +7459,11 @@ msgstr ""
 
 #. placeholder {0}: claim.id
 #. placeholder {0}: name(one.id)
-#. placeholder {0}: reviewer.name
+#. placeholder {0}: problem.id
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "Edit {0}"
 msgstr ""
 
@@ -7451,6 +7529,7 @@ msgid "Edit what the agent remembers"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
@@ -8065,6 +8144,10 @@ msgstr ""
 msgid "Filter keywords"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Filter problems"
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Filter references"
 msgstr ""
@@ -8604,15 +8687,15 @@ msgstr ""
 msgid "From a file…"
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/EvidenceField.tsx
 msgid "From a note…"
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/EvidenceField.tsx
 msgid "From a passage…"
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/EvidenceField.tsx
 msgid "From a result…"
 msgstr ""
 
@@ -9961,6 +10044,10 @@ msgstr ""
 msgid "It needs the desktop app"
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "It needs the words of a work that says it is not known."
+msgstr ""
+
 #: src/renderer/views/agent/Suggested.tsx
 msgid "It opens in Analysis, where you can run and change it."
 msgstr ""
@@ -10071,6 +10158,10 @@ msgstr ""
 
 #: src/renderer/views/agent/work-words.ts
 msgid "It was stopped."
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "It will not find all of them: read the discussion of your main works too."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -10228,6 +10319,7 @@ msgstr ""
 msgid "just now"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/Outputs.tsx
@@ -10288,6 +10380,10 @@ msgstr ""
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Keep the previous {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Keep the problem first."
 msgstr ""
 
 #: src/renderer/views/notebook/Outputs.tsx
@@ -10580,6 +10676,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Last looked: {looked}."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Later work"
 msgstr ""
 
 #: src/renderer/views/settings/sections.ts
@@ -10938,6 +11038,7 @@ msgstr ""
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -10979,6 +11080,10 @@ msgstr ""
 msgid "look"
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Look"
+msgstr ""
+
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Look again"
@@ -11000,12 +11105,28 @@ msgstr ""
 msgid "Look for matches"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Look for more"
+msgstr ""
+
 #: src/renderer/views/discover/Results.tsx
 msgid "Look for new works every week"
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Look for open problems"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Look for the passages again"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Look in my library"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Look in my library…"
 msgstr ""
 
 #: src/renderer/views/agent/GroundedAnswer.tsx
@@ -12139,6 +12260,12 @@ msgstr ""
 msgid "New notebook"
 msgstr ""
 
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+#: src/renderer/views/ledger/Problems.tsx
+msgid "New open problem"
+msgstr ""
+
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "New preferred term"
@@ -12486,6 +12613,10 @@ msgstr ""
 msgid "No open copy is known."
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "No open problems yet"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No ORCID on record"
 msgstr ""
@@ -12529,6 +12660,10 @@ msgstr ""
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "No plugins"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "No problem matches this filter."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
@@ -12787,6 +12922,14 @@ msgstr ""
 msgid "None (top level)"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "None found in your library"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "None found in your library."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "None in the file"
@@ -12822,6 +12965,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None reported"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "none says it solves it"
 msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
@@ -12961,6 +13108,7 @@ msgstr ""
 
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Not found"
 msgstr ""
@@ -13999,6 +14147,23 @@ msgstr ""
 msgid "Open PDF"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Open problem"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Open problems"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Open problems filters"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Open problems to show"
+msgstr ""
+
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Open project"
 msgstr ""
@@ -14278,6 +14443,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/views/agent/citation-words.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 msgid "page {page}"
 msgstr ""
 
@@ -14698,8 +14864,16 @@ msgstr ""
 msgid "Printed: {value}"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Problem"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Problem in {where}"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Problem options"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
@@ -14727,8 +14901,17 @@ msgstr ""
 msgid "Project files"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Proposal"
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Proposals"
+msgstr ""
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Proposed by the agent"
 msgstr ""
 
 #: src/renderer/views/settings/ProviderDialog.tsx
@@ -14900,6 +15083,10 @@ msgstr ""
 
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "Read the notice"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Read the words of the work first."
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -15236,7 +15423,8 @@ msgstr ""
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
-#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/EvidenceField.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ProjectToggle.tsx
 #: src/renderer/views/library/ReferenceDock.tsx
@@ -15252,7 +15440,7 @@ msgstr ""
 #. placeholder {0}: name(one.id)
 #. placeholder {0}: nameOf(form)
 #: src/renderer/views/agent/review/Draft.tsx
-#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/EvidenceField.tsx
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Remove {0}"
 msgstr ""
@@ -15615,6 +15803,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/citations.ts
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Retracted"
@@ -16116,6 +16305,7 @@ msgstr ""
 #: src/renderer/views/files/FileGroup.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/ProblemDialogs.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ThemeEditorModal.tsx
@@ -16250,8 +16440,28 @@ msgstr ""
 msgid "Saw"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Say it is still not known"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Say they solve it"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Say what to change. The agent answers with a new suggestion."
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Says it is not known"
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Says it is still not known"
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Says it solves it"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -16439,6 +16649,10 @@ msgstr ""
 msgid "Search the literature"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Search the literature…"
+msgstr ""
+
 #: src/renderer/views/map/PickDialog.tsx
 msgid "Search the project"
 msgstr ""
@@ -16558,6 +16772,10 @@ msgstr ""
 msgid "See if it is this work"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "See its work"
+msgstr ""
+
 #: src/renderer/views/ledger/Damage.tsx
 msgid "See the change"
 msgstr ""
@@ -16620,6 +16838,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Select a note to see its text, its tags and where it is used."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Select a problem to see who states it and what later works did."
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDock.tsx
@@ -17444,8 +17666,13 @@ msgstr ""
 msgid "State"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Stated by"
+msgstr ""
+
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/Problems.tsx
 msgid "Statement"
 msgstr ""
 
@@ -18112,6 +18339,10 @@ msgstr ""
 msgid "The agent has a question"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "The agent is already reading your library."
+msgstr ""
+
 #. placeholder {0}: outcome.keywordCount
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent is reading {0, plural, one {# keyword} other {# keywords}}. The words it finds that mean the same will wait here."
@@ -18130,6 +18361,10 @@ msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "The agent is reading your keywords and a sample of references. Its themes will wait in the <0/>."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "The agent is reading your library. What it finds appears here."
 msgstr ""
 
 #: src/renderer/shell/Toasts.tsx
@@ -18172,6 +18407,10 @@ msgstr ""
 msgid "The agent plans first and asks before it imports, edits or runs anything."
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "The agent proposes nothing now."
+msgstr ""
+
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent reads"
@@ -18183,6 +18422,10 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them."
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "The agent reads what your works say is not known, and proposes. You decide what is kept."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
@@ -20015,6 +20258,10 @@ msgstr ""
 msgid "This preferred term is no longer available. Open the editor again."
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "this problem"
+msgstr ""
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/VocabularyScope.tsx
 #: src/renderer/views/settings/SettingsShell.tsx
@@ -21060,6 +21307,10 @@ msgstr ""
 msgid "What is missing."
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "What is not known?"
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "What is reviewed"
 msgstr ""
@@ -21114,6 +21365,10 @@ msgstr ""
 
 #: src/renderer/views/agent/Remembers.tsx
 msgid "What it remembers"
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "What it says about the problem"
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -21487,6 +21742,10 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Work on it"
+msgstr ""
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Worked"
 msgstr ""
@@ -21516,6 +21775,7 @@ msgstr ""
 msgid "works"
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsDock.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -21540,6 +21800,10 @@ msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Works of your library that it cites"
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "Works on it"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -22084,6 +22348,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Your notes and annotations stay in the project."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "your open problems"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx

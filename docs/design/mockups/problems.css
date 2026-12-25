@@ -1,7 +1,0 @@
-/*
- * Open problems (problems.html): styles that only this page uses. Loaded after ledger.css.
- * Colours come from tokens.css and mockup.css; none is defined here.
- */
-.op-head { padding: 0 var(--s-2); }
-.op-head h3 { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
-.op-read { margin-top: var(--s-3); }

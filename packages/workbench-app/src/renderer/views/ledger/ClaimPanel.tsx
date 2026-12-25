@@ -13,7 +13,7 @@ import { MenuButton } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
 import { relativeTime } from "../../ui/relativeTime";
 import { setUpReview } from "../agent/review/review-model";
-import { passageHash, readerHref } from "../reader/target";
+import { passageHref } from "../reader/target";
 import { DraftTag } from "./ClaimsTable";
 import { type ClaimDetail, RELATIONS, standing } from "./ledger-model";
 import { useRelationNames } from "./useRelationNames";
@@ -30,11 +30,7 @@ function EvidenceItem({ line }: { line: Evidence }) {
   const { target, page, quote, validity } = line;
   const name = target.title ?? target.id;
   const href =
-    target.ref === undefined
-      ? undefined
-      : page !== undefined && /^\d+$/.test(page)
-        ? passageHash(readerHref({ ref: target.ref }), Number(page), quote ?? "")
-        : readerHref({ ref: target.ref });
+    target.ref === undefined ? undefined : passageHref(target.ref, Number(page), quote ?? "");
   return (
     <div className="lg-ev">
       {quote !== undefined && <blockquote className="quote">“{quote}”</blockquote>}

@@ -10,6 +10,7 @@ import {
   goImport,
   resultsHref,
   takePendingBuild,
+  takePendingQuestion,
   useHash,
 } from "../../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../../ui/AgentModel";
@@ -122,6 +123,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   const place = discoverPlace(useHash()) ?? { page: "question" as const };
   // A keyword, a term or a theme that asks for its literature opens the builder with itself in it.
   const [asked] = useState(takePendingBuild);
+  const [said] = useState(takePendingQuestion);
   const operations = useOperation();
 
   const providersRead = useRequest("discover.providers", {});
@@ -157,7 +159,10 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   );
 
   // ---------- A new search ----------
-  const [options, setOptions] = useState<Options>(() => FIRST_OPTIONS(new Date().getFullYear()));
+  const [options, setOptions] = useState<Options>(() => ({
+    ...FIRST_OPTIONS(new Date().getFullYear()),
+    ...(said === undefined ? {} : { question: said }),
+  }));
   const change = (next: Partial<Options>) => {
     operations.clear();
     setOptions((now) => ({ ...now, ...next }));
@@ -166,7 +171,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     .filter((run) => run.origin === "agent" && run.question !== undefined)
     .sort((a, b) => b.ts.localeCompare(a.ts))[0]?.question;
   // The last question is there to go on from, until the person writes one.
-  const [wrote, setWrote] = useState(false);
+  const [wrote, setWrote] = useState(said !== undefined);
   const question = wrote ? options.question : (lastQuestion ?? options.question);
   const [chosenLibrary, setChosenLibrary] = useState<string>();
   const libraries = path.filter(({ status }) => status === "ok" || status === "unnamed");
