@@ -10,6 +10,7 @@
      Files.ask({...})               the application's question: one corner Close, and the answers.
      Files.leave(place, href)       before going to another place, with "Remember my choice" (ADR-0060 4b).
      Files.say(text)                what an action of the mockup would have done, in the status bar.
+     Files.field({...})             the one field a name is typed in, over the tree (set by Files.side).
      Files.compare(main, {...})     another text beside the open one: what differs, in place of the viewer.
      Files.split(main, {...})       a second file beside the open one.
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
@@ -279,7 +280,7 @@
     });
 
     /* A new name is typed in one field over the tree, not inside it: a tree holds only its rows. */
-    function field({ label, value, where, help, bad, done }) {
+    function field({ label, value, where, help, bad, why, done }) {
       name.hidden = false;
       name.innerHTML = `<label class="field-label" for="fx-name-in">${label}</label><input class="input" id="fx-name-in" type="text" value="${esc(value)}" spellcheck="false" autocomplete="off" aria-describedby="fx-name-help"><p class="field-help" id="fx-name-help">${help}</p>`;
       const input = $('input', name), msg = $('#fx-name-help');
@@ -294,7 +295,7 @@
         if (!v) fail('Write a name.'); else if (taken(v)) fail(`“${esc(v)}” already exists in ${where ? where + '/' : 'the project'}.`);
         else { name.hidden = true; done(v); }
       });
-      if (bad) { input.value = bad; fail(`“${esc(bad)}” already exists in ${where ? where + '/' : 'the project'}.`); }
+      if (bad) { input.value = bad; fail(why || `“${esc(bad)}” already exists in ${where ? where + '/' : 'the project'}.`); }
     }
     const here = () => { const r = $('[tabindex="0"]', tree), p = r ? r.dataset.path : ''; return p.includes('/') ? p.split('/')[0] : ''; };
     const create = (kind, value, bad) => { const where = here(); field({ label: `${kind === 'folder' ? 'New folder' : 'New file'} in ${where ? where + '/' : 'the project'}`, value: value || '', where, bad, help: 'Enter to create, Esc to cancel', done: (v) => say(`${where ? where + '/' : ''}${v} was made`) }); };
@@ -337,6 +338,8 @@
     }
     document.addEventListener('keydown', (event) => { if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'f') { event.preventDefault(); search(); } });
     $$('#fx-outline .tree-row', aside).forEach((b) => b.addEventListener('click', () => { $$('#fx-outline .tree-row', aside).forEach((o) => o.toggleAttribute('aria-current', false)); b.setAttribute('aria-current', 'true'); say(`The text and the PDF go to ${b.textContent.trim()}`); }));
+    /* The same field for a name that a viewer asks for (the label of a manuscript); `why` is the refusal of `bad` in words. */
+    window.Files.field = field;
     /* By address, on every page of Files. */
     SHARED['new-file'] = () => create('file', 'notes-b2.txt'); SHARED['new-folder'] = () => create('folder', 'photos'); SHARED['new-error'] = () => create('file', '', open.split('/').pop());
     SHARED.rename = () => rename(open); SHARED['rename-refused'] = () => rename('data/coupons.csv', 'spectrum-blocks.csv');

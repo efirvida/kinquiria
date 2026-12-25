@@ -320,6 +320,14 @@ async function menuOn(page: Page, line: number, text: string): Promise<void> {
   await words(page, text).click({ button: "right" });
   await page.getByRole("menu").first().waitFor();
 }
+/** F2 on the reference of line 24: the field of the files asks for the label's new name. */
+async function renameLabel(page: Page): Promise<Locator> {
+  await caret(page, 24, (PAPER[23] as string).indexOf("fig:life") + 2);
+  await page.keyboard.press("F2");
+  const field = page.getByRole("textbox", { name: "Rename fig:life" });
+  await field.waitFor();
+  return field;
+}
 async function insertBy(page: Page, label: string): Promise<void> {
   await words(page, "is the number of cycles").click({ button: "right" });
   await choose(page, "Insert", label);
@@ -711,6 +719,15 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   state("menu-value", async (page) => menuOn(page, 15, "C-004/mean")),
   state("menu-cite", async (page) => menuOn(page, 20, "okonkwo2019")),
   state("menu-ref", async (page) => menuOn(page, 24, "fig:life")),
+  state("rename-label", async (page) => {
+    await renameLabel(page);
+  }),
+  state("rename-label-refused", async (page) => {
+    const field = await renameLabel(page);
+    await field.fill("sec:intro");
+    await page.keyboard.press("Enter");
+    await page.getByRole("alert").filter({ hasText: "is already a label" }).waitFor();
+  }),
   state("menu-grammar", async (page) => menuOn(page, 16, "shows")),
   state("menu-more", async (page) => button(page, "More for this manuscript").click()),
   state("menu-build", async (page) => buildState(page).click()),

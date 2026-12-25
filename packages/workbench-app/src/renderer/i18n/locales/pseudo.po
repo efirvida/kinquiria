@@ -1483,6 +1483,10 @@ msgstr ""
 msgid "{count, plural, one {# suggestion} other {# suggestions}} in {file}"
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{count, plural, one {# table} other {# tables}}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{count, plural, one {# thing was not found. It is marked ?? in this PDF.} other {# things were not found. Each one is marked ?? in this PDF.}}"
 msgstr ""
@@ -1598,6 +1602,30 @@ msgstr ""
 
 #: src/renderer/ui/Diff.tsx
 msgid "{cut, plural, one {It is too long to show whole: # line is left out.} other {It is too long to show whole: # lines are left out.}}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{dataset} could not be read. It may be packed in a way this viewer does not know."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{dataset} holds no values."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{dataset} holds values of a kind that cannot be shown as a table ({type})."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{dataset} is a link to another place. Links are not followed."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{dataset} is not a table of this file."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{dataset} takes its values from other files. They are not read."
 msgstr ""
 
 #: src/renderer/views/systematic/Protocol.tsx
@@ -2362,8 +2390,32 @@ msgstr ""
 msgid "{name}: {claims, plural, one {# claim rests on it} other {# claims rest on it}}"
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{name}: {shape} numbers."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{name}: {shape} records."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{name}: {shape} texts."
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsCountries.tsx
 msgid "{name}: none known"
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{name}: one number."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{name}: one record."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "{name}: one text."
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -2494,6 +2546,18 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not a file of this project"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not a LaTeX, Markdown or plain text file: no other kind of file is read as prose"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not a text that can be read: it is too large, or not text"
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
@@ -5294,7 +5358,15 @@ msgid "At most {max} sources at a time."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "at most {most} manuscripts have a voice of their own"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "At most {most} sources at a time."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "at most {most} texts of your own are read"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -13197,6 +13269,10 @@ msgstr ""
 msgid "no environment: create one to open JupyterLab"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "no file {path}"
+msgstr ""
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "No file chosen"
 msgstr ""
@@ -13690,6 +13766,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "No venue"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "no version {version} of the voice is kept"
 msgstr ""
 
 #: src/renderer/viewers/index.ts
@@ -14792,6 +14872,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "One reviewer. It is one opinion."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "One row of {dataset} is too large to be shown."
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
@@ -17036,6 +17120,7 @@ msgstr ""
 
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Row"
@@ -17063,6 +17148,14 @@ msgstr ""
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "rows"
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "Rows 1 to {rows} are shown."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "Rows 1 to {rows}, columns 1 to {columns} are shown."
 msgstr ""
 
 #. placeholder {0}: dayOf(check.rules.takenOn)
@@ -19233,6 +19326,7 @@ msgstr ""
 msgid "tables"
 msgstr ""
 
+#: src/renderer/viewers/index.ts
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/reader/ReaderContents.tsx
 msgid "Tables"
@@ -20114,6 +20208,10 @@ msgstr ""
 msgid "The file could not be written"
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "The file holds more than is named here."
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file is attached."
 msgstr ""
@@ -20531,6 +20629,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
 msgid "The ones you read and write, with commas between them."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "The other axes are at their first place."
 msgstr ""
 
 #: src/renderer/views/library/MergeReference.tsx
@@ -21099,6 +21201,18 @@ msgstr ""
 msgid "the vocabulary is over 64 MB"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The voice file of this project is not valid."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the voice is too long: at most {whole} characters for the whole text and {section} for a section"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the voice was changed since it was read: it is now version {version}"
+msgstr ""
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "The whole cell"
 msgstr ""
@@ -21638,6 +21752,10 @@ msgstr ""
 msgid "This file"
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "This file cannot be shown"
+msgstr ""
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "This file cannot be used"
 msgstr ""
@@ -21646,12 +21764,20 @@ msgstr ""
 msgid "This file cannot run"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file could not be read as HDF5."
+msgstr ""
+
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "This file has no viewer"
 msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "This file has not run yet."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "This file holds no tables."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
@@ -21664,6 +21790,10 @@ msgstr ""
 
 #: src/renderer/views/files/FileGroup.tsx
 msgid "This file is not open as a text that can be changed."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is not written as HDF5."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -23090,6 +23220,7 @@ msgstr ""
 msgid "What is claimed."
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/views/agent/Suggested.tsx
 msgid "What is in the file"
 msgstr ""
