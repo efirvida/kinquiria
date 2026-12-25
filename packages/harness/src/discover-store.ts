@@ -50,6 +50,16 @@ export interface Judgment {
   /** Agent judgments: the agent session that made it. Judgments stored before carry none and count for no session. */
   readonly sessionId?: string;
   readonly ts: string;
+  /**
+   * In a systematic review (ADR-0019, amendment of 2026-12-10: one screening record): the criterion of the protocol that
+   * excluded the work, the words that show it, the page they are on when the text was read in full, whether they were
+   * found there, and the version of the protocol the decision was made with.
+   */
+  readonly criterion?: string;
+  readonly quote?: string;
+  readonly page?: number;
+  readonly found?: boolean;
+  readonly version?: number;
 }
 
 /** A person's judgment and an agent's proposal about one work, kept beside each other. */
@@ -57,6 +67,21 @@ export interface JudgmentRecord {
   readonly key: string;
   readonly person?: Judgment;
   readonly agent?: Judgment;
+  /** A review: the person looked at the agent's proposal and did not take it. */
+  readonly rejected?: boolean;
+  /** A review: the two decided differently and the person settled it with a reason. Both decisions stay. */
+  readonly settled?: {
+    readonly verdict: Verdict;
+    readonly criterion?: string;
+    readonly reason: string;
+    readonly ts: string;
+  };
+}
+
+/** Where the judgments of a review's stage are: beside Discover's own, with the same form. */
+export interface JudgmentScope {
+  readonly review: string;
+  readonly stage: "abstract" | "full";
 }
 
 export interface FoundBy {
@@ -670,17 +695,26 @@ export const listRuns = (workspace: string): RunRecord[] =>
 
 // ---- judgments ----
 
-export function readJudgment(workspace: string, key: string): JudgmentRecord | undefined {
-  return readJson<JudgmentRecord>(join(root(workspace), "judgments", fileOf(key)));
+const judgmentsOf = (workspace: string, scope?: JudgmentScope): string =>
+  scope === undefined
+    ? join(root(workspace), "judgments")
+    : join(systematicFolder(workspace, scope.review), scope.stage);
+
+export function readJudgment(
+  workspace: string,
+  key: string,
+  scope?: JudgmentScope,
+): JudgmentRecord | undefined {
+  return readJson<JudgmentRecord>(join(judgmentsOf(workspace, scope), fileOf(key)));
 }
 
 /** All judgments, by key. */
-export function allJudgments(workspace: string): Map<string, JudgmentRecord> {
+export function allJudgments(
+  workspace: string,
+  scope?: JudgmentScope,
+): Map<string, JudgmentRecord> {
   return new Map(
-    listJson<JudgmentRecord>(join(root(workspace), "judgments")).map((record) => [
-      record.key,
-      record,
-    ]),
+    listJson<JudgmentRecord>(judgmentsOf(workspace, scope)).map((record) => [record.key, record]),
   );
 }
 
@@ -689,16 +723,62 @@ export function judge(
   workspace: string,
   key: string,
   judgment: Omit<Judgment, "ts"> & { readonly ts: string },
+  scope?: JudgmentScope,
 ): JudgmentRecord {
-  const earlier = readJudgment(workspace, key);
+  const earlier = readJudgment(workspace, key, scope);
+  // A new decision of either starts the comparison again: what was rejected or settled was about the earlier pair.
   const next: JudgmentRecord = {
     key,
     ...(earlier?.person === undefined ? {} : { person: earlier.person }),
     ...(earlier?.agent === undefined ? {} : { agent: earlier.agent }),
     [judgment.by]: judgment,
   };
-  writeJson(join(root(workspace), "judgments", fileOf(key)), next);
+  writeJson(join(judgmentsOf(workspace, scope), fileOf(key)), next);
   return next;
+}
+
+/** A review: what the person did with a pair of decisions, kept with both of them. */
+export function markJudgment(
+  workspace: string,
+  key: string,
+  scope: JudgmentScope,
+  mark: Pick<JudgmentRecord, "rejected" | "settled">,
+): JudgmentRecord {
+  const earlier = readJudgment(workspace, key, scope);
+  if (earlier === undefined) throw new Error(`no decision about ${key}`);
+  const next: JudgmentRecord = { ...earlier, ...mark };
+  writeJson(join(judgmentsOf(workspace, scope), fileOf(key)), next);
+  return next;
+}
+
+// ---- what a systematic review keeps beside the judgments (systematic-store.ts) ----
+
+/** The folder of one review. Its id is checked: it becomes a file name. */
+export function systematicFolder(workspace: string, review: string): string {
+  if (!/^V-\d{4,}$/.test(review)) throw new Error(`not a review: ${review}`);
+  return join(root(workspace), "systematic", review);
+}
+export const systematicRoot = (workspace: string): string => join(root(workspace), "systematic");
+/** The store's own way of keeping records, for the files of a review. */
+export const storeFiles = { read: readJson, write: writeJson, list: listJson, nameOf: fileOf };
+/** The next id of a review, claimed as the other records claim theirs. */
+export function nextSystematicId(workspace: string): string {
+  const directory = systematicRoot(workspace);
+  mkdirSync(directory, { recursive: true });
+  let highest = 0;
+  for (const name of readdirSync(directory)) {
+    const number = /^V-(\d+)$/.exec(name)?.[1];
+    if (number !== undefined) highest = Math.max(highest, Number(number));
+  }
+  for (;;) {
+    const id = `V-${String(++highest).padStart(4, "0")}`;
+    try {
+      mkdirSync(join(directory, id));
+      return id;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
 }
 
 /** The works of `sessionId`'s runs whose agent judgment was made in that session (not in another one). */

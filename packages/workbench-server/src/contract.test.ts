@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { formatNote, type Reference } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import {
+  attachRun,
+  decide as decideForReview,
   proposeInferredKeywords,
   proposeProblemInLibrary,
   publicNoteFile,
@@ -15,9 +17,11 @@ import {
   readSessionConstraints,
   recordExpansion,
   recordRun,
+  setCell,
   suggestNoteTags,
 } from "@kinquiria/harness";
 import {
+  hashText,
   importPdfFolder,
   ingestProviderJson,
   recordDoiMatch,
@@ -72,6 +76,139 @@ test("session run summaries accept only complete integer counts, and remain opti
     assert.notDeepEqual(validateResult("agent.sessions", result(run)), []);
 });
 
+/** The protocol of a systematic review, and a review taken through everything a person and the agent do to it. */
+const REVIEW: Methods["systematic.create"]["params"]["protocol"] = {
+  question: "Does refinement help?",
+  criteria: [
+    { id: "I1", kind: "include", text: "About waves" },
+    { id: "E1", kind: "exclude", text: "Not about waves" },
+  ],
+  fields: [{ id: "F1", name: "Method", kind: "choice", choices: ["adaptive", "uniform"] }],
+  readers: "agent",
+  search: { query: "waves", providers: ["openalex"], yearFrom: 2010 },
+};
+type Asked = (method: MethodName, params: unknown) => Promise<unknown>;
+/** A review whose search found three works: a test has no network, so the run is recorded here. */
+async function reviewWithWorks(
+  exercise: Asked,
+  workspace: string,
+): Promise<{ id: string; keys: readonly string[] }> {
+  const { id } = (await exercise("systematic.create", { name: "Waves", protocol: REVIEW })) as {
+    id: string;
+  };
+  const works = [
+    { title: "Adaptive mesh refinement", abstract: "Waves are refined.", doi: "10.5555/thesis.1" },
+    { title: "Soil chemistry", abstract: "Soils were sampled." },
+    { title: "Waves in plates", abstract: "Plates carry waves." },
+  ].map((fields) => {
+    const raw = JSON.stringify(fields);
+    return {
+      ...fields,
+      authors: ["Ada Lovelace", "Li Wang"],
+      year: "2021",
+      provider: "openalex",
+      entry: {
+        position: 0,
+        raw,
+        rawHash: hashText(raw),
+        fields: { title: fields.title },
+        problems: [],
+      },
+      format: "provider-json" as const,
+      adapterVersion: "test",
+      payloadHash: hashText(raw),
+    };
+  });
+  const run = recordRun(workspace, {
+    ts: NOW.toISOString(),
+    origin: "person",
+    queries: [
+      {
+        query: "waves",
+        providers: ["openalex"],
+        coverage: [{ provider: "openalex", status: "ok", returned: 3, total: 9 }],
+        works,
+      },
+    ],
+  });
+  attachRun(workspace, id, run.id);
+  return { id, keys: run.keys };
+}
+async function systematicReview(exercise: Asked, workspace: string): Promise<void> {
+  const quote = "Fixture full text number 1 about wave propagation";
+  const {
+    id,
+    keys: [first = "", second = "", third = ""],
+  } = await reviewWithWorks(exercise, workspace);
+  const agent = { by: "agent", model: "test", promptVersion: "test" } as const;
+  const on = (key: string, stage: "abstract" | "full" = "abstract") => ({ id, stage, key });
+  await exercise("systematic.search", { id });
+  await exercise("systematic.protocol.save", { id, protocol: { ...REVIEW, question: "Does it?" } });
+  for (const key of [first, second])
+    decideForReview(workspace, id, "abstract", key, { outcome: "include" }, agent, NOW);
+  decideForReview(
+    workspace,
+    id,
+    "abstract",
+    third,
+    { outcome: "exclude", criterion: "E1", quote: "Plates carry waves.", found: true },
+    agent,
+    NOW,
+  );
+  await exercise("systematic.works", { id, stage: "abstract", show: "todo" });
+  await exercise("systematic.accept", on(first));
+  await exercise("systematic.reject", on(second));
+  await exercise("systematic.decide", {
+    ...on(second),
+    outcome: "exclude",
+    criterion: "E1",
+    quote: "Soils were sampled.",
+  });
+  await exercise("systematic.decide", { ...on(third), outcome: "include" });
+  // As second reader the agent reads after the person, and says otherwise.
+  decideForReview(
+    workspace,
+    id,
+    "abstract",
+    third,
+    { outcome: "exclude", criterion: "E1", quote: "Plates carry waves.", found: true },
+    agent,
+    new Date(NOW.getTime() + 1000),
+  );
+  await exercise("systematic.works", { id, stage: "abstract", show: "conflict" });
+  await exercise("systematic.settle", { ...on(third), outcome: "exclude", reason: "Plates only." });
+  await exercise("systematic.works", { id, stage: "abstract", show: "exclude" });
+  setCell(
+    workspace,
+    id,
+    first,
+    "F1",
+    { state: "proposed", value: "adaptive", quote, page: 1, found: true },
+    agent,
+    NOW,
+  );
+  await exercise("systematic.decide", { ...on(first, "full"), outcome: "include", quote });
+  await exercise("systematic.works", { id, stage: "full", show: "include" });
+  await exercise("systematic.values", { id });
+  await exercise("systematic.value.set", { id, key: first, field: "F1", act: "confirm" });
+  await exercise("systematic.value.set", {
+    id,
+    key: first,
+    field: "F1",
+    act: "change",
+    value: "uniform",
+    quote,
+  });
+  await exercise("systematic.value.set", { id, key: first, field: "F1", act: "none" });
+  await exercise("systematic.values", { id });
+  await exercise("systematic.list", {});
+  await exercise("systematic.get", { id });
+  await exercise("systematic.flow", { id });
+  await exercise("systematic.flow.works", { id, part: "excluded", criterion: "E1" });
+  await exercise("systematic.flow.works", { id, part: "included" });
+  await exercise("systematic.export", { id });
+}
+
 const isAgent = (name: string) =>
   name.startsWith("agent.") ||
   // A note made from an answer needs a session with an answer (ADR-0029 U5).
@@ -81,6 +218,7 @@ const isAgent = (name: string) =>
   name === "discover.screenExpansion" ||
   name === "keywords.variants.ask" ||
   name === "problems.look" ||
+  name === "systematic.read" ||
   name === "keywords.infer.ask" ||
   name === "keywords.groupings.ask" ||
   name === "taxonomy.themes.ask";
@@ -859,6 +997,7 @@ test("every method's real response and every emitted event pass the protocol val
           ],
         });
         const key = run.keys[0] as string;
+        await systematicReview(exercise, fixture.projectDir);
         await exercise("discover.cancel", { searchId: "nothing-running" });
         await exercise("discover.runs", {});
         await exercise("discover.session", { sessionId: "s1" });
@@ -1416,6 +1555,10 @@ test("every agent method's real response and every agent event pass the protocol
     });
     await exercise("keywords.variants.ask", { normalForm: "solver" });
     await exercise("problems.look", {});
+    const review = await reviewWithWorks(exercise, fixture.projectDir);
+    // Making the review is no agent method: the other test answers for it.
+    seen.delete("systematic.create");
+    await exercise("systematic.read", { id: review.id, stage: "abstract" });
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
@@ -1510,6 +1653,7 @@ test("every agent method's real response and every agent event pass the protocol
         "vocabulary.proposals.changed",
         "files.changed",
         "ledger.changed",
+        "systematic.changed",
         "manuscript.review.changed",
         "suggestions.changed",
       ].sort(),

@@ -86,7 +86,9 @@ import { createPeopleService } from "./people.js";
 import { createSigner, personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { createPrinted } from "./printed.js";
+import { citedWho, familyName } from "./cite-name.js";
 import { createProblemSearch } from "./problems.js";
+import { createSystematicService } from "./systematic.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
@@ -172,6 +174,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const variantTasks = new Set<string>();
   /** Those that look for open problems: a proposal is no commit, so the end of the task is what says there are some. */
   const problemTasks = new Set<string>();
+  /** Those that read the works of a systematic review, with the review each reads. */
+  const systematicTasks = new Map<string, string>();
 
   const emit = (event: WorkbenchEvent): void => {
     if (
@@ -192,6 +196,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (problemTasks.has(sessionId) && (state === "idle" || state === "error")) {
         problemTasks.delete(sessionId);
         emit({ event: "ledger.changed", data: {} });
+      }
+      const read = systematicTasks.get(sessionId);
+      if (read !== undefined && (state === "idle" || state === "error")) {
+        systematicTasks.delete(sessionId);
+        emit({ event: "systematic.changed", data: { id: read } });
       }
     }
   };
@@ -788,17 +797,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const nameOfSource = (qualifiedRef: string, cited: boolean): string | undefined => {
     try {
       const { authors, year, title } = library.source({ qualifiedRef }).metadata;
-      const [first, second] = authors.map((author) => {
-        const name = author.trim();
-        return name.includes(",") ? name.split(",")[0] : name.split(/\s+/).at(-1);
-      });
-      const who =
-        !cited || !first || authors.length === 1
-          ? first
-          : authors.length === 2 && second
-            ? `${first} and ${second}`
-            : `${first} et al.`;
-      return who && year !== undefined ? `${who} ${year}` : title;
+      const who = cited ? citedWho(authors) : familyName(authors[0] ?? "");
+      return who !== "" && year !== undefined ? `${who} ${year}` : title;
     } catch {
       return undefined;
     }
@@ -1086,6 +1086,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
     },
+  });
+
+  const systematic = createSystematicService({
+    workspace: resolve(options.projectDir),
+    now,
+    actor: personActorId(),
+    scopes: () => library.scopes(),
+    search: (params) => discover.search(params),
+    changed: (id) => emit({ event: "systematic.changed", data: { id } }),
+    ready() {
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+    },
+    async start({ review, text, shown, work, tools }) {
+      const created = await agent.create({ kind: "research", work, tools });
+      systematicTasks.set(created.sessionId, review);
+      agent.prompt({ sessionId: created.sessionId, text, shown });
+      return created.sessionId;
+    },
+    reading: (id) => [...systematicTasks.values()].includes(id),
   });
 
   const themeProposals = createThemeProposalsService({
@@ -1455,6 +1476,23 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         await retractions.marked(params.ref, params.reason);
         return {};
       }),
+    "systematic.list": () => systematic.list(),
+    "systematic.get": (params) => systematic.get(params),
+    "systematic.create": (params) => domainAsync(() => systematic.create(params)),
+    "systematic.search": (params) => domainAsync(() => systematic.search(params)),
+    "systematic.protocol.save": (params) =>
+      domainAsync(async () => systematic.saveProtocol(params)),
+    "systematic.works": (params) => systematic.works(params),
+    "systematic.decide": (params) => domainAsync(() => systematic.decide(params)),
+    "systematic.accept": (params) => domainAsync(async () => systematic.accept(params)),
+    "systematic.reject": (params) => domainAsync(async () => systematic.reject(params)),
+    "systematic.settle": (params) => domainAsync(async () => systematic.settle(params)),
+    "systematic.values": (params) => systematic.values(params),
+    "systematic.value.set": (params) => domainAsync(() => systematic.setValue(params)),
+    "systematic.flow": (params) => systematic.flow(params),
+    "systematic.flow.works": (params) => systematic.flowWorks(params),
+    "systematic.read": (params) => domainAsync(() => systematic.read(params)),
+    "systematic.export": (params) => domainAsync(() => systematic.export(params)),
     "reviews.list": (params) => reviews.list(params),
     "reviews.get": (params) => domainAsync(() => reviews.get(params)),
     "reviews.text": (params) => reviews.text(params),

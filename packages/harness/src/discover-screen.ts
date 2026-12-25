@@ -186,6 +186,83 @@ function withTimeout<T>(promise: Promise<T>, ms: number, signal: AbortSignal): P
   });
 }
 
+/**
+ * Asks one judge about each item, several at once and each alone: one retry for an answer that cannot be read, as many
+ * waits as a rate limit needs (every judge pauses: they share the provider's limit), and a stop with a reason when
+ * the model is not answering at all. Nothing is left half judged: `answered` is called with a whole answer.
+ */
+export async function judgeEach<Item, Answer>(
+  items: readonly Item[],
+  options: {
+    readonly concurrency: number;
+    readonly complete: Complete;
+    readonly signal: AbortSignal;
+    /** Test seam: waiting and the per-call timeout. */
+    readonly sleep?: ((ms: number, signal: AbortSignal) => Promise<void>) | undefined;
+    readonly callTimeoutMs?: number | undefined;
+    readonly ask: (
+      item: Item,
+    ) => { system: string; user: string } | Promise<{ system: string; user: string }>;
+    readonly parse: (text: string, item: Item) => Answer | undefined;
+    readonly answered: (item: Item, answer: Answer) => void | Promise<void>;
+    readonly failed: (item: Item) => void;
+    /** What is said when the model does not answer. */
+    readonly unavailable: string;
+  },
+): Promise<void> {
+  const { signal } = options;
+  const timeoutMs = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
+  const sleep =
+    options.sleep ??
+    ((ms: number, until: AbortSignal) =>
+      new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        until.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(until.reason);
+        });
+      }));
+  let gate: Promise<void> = Promise.resolve();
+  let silent = 0;
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      signal.throwIfAborted();
+      if (next >= items.length) return;
+      const item = items[next++] as Item;
+      const { system, user } = await options.ask(item);
+      let answer: Answer | undefined;
+      let unreadable = 0;
+      let limited = 0;
+      while (answer === undefined && unreadable < 2) {
+        await gate;
+        try {
+          answer = options.parse(
+            await withTimeout(options.complete(system, user, signal), timeoutMs, signal),
+            item,
+          );
+          silent = 0;
+          if (answer === undefined) unreadable += 1;
+        } catch (error) {
+          signal.throwIfAborted();
+          if (error instanceof RateLimited && limited < RATE_RETRIES) {
+            const wait = Math.min(BACKOFF_START_MS * 2 ** limited, BACKOFF_CAP_MS);
+            limited += 1;
+            gate = gate.then(() => sleep(wait, signal));
+            continue;
+          }
+          if (error instanceof TimedOut && ++silent >= SILENT_LIMIT)
+            throw new JudgesUnavailable(options.unavailable);
+          unreadable += 1;
+        }
+      }
+      if (answer === undefined) options.failed(item);
+      else await options.answered(item, answer);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(options.concurrency, items.length) }, worker));
+}
+
 export async function screenRun(
   request: ScreenRequest,
   context: {
@@ -284,59 +361,30 @@ export async function screenRun(
   const signal = context.signal ?? new AbortController().signal;
   const now = context.now ?? (() => new Date());
 
-  const timeoutMs = context.callTimeoutMs ?? CALL_TIMEOUT_MS;
-  const sleep =
-    context.sleep ??
-    ((ms: number, until: AbortSignal) =>
-      new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(resolve, ms);
-        until.addEventListener("abort", () => {
-          clearTimeout(timer);
-          reject(until.reason);
-        });
-      }));
-  let gate: Promise<void> = Promise.resolve();
-  let silent = 0;
-  let next = 0;
-  const worker = async () => {
-    for (;;) {
-      signal.throwIfAborted();
-      const key = batch[next++];
-      if (key === undefined) return;
-      const work = readWork(request.workspace, key) as StoredWork;
-      const { user, packet } = prompt(request.question, work, criteria);
-      let verdict: ReturnType<typeof parseVerdict>;
-      // One retry for an answer that is not a verdict; as many waits as a rate limit needs. Still alone.
-      let unreadable = 0;
-      let limited = 0;
-      while (verdict === undefined && unreadable < 2) {
-        await gate;
-        try {
-          verdict = parseVerdict(
-            await withTimeout(context.complete(SYSTEM, user, signal), timeoutMs, signal),
-          );
-          silent = 0;
-          if (verdict === undefined) unreadable += 1;
-        } catch (error) {
-          signal.throwIfAborted();
-          if (error instanceof RateLimited && limited < RATE_RETRIES) {
-            // Every judge pauses, not just this one: they share the provider's limit.
-            const wait = Math.min(BACKOFF_START_MS * 2 ** limited, BACKOFF_CAP_MS);
-            limited += 1;
-            gate = gate.then(() => sleep(wait, signal));
-            continue;
-          }
-          if (error instanceof TimedOut && ++silent >= SILENT_LIMIT)
-            throw new JudgesUnavailable(
-              "the screening model is not answering; no work was left half judged. Try again, or choose another model for literature search in Settings.",
-            );
-          unreadable += 1;
-        }
-      }
-      if (verdict === undefined) {
-        out.failed += 1;
-        continue;
-      }
+  const packets = new Map<string, "titles_only" | "with_abstract">();
+  await judgeEach(batch, {
+    concurrency,
+    complete: context.complete,
+    signal,
+    sleep: context.sleep,
+    callTimeoutMs: context.callTimeoutMs,
+    unavailable:
+      "the screening model is not answering; no work was left half judged. Try again, or choose another model for literature search in Settings.",
+    ask(key) {
+      const { user, packet } = prompt(
+        request.question,
+        readWork(request.workspace, key) as StoredWork,
+        criteria,
+      );
+      packets.set(key, packet);
+      return { system: SYSTEM, user };
+    },
+    parse: (text) => parseVerdict(text),
+    failed() {
+      out.failed += 1;
+    },
+    answered(key, verdict) {
+      const packet = packets.get(key) ?? "titles_only";
       judge(request.workspace, key, {
         by: "agent",
         verdict: verdict.verdict,
@@ -354,9 +402,8 @@ export async function screenRun(
       else out.unclear += 1;
       if (packet === "with_abstract") out.withAbstract += 1;
       else out.titlesOnly += 1;
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, batch.length) }, worker));
+    },
+  });
   return {
     ...(request.runId === undefined ? { expansionId: source.id } : { runId: source.id }),
     ...out,

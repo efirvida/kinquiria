@@ -76,40 +76,42 @@ export function discoverSummary(work: StoredWork, inLibrary?: InLibrary) {
  * Each catalogue is opened once per lookup (one tool call) and only when a work needs it. A library that cannot
  * be read is left out: this is a hint to the agent, never a gate.
  */
+/** The libraries of the project that can be read, each with its folder, in the order of the project. */
+export function libraryPlaces(workspace: string): { id: string; root: string }[] {
+  const places: { id: string; root: string }[] = [];
+  try {
+    const registry = process.env[LIBRARY_REGISTRY_ENV];
+    const found: { id: string; root: string | undefined }[] =
+      registry === undefined || registry === ""
+        ? (readProjectLibraries({ projectDir: workspace }).libraries ?? []).map((library) => ({
+            id: library.id,
+            root: library.root,
+          }))
+        : resolveProjectLibraryPath({ projectDir: workspace, registry }).map((location) => ({
+            id: location.id,
+            root:
+              location.status === "ok" || location.status === "unnamed" ? location.root : undefined,
+          }));
+    for (const { id, root } of found) {
+      if (root === undefined) continue;
+      const absolute = isAbsolute(root) ? root : resolve(workspace, root);
+      try {
+        assertLedgerTree(workspace, absolute, { reading: true });
+        places.push({ id, root: absolute });
+      } catch {
+        // outside the project or unreadable: not consulted
+      }
+    }
+  } catch {
+    // no readable project configuration: nothing to say
+  }
+  return places;
+}
 export function libraryLookup(workspace: string): (work: StoredWork) => InLibrary | undefined {
   let places: { id: string; root: string }[] | undefined;
   const catalogs = new Map<string, LibraryCatalog | undefined>();
   const load = () => {
-    if (places !== undefined) return places;
-    places = [];
-    try {
-      const registry = process.env[LIBRARY_REGISTRY_ENV];
-      const found: { id: string; root: string | undefined }[] =
-        registry === undefined || registry === ""
-          ? (readProjectLibraries({ projectDir: workspace }).libraries ?? []).map((library) => ({
-              id: library.id,
-              root: library.root,
-            }))
-          : resolveProjectLibraryPath({ projectDir: workspace, registry }).map((location) => ({
-              id: location.id,
-              root:
-                location.status === "ok" || location.status === "unnamed"
-                  ? location.root
-                  : undefined,
-            }));
-      for (const { id, root } of found) {
-        if (root === undefined) continue;
-        const absolute = isAbsolute(root) ? root : resolve(workspace, root);
-        try {
-          assertLedgerTree(workspace, absolute, { reading: true });
-          places.push({ id, root: absolute });
-        } catch {
-          // outside the project or unreadable: not consulted
-        }
-      }
-    } catch {
-      // no readable project configuration: nothing to say
-    }
+    places ??= libraryPlaces(workspace);
     return places;
   };
   const catalogOf = (id: string, root: string) => {

@@ -213,6 +213,25 @@ export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "systematic_read",
+    manifest: {
+      capability: "lit.read_for_review",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Read the works of a systematic review, each by an independent judge that sees the protocol and that work alone: screening by title and abstract, or the full text with the values the protocol asks for. Proposals only.",
+      kind: "primitive",
+      consumes: ["source"],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "none",
+      cost: { model: "cheap", wallSeconds: 600 },
+      limitations:
+        "Only proposes: a person accepts, rejects or settles. Its accuracy is not measured. A text longer than 160,000 characters is cut. A work with no PDF in a library cannot be read in full.",
+    },
+  },
+  {
     tool: "taxonomy_propose_themes",
     manifest: {
       capability: "lit.propose_themes",

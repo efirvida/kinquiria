@@ -1,0 +1,208 @@
+/** The protocol of systematic reviews (ADR-0019). Browser-safe. */
+import { array, bool, int, nonEmpty, object, oneOf, record, str } from "./schema.js";
+
+const id = nonEmpty();
+const stage = oneOf(["abstract", "full"]);
+const outcome = oneOf(["include", "exclude", "unclear"]);
+/** Where a work stands in a stage. Only a person closes it; `conflict`: the two readers decided differently. */
+const standing = oneOf(["todo", "conflict", "include", "exclude", "unclear"]);
+const criterion = object({ id, kind: oneOf(["include", "exclude"]), text: nonEmpty() });
+const field = object(
+  { id, name: nonEmpty(), kind: oneOf(["text", "number", "choice"]) },
+  { definition: str(), choices: array(nonEmpty()) },
+);
+const protocol = object({
+  question: str(),
+  criteria: array(criterion),
+  fields: array(field),
+  /** The person alone, or the person with the agent as second reader. */
+  readers: oneOf(["one", "agent"]),
+  search: object(
+    { query: str(), providers: array(nonEmpty()) },
+    { yearFrom: int(), yearTo: int() },
+  ),
+});
+const counts = object({
+  todo: int(),
+  conflict: int(),
+  unclear: int(),
+  include: int(),
+  exclude: int(),
+  excludedBy: array(object({ criterion: str(), count: int() })),
+});
+/** What one reader said about a work. `found`: the words were found where they are said to be. */
+const said = object(
+  { outcome, ts: nonEmpty() },
+  { criterion: str(), quote: str(), page: int(), found: bool(), reason: str(), version: int() },
+);
+const work = object(
+  { key: nonEmpty(), title: str(), meta: str() },
+  {
+    /** The reference of the work in a library of the project. */
+    ref: str(),
+  },
+);
+const onWork = { id, stage, key: nonEmpty() };
+const searched = object({ status: oneOf(["ok", "offline"]), found: int(), added: int() });
+const PARTS = [
+  "found",
+  "twice",
+  "screened",
+  "excluded",
+  "unclear",
+  "todo",
+  "conflict",
+  "toRead",
+  "noText",
+  "read",
+  "fullExcluded",
+  "fullTodo",
+  "included",
+] as const;
+
+export const SYSTEMATIC_METHODS = {
+  /** The reviews of the project, the oldest first. `waiting`: works that wait for the person, in both stages. */
+  "systematic.list": {
+    params: object({}),
+    result: object({ reviews: array(object({ id, name: nonEmpty(), waiting: int() })) }),
+  },
+  /**
+   * One review: its protocol as it is now, its versions with the decisions made under each, and the counts of each
+   * stage. `noText`: included by title and abstract, with no text to read; `missing`: those that are in no library.
+   * `reading`: the agent is reading its works now.
+   */
+  "systematic.get": {
+    params: object({ id }),
+    result: object({
+      id,
+      name: nonEmpty(),
+      version: int(),
+      protocol,
+      versions: array(
+        object({ version: int(), ts: nonEmpty(), by: str(), you: bool(), decisions: int() }),
+      ),
+      total: int(),
+      abstract: counts,
+      full: counts,
+      noText: int(),
+      missing: array(nonEmpty()),
+      reading: bool(),
+    }),
+  },
+  /** A new review with its first protocol; its search is run at once. Offline, it has no works until `systematic.search`. */
+  "systematic.create": {
+    params: object({ name: str(), protocol }),
+    result: object({ id, search: searched }),
+  },
+  /** Runs the search of the protocol again. The works it already had keep their decisions. */
+  "systematic.search": { params: object({ id }), result: searched },
+  /** A change of the protocol is a new version; the decisions keep the version they were made with. */
+  "systematic.protocol.save": {
+    params: object({ id, protocol }),
+    result: object({ version: int() }),
+  },
+  /** The works of a stage that stand at `show`, in the order they were found. `suggested`: the agent's proposal waits. */
+  "systematic.works": {
+    params: object({ id, stage, show: standing }, { limit: int() }),
+    result: object({
+      rows: array(
+        object(
+          { key: nonEmpty(), title: str(), meta: str(), standing, suggested: bool() },
+          {
+            abstract: str(),
+            ref: str(),
+            person: said,
+            agent: said,
+            settled: object({ outcome, reason: str(), ts: nonEmpty() }, { criterion: str() }),
+          },
+        ),
+      ),
+      total: int(),
+    }),
+  },
+  /**
+   * The person decides. An exclusion names a reason to exclude of the protocol and the sentence that shows it, which
+   * must be in the title or abstract, or in the text when it is read in full (`rejected` otherwise).
+   */
+  "systematic.decide": {
+    params: object({ ...onWork, outcome }, { criterion: str(), quote: str() }),
+    result: object({}),
+  },
+  /** The person takes the agent's proposal as their own decision, or says no to it (the work goes on waiting). */
+  "systematic.accept": { params: object(onWork), result: object({}) },
+  "systematic.reject": { params: object(onWork), result: object({}) },
+  /** Ends a disagreement with a reason, which is kept with both decisions. */
+  "systematic.settle": {
+    params: object({ ...onWork, outcome: oneOf(["include", "exclude"]), reason: str() }),
+    result: object({}),
+  },
+  /**
+   * The values of the included works. A cell is the person's, else what the agent proposes: `proposed`, `confirmed`,
+   * `changed` (by the person), `none` (the text does not report it), `invalid` (its words are not on the page).
+   */
+  "systematic.values": {
+    params: object({ id }),
+    result: object({
+      fields: array(field),
+      rows: array(
+        object(
+          {
+            key: nonEmpty(),
+            name: str(),
+            cells: record(
+              object(
+                { shown: oneOf(["proposed", "confirmed", "changed", "none", "invalid"]) },
+                { value: str(), quote: str(), page: int() },
+              ),
+            ),
+          },
+          { ref: str() },
+        ),
+      ),
+    }),
+  },
+  /** `confirm` the agent's value, `change` it (a value and the sentence that shows it), or say the text reports `none`. */
+  "systematic.value.set": {
+    params: object(
+      { id, key: nonEmpty(), field: nonEmpty(), act: oneOf(["confirm", "change", "none"]) },
+      { value: str(), quote: str() },
+    ),
+    result: object({}),
+  },
+  /** The flow, counted from the records now. Nothing of it is stored. */
+  "systematic.flow": {
+    params: object({ id }),
+    result: object({
+      found: int(),
+      bySource: array(object({ provider: nonEmpty(), kept: int() })),
+      notRead: array(object({ provider: nonEmpty(), returned: int(), total: int() })),
+      silent: array(object({ provider: nonEmpty() }, { detail: str() })),
+      different: int(),
+      twice: int(),
+      abstract: counts,
+      noText: int(),
+      full: counts,
+      agent: object({ decisions: int(), changed: int() }),
+    }),
+  },
+  /** The works behind a number of the flow, the first ones. */
+  "systematic.flow.works": {
+    params: object({ id, part: oneOf(PARTS) }, { criterion: str() }),
+    result: object({ works: array(work), total: int() }),
+  },
+  /** Asks the agent to read the works that wait in a stage. Its decisions and values are proposals. */
+  "systematic.read": {
+    params: object({ id, stage }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  /** Writes the decisions and the values as CSV files of the project, and says where. */
+  "systematic.export": {
+    params: object({ id }),
+    result: object({ files: array(nonEmpty()) }),
+  },
+} as const;
+
+export const SYSTEMATIC_EVENTS = {
+  /** Something of a review changed: a decision, a value, its protocol, its works. */
+  "systematic.changed": object({ id: nonEmpty() }),
+} as const;

@@ -1,10 +1,11 @@
 import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary, libraryLookup,
-  expandFromSeeds, getDiscover, nestedAnswerText, nestedCallOptions, nestedRequest, importDiscover, judgeDiscover,
-  readWork, runDiscover, screenRun, RateLimited,
+  expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
+  readWork, runDiscover, screenRun,
   credentialsFile,
 } from "../dist/index.js";
+import { judgeModel } from "./judge-model.js";
 
 const string = { type: "string", minLength: 1 };
 const workspace = { ...string, description: "Explicit authorized local workspace root" };
@@ -80,30 +81,7 @@ export function createDiscoverExtension(services = {}) {
       limit: { type: "integer", minimum: 0, maximum: 5000 }, concurrency: { type: "integer", minimum: 1, maximum: 8 }, redo: { type: "boolean" },
     }, ["question"], false, true, (params, signal, ctx) => {
       if ((params.runId === undefined) === (params.expansionId === undefined)) throw new Error("give exactly one of runId or expansionId");
-      if (!ctx?.model || typeof ctx.modelRegistry?.streamSimple !== "function") throw new Error("a configured Pi model and host modelRegistry.streamSimple are required");
-      // The model the person chose for literature work, when the app names one and the session can reach it;
-      // otherwise the conversation's. Screening a hundred works on the conversation's own model is slower
-      // and can collide with the conversation's turn (a provider that serves one request at a time).
-      const chosen = globalThis[Symbol.for("kinquiria.screening-model")]?.();
-      const model = (chosen && (ctx.modelRegistry.find?.(chosen.provider, chosen.id) ?? ctx.modelRegistry.getModel?.(chosen.provider, chosen.id))) || ctx.model;
-      const maxTokens = Math.min(400, model.maxTokens || 400);
-      const complete = async (system, user, nested) => {
-        let response;
-        try {
-          response = await ctx.modelRegistry.streamSimple(model, nestedRequest(system, user), { signal: nested, maxTokens, ...nestedCallOptions() }).result();
-        } catch (error) {
-          nested.throwIfAborted();
-          // A rate limit is something to wait out; anything else can carry request URLs or headers: never echo it.
-          if (/\b429\b|rate.?limit/i.test(String(error?.message ?? error))) throw new RateLimited();
-          throw new Error("the screening model failed");
-        }
-        // Counted with the rest of the work of searching (Settings); without a price the cost is not told.
-        const { totalTokens: tokens = 0, cost } = response.usage ?? {};
-        globalThis[Symbol.for("kinquiria.spent")]?.("searching", { tokens, ...(cost?.total ? { cost: cost.total } : {}) });
-        const text = nestedAnswerText(response);
-        if (text === undefined) throw new Error("the screening model gave an incomplete answer");
-        return text;
-      };
+      const { complete, model } = judgeModel(ctx, "searching", 400, "the screening model");
       return screenRun(params, { complete, model: model.id, signal, ...(services.now ? { now: services.now } : {}) });
     });
     register("discover_import", "Ask to import selected works", "Ask a person to confirm the selected titles before ordinary library admission. Refuses without interactive UI. Skips effective not_relevant judgments unless the key is explicitly in includeNotRelevant. Pending identities stay unimported; attribution is agent:harness.", {

@@ -391,3 +391,6 @@ export {
   retractSource,
   WRITE_ACTOR,
 } from "./write-tools.js";
+export * from "./systematic-store.js";
+export * from "./systematic-text.js";
+export * from "./systematic-judges.js";

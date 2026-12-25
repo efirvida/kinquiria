@@ -1,0 +1,636 @@
+/** Systematic reviews for their page (ADR-0019): what the store keeps, joined with the works and the libraries. */
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  allCells,
+  attachRun,
+  createSystematic,
+  currentProtocol,
+  decide,
+  decisions,
+  excludedFor,
+  flowOf,
+  type Judgment,
+  type JudgmentRecord,
+  listSystematic,
+  locate,
+  outcomeOf,
+  pagedText,
+  readProtocols,
+  readSystematic,
+  readWork,
+  rejectSuggestion,
+  reviewKeys,
+  type Stage,
+  type StoredWork,
+  type SystematicReview,
+  saveProtocol,
+  setCell,
+  settle,
+  shownCell,
+  stageKeys,
+  standing,
+  suggestion,
+  workPlaces,
+} from "@kinquiria/harness";
+import { citedWho, familyName } from "./cite-name.js";
+import { MethodError } from "./errors.js";
+import type { Methods } from "./methods.js";
+
+type Params<M extends keyof Methods> = Methods[M]["params"];
+type Result<M extends keyof Methods> = Methods[M]["result"];
+type Said = NonNullable<Result<"systematic.works">["rows"][number]["person"]>;
+
+const READ_WORK = "reading" as const;
+const READ_TOOLS = ["systematic_read"] as const;
+/** The works behind a number of the flow that its panel lists. */
+const FLOW_LIST = 20;
+const flat = (words: string): string =>
+  words
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s\u00ad]+/g, " ")
+    .trim();
+
+export function createSystematicService(options: {
+  readonly workspace: string;
+  readonly now: () => Date;
+  /** The person at the keyboard, as the records name them. */
+  readonly actor: string;
+  readonly scopes: () => readonly { readonly id: string; readonly root: string }[];
+  readonly search: (
+    params: Methods["discover.search"]["params"],
+  ) => Promise<Methods["discover.search"]["result"]>;
+  readonly changed: (id: string) => void;
+  /** Throws when no agent can be asked. */
+  readonly ready: () => void;
+  readonly start: (request: {
+    review: string;
+    text: string;
+    shown: string;
+    work: typeof READ_WORK;
+    tools: readonly string[];
+  }) => Promise<string>;
+  /** Whether the agent is reading the works of this review now. */
+  readonly reading: (id: string) => boolean;
+}) {
+  const { workspace } = options;
+  const review = (id: string): SystematicReview => {
+    const found = /^V-\d{4,}$/.test(id) ? readSystematic(workspace, id) : undefined;
+    if (found === undefined) throw new MethodError("not_found", `no review ${id}`);
+    return found;
+  };
+  /** One look at the libraries for a request: where each work is, and whether its text can be read. */
+  const looking = () => {
+    const places = workPlaces(options.scopes());
+    const works = new Map<string, StoredWork | undefined>();
+    const workOf = (key: string) => {
+      if (!works.has(key)) works.set(key, readWork(workspace, key));
+      return works.get(key);
+    };
+    return {
+      workOf,
+      hasText: (key: string) => {
+        const work = workOf(key);
+        return work !== undefined && places.text(work) !== undefined;
+      },
+      textOf: (key: string) => {
+        const work = workOf(key);
+        return work === undefined ? undefined : places.text(work);
+      },
+      refOf: (key: string) => {
+        const work = workOf(key);
+        const found = work === undefined ? undefined : places.reference(work);
+        return found === undefined ? undefined : `${found.libraryId}:${found.sourceId}`;
+      },
+    };
+  };
+  const shown = (key: string, work: StoredWork | undefined, ref: string | undefined) => ({
+    key,
+    title: work?.title ?? key,
+    meta: [citedWho(work?.authors ?? []), work?.year, work?.venue]
+      .filter((part) => part !== undefined && part !== "")
+      .join(" · "),
+    ...(ref === undefined ? {} : { ref }),
+  });
+  const said = (one: Judgment | undefined): { person?: Said } | Record<string, never> =>
+    one === undefined
+      ? {}
+      : {
+          person: {
+            outcome: outcomeOf(one.verdict),
+            ts: one.ts,
+            ...(one.criterion === undefined ? {} : { criterion: one.criterion }),
+            ...(one.quote === undefined ? {} : { quote: one.quote }),
+            ...(one.page === undefined ? {} : { page: one.page }),
+            ...(one.found === undefined ? {} : { found: one.found }),
+            ...(one.reason === undefined ? {} : { reason: one.reason }),
+            ...(one.version === undefined ? {} : { version: one.version }),
+          },
+        };
+  /** Where the words of a decision or of a value are, for a person: in the text of the stage, or they are refused. */
+  const placed = async (
+    look: ReturnType<typeof looking>,
+    stage: Stage,
+    key: string,
+    quote: string,
+  ): Promise<{ found: true; page?: number }> => {
+    if (stage === "abstract") {
+      const work = look.workOf(key);
+      if (!flat(`${work?.title ?? ""}\n${work?.abstract ?? ""}`).includes(flat(quote)))
+        throw new MethodError(
+          "rejected",
+          "That sentence is not in the title or the abstract. Copy it as it is written there.",
+        );
+      return { found: true };
+    }
+    const text = look.textOf(key);
+    if (text === undefined)
+      throw new MethodError("rejected", "The text of that work is not in your library.");
+    const at = locate(await pagedText(text.file), quote);
+    if (!at.found)
+      throw new MethodError(
+        "rejected",
+        "That sentence is not in the text of the work. Copy it as it is printed.",
+      );
+    return { found: true, ...(at.page === undefined ? {} : { page: at.page }) };
+  };
+  const counted = (found: SystematicReview, look: ReturnType<typeof looking>) =>
+    flowOf(workspace, found, look.hasText);
+  const runSearch = async (id: string): Promise<Result<"systematic.search">> => {
+    const found = review(id);
+    const { search } = currentProtocol(workspace, id);
+    const before = reviewKeys(workspace, found).length;
+    if (search.query.trim() === "" || search.providers.length === 0)
+      return { status: "ok", found: 0, added: 0 };
+    const result = await options.search({
+      query: search.query,
+      providers: search.providers as Methods["discover.search"]["params"]["providers"],
+      ...(search.yearFrom === undefined ? {} : { yearFrom: search.yearFrom }),
+      ...(search.yearTo === undefined ? {} : { yearTo: search.yearTo }),
+      question: currentProtocol(workspace, id).question,
+    });
+    if (result.status !== "ok" || result.runId === undefined)
+      return { status: "offline", found: 0, added: 0 };
+    const now = attachRun(workspace, id, result.runId);
+    options.changed(id);
+    return {
+      status: "ok",
+      found: result.unique,
+      added: reviewKeys(workspace, now).length - before,
+    };
+  };
+  const did = <T>(id: string, value: T): T => {
+    options.changed(id);
+    return value;
+  };
+
+  return {
+    list(): Result<"systematic.list"> {
+      const look = looking();
+      return {
+        reviews: listSystematic(workspace).map((one) => {
+          const flow = counted(one, look);
+          return {
+            id: one.id,
+            name: one.name,
+            waiting:
+              flow.abstract.todo + flow.abstract.conflict + flow.full.todo + flow.full.conflict,
+          };
+        }),
+      };
+    },
+
+    get({ id }: Params<"systematic.get">): Result<"systematic.get"> {
+      const found = review(id);
+      const look = looking();
+      const flow = counted(found, look);
+      const versions = readProtocols(workspace, id);
+      const {
+        version,
+        ts: _ts,
+        by: _by,
+        ...protocol
+      } = versions.at(-1) ?? currentProtocol(workspace, id);
+      const made = [
+        ...decisions(workspace, id, "abstract").values(),
+        ...decisions(workspace, id, "full").values(),
+      ];
+      const first = decisions(workspace, id, "abstract");
+      return {
+        id,
+        name: found.name,
+        version,
+        protocol,
+        versions: versions
+          .map((one) => ({
+            version: one.version,
+            ts: one.ts,
+            by: one.by,
+            you: one.by === options.actor,
+            decisions: made.filter((record) => record.person?.version === one.version).length,
+          }))
+          .reverse(),
+        total: flow.different,
+        abstract: flow.abstract,
+        full: flow.full,
+        noText: flow.noText,
+        missing: reviewKeys(workspace, found).filter(
+          (key) => standing(first.get(key)) === "include" && look.refOf(key) === undefined,
+        ),
+        reading: options.reading(id),
+      };
+    },
+
+    async create({
+      name,
+      protocol,
+    }: Params<"systematic.create">): Promise<Result<"systematic.create">> {
+      const { id } = createSystematic(
+        workspace,
+        { name, protocol },
+        { by: options.actor, now: options.now() },
+      );
+      options.changed(id);
+      return { id, search: await runSearch(id) };
+    },
+    search: ({ id }: Params<"systematic.search">) => runSearch(id),
+    saveProtocol({
+      id,
+      protocol,
+    }: Params<"systematic.protocol.save">): Result<"systematic.protocol.save"> {
+      review(id);
+      const { version } = saveProtocol(workspace, id, protocol, {
+        by: options.actor,
+        now: options.now(),
+      });
+      return did(id, { version });
+    },
+
+    works({
+      id,
+      stage,
+      show,
+      limit = 200,
+    }: Params<"systematic.works">): Result<"systematic.works"> {
+      const found = review(id);
+      const look = looking();
+      const records = decisions(workspace, id, stage);
+      const keys = stageKeys(workspace, found, stage, look.hasText).keys.filter(
+        (key) => standing(records.get(key)) === show,
+      );
+      return {
+        total: keys.length,
+        rows: keys.slice(0, Math.max(1, Math.min(limit, 500))).map((key) => {
+          const record: JudgmentRecord | undefined = records.get(key);
+          const work = look.workOf(key);
+          const mine = said(record?.person).person;
+          const agent = said(record?.agent).person;
+          return {
+            ...shown(key, work, look.refOf(key)),
+            standing: show,
+            suggested: suggestion(record) !== undefined,
+            ...(work?.abstract ? { abstract: work.abstract } : {}),
+            ...(mine === undefined ? {} : { person: mine }),
+            ...(agent === undefined ? {} : { agent }),
+            ...(record?.settled === undefined
+              ? {}
+              : {
+                  settled: {
+                    outcome: outcomeOf(record.settled.verdict),
+                    reason: record.settled.reason,
+                    ts: record.settled.ts,
+                    ...(record.settled.criterion === undefined
+                      ? {}
+                      : { criterion: record.settled.criterion }),
+                  },
+                }),
+          };
+        }),
+      };
+    },
+
+    async decide({
+      id,
+      stage,
+      key,
+      outcome,
+      criterion,
+      quote,
+    }: Params<"systematic.decide">): Promise<Record<string, never>> {
+      review(id);
+      const words = quote?.trim() ?? "";
+      const at = words === "" ? undefined : await placed(looking(), stage, key, words);
+      decide(
+        workspace,
+        id,
+        stage,
+        key,
+        { outcome, criterion, ...(at === undefined ? {} : { quote: words, ...at }) },
+        { by: "person" },
+        options.now(),
+      );
+      return did(id, {});
+    },
+    accept({ id, stage, key }: Params<"systematic.accept">): Record<string, never> {
+      review(id);
+      const proposed = suggestion(decisions(workspace, id, stage).get(key));
+      if (proposed === undefined)
+        throw new MethodError("rejected", "The agent suggests nothing for that work.");
+      const { criterion, quote, page, found } = proposed;
+      decide(
+        workspace,
+        id,
+        stage,
+        key,
+        { outcome: outcomeOf(proposed.verdict), criterion, quote, page, found },
+        { by: "person" },
+        options.now(),
+      );
+      return did(id, {});
+    },
+    reject({ id, stage, key }: Params<"systematic.reject">): Record<string, never> {
+      review(id);
+      rejectSuggestion(workspace, id, stage, key);
+      return did(id, {});
+    },
+    settle({
+      id,
+      stage,
+      key,
+      outcome,
+      reason,
+    }: Params<"systematic.settle">): Record<string, never> {
+      review(id);
+      settle(workspace, id, stage, key, outcome, reason, options.now());
+      return did(id, {});
+    },
+
+    values({ id }: Params<"systematic.values">): Result<"systematic.values"> {
+      const found = review(id);
+      const look = looking();
+      const read = decisions(workspace, id, "full");
+      const cells = allCells(workspace, id);
+      const { fields } = currentProtocol(workspace, id);
+      return {
+        fields,
+        rows: reviewKeys(workspace, found)
+          .filter((key) => standing(read.get(key)) === "include")
+          .map((key) => {
+            const work = look.workOf(key);
+            const ref = look.refOf(key);
+            return {
+              key,
+              name:
+                [familyName(work?.authors?.[0] ?? ""), work?.year]
+                  .filter((part) => part !== undefined && part !== "")
+                  .join(" ") ||
+                (work?.title ?? key),
+              ...(ref === undefined ? {} : { ref }),
+              cells: Object.fromEntries(
+                fields.flatMap(({ id: field }) => {
+                  const cell = shownCell(cells.get(key)?.cells[field]);
+                  if (cell === undefined) return [];
+                  const { shown: state, value, quote, page } = cell;
+                  return [
+                    [
+                      field,
+                      {
+                        shown: state,
+                        ...(value === undefined ? {} : { value }),
+                        ...(quote === undefined ? {} : { quote }),
+                        ...(page === undefined ? {} : { page }),
+                      },
+                    ],
+                  ];
+                }),
+              ),
+            };
+          }),
+      };
+    },
+    async setValue({
+      id,
+      key,
+      field,
+      act,
+      value,
+      quote,
+    }: Params<"systematic.value.set">): Promise<Record<string, never>> {
+      review(id);
+      const by = { by: "person" } as const;
+      if (act === "change") {
+        const words = quote?.trim() ?? "";
+        if (words === "")
+          throw new MethodError("rejected", "A value needs the sentence that shows it.");
+        const at = await placed(looking(), "full", key, words);
+        setCell(
+          workspace,
+          id,
+          key,
+          field,
+          { state: "overridden", value, quote: words, ...at },
+          by,
+          options.now(),
+        );
+      } else
+        setCell(
+          workspace,
+          id,
+          key,
+          field,
+          { state: act === "confirm" ? "confirmed" : "not_reported" },
+          by,
+          options.now(),
+        );
+      return did(id, {});
+    },
+
+    flow({ id }: Params<"systematic.flow">): Result<"systematic.flow"> {
+      return counted(review(id), looking());
+    },
+    flowWorks({
+      id,
+      part,
+      criterion,
+    }: Params<"systematic.flow.works">): Result<"systematic.flow.works"> {
+      const found = review(id);
+      const look = looking();
+      const all = reviewKeys(workspace, found);
+      const first = decisions(workspace, id, "abstract");
+      const second = decisions(workspace, id, "full");
+      const full = stageKeys(workspace, found, "full", look.hasText);
+      const at = (records: ReadonlyMap<string, JudgmentRecord>, where: string) => (key: string) =>
+        standing(records.get(key)) === where &&
+        (criterion === undefined || excludedFor(records.get(key)) === criterion);
+      const keys = {
+        found: all,
+        twice: all.filter((key) => (look.workOf(key)?.foundBy.length ?? 0) > 1),
+        screened: all.filter((key) => standing(first.get(key)) !== "todo"),
+        excluded: all.filter(at(first, "exclude")),
+        unclear: all.filter(at(first, "unclear")),
+        todo: all.filter(at(first, "todo")),
+        conflict: all.filter(at(first, "conflict")),
+        toRead: [...full.keys, ...full.noText],
+        noText: full.noText,
+        read: full.keys,
+        fullExcluded: full.keys.filter(at(second, "exclude")),
+        fullTodo: full.keys.filter(
+          (key) => !["include", "exclude"].includes(standing(second.get(key))),
+        ),
+        included: full.keys.filter(at(second, "include")),
+      }[part];
+      return {
+        total: keys.length,
+        works: keys.slice(0, FLOW_LIST).map((key) => shown(key, look.workOf(key), look.refOf(key))),
+      };
+    },
+
+    async read({ id, stage }: Params<"systematic.read">): Promise<Result<"systematic.read">> {
+      const found = review(id);
+      options.ready();
+      if (options.reading(id))
+        throw new MethodError("rejected", "The agent is already reading the works of this review.");
+      const look = looking();
+      const { keys, noText } = stageKeys(workspace, found, stage, look.hasText);
+      if (keys.length === 0)
+        throw new MethodError(
+          "rejected",
+          stage === "abstract"
+            ? "This review has no works yet: run its search first."
+            : noText.length > 0
+              ? "None of the included works has its text in your library."
+              : "No work is included by its title and abstract yet.",
+        );
+      const taskId = await options.start({
+        review: id,
+        work: READ_WORK,
+        tools: READ_TOOLS,
+        shown:
+          stage === "abstract"
+            ? `Screen the works of “${found.name}” by title and abstract`
+            : `Read in full the works of “${found.name}”`,
+        text: [
+          `Read the works of the systematic review ${id} (“${found.name}”) that wait at the stage ${stage === "abstract" ? "title and abstract" : "full text"}.`,
+          `Call systematic_read once with workspace ${workspace}, review ${id} and stage ${stage}. It reads every work with its own independent judge and records proposals; do not read the works yourself and do not call it again unless it says that works remain.`,
+          "This task only proposes: a person accepts, rejects or settles. Do not call any other tool that writes.",
+          "Finally say in one or two sentences how many works were read and what was proposed, with the numbers the tool gave.",
+        ].join("\n"),
+      });
+      options.changed(id);
+      return { taskId };
+    },
+
+    async export({ id }: Params<"systematic.export">): Promise<Result<"systematic.export">> {
+      const found = review(id);
+      const look = looking();
+      const protocol = currentProtocol(workspace, id);
+      const first = decisions(workspace, id, "abstract");
+      const second = decisions(workspace, id, "full");
+      const cells = allCells(workspace, id);
+      const csv = (rows: readonly (readonly (string | number | undefined)[])[]) =>
+        `${rows.map((row) => row.map((cell) => (/[",\n]/.test(String(cell ?? "")) ? `"${String(cell ?? "").replaceAll('"', '""')}"` : String(cell ?? ""))).join(",")).join("\n")}\n`;
+      const keys = reviewKeys(workspace, found);
+      const line = (stage: Stage, record: JudgmentRecord | undefined) => {
+        const where = standing(record);
+        const final = record?.settled ?? record?.person;
+        return [
+          where === "todo" ? "not decided" : where === "conflict" ? "disagreement" : where,
+          where === "exclude" ? excludedFor(record) : "",
+          record?.person?.quote ?? "",
+          stage === "full" ? (record?.person?.page ?? "") : "",
+          record?.settled?.reason ?? "",
+          record?.agent === undefined ? "" : outcomeOf(record.agent.verdict),
+          final?.ts ?? "",
+          record?.person?.version ?? "",
+        ];
+      };
+      const decisionsCsv = csv([
+        [
+          "stage",
+          "title",
+          "authors",
+          "year",
+          "doi",
+          "decision",
+          "reason to exclude",
+          "sentence",
+          "page",
+          "why it was settled",
+          "agent",
+          "decided",
+          "protocol version",
+        ],
+        ...(["abstract", "full"] as const).flatMap((stage) =>
+          (stage === "abstract"
+            ? keys
+            : stageKeys(workspace, found, "full", look.hasText).keys
+          ).map((key) => {
+            const work = look.workOf(key);
+            return [
+              stage === "abstract" ? "title and abstract" : "full text",
+              work?.title,
+              (work?.authors ?? []).join("; "),
+              work?.year,
+              work?.doi,
+              ...line(stage, (stage === "abstract" ? first : second).get(key)),
+            ];
+          }),
+        ),
+      ]);
+      const included = keys.filter((key) => standing(second.get(key)) === "include");
+      const valuesCsv = csv([
+        [
+          "title",
+          "authors",
+          "year",
+          "doi",
+          ...protocol.fields.flatMap(({ name }) => [
+            name,
+            `${name}: state`,
+            `${name}: sentence`,
+            `${name}: page`,
+          ]),
+        ],
+        ...included.map((key) => {
+          const work = look.workOf(key);
+          return [
+            work?.title,
+            (work?.authors ?? []).join("; "),
+            work?.year,
+            work?.doi,
+            ...protocol.fields.flatMap(({ id: field }) => {
+              const cell = shownCell(cells.get(key)?.cells[field]);
+              return cell === undefined
+                ? ["", "not read", "", ""]
+                : [
+                    cell.value ?? "",
+                    {
+                      proposed: "suggested, not confirmed",
+                      confirmed: "confirmed",
+                      changed: "changed by a person",
+                      none: "not reported",
+                      invalid: "sentence not found",
+                    }[cell.shown],
+                    cell.quote ?? "",
+                    cell.page ?? "",
+                  ];
+            }),
+          ];
+        }),
+      ]);
+      const slug =
+        found.name
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 60) || id;
+      const folder = join("reviews", slug);
+      await mkdir(join(workspace, folder), { recursive: true });
+      const files = [join(folder, "decisions.csv"), join(folder, "values.csv")];
+      await writeFile(join(workspace, files[0] as string), decisionsCsv);
+      await writeFile(join(workspace, files[1] as string), valuesCsv);
+      return { files };
+    },
+  };
+}
