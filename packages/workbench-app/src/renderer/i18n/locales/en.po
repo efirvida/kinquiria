@@ -5381,7 +5381,7 @@ msgstr "Changes, newest first"
 msgid "Channels for each kind"
 msgstr "Channels for each kind"
 
-#: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/csv/CsvChart.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "Chart"
 msgstr "Chart"
@@ -6050,6 +6050,10 @@ msgstr "Column to the right"
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Columns"
 msgstr "Columns"
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Columns of the chart"
+msgstr "Columns of the chart"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Come back here. The application checks again by itself."
@@ -18207,8 +18211,8 @@ msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing 
 msgstr "The column for the colour has more than {MOST_GROUPS} values, so nothing is drawn by colour."
 
 #: src/renderer/viewers/csv/CsvChart.tsx
-msgid "The columns are under the files, on the left."
-msgstr "The columns are under the files, on the left."
+msgid "The columns are in Chart, on the right."
+msgstr "The columns are in Chart, on the right."
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "The complete ones, installed with your system. Needed for minted and other special packages."

@@ -572,9 +572,12 @@ export function FilesShell({
   const review = live?.review;
   const dockTabs: readonly TabSpec<DockTab>[] = [
     { id: "agent", label: t`Agent`, icon: "sparkle" },
-    live?.work === undefined
-      ? { id: "details", label: t`Details`, icon: "info" }
-      : { id: "work", label: live.work.label, icon: live.work.icon },
+    ...(live?.work === undefined
+      ? []
+      : [{ id: "work", label: live.work.label, icon: live.work.icon } as const]),
+    ...(live?.work === undefined || live.work.besideDetails === true
+      ? [{ id: "details", label: t`Details`, icon: "info" } as const]
+      : []),
     ...(review === undefined
       ? []
       : [{ id: "review", label: t`Review`, icon: "comment", count: review.count } as const]),
@@ -780,7 +783,6 @@ export function FilesShell({
               {section.children}
             </section>
           ))}
-        {!searching && live?.side}
       </aside>
       <main className="main" aria-label={t`File viewer`}>
         {active === undefined ? (

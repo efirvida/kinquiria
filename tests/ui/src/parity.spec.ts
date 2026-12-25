@@ -238,7 +238,7 @@ for (const pair of [...screens, ...withoutModel]) {
       // The seeds need an agent that answers (a review, a session that wrote a cell); the page is told afterwards that no model was set up.
       if (noModel) await stubNoModel(page);
       // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
-      if (filesScreen?.mockup === "files.html") await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
+      if (filesScreen?.mockup === "files.html" && !pair.screen.startsWith("files table chart")) await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
       if (ofLibrary !== undefined || placed !== undefined || discoverState !== undefined || reader !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       if (reader !== undefined) await openReaderState(page, app, reader);

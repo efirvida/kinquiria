@@ -120,7 +120,8 @@ export function AnalysisShell({
       isDirty={session.isDirty}
     />
   );
-  const [emptyTab, setEmptyTab] = useState<DockTab>("results");
+  /** The tab of the dock is of the place: it stays while one goes from one document to another. */
+  const [dockTab, setDockTab] = useState<DockTab>("results");
   const known = doc.files.data !== undefined && scripts.list.data !== undefined;
   const empty = known && doc.files.data?.length === 0 && scripts.list.data?.scripts.length === 0;
   return (
@@ -159,8 +160,8 @@ export function AnalysisShell({
             placeholder=""
             about=""
             subject=""
-            tab={emptyTab}
-            onTab={setEmptyTab}
+            tab={dockTab}
+            onTab={setDockTab}
             draft={undefined}
           >
             <Results label={t`Results of the kernel`}>
@@ -178,11 +179,19 @@ export function AnalysisShell({
             fresh={fresh}
             goTo={goTo?.path === active ? goTo : undefined}
             onOpen={open}
+            dockTab={dockTab}
+            onDockTab={setDockTab}
             onCreateEnvironment={() => notebooks.propose(true)}
           />
         </Suspense>
       ) : (
-        <NotebookShell session={notebooks} tabs={bar} fresh={fresh} />
+        <NotebookShell
+          session={notebooks}
+          tabs={bar}
+          fresh={fresh}
+          dockTab={dockTab}
+          onDockTab={setDockTab}
+        />
       )}
       {closeAsk.dialog}
     </>

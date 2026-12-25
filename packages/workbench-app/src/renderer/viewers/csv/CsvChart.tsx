@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { type PointerEvent, useMemo, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
@@ -13,7 +13,7 @@ import type { Sheet } from "./useSheet";
 
 const nothing = () => undefined;
 
-/** A chart of the rows the table shows, from columns chosen under the tree (files.html #chart, ADR-0072 decisions 11 to 18). */
+/** A chart of the rows the table shows, from columns chosen in the dock (files.html #chart, ADR-0072 decisions 11 to 18). */
 export function CsvChart({
   kind,
   document,
@@ -50,13 +50,25 @@ export function CsvChart({
   });
   const live: LiveContributions = {
     ...useTableLive({ document, sheet, facts, modes, kind, menus, note }),
-    side: <ChartSide choice={choice} columns={columns} tooMany={drawn.tooMany} onChoose={choose} />,
+    work: {
+      label: t`Chart`,
+      icon: "bar-chart",
+      besideDetails: true,
+      panel: (
+        <ChartSide choice={choice} columns={columns} tooMany={drawn.tooMany} onChoose={choose} />
+      ),
+    },
   };
   useContribution(
     host,
     live,
-    JSON.stringify([{ ...live, side: undefined }, said, columns, drawn.tooMany, view]),
+    JSON.stringify([{ ...live, work: undefined }, said, columns, drawn.tooMany, view]),
   );
+
+  // The columns are chosen beside the chart: their tab opens with it.
+  useEffect(() => {
+    if (host.isCurrent()) host.showDock("work");
+  }, [host]);
 
   const plot = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ text: string; x: number; y: number }>();
@@ -87,7 +99,7 @@ export function CsvChart({
           <h2>{t`Choose a column for ${what}`}</h2>
           <p>
             {type === "points" ? t`Points need it.` : t`${names.kinds[type]} needs it.`}{" "}
-            {t`The columns are under the files, on the left.`}
+            {t`The columns are in Chart, on the right.`}
           </p>
         </div>
       </figure>

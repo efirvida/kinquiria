@@ -5381,7 +5381,7 @@ msgstr ""
 msgid "Channels for each kind"
 msgstr ""
 
-#: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/csv/CsvChart.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "Chart"
 msgstr ""
@@ -6049,6 +6049,10 @@ msgstr ""
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Columns"
+msgstr ""
+
+#: src/renderer/viewers/csv/ChartSide.tsx
+msgid "Columns of the chart"
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
@@ -18207,7 +18211,7 @@ msgid "The column for the colour has more than {MOST_GROUPS} values, so nothing 
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
-msgid "The columns are under the files, on the left."
+msgid "The columns are in Chart, on the right."
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx

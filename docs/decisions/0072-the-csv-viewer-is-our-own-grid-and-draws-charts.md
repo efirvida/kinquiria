@@ -103,3 +103,7 @@ What was built on that page, and the numbers the decisions left to state:
 - **Stated numbers:** a sample above 5,000 points; 8 values by colour; 24 values on an axis of bars or of a heat map, and the caption says how many have no place; a histogram has ⌈log₂ n⌉ + 1 groups.
 - **A column fills a role of numbers when more than half of its values are numbers.** The rows where it holds something else are left out and counted apart from the ones with no value.
 - **The first chart** takes the first columns that vary and fit, so the mode never opens on an empty page when the table can be drawn.
+
+## Amendment 2026-12-25: the columns of the chart are in the dock
+
+The owner: *"las opciones de graficar en el csv deberia tener un panel en el panel derecho y no ocupar espacio bajo el arbol de archivos"*. The selectors of decision 12 are no longer in the side panel, under the tree. While the chart is shown, the dock has a tab **Chart** between Agent and Details, which opens with the chart and goes away with it. What each type takes (decision 13) does not change.

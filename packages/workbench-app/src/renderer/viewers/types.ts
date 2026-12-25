@@ -72,8 +72,6 @@ export interface HostRows {
  */
 export interface LiveContributions {
   readonly sections?: readonly SectionContribution[];
-  /** Under the tree, drawn by the viewer itself (the choices of a chart). */
-  readonly side?: ReactNode;
   /** The ways to show the file ("Show as"), in the row of the tabs. */
   readonly modes?:
     | {
@@ -94,8 +92,13 @@ export interface LiveContributions {
   readonly facts?: readonly (readonly [string, string])[];
   /** What is selected in the file, in the Details above what is said of the file itself. */
   readonly details?: ReactNode;
-  /** The work of this viewer, in the place of the Details (the steps of a chart). It draws its own scroll and foot. */
-  readonly work?: { readonly label: string; readonly icon: IconName; readonly panel: ReactNode };
+  /** The work of this viewer, in a tab of the dock that it draws whole: the steps of a chart that is read, in the place of the Details, or the columns of a chart that is drawn, beside them. */
+  readonly work?: {
+    readonly label: string;
+    readonly icon: IconName;
+    readonly panel: ReactNode;
+    readonly besideDetails?: boolean;
+  };
   /** What waits for a decision of the person in this file: the Review tab, there only while this is. */
   readonly review?: { readonly count: number; readonly panel: ReactNode } | undefined;
   /** The versions of this file (ADR-0086): the last tab of the dock. */
@@ -140,7 +143,7 @@ export interface HostApi {
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. Whether it was asked. */
   ask(task: string | undefined, selection?: string): Promise<boolean>;
   /** Shows a tab of the dock, also when the dock is hidden. */
-  showDock(tab: "agent" | "details" | "review" | "versions"): void;
+  showDock(tab: "agent" | "details" | "review" | "versions" | "work"): void;
   /** Opens a file of the project at a line. */
   openAt(path: string, line: number): void;
   /** Opens a manuscript and its window to put a table of the project in, with this one chosen. */

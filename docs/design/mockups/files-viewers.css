@@ -29,9 +29,8 @@
 .ch figcaption { margin-top: var(--s-3); font-size: var(--text-sm); color: var(--ink-muted); } .ch figcaption b { color: var(--ink); font-weight: 500; }
 .ch-tip { position: absolute; z-index: 5; max-width: 220px; padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); box-shadow: var(--shadow-float); font-size: var(--text-sm); pointer-events: none; }
 .ch-ramp { display: inline-block; width: 96px; height: 10px; border-radius: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--series-1) 8%, var(--surface)), color-mix(in srgb, var(--series-1) 60%, var(--surface))); border: 1px solid var(--border-strong); }
-.ch-side { flex: none; padding: var(--s-3); border-top: 1px solid var(--border); overflow: auto; }
-.ch-side h3 { margin-bottom: var(--s-2); font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
-.ch-side .row { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: var(--s-2); margin-top: 6px; font-size: var(--text-sm); }
+/* The columns of a chart, in the dock. */
+.ch-side .row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); font-size: var(--text-sm); }
 .ch-side .select { width: 100%; }
 .main > .fx-empty { margin: auto; max-width: 420px; }
 .fx-empty h2 { font-size: var(--text-lg); color: var(--ink); margin-bottom: var(--s-1); }
