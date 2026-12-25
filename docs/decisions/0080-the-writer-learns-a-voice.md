@@ -42,3 +42,7 @@ A study of everyday authors found that models come close to a style in structure
 2. How long a repeated run of words must be to block it.
 3. Whether texts under a closed licence may be used to learn a voice on this computer, and what of them may reach a provider.
 4. Two languages: a voice for each.
+
+## Review of 2026-12-25: can it be built, and what does it give
+
+It can be built without anything that is missing on a computer: the full texts are in the library and the counting needs no model. It gives something to every text the writer drafts, and it was the owner's own idea. It is worth building, in two parts: first decisions 1 to 5, 7 and 8 with the counted features and the page of the voice (a mockup first), and decision 6, which is a check of copied runs of words that is also useful alone; decision 9 (learning from corrections) after there is use to learn from. Still open and the owner's: whether texts under a closed licence may be read for it, and what of them may reach a provider. Until that is said, only the counts leave the texts, and no sentence of a source is sent.

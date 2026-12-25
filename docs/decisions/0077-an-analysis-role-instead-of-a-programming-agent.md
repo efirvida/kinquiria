@@ -1,8 +1,8 @@
 # ADR-0077 — An analysis role of our own instead of a programming agent
 
 **Date:** 2026-12-23
-**Status:** Accepted in part (owner, 2026-12-23): the role exists and there are no code sessions (decisions 1 and 6). The rest is proposed, to be analysed in detail when its turn comes.
-**Implementation:** partial (2026-12-23). Built: decision 6 (no code session can be started; old ones can be read) and the role of decision 1, with the limits of *First version*. Not built: decisions 3, 4 and 7.
+**Status:** Accepted (decisions 1 and 6 by the owner, 2026-12-23; decisions 2, 3, 4, 5 and 8 on 2026-12-25, by the owner's order to build the proposed records that add value). Decision 7 stays proposed: it removes work that is done, and that is the owner's to say.
+**Implementation:** partial (2026-12-23). Built: decision 6 (no code session can be started; old ones can be read) and the role of decision 1, with the limits of *First version*. Built 2026-12-25: decision 3 (the analyst has `library_retrieve`, `library_read`, `workspace_search` and `workspace_read`, reads and never writes there, and names the reference with its page, or the note, beside the code; what the sources do not give is said as "not found in the project's sources") and decision 4 as far as a brief can ask (units, one case whose answer is known, a second run of a numerical method, the residuals of a fit, each named in the report with what it gave or as not run). Not built: decision 7. Not measured: the role against real tasks (open question 1).
 **Supersedes** (the code sessions now, the rest when accepted): [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0013](0013-desktop-workbench.md) decision 17 (the code session) and the code part of decision 21; [ADR-0016](0016-ledger-and-code-harness.md) decision 4 and the review receipt of decision 1; [ADR-0026](0026-knowledge-access-for-code-agents.md) where it names gentle-pi; [ADR-0035](0035-agent-session-proposal-cards-not-built.md) for findings of a code session; [ADR-0059](0059-code-session-grounding-chip-says-not-reported.md)
 **Related:** [ADR-0045](0045-acp-driver-for-external-agents.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
 
@@ -61,3 +61,7 @@ The simplest choice that can be changed later (2026-12-23). None of it changes a
 - **`code_delegate` stays,** with `GS_GENTLE_PI`, as decision 7 is only proposed. The code mode of a session (`GS_SESSION_KIND`) is gone with decision 6.
 
 Not measured: the tasks of point 1.
+
+## Review of what was only proposed (2026-12-25)
+
+The owner asked which proposed decisions can be built and add value. Decisions 2, 5 and 8 needed no building: 2 is how the role already works (each change and run is shown, ADR-0052), 5 restates ADR-0016 decision 3, 8 is a policy. Decision 3 gives the most for the least: every analysis that takes an equation or a parameter from a paper, with tools that already existed; it is built. Decision 4 is built as instructions and as what the report must name; the application does not yet check by itself that a known case was run. Decision 7 is not built: `code_delegate` works and the *First version* keeps it, so removing it is asked of the owner and not decided here.

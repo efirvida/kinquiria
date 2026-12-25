@@ -45,3 +45,7 @@ One MCP server serves both: ADR-0045 already needs one to give its agents the no
 - The tools of the harness, today bound to the extension interface of Pi, need a form that does not depend on it. That is the larger part of the work, and serves ADR-0045 too.
 - Settings needs a mockup for the page of connected agents, shared with ADR-0045.
 - Tests need an outside agent that stands in for the real ones, and one trial with a real one that the owner allows.
+
+## Review of 2026-12-25: can it be built, and what does it give
+
+It gives much to a person who already works in an outside agent, and it can be built, but it is the largest piece left: the tools are written against the extension interface of Pi, and making them independent of it is most of the work. The owner asked for it last, and two questions are the owner's (whether running code asks once for a session or every time; which questions are shown when the application is closed). It stays proposed and is built after the other records, with its mockup first.

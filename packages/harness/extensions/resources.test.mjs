@@ -47,6 +47,16 @@ test("no helper has a shell; only the analyst runs code, with tools that ask the
   for (const tool of ["execute_cell", "run_script", "notebook_edit", "script_edit"]) assert.deepEqual(having(tool), ["analyst.md"], tool);
 });
 
+test("the analyst reads the library and the notes for what it calculates with, and writes in neither (ADR-0077 decisions 3 and 4)", () => {
+  const { fields, body } = frontmatter(read("agents", "analyst.md"));
+  const tools = fields.tools.split(",").map((t) => t.trim());
+  for (const tool of ["library_retrieve", "library_read", "workspace_search", "workspace_read"]) assert.ok(tools.includes(tool), tool);
+  for (const file of ["library.js", "workspace.js"]) assert.ok(fields.extensions.includes(`../extensions/${file}`), file);
+  // Of those two packs, only the tools that read.
+  for (const tool of tools) assert.doesNotMatch(tool, /^library_(import|candidates|sources|network_export)|^workspace_(write|edit)/, tool);
+  for (const words of [/not found in the project's sources/, /reference id with its page or section/, /units/, /answer is known/, /finer step/, /not run/]) assert.match(body, words);
+});
+
 test("the scout asks for the scout report and a path:line on every finding; it never returns content", () => {
   const { body } = frontmatter(read("agents", "scout.md"));
   for (const word of ["findings", "ref", "path:line", "blockedReason", "ok"]) assert.match(body, new RegExp(word));

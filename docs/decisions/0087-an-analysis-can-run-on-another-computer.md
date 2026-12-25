@@ -106,3 +106,7 @@ Checked on 2026-12-25: Google publishes a [Colab CLI](https://github.com/googlec
 ## When it is taken up
 
 It needs a real job, and a computer the owner gives permission to use, to try the first part on.
+
+## Review of 2026-12-25
+
+Not built, by the owner's word (written and thought, outside the first version). It needs a computer of the owner's to run on, which nobody has allowed.

@@ -65,3 +65,7 @@ In [`experiments/lean-trial`](../../experiments/lean-trial/README.md), with prob
 - Lean4Physics: https://arxiv.org/abs/2510.26094
 - LeanArchitect, theorems tied to a LaTeX text: https://arxiv.org/abs/2601.22554
 - lean4monaco: https://context7.com/hhu-adam/lean4monaco/llms.txt?tokens=10000
+
+## Review of 2026-12-25: can it be built, and what does it give
+
+The trial shows it works. It serves the papers whose result rests on a derivation, not every paper, and it costs 11 GB of disk on each computer that uses it; Lean is not on this computer now. It is not rejected: the owner called it indispensable. It waits for two things that are the owner's: the disk for the install, and the mockups the record lists.
