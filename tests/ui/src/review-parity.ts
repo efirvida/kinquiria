@@ -81,7 +81,7 @@ export async function seedReviewers(app: LibraryApp): Promise<void> {
   for (const kind of ["reviewing", "judging"]) await app.call("routing.set", { scope: "project", kind, models: [opus, other] });
 }
 
-interface Review { readonly id: string; readonly step: string; readonly running: boolean; readonly rounds: readonly { readonly concerns: readonly { readonly id: string; readonly weight: string }[]; readonly reports: readonly { readonly state: string }[] }[] }
+interface Review { readonly id: string; readonly step: string; readonly running: boolean; readonly rounds: readonly { readonly concerns: readonly { readonly id: string; readonly weight: string; readonly title: string }[]; readonly reports: readonly { readonly state: string }[] }[] }
 const read = async (app: LibraryApp, id: string) => await app.call("reviews.get", { id }) as Review;
 /** A review of a claim, taken to one of its steps. */
 export async function seedReview(app: LibraryApp, step: "draft" | "reports" | "answers" | "finished", claim = "C-004"): Promise<string> {

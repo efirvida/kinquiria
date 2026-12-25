@@ -296,6 +296,18 @@ test("two writes at the same base revision: the second one conflicts", async () 
     assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "one");
   }));
 
+test("saves asked for one after another are done in that order", async () =>
+  withProject(async ({ dir, docs }) => {
+    for (let n = 0; n < 40; n++) {
+      await writeFile(join(dir, "a.txt"), "old");
+      const saves = ["one", "two", "three"].map((text, i, all) =>
+        docs.write({ path: "a.txt", baseRevision: sha(all[i - 1] ?? "old"), text }),
+      );
+      await Promise.all(saves);
+      assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "three");
+    }
+  }));
+
 // ---- files.create ----
 
 test("create makes a new file, with its parents, and refuses an existing one", async () =>

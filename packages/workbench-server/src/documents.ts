@@ -249,21 +249,24 @@ export function createDocumentService(options: DocumentServiceOptions) {
    * announce. The three aliases and `files.write` all end here.
    */
   function commit(change: Commit): Promise<{ revision: string }> {
-    return serial(async () => {
-      unlocked(change.rel);
-      if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
-      const before = await readBytes(change.target, change.limit);
-      const current = revisionOf(before);
-      if (current !== change.baseRevision)
-        throw new MethodError("conflict", "the file changed since it was read", {
-          revision: current,
-        });
-      await replaceFile(change.target, change.bytes);
-      const revision = revisionOf(change.bytes);
-      void options.history?.wrote(change.rel, before, change.bytes, change.by);
-      announce({ [change.rel]: revision });
-      return { revision };
-    });
+    return serial(() => replaceAt(change));
+  }
+
+  /** `commit`, for who has the turn already. */
+  async function replaceAt(change: Commit): Promise<{ revision: string }> {
+    unlocked(change.rel);
+    if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
+    const before = await readBytes(change.target, change.limit);
+    const current = revisionOf(before);
+    if (current !== change.baseRevision)
+      throw new MethodError("conflict", "the file changed since it was read", {
+        revision: current,
+      });
+    await replaceFile(change.target, change.bytes);
+    const revision = revisionOf(change.bytes);
+    void options.history?.wrote(change.rel, before, change.bytes, change.by);
+    announce({ [change.rel]: revision });
+    return { revision };
   }
 
   /**
@@ -631,35 +634,38 @@ export function createDocumentService(options: DocumentServiceOptions) {
     );
   }
 
-  /** `files.write`: replace an existing file at the revision the person read. */
+  /** `files.write`: replace an existing file at the revision the person read. All of it in its turn: two saves keep their order. */
   function write(
     params: Methods["files.write"]["params"],
   ): Promise<Methods["files.write"]["result"]> {
-    return domainAsync(async () => {
-      const { target, rel } = writable(params.path);
-      // Looked at before the format is trusted: a symlink or a directory is refused whatever its name.
-      const head = await lstat(target).catch((error: unknown) => {
-        if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
-        throw error;
-      });
-      if (!head.isFile()) throw new MethodError("rejected", "not a file");
-      const format = formatOf(rel);
-      const limit = WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT;
-      const bytes = bytesOf(
-        format,
-        params,
-        undefined,
-        params.encoding ?? (params.json === undefined ? await encodingOf(target, limit) : "utf-8"),
-      );
-      return commit({
-        rel,
-        target,
-        bytes,
-        baseRevision: params.baseRevision,
-        limit,
-        tooLarge: "content too large",
-      });
-    });
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writable(params.path);
+        // Looked at before the format is trusted: a symlink or a directory is refused whatever its name.
+        const head = await lstat(target).catch((error: unknown) => {
+          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          throw error;
+        });
+        if (!head.isFile()) throw new MethodError("rejected", "not a file");
+        const format = formatOf(rel);
+        const limit = WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT;
+        const bytes = bytesOf(
+          format,
+          params,
+          undefined,
+          params.encoding ??
+            (params.json === undefined ? await encodingOf(target, limit) : "utf-8"),
+        );
+        return replaceAt({
+          rel,
+          target,
+          bytes,
+          baseRevision: params.baseRevision,
+          limit,
+          tooLarge: "content too large",
+        });
+      }),
+    );
   }
 
   /** `files.create`: a new file, parents included; an existing path is refused. */
