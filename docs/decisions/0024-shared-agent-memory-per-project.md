@@ -5,7 +5,7 @@
 **Implementation (2026-10-26):** built without the UI. `packages/harness/src/memory.ts` talks to Engram's local HTTP API (`GS_ENGRAM_URL`, default `http://127.0.0.1:7437`); `extensions/memory.js` gives `memory_search`, `memory_get`, `memory_save` and a per-turn line saying whether memory is available; `scout` (read-only: search and get), `worker` and `writer` list and load them; `verifier`, `critic` and `judge` do not. Code sessions get the same tools in the grounding pack and `ENGRAM_PROJECT` set to the project's memory. Observed against a scratch Engram 3.5.1 (not the person's store): two projects with the same title stay apart, an id from the other project is refused, a topic updates in place, Engram down is reported. Not built: decision 5's list, edit and delete for the person, and decision 6's UI state (both need a mockup). Not observed: whether gentle-pi's own `mem_*` tools honour `ENGRAM_PROJECT` (the running server here is 3.3.2).
 **Implementation (2026-12-24):** decisions 5 and 6 are built: Settings › Models lists what the agent remembers; the person corrects and deletes it, and what they write is kept as theirs (`packages/workbench-server/src/memory.ts`, `views/settings/Memory.tsx`). "About this session" says what was remembered in it and makes a note of it. Where the memory cannot be reached, both say so.
 **Supersedes:** [ADR-0013](0013-desktop-workbench.md) decision 8, the part that says Engram is only an optional bridge for notes. The rest of decision 8 stands: notes stay files in `notes/`.
-**Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); ARCHITECTURE.md §14.1, §22
+**Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ARCHITECTURE.md, the agent](../../ARCHITECTURE.md#the-agent)
 
 ## Context
 
@@ -13,13 +13,13 @@ The person talks to the agent; the agent should remember what was discussed, dec
 
 Two different things were being mixed:
 
-- **Notes** are the person's annotations. They are durable files that must outlive any tool (ADR-0013 D7).
+- **Notes** are the person's annotations. They are durable files that must outlive any tool (ADR-0013 decision 8).
 - **Agent memory** is what the agents learned from conversations with the person: preferences, decisions, dead ends, where things are. It serves the interaction, not the research record.
 
 Load-bearing constraints:
 
 - Memory must never cross projects.
-- The predecessor dropped Engram because its absence failed silently (ARCHITECTURE.md §22).
+- An earlier project dropped Engram because its absence failed silently: the agents worked without memory and nobody was told.
 - Blind agents (`verifier`, `critic` in a panel, ADR-0012 decision 3) must stay independent of the author's context.
 
 ## Decision
@@ -34,14 +34,14 @@ Load-bearing constraints:
 
 ## Options considered
 
-### Option A — Keep Engram as a notes bridge only (ADR-0013 D8)
+### Option A — Keep Engram as a notes bridge only (ADR-0013 decision 8)
 - **Pros:** no new coupling.
 - **Cons:** the orchestrator and subagents have no continuity; the person repeats context.
 - **Rejected because:** it does not meet the requirement.
 
 ### Option B — Our own memory tables in the ledger
 - **Pros:** one store, no external process.
-- **Cons:** the predecessor's SMS grew to ten tables; the ledger would hold non-research data and mix it with the record; gentle-pi would still use Engram, giving two memories.
+- **Cons:** the memory store of that earlier project grew to ten tables; the ledger would hold non-research data and mix it with the record; gentle-pi would still use Engram, giving two memories.
 - **Rejected because:** two memories split what the person said to different agents, and the ledger should stay the research record.
 
 ### Option C — Engram per project, shared by all non-blind agents
@@ -54,7 +54,7 @@ Load-bearing constraints:
 
 ### Positive
 - The person's conversations accumulate across agents and across code sessions.
-- The failure mode of the predecessor is addressed by a visible unavailable state.
+- That failure mode is addressed by a visible unavailable state.
 
 ### Negative
 - A third-party process to install, version and monitor.
@@ -66,7 +66,7 @@ Load-bearing constraints:
 
 ## Compliance
 
-Complies with D7 (notes outlive tools) and ADR-0012 (blind panels). Amends ADR-0013 decision 8. Acceptance needs a spike: two projects with one Engram, a search from each that returns nothing of the other; a blind verifier whose tool list has no `memory_*`; Engram stopped, with the unavailable state shown.
+Complies with the rule that notes outlive tools and ADR-0012 (blind panels). Amends ADR-0013 decision 8. Acceptance needs a spike: two projects with one Engram, a search from each that returns nothing of the other; a blind verifier whose tool list has no `memory_*`; Engram stopped, with the unavailable state shown.
 
 ## Corrections (2026-12-10)
 

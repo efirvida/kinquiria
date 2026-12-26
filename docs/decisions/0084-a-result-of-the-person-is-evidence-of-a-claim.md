@@ -1,8 +1,8 @@
 # ADR-0084 — A result of the person is evidence of a claim, and gives its values to the text
 
 **Date:** 2026-12-24
-**Status:** Accepted (2026-12-24, by the owner's order to build the proposed records that add value). Drafted while building [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md), whose decision 10 cannot be finished without it.
-**Implementation:** built, decisions 1 to 8 (unit C9 of `odd/tasks/all-records.md`). What decision 7 became is under "As built".
+**Status:** Accepted (2026-12-24, by the maintainer's order to build the proposed records that add value). Drafted while building [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md), whose decision 10 cannot be finished without it.
+**Implementation:** built, decisions 1 to 8. What decision 7 became is under "As built".
 **Extends:** [ADR-0056](0056-pdf-reader-and-annotations.md) decision 9, [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md)
 **Changes, if accepted:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), which says that a kept output and an `artifact` of the ledger stay two things
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0002](0002-recoverable-portable-ledger.md), [ADR-0016](0016-ledger-and-code-harness.md), [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md)

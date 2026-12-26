@@ -1,9 +1,9 @@
 # ADR-0033 — Maps, notes and notebooks draw agent proposals, claim chips and backlinks that no server method serves yet
 
 **Date:** 2026-10-30
-**Status:** Accepted (2026-12-10, acceptance review; the rule is in force; Backlinks are live for notes). History: Proposed (the owner's decision, 2026-10-30: build the structure of the mockups, draw what has no method behind it as unavailable, and allow only the data-bearing names below to differ)
+**Status:** Accepted (2026-12-10, acceptance review; the rule is in force; Backlinks are live for notes). History: Proposed (the maintainer's decision, 2026-10-30: build the structure of the mockups, draw what has no method behind it as unavailable, and allow only the data-bearing names below to differ)
 **Implementation:** the Maps and notes view (`packages/workbench-app/src/renderer/views/map`) and the Notebooks view (`.../views/notebook`) follow `docs/design/mockups/map.html` and `notebook.html`. The parity seeds `tests/ui/src/map-parity.ts` and `tests/ui/src/notebook-parity.ts` give the project the mockups' maps, notes and notebooks.
-**Implementation (2026-12-10):** Backlinks are no longer drawn unavailable: the note pane lists the maps that hold a note and the notes that link to it (`views/map/NotePane.tsx`, `packages/workbench-server/src/notes.ts`, phase L7). Links from claims and from agent conversations have no method. The agent cell is marked from the notebook's metadata (`views/notebook/cellops.ts`).
+**Implementation (2026-12-10):** Backlinks are no longer drawn unavailable: the note pane lists the maps that hold a note and the notes that link to it (`views/map/NotePane.tsx`, `packages/workbench-server/src/notes.ts`). Links from claims and from agent conversations have no method. The agent cell is marked from the notebook's metadata (`views/notebook/cellops.ts`).
 **Implementation (2026-12-24):** the cards the agent suggests for a map are proposals (`map_suggest`; `packages/workbench-server/src/map-suggestions.ts`). They are drawn over the map and are not in its file; accepting one writes the note and puts its card where it was drawn, joined to the card it is about. A cell written by the agent keeps the session and the message that asked for it in its metadata, and its bar links to the session. Links from conversations are not counted in Backlinks yet.
 **Supersedes:** — (it narrows what ADR-0013 decisions 4 and 8 leave unbuilt in these two views)
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 4 (the agent's writes are proposals) and decision 8 (one notes system, links, derived index, maps); [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) (the notes space); [ADR-0016](0016-ledger-and-code-harness.md) (the ledger is the only authority on claims)
@@ -36,7 +36,7 @@ Load-bearing: the agent's changes are proposals that a person accepts (ADR-0013 
 ## Consequences
 
 - The two screens pass the structural parity gate with exactly the four allowlist entries of decision 3 (two names, each as missing and as extra), in light and dark.
-- A person cannot save from a button, and cannot edit a map by list. Both follow from the mockups; if the owner wants either back it needs a mockup first.
+- A person cannot save from a button, and cannot edit a map by list. Both follow from the mockups; if the maintainer wants either back it needs a mockup first.
 - When a server method for backlinks lands, the two Backlinks entries leave the allowlist in the same change that wires the button. When one for proposals, claims or agent cells lands, the element drawn unavailable is wired, and decision 2's metadata convention is replaced by the method's own record.
 - The metadata key of decision 2 is a convention of the view, not of the server; it is not written by anything today.
 
@@ -48,8 +48,8 @@ Consequences say four entries on two screens. In `tests/ui/parity-allowlist.json
 
 **Accepted.** Decision 3 and the Context sentence "no method says which maps, claims or conversations link to a note" are half out of date: maps and notes are answered, claims and conversations are not. ADR-0066 listed backlinks as waiting; the notes half was built with phase L and stays.
 
-**Seen by the owner (2026-12-10):** "Backlinks (n)" counts maps and notes only until the links from claims and from conversations are built; no change to the mockup. Those two are built before the release, and the count is then the mockup's.
+**Seen by the maintainer (2026-12-10):** "Backlinks (n)" counts maps and notes only until the links from claims and from conversations are built; no change to the mockup. Those two are built before the release, and the count is then the mockup's.
 
 **To build:** the agent's proposals on a map as records (ADR-0014 decision 5), and for an agent cell which session and run wrote it.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

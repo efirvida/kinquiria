@@ -1,17 +1,17 @@
 # ADR-0049 — The first-use environment proposal is drawn and not built
 
 **Date:** 2026-11-02
-**Status:** Accepted (2026-11-25, the owner asked to close the notebook ADRs; built and verified). History: Proposed, amended (2026-11-24: built by ADR-0061; was: mockup only, nothing in the app builds these elements yet)
+**Status:** Accepted (2026-11-25, the maintainer asked to close the notebook ADRs; built and verified). History: Proposed, amended (2026-11-24: built by ADR-0061; was: mockup only, nothing in the app builds these elements yet)
 **Implementation:** `docs/design/mockups/notebook-first-use.html` (a state of `notebook.html`) and its page-only rules in `docs/design/mockups/notebook.css` (scoped to `.first-env`). Parity rows in `tests/ui/parity-allowlist.json` are **pending**: the app build fails on this branch for unrelated work in progress (78 errors in `views/library/*`), so the parity gate cannot run.
 **Supersedes:** —
-**Related:** [ADR-0048](0048-person-creates-the-environment-on-first-use.md) (the person creates the environment on first use, from packages they choose; licensing); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (the same rule for unbuilt notebook elements); [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment-only posture); `AGENTS.md` §1 (nothing invented, nothing omitted).
+**Related:** [ADR-0048](0048-person-creates-the-environment-on-first-use.md) (the person creates the environment on first use, from packages they choose; licensing); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (the same rule for unbuilt notebook elements); [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment-only posture); [the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification) (nothing invented, nothing omitted).
 
 ## Context
 
 ADR-0048 decides that the person creates the notebook's environment when they first need it, choosing the
 packages. No mockup drew that moment: `environments.html` draws a creation dialog asked for by a notebook, but
 it names pixi, the packages come from the agent, and it does not sit in the notebook tab. `start.html` and
-`welcome.html` draw an automatic base environment on first run, which ADR-0048 rejects. The owner asked for a
+`welcome.html` draw an automatic base environment on first run, which ADR-0048 rejects. The maintainer asked for a
 page of the first-use proposal, created if none existed.
 
 ## Decision
@@ -46,22 +46,22 @@ The sizes (about 180 MB download, about 620 MB on disk) and the package versions
 - **Reuse the dialog in `environments.html`.** Rejected: it names pixi, the agent picks the packages, and it is
   not in the notebook tab. Reusing it would carry those choices into a screen ADR-0048 changes.
 - **Empty the cells, so the state reads as a fresh notebook.** Rejected for this page: it would remove the
-  notebook's content from the mockup. A cleaner empty-cell state is an owner decision (see Consequences).
-- **Enable the controls that look finished.** Rejected by `AGENTS.md` §1: a control without a method is drawn
+  notebook's content from the mockup. A cleaner empty-cell state is a maintainer decision (see Consequences).
+- **Enable the controls that look finished.** Rejected by [the rule that a screen follows its mockup](../../ARCHITECTURE.md#the-mockups-are-the-specification): a control without a method is drawn
   unavailable, not live.
 
 ## Consequences
 
 ### Positive
 
-The first-use moment has a page the owner can judge against ADR-0048: one proposal, the person's packages,
+The first-use moment has a page the maintainer can judge against ADR-0048: one proposal, the person's packages,
 conda, a default, and nothing installed until they confirm.
 
 ### Negative and open
 
-- **Conflicts the owner must decide, not this record:**
+- **Conflicts the maintainer must decide, not this record:**
   1. ~~`environments.html` names pixi; ADR-0048 and this page name conda.~~ **Resolved:** pixi (ADR-0048, amendment). This page's copy now says pixi.
-  2. `start.html` and `welcome.html` draw an **automatic base environment** on first run. **Implied resolved:** the owner's opening rule (ADR-0050) has no environment created by the app, only a create-environment screen. This still needs the owner's explicit confirmation.
+  2. `start.html` and `welcome.html` draw an **automatic base environment** on first run. **Implied resolved:** the maintainer's opening rule (ADR-0050) has no environment created by the app, only a create-environment screen. This still needs the maintainer's explicit confirmation.
   3. `identity.md` describes the same base environment on first run. It needs the same decision.
 - The page is not checked against the app: the parity gate cannot run until the build is green.
 - The sizes, package versions and sample outputs are illustrative, not measurements.

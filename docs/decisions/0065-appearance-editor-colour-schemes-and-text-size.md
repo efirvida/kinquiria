@@ -1,14 +1,14 @@
 # ADR-0065 — Appearance: a high-contrast editor colour scheme, the size of the interface and the size of the editor font are personal settings
 
 **Date:** 2026-11-25
-**Status:** Accepted by the orchestrator under the owner's standing "proceed without asking" instruction, 2026-11-25. Drafted for the owner's requests of the same day; the owner reviews the mockup [`settings-appearance.html`](../design/mockups/settings-appearance.html) and may change any value below. No app code exists yet.
+**Status:** Accepted on 2026-11-25, under the maintainer's standing instruction to proceed without asking. Drafted for the maintainer's requests of the same day; the maintainer reviews the mockup [`settings-appearance.html`](../design/mockups/settings-appearance.html) and may change any value below. No app code exists yet.
 **Amends:** [ADR-0013](0013-desktop-workbench.md) decision 14 (a third kind of setting that has no project level) and the Settings section list (Appearance gets a page). Builds on [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) (Monaco is the text editor).
 
 ## Context
 
-The researchers who use the app have eyesight problems, so legibility is a requirement, not a polish. The owner asked, on 2026-11-25, for three things:
+The researchers who use the app have eyesight problems, so legibility is a requirement, not a polish. The maintainer asked, on 2026-11-25, for three things:
 
-1. **An editor colour scheme.** In dark mode the default is a high-contrast scheme with a pure black editor background, close to the owner's VS Code (`editor.background` `#000000`, white text, saturated tokens, bracket pairs coloured, no red/green pair carrying meaning, every foreground at least 7:1 on black). Light mode keeps today's light scheme. Later, the classic schemes (Dark+, Monokai, Solarized Dark and Light, Dracula, GitHub Dark and Light, a high-contrast light) are options that can be installed.
+1. **An editor colour scheme.** In dark mode the default is a high-contrast scheme with a pure black editor background, close to the maintainer's VS Code (`editor.background` `#000000`, white text, saturated tokens, bracket pairs coloured, no red/green pair carrying meaning, every foreground at least 7:1 on black). Light mode keeps today's light scheme. Later, the classic schemes (Dark+, Monokai, Solarized Dark and Light, Dracula, GitHub Dark and Light, a high-contrast light) are options that can be installed.
 2. **The size of the whole interface**, as a user setting.
 3. **The size of the editor font**, as a user setting.
 
@@ -18,7 +18,7 @@ What the code does today:
 - The editor takes its colours from the tokens (`ui/TextEditor.tsx`, `applyTheme`): `editor.background` is `--surface`, the text is `--ink`, tokens come from `--syn-cmd`, `--syn-math`, `--syn-brace` plus `--supported`, `--inconclusive` and `--primary`. It reads its size from `--code-size` (13.5 px).
 - **Every size in the tokens is in `px`** (`--text-xs … --text-3xl`, `--s-1 … --s-8`, `--code-size`, 29 declarations in `tokens.css`), and controls have fixed pixel heights in the mockups (`.btn` 28 px, `.btn-sm` 24 px, tree rows 30 px). Changing the root `font-size` therefore scales nothing today.
 - Settings live in `packages/workbench-server/src/settings.ts` (keys in `SETTING_KEYS`, `methods.ts`), with `user` and `project` scopes; the agent cannot change them (ADR-0013 decision 14).
-- The contrast of today's schemes was never measured. Measured now (table 1): the light scheme's lowest token is **5.99:1** and the dark scheme's **6.35:1**, which pass WCAG AA (4.5:1) but not the 7:1 (AAA) the owner asks for.
+- The contrast of today's schemes was never measured. Measured now (table 1): the light scheme's lowest token is **5.99:1** and the dark scheme's **6.35:1**, which pass WCAG AA (4.5:1) but not the 7:1 (AAA) the maintainer asks for.
 
 ## Decision
 
@@ -93,14 +93,14 @@ A **scheme** is a named set of colours for the editor and for the app's `--syn-*
 
 ### 6. A deliberate, named difference from two mockups
 
-The black editor background (`#000000` in the dark theme, from the default `hc-dark`) is **a deliberate difference** from [`files-text.html`](../design/mockups/files-text.html) and [`files-manuscript.html`](../design/mockups/files-manuscript.html), whose editor surface is `--surface` (`#1b1f22` in dark). It is the owner's request of 2026-11-25. Per CLAUDE.md rule 1 this ADR is the justification that `tests/ui/parity-allowlist.json` must cite, naming those two files and the element: the editor surface and its token colours (`.ed-scroll`, `.code .tk-*`) in the **dark theme**. The light theme is unchanged and still matches. The mockups are not edited (the owner may ask for dark variants later). The notebook's mockups (`notebook*.html`) draw code cells on `--sunken`/`--surface`; the same difference applies to code cells in the dark theme and is added to the allowlist when the notebook follows the scheme.
+The black editor background (`#000000` in the dark theme, from the default `hc-dark`) is **a deliberate difference** from [`files-text.html`](../design/mockups/files-text.html) and [`files-manuscript.html`](../design/mockups/files-manuscript.html), whose editor surface is `--surface` (`#1b1f22` in dark). It is the maintainer's request of 2026-11-25. By [the rule that a screen follows its mockup](../../ARCHITECTURE.md#the-mockups-are-the-specification), this ADR is the justification that `tests/ui/parity-allowlist.json` must cite, naming those two files and the element: the editor surface and its token colours (`.ed-scroll`, `.code .tk-*`) in the **dark theme**. The light theme is unchanged and still matches. The mockups are not edited (the maintainer may ask for dark variants later). The notebook's mockups (`notebook*.html`) draw code cells on `--sunken`/`--surface`; the same difference applies to code cells in the dark theme and is added to the allowlist when the notebook follows the scheme.
 
 ### 7. What is not decided
 
 - Whether a person can bring their own scheme (a VS Code `*.json` theme or a `.tmTheme`), and where the file is validated. The installable directory makes it possible; nothing is built for it.
 - How the classic schemes are distributed later (bundled, a Pi package, as ADR-0013 decisions 26 to 28 do for plugins, or a download). This ADR bundles them.
 - A high-contrast **interface** (not only the editor): borders, focus rings and muted text of the panels measured against 7:1. Today's tokens are not measured. A separate measurement and ADR.
-- Whether the light scheme's 5.99:1 should be lifted to 7:1. The owner said the light mode keeps the current scheme; `hc-light` is the option for those who need more.
+- Whether the light scheme's 5.99:1 should be lifted to 7:1. The maintainer said the light mode keeps the current scheme; `hc-light` is the option for those who need more.
 - Reduced motion, a minimum click target at 85 %, and an OS-driven scale ("follow the system's text size").
 - The behaviour below 1000 CSS px of width at 130–150 % (a narrow layout).
 
@@ -108,7 +108,7 @@ The black editor background (`#000000` in the dark theme, from the default `hc-d
 
 - **Positive:** a person with low vision can pick 150 % and a 24 px editor in one page and keep both, and the default editor in the dark theme is a scheme with a measured 10.5:1 minimum. One page, personal, never imposed by a project file.
 - **Negative:** the zoom factor shrinks the usable CSS width, so 150 % on a laptop leaves narrow panels; the side panel and dock may need a collapsed default at that size. A scheme in a theme it was not made for can look odd (a light scheme in the dark theme is a bright rectangle). Today's light and dark schemes do not meet 7:1; the ADR says so and does not fix it.
-- **Neutral:** the editor in the dark theme changes from `#1b1f22` to `#000000` for everyone on the next release, unless they choose *Dark*. The owner decides whether to keep that as the default (it is their request).
+- **Neutral:** the editor in the dark theme changes from `#1b1f22` to `#000000` for everyone on the next release, unless they choose *Dark*. The maintainer decides whether to keep that as the default (it is their request).
 - **Tests when built:** a node test computes every contrast of the two high-contrast schemes from the JSON and fails below 7:1; a Playwright journey sets each of the five scales and the font size and reads Monaco's `fontSize` and the zoom factor, and photographs the page and the editor in both themes.
 
 ## Open items
@@ -117,7 +117,7 @@ The black editor background (`#000000` in the dark theme, from the default `hc-d
 2. The narrow-window layout for 130–150 %.
 3. Whether the notebook's rendered Markdown should follow the editor size (decided: no, interface size).
 4. Whether *Dark* (today's dark scheme) stays as an option next to `hc-dark`. This ADR keeps it so no one loses the look they have.
-5. The owner measured the modified blue `#0000ff` at 2.4:1 and the minimap deleted `#770909` at 1.3:1; computed here: **2.44:1** and **1.83:1** (both on `#000000`). The first agrees; the second is 1.83:1 on pure black, so 1.3:1 may have been measured on another background. Both fail 7:1, and both are replaced in `hc-dark` (cyan `#5fe3ff` 13.92:1 for added, gold `#ffd84a` 15.17:1 for modified, pink `#ff8fd0` 10.09:1 for deleted).
+5. The maintainer measured the modified blue `#0000ff` at 2.4:1 and the minimap deleted `#770909` at 1.3:1; computed here: **2.44:1** and **1.83:1** (both on `#000000`). The first agrees; the second is 1.83:1 on pure black, so 1.3:1 may have been measured on another background. Both fail 7:1, and both are replaced in `hc-dark` (cyan `#5fe3ff` 13.92:1 for added, gold `#ffd84a` 15.17:1 for modified, pink `#ff8fd0` 10.09:1 for deleted).
 
 ## Contrast tables
 
@@ -184,7 +184,7 @@ On the selection `#0a2463`:  text 14.53, comment 7.56, command 7.28, math 9.63, 
 
 On the selection `#e3eeff`:  text 17.94, comment 7.73, command 7.80, math 8.41, string 7.76, number 8.03, function 8.90, type 8.67, brace 11.07
 
-Owner VS Code: modified #0000ff on #000000 2.44  minimap deleted #770909 1.83
+Maintainer VS Code: modified #0000ff on #000000 2.44  minimap deleted #770909 1.83
  Palette colour-blind check inputs:
 
 ## Appendix: the script
@@ -225,7 +225,7 @@ HC_EXTRAS = {
 
 ## Implementation
 
-### T4: Settings > Appearance (2026-11-25)
+### Settings > Appearance (2026-11-25)
 
 **Built.**
 
@@ -260,13 +260,13 @@ HC_EXTRAS = {
 - The link to ADR-0013 pointed at a file that does not exist; corrected.
 - The record was missing from the index; added.
 
-## Amendment (owner, 2026-12-23): the dark default is the owner's own theme
+## Amendment (maintainer, 2026-12-23): the dark default is the maintainer's own theme
 
-The owner confirmed that the black editor is their explicit requirement, made after their VS Code theme, and allowed copying it value for value. That theme is *Dark 2026* of VS Code 1.150 (MIT licence) with `editor.background` `#000000`.
+The maintainer confirmed that the black editor is their explicit requirement, made after their VS Code theme, and allowed copying it value for value. That theme is *Dark 2026* of VS Code 1.150 (MIT licence) with `editor.background` `#000000`.
 
 - A built-in scheme **`black`** holds those values, and `default` means `black` in dark. This replaces `hc-dark` as the default in decisions 4 and 6; `hc-dark` stays as a choice.
 - Its lowest colour is the comment, 6.83:1, a little under the 7:1 of the high-contrast schemes. Who needs 7:1 for every colour picks *High contrast dark*.
 - Text on the selection has less contrast than in the high-contrast schemes (the comment, 2.5:1), as in VS Code.
-- Over Dark 2026 it has the owner's own colours of the change marks, the minimap and the scroll bar (`editorGutter.*`, `minimap.*`, `minimapGutter.*`, `scrollbarSlider.*`), as the owner gave them. In this scheme added is pink and deleted is green; the rule of decision 4 about red and green stays for the high-contrast schemes.
-- Not copied: the colours of the side bar, the panels and the terminal. A scheme colours the editor only (decision 4), and there is no terminal. Their magenta in place of red in a terminal goes to the red text of notebook outputs in the dark theme (unit U5).
+- Over Dark 2026 it has the maintainer's own colours of the change marks, the minimap and the scroll bar (`editorGutter.*`, `minimap.*`, `minimapGutter.*`, `scrollbarSlider.*`), as the maintainer gave them. In this scheme added is pink and deleted is green; the rule of decision 4 about red and green stays for the high-contrast schemes.
+- Not copied: the colours of the side bar, the panels and the terminal. A scheme colours the editor only (decision 4), and there is no terminal. Their magenta in place of red in a terminal goes to the red text of notebook outputs in the dark theme.
 - A scheme has one colour for each kind of token, so commands of LaTeX take the colour that VS Code gives to keywords, not to functions.

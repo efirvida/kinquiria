@@ -1,7 +1,7 @@
 # ADR-0055 — Parity: controls that depend on the data or on a running import (and where the shell chrome is documented)
 
 **Date:** 2026-11-02
-**Status:** Accepted for the two documented differences below (they follow decisions the owner already took: ADR-0031 and L85 of `odd/tasks/library-source-types-keyword-groups.md`). It adds no behaviour.
+**Status:** Accepted for the two documented differences below (they follow decisions the maintainer already took: ADR-0031, and that the application is right when a finished import shows Resume and Cancel disabled). It adds no behaviour.
 **Implementation:** `packages/workbench-app/src/renderer/views/library/Bibliometrics.tsx` (`RankDisclosure`) and `packages/workbench-app/src/renderer/views/library/FolderImport.tsx` (the Progress stage). The differences are listed in `tests/ui/parity-allowlist.json`.
 **Related:** [ADR-0031](0031-bibliometrics-live-data.md) (what the live dashboard replaces); [ADR-0013](0013-desktop-workbench.md) decision 19 (folder import); [ADR-0054](0054-vocabulary-map-labels-and-order.md) (scope label, also on Keywords).
 
@@ -22,7 +22,7 @@ states that need more data than the parity project holds. The structural parity 
 2. **The running pair Resume and Cancel is drawn only while an import runs (Folder import).** `folder-import.html`
    draws the Progress stage of an import that is running (File 18 of 52, Resume disabled, Cancel enabled) and, under
    *When the import is finished*, the same two buttons disabled. The app draws the first pair while the task runs and
-   the second pair after it, never both, because an import cannot be running and finished. The owner decided (L85)
+   the second pair after it, never both, because an import cannot be running and finished. The maintainer decided
    that the app is right once the import is done. The gate runs the finished state, so the running pair (Cancel
    enabled, one more disabled Resume) is a missing item, and the order of the stage differs with it.
 

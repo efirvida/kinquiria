@@ -1,17 +1,17 @@
 # ADR-0007 — Grounded retrieval as a first-class capability, lexical first
 
 **Date:** 2026-10-23
-**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed (design intent only).
+**Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed (design intent only).
 **Update (2026-10-28):** the persisted derived index, multi-formulation queries, optional vectors and the no-evidence signal are decided in [ADR-0018](0018-semantic-retrieval-accelerator.md) decisions 8 to 11 from a measurement on the app's test library; the engine question "one derived index, engine undecided" is answered: one SQLite file with FTS5 and BLOB vectors, `sqlite-vec` as an accelerator.
 **Implementation (rewritten 2026-11-24 to match the code):** `packages/library/src/retrieve.ts` (the `retrieve` contract: status `ok` or `no_evidence`, `degraded` notes such as `abstract-only`, locator-bearing hits) and `packages/library/src/retrieval-index.ts` (the persisted derived index; formulations merged by `reciprocalRankFusion`; optional vectors per ADR-0018), with tests `retrieve.test.ts` and `retrieval-index.test.ts`; the tool `library_retrieve` in `packages/harness`. (Replaces the 2026-10-24 text "lexical only, no fusion, no embeddings, no persisted index", which the code no longer matches.)
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §11.5, §14.1, §22.5; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0006](0006-structural-locators.md)
+**Related:** [ARCHITECTURE.md, derived indexes](../../ARCHITECTURE.md#derived-indexes); [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0006](0006-structural-locators.md)
 
 ## Context
 
-The architecture treats embeddings and graph indexes as optional, rebuildable accelerators ("the truth never lives there", §11.5/§14.1) and defers building them until a need is observed. It inherits hybrid retrieval with RRF fusion, declared signals and a degraded flag from the predecessor project (§22.5). It does **not** define retrieval as a capability that a model must go through before answering from the knowledge base. `packages/library` has a citation index but no retrieval API, so today nothing forces an answer to be grounded in indexed material.
+The architecture treats embeddings and graph indexes as optional, rebuildable accelerators ("the truth never lives there") and defers building them until a need is observed. It inherits hybrid retrieval with RRF fusion, declared signals and a degraded flag from an earlier project. It does **not** define retrieval as a capability that a model must go through before answering from the knowledge base. `packages/library` has a citation index but no retrieval API, so today nothing forces an answer to be grounded in indexed material.
 
-Retrieval is necessary but not sufficient for faithfulness. A retriever can return the wrong passage or nothing; a model can cite a real source for something it does not say; and an incomplete index turns "unknown" into a confident answer (§14.1). Load-bearing: retrieval output must remain evidence-addressable (ADR-0006) and checkable (ADR-0001), never a truth badge.
+Retrieval is necessary but not sufficient for faithfulness. A retriever can return the wrong passage or nothing; a model can cite a real source for something it does not say; and an incomplete index turns "unknown" into a confident answer. Load-bearing: retrieval output must remain evidence-addressable (ADR-0006) and checkable (ADR-0001), never a truth badge.
 
 ## Decision
 
@@ -25,7 +25,7 @@ Retrieval is necessary but not sufficient for faithfulness. A retriever can retu
 
 ## Options considered
 
-### Option A — Defer all retrieval until observed need (status quo of §11.5)
+### Option A — Defer all retrieval until observed need (the first design)
 
 - **Pros:** no speculative infrastructure.
 - **Cons:** nothing obliges grounded answers; the knowledge base can be bypassed.
@@ -82,11 +82,11 @@ A choice needs a measurement on a real library and a rebuild-from-records test, 
 
 ## Reconsideration triggers
 
-Add embeddings or a graph index when a recorded case shows lexical retrieval missing evidence that is present in the corpus, or when the corpus exceeds what FTS5 serves acceptably (the §11.5 ranges are unmeasured estimates).
+Add embeddings or a graph index when a recorded case shows lexical retrieval missing evidence that is present in the corpus, or when the corpus exceeds what FTS5 serves acceptably (the first design put that between 1,000 and 100,000 entities, an estimate that nobody measured).
 
 ## Compliance
 
-Extends §11.5, §14.1 and §22.5 with a retrieval contract; complies with P2 (index is not truth), ADR-0001 (no global verified, retrieval is not a check) and ADR-0006. Suggested milestone: alongside the CLI/Pi entry point, before external discovery connectors.
+Extends the design of indexes, memory and hybrid retrieval with a retrieval contract; complies with the rule that an index is not the truth ([ADR-0002](0002-recoverable-portable-ledger.md)), ADR-0001 (no global verified, retrieval is not a check) and ADR-0006. Suggested milestone: alongside the CLI/Pi entry point, before external discovery connectors.
 
 ## Corrections (2026-12-10)
 

@@ -3,17 +3,17 @@
 **Date:** 2026-10-24
 **Status:** Accepted (intent, 2026-12-10, acceptance review; decision 2 to build before the first version is released). History: Proposed (design intent only; nothing implemented or measured)
 **Implementation (2026-10-24):** Partial: lawful full-text acquisition (`packages/discovery/src/acquire.ts`), asset store and attach (`packages/library/src/assets.ts`, `fulltext.ts`), tool `discovery_acquire_fulltext`. Not done: enrichment of every entry against databases, recursive expansion over the network. Nothing run live.
-**Implementation (#190):** Folder import backend exists (`packages/library/src/folder-import.ts`, harness tool `library_import_folder`); UI not built. Recursively imports workspace-confined PDFs through CSL ingestion and conservative admission, skips known content hashes, attaches files with version kind `other` (a user-held file, not an asserted publication/preprint), and extracts text for the existing derived retrieval index. Header/filename fallback uses explicit `admitWithoutIdentifier`; possible duplicates still stay pending. Unidentified notes and relative paths are retained in the CSL import payload, and the PDF asset records its relative origin. Crossref lookups have a shared budget (0 is offline); offline results degrade to header/filename. Live GROBID, network identification and the owner's PDFs have not been measured.
+**Implementation (#190):** Folder import backend exists (`packages/library/src/folder-import.ts`, harness tool `library_import_folder`); UI not built. Recursively imports workspace-confined PDFs through CSL ingestion and conservative admission, skips known content hashes, attaches files with version kind `other` (a user-held file, not an asserted publication/preprint), and extracts text for the existing derived retrieval index. Header/filename fallback uses explicit `admitWithoutIdentifier`; possible duplicates still stay pending. Unidentified notes and relative paths are retained in the CSL import payload, and the PDF asset records its relative origin. Crossref lookups have a shared budget (0 is offline); offline results degrade to header/filename. Live GROBID, network identification and the maintainer's PDFs have not been measured.
 **Implementation (2026-12-10):** bounded expansion over the network is built (`packages/harness/src/discover-expand.ts`), which replaces "Not done: recursive expansion over the network"; enrichment exists only as the explicit tool `library_enrich_references` (`packages/harness/src/enrich-tool.ts`, Crossref); lawful access is built (`packages/discovery/src/acquire-sources.ts`). Decision 7 was not checked.
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.3, §10.7, §22.2; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md)
+**Related:** [ARCHITECTURE.md, libraries](../../ARCHITECTURE.md#libraries); [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md)
 
 ## Context
 
 Today `packages/library` only parses what it is handed: it makes no network request, and provider JSON enters only as recorded responses. Two gaps follow.
 
 1. **Enrichment is not a step.** A bare DOI, a title, or a `.bib` entry without abstract, identifiers or references stays as sparse as it arrived. ADR-0005 defines one normalize → resolve → admit pipeline but not a step that asks databases for what is missing. ADR-0008 describes discovery as another way in, so import and discovery overlap without a shared step.
-2. **Nothing acquires full text, and nothing assumes it is a PDF.** `doc.fetch` is a single line in §10.3 and issue #30, scoped to PDF and tied to a parser. A paper that exists as HTML, JATS/XML, TeX source or an arXiv preprint without a PDF has no path to a processed text. ADR-0004 prefers JATS/TeX/MathML for mathematics but does not say how to obtain them.
+2. **Nothing acquires full text, and nothing assumes it is a PDF.** `doc.fetch` (an address or a DOI becomes a stored file with its hash) is a single line of the first design and issue #30, scoped to PDF and tied to a parser. A paper that exists as HTML, JATS/XML, TeX source or an arXiv preprint without a PDF has no path to a processed text. ADR-0004 prefers JATS/TeX/MathML for mathematics but does not say how to obtain them.
 
 Load-bearing constraints: identity is resolved before admission (ADR-0005); results carry provenance and declared coverage; an empty answer is not evidence of absence; access must be lawful and granted (ADR-0004, ADR-0008).
 
@@ -35,13 +35,13 @@ Load-bearing constraints: identity is resolved before admission (ADR-0005); resu
 
 ## Provider descriptors (2026-10-24, after reading findpapers)
 
-Beyond identity, providers state facts about a work: open access and a PDF address, a retraction flag, a citation count, fields of study, subjects, language, funders, ISSN, source type, page count, and the DOIs it cites and that cite it. The shape of the owner's `findpapers` publication record is the model for which facts to keep, and its merge rules (lists are unioned, the larger number wins, the longer string wins) are the model for combining providers. What this project adds:
+Beyond identity, providers state facts about a work: open access and a PDF address, a retraction flag, a citation count, fields of study, subjects, language, funders, ISSN, source type, page count, and the DOIs it cites and that cite it. The shape of the maintainer's `findpapers` publication record is the model for which facts to keep, and its merge rules (lists are unioned, the larger number wins, the longer string wins) are the model for combining providers. What this project adds:
 - Every value is an **assertion of one provider at one time** (`DescriptorRecord`: provider, import, date), appended and never rewritten, so a later answer does not erase an earlier one.
 - The merged view is computed on read and **lists the disagreements** (language, ISSN, source type, open access, retraction) instead of silently picking one.
 - A retraction flag is a provider's claim. It never writes a retraction event in the ledger; that stays a person's decision with a reason.
 - A citation count is stored with its date, because it changes.
 - Affiliation stays on the authorship (ADR-0011), not in this record.
-Not copied from findpapers: acceptance of a file by content type alone, browser impersonation, publisher URL guessing and Sci-Hub (see `odd/tasks/fulltext-acquisition.md` and `acquire-publisher-oa.md`).
+Not copied from findpapers: acceptance of a file by content type alone, browser impersonation, publisher URL guessing and Sci-Hub.
 
 ## Options considered
 
@@ -55,7 +55,7 @@ Not copied from findpapers: acceptance of a file by content type alone, browser 
 
 - **Pros:** fewer surprise requests.
 - **Cons:** libraries stay sparse by default; every consumer must remember to ask.
-- **Rejected because:** the owner's requirement is that ingestion always attempts it. The grant and budget already bound the cost, and a user can set the budget to zero.
+- **Rejected because:** the maintainer's requirement is that ingestion always attempts it. The grant and budget already bound the cost, and a user can set the budget to zero.
 
 ### Option C — PDF only for full text
 
@@ -102,7 +102,7 @@ Replace an extractor or provider when it fails the idempotency criterion or its 
 
 ## Compliance
 
-Complies with ADR-0005 (single pipeline, no bypass), ADR-0004 (local-first, explicit grants), ADR-0006 (locators), ADR-0007 (degraded flag) and ADR-0008, which it narrows to the discovery entry. Changes ARCHITECTURE §10.3 (`doc.fetch` becomes format-aware) and adds `lit.expand` bounds (§10.3).
+Complies with ADR-0005 (single pipeline, no bypass), ADR-0004 (local-first, explicit grants), ADR-0006 (locators), ADR-0007 (degraded flag) and ADR-0008, which it narrows to the discovery entry. Changes the capability list of the first design: `doc.fetch` becomes format-aware and `lit.expand` gets bounds.
 
 ## Amendment: acceptance review (2026-12-10)
 
@@ -113,26 +113,26 @@ Complies with ADR-0005 (single pipeline, no bypass), ADR-0004 (local-first, expl
 2. Each enrichment records the database, the date and the fields it filled. It never replaces a person's edit (ADR-0057): the person's assertion stays on top.
 3. The idempotency and budget-stop checks of this record become named tests. The Unpaywall and Europe PMC response shapes are verified once against the live services and the date is recorded.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
 
 ## Note 2026-12-23: enrichment by DOI is built
 
-Built from the amendment of 2026-12-10 (all-records A10, and G2 in part): `packages/library/src/enrichments.ts` records each attempt, `library.enrich` asks about one reference and `library.enrichments.*` about a library, as a background task. Decisions, each reversible:
+Built from the amendment of 2026-12-10: `packages/library/src/enrichments.ts` records each attempt, `library.enrich` asks about one reference and `library.enrichments.*` about a library, as a background task. Decisions, each reversible:
 
 - **It runs when the person asks**, from the reference or from the Library's toolbar, not by itself on every new entry as decision 2 says. That part is still to build.
 - **Only by DOI**: Crossref, then OpenAlex. A reference with no DOI is counted as skipped; the other identifiers and the search by title as a proposal are not built, and neither are ORCID, affiliations and references.
 - **An attempt that failed leaves the entry "not enriched"**, with the reason and the date. An offline build refuses and records nothing, since nothing was asked.
-- **The interface** is `library-enrichment.html`, an agent draft not reviewed by the owner.
+- **The interface** is `library-enrichment.html`, a draft not yet reviewed by the maintainer.
 
 Not done: the live check of Unpaywall and Europe PMC.
 
 ## Note 2026-12-24: retracted works are marked
 
-Built with ADR-0020 (all-records G4): one mark, `ui/RetractionMark.tsx`, in the Library, the reader, the manuscript (preview, window to insert a citation, details, completion) and the search of the application. A source's report reads "Retraction reported"; only what the person accepted reads "Retracted".
+Built with ADR-0020: one mark, `ui/RetractionMark.tsx`, in the Library, the reader, the manuscript (preview, window to insert a citation, details, completion) and the search of the application. A source's report reads "Retraction reported"; only what the person accepted reads "Retracted".
 
 ## Note 2026-12-24 (2): DOIs, and citation counts, for a whole library
 
-Built (all-records G2, J6): the steps *DOIs* and *Citation counts* of "Complete this library".
+Built: the steps *DOIs* and *Citation counts* of "Complete this library".
 
 - **A reference with a PubMed or OpenAlex identifier** gets the DOI that source states for it.
 - **A DOI found by title is only a proposal.** It waits in the reference, beside what both say, until the person confirms it, which writes it as an edit of theirs, or says it is another work, which is recorded and not proposed again. A proposal whose authors and year both differ is not made.

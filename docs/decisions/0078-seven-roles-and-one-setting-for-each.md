@@ -1,7 +1,7 @@
 # ADR-0078 — Seven roles, and one setting for each
 
 **Date:** 2026-12-23
-**Status:** Accepted as a starting point, to be adjusted by results (owner, 2026-12-23), except decision 7, which waits for its measurement. The owner asked for a review of every role because the screens of *Agent* and *Settings* depend on it (2026-12-23). Changed the same day: a first draft removed the judge, and the owner asked for the opposite, several reviewers and several judges ([ADR-0079](0079-an-important-result-is-reviewed-by-a-panel.md)).
+**Status:** Accepted as a starting point, to be adjusted by results (maintainer, 2026-12-23), except decision 7, which waits for its measurement. The maintainer asked for a review of every role because the screens of *Agent* and *Settings* depend on it (2026-12-23). Changed the same day: a first draft removed the judge, and the maintainer asked for the opposite, several reviewers and several judges ([ADR-0079](0079-an-important-result-is-reviewed-by-a-panel.md)).
 **Implementation:** partial (2026-12-23). Built: the seven roles, decisions 2, 4, 5, 6 and 8, one reviewer in place of `verifier` and `critic`, and the three new lenses. Decisions 1 and 3 and several judges are built in the reviews of ADR-0079; `review_panel` still has one judge. Not built: decision 7, and the writer's style and translation.
 **Supersedes:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 2 (the list of postures); [ADR-0013](0013-desktop-workbench.md) decision 21, the kinds of work
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0019](0019-systematic-review-as-ledger-records.md), [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md), [ADR-0023](0023-pre-submission-readiness.md), [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md)
@@ -63,7 +63,7 @@ A role exists only when its **permissions** or its **context** must differ. A wa
 
 ## To settle in the detailed analysis
 
-1. Decision 7: the owner chose delegation by kind of task on 2026-10-25. Measure both on the same tasks.
+1. Decision 7: the maintainer chose delegation by kind of task on 2026-10-25. Measure both on the same tasks.
 2. How a reader's report enters the extraction table of ADR-0019.
 3. Whether the reviewer's two dimensions need different models in practice.
 

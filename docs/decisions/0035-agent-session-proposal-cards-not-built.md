@@ -1,7 +1,7 @@
 # ADR-0035 — A code session draws no proposal card: the agent protocol has no proposal item
 
 **Date:** 2026-10-30
-**Status:** Accepted (2026-12-10, acceptance review; the rule is in force). History: Proposed (the owner's decision, 2026-10-30: build every structure and control the app can have; allow only the data-bearing card below to differ)
+**Status:** Accepted (2026-12-10, acceptance review; the rule is in force). History: Proposed (the maintainer's decision, 2026-10-30: build every structure and control the app can have; allow only the data-bearing card below to differ)
 **Implementation:** the Agent view (`packages/workbench-app/src/renderer/views/agent`) follows `docs/design/mockups/agent.html`. The parity seed `tests/ui/src/agent-parity.ts` gives it the mockup's code session, "Basquin S–N fit".
 **Implementation (2026-12-24):** the proposal item is built and the four allowances are gone. An answer also says where a statement that does not rest on the project comes from: the web, the agent's own knowledge, or not found (`packages/workbench-server/src/origins.ts`, `views/agent/OwnText.tsx`). The agent marks these itself; "the web" is accepted only for a database the session asked.
 **Supersedes:** — (it narrows what ADR-0013 decision 4 and ADR-0029 leave unbuilt in the Agent view)
@@ -36,4 +36,4 @@ Load-bearing: the agent's changes are proposals that a person accepts (ADR-0013 
 
 **To build:** the proposal item of the agent protocol, so that the card with Accept and Reject shows a real proposal, and so that a rejected proposal is kept in the record of decisions (ADR-0014 decision 5). When it exists the four entries are removed.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

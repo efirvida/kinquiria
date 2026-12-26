@@ -1,10 +1,10 @@
 # ADR-0061 — Environments are made with pixi, notebooks run in them, and what is not built is drawn
 
 **Date:** 2026-11-04
-**Status:** Accepted (2026-11-25, the owner asked to close the notebook ADRs; built and verified). History: Proposed (builds ADR-0048, ADR-0049 and ADR-0050, which are the owner's decisions)
+**Status:** Accepted (2026-11-25, the maintainer asked to close the notebook ADRs; built and verified). History: Proposed (builds ADR-0048, ADR-0049 and ADR-0050, which are the maintainer's decisions)
 **Implementation:** `packages/workbench-server/src/environments.ts` (the service), `server.ts` (the kernel gate), `kernel.ts` (the interpreter is named each time a process starts); the views `views/notebook/FirstEnvironment.tsx` and `views/environments/EnvironmentsShell.tsx`. Tests: `environments.test.ts`, `tests/ui/src/environments.spec.ts`, the parity pairs `notebook-first-use` and `environments`.
 **Supersedes:** the host-Python default of [ADR-0044](0044-local-python-kernel-for-the-notebook.md)'s amendment of 2026-11-04.
-**Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0048](0048-person-creates-the-environment-on-first-use.md); [ADR-0049](0049-first-use-environment-proposal-not-built.md); [ADR-0050](0050-notebook-opening-and-the-no-environment-screen.md); `AGENTS.md` §1.
+**Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0048](0048-person-creates-the-environment-on-first-use.md); [ADR-0049](0049-first-use-environment-proposal-not-built.md); [ADR-0050](0050-notebook-opening-and-the-no-environment-screen.md); [the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification).
 
 ## Decision
 
@@ -36,21 +36,19 @@ The search of the Packages tab filters the installed list and, after a pause, as
 
 ## Amendment of 2026-12-23: the application can download pixi
 
-The owner decided it on 2026-12-23. It replaces "the app never downloads pixi" in decision 1 and the correction of 2026-12-08 in [ADR-0066](0066-first-version-scope.md), because the first version must not need a terminal.
+The maintainer decided it on 2026-12-23. It replaces "the app never downloads pixi" in decision 1 and the correction of 2026-12-08 in [ADR-0066](0066-first-version-scope.md), because the first version must not need a terminal.
 
 - When no pixi is found, the application offers to download it. Nothing is downloaded until the person confirms; the question says what it is, its size and where it comes from.
 - The version is fixed by the application and its checksum is checked before it is used, as for Tectonic. A file that does not match is deleted and the person is told.
 - It is kept in the application's own folder. A pixi the person installed is used first, and is never changed.
 - Without the network the screen says so.
 
-Built on 2026-12-23 in the server: pixi 0.87.0, one asset and checksum for each platform (`pixi-tool.ts`), `environments.pixi.download` (needs `consent: true`), `.cancel` and `.remove`, and `pixi.managed` and `pixi.release` in `environments.status`. The question and its row are drawn in *Welcome* and *Settings* (unit U8 of `odd/tasks/ux-app.md`) and in the first use of a notebook.
+Built on 2026-12-23 in the server: pixi 0.87.0, one asset and checksum for each platform (`pixi-tool.ts`), `environments.pixi.download` (needs `consent: true`), `.cancel` and `.remove`, and `pixi.managed` and `pixi.release` in `environments.status`. The question and its row are drawn in *Welcome* and *Settings* and in the first use of a notebook.
 
 ## Amendment of 2026-12-24: a mirror for the packages, and where the downloads are kept
 
-Unit J13 and J14 of `odd/tasks/all-records.md`.
-
 - **Mirror.** [ADR-0013](0013-desktop-workbench.md) said that a filtered network needs one. `packages.mirror` is one address for this computer, never for a project: environments are shared by the projects, and a project received from another person must not choose where packages come from. It is written in the `.pixi/config.toml` of each environment before packages are added, as the mirror of `https://conda.anaconda.org`, so the pixi settings of the person are not changed and the lock keeps the public addresses. A search uses it too, and then api.anaconda.org is not asked for summaries. *Test* sends one request, when the person presses it.
-- **Python and R** (2026-12-24, J12). The form asks the language. R installs `r-irkernel` and `jupyter_client`, through which the application speaks to it, in place of `ipykernel`. Julia is not offered: IJulia is not on conda-forge. An environment that has a Julia kernel all the same is used for the notebooks in Julia. Each environment says its kernels and whether it has JupyterLab.
+- **Python and R** (2026-12-24). The form asks the language. R installs `r-irkernel` and `jupyter_client`, through which the application speaks to it, in place of `ipykernel`. Julia is not offered: IJulia is not on conda-forge. An environment that has a Julia kernel all the same is used for the notebooks in Julia. Each environment says its kernels and whether it has JupyterLab.
 - **Only conda-forge.** Environments are made with it alone, so the switches for julia-forge, PyPI, CRAN and Bioconductor, which nothing read, are removed with the one for conda-forge. A record that adds another source brings its setting.
 - **Downloads.** The pixi that the application downloaded keeps its packages in `downloads/packages` of the application's data folder (`PIXI_CACHE_DIR`), and *Settings › About* can delete them. The person's own pixi keeps them where it did, and the application neither counts nor deletes those files, because other programs may use them.
 - **What cleaning deletes.** That folder and the LaTeX packages that Tectonic downloaded: both are downloaded again when they are needed. Environments, tools and projects are not touched, and nothing is deleted while an environment is being installed.

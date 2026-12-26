@@ -1,10 +1,10 @@
 # ADR-0042 — Execution environment and isolation posture are declared, verified and recorded on every Run
 
 **Date:** 2026-11-01
-**Status:** Accepted (2026-12-08, decided under the same rule: ADR-0048 and ADR-0061 rely on it; P1/P4 implemented in packages/compute; P2 deferred; POSIX only; amended 2026-11-02 for the environment-only posture)
+**Status:** Accepted (2026-12-08, decided under the same rule: ADR-0048 and ADR-0061 rely on it; the environment descriptor and the isolation posture implemented in packages/compute; the persistent kernel deferred; POSIX only; amended 2026-11-02 for the environment-only posture)
 **Implementation:** `packages/compute/src/environment.ts` (descriptor, snapshot, verification), `packages/compute/src/isolation.ts` (posture and refusal), `packages/compute/src/compute.ts` (submit gate, refresh propagation), `packages/compute/src/local.ts` (sandbox posture, fail-closed backend). Tests: `environment.test.ts`, `compute.test.ts`, `local.test.mjs`.
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §15.5; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0016](0016-ledger-and-code-harness.md); [research note](../research/2026-11-claude-science-reverse-engineering.md) (proposals P1, P2, P4)
+**Related:** [ARCHITECTURE.md, security boundaries](../../ARCHITECTURE.md#security-boundaries); [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0016](0016-ledger-and-code-harness.md)
 
 ## Context
 
@@ -40,9 +40,9 @@ A Run states the environment it claims and proves that the claim matches what wa
 - Nothing here replaces the execution-reproduction check of [ADR-0001](0001-scoped-versioned-checks.md).
 - Helper discovery follows the shipped layout (`vendor/seccomp/<arch>/…`), so the record names what is actually shipped instead of a fixed list that may resolve to nothing. A `bwrap` posture whose helper set cannot be identified is `unavailable`, and the Run fails: an enforcement claim that cannot name its helper is not a verified posture.
 
-## Not decided here — P2: persistent kernel with per-cell metrics
+## Not decided here: persistent kernel with per-cell metrics
 
-P2 is deferred and needs its own record and slice. Its design, for reference:
+The persistent kernel is deferred and needs its own record and slice. Its design, for reference:
 
 - A long-lived cell host inside the sandbox, speaking a JSON-lines protocol.
 - A namespace that persists across cells.
@@ -54,7 +54,7 @@ It is not implemented. It needs a streaming `Sandbox.open()` contract, which is 
 
 ## Amendment (2026-11-02): environment-only posture
 
-The owner's decision is that every command runs inside a conda environment, on every operating system, and
+The maintainer's decision is that every command runs inside a conda environment, on every operating system, and
 that no OS isolation layer is required for now. Two consequences had to be written down, not left implicit:
 
 - Before this amendment, `RuntimeSandbox` refused every Run outside Linux and `isolationRefusal` refused any
@@ -71,7 +71,7 @@ the platform slice). A Run through `LocalBackend` with it completes with that po
 What this gives up, stated plainly: **grants for network hosts, read paths and write paths are declarations
 under this posture.** The process is not held to them. Choosing `enforced` again later means an OS layer
 (`bwrap` on Linux; `srt-win` on Windows is an elevated, alpha install that makes the user profile readable to
-sandboxed commands). That choice is the owner's and is not made here.
+sandboxed commands). That choice is the maintainer's and is not made here.
 
 ## Amendment (2026-11-02): one lock per conda platform
 
@@ -85,5 +85,5 @@ platforms (`lockPlatforms`), sorted, and the digest does not depend on key order
 `packages/compute/src/platform.ts` names the conda platform of each supported OS and architecture and the
 layout of each: `bin/python` on POSIX; `python.exe` at the root and `Scripts` on Windows, as Claude Science
 ships it. The layout is pure, so each OS is testable from any machine. Creating or locating an environment
-on disk is not in this slice: it needs the owner's decision on how environments are provisioned.
+on disk is not in this slice: it needs the maintainer's decision on how environments are provisioned.
 

@@ -6,7 +6,7 @@
 **Implementation (2026-12-10):** decision 2 is not built at any level: there is no mention resolver, and the composer's hint is text only. Decision 1's limit of about 300 tokens has no test. `packages/harness/extensions/workspace.js` rebuilds the index on every turn.
 **Implementation (2026-12-24):** decision 5 reaches the person in the conversation: the agent offers a file, a note, a change or a card for a map, and each waits as a card with Accept and Reject; a rejected one is kept (`packages/harness/src/suggestion-tools.ts`, `packages/workbench-server/src/suggestions.ts`). The trace tells what was read from what the answer cites, in "About this session" (`packages/workbench-server/src/origins.ts`). Files that go with a message are read once, by the person's choice, and are given to the agent as data (`attachments.ts`). Not built: decision 2 (mentions resolved on the server), and the mark on an answer that names an item it never read.
 **Supersedes:** —
-**Related:** [ADR-0013](0013-desktop-workbench.md) decisions 3, 4, 7, 8 and 14; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0001](0001-scoped-versioned-checks.md); ARCHITECTURE.md §3.1 ("Contexto como presupuesto", "Handoff por archivo", "Exposición dinámica de tools"), §14
+**Related:** [ADR-0013](0013-desktop-workbench.md) decisions 3, 4, 7, 8 and 14; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0001](0001-scoped-versioned-checks.md); [ARCHITECTURE.md, the agent](../../ARCHITECTURE.md#the-agent)
 
 ## Context
 
@@ -19,7 +19,7 @@ The forces:
 - **What the agent reads can change under it.** A person may edit a note or resolve a comment between the agent reading it and proposing something.
 - **The pieces already exist.**
   - Pi's `before_agent_start` hook can add a message or prompt section before a run (Pi `docs/extensions.md:152`).
-  - The harness already exposes tools lazily (§3.1, `capability_search`/`capability_describe`), and its ledger queries are capped.
+  - The harness already exposes tools lazily (`capability_search`/`capability_describe`), and its ledger queries are capped.
   - ADR-0012 already returns subagent results as a bounded file handoff.
 
 ## Decision
@@ -74,7 +74,7 @@ The agent **pulls** what it needs. Nothing pushes workspace content to it except
 
 ### An MCP server for the workspace
 
-- **Rejected because** the workspace tools are our own and must apply our grants and record reads. ARCHITECTURE.md §10.5 keeps MCP as a boundary for third-party tools, not an internal interface.
+- **Rejected because** the workspace tools are our own and must apply our grants and record reads. MCP is a boundary for third-party tools, not an internal interface.
 
 ## Consequences
 
@@ -113,8 +113,8 @@ The agent **pulls** what it needs. Nothing pushes workspace content to it except
 - Complies with ADR-0007: retrieval is a tool, and retrieval is not support.
 - Complies with ADR-0001: reading a claim's checks does not change them.
 - Complies with ADR-0013 decisions 4 and 8: proposals, and the derived notes index.
-- Applies ARCHITECTURE.md §3.1 (context as a budget, file handoff, lazy tool exposure) to workspace state.
-- Adds nothing to §10.5: the workspace tools are our own, not MCP.
+- Applies to workspace state three rules of the harness: context is a budget, a long result is handed over as a file, and tools are exposed only when needed.
+- Does not change the place of MCP: the workspace tools are our own, not MCP.
 
 ## Amendment: acceptance review (2026-12-10)
 
@@ -126,4 +126,4 @@ The agent **pulls** what it needs. Nothing pushes workspace content to it except
 3. Decision 2: mentions resolve on the server to `{id, revision}`, so that a person can hand the agent an item. It needs a mockup of the composer's picker.
 4. The trace tells apart what the agent read from what its answer cites. An answer that names an item it never read is marked.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

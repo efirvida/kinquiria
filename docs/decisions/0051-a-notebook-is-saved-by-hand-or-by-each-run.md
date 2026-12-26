@@ -1,7 +1,7 @@
 # ADR-0051 — A notebook is saved by hand or by each run
 
 **Date:** 2026-11-02
-**Status:** Accepted (owner's decision; built in the view). History: Accepted (owner's decision; not built)
+**Status:** Accepted (maintainer's decision; built in the view). History: Accepted (maintainer's decision; not built)
 **Implementation (2026-12-10):** built: a run saves first (`views/notebook/useRuns.ts`, `saveForRun` before `notebook.run`) and a run's outputs are saved when it ends (`saveOutputs`). The earlier line said "none yet"; the Context sentence that a cell runs without saving describes the view before this record.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) (decision 10); [ADR-0044](0044-local-python-kernel-for-the-notebook.md) (a run never writes the file); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (a run is tied to what it ran)
@@ -10,7 +10,7 @@
 
 `notebook.run` names a cell by id or index and the server runs that cell's source as stored in the file. The view
 lets a person edit a cell and run it without saving, so the code that runs is not the code on screen, and the
-output is then attached to source that did not produce it. Asked how a notebook is saved, the owner answered:
+output is then attached to source that did not produce it. Asked how a notebook is saved, the maintainer answered:
 by hand, or with each run.
 
 ## Decision
@@ -29,4 +29,4 @@ by hand, or with each run.
 ## Open
 
 - The visible control for saving by hand: `notebook.html` draws no Save button and no unsaved mark. Until the
-  owner approves a mockup for it, the view must not draw one (`AGENTS.md` §1).
+  maintainer approves a mockup for it, the view must not draw one ([the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)).

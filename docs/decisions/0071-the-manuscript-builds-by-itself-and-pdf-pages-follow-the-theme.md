@@ -1,14 +1,14 @@
 # ADR-0071 — The manuscript builds by itself when the person stops writing, and PDF pages follow the theme without touching figures
 
 **Date:** 2026-12-10
-**Status:** Accepted (intent; the owner's request of 2026-12-10; decisions 3 to 7 and 10 to 14 were filled in by the orchestrator and can be reversed by the owner)
-**Implementation:** built 2026-12-24: the build after a pause with its switch, and pages of a PDF that follow the theme (*PDF pages* in Appearance). The dark page was measured in `experiments/pdf-dark/`, not on many real papers.
+**Status:** Accepted (intent; the maintainer's request of 2026-12-10; decisions 3 to 7 and 10 to 14 were filled in afterwards and can be reversed by the maintainer)
+**Implementation:** built 2026-12-24: the build after a pause with its switch, and pages of a PDF that follow the theme (*PDF pages* in Appearance). The dark page was measured on documents made for it (figures under "How it is to be built"), not on many real papers.
 **Amends:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md) (when a build starts), [ADR-0056](0056-pdf-reader-and-annotations.md) (how a page is drawn), [ADR-0065](0065-appearance-editor-colour-schemes-and-text-size.md) (one more appearance setting)
 **Related:** [ADR-0051](0051-a-notebook-is-saved-by-hand-or-by-each-run.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md)
 
 ## Context
 
-The owner, 2026-12-10: *"el manuscrito me gustaría que tuviera un switch por defecto activo de autocompilación que detecte cuando no se esté escribiendo activamente y recompile el PDF. La vista PDF debe tener también modo oscuro, solo textos y fondos, no se debe invertir las imágenes o gráficos."*
+The maintainer, 2026-12-10: *"el manuscrito me gustaría que tuviera un switch por defecto activo de autocompilación que detecte cuando no se esté escribiendo activamente y recompile el PDF. La vista PDF debe tener también modo oscuro, solo textos y fondos, no se debe invertir las imágenes o gráficos."*
 
 Today a build starts only from the Build button, and the PDF pane draws white pages in the dark theme. A person who writes for an hour in the dark theme looks at a stale, bright page.
 
@@ -38,10 +38,10 @@ Two facts decide most of what follows. The build reads the files on disk, and th
 
 ## How it is to be built
 
-- Mockup first: agent drafts for the switch and its states (waiting, saving, building, built, failed with the older PDF, off) and for the control and a dark page, then the owner's review.
+- Mockup first: drafts for the switch and its states (waiting, saving, building, built, failed with the older PDF, off) and for the control and a dark page, then the maintainer's review.
 - Auto-build: one small state machine in the manuscript viewer (changed, quiet, saving, building, pending), tested with a fake clock; the server's `manuscript.build` is not changed.
-- Dark pages: measured on 2026-12-10 (`experiments/pdf-dark/report.md`, Chromium, pdf.js 6.4.299, fixtures made with pdflatex). The first text of this record said that pdf.js `pageColors` leaves images untouched. That was wrong: it runs one luminance filter over the finished page, and a photograph and an included plot both came out grey (0% of their pixels the same); nothing can be excluded from it. What is to be built is the second candidate: the colours that the page sets outside an included figure are mapped to the theme one drawing operation at a time, with no patch of pdf.js. Measured: a photograph and an included plot keep 100% of their pixels; a drawing made inside the page (TikZ) keeps its hues, which is better than decision 11 expected; black text is at about 10.5:1 on the dark page; the cost is about 2 to 3.5 ms a page. An included plot is drawn on a white card of its own size, because a plot with a transparent background would otherwise lose its black axes on the dark page.
-- Not measured, to do before it is called done: real papers (the repository tracks one PDF of three pages; a generated document of 24 pages stood in), the owner's manuscript, scans, CMYK and ICC colours, PDFs made by Word or Beamer, a screen of double density, the annotation colours of decision 13. Coloured text keeps its hue and may fall under the contrast the theme promises (pure blue 2.7:1, violet 3.7:1): the colour map for text is still to be tuned. The technique depends on how pdf.js asks for its canvas; the measurement is run again on every upgrade of pdf.js.
+- Dark pages: measured on 2026-12-10 (Chromium, pdf.js 6.4.299, fixtures made with pdflatex). The first text of this record said that pdf.js `pageColors` leaves images untouched. That was wrong: it runs one luminance filter over the finished page, and a photograph and an included plot both came out grey (0% of their pixels the same); nothing can be excluded from it. What is to be built is the second candidate: the colours that the page sets outside an included figure are mapped to the theme one drawing operation at a time, with no patch of pdf.js. Measured: a photograph and an included plot keep 100% of their pixels; a drawing made inside the page (TikZ) keeps its hues, which is better than decision 11 expected; black text is at about 10.5:1 on the dark page; the cost is about 2 to 3.5 ms a page. An included plot is drawn on a white card of its own size, because a plot with a transparent background would otherwise lose its black axes on the dark page.
+- Not measured, to do before it is called done: real papers (the repository tracks one PDF of three pages; a generated document of 24 pages stood in), the maintainer's manuscript, scans, CMYK and ICC colours, PDFs made by Word or Beamer, a screen of double density, the annotation colours of decision 13. Coloured text keeps its hue and may fall under the contrast the theme promises (pure blue 2.7:1, violet 3.7:1): the colour map for text is still to be tuned. The technique depends on how pdf.js asks for its canvas; the measurement is run again on every upgrade of pdf.js.
 
 ## Acceptance
 
@@ -52,7 +52,7 @@ Two facts decide most of what follows. The build reads the files on disk, and th
 ## Options considered
 
 - **Build the unsaved text in a copy.** The file would stay unsaved. Rejected: the preprocessor and `\input` read the project, a second tree must be kept in step with it, and the PDF would show text that is nowhere on disk.
-- **Build on save only** (the default of LaTeX Workshop, the owner's reference). Rejected as the default: it is not what was asked, since the person must still press a key; it is what the switch gives when off and the person saves and builds by hand.
+- **Build on save only** (the default of LaTeX Workshop, the maintainer's reference). Rejected as the default: it is not what was asked, since the person must still press a key; it is what the switch gives when off and the person saves and builds by hand.
 - **Invert the whole page** with a filter, then invert images back. Rejected: it inverts every figure drawn with lines, and hue rotation does not give the colours back exactly.
 - **Recolour the PDF with a LaTeX package** in the build. Rejected: it changes the file, works only for the manuscript and not for the library's PDFs, and the PDF a person sends would be dark.
 
@@ -62,7 +62,7 @@ Positive: the page beside the text is current without an act; the dark theme is 
 
 Negative: with the switch on, files are saved without Ctrl+S, which is a change of habit for someone who uses "unsaved" as a draft state; a long build runs often on a large manuscript (the quiet time and the switch are the remedies); some line drawings stay light on a dark page; one more setting in two places.
 
-## Open, for the owner
+## Open, for the maintainer
 
 - The quiet time's default (3 s) and its range.
 - Whether dark pages are also wanted in the light theme's opposite case (a dark document on a light theme): not planned.

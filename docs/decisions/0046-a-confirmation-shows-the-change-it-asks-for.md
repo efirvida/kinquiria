@@ -5,7 +5,7 @@
 **Implementation (2026-12-10):** the mockup draws the card (`docs/design/mockups/agent.html`). The app's confirmation carries a title and a message only (`packages/driver/src/types.ts`, `views/agent/DialogCard.tsx`). `tests/ui/parity-allowlist.json` has no entry that cites this record: the "pending" rows were never written.
 **Implementation (2026-12-24):** built: the card shows the diff, bound to the revision it was made from; a file that moved is asked about again; a long diff says how many lines it leaves out.
 **Supersedes:** —
-**Related:** [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [ADR-0013](0013-desktop-workbench.md); [`docs/design/identity.md`](../design/identity.md) (the cell context menu's "Ask the agent ▸ …" and the proposal path); [`odd/tasks/agent-notebook-tools.md`](../../odd/tasks/agent-notebook-tools.md) (S5)
+**Related:** [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [ADR-0013](0013-desktop-workbench.md); [`docs/design/identity.md`](../design/identity.md) (the cell context menu's "Ask the agent ▸ …" and the proposal path)
 
 ## Context
 
@@ -17,7 +17,7 @@ as one paragraph. The workbench already renders a real diff **elsewhere** — `P
 `<div class="diff">` for manuscript proposals — so the same person approves a manuscript change with a diff
 and an agent's file change with prose.
 
-The owner approved drawing the diff in the confirmation card, in `agent.html`, before any protocol change.
+The maintainer approved drawing the diff in the confirmation card, in `agent.html`, before any protocol change.
 
 ## Decision
 
@@ -71,4 +71,4 @@ discovery made later in the source.
 2. A diff too long to show says how many lines it leaves out. It is never cut without saying so.
 3. The parity entries are written when the work starts, each citing this record.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

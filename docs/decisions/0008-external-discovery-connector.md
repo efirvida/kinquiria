@@ -6,7 +6,7 @@
 **Implementation (2026-12-10):** decision 2 is built for all eight providers, the keyed ones included (`providers-more.ts`), inactive without a key (`discover.ts`); decision 5 reaches the app (`packages/workbench-server/src/discover-state.ts`); the connector package writes nothing to a library or a ledger, and a person accepts candidates (`packages/harness/src/discover-store.ts`). Decisions 3, 4 and 6 were not checked in this review.
 **Supersedes:** —
 **Narrowed by:** [ADR-0010](0010-acquisition-and-enrichment.md) (discovery is one of two entries to the shared enrichment path)
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.7, §22; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)
+**Related:** [ARCHITECTURE.md, libraries](../../ARCHITECTURE.md#libraries); [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)
 
 ## Context
 
@@ -28,13 +28,13 @@
 
 - **Pros:** one language and one toolchain to maintain; the HTTP client is injectable, so everything is testable without the network; no Python runtime in the image or for users; provenance and coverage are ours.
 - **Cons:** we implement query translation and pagination per provider and keep up with API changes; narrower initial coverage than findpapers' eight databases.
-- **Originally rejected** on cost before a demonstrated need; the owner reversed that to avoid maintaining code in another language.
+- **Originally rejected** on cost before a demonstrated need; the maintainer reversed that to avoid maintaining code in another language.
 
 ### Option B — findpapers as subprocess connector
 
 - **Pros:** broad coverage, MIT, snowballing included.
 - **Cons:** Python runtime dependency; unverified quality; upstream warns `main` is changing; a second language to pin and maintain.
-- **Rejected because:** the maintenance cost of a second language outweighs the coverage, per the owner.
+- **Rejected because:** the maintenance cost of a second language outweighs the coverage, per the maintainer.
 
 ### Option C — Manual import only
 
@@ -86,6 +86,6 @@ Complies with ADR-0005 (single pipeline), ADR-0004 (local-first, explicit grants
 **Built 2026-12-10.**
 - The three examples and their tests: (1) a second identical run adds nothing: `packages/library/src/admission.test.ts`, "replays the same import without adding anything", and `references.test.ts`, "replays a reference import without adding a second mention or edge" (through BibTeX and extracted references, not through a discovery payload); (2) one provider failing: `packages/discovery/src/discover.test.ts`, "one provider failing is recorded and the others still complete" and "ADR-0008 acceptance 2: a provider failing is declared in coverage and stops no other"; (3) a DOI and a title that disagree: `packages/library/src/admission.test.ts`, "keeps a metadata conflict pending and writes no canonical entity".
 - Every coverage entry carries `liveCheck`: `{ status: "verified_live", date }` or `{ status: "not_verified_live" }`, from the connector's `verifiedLive` (`packages/discovery/src/connector.ts`). It is kept with the run (`packages/harness/src/discover-store.ts`) and sent by `discover.run` (`packages/workbench-server/src/methods.ts`). The Discover screen does not draw it: that needs a mockup.
-- Dates, taken from the repository: OpenAlex, Crossref, arXiv, Semantic Scholar, PubMed (`odd/tasks/live-run.md`) and Scopus (`odd/tasks/scopus-empty-count.md`, with the owner's key) on 2026-10-24. IEEE and Web of Science have no recorded live run. This corrects the review, which said no keyed connector had been verified.
+- Dates, taken from the repository: OpenAlex, Crossref, arXiv, Semantic Scholar, PubMed and, with a real key, Scopus on 2026-10-24. IEEE and Web of Science have no recorded live run. This corrects the review, which said no keyed connector had been verified.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

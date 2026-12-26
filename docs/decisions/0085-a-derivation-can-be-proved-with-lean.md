@@ -1,8 +1,8 @@
 # ADR-0085 — A derivation can be proved with Lean
 
 **Date:** 2026-12-24
-**Status:** Proposed. The owner asked for integration with Lean on 2026-12-24. The details are a first proposal and wait for the owner.
-**Implementation:** none (unit L3 of `odd/tasks/all-records.md`).
+**Status:** Proposed. The maintainer asked for integration with Lean on 2026-12-24. The details are a first proposal and wait for the maintainer.
+**Implementation:** none. A trial was made (below).
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0004](0004-local-first-scientific-extraction.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0084](0084-a-result-of-the-person-is-evidence-of-a-claim.md)
 
 ## Context
@@ -42,7 +42,7 @@ What it can and cannot say, for a researcher:
 
 ## Trial, 2026-12-24
 
-In [`experiments/lean-trial`](../../experiments/lean-trial/README.md), with problems from Lean's site and one applied derivation from textbooks (the equivalent stress of Miner and Basquin).
+With Lean 4.37.1 and Mathlib v4.37.1 on a computer of 8 cores and 23 GB, on problems from Lean's site and one applied derivation from textbooks (the equivalent stress of Miner and Basquin).
 
 - **It works, and the agent can write the proofs** of known mathematics: three of three accepted, one after a repair that Lean's message pointed at.
 - **Decision 5 is needed as written.** A theorem with no `sorry` of its own compiled while it rested on one; the list of axioms showed it. The application reads that list and not the marks.
@@ -68,4 +68,4 @@ In [`experiments/lean-trial`](../../experiments/lean-trial/README.md), with prob
 
 ## Review of 2026-12-25: can it be built, and what does it give
 
-The trial shows it works. It serves the papers whose result rests on a derivation, not every paper, and it costs 11 GB of disk on each computer that uses it; Lean is not on this computer now. It is not rejected: the owner called it indispensable. It waits for two things that are the owner's: the disk for the install, and the mockups the record lists.
+The trial shows it works. It serves the papers whose result rests on a derivation, not every paper, and it costs 11 GB of disk on each computer that uses it; Lean is not on this computer now. It is not rejected: the maintainer called it indispensable. It waits for two things that are the maintainer's: the disk for the install, and the mockups the record lists.

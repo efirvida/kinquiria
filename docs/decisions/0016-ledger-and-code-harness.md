@@ -1,10 +1,10 @@
 # ADR-0016 — Ledger and code harness: two loops, one bridge; the oracle gates, the review informs
 
 **Date:** 2026-10-25
-**Status:** Accepted design intent (records ARCHITECTURE.md D8 and §7.4; issue #17)
-**Implementation (2026-10-25):** gentle-pi runs as a separate Pi process in a code-subject repository (`packages/harness/src/delegation/code.ts`, ADR-0012 decision 7). This was observed live in `experiments/agent-runtime-spike/` (S4) and `experiments/orchestrator-e2e/` (E5). Not built: putting gentle's review receipt into a ledger `Run`.
+**Status:** Accepted design intent (records what the first design of the architecture had settled: two loops and one bridge; issue #17)
+**Implementation (2026-10-25):** gentle-pi runs as a separate Pi process in a code-subject repository (`packages/harness/src/delegation/code.ts`, ADR-0012 decision 7). This was observed live twice on 2026-10-25, on a trivial task: the process ended with code 0, wrote the code and a handoff file, and the parent read both; a repository that is also the research workspace was refused. Not built: putting gentle's review receipt into a ledger `Run`.
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) D8, P11, §7.4; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 17
+**Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 17
 
 ## Context
 
@@ -22,10 +22,10 @@ The objection is answered by a fact in gentle's own code, which a future reader 
    - The outer loop is the research: the ledger, governed by this project.
    - The bridge is the ledger's `Run`. A `Run` that executes code from a code subject records the repository, the base and candidate trees, the changed-paths digest, the environment digest and, when one exists, gentle's review receipt for that exact candidate.
 2. **The ledger is the only epistemic authority.** gentle produces evidence about code, never a belief about the world. A review receipt enters the ledger as evidence about a candidate. It never changes a claim's status and never stands for a check of another dimension.
-3. **The oracle gates, the review informs.** A mechanical oracle (a re-run, a checksum, a metric compared within declared tolerances) is what can gate an execution-reproduction result (ADR-0001, D6).
+3. **The oracle gates, the review informs.** A mechanical oracle (a re-run, a checksum, a metric compared within declared tolerances) is what can gate an execution-reproduction result (ADR-0001).
    - A code review can find a bug that matters for the result, and that finding is evidence. A favourable receipt is not a pass of any dimension.
    - Review is advisory by default. A project policy may require it for a reusable deliverable or a declared risk; its absence then blocks only that use and changes no other outcome.
-4. **gentle's lenses are not extended.** Domain review (methodological rigour, statistical validity, citation integrity) belongs to this project's `critic` posture and method skills, never to gentle's lens set. Extending that set would mean forking Go and TypeScript, which P11 forbids, and would put the project's research integrity behind another project's release cadence.
+4. **gentle's lenses are not extended.** Domain review (methodological rigour, statistical validity, citation integrity) belongs to this project's `critic` posture and method skills, never to gentle's lens set. Extending that set would mean forking Go and TypeScript, which the project does not do, and would put the project's research integrity behind another project's release cadence.
 
 ## Options considered
 
@@ -35,7 +35,7 @@ The objection is answered by a fact in gentle's own code, which a future reader 
 
 ### Option B — Rebuild code review inside this project
 
-- **Rejected because:** it duplicates a working, maintained harness, against P11, and its software-specific triggers are exactly what code needs.
+- **Rejected because:** it duplicates a working, maintained harness, against the rule of depending and not copying, and its software-specific triggers are exactly what code needs.
 
 ### Option C — Extend gentle's lenses with domain lenses
 
@@ -64,4 +64,4 @@ The objection is answered by a fact in gentle's own code, which a future reader 
 
 ## Compliance
 
-Complies with D6, D8, P11 and ADR-0001; refines ADR-0012 decision 7 and ADR-0013 decision 17. Revisit if gentle's review ever claims authority over delivery, or if its lens set becomes extensible through a published contract.
+Complies with ADR-0001 and with the rule that no dependency is forked or patched; refines ADR-0012 decision 7 and ADR-0013 decision 17. Revisit if gentle's review ever claims authority over delivery, or if its lens set becomes extensible through a published contract.

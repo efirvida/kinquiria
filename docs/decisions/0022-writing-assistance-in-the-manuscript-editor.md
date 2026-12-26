@@ -4,7 +4,7 @@
 **Status:** Accepted (2026-12-10, acceptance review; layers 1 to 3 built, 2026-12-24). History: Proposed (no spike run)
 **Implementation (2026-12-10):** layer 1 is built (phase M8, commits 1466f5e and 1b0476b): LTeX+ fetched after a confirmation, run offline as one process per project server, findings, the menu, quick fixes, the status item and the project's dictionary (`packages/workbench-server/src/managed-tool.ts`, `grammar-store.ts`); licences in ADR-0069. Layers 2 and 3 and the invariant check of decision 2 are not built; the editor says "Suggesting mode is not built".
 **Supersedes:** —
-**Related:** [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 5; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [research addendum](../research/2026-10-competitive-landscape.md)
+**Related:** [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 5; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md)
 
 ## Context
 
@@ -14,7 +14,7 @@ ADR-0013 already decided the base of our answer: LTeX+ (LanguageTool, offline, M
 
 - what a **style** suggestion is, beyond LanguageTool's rules;
 - how to keep a rewrite from changing a number, a citation or a claim;
-- what to do for authors who think in another language (the owner writes in Spanish);
+- what to do for authors who think in another language (the maintainer writes in Spanish);
 - whether anything here sends the manuscript to a service.
 
 Constraints:
@@ -22,8 +22,8 @@ Constraints:
 1. **An edit may not change the science.** A hosted editor can turn "12%" into "about 10%" or move a `\cite`. Ours knows values, cites, labels and claim bindings, so it can check.
 2. **The agent proposes** (ADR-0014). No language edit lands without acceptance.
 3. **Offline by default.** The manuscript is unpublished work. Whatever leaves the machine is named, and chosen by a person per provider.
-4. **No detector, no humanizer.** See the research addendum: a detector says nothing reliable, and a humanizer exists to defeat disclosure.
-5. **UI needs a mockup.** `CLAUDE.md` rule 1: nothing is drawn that a mockup page does not have.
+4. **No detector, no humanizer.** A detector says nothing reliable, and a humanizer exists to defeat disclosure.
+5. **UI needs a mockup.** Nothing is drawn that a mockup page does not have ([the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)).
 
 ## Decision
 
@@ -112,8 +112,8 @@ Constraints:
 - **ADR-0013:** extends decision 5; the status item, menus and ghost widgets are the ones already in the mockups.
 - **ADR-0014:** proposals bound to revisions.
 - **ADR-0021:** measurement before claims.
-- **`CLAUDE.md` rule 1:** no UI before a mockup page.
-- **Reconsider if:** a spike on the owner's own drafts shows that most blocked proposals are false alarms, or that acceptance of layer 2 proposals is low enough that rules plus the existing "Ask the agent" item are enough.
+- **[The mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification):** no UI before a mockup page.
+- **Reconsider if:** a spike on the maintainer's own drafts shows that most blocked proposals are false alarms, or that acceptance of layer 2 proposals is low enough that rules plus the existing "Ask the agent" item are enough.
 
 ## Amendment: acceptance review (2026-12-10)
 
@@ -124,7 +124,7 @@ Constraints:
 2. The check compares keys and numbers; it cannot see a change of modality ("may" to "does"). The proposal card says what was checked, so the person knows the rest is theirs to read.
 3. The sidecar that anchors a proposal to source text is designed before any layer 2 code (it is the open part of ADR-0034 as well).
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
 
 ## Amendment: layer 3 as built (2026-12-24)
 
@@ -140,5 +140,5 @@ Accepted here means the design intent is accepted (README of this folder). By th
 2. **The language is read, not guessed.** That of the person's paragraph is read from its words on this computer and kept in the record (`sourceLanguage`). When it cannot be told (a paragraph under 40 characters, or a language that is seldom used in research), it is the main language of the manuscript (babel or polyglossia), else the only other language of the project. The region the manuscript names counts too: Mexican Spanish writes 1.5. When nothing says it, numbers are compared as they are written, and one such as "1,500" blocks the suggestion.
 3. A numeral that a language does not write that way ("0.05" in Spanish, "Python 3.12") is the same number only as it stands.
 4. Formulas, citations, labels and the macros of quantities (`\qty`) keep their writing. So does every number when the language does not change ("Correct the language").
-5. **Decision 6:** *Let the agent translate your text*, in Settings › Writing (`manuscript.translate`), for a project or for all. Off, "Put it in English" is not in the menu and the server refuses a translation, also one the agent does not call so when it is long enough to tell. A better wording and "Correct the language" stay. There is no other switch for the wording alone (owner, 2026-12-24): one is enough.
+5. **Decision 6:** *Let the agent translate your text*, in Settings › Writing (`manuscript.translate`), for a project or for all. Off, "Put it in English" is not in the menu and the server refuses a translation, also one the agent does not call so when it is long enough to tell. A better wording and "Correct the language" stay. There is no other switch for the wording alone (maintainer, 2026-12-24): one is enough.
 6. **Decision 7:** each suggestion of the agent has the version of the instructions it was made with (`promptVersion`), a short hash of what the agent is told about suggesting a change to a manuscript. It does not cover the rest of the conversation.

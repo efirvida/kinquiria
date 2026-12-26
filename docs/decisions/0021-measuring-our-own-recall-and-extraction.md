@@ -2,9 +2,9 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent, 2026-12-10, acceptance review; built in part). History: Proposed (no spike run)
-**Implementation:** decisions 1 and 4, for searches written by hand: `experiments/discover-recall/` (2026-12-25). Not built: searches made by the agent, extraction (decision 2), model cost (decision 3), three reviews of the owner's field (decision 7).
+**Implementation:** decisions 1 and 4, for searches written by hand, measured on three published reviews on 2026-12-25 (figures under "Measured on 2026-12-25"). Not built: searches made by the agent (one trial only), extraction (decision 2), model cost (decision 3), three reviews of the maintainer's field (decision 7).
 **Supersedes:** —
-**Related:** [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [research note](../research/2026-10-competitive-landscape.md); epic #162
+**Related:** [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); epic #162
 
 ## Context
 
@@ -21,7 +21,7 @@ Constraints:
 
 ## Decision
 
-1. **Recall of discovery** is measured against published systematic reviews. For each review in a small, owner-chosen set, take the studies it included, run Discover from the review's stated question and search strategy **restricted to records dated before the review's search date**, and report: how many included studies were found, by which provider, at which rank, and how many were unresolvable. The result is a table per review, not one average.
+1. **Recall of discovery** is measured against published systematic reviews. For each review in a small, maintainer-chosen set, take the studies it included, run Discover from the review's stated question and search strategy **restricted to records dated before the review's search date**, and report: how many included studies were found, by which provider, at which rank, and how many were unresolvable. The result is a table per review, not one average.
 
 2. **Extraction accuracy** is measured on a frozen set of papers with values extracted by two people and reconciled. The score is per field type, with `not_reported` counted separately, and **the locator check is reported apart from the value check**: a correct value at a wrong passage is a different failure.
 
@@ -33,7 +33,7 @@ Constraints:
 
 6. **The measurement gates other work.** ADR-0018's spike uses the recall table to show a lexical miss; ADR-0019's "model as second reviewer" setting is available only for a configuration whose measured result the person can read.
 
-7. **Small first.** Start with three published reviews the owner knows well, in the owner's field, before any claim of generality.
+7. **Small first.** Start with three published reviews the maintainer knows well, in the maintainer's field, before any claim of generality.
 
 ## Options considered
 
@@ -80,16 +80,30 @@ Constraints:
 - **ADR-0018:** supplies the measured lexical miss, or shows there is none.
 - **ADR-0019:** gates the model-as-reviewer setting.
 - **Epic #162:** shares frozen-case tooling with #164/#165.
-- **Reconsider if:** the owner cannot find three published reviews with recoverable search strategies in their field, or provider records change so fast that date restriction cannot be reproduced.
+- **Reconsider if:** the maintainer cannot find three published reviews with recoverable search strategies in their field, or provider records change so fast that date restriction cannot be reproduced.
 
 ## Amendment: acceptance review (2026-12-10)
 
-**Accepted as intent.** Only classification cases exist (`experiments/classification-cases/`).
+**Accepted as intent.** Only cases for the classification of titles and abstracts exist.
 
 **Changes to the decision, to build:**
 1. Decision 1 reports precision beside recall, with the number of candidates screened as denominator. Recall alone rewards a broad query.
 2. Each figure says that date restriction uses the providers' present records, which change after publication.
-3. Decision 6 and [ADR-0018](0018-semantic-retrieval-accelerator.md): ADR-0018 was accepted on its own measurement (`experiments/rag-eval/report.md`) for cross-language queries only. The gate of decision 6 stands for any wider use of vectors and for a model as reviewer. The owner confirmed this reading on 2026-12-10, with the general rule that a later record prevails over an earlier one.
+3. Decision 6 and [ADR-0018](0018-semantic-retrieval-accelerator.md): ADR-0018 was accepted on its own measurement for cross-language queries only. The gate of decision 6 stands for any wider use of vectors and for a model as reviewer. The maintainer confirmed this reading on 2026-12-10, with the general rule that a later record prevails over an earlier one.
 4. First unit: choose the three published reviews and freeze the sets.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Measured on 2026-12-25
+
+Three published systematic reviews, with their included studies from the open data set [SYNERGY+](https://github.com/asreview/synergy-dataset). The searches were frozen before any answer was seen, and asked through the application's own connectors (OpenAlex, Crossref, PubMed, arXiv and Semantic Scholar, without keys), up to about 500 records for each source and search, no later than the year of the review's search. No model took part.
+
+| Review | Included studies that can be matched | OpenAlex in the full text: found / records to read | OpenAlex in title and abstract: found / records to read |
+| --- | --- | --- | --- |
+| Wassenaar 2017, bisphenol A and obesity in rodents | 44 of 44 | 35 / 1,083 | 32 / 777 |
+| Viguié 2020, adaptation to climate and energy demand | 295 of 329 | 72 / 1,556 | 132 / 1,564 |
+| Cozim-Melges 2024, farming practices and biodiversity | 310 of 323 | 142 / 6,732 | 136 / 3,009 |
+
+- **What changed because of it.** The application asks OpenAlex in title and abstract, and asks Semantic Scholar for the order of citations: in one review its first 500 records held 6 included studies in the order of its ids and 36 in the order of citations.
+- **One search written by the agent** (Viguié, one run): seven searches found 68 of 295 in 983 records, against 132 in 1,564 by hand. It was allowed 100 records for each source and search, not 500, so the two are not the same amount of work.
+- **Limits.** The configuration was chosen on these same three reviews, and no other set confirms it. A search cannot find the studies that a review took from reference lists. A study can be missed by the matching itself.

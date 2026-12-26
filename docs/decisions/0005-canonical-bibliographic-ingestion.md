@@ -1,10 +1,10 @@
 # ADR-0005 — Resolve bibliographic identity before canonical admission
 
 **Date:** 2026-10-15
-**Status:** Accepted (design intent; the resolver is `packages/library/src/resolve.ts` and examples 1–14 run as tests in `acceptance*.test.ts`; EvidenceLink not checked). Corrected 2026-12-08 by the T6.3 audit.
+**Status:** Accepted (design intent; the resolver is `packages/library/src/resolve.ts` and examples 1–14 run as tests in `acceptance*.test.ts`; EvidenceLink not checked). Corrected 2026-12-08 by an audit against the code.
 **Implementation (2026-10-24):** `packages/library/src` (adapters for BibTeX, RIS, CSL-JSON, eight providers and extracted references; normalize, resolve, admit; pending; identity operations).
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md); [ADR-0002](0002-recoverable-portable-ledger.md); [ADR-0003](0003-incremental-validation-roadmap.md)
+**Related:** [ARCHITECTURE.md, libraries](../../ARCHITECTURE.md#libraries); [ADR-0002](0002-recoverable-portable-ledger.md); [ADR-0003](0003-incremental-validation-roadmap.md)
 
 ## Context
 
@@ -112,15 +112,15 @@ Serialization details and resolver algorithms remain future work; JSON/JSONL plu
 
 ## Compliance
 
-Covers extraction-task S3–S4 and consistency S5 in the [task specification](../../odd/tasks/extraction-and-bibliographic-identity.md). Extends architecture's library, identity, provenance and query design while retaining [ADR-0001](0001-scoped-versioned-checks.md) revision-bound checks and [ADR-0002](0002-recoverable-portable-ledger.md) recovery intent. [ADR-0004](0004-local-first-scientific-extraction.md) governs extraction fidelity, not canonical bibliographic identity; [ADR-0003](0003-incremental-validation-roadmap.md) retains the pending gates.
+Extends the design of the library, its identities, provenance and queries while retaining [ADR-0001](0001-scoped-versioned-checks.md) revision-bound checks and [ADR-0002](0002-recoverable-portable-ledger.md) recovery intent. [ADR-0004](0004-local-first-scientific-extraction.md) governs extraction fidelity, not canonical bibliographic identity; [ADR-0003](0003-incremental-validation-roadmap.md) retains the pending gates.
 
 ## Note 2026-12-24: a conflict of an import is decided on screen
 
-Built (all-records J6). A document whose DOI, ISBN, or title and authors match a reference of a library waits in *Imports* with the reason, and the person says whether it is the same work or two. "Two works" is recorded with the document and is not asked again, in any library that holds that identifier. Nothing is joined or kept apart without that answer.
+Built. A document whose DOI, ISBN, or title and authors match a reference of a library waits in *Imports* with the reason, and the person says whether it is the same work or two. "Two works" is recorded with the document and is not asked again, in any library that holds that identifier. Nothing is joined or kept apart without that answer.
 
 ## Note 2026-12-24 (2): two references of a library are merged, and split again
 
-Built (all-records J6): *Merge with another…* and *Split into 2 records…* in the "…" of a reference.
+Built: *Merge with another…* and *Split into 2 records…* in the "…" of a reference.
 
 - **The decision is one identity event of the library** (`packages/ledger/src/identity.ts`), with the fields the person kept from the other record. No source, file, note, claim, map or manuscript is rewritten: the reading view joins them (`packages/library/src/merges.ts`), and the id and the citation key of the other record go on naming the reference. Old links, cards and `\cite` keep working.
 - **A claim that rests on the other record stays**, and the check of its passage counts again only when it is done after the merge. The dialog names those claims before the person decides.

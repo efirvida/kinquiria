@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-08
 
-First version of the desktop app (scope: ADR-0066). Not tagged for publication until the owner pushes.
+First version of the desktop app (scope: ADR-0066). Not tagged for publication until the maintainer publishes it.
 
 ### Added
 
@@ -26,7 +26,7 @@ First version of the desktop app (scope: ADR-0066). Not tagged for publication u
 
 ### Known limits
 
-- The migration has been run on copies, not on the owner's real projects.
+- The migration has been run on copies, not on the maintainer's real projects.
 - Several open-access copies sit behind a Cloudflare challenge and are reported as blocked.
 - No installer has been published or tested on a clean machine.
 
@@ -34,7 +34,7 @@ First version of the desktop app (scope: ADR-0066). Not tagged for publication u
 
 ### Changed
 
-- The README is written for researchers, with a guide to get started. What it said about the code is in `docs/developers.md`.
+- The README is written for researchers. How the code is organised is in `ARCHITECTURE.md`, and guides and reference pages for contributors are under `docs/`.
 - The forms for issues begin with one for ideas, in plain words.
 
 ### Removed
@@ -47,9 +47,9 @@ First version of the desktop app (scope: ADR-0066). Not tagged for publication u
   brush K and carries the same dry-brush texture; the icon gains a data curve
   that climbs to the quill. The logo sources stay in the local
   (unversioned) `design/` working folder.
-- `ARCHITECTURE.md` — the complete design: requirements, the eight defining
-  decisions, eleven principles, the ledger, the library tier, the extension
-  architecture and the implementation order by risk.
+- `ARCHITECTURE.md`: the packages, how a request travels, where data lives, the
+  agent, the interface and the security boundaries. The reasons are in the
+  decision records under `docs/decisions/`.
 - Repository foundation: monorepo layout, toolchain pinning, CI with a runtime
   matrix, issue forms including a dedicated falsation-gate form, and the
   milestone plan with binary exit criteria.
@@ -67,10 +67,10 @@ First version of the desktop app (scope: ADR-0066). Not tagged for publication u
 - `packages/cli`: the `research` command — `check` (drift and conflicts, writes
   nothing), `handoff` (Markdown or JSON) and `build` (manuscript), with exit
   codes 0 ok, 1 record problems, 2 usage error or not a ledger.
-- `experiments/`: one recorded case per milestone (M0 rounds 1–2, M1, M2b, M3,
-  M5 PPTX, M6), including failures.
+- One case for each milestone of ADR-0003, failures included. Their results are
+  in the decision records they led to.
 
 ### Notes
 
 - Unreleased experimental prototype. Minimal CLI only; no Pi integration yet. Each
-  milestone has run once with open gates; see the Roadmap in `README.md`.
+  milestone has run once, with open questions (ADR-0003, ADR-0006).

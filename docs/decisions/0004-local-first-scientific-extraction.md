@@ -5,7 +5,7 @@
 **Implementation (2026-10-24):** Partial: Poppler PDF text in `packages/harness/src/pdf.ts` and `packages/harness/src/acquire-tools.ts`; HTML and JATS text in `packages/library/src/text.ts`. Tables, charts and formulas are experiments (M2b, M3), not packages.
 **Amended (2026-12-24):** printed tables and equations are read in the reader; see the amendment at the end. Charts are ADR-0082's.
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md); [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0003](0003-incremental-validation-roadmap.md)
+**Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0003](0003-incremental-validation-roadmap.md)
 
 ## Context
 
@@ -104,11 +104,11 @@ The escalation policy is accepted design intent; backend selection, quality and 
 
 ## Compliance
 
-Covers extraction-task S1–S3 and authorization/sequence S5 in the [task specification](../../odd/tasks/extraction-and-bibliographic-identity.md). Preserves [ADR-0001](0001-scoped-versioned-checks.md)'s four check dimensions and [ADR-0002](0002-recoverable-portable-ledger.md)'s revision/recovery intent. Complements architecture's capability, extraction, execution and roadmap design; [ADR-0005](0005-canonical-bibliographic-ingestion.md) governs bibliographic admission, not Markdown conversion.
+Preserves [ADR-0001](0001-scoped-versioned-checks.md)'s four check dimensions and [ADR-0002](0002-recoverable-portable-ledger.md)'s revision/recovery intent. [ADR-0005](0005-canonical-bibliographic-ingestion.md) governs bibliographic admission, not Markdown conversion.
 
 ## Amendment: a printed table becomes a CSV, an equation becomes LaTeX (2026-12-24)
 
-The owner asked that an equation that is noted be in LaTeX, "since everything here is based on LaTeX", by rules when that is possible and by a model when it is not; and that tables become CSV files, to analyse them. This is what was built, and it chooses among the candidates above.
+The maintainer asked that an equation that is noted be in LaTeX, "since everything here is based on LaTeX", by rules when that is possible and by a model when it is not; and that tables become CSV files, to analyse them. This is what was built, and it chooses among the candidates above.
 
 1. **Read from the PDF's own signs, on this computer.** No candidate of the lists above was adopted. The reader already has PDF.js, which gives each sign with its place, size and font, and each rule that is drawn. From those the structure is worked out: rows, columns and head of a table; fractions, roots, limits, scripts, accents and delimiters of an equation. It needs no weights and no Python, and it takes milliseconds.
 2. **Nothing is guessed.** What is not understood is refused, with the reason in words: it has several lines, a sign that the PDF does not name, a part outside the box, or no text at all. Wrong LaTeX that looks right is worse than none.

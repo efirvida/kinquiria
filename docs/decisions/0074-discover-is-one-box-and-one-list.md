@@ -1,20 +1,20 @@
 # ADR-0074 — Discover is one box to search and one list to decide
 
 **Date:** 2026-12-23
-**Status:** Accepted (2026-12-23: the owner asked the agent for the first proposal and approved it).
+**Status:** Accepted (2026-12-23: the maintainer asked the agent for the first proposal and approved it).
 **Implementation:** built (`packages/workbench-app/src/renderer/views/discover/`, `discover.*.spec.ts`), with the watching of a saved search (`saved-watch.test.ts`). Mockup: [discover-search.html](../design/mockups/discover-search.html).
 **Supersedes:** the layout of the discovery modes in [ADR-0013](0013-desktop-workbench.md) decision 9, and `discover.html` and `discover-citations.html`
 **Related:** [ADR-0008](0008-external-discovery-connector.md), [ADR-0010](0010-acquisition-and-enrichment.md), [ADR-0020](0020-watching-the-literature-and-retractions.md), [ADR-0047](0047-discovery-and-indexing-after-claude-science.md)
 
 ## Context
 
-Discover has four modes with a page each, and the form stays above the results. A saved search can be opened but not saved from the screen. The owner asked for a way to save *results*. Every search already keeps its results and judgments in the project (`discover-store.ts`); no screen says so.
+Discover has four modes with a page each, and the form stays above the results. A saved search can be opened but not saved from the screen. The maintainer asked for a way to save *results*. Every search already keeps its results and judgments in the project (`discover-store.ts`); no screen says so.
 
 ## Decision
 
-1. **One question, "What do you want to find?", and three ways to start:** *A question*, *Works I have*, *Build a search*, in this order: the agent first, then from references, and last the most advanced, by hand (owner, 2026-12-23). *Citations* and *From sources* become one: works that cite them, works they cite, or both.
+1. **One question, "What do you want to find?", and three ways to start:** *A question*, *Works I have*, *Build a search*, in this order: the agent first, then from references, and last the most advanced, by hand (maintainer, 2026-12-23). *Citations* and *From sources* become one: works that cite them, works they cite, or both.
 2. **Years, sources and limits are one line** that opens; in *Build a search* it is open from the start.
-   **An expert builds the search by hand, with no agent** (owner, 2026-12-23: the first version had lost this). *Build a search* has:
+   **An expert builds the search by hand, with no agent** (maintainer, 2026-12-23: the first version had lost this). *Build a search* has:
    - rows of alternatives joined by *and* or *or*, and a row to leave out;
    - for each term, where it is searched (title and abstract, title, abstract, author);
    - the same search as text, folded under *Write it as text*, where it can be written, edited or pasted; when it is too nested for rows it runs as written;
@@ -45,11 +45,11 @@ What the records protect stays: the agent only suggests, nothing enters the libr
 
 ## Amendment (2026-12-23): two things that the mockup does not draw
 
-Building the page showed two functions of the former one with no place. They fold into the new page, since simplifying must not take away what an expert uses (owner, 2026-12-23):
+Building the page showed two functions of the former one with no place. They fold into the new page, since simplifying must not take away what an expert uses (maintainer, 2026-12-23):
 
 - *Works that are not listed*, a closed line under the table of sources: which works were left out and why (their DOI does not exist).
 - *Ask the agent to assess them…* in the *…* menu, only for a list found from works, which nobody has assessed.
 
 ## Note 2026-12-24: watching is built
 
-Decision 7 is built, with the state `#new` of `discover-search.html`, an agent draft: new works have a mark and a *New* filter in the same list. *Save* on a search that is saved already changes its name or its week instead of saving another. See the note of [ADR-0020](0020-watching-the-literature-and-retractions.md).
+Decision 7 is built, with the state `#new` of `discover-search.html`, a draft: new works have a mark and a *New* filter in the same list. *Save* on a search that is saved already changes its name or its week instead of saving another. See the note of [ADR-0020](0020-watching-the-literature-and-retractions.md).

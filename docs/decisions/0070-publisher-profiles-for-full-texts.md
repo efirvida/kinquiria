@@ -1,14 +1,14 @@
 # ADR-0070 — Full texts use publisher profiles: where each publisher puts its open copy, and which hosts make its site
 
 **Date:** 2026-12-09
-**Status:** Accepted (intent; owner, 2026-12-09: rules per journal, shipped by the app and extendable by files)
+**Status:** Accepted (intent; maintainer, 2026-12-09: rules per journal, shipped by the app and extendable by files)
 **Supersedes:** —
 **Related:** [ADR-0010](0010-acquisition-and-enrichment.md) (lawful sources only); [ADR-0028](0028-standard-full-text-downloader.md) (standards first, the person passes every check, the passed session serves "that site")
 
 ## Context
 
 ADR-0028 finds full texts through published standards (Unpaywall, Crossref links, the landing page's `citation_pdf_url`) and
-knows no publisher. The attempt records of the owner's `test` library (2026-12-09, 46 references, last attempt each) show
+knows no publisher. The attempt records of the maintainer's `test` library (2026-12-09, 46 references, last attempt each) show
 that what still fails is publisher-specific, not generic:
 
 | Publisher (DOI prefix) | Without full text | What the records show |
@@ -21,8 +21,7 @@ that what still fails is publisher-specific, not generic:
 | Copernicus (10.5194) | 0 | stored, but only after repeated timeouts |
 | MDPI, IOP, Frontiers, Nature | 0 | stored |
 
-Two of these causes are also why a check the person passed still ends as "Open yourself"
-(`odd/tasks/fulltext-robot-check.md`): the publisher's PDF lives on another host than the page that showed the check
+Two of these causes are also why a check the person passed still ends as "Open yourself": the publisher's PDF lives on another host than the page that showed the check
 (for example an asset host), and ADR-0028 does not say which hosts form "that site".
 
 ## Decision
@@ -64,7 +63,7 @@ Two of these causes are also why a check the person passed still ends as "Open y
 
 - The failures above become per-publisher, testable facts instead of generic "no full-text address".
 - Profiles need upkeep when a publisher changes its addresses; decision 6 makes that visible.
-- The person extends profiles by files (owner, 2026-12-09: "los trae la app, pero también podrían ser un formato
+- The person extends profiles by files (maintainer, 2026-12-09: "los trae la app, pero también podrían ser un formato
   editable y extendible a más revistas"). The app has no editor for them: there is no mockup for one; if one is wanted,
   it needs a mockup page.
 - The format is documented next to the schema, with the shipped profiles as examples.

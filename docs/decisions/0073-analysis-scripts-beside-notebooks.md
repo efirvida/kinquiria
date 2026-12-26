@@ -1,14 +1,14 @@
 # ADR-0073 — Analysis: scripts run beside notebooks, with a console, plots and variables
 
 **Date:** 2026-12-23
-**Status:** Accepted (2026-12-23: the owner approved the proposal, including the name).
+**Status:** Accepted (2026-12-23: the maintainer approved the proposal, including the name).
 **Implementation:** built (scripts, their console, and their runs), except *Run as a job* and the list of jobs, which wait for ADR-0053 decision 4. Mockup: [analysis.html](../design/mockups/analysis.html).
 **Supersedes:** — (it renames the *Notebooks* place of [ADR-0013](0013-desktop-workbench.md))
 **Related:** [ADR-0044](0044-local-python-kernel-for-the-notebook.md), [ADR-0051](0051-a-notebook-is-saved-by-hand-or-by-each-run.md), [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md)
 
 ## Context
 
-The owner, 2026-12-23: a person may not want a notebook and may want their code directly. There should be an editor and a runner of code, perhaps in the same place as the notebooks under another name such as data analysis, *"algo simple como spyder"*.
+The maintainer, 2026-12-23: a person may not want a notebook and may want their code directly. There should be an editor and a runner of code, perhaps in the same place as the notebooks under another name such as data analysis, *"algo simple como spyder"*.
 
 No record covered it. Files opens a `.py` as text and cannot run it.
 

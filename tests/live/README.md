@@ -14,7 +14,7 @@ node -e 'import("./tests/live/lib.mjs").then(async ({start}) => { const {page, o
 
 ## Retrieval evaluation (`retrieval-eval.mjs`)
 
-End-to-end check of the tools' real retrieval path (`retrieveFromLibraryIndexed`, the persisted index, the real e5 model) over a copy of the test library. Not part of `pnpm test`: it needs the model cached at `experiments/rag-spike/private/models` (it never downloads: `allowDownload` is false) and `experiments/rag-eval/node_modules` for the runtime.
+End-to-end check of the tools' real retrieval path (`retrieveFromLibraryIndexed`, the persisted index, the real e5 model) over a copy of the test library. Not part of `pnpm test`: it needs the embedding model already downloaded (it never downloads: `allowDownload` is false), the runtime `@huggingface/transformers`, and the questions with their expected sources. The questions are about one private library and are not in the repository, so today this script runs only on the maintainer's computer; the paths it reads are at its top.
 
 ```sh
 pnpm -r build                                   # the script imports the built packages
@@ -23,7 +23,7 @@ node tests/live/retrieval-eval.mjs --no-embed   # evaluate only, over the index 
 node tests/live/retrieval-eval.mjs --fresh      # delete the index and start again
 ```
 
-It writes `experiments/rag-eval/e2e-report.md` (limits first). The index persists in `/tmp/rag-eval-ws/.workbench/retrieval/`; embedding is resumable. If `/tmp/rag-ws` is gone it copies `~/gs-demo/user-data/libraries/test`, whose text is whatever extractor that copy has.
+It writes a report, limits first (`--report <file.md>` says where). The figures that decided something are in [ADR-0018](../../docs/decisions/0018-semantic-retrieval-accelerator.md). The index persists in `/tmp/rag-eval-ws/.workbench/retrieval/`; embedding is resumable. If `/tmp/rag-ws` is gone it copies `~/gs-demo/user-data/libraries/test`, whose text is whatever extractor that copy has.
 
 ## Agent-level retrieval evaluation (`retrieval-agent.mjs`)
 
@@ -42,10 +42,10 @@ GS_LIVE_TRACES=/tmp/other node tests/live/retrieval-agent.mjs ...   # keep anoth
 
 - It copies the project (`~/gs-demo/project`, or `KINQUIRIA_LIVE_PROJECT`) and the app's setup (keys and connections from the configuration folder, libraries from the data folder) to `/tmp/gs-live-agent` (never touching the originals), swaps in the library copy and its index (renamed to the hash of the new root), starts `http-entry.js` with `KINQUIRIA_EMBEDDINGS_DIR` set (it overrides `<app home>/models/embeddings`, where `scripts/provision-embeddings.mjs` puts the model), and drives it over `POST /rpc` (`agent.session.create`, `agent.prompt`, polling `agent.sessions`). No browser. The copy holds copied secrets: the script deletes it at the end (`--keep` leaves it; delete it yourself).
 - The UI trace keeps only 120/200 characters of a tool call, so full calls and results are read from Pi's session file (its path is in `<project>/.workbench/sessions/<id>.json`).
-- The harness imports `@huggingface/transformers` by name and has no dependency on it; a resolve hook written to `/tmp` points the import at `experiments/rag-eval/node_modules`.
+- The harness imports `@huggingface/transformers` by name and has no dependency on it; a resolve hook written to `/tmp` points the import at a copy installed apart.
 - The plugins (the Claude bridge) load after the server starts: session creation is retried for up to 3 minutes.
 - It stops with a message (exit 2) when the copy has no conversation model routed or the routed provider is not connected; it never guesses credentials.
-- Scenarios and gold: `experiments/rag-eval/queries-agent.json`. Traces (tool calls and results cut to 400 characters, plus the final answer): `/tmp/gs-live-agent-traces/{cold,warm}-S<n>-r<k>.json`. Report: `experiments/rag-eval/agent-report.md` (limits first).
+- The scenarios and their expected sources are not in the repository, for the same reason as above. Traces (tool calls and results cut to 400 characters, plus the final answer): `/tmp/gs-live-agent-traces/{cold,warm}-S<n>-r<k>.json`. The report puts its limits first (`--report <file.md>`). The figures are in [ADR-0018](../../docs/decisions/0018-semantic-retrieval-accelerator.md) and [ADR-0026](../../docs/decisions/0026-knowledge-access-for-code-agents.md).
 
 ## Lazily exposed tools (`lazy-tools-eval.mjs`)
 
@@ -57,7 +57,7 @@ node tests/live/lazy-tools-eval.mjs --model nan/glm5.3-flash --label glm   # rou
 node tests/live/lazy-tools-eval.mjs --probe --reps 2        # two turns: turn 1 only describes a lazy tool, turn 2 uses it
 ```
 
-The report prints the routed model, and how many turns described a capability and then called the tool directly, through `capability_call`, or not at all (`afterDescribe` in each trace). Traces (full calls and results from Pi's session file, the verdict): `/tmp/gs-lazy-traces/<label>-Q<n>-r<k>.json`. Findings: `docs/research/lazy-tool-exposure.md`.
+The report prints the routed model, and how many turns described a capability and then called the tool directly, through `capability_call`, or not at all (`afterDescribe` in each trace). Traces (full calls and results from Pi's session file, the verdict): `/tmp/gs-lazy-traces/<label>-Q<n>-r<k>.json`. Findings: in 15 turns, a correct call to the lazy tool went from 0 to 7 and the right fact in the answer from 7 to 13 when `capability_call` was added ([ADR-0026](../../docs/decisions/0026-knowledge-access-for-code-agents.md)).
 
 
 ## Publisher profiles (`publisher-profiles.mjs`)

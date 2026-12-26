@@ -3,7 +3,7 @@
 **Date:** Acceptance recorded in the preimplementation design review; calendar date not recorded.
 **Status:** Accepted (planning intent; all scientific validation pending)
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §19, §20.1, §21.5; [M0 protocol](../../odd/tasks/srh-m0-spike.md)
+**Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0006](0006-structural-locators.md) (the results of M0-lite)
 
 ## Context
 
@@ -26,7 +26,7 @@ Use the following incremental sequence for a researcher auditing claims in an ex
 
 M0a freezes four scoped check dimensions, human references and uncertainty rules before system outputs. M0b dogfoods that contract on one real paper with nine frozen cases: two valid controls plus false locator, non-entailing citation, reproducible invalid method, changed version, simultaneous support/refutation, overinterpreted null result and a real claim on a two-column page. The researcher freezes references before check outputs and logs time per activity. Retain scripts, materials, environments, results and failed iterations.
 
-**Amendment (2026-10-15, [m0-dogfood](../../odd/tasks/m0-dogfood.md)):** the earlier M0b (12 cases, blind/exposed review, equal-output manual/system comparison) needed several operators and a system that does not exist before M1, so it could not be run. It is deferred until after M1, not dropped; its design remains in git history (`24e6052`).
+**Amendment (2026-10-15):** the earlier M0b (12 cases, blind/exposed review, equal-output manual/system comparison) needed several operators and a system that does not exist before M1, so it could not be run. It is deferred until after M1, not dropped.
 
 Freeze utility judgments, required output quality, budgets and failure/abstention conditions prospectively. Avoid unsupported numeric speed thresholds. Issue explicit **go/revise/no-go**; go permits cautious M1 work only, never a population reliability claim. All observations remain pending.
 
@@ -70,8 +70,8 @@ Reference preparation and lifecycle comparison consume researcher time. Delayed 
 
 ### Neutral
 
-Accepted roadmap intent is not implementation completion. The skeleton contracts follow ADR-0001 and ADR-0006. Public Claude Science descriptions inform artifact provenance, incremental review, iteration records and tool reuse, not competitor absence or superiority claims; sources and boundaries are listed in the [README comparison](../../README.md#comparison-lessons-from-claude-science).
+Accepted roadmap intent is not implementation completion. The skeleton contracts follow ADR-0001 and ADR-0006. Public Claude Science descriptions inform artifact provenance, incremental review, iteration records and tool reuse, not competitor absence or superiority claims.
 
 ## Compliance
 
-Implements review S2, S5–S8 and incorporates the contracts in [ADR-0001](0001-scoped-versioned-checks.md) and [ADR-0002](0002-recoverable-portable-ledger.md). Revises architecture §19 scenario interpretation and §21.5 implementation order; §20.1 defaults require reconsideration triggers rather than a claim that all uncertainty is closed.
+Implements review S2, S5–S8 and incorporates the contracts in [ADR-0001](0001-scoped-versioned-checks.md) and [ADR-0002](0002-recoverable-portable-ledger.md). The example scenarios of the first design are read as illustrations, not as validation; the order of the milestones above replaces its earlier order; and each reversible default needs a trigger for reconsidering it rather than a claim that all uncertainty is closed.

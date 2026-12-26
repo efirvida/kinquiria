@@ -1,7 +1,7 @@
 {
   "name": "@kinquiria/library",
   "version": "0.0.0",
-  "description": "The shared bibliographic library: one normalize → resolve → admit path, portable JSON records and a rebuildable reference-graph index (ARCHITECTURE.md §22.2, ADR-0005).",
+  "description": "Libraries of references: import, identity and duplicates, full texts, retrieval, vocabulary and annotations, kept as readable JSON records with indexes that can be rebuilt.",
   "license": "MIT",
   "type": "module",
   "exports": {

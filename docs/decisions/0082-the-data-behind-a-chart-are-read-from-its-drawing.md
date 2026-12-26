@@ -1,14 +1,14 @@
 # ADR-0082 — The data behind a chart are read from its drawing
 
 **Date:** 2026-12-24
-**Status:** Accepted as a starting point. The owner asked for the tool on 2026-12-24; the decisions below were drafted by the agent and are open to change once it is used.
+**Status:** Accepted as a starting point. The maintainer asked for the tool on 2026-12-24; the decisions below are a draft and are open to change once it is used.
 **Implementation:** partly built (2026-12-24, note at the end). Mockup: `docs/design/mockups/chart-data.html`.
-**Extends:** [ADR-0004](0004-local-first-evidence-extraction.md) (native tables versus charts), [ADR-0056](0056-pdf-reader-and-annotations.md) (the figure and its bar)
-**Related:** [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0073](0073-analysis-notebooks-scripts-and-an-interactive-console.md)
+**Extends:** [ADR-0004](0004-local-first-scientific-extraction.md) (native tables versus charts), [ADR-0056](0056-pdf-reader-and-annotations.md) (the figure and its bar)
+**Related:** [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md)
 
 ## Context
 
-The authors of a paper often publish a chart and not its data. To compare a result with theirs, a person needs the numbers. ADR-0004 fixed what such numbers are (estimates, with their calibration kept) and `experiments/m3` did it once with a script. Nothing said how a person does it.
+The authors of a paper often publish a chart and not its data. To compare a result with theirs, a person needs the numbers. ADR-0004 fixed what such numbers are (estimates, with their calibration kept) and it was done once with a script (October 2026, one line chart of a published paper read from its picture): 0.40 pixels of calibration error at most, and points within 0.0052 m on an axis of 2 m. Where two marks lay one on the other a point was lost, so the comparison with the paper's own table at the end of the curve was inconclusive. Nothing said how a person does it.
 
 Two facts shape the design:
 
@@ -39,7 +39,7 @@ Two facts shape the design:
 ## Consequences
 
 - The dialog `#extract-chart` of `reader.html` gives way to the tab.
-- The first unit is measured against charts whose data are known, linear and logarithmic, and the results are written down as they come, as in M3.
+- The first unit is measured against charts whose data are known, linear and logarithmic, and the results are written down as they come, as in that case.
 - Extracting a **table** or an **equation** is another task (ADR-0004): their contents are printed, not estimated.
 
 ## Implementation note, 2026-12-24
@@ -53,13 +53,13 @@ The first unit is built: points, lines and bars, on linear, logarithmic, date an
 - **A chart that is a drawing of the PDF gives its own places** (decision 5). Marks are taken by their middles, curves by their corners, bars by their free end, error bars with the mark they pass through; a series is told by its colour, its strokes and the size of its mark, and named by the sample of it in the legend. They are there when the chart opens, on the picture, and the person looks at the axes first. On five charts drawn by matplotlib from known data, every place was right to a thousandth of a pixel. In a thesis and a paper something was taken from 96 drawings. About 60 of them were looked at with the points over the picture: the points lie on the lines and marks, and most series have the name of their legend. Some still lack a series or have a wrong name, so it is a start that a person looks at.
 - What is not told apart is left out: surfaces in three dimensions, more than twelve series, and lines that turn back. A curve with more than 400 corners keeps one of every few.
 - **"Put in the manuscript…"** (decision 10) keeps the table as a paper prints it (the names of the axes over the columns, ± beside each value) with the kept outputs of the project, makes a `table` reference whose anchor names the chart file, and opens the main manuscript with the window "Insert a table" on it. The caption says "read from Figure 5 of" and cites the source, or names it when no library of the project has it. The same table again is the same reference; a chart that changed makes another one. A caret in the preamble or after the document is moved to the end of the text, before its references. More than 40 points are refused in words, as any table that a page does not take.
-- A claim marked as resting on estimated data (the end of decision 10) is not built yet: a claim takes only passages of references as evidence today, so no result of the person, estimated or not, can be under it (unit C9 of `odd/tasks/all-records.md`). A single value of a chart in the text is not built either.
+- A claim marked as resting on estimated data (the end of decision 10) is not built with this record: a claim took only passages of references as evidence when it was written, so no result of the person, estimated or not, could be under it. [ADR-0084](0084-a-result-of-the-person-is-evidence-of-a-claim.md) decides that. A single value of a chart in the text is not built either.
 - **A figure with several charts** (decision 4) opens with "Which chart of the figure?": the frames of the drawing are found, a click or a row takes one, and a drag over the picture takes any other part. The part is read again from its page, larger, with the numbers of its own axes and its own series; without the page (an image, a file that changed) it is cut out of the picture. "Another chart of this figure" goes back to the whole figure and says which ones were read. They are numbered, because a drawing does not say what its charts are called.
 - Not built yet either: the kinds of chart beyond points, lines and bars. They are not drawn.
 
 ## Amendment 2026-12-25: by hand, found, and by hand with help
 
-The owner: *"tal vez no tenga que ser completamente automatico, puedes agregar funciones manuales [...] trazar ejes, lineas, puntos, barras [...] que luego se puedan convertir en funciones o medir [...] automatico, manual, asistido"*. By hand there were only single points and the known values of the axes. Drawn in `chart-data.html` and built the same day. The decisions are the agent's proposal.
+The maintainer: *"tal vez no tenga que ser completamente automatico, puedes agregar funciones manuales [...] trazar ejes, lineas, puntos, barras [...] que luego se puedan convertir en funciones o medir [...] automatico, manual, asistido"*. By hand there were only single points and the known values of the axes. Drawn in `chart-data.html` and built the same day. The decisions are a proposal.
 
 1. **Three ways, one result.** By hand, found by the application, and by hand and then tightened. They can be mixed inside one series, and each point keeps how it was made: `hand`, `found`, `drawn` (in the PDF), and now `tightened`.
 2. **Tools over the picture:** move, point, line, curve, bar, measure, delete. An error bar is dragged from the end of its bar or point.

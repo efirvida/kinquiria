@@ -20,9 +20,12 @@ has, and any suggested fix. Expect an initial response within a few days.
 Because this system is designed to make scientific claims traceable, two classes
 of issue are treated as security-relevant even though they look like bugs:
 
-1. **Provenance integrity** — any way to produce a claim that reports `verified`
-   without a real verification activity behind it, or to alter evidence while
-   leaving `content_hash` values looking valid.
+1. **Provenance integrity** — the application never says that a claim is
+   "verified". It shows one outcome (`pass`, `fail`, `inconclusive`, `not_run`)
+   for each kind of check, on one revision of the claim or of its evidence. Any
+   way to make a check read as `pass` when it was not recorded for that revision,
+   to keep an outcome in force after what it checked has changed, or to alter
+   evidence while its recorded hash still looks valid, is in scope.
 2. **Evidence confidentiality** — any way to read from a library marked
    `share: never`, or to leak the contents of a research-private library through
    a query, an index, or an exported artifact.

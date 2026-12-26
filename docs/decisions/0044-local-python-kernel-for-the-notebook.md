@@ -1,20 +1,20 @@
 # ADR-0044 — A local Python kernel for the notebook, opt-in and with declared limits
 
 **Date:** 2026-11-01
-**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed (implemented; wired through the server's `pythonKernel` option, then opt-in and off by default; on by default since the amendment of 2026-11-04, and since ADR-0061 it runs in the project's default environment).
+**Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed (implemented; wired through the server's `pythonKernel` option, then opt-in and off by default; on by default since the amendment of 2026-11-04, and since ADR-0061 it runs in the project's default environment).
 **Implementation:** **Current state (2026-11-24):** the kernel is on by default (amendment of 2026-11-04, decision 6 is superseded by it); with no default environment it refuses with a reason and does not fall back to the host Python ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md) decision 2; the host Python remains only for tests and development via `KINQUIRIA_PYTHON_KERNEL=host`); `kernel_worker.py` is a bridge to a real ipykernel ([ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md) decision 3), so decisions 2 to 5 below describe an executor that no longer exists. Files: `packages/workbench-server/src/kernel.ts` (`createPythonKernel`, `pythonKernelAvailability`), `kernel_worker.py` (the bridge), `kernel.test.ts`, wiring in `server.ts` (`pythonKernel?`), `notebook.ts` (`kernelUnavailableReason`), `kernel-wiring.test.ts`.
 **Supersedes:** —
-**Related:** [ADR-0013](0013-desktop-workbench.md) (decisions 10, 12, 13, 20); [ADR-0015](0015-deterministic-ui-testing.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [`odd/tasks/notebook-python-kernel-and-e2e.md`](../../odd/tasks/notebook-python-kernel-and-e2e.md)
+**Related:** [ADR-0013](0013-desktop-workbench.md) (decisions 10, 12, 13, 20); [ADR-0015](0015-deterministic-ui-testing.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md)
 
 ## Context
 
 `packages/workbench-server/src/notebook.ts` reads, lists, saves and runs cells through an injected
 `Kernel`, and this build ships none: a run answers `kernel_unavailable` with
 "no managed environment or Jupyter server in this build". A notebook without execution is a document
-without a measurement, and the four mechanisms the owner asked for (provenance per cell, captured outputs,
+without a measurement, and the four mechanisms the maintainer asked for (provenance per cell, captured outputs,
 a job lane, an honest environment state) need real cells behind them.
 
-The owner's request was explicit: a minimal test environment that can talk to the agent, run Python cells
+The maintainer's request was explicit: a minimal test environment that can talk to the agent, run Python cells
 and show figures.
 
 ## Decision
@@ -57,7 +57,7 @@ and show figures.
 ### Positive
 
 Cells run, prints come back, figures come back as PNG, errors point at a line, and the call reports what it
-cost. The E2E specs (`odd/tasks/notebook-python-kernel-and-e2e.md`, T3) have something real to drive.
+cost. The end-to-end specs have something real to drive.
 
 ### Negative
 
@@ -89,7 +89,7 @@ edit (ADR-0052), marks the cell as the agent's (ADR-0033 decision 2) and does no
 
 ## Amendment (2026-11-04): the host Python is a stop-gap, not the design
 
-[ADR-0048](0048-person-creates-the-environment-on-first-use.md) decision 5 (the owner's) says that without a default
+[ADR-0048](0048-person-creates-the-environment-on-first-use.md) decision 5 (the maintainer's) says that without a default
 environment the notebook says so and does **not** fall back to the host Python, and [ADR-0050](0050-notebook-opening-and-the-no-environment-screen.md)
 decision 3 says the person sees the create-environment screen instead. The default-on kernel above uses the host's
 `python3` and states it ("host toolchain only"); it contradicts those two decisions and exists only because

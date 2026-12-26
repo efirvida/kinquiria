@@ -1,7 +1,7 @@
 # ADR-0036 — Folder import: Review while the import runs is not reachable; Resume and Cancel show the real state
 
 **Date:** 2026-10-30
-**Status:** Accepted (2026-12-10, acceptance review; built; decision 2 superseded by ADR-0055 decision 2). History: Proposed (design only; decided by the owner, 2026-10-30)
+**Status:** Accepted (2026-12-10, acceptance review; built; decision 2 superseded by ADR-0055 decision 2). History: Proposed (design only; decided by the maintainer, 2026-10-30)
 **Implementation (2026-12-10):** the app shows Progress while an import runs and Review after it ends (`views/library/FolderImport.tsx`). No entry of `tests/ui/parity-allowlist.json` cites this record; the two entries for Resume and Cancel cite ADR-0055.
 **Implementation (2026-12-24):** built. `import.folder.files` answers the files an import has read so far, and the app draws their rows below Progress while it runs and after Stop. The events stay small: they do not carry the rows. `folder-import.html` draws it (`#running`, `#cancelled`).
 **Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0009](0009-named-libraries-with-resolution-path.md); `docs/design/mockups/folder-import.html`
@@ -34,12 +34,12 @@ No mockup is modified. The allowances name exactly the two elements above.
 
 ## Amendment (2026-11-24): decision 2 is superseded by ADR-0055 decision 2
 
-[ADR-0055](0055-parity-scope-label-and-shell-chrome.md) decision 2 now governs the Resume and Cancel pair: it is drawn only while an import runs, the finished state shows the second pair, and the owner decided (L85) that the app is right once the import is done. Its allowances cite ADR-0055 in `tests/ui/parity-allowlist.json`; no entry cites this record any more (0 of them).
+[ADR-0055](0055-parity-scope-label-and-shell-chrome.md) decision 2 now governs the Resume and Cancel pair: it is drawn only while an import runs, the finished state shows the second pair, and the maintainer decided that the app is right once the import is done. Its allowances cite ADR-0055 in `tests/ui/parity-allowlist.json`; no entry cites this record any more (0 of them).
 
 ## Amendment: acceptance review (2026-12-10)
 
 **Accepted.** The file's status now agrees with the index.
 
-**To build, when the server sends a row per file while it runs:** Review while running, as the mockup draws it. Until then a run that stops halfway leaves no per-file record to review; the progress card names the file in hand (T4.7).
+**To build, when the server sends a row per file while it runs:** Review while running, as the mockup draws it. Until then a run that stops halfway leaves no per-file record to review; the progress card names the file in hand.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

@@ -2,10 +2,10 @@
 
 **Date:** 2026-10-15
 **Status:** Accepted, partly implemented (2026-12-10, acceptance review). History: Proposed (pending M0-lite evidence)
-**Implementation (2026-10-24):** `packages/core/src/locator.ts`; used by the PDF reader and by retrieval hits (`char=` ranges over stored text). Status is the owner's to change.
+**Implementation (2026-10-24):** `packages/core/src/locator.ts`; used by the PDF reader and by retrieval hits (`char=` ranges over stored text). Status is the maintainer's to change.
 **Implementation (2026-12-10):** decisions 1 and 2 are built in `packages/core/src/locator.ts` (tests in `locator.test.ts`); decision 3 was not checked in this review.
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §12.2, §12.3, §24.4; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0004](0004-local-first-scientific-extraction.md); [M0 protocol](../../odd/tasks/srh-m0-spike.md)
+**Related:** [ARCHITECTURE.md, design rules](../../ARCHITECTURE.md#design-rules); [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0003](0003-incremental-validation-roadmap.md) (M0)
 
 ## Context
 
@@ -83,15 +83,15 @@ Section, figure and table labels can still be recorded as descriptive metadata, 
 
 ## Evidence
 
-M0-lite on Jeon et al. (2015), one paper ([report](../../experiments/m0-lite/results/report.md)): procedure v2 rejected 0 of 8 valid quoted locators and caught the misplaced one; the verbatim gate rejected 5 of 8. The verbatim failures came from hyphenation, math encoding, subscripts and a page break, not from column order. The gap it found, locators reaching only PDFs, is closed by the media-type selectors above (amendment of 2026-10-15). Status stays Proposed until a rerun exercises them.
+M0-lite on Jeon et al. (2015), one paper: procedure v2 rejected 0 of 8 valid quoted locators and caught the misplaced one; the verbatim gate rejected 5 of 8. The verbatim failures came from hyphenation, math encoding, subscripts and a page break, not from column order. The gap it found, locators reaching only PDFs, is closed by the media-type selectors above (amendment of 2026-10-15). Status stays Proposed until a rerun exercises them.
 
 ## Compliance
 
-Refines locator validity in ADR-0001 without changing its four dimensions or outcomes. Changes ARCHITECTURE.md §12.2 (the locator shape) and §24.4 (the locator check). Implements tracker `odd/tasks/m0-dogfood.md` S1–S2. The spike observation stays preliminary until M0-lite reproduces it with retained materials.
+Refines locator validity in ADR-0001 without changing its four dimensions or outcomes. Changes the first design in two points: the shape of a locator (an asset and W3C selectors), and its check (the page and region must resolve; the quote is evidence and never a gate). The spike observation stays preliminary until M0-lite reproduces it with retained materials.
 
 ## Amendment: acceptance review (2026-12-10)
 
-**Accepted.** The sentence "Status stays Proposed until a rerun exercises them" is met: `experiments/m0-r2/report.md` records 0 of 9 valid locators rejected and all 3 constructed misplacements detected. The same report records one paper where the quote search called valid locators `elsewhere`; the human gates M0b and M3 (ADR-0066 settlement 4) stay open.
+**Accepted.** The sentence "Status stays Proposed until a rerun exercises them" is met: a second round on three papers of other publishers and layouts (October 2026) rejected 0 of 9 valid locators and detected all 3 constructed misplacements, while the verbatim gate rejected 3 of the 9. In that round there was one paper where the quote search called valid locators `elsewhere`; the human gates M0b and M3 (ADR-0066 settlement 4) stay open.
 
 **Changes to the decision, to build:**
 1. The similarity threshold of the quote match is a named, versioned constant, and each validity result records the version it was decided with. A result made with an older version is shown as not current, as a check is (ADR-0001).
@@ -100,4 +100,4 @@ Refines locator validity in ADR-0001 without changing its four dimensions or out
 
 **Built 2026-12-10 (items 1 and 2):** `packages/core/src/locator.ts` names the match `quote-match@1` (`QUOTE_MATCH_VERSION`, `QUOTE_MATCH_THRESHOLD` = 1) and every validity result carries it; a quote found more than once with no address to choose is `inconclusive` (`packages/harness/src/pdf.ts`). The review assumed a fuzzy threshold; there was none: the comparison is exact after normalization, and the constant says so. A fuzzy match would be a later version. Not built: showing a result of an older version as not current (the check record has no field for it), and item 3 in the interface.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.

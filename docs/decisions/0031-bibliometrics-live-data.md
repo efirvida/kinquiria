@@ -1,13 +1,13 @@
 # ADR-0031 — Replace bibliometrics design-sample notices with held-record provenance
 
-**Date:** T8 work unit (feature log owns chronology)
-**Status:** Accepted intent for T8, subject to production parity and visual verification
+**Date:** not recorded
+**Status:** Accepted intent, subject to production parity and visual verification
 **Implementation:** React integration authored; Node controller tests and TypeScript checked separately. Browser journeys, structural parity and light/dark screenshots were done on 2026-12-24 (`tests/ui/src/bibliometrics.spec.ts`, `parity.spec.ts`).
-**Related:** ADR-0011, ADR-0013, ADR-0030; `odd/tasks/literature-completion.md`, S3–S4, S6–S9
+**Related:** ADR-0011, ADR-0013, ADR-0030
 
 ## Context
 
-The owner approved `docs/design/mockups/library-bibliometrics.html` as a dashboard and a single functional tab row. Its synthetic data and design-only notices cannot truthfully label held-library records. The original dashboard RPCs provide a single-library selection, real provider assertions, coverage, bounded work pages and complete retained networks. Additive project-wide RPCs are defined below for the project aggregate; existing single-library RPC semantics remain unchanged. This decision changes only the explicitly named sample/live boundary below, not the approved layout, typography, icons or analytical regions.
+The maintainer approved `docs/design/mockups/library-bibliometrics.html` as a dashboard and a single functional tab row. Its synthetic data and design-only notices cannot truthfully label held-library records. The original dashboard RPCs provide a single-library selection, real provider assertions, coverage, bounded work pages and complete retained networks. Additive project-wide RPCs are defined below for the project aggregate; existing single-library RPC semantics remain unchanged. This decision changes only the explicitly named sample/live boundary below, not the approved layout, typography, icons or analytical regions.
 
 ## Decision
 

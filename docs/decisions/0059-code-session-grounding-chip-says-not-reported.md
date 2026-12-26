@@ -1,7 +1,7 @@
 # ADR-0059 — The code session's grounding chip says "not reported", not "on"
 
 **Date:** 2026-11-03
-**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed (a difference the structural parity gate would list; it needed the owner's word, like [ADR-0035](0035-agent-session-proposal-cards-not-built.md)). Evidence: the chip reads "not reported" in `views/agent/SessionView.tsx`; the two allowances are in `tests/ui/parity-allowlist.json`.
+**Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed (a difference the structural parity gate would list; it needed the maintainer's word, like [ADR-0035](0035-agent-session-proposal-cards-not-built.md)). Evidence: the chip reads "not reported" in `views/agent/SessionView.tsx`; the two allowances are in `tests/ui/parity-allowlist.json`.
 **Implementation:** `packages/workbench-app/src/renderer/views/agent/SessionView.tsx` and `SessionPopover.tsx`. The two allowances are in `tests/ui/parity-allowlist.json` (screen `agent`).
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 17 (the code session is grounded in the project); [ADR-0035](0035-agent-session-proposal-cards-not-built.md) decision 3 (what has no method behind it is present and drawn unavailable)
 

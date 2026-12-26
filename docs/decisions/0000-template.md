@@ -3,7 +3,7 @@
 **Date:** YYYY-MM-DD
 **Status:** Proposed | Accepted | Rejected | Superseded by ADR-NNNN
 **Supersedes:** — | ADR-NNNN
-**Related:** ARCHITECTURE.md §…
+**Related:** links to the records and to the section of ARCHITECTURE.md this one touches
 
 ## Context
 

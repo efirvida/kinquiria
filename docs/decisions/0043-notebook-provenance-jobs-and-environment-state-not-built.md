@@ -4,11 +4,11 @@
 **Status:** Accepted (2026-12-10, acceptance review; the rule is in force; several rows are built). History: Proposed (mockup only; nothing in the app builds these elements yet)
 **Implementation (2026-12-10):** built since this record: `Go to line` (`views/notebook/Outputs.tsx`), Keep as artifact per output (ADR-0062), the environment chip with `unpinned` and `host toolchain only` (`KernelCard.tsx`), Make a reference (ADR-0063). Drawn unavailable: the Jobs card (`JobsCard.tsx`). Not checked: files a run touched, and wall, CPU and peak memory.
 **Supersedes:** —
-**Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [`docs/design/identity.md`](../design/identity.md) (run badge, notebook cell context menu); [notebook mockup spec](../../odd/tasks/notebook-cell-provenance-mockup.md); [research note](../research/2026-11-claude-science-reverse-engineering.md)
+**Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [`docs/design/identity.md`](../design/identity.md) (run badge, notebook cell context menu)
 
 ## Context
 
-The owner designed the development environment as a notebook with agentic assistance, and asked for four
+The maintainer designed the development environment as a notebook with agentic assistance, and asked for four
 mechanisms learned from the reverse-engineering of Claude Science, keeping our document-first model:
 
 - per-cell provenance and use (`wall`, CPU, peak RSS, files read and written, the failing line of an error);
@@ -40,8 +40,8 @@ difference is introduced.
 ## Alternatives considered
 
 - **Build the app first and let the mockup follow.** Rejected: the mockup is the specification of the
-  interface (`AGENTS.md` §1); drawing it first is what lets the owner reject it cheaply.
-- **Omit what the app cannot do.** Rejected: omission is the failure mode the owner's rule forbids. An
+  interface ([the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)); drawing it first is what lets the maintainer reject it cheaply.
+- **Omit what the app cannot do.** Rejected: omission is the failure mode the maintainer's rule forbids. An
   element drawn unavailable is information; an absent element is a lie.
 - **Draw richer states (retry, cancel, live progress).** Rejected: nothing in the request or in the
   existing specification asks for them.
@@ -65,7 +65,7 @@ The parity gate will fail on exactly these items until they are built, which is 
 
 ## Amendment (2026-11-02): notes and references from cells and outputs
 
-The owner asked for notebook blocks, figures and tables to become notes and references, using the mechanism the
+The maintainer asked for notebook blocks, figures and tables to become notes and references, using the mechanism the
 project already has (anchored notes, ADR-0013; library references, ADR-0005). The maquette now draws the controls,
 each present and `aria-disabled` with its reason:
 
@@ -106,17 +106,17 @@ ADR-0033 decision 3.
 2. The Jobs lane (ADR-0053 decision 4), so that a run of hours has a state outside its cell.
 3. Sample values in a drawn, unavailable element must not look like measurements; the unavailable state says in words that nothing was measured.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
 
 ## Note (2026-12-18): the files a run read and wrote are built
 
-The first item of the acceptance review is built (all-records F1). Decisions, each reversible:
+The first item of the acceptance review is built. Decisions, each reversible:
 
 - **How they are seen.** An audit hook (PEP 578) installed in the ipykernel process records Python's `open` events and the destination of `os.rename`/`os.replace`. Nothing is wrapped and no cell source changes. The kernel starts watching before each cell and reads the list when the cell ends, whether it succeeded, failed or was interrupted. A cancelled run keeps no record, as it keeps no use.
 - **What is kept.** Only paths inside the project (resolved, so a link out of the project is outside), stored relative to it with `/`. Never the interpreter's own folders (`sys.prefix`, `site-packages`, the standard library) and never `__pycache__`. Each file appears once per role; an open that can change the file (write, append, create, truncate, update) is `written`, any other is `read`. Size and modification time are read when the run ends; a file that was not there has neither. The list holds 100 files; `dropped` counts the rest.
 - **Where it is stored.** `run.files` of the cell's `metadata.kinquiria.run`, `{ via: "python-audit-hook", entries, dropped? }`, beside the run's use; the `notebook.run.done` event carries it. A kernel that does not observe files (or a run stored before this note) has no `files`, and the cell says "files read and written not recorded".
 - **Limits, said in the record.** `via` names the way the files were seen, and the group's title says what it cannot see: a file that a subprocess or native code opens is not listed. A hash of content is not taken (a large data file would be read twice); size and time say whether a file changed.
-- **The interface.** `notebook.html` draws the group; `notebook-run-files.html` (an agent draft, not reviewed by the owner) draws what it does not: the size and time in a file's title, the way the files were seen in the group's title, a run that opened none ("no project files read or written"), a file that was not there, and a cut list ("and N more not listed"). Its parity rows are the same shell rows as `notebook`.
+- **The interface.** `notebook.html` draws the group; `notebook-run-files.html` (a draft, not yet reviewed by the maintainer) draws what it does not: the size and time in a file's title, the way the files were seen in the group's title, a run that opened none ("no project files read or written"), a file that was not there, and a cut list ("and N more not listed"). Its parity rows are the same shell rows as `notebook`.
 
 Not checked: the exclusion of an interpreter that lives inside the project (the pixi environments of ADR-0061 are inside the project folder in some layouts) against a real environment; Windows.
 

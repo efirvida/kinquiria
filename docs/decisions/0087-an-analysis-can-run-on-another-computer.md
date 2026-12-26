@@ -1,10 +1,10 @@
 # ADR-0087 — An analysis can run on another computer
 
 **Date:** 2026-12-25
-**Status:** Proposed. The owner asked for it on 2026-12-25: run analyses remotely, with or without the agent, on a cluster, on Google Colab or on a computer reached by SSH. The owner, the same day: leave it written and thought out. It is not work of the first version.
+**Status:** Proposed. The maintainer asked for it on 2026-12-25: run analyses remotely, with or without the agent, on a cluster, on Google Colab or on a computer reached by SSH. The maintainer, the same day: leave it written and thought out. It is not work of the first version.
 **Implementation:** none against a real computer. `packages/compute` has the contract (grants, recoverable runs) and a simulated remote backend.
-**Supersedes:** the closing of M5 "for lack of demand" (2026-10-23, `odd/tasks/m5-extensions-and-remote-compute.md`): the owner's request is the demand.
-**Related:** [ADR-0003](0003-core-extension-boundary.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs); [ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md); [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md); [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md); issue #35 (Slurm)
+**Supersedes:** the closing of M5 "for lack of demand" (the milestone of extensions and remote compute, 2026-10-23): the maintainer's request is the demand.
+**Related:** [ADR-0003](0003-incremental-validation-roadmap.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs); [ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md); [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md); [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md); issue #35 (Slurm)
 
 ## Context
 
@@ -105,8 +105,8 @@ Checked on 2026-12-25: Google publishes a [Colab CLI](https://github.com/googlec
 
 ## When it is taken up
 
-It needs a real job, and a computer the owner gives permission to use, to try the first part on.
+It needs a real job, and a computer the maintainer gives permission to use, to try the first part on.
 
 ## Review of 2026-12-25
 
-Not built, by the owner's word (written and thought, outside the first version). It needs a computer of the owner's to run on, which nobody has allowed.
+Not built, by the maintainer's word (written and thought, outside the first version). It needs a computer of the maintainer's to run on, which nobody has allowed.

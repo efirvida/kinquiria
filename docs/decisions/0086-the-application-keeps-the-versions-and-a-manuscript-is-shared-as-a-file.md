@@ -1,9 +1,9 @@
 # ADR-0086 — The application keeps the versions, and a manuscript is shared as a file
 
 **Date:** 2026-12-24
-**Status:** Accepted by the owner on 2026-12-24, with its mockup (`docs/design/mockups/manuscript-history.html`). The owner had asked for a history as visual as that of an office suite, because Git is not for everyone, and how work is shared while the application is offline.
+**Status:** Accepted by the maintainer on 2026-12-24, with its mockup (`docs/design/mockups/manuscript-history.html`). The maintainer had asked for a history as visual as that of an office suite, because Git is not for everyone, and how work is shared while the application is offline.
 **Implementation:** V1 to V5 are built; opening a version in a tab of its own is not. The application names the version before each check for submitting, once for the same text. The place of a PDF note is found by its words and those around them, compared with the text as it is read (`printed-passage.ts`): on a two-column paper made with pdfLaTeX, 139 of 150 marks put at random were placed, all of them right; the others were cells of tables, single signs and the date.
-**Related:** [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0075](0075-a-simpler-shell-and-nothing-dead-on-screen.md), OQ5 of `ARCHITECTURE.md`, unit J11 of `odd/tasks/all-records.md`.
+**Related:** [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0075](0075-a-simpler-shell-and-nothing-dead-on-screen.md), [ADR-0002](0002-recoverable-portable-ledger.md) (one writer).
 
 ## Context
 
@@ -31,20 +31,20 @@ Two things were missing, and the help spoke as if they were there.
 10. **What comes back is added, never written over.** Comments and answers are joined by their id; the same file opened twice adds nothing. Suggestions wait to be accepted one by one, with the name of their author. The place of each is looked for in the text as it is now; those whose words are gone are listed apart with the words they were on.
 11. **Without Kinquiria, the PDF is enough.** A reviewer writes notes on the PDF with any reader. When it comes back, its notes and highlights become comments, each on its passage of the source. Those that cannot be placed are listed with their page.
 12. **Each person has a name** in Settings, asked for the first time they comment or share. Until now the account of the computer was used.
-13. **One writer still.** Two people writing the same text at once stays out, as OQ5 says.
+13. **One writer still.** Two people writing the same text at once stays out, as ADR-0002 says.
 
 ## Alternatives
 
 - **Git under a friendlier surface.** One history for everyone, and good tools. But it has to be installed, a conflict shows its machinery at the worst moment, it knows nothing of a version that covers a manuscript and not the rest, and an existing repository of the person would be filled with commits that are not theirs.
 - **Hide comments until there is a service.** Simple and honest. But comments to oneself and those of the agent are useful today, and the review file needs no service.
-- **A Word document as the only exchange.** Many co-authors would want it. Turning LaTeX into Word and back loses equations, references and linked values. Export alone stays in J11.
+- **A Word document as the only exchange.** Many co-authors would want it. Turning LaTeX into Word and back loses equations, references and linked values. Export alone is not built.
 - **A service of ours.** Out of scope: the application is local.
 
 ## Consequences
 
 - The project folder grows. Text is small when compressed; figures are kept only in named versions.
 - The review copy is a file of somebody else: it is read as untrusted, never run, and nothing in it can choose where it is written.
-- `ARCHITECTURE.md` OQ5 stays open for simultaneous writing only.
+- Collaboration stays open for simultaneous writing only.
 
 ## Units
 

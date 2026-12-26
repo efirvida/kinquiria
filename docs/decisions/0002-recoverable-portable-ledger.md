@@ -4,7 +4,7 @@
 **Status:** Accepted (design intent only; not an implemented durability guarantee)
 **Implementation (2026-10-24):** `packages/ledger/src` (transactions, journal, recovery, drift, exclusive writer lock, derived index).
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §11, §14, §20.1, §24; [ADR-0001](0001-scoped-versioned-checks.md)
+**Related:** [ARCHITECTURE.md, the ledger](../../ARCHITECTURE.md#the-ledger); [ADR-0001](0001-scoped-versioned-checks.md)
 
 ## Context
 
@@ -72,4 +72,4 @@ Journal layout, locking, atomic publication mechanisms and index technology rema
 
 ## Compliance
 
-Implements review S3–S5 and S7; refines architecture §11 and §24 dual-write consistency, §14 promotion and §20.1 conflicts. M1 must preserve crash/manual-edit/duplicate/missing/conflict evidence and demonstrate reconstruction before durable integrity is claimed.
+Implements review S3–S5 and S7; refines the first design in three points: consistency when an entity file and an event are both written, the promotion of a claim, and conflicts, where both sides are kept. M1 must preserve crash/manual-edit/duplicate/missing/conflict evidence and demonstrate reconstruction before durable integrity is claimed.

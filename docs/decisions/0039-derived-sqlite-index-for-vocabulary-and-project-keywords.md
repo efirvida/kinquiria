@@ -1,13 +1,13 @@
 # ADR-0039 — A derived SQLite index for the vocabulary and the project's keywords
 
 **Date:** 2026-10-30
-**Status:** Accepted (the owner's decision, 2026-10-30: add a derived SQLite index; the files stay the truth)
+**Status:** Accepted (the maintainer's decision, 2026-10-30: add a derived SQLite index; the files stay the truth)
 **Implementation:** built (unit 3, 2026-10-30). `packages/harness/src/vocabulary-index.ts` (the two kinds of index and `openProjectMembership`), `project-selection.ts` (the selection log), `packages/workbench-server/src/keyword-selection.ts` and the methods `keywords.selection.list` / `.add` / `.remove`. `inProject` is added to the rows of `keywords.provenance`, `vocabulary.concepts.list` and `taxonomy.get`. No place in the project can refer to a keyword, term, theme or taxonomy yet (decision 6), so today the index finds nothing cited; the machinery is tested with a scanner injected by the test.
 **Related:** [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md) (decisions 4 and 5), [ADR-0005](0005-canonical-bibliographic-ingestion.md) (JSON truth, SQLite only derived), [ADR-0007](0007-grounded-retrieval.md) and [ADR-0018](0018-semantic-retrieval-accelerator.md) (one derived index; `node:sqlite`), [ADR-0027](0027-library-query-port.md) (qualified references; a derived SQLite engine is allowed behind the port), [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) (vocabulary tags on notes)
 
 ## Context
 
-ADR-0038 decision 5 says the project's keywords are the selected ones plus every keyword the project cites, directly or through a preferred term, theme, taxonomy or saved keyword map, and that the cited set is derived on read. The owner asked, on 2026-10-30, for a derived SQLite index for this (files stay the truth).
+ADR-0038 decision 5 says the project's keywords are the selected ones plus every keyword the project cites, directly or through a preferred term, theme, taxonomy or saved keyword map, and that the cited set is derived on read. The maintainer asked, on 2026-10-30, for a derived SQLite index for this (files stay the truth).
 
 Measured first, on this machine (Node 24, `node:sqlite`), with the fold of the append-only files as it is today. The only real library here, `~/.kinquiria/libraries/test`, has 40 sources, so the numbers are from a synthetic library whose source port returns 6 keywords per source, with 40 preferred terms of 4 forms and 20 themes of 5 includes (median of 7 runs):
 
@@ -32,7 +32,7 @@ The fold is not slow at the sizes a project has. What would be slow is the new q
    - **Manuscripts:** `\cite` refers to sources only.
    - **Discover queries and saved searches:** a saved search stores `query` text, providers and years; the query builder's concept chips are not stored as references.
    - **Saved keyword maps:** the project stores none.
-   These are listed in `CITATION_GAPS`. Matching a word of a query, a note tag or a manuscript to a keyword by text would invent a reference that the person never made; it needs the owner's decision and a syntax.
+   These are listed in `CITATION_GAPS`. Matching a word of a query, a note tag or a manuscript to a keyword by text would invent a reference that the person never made; it needs the maintainer's decision and a syntax.
 7. **The selection is not in the index.** It is an append-only log of the project (`.workbench/selection/selection.jsonl`, lines `{op: "add" | "remove", ref: {libraryId, kind, id}, by, ts}`); its current set is the fold. The keywords added before it existed (`keywords.project.add`, `keywords/base.json`) are read as selected keyword items of the libraries that have them, without being migrated or rewritten, and a person's removal (a log line) outranks them. Labels no library keyword matches are listed as `legacy.unresolved`.
 8. **Removing from the selection never removes from the project while cited.** `keywords.selection.remove` unselects; the item stays among the project's keywords as cited, and the answer lists where (`stillInProject`).
 
@@ -47,4 +47,4 @@ The fold is not slow at the sizes a project has. What would be slow is the new q
 
 ## Compliance
 
-Complies with D7 and ADR-0005 (the files are the truth; SQLite is derived, rebuildable and never edited by hand), ADR-0007 and ADR-0018 (one derived index per concern, `node:sqlite`, deleting it and rebuilding gives a working system), ADR-0027 (items are qualified references: library id and item id) and ADR-0038 (decisions 4 and 5: Includes only, variants expanded, cited derived on read and never stored as a selection).
+Complies with ADR-0002 and ADR-0005 (the files are the truth; SQLite is derived, rebuildable and never edited by hand), ADR-0007 and ADR-0018 (one derived index per concern, `node:sqlite`, deleting it and rebuilding gives a working system), ADR-0027 (items are qualified references: library id and item id) and ADR-0038 (decisions 4 and 5: Includes only, variants expanded, cited derived on read and never stored as a selection).

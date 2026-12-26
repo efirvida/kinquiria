@@ -3,11 +3,11 @@
 **Date:** 2026-10-24
 **Status:** Accepted, partly implemented (2026-12-10, acceptance review). History: Proposed (design intent only; nothing implemented or measured)
 **Implementation (2026-10-24):** Partial: keyword normal forms (`packages/library/src/keywords.ts`), author merge proposals (`authors.ts`), reference tree (`reference-tree.ts`), read-only tools. Not done: ORCID or ROR lookups, affiliations, approving proposals, bibliometrics.
-**Implementation (2026-12-10):** this replaces the "Not done" list of 2026-10-24. Built: affiliation on the authorship and the `approvedBy` rule (`packages/library/src/records.ts`), keyword variants as proposals (`packages/harness/src/keyword-variants.ts`), ORCID and ROR lookups (`packages/discovery/src/orcid.ts`, `ror.ts`), the reference tree (`reference-tree.ts`) and bibliometrics with denominators (`packages/library/src/bibliometrics.ts`). ADR-0066 listed ORCID and ROR lookups and the vocabulary agent as waiting although code exists; by the owner's decision of 2026-12-10 they stay and are part of the first version. Decisions 3 and 9 were not checked.
+**Implementation (2026-12-10):** this replaces the "Not done" list of 2026-10-24. Built: affiliation on the authorship and the `approvedBy` rule (`packages/library/src/records.ts`), keyword variants as proposals (`packages/harness/src/keyword-variants.ts`), ORCID and ROR lookups (`packages/discovery/src/orcid.ts`, `ror.ts`), the reference tree (`reference-tree.ts`) and bibliometrics with denominators (`packages/library/src/bibliometrics.ts`). ADR-0066 listed ORCID and ROR lookups and the vocabulary agent as waiting although code exists; by the maintainer's decision of 2026-12-10 they stay and are part of the first version. Decisions 3 and 9 were not checked.
 **Implementation (2026-12-24):** layer (b) of decision 1 is built: *Import a vocabulary…* reads a file the person chooses, SKOS (RDF/XML, Turtle, N-Triples) or a table (`packages/formats/src/vocabulary-file.ts`), and matches its subjects with the library's keywords by normal form (`packages/harness/src/vocabulary-matches.ts`). Two keywords that are names of one subject become a pair to review; a keyword that is another name of one subject becomes a suggestion to add that subject's name. The vocabulary is named as the origin, nothing is bound before a person accepts, and nothing is downloaded. The queue belongs to one library, the project's destination, so the vocabulary is matched with that one.
 **Implementation (2026-12-24, authors):** decision 5 is built for the person: the group *People* of the review queue (`library.people.list`, `library.people.decide`). One suggestion holds every record of a name, since an author without an ORCID has a record in each work; coauthors are compared by name for the same reason. Different ORCIDs, two authors of one work and given names that differ in full rule a suggestion out. The authors a person joins count as one in Bibliometrics (`withPeople`), the names stay as printed, and the decision can be taken back (`undecided`).
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §22.2; [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0010](0010-acquisition-and-enrichment.md)
+**Related:** [ARCHITECTURE.md, libraries](../../ARCHITECTURE.md#libraries); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0010](0010-acquisition-and-enrichment.md)
 
 ## Context
 
@@ -24,7 +24,7 @@ ADR-0005 already fixes two rules this ADR keeps: the same name never implies the
 ### Keywords
 
 1. **Layers, from certain to uncertain.** (a) *Deterministic normalization*: case, Unicode form, hyphen and punctuation, whitespace, singular and plural, word order where declared safe. Labels that normalize equal share a **normal form** and are grouped. (b) *Vocabulary-backed synonyms*: an external controlled vocabulary (for example OpenAlex concepts, MSC2020) proposes that two labels are one concept, with the vocabulary named as the origin. (c) *Everything else* is a **proposal** awaiting a recorded approval.
-2. **Grouping by normal form is not a concept binding.** It is a derived index; the original labels stay. A `ConceptEquivalence` is still explicit and attributed (`approvedBy`). Layer (b) proposals are stored as pending with their origin and become equivalences only when approved by a named person or by a named policy the owner configured.
+2. **Grouping by normal form is not a concept binding.** It is a derived index; the original labels stay. A `ConceptEquivalence` is still explicit and attributed (`approvedBy`). Layer (b) proposals are stored as pending with their origin and become equivalences only when approved by a named person or by a named policy the maintainer configured.
 3. **Queries declare their expansion.** A keyword query says whether it uses normal forms only, approved concepts, or both, and reports which it used. No silent expansion.
 4. **Inference of new keywords from abstract or full text is a later, non-deterministic capability.** When built (agent or skill), its output is a proposal with model, procedure and exposure recorded, never an equivalence or a declared keyword. Declared author keywords and inferred ones stay distinguishable.
 
@@ -45,7 +45,7 @@ ADR-0005 already fixes two rules this ADR keeps: the same name never implies the
 10. **Citation structure is stored as edges; trees and networks are views.** A tree of references or citations from a Source (depth, direction) is computed from `CitationEdge`; it is not stored. Expansion beyond what is stored is ADR-0010 §8.
 11. **Bibliometrics comes last and stores nothing new.** Counts and networks by author, institution, country, concept and year are derived queries. Each reports its **denominator**: how many records were counted, how many lacked the field (no ORCID, unresolved affiliation, no references), and which providers were incomplete. A table without its denominator is not produced.
 
-## Read-only dashboard data contract (literature completion T4)
+## Read-only dashboard data contract
 
 `packages/library/src/dashboard.ts` derives the approved dashboard's data; the workbench RPC
 adapter reads one explicitly selected library through the existing confined library service.
@@ -121,7 +121,7 @@ invented layout, clusters or provider completeness. Provider completeness stays 
 
 ### Neutral
 
-- Which layer resolves most real cases is unmeasured. The owner's `referencias.bib` is the first real input to measure it on.
+- Which layer resolves most real cases is unmeasured. The maintainer's own `.bib` file is the first real input to measure it on.
 
 ## Acceptance (prospective, not executed)
 
@@ -137,18 +137,18 @@ Revisit layer (b) if a vocabulary's proposals are wrong often enough to cost mor
 
 ## Compliance
 
-Complies with ADR-0005 (no name-only merges, explicit keyword equivalence), ADR-0009 (scoped per library), ADR-0010 (enrichment, provenance, coverage) and P2 (derived views are not truth). Extends ARCHITECTURE §22.2 and adds the bibliometric queries mentioned in #11.
+Complies with ADR-0005 (no name-only merges, explicit keyword equivalence), ADR-0009 (scoped per library), ADR-0010 (enrichment, provenance, coverage) and the rule that derived views are not the truth (ADR-0002). Extends the design of the library and adds the bibliometric queries mentioned in #11.
 
 ## Amendment: acceptance review (2026-12-10)
 
 **Accepted.** Keyword assertions live in the library (`vocabulary/assertions.jsonl`, `packages/harness/src/keyword-assertions.ts`), as [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md) decided, not in the project's `keywords/` as section 4 of this record says.
 
 **Changes to the decision, to build:**
-1. Variants proposed by a model are measured on a labelled sample of the owner's library (precision, with the sample size) before they count in the Keywords view. The two-order stability check shows that the answer is stable, not that it is right.
+1. Variants proposed by a model are measured on a labelled sample of the maintainer's library (precision, with the sample size) before they count in the Keywords view. The two-order stability check shows that the answer is stable, not that it is right.
 2. A merge of two authors by name alone stays a proposal for ever; only a shared ORCID or a person's approval binds them.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
 
 ## Note 2026-12-24: proposed joins of authors
 
-Built (all-records J6): names that may be one person wait in the group *People* of the review queue, with why. The person joins them or keeps them apart, and either answer is recorded. Bibliometrics counts a joined person once. A name alone never joins anybody.
+Built: names that may be one person wait in the group *People* of the review queue, with why. The person joins them or keeps them apart, and either answer is recorded. Bibliometrics counts a joined person once. A name alone never joins anybody.

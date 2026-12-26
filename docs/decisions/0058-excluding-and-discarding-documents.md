@@ -1,14 +1,14 @@
 # ADR-0058 — Excluding a reference from a library, discarding a waiting document, deleting both
 
 **Date:** 2026-11-02
-**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed (the owner's request L137: wherever a reference with a PDF appears there is a button to open and review it; in a library it can be excluded or deleted; outside a library it can be included).
-**Implementation:** phase A (server, this record, tests) of `odd/tasks/library-source-types-keyword-groups.md` T88: `packages/library/src/exclusions.ts`, the `discard` and excluded-document parts of `packages/library/src/import-inbox.ts`, `library.source.exclude`, `library.source.delete` and `imports.discard` in `packages/workbench-server`. Phase B is built (amended 2026-11-24): the buttons and confirmation text are in `packages/workbench-app/src/renderer/views/library/RemoveMenu.tsx` and `ImportsInbox.tsx`, with the journey in `tests/ui/src/library-remove.spec.ts`.
+**Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed (the maintainer's request: wherever a reference with a PDF appears there is a button to open and review it; in a library it can be excluded or deleted; outside a library it can be included).
+**Implementation:** phase A (server, this record, tests): `packages/library/src/exclusions.ts`, the `discard` and excluded-document parts of `packages/library/src/import-inbox.ts`, `library.source.exclude`, `library.source.delete` and `imports.discard` in `packages/workbench-server`. Phase B is built (amended 2026-11-24): the buttons and confirmation text are in `packages/workbench-app/src/renderer/views/library/RemoveMenu.tsx` and `ImportsInbox.tsx`, with the journey in `tests/ui/src/library-remove.spec.ts`.
 **Supersedes:** —
 **Related:** [ADR-0005](0005-canonical-bibliographic-ingestion.md) (records are retained, never rewritten); [ADR-0009](0009-named-libraries-with-resolution-path.md) (named libraries, `read_only`); [ADR-0010](0010-acquisition-and-enrichment.md) (content-addressed assets, values are dated assertions); [ADR-0011](0011-authors-institutions-and-keywords.md) (keywords are declared labels); [ADR-0056](0056-pdf-reader-and-annotations.md) (annotations belong to the project); [ADR-0057](0057-editing-accepted-references.md) (a person's edit is an append-only record, originals stay)
 
 ## Context
 
-Documents to review have a *Discard* control that is drawn disabled because no server method exists, and a reference already in a library cannot leave it. The owner wants three acts, wherever a reference with a PDF is shown: **include** a waiting document (`imports.promote`, already built), **exclude** a library reference (back to Documents to review, reversible), and **delete** it for good.
+Documents to review have a *Discard* control that is drawn disabled because no server method exists, and a reference already in a library cannot leave it. The maintainer wants three acts, wherever a reference with a PDF is shown: **include** a waiting document (`imports.promote`, already built), **exclude** a library reference (back to Documents to review, reversible), and **delete** it for good.
 
 What the records already say, checked before deciding:
 
@@ -26,7 +26,7 @@ ADR-0005, 0009, 0010, 0011, 0056 and 0057 agree with each other on all of this. 
 
    ```json
    { "recordVersion": 1, "id": "EX-0001", "sourceId": "S-0001", "op": "exclude",
-     "actor": { "id": "human:eduardo" }, "ts": "2026-11-02T10:00:00Z",
+     "actor": { "id": "human:ana" }, "ts": "2026-11-02T10:00:00Z",
      "reason": "off topic", "inboxId": "D-0007" }
    ```
 

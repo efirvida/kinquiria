@@ -1,7 +1,7 @@
 # ADR-0083 — An outside agent can work with a project, through MCP
 
 **Date:** 2026-12-24
-**Status:** Proposed. The owner asked for it on 2026-12-24, to be built last. The details below are a first proposal and wait for the owner.
+**Status:** Proposed. The maintainer asked for it on 2026-12-24, to be built last. The details below are a first proposal and wait for the maintainer.
 **Implementation:** none.
 **Extends:** [ADR-0045](0045-acp-driver-for-external-agents.md), which names an MCP server for the notebook tools and does not decide it
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md), [ADR-0013](0013-desktop-workbench.md), [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md), [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md)
@@ -35,7 +35,7 @@ One MCP server serves both: ADR-0045 already needs one to give its agents the no
 - **A server on the network, for agents on the web.** Useful, and needs accounts, encryption and another view of security. Not in this record.
 - **Everything the application can do as a tool.** Several hundred methods: a model chooses badly among them, and many of them are decisions of a person.
 
-## To be decided by the owner
+## To be decided by the maintainer
 
 - Whether an outside agent may run code after one permission for the session, or asks each time.
 - Which questions of permission are shown when the application is closed: this proposal refuses what needs one, and says to open it.
@@ -44,8 +44,8 @@ One MCP server serves both: ADR-0045 already needs one to give its agents the no
 
 - The tools of the harness, today bound to the extension interface of Pi, need a form that does not depend on it. That is the larger part of the work, and serves ADR-0045 too.
 - Settings needs a mockup for the page of connected agents, shared with ADR-0045.
-- Tests need an outside agent that stands in for the real ones, and one trial with a real one that the owner allows.
+- Tests need an outside agent that stands in for the real ones, and one trial with a real one that the maintainer allows.
 
 ## Review of 2026-12-25: can it be built, and what does it give
 
-It gives much to a person who already works in an outside agent, and it can be built, but it is the largest piece left: the tools are written against the extension interface of Pi, and making them independent of it is most of the work. The owner asked for it last, and two questions are the owner's (whether running code asks once for a session or every time; which questions are shown when the application is closed). It stays proposed and is built after the other records, with its mockup first.
+It gives much to a person who already works in an outside agent, and it can be built, but it is the largest piece left: the tools are written against the extension interface of Pi, and making them independent of it is most of the work. The maintainer asked for it last, and two questions are the maintainer's (whether running code asks once for a session or every time; which questions are shown when the application is closed). It stays proposed and is built after the other records, with its mockup first.

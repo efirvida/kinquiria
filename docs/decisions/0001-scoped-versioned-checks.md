@@ -4,7 +4,7 @@
 **Status:** Accepted (design intent only; not implemented or experimentally validated)
 **Implementation (2026-10-24):** `packages/core/src/checks.ts`; revision-bound queries in `packages/ledger/src/engine.ts`; subagent reports that cannot say a global verdict in `packages/core/src/subagent.ts`.
 **Supersedes:** —
-**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §7.4, §12, §17, §24; [M0 protocol](../../odd/tasks/srh-m0-spike.md)
+**Related:** [ARCHITECTURE.md, design rules](../../ARCHITECTURE.md#design-rules); [ADR-0003](0003-incremental-validation-roadmap.md) (M0, the trial of this contract)
 
 ## Context
 
@@ -20,7 +20,7 @@ Separate author/reviewer roles and contexts where feasible, recording exposure a
 
 ## Amendment — declared claim scope and semantic-support judging (M0-lite round 2)
 
-**Added after the first M0-lite run** (verdict REVISE, `experiments/m0-lite/results/report.md` finding 3). The first round produced three reviewer/author disagreements, each an undefined point rather than a reviewer error: a `mentions` link whose content contradicts the claim, semantic support of a computed output blending into method validity, and refutation hinging on an ambiguous term. This amendment freezes the rules before any round-2 output; it changes no already-recorded result.
+**Added after the first M0-lite run** (October 2026: one paper, nine diagnostic cases, 33 check records; verdict: revise). The first round produced three reviewer/author disagreements in 12 semantic judgments, each an undefined point rather than a reviewer error: a `mentions` link whose content contradicts the claim, semantic support of a computed output blending into method validity, and refutation hinging on an ambiguous term. This amendment freezes the rules before any round-2 output; it changes no already-recorded result.
 
 **Decision (added):**
 
@@ -29,7 +29,7 @@ Separate author/reviewer roles and contexts where feasible, recording exposure a
 3. **Computed outputs are judged on what they state.** Semantic support of a run output asks only whether the output states the asserted result, at the asserted place, with the asserted units/precision. Whether the computed quantity is physically or methodologically valid is `methodological-assessment`; whether the run reproduces is `execution-reproduction`. No dimension borrows another's verdict.
 4. **Refutation requires contradiction, not difference.** A `refutes` relation needs content that contradicts the claim under the declared scope — not a different experiment, an unexplained number, or a neighboring claim.
 
-The full reviewer procedure operationalizing these rules for the M0-lite experiment is frozen in [`experiments/m0-lite/semantic-procedure.md`](../../experiments/m0-lite/semantic-procedure.md).
+For the M0-lite trial these rules were written as a reviewer procedure and frozen before any output of round 2. It adds two outcomes that the rules leave implicit: a claim whose plain text is ambiguous and declares no scope, and a passage that cannot be resolved, are both `inconclusive`, with a limitation that says why. The blind reviewer does not see the expected results.
 
 ## Options considered
 
@@ -67,4 +67,4 @@ Accepted intent does not settle the serialization or UI. The skeleton in `packag
 
 ## Compliance
 
-Implements preimplementation review S3, S4, S6 and S7. Revises the global-status and mechanical-oracle implications in architecture §7.4, §12 and §24, with reviewer limitations in §17. Companion [ADR-0002](0002-recoverable-portable-ledger.md) addresses durable revision binding. All scientific M0 observations remain pending.
+Implements preimplementation review S3, S4, S6 and S7. Replaces two ideas of the first design: one global status for a claim, and a mechanical check that settles more than the property it tests. It also states the limits of a reviewer: another context or another model is separation, not independence. Companion [ADR-0002](0002-recoverable-portable-ledger.md) addresses durable revision binding. All scientific M0 observations remain pending.

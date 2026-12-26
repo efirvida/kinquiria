@@ -1,7 +1,7 @@
 # ADR-0034 — The Manuscripts view draws review comments, tracked changes, claim chips and a rendered PDF that no server method serves yet
 
 **Date:** 2026-10-30
-**Status:** Accepted (2026-12-10, acceptance review; the rule is in force; the review layer to build before the first version is released). History: Proposed (the owner's decision, 2026-10-30: build the structure of the mockup, draw what has no method behind it as unavailable, and allow only the data-bearing names below to differ)
+**Status:** Accepted (2026-12-10, acceptance review; the rule is in force; the review layer to build before the first version is released). History: Proposed (the maintainer's decision, 2026-10-30: build the structure of the mockup, draw what has no method behind it as unavailable, and allow only the data-bearing names below to differ)
 **Implementation (2026-12-10):** the manuscript is a viewer of the document host since ADR-0060: `renderer/viewers/manuscript/ManuscriptViewer.tsx`, compared by the parity gate with `files-manuscript.html`. The build is real since phase M (ADR-0068), so decision 3's "no TeX toolchain" no longer holds. `tests/ui/parity-allowlist.json` has no entry that cites this record.
 **Supersedes:** — (it narrows what ADR-0013 decisions 4, 5, 7 and 20 and ADR-0022 leave unbuilt in this view)
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 4 (the agent's writes are proposals), decision 5 (the manuscript editor), decision 20 (the TeX toolchain is not shipped); [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md) (writing assistance in the editor); [ADR-0016](0016-ledger-and-code-harness.md) (the ledger is the only authority on claims); [ADR-0033](0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md) (the same rule for maps and notebooks)
@@ -37,7 +37,7 @@ Load-bearing: the agent's changes are proposals that a person accepts (ADR-0013 
 ## Consequences
 
 - The screen passes the structural parity gate with exactly the allowances of decision 3, in light and dark.
-- A person cannot save from a button. This follows from the mockup; if the owner wants it back it needs a mockup first.
+- A person cannot save from a button. This follows from the mockup; if the maintainer wants it back it needs a mockup first.
 - When a server method for comments, tracked changes, claims or a rendered page lands, its allowances are removed from the allowlist in the same change that wires the element.
 - The seed rejects the fixture's stale proposal, because the mockup has one waiting proposal and no state for a stale one; the app still shows a stale proposal as it did, with Accept off.
 
@@ -49,11 +49,11 @@ Consequences say the screen passes with exactly the allowances of decision 3. In
 
 **Accepted.** Comments, tracked changes and ghost proposals were listed as waiting by ADR-0066 and are now built before the release.
 
-**Decided by the owner (2026-12-10):** `manuscript.html` is retired; the specification of the manuscript is `files-manuscript.html` and its state pages. Decision 3's allowances for Reply, Resolve and Re-anchor go with the retired page: the app draws what `files-manuscript.html` draws. To do: remove `manuscript.html`, its styles and its tests in one unit, after checking that nothing it draws is missing from `files-manuscript.html`; what is missing is asked of the owner, not dropped.
+**Decided by the maintainer (2026-12-10):** `manuscript.html` is retired; the specification of the manuscript is `files-manuscript.html` and its state pages. Decision 3's allowances for Reply, Resolve and Re-anchor go with the retired page: the app draws what `files-manuscript.html` draws. To do: remove `manuscript.html`, its styles and its tests in one unit, after checking that nothing it draws is missing from `files-manuscript.html`; what is missing is asked of the maintainer, not dropped.
 
 **To build:** the anchored sidecar for comments (shared with ADR-0022 layer 2), then Suggesting as a real mode. Until then the mode stays a disabled label that says it is not built.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
 
 ## Amendment (2026-12-24): where a comment or a suggestion is anchored
 

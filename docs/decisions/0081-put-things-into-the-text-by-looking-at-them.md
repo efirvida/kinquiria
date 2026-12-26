@@ -1,7 +1,7 @@
 # ADR-0081 — Things are put into the text by looking at them
 
 **Date:** 2026-12-23
-**Status:** Accepted. The owner asked for it: a window with a search and a preview reached from the completion, the same for figures and anything else that can be referenced, and a bar for what is not standard LaTeX.
+**Status:** Accepted. The maintainer asked for it: a window with a search and a preview reached from the completion, the same for figures and anything else that can be referenced, and a bar for what is not standard LaTeX.
 **Implementation:** built, `viewers/manuscript/` (`InsertDialog`, `Preview`, `InsertBar`, `CitePopup`, `useCompletions`).
 **Extends:** [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md) decision 8, [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md)
 **Related:** [ADR-0075](0075-a-simpler-shell-and-nothing-dead-on-screen.md)

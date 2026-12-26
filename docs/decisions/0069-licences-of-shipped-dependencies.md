@@ -1,8 +1,8 @@
 # ADR-0069 — Licences of the dependencies the application ships
 
 **Date:** 2026-12-08
-**Status:** Accepted for the first version (checked by the orchestrator against `pnpm licenses list --prod`, the packages' own LICENSE files and the upstream repositories)
-**Related:** [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) (Jspreadsheet CE), [ADR-0066](0066-first-version-scope.md) (T6.1), `tests/ui` mockup rules
+**Status:** Accepted for the first version (checked against `pnpm licenses list --prod`, the packages' own LICENSE files and the upstream repositories)
+**Related:** [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) (Jspreadsheet CE), [ADR-0066](0066-first-version-scope.md), `tests/ui` mockup rules
 
 ## Context
 
@@ -12,18 +12,18 @@ The first release ships third-party code. Before tagging 0.1.0 the licences of t
 
 1. **Permissive licences are accepted without further record:** MIT (213 packages), Apache-2.0 (47), ISC (18), BSD-3-Clause (15), BlueOak-1.0.0, 0BSD, Unlicense, and the dual licences `MIT OR Apache`, `MIT OR CC0-1.0`. The named libraries of the first version are all of these: Monaco 0.58.0 (MIT), pdf.js `pdfjs-dist` 6.4.299 (Apache-2.0), `@llamaindex/liteparse` 2.17.0 (Apache-2.0), `franc-min` 6.2.0 (MIT), `@huggingface/transformers` 4.3.1 (Apache-2.0), `onnxruntime-node`/`-web` (MIT), `jspreadsheet-ce` 5.0.4 and `jsuites` 5.13.5 (MIT; the package carries a LICENSE file, and the upstream repository `jspreadsheet/ce` is MIT), `sharp` 0.35.5 (Apache-2.0), `sqlite-vec` (MIT OR Apache).
 2. **Dual licences with a permissive choice** (`dompurify` MPL-2.0 OR Apache-2.0; `node-forge` BSD-3-Clause OR GPL-2.0): we take the permissive one (Apache-2.0 and BSD-3-Clause).
-3. **`@img/sharp-libvips-linux-x64` is LGPL-3.0-or-later** (libvips and its dependencies, shipped as a prebuilt shared library that `sharp` loads). It is dynamically linked and unmodified, which LGPL-3.0 allows. The packaged application must keep the notice and the library replaceable (do not statically bundle it into a single binary); the licence text goes in the application's third-party notices (T6.4).
-4. **Ten packages publish no licence at all** (no `license` field, no LICENSE file): `@jspreadsheet/formula` 2.0.2 and the `@lemonadejs/*` components (calendar, color, contextmenu, dropdown, modal, rating, switch, tabs, topmenu), which `jspreadsheet-ce` and `jsuites` pull in. Their umbrella repositories are MIT (`jspreadsheet/ce`, `lemonadejs/lemonadejs`), but a package without a licence grants nothing by itself. **Decision for the first version: ship them, on the basis of the MIT umbrella, and record the gap as a risk.** Before the public release, T6.4 sends the owner a short note to ask the upstream project to add the licence to each package (an issue on `jspreadsheet/ce`), and the third-party notices say "MIT, per the upstream repository". If upstream refuses or says otherwise, the CSV table editor (ADR-0060) is the part to replace.
+3. **`@img/sharp-libvips-linux-x64` is LGPL-3.0-or-later** (libvips and its dependencies, shipped as a prebuilt shared library that `sharp` loads). It is dynamically linked and unmodified, which LGPL-3.0 allows. The packaged application must keep the notice and the library replaceable (do not statically bundle it into a single binary); the licence text goes in the application's third-party notices.
+4. **Ten packages publish no licence at all** (no `license` field, no LICENSE file): `@jspreadsheet/formula` 2.0.2 and the `@lemonadejs/*` components (calendar, color, contextmenu, dropdown, modal, rating, switch, tabs, topmenu), which `jspreadsheet-ce` and `jsuites` pull in. Their umbrella repositories are MIT (`jspreadsheet/ce`, `lemonadejs/lemonadejs`), but a package without a licence grants nothing by itself. **Decision for the first version: ship them, on the basis of the MIT umbrella, and record the gap as a risk.** Before the public release, the maintainer receives a short note to ask the upstream project to add the licence to each package (an issue on `jspreadsheet/ce`), and the third-party notices say "MIT, per the upstream repository". If upstream refuses or says otherwise, the CSV table editor (ADR-0060) is the part to replace.
    **Settled on 2026-12-23:** ADR-0072 removed `jspreadsheet-ce` and `jsuites`, and the ten packages with them. None is shipped, and no upstream request is needed.
 4a. **`@llamaindex/liteparse` 2.17.0 is Apache-2.0 and carries a prebuilt native addon per platform** (one platform package, 23 to 41 MB, loaded at run time). It is an optional member of the PDF reader (ADR-0032): when it cannot be loaded the reader answers with `degraded: ["tables", "regions"]`.
 5. **Python and R packages** installed by the environments feature (ADR-0061) are the person's own and are not shipped.
 
 ## Consequences
 
-- Nothing blocks 0.1.0. One open item for the owner: the upstream licence request in decision 4.
+- Nothing blocks 0.1.0. One open item for the maintainer: the upstream licence request in decision 4.
 - A licence check is cheap to repeat: `pnpm licenses list --prod --json`; a new `Unknown` or a copyleft entry (GPL, AGPL, LGPL other than libvips) in that list needs a line here before it is merged.
 
-## Addition of 2026-12-09 — LTeX+ is fetched, not shipped (M8a, T2.4)
+## Addition of 2026-12-09 — LTeX+ is fetched, not shipped
 
 The grammar and spelling server of the manuscript editor is `ltex-ls-plus` 19.0.0 (the maintained fork of LTeX, GitHub `ltex-plus/ltex-ls-plus`, published 2026-11-23). **The application does not ship it and does not link it.** The person asks for it in Settings > Editor and LaTeX > Grammar and spelling, confirms, and the application downloads the release asset that bundles its Java runtime into `<app data>/tools/ltex-plus/` (`packages/workbench-server/src/ltex-tool.ts`), the same way it fetches Tectonic. It later runs it as a separate process over stdio. A download the person made on their own computer is not distribution by us; the licences are recorded because the tool is named in the product and its notices are shown.
 
@@ -33,11 +33,11 @@ Read in the downloaded `ltex-ls-plus-19.0.0-linux-x64.tar.gz` (`LICENSE.md`, `AC
 2. **LanguageTool, inside it: LGPL-2.1-or-later.** The jars are in `lib/` (172 files), unmodified, replaceable by the person.
 3. **The bundled Java runtime: OpenJDK 21.0.10+7, GPL-2.0 with the Classpath Exception and the OpenJDK Assembly Exception** (`jdk-21.0.10+7/legal/java.base/LICENSE` and `ASSEMBLY_EXCEPTION`). Running a program on it does not make that program GPL; we do not combine it with ours.
 4. The other notices in `ACKNOWLEDGMENTS.md` are permissive: Eclipse LSP4J (EDL-1.0, also EPL-1.0), flexmark-java (BSD-2-Clause), Gson, Jansi and Picocli (Apache-2.0). They travel inside the downloaded tree.
-5. The release's own `LICENSE.md`, `ACKNOWLEDGMENTS.md` and the JDK's `legal/` folder are kept in the folder the application makes, unchanged, so the notices travel with the tool. A later change that **ships** the archive inside the installer, or bundles a Java runtime of ours, reopens this: then the third-party notices (T6.4) must carry the MPL-2.0, LGPL-2.1+ and GPL-2.0+CPE texts and the source offer.
+5. The release's own `LICENSE.md`, `ACKNOWLEDGMENTS.md` and the JDK's `legal/` folder are kept in the folder the application makes, unchanged, so the notices travel with the tool. A later change that **ships** the archive inside the installer, or bundles a Java runtime of ours, reopens this: then the third-party notices must carry the MPL-2.0, LGPL-2.1+ and GPL-2.0+CPE texts and the source offer.
 
 Pinned release: linux-x64 321,007,604 bytes, sha256 `17a8e662…0d80b` (the sha256 GitHub publishes for the asset, also computed on the downloaded file); the other five platforms' sizes and sha256 are in `ltex-tool.ts`. Hosts contacted: `github.com`, which redirects to `release-assets.githubusercontent.com`.
 
-## Addition of 2026-12-10 — LTeX+ is run, and no dependency is added for it (M8b, T2.4)
+## Addition of 2026-12-10 — LTeX+ is run, and no dependency is added for it
 
 The application now starts the LTeX+ it fetched (above) as a child process and speaks to it over its standard input and output: `packages/workbench-server/src/ltex-checker.ts` (the process) and `lsp.ts` (the protocol).
 
@@ -53,7 +53,7 @@ The viewer of `.h5` and `.hdf5` files reads them in the server with **`h5wasm` 0
 1. **Licence, read in the package's `LICENSE.txt`** (its `package.json` says `SEE LICENSE IN LICENSE.txt`, so `pnpm licenses list` shows it under that name and not under a known identifier):
    - h5wasm itself: the **NIST software statement**. Software made by employees of the United States government, not subject to copyright in the United States; it may be used, copied, changed and distributed, provided the whole notice is kept and NIST is acknowledged as the source. Permissive, with a notice to keep.
    - the HDF5 library inside it: the **HDF5 licence of The HDF Group** (BSD-3-Clause in form: redistribution in source and binary with the copyright notice, the conditions and the disclaimer; no use of the names to endorse). It carries a further notice for the parts made at Lawrence Berkeley National Laboratory, of the same kind.
-   Both are accepted under decision 1's rule (permissive). What they ask is that their notices travel with the application: `LICENSE.txt` is shipped as it is inside `node_modules/h5wasm/`, and the third-party notices of the application (T6.4) name NIST and The HDF Group.
+   Both are accepted under decision 1's rule (permissive). What they ask is that their notices travel with the application: `LICENSE.txt` is shipped as it is inside `node_modules/h5wasm/`, and the third-party notices of the application name NIST and The HDF Group.
 2. **What is shipped of it.** Only `dist/esm` is loaded. `electron-builder.yml` leaves out the package's other builds (`dist/node`, `dist/iife`), its sources and its tests: about 10 MB less.
 3. **Which build, and why.** The package has a build for Node (`h5wasm/node`) that gives the library the file system of the computer. It is **not** used: an HDF5 file can name other files (a link to another file, values kept in another file, a table made of other files), and with that build a file somebody sent could make the application read any file of the computer and show its bytes as numbers. `hdf5.ts` uses the build with a file system in memory and puts in it the one file that is open, whose bytes are read from the disk as the library asks for them. Checked with a file that names `/etc/hostname` as the place of its values (`src/fixtures/hdf5-kinds.h5`, `hdf5.test.ts`).
 4. **Not shipped:** `h5wasm-plugins` (an optional peer: the LZF, Blosc, Zstandard, LZ4 and other filters). A table packed with one of them says that it could not be read. Adding it later needs a line here (its filters have licences of their own).

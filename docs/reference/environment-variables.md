@@ -86,7 +86,7 @@ Read through `envSetting` (`packages/harness/src/env.ts`): each is `KINQUIRIA_<N
 
 | Variable | Effect |
 | --- | --- |
-| `KINQUIRIA_TRACE_FULLTEXTS` | A file to which the decisions of a full-text download are appended: which sites were tried and what they answered. No headers and no cookies are written. The download module itself (`packages/discovery/src/acquire.ts`) reads the older name `GS_TRACE_FULLTEXTS`. |
+| `KINQUIRIA_TRACE_FULLTEXTS` | A file to which the decisions of a full-text download are appended: which sites were tried and what they answered. No headers and no cookies are written. |
 
 ## Tests only
 

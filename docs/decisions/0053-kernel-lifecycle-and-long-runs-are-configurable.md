@@ -1,15 +1,15 @@
 # ADR-0053 — The kernel's lifecycle and long runs are configurable, with stable defaults
 
 **Date:** 2026-11-02
-**Status:** Accepted (owner's direction). Decisions 1, 2, 3, 5 and 6 built (`settings.ts:52-60`, `kernel.ts:76`, `server.ts:463-469`, `KernelCard.tsx:119-137`); decision 4 (the Jobs lane) not built. Corrected 2026-12-08 by the T6.3 audit.
+**Status:** Accepted (maintainer's direction). Decisions 1, 2, 3, 5 and 6 built (`settings.ts:52-60`, `kernel.ts:76`, `server.ts:463-469`, `KernelCard.tsx:119-137`); decision 4 (the Jobs lane) not built. Corrected 2026-12-08 by an audit against the code.
 **Implementation:** none. Today: idle stop 300 s fixed and cell wall limit 120 s fixed (`packages/workbench-server/src/kernel.ts`), Interrupt and Restart drawn disabled (`notebook.html`), compute runs capped at 600 s (`packages/compute/src/local.ts`).
 **Supersedes:** ADR-0044 decision 7's fixed 300 s default.
-**Related:** [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs card); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [research note](../research/2026-11-claude-science-notebook-execution.md) §2
+**Related:** [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs card); [ADR-0042](0042-execution-environment-and-isolation-provenance.md)
 
 ## Context
 
-Three questions from the Claude Science comparison were put to the owner: how long an idle kernel lives, whether
-Interrupt works, and how runs longer than a few minutes are handled. The owner asked for what is most intuitive,
+Three questions from the Claude Science comparison were put to the maintainer: how long an idle kernel lives, whether
+Interrupt works, and how runs longer than a few minutes are handled. The maintainer asked for what is most intuitive,
 stable and configurable. Claude Science reaps idle kernels after 1 800 s (user range 60–21 600 s), kills the kernel
 on a cell timeout, and runs long work as jobs with a deadline, a grace period and a harvest.
 
@@ -27,7 +27,7 @@ on a cell timeout, and runs long work as jobs with a deadline, a grace period an
    process, a deadline (default **4 h**, up to **72 h**), a grace period (default **60 s**) and a harvest of its
    outputs; the notebook stays usable. Each job can set its own deadline.
 5. **Where it is configured.** Idle and cell limits per project in Settings, with the defaults above; the deadline per
-   job when it is started. The exact page and controls need mockup changes (owner to approve).
+   job when it is started. The exact page and controls need mockup changes (maintainer to approve).
 6. **Stability first.** A setting outside its range is refused with the reason, never clamped silently.
 
 ## Open

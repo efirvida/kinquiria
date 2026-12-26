@@ -1,17 +1,17 @@
 # ADR-0045 — An ACP v1 driver for external agents
 
 **Date:** 2026-11-01
-**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed (implemented: `AcpDriver`, opt-in, not wired to any UI yet); still opt-in and not wired to a UI.
+**Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed (implemented: `AcpDriver`, opt-in, not wired to any UI yet); still opt-in and not wired to a UI.
 **Implementation:** `packages/driver/src/acp.ts`, `packages/driver/src/acp.test.ts`, `packages/driver/src/acp-agent.fixture.mjs` (a fake agent for tests only)
 **Supersedes:** —
-**Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) (drivers behind an adapter); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [`docs/research/2026-11-agentic-notebook-landscape.md`](../research/2026-11-agentic-notebook-landscape.md); [`odd/tasks/agent-notebook-tools.md`](../../odd/tasks/agent-notebook-tools.md)
+**Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) (drivers behind an adapter); [ADR-0044](0044-local-python-kernel-for-the-notebook.md)
 
 ## Context
 
 The driver package speaks two things today: Pi's SDK and a scripted replay. Every other agent would need
 its own integration, which is the exact problem the **Agent Client Protocol** exists to remove.
 
-The landscape research established the terms: ACP is JSON-RPC 2.0 over **stdio only**, newline-delimited;
+The specification, read in November 2026, sets the terms: ACP is JSON-RPC 2.0 over **stdio only**, newline-delimited;
 the client spawns the agent as a subprocess; the protocol version is an integer and **1 is stable while 2 is
 Draft**; and about fifty agents implement it (Claude Agent, Codex, Gemini CLI, Copilot, Goose, OpenCode,
 Cursor, and more). One adapter is the difference between integrating agents and integrating a protocol.

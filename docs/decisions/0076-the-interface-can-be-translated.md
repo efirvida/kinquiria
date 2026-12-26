@@ -1,7 +1,7 @@
 # ADR-0076 — The interface can be translated
 
 **Date:** 2026-12-23
-**Status:** Accepted in intent (owner, 2026-12-23: *"tambien necesitariamos internacionalizacion de la UI"*). The decisions below are the agent's, to review.
+**Status:** Accepted in intent (maintainer, 2026-12-23: *"tambien necesitariamos internacionalizacion de la UI"*). The decisions below are the agent's, to review.
 **Implementation:** the interface is in English and Spanish (`packages/workbench-app/src/renderer/i18n/`, `pnpm --filter @kinquiria/workbench-app i18n:extract` and `i18n:check`). Left: the sentences that the server writes.
 **Related:** [ADR-0065](0065-appearance-editor-colour-schemes-and-text-size.md), [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md) (the language of the manuscript, a different thing), [ADR-0069](0069-licences-of-shipped-dependencies.md)
 
@@ -24,7 +24,7 @@ No record covers the language of the interface. All its text is English and writ
 
 ## Order
 
-The simplification changes most of the text, so translation goes with it: each screen is extracted when it is rebuilt. The shell is first. Spanish is written by the agent and reviewed by the owner.
+The simplification changes most of the text, so translation goes with it: each screen is extracted when it is rebuilt. The shell is first. Spanish is drafted with a model and reviewed by the maintainer.
 
 ## Alternatives
 

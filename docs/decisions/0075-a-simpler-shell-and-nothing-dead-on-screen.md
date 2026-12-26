@@ -1,14 +1,14 @@
 # ADR-0075 — A simpler shell, and nothing on screen that does nothing
 
 **Date:** 2026-12-23
-**Status:** Accepted (owner, 2026-12-23: the rules of the interface review, and icons without names in the side bar unless the person asks for them)
+**Status:** Accepted (maintainer, 2026-12-23: the rules of the interface review, and icons without names in the side bar unless the person asks for them)
 **Implementation:** built: the shell, and the pages one by one (`shell-foryou.spec.ts`, `parity.spec.ts`).
 **Supersedes:** "drawn in the unavailable state" for what is not built, in [ADR-0033](0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md), [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) and [ADR-0066](0066-first-version-scope.md) section 2; the Agent, Review and Claim tabs of every dock
-**Related:** [the review](../design/ux-review-2026-12-23.md), which gives each decided feature its place; [ADR-0013](0013-desktop-workbench.md); [ADR-0073](0073-analysis-scripts-beside-notebooks.md)
+**Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0073](0073-analysis-scripts-beside-notebooks.md)
 
 ## Context
 
-The records decide 418 features that reach the screen and a third are built. The owner does not want a person to be overwhelmed.
+A review of the interface on 2026-12-23 read the 72 records of that day, the 70 mockup pages and the code. The records decide 418 features that reach the screen; 144 are built, 72 in part and 199 not. 53 of the 70 pages show 40 or more controls at once, the worst 90. *Review* did nothing in any of its ten docks, and the same answer to a suggestion had five names. The maintainer does not want a person to be overwhelmed.
 
 ## Decision
 
@@ -18,7 +18,14 @@ The records decide 418 features that reach the screen and a third are built. The
 4. **The side bar shows icons only.** The name is the tooltip and the accessible name. *Settings > Appearance > Side bar* can show the names too.
 5. **The dock has *Agent*, *Details* and *Review*,** and at most one tool tab of the view. *Review* appears when there is something to review.
 6. **The status bar shows what runs and what is wrong.** An idle kernel, the environment, the encoding and a working sandbox are not shown there.
-7. The other rules and limits are those of the review.
+7. The other rules and limits are those of the review:
+   - Daily work is in view, weekly work is one click away, audit detail is under *Details*, and set-up is in Settings.
+   - One list, *For you*, holds what waits for the person. It leads to the place, and answers in the row only when the question is small.
+   - A suggestion is *Accept / Reject* and a permission is *Allow / Deny*. A decision is taken once, with no second dialog.
+   - One filled button per region; the actions of a row appear on the selected, hovered or focused row; one *Filters* and one *…* per page; a folded section shows its count.
+   - Plain words. An explanation lives in the empty state or behind an information button.
+   - Limits of a page: 40 controls in view when it opens; 6 controls and *…* in its header; 5 sections in a side panel; 3 tabs and one tool tab in a dock; 3 items in the status bar when nothing is wrong; 8 rows in a context menu; 8 rows in Settings.
+   - Never hidden, whatever the page: evidence against beside evidence for; *inconclusive* and *not checked*, never shown as a pass; the *n* of every figure; what was not found or not enriched; a passage that lost its place; a save conflict and the unsaved mark; what a cut diff or output leaves out; a blocked suggestion and its reason; the state of the kernel; an overridden setting. There is no single "verified" mark.
 
 ## Consequences
 
@@ -28,7 +35,7 @@ The records decide 418 features that reach the screen and a third are built. The
 
 ## Amendment 2026-12-24: the agent without a model
 
-The owner asked for it: AI is optional, so a person who never set up a model must not meet controls that need one. It replaces "no model" in decision 2 with these cases. The mockup of any page draws the first and the third with `?model=none` and `?model=down` in its address (`docs/design/mockups/no-model.js`).
+The maintainer asked for it: AI is optional, so a person who never set up a model must not meet controls that need one. It replaces "no model" in decision 2 with these cases. The mockup of any page draws the first and the third with `?model=none` and `?model=down` in its address (`docs/design/mockups/no-model.js`).
 
 1. **No model was ever set up.** A control that needs the agent, inside a page that works by hand too, is not drawn: buttons, rows of menus, offers and the words that announce them. No empty group, separator or heading is left behind.
 2. **Where the agent is what the place is for,** one line says "The agent needs a model." and one button opens *Settings › Models*: the Agent page, the *Agent* tab of every dock, a review by the panel, the question of Discover, the empty review queue. What can be done by hand is said there and stays in front.

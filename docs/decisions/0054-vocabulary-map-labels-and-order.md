@@ -1,7 +1,7 @@
 # ADR-0054 — Vocabulary map: legend colours by top-level theme, connection names in id order, "All in the path" (also on Keywords)
 
 **Date:** 2026-11-02
-**Status:** Accepted (owner's direction, 2026-11-02, as direction; decisions 2 and 3 are documented differences between the app and `vocabulary-map.html`)
+**Status:** Accepted (maintainer's direction, 2026-11-02, as direction; decisions 2 and 3 are documented differences between the app and `vocabulary-map.html`)
 **Implementation:** `packages/workbench-app/src/renderer/views/library/VocabularyMap.tsx` (legend, scope buttons, connection names) and `packages/workbench-app/src/renderer/views/library/vocabulary-map.ts` (`themeGroups`, connection ordering). Mockup change of decision 1: `docs/design/mockups/vocabulary-map.js`, `vocabulary-map.html`, `vocabulary-map.css`.
 **Related:** [ADR-0040](0040-taxonomy-has-no-versions-only-a-change-log.md) (themes and their Includes); [ADR-0013](0013-desktop-workbench.md) (decision 18: live counts of the library path).
 
@@ -41,5 +41,5 @@ legend and node colours named four themes (Joints, Fatigue, Modelling, Testing) 
   never names the wrong library.
 - Negative: the parity gate lists these differences in `tests/ui/parity-allowlist.json` (citing decisions 2 and 3); a
   person comparing the mockup with the app sees the other order and "the path".
-- Reconsider when the app can name the first of several libraries, or when the owner wants connection names in the
+- Reconsider when the app can name the first of several libraries, or when the maintainer wants connection names in the
   order the person selected them.

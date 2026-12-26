@@ -1,7 +1,7 @@
 # ADR-0080 — The writer learns a voice from the field, the journal and the person
 
 **Date:** 2026-12-23
-**Status:** Proposed. The owner asked for a writer that learns from the referenced articles and takes a tone suited to the journals of the subject (2026-12-23).
+**Status:** Proposed. The maintainer asked for a writer that learns from the referenced articles and takes a tone suited to the journals of the subject (2026-12-23).
 **Implementation:** none.
 **Extends:** [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md) decision 4
 **Related:** [ADR-0023](0023-pre-submission-readiness.md) decision 1, [ADR-0025](0025-project-descriptor.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
@@ -45,4 +45,4 @@ A study of everyday authors found that models come close to a style in structure
 
 ## Review of 2026-12-25: can it be built, and what does it give
 
-It can be built without anything that is missing on a computer: the full texts are in the library and the counting needs no model. It gives something to every text the writer drafts, and it was the owner's own idea. It is worth building, in two parts: first decisions 1 to 5, 7 and 8 with the counted features and the page of the voice (a mockup first), and decision 6, which is a check of copied runs of words that is also useful alone; decision 9 (learning from corrections) after there is use to learn from. Still open and the owner's: whether texts under a closed licence may be read for it, and what of them may reach a provider. Until that is said, only the counts leave the texts, and no sentence of a source is sent.
+It can be built without anything that is missing on a computer: the full texts are in the library and the counting needs no model. It gives something to every text the writer drafts, and it was the maintainer's own idea. It is worth building, in two parts: first decisions 1 to 5, 7 and 8 with the counted features and the page of the voice (a mockup first), and decision 6, which is a check of copied runs of words that is also useful alone; decision 9 (learning from corrections) after there is use to learn from. Still open and the maintainer's: whether texts under a closed licence may be read for it, and what of them may reach a provider. Until that is said, only the counts leave the texts, and no sentence of a source is sent.

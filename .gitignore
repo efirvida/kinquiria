@@ -39,37 +39,31 @@ Thumbs.db
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# M0-lite: copyrighted paper and its full-text derivatives
+# Trials: copyrighted papers, their text, renders and private outputs are never committed
 experiments/m0-lite/private/
 experiments/m0-r2/private/
 
 # Python bytecode
 __pycache__/
 
-# M3 private raster/SVG caches
+# More private material of the trials
 experiments/m3/private/
 
-# M6 private working directory (copyrighted paper renders and build output)
 experiments/m6/work/
 experiments/m6-case2/work/
 
-# M4 reuse test exports (contain the M6 copyrighted renders)
 experiments/m4/private/
 
-# M2 real BibTeX case: owner bibliography (kept private until owner says otherwise)
 experiments/m2-bib/private/
 
-# M0 live extraction: isolated ledger, raw model output and sessions
 experiments/m0-extraction/work/
 
-# M6 human review packet: copyrighted PDFs
 experiments/m6-human/private/
 
-# RAG spike: extracted text of the owner's PDFs and model caches
 experiments/rag-spike/private/
 experiments/rag-spike/node_modules/
 
-# Working folders of the design tool: designs and brand sources live here locally and are synced into docs/design/mockups, which is what is versioned.
+# Working folder of the design tool. What is versioned is docs/design/mockups
 /design/
 
 # Playwright MCP session output

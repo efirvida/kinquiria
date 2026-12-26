@@ -4,7 +4,7 @@
 **Status:** Accepted (intent, 2026-12-10, acceptance review; built 2026-12-24). History: Proposed (no spike run)
 **Implementation (2026-12-24):** `packages/writing` reads the text (rules, numbers, sentences); `workbench-server/src/submission.ts` puts the check together and keeps it; `renderer/views/files/check/` draws `submission-check.html`. See the amendment of that date for what is not built.
 **Supersedes:** —
-**Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md); [research addendum](../research/2026-10-competitive-landscape.md)
+**Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md); [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md)
 
 ## Context
 
@@ -18,7 +18,7 @@ Constraints:
 2. **A tool's rules belong to a version.** Journal requirements and guidelines change; a result is bound to the version it used.
 3. **Deterministic first.** A model may find the passage for a guideline item; it does not decide that the item is met.
 4. **The disclosure statement is a fact about records, not about style.**
-5. **UI needs mockup pages** (`CLAUDE.md` rule 1).
+5. **UI needs mockup pages** ([the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)).
 
 ## Decision
 
@@ -108,8 +108,8 @@ Constraints:
 - **ADR-0020:** retraction signal for reference integrity.
 - **ADR-0021:** measured before claimed.
 - **ADR-0022:** origin of accepted rewrites.
-- **`CLAUDE.md` rule 1:** no UI before a mockup.
-- **Reconsider if:** on the owner's own manuscripts the numeric checks produce more false alarms than findings, or if journals begin to require a machine-readable AI-use format that differs from a prose statement.
+- **[The mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification):** no UI before a mockup.
+- **Reconsider if:** on the maintainer's own manuscripts the numeric checks produce more false alarms than findings, or if journals begin to require a machine-readable AI-use format that differs from a prose statement.
 
 ## Amendment: acceptance review (2026-12-10)
 
@@ -120,7 +120,7 @@ Constraints:
 2. A number the checks cannot read (a table kept as an image, a figure) is reported as "not checked", never among the ones that pass.
 3. The retraction line of decision 4 gives the date of the last check (ADR-0020) and says "not checked" when there is none.
 
-Accepted here means the design intent is accepted (README of this folder). By the owner's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
 
 ## Amendment: as built (2026-12-24)
 

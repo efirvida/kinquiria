@@ -1,16 +1,16 @@
 # ADR-0048 — The person creates the environment, on first use, from packages they choose
 
 **Date:** 2026-11-02
-**Status:** Accepted (2026-11-25, the owner asked to close the notebook ADRs; built and verified). History: Proposed (owner's decision recorded; no code yet; the proposal is drawn in `notebook-first-use.html`, ADR-0049)
+**Status:** Accepted (2026-11-25, the maintainer asked to close the notebook ADRs; built and verified). History: Proposed (maintainer's decision recorded; no code yet; the proposal is drawn in `notebook-first-use.html`, ADR-0049)
 **Implementation:** [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md): the service is `packages/workbench-server/src/environments.ts` (pixi, in the app's data folder), and the notebook view's first-use proposal is built. The Miniconda offer at install (decision 1) is not.
 **Supersedes:** —
-**Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment descriptor, snapshot, conda-only posture, one lock per platform); [ADR-0044](0044-local-python-kernel-for-the-notebook.md) (the kernel); [`AGENTS.md`](../../CLAUDE.md) §1 (no UI without a mockup page)
+**Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment descriptor, snapshot, conda-only posture, one lock per platform); [ADR-0044](0044-local-python-kernel-for-the-notebook.md) (the kernel); [the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)
 
 ## Context
 
 Every command runs inside a conda environment on every OS (ADR-0042, amended). Something has to create that
 environment. Three options were on the table: the app creates it from a pinned micromamba, the user creates
-it, or the app provisions one silently. The owner chose a fourth: the person creates it, and is asked to, in
+it, or the app provisions one silently. The maintainer chose a fourth: the person creates it, and is asked to, in
 the moment they need it.
 
 ## Decision
@@ -36,7 +36,7 @@ the moment they need it.
 - **The kernel changes its interpreter.** the kernel uses the default environment's interpreter (`server.ts:521`), not `python3` from `PATH`
   (ADR-0044). Under this decision it uses the default environment's interpreter, found with `pythonPath`
   (`packages/compute/src/platform.ts`).
-- **The proposal dialog needed a mockup page first.** `AGENTS.md` §1 forbids drawing UI the owner has not seen.
+- **The proposal dialog needed a mockup page first.** UI that the maintainer has not seen is not drawn ([the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)).
   It is now drawn in `notebook-first-use.html` (ADR-0049, 2026-11-02); `environments.html` covers the Environments
   screen.
 - **Windows execution is still missing.** `EnvironmentSandbox` is POSIX-only (ADR-0042, amended). A conda
@@ -46,7 +46,7 @@ the moment they need it.
 
 ## Alternatives considered
 
-- **The app creates the environment from a pinned micromamba.** Rejected by the owner: the person should install
+- **The app creates the environment from a pinned micromamba.** Rejected by the maintainer: the person should install
   only what they need, and the app should not install software behind their back.
 - **The app provisions a fixed environment silently.** Rejected: it installs packages the person never chose.
 - **Fall back to the host Python when no environment exists.** Rejected: it would make the result depend on
@@ -86,7 +86,7 @@ These conditions bind item 17a (the installer offer) and the channel choice in i
 
 ## Amendment (2026-11-02): the tool is pixi
 
-Asked which tool to build on, the owner asked for the choice that scales best, is allowed by the licences, and
+Asked which tool to build on, the maintainer asked for the choice that scales best, is allowed by the licences, and
 works the same on every operating system. **pixi** is chosen. Reasons, checked against sources:
 
 - **Licence:** BSD-3-Clause ([pixi LICENSE](https://github.com/prefix-dev/pixi/blob/main/LICENSE)), the same family as conda and micromamba.
