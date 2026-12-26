@@ -343,13 +343,24 @@ function barsOf(pieces: readonly Piece[], frame: Area, words: readonly DrawnWord
         colour,
         points: bars
           .toSorted((a, b) => a.box.left - b.box.left)
-          .map((bar) =>
-            drawnAt([middle(bar)[0], near(bar.box.bottom, base) ? bar.box.top : bar.box.bottom]),
-          ),
+          .map((bar) => ({
+            ...drawnAt([middle(bar)[0], near(bar.box.bottom, base) ? bar.box.top : bar.box.bottom]),
+            sides: [bar.box.left, bar.box.right] as const,
+          })),
       },
     ];
   });
 }
+
+/** Bars that stand side by side with nothing between them count intervals: a histogram. Two that touch can be a group. */
+const areIntervals = (series: readonly DrawnSeries[]): boolean =>
+  series.every(({ points }) => {
+    const touching = points.filter(({ sides }, i) => {
+      const next = points[i + 1]?.sides;
+      return sides !== undefined && next !== undefined && near(sides[1], next[0], 1);
+    });
+    return points.length >= 4 && touching.length >= (points.length - 1) * 0.6;
+  });
 
 const piecesOf = (shapes: readonly DrawnShape[]) =>
   chained(shapes.filter(({ points }) => points.length > 1)).map(pieceOf);
@@ -444,7 +455,14 @@ export function drawnChart(
   });
   if (series.length === 0 || series.length > MOST_SERIES) return undefined;
   return {
-    kind: bars.length > 0 ? "bars" : marks.length > 0 ? "points" : "lines",
+    kind:
+      bars.length > 0
+        ? areIntervals(bars)
+          ? "histogram"
+          : "bars"
+        : marks.length > 0
+          ? "points"
+          : "lines",
     area,
     series,
   };

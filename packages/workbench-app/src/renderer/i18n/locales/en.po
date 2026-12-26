@@ -10428,6 +10428,7 @@ msgstr "Highlight colour: {0}"
 msgid "Highlight, take notes, extract tables."
 msgstr "Highlight, take notes, extract tables."
 
+#: src/renderer/viewers/chart-data/words.ts
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Histogram"
 msgstr "Histogram"

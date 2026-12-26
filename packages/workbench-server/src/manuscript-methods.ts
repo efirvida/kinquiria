@@ -90,6 +90,7 @@ const artifactChoiceOptional = {
 
 const artifactChoice = object(artifactChoiceFields, artifactChoiceOptional);
 
+/** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const bibliographyFields = {
   // `file` and `line` are the first place the key is cited (project-relative, 1-based).
   unresolvedCitations: array(object({ key: nonEmpty() }, { file: nonEmpty(), line: int() })),

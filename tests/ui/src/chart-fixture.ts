@@ -85,6 +85,27 @@ export const barsPicture = (): Buffer =>
     });
     for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
   });
+/** Specimens by their life, in intervals of 25 kcycles (chart-data.html #data-histogram): two neighbours have one height. */
+export const COUNTS = [2, 5, 11, 17, 17, 9, 4, 1] as const;
+const countTop = (count: number) => 380 - count * 17;
+export const histogramPicture = (): Buffer =>
+  png((dot) => {
+    COUNTS.forEach((count, i) => {
+      for (let y = countTop(count); y < 380; y++) for (let x = 90 + i * 66; x < 156 + i * 66; x++) dot(x, y, BLUE);
+    });
+    for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
+  });
+export const HISTOGRAM_AXES = {
+  kind: "histogram",
+  x: { label: "Life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [618, 380], value: "200" }] },
+  y: { label: "Specimens", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 40], value: "20" }] },
+  series: [{ name: "Specimens", axis: "y", points: [] }],
+};
+/** The same, with its bars read. */
+export const HISTOGRAM = {
+  ...HISTOGRAM_AXES,
+  series: [{ name: "Specimens", axis: "y", points: COUNTS.map((count, i) => ({ at: [123 + i * 66, countTop(count)], made: "found", sides: [90 + i * 66, 156 + i * 66] })) }],
+};
 export const BAR_AXES = {
   kind: "bars",
   x: { label: "Environment", scale: "category", known: BARS.map(([value], i) => ({ at: [188 + i * 160, 380], value })) },

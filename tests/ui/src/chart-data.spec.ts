@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { COUNTS, HISTOGRAM_AXES, histogramPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -430,6 +430,29 @@ test("one bar is drawn and the ones like it are found, and an error bar is dragg
   });
   expect(Number(rows[0]![at("y_high")])).toBeCloseTo(178, -1);
   expect(Number(rows[0]![at("y_low")])).toBeCloseTo(158, -1);
+});
+
+test("the bars of a histogram are found with the values each one counts between, also two of one height side by side", async ({ page, app }) => {
+  writeChart(app, { ...HISTOGRAM_AXES, kind: "bars" }, histogramPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByLabel("Kind of chart", { exact: true }).last().selectOption({ label: "Histogram" });
+  await button(page, "Next: series").click();
+  await button(page, "rgb(0 114 178)").click();
+  await button(page, "Find").click();
+  // One height side by side: they are cut in two, and the place is said to be looked at.
+  await expect(page.getByRole("status").filter({ hasText: "8 points found" })).toBeVisible();
+  await expect(page.locator(".cd-unsure")).toHaveCount(1);
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows).toHaveLength(COUNTS.length);
+  COUNTS.forEach((count, i) => {
+    const row = rows[i]!;
+    expect(Math.abs(Number(row[at("y")]) - count)).toBeLessThanOrEqual(Number(row[at("y_uncertainty")]));
+    expect(Math.abs(Number(row[at("x_low")]) - i * 25)).toBeLessThanOrEqual(Number(row[at("x_uncertainty")]));
+    expect(Math.abs(Number(row[at("x_high")]) - (i + 1) * 25)).toBeLessThanOrEqual(Number(row[at("x_uncertainty")]));
+  });
 });
 
 test("two places are measured in the values of the axes, and kept as a note without touching the data", async ({ page, app }) => {

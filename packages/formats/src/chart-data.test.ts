@@ -336,3 +336,69 @@ test("as a paper prints it: the names of the axes, ± beside each value, and no 
   assert.match(two[1] ?? "", /^T1,.*,200,[\d.]+,,,,$/);
   assert.match(two[3] ?? "", /^R,100,[\d.]+ %,,,0\.5,[\d.]+,0\.45,0\.55$/);
 });
+
+test("a histogram says between which values each bar counts; bars of names or of another kind do not", () => {
+  const known = (axis: 0 | 1, ends: readonly [number, string][]) =>
+    ends.map(([along, value]) => ({
+      at: axis === 0 ? ([along, 380] as const) : ([90, along] as const),
+      value,
+    }));
+  const counted: Chart = {
+    kind: "histogram",
+    x: {
+      label: "Life (h)",
+      scale: "linear",
+      known: known(0, [
+        [100, "0"],
+        [500, "40"],
+      ]),
+    },
+    y: {
+      label: "Specimens",
+      scale: "linear",
+      known: known(1, [
+        [380, "0"],
+        [80, "30"],
+      ]),
+    },
+    series: [
+      {
+        name: "All",
+        axis: "y",
+        points: [
+          { at: [150, 280], made: "found", sides: [100, 200] },
+          // Drawn by a person: its box says its sides.
+          { at: [250, 180], made: "hand", bar: [50, 380] },
+          // Only a click: its end, and nothing of its sides.
+          { at: [350, 330], made: "hand" },
+        ],
+      },
+    ],
+  };
+  const axes = readChart(counted);
+  assert.ok("straight" in axes);
+  const rows = chartCsv(counted, axes, "Figure 2")
+    .trim()
+    .split("\n")
+    .map((row) => row.split(","));
+  assert.deepEqual(rows[0], [
+    "series",
+    "x",
+    "y",
+    "x_uncertainty",
+    "y_uncertainty",
+    "x_low",
+    "x_high",
+    "estimated_from",
+  ]);
+  assert.deepEqual(
+    rows.slice(1).map((row) => row.slice(5, 7)),
+    [
+      ["0", "10"],
+      ["10", "20"],
+      ["", ""],
+    ],
+  );
+  assert.match(chartPaperCsv(counted, axes), /^Life \(h\),±,From,To,Specimens,±\n/);
+  assert.ok(!chartCsv({ ...counted, kind: "bars" }, axes, "Figure 2").includes("x_low"));
+});

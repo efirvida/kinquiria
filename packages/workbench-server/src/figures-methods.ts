@@ -1,4 +1,5 @@
 /** Figures, charts read as data, and tables: the schemas of the protocol. Browser-safe: no Node import. */
+import { CHART_KINDS } from "@kinquiria/formats";
 import { empty } from "./common-schemas.js";
 import { anything, array, int, lit, nonEmpty, num, object, oneOf, str } from "./schema.js";
 
@@ -11,10 +12,9 @@ const chartAxisReading = object({
 
 const chartReading = object(
   { shows: str(), x: chartAxisReading, y: chartAxisReading, series: array(str()) },
-  { kind: oneOf(["points", "lines", "bars"]) },
+  { kind: oneOf(CHART_KINDS) },
 );
 
-/** What the build says about the bibliography it wrote (`manuscript.build`); each is absent when there is nothing to say. */
 const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });
 
 export const FIGURES_METHODS = {

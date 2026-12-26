@@ -20,6 +20,7 @@ export {
   chartCsv,
   chartDate,
   chartNumber,
+  hasBars,
   type KnownValue,
   type Place,
   pointValue,
@@ -60,12 +61,13 @@ export {
   type FoundPoint,
   findBars,
   findErrorBar,
+  findIntervals,
   findLine,
   findMarks,
   mainColours,
   type Pixels,
 } from "./chart-find.js";
-export { type ChartReading, parseReading, type ReadingAxis } from "./chart-reading.js";
+export { CHART_KINDS, type ChartReading, parseReading, type ReadingAxis } from "./chart-reading.js";
 export {
   type ChartFit,
   type ChartTrace,

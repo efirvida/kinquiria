@@ -197,6 +197,19 @@ test("bars are read at the end that is not on their common height", () => {
   );
 });
 
+test("bars side by side with nothing between them are a histogram, each with its sides", () => {
+  const heights = [40, 90, 150, 60, 20];
+  const drawn = drawnChart(
+    [...FRAME, ...heights.map((h, i) => box(150 + i * 40, 380 - h, 40, h, { fill: BLUE }))],
+    SIZE,
+  );
+  assert.equal(drawn?.kind, "histogram");
+  assert.deepEqual(
+    drawn?.series[0]?.points.map(({ sides }) => sides),
+    heights.map((_, i) => [150 + i * 40, 190 + i * 40]),
+  );
+});
+
 test("nothing is taken from a drawing without a frame, or from one that only has short strokes", () => {
   assert.equal(
     drawnChart(

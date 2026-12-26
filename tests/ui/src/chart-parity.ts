@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { BAR_AXES, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
+import { BAR_AXES, barsPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
 import { button, openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -157,6 +157,7 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     await drag(page, [px(1e4), py(FIT(1e4))], [px(1e6), py(FIT(1e6))]);
   }),
   state("data", {}),
+  state("data-histogram", HISTOGRAM, async () => {}, histogramPicture()),
   state("saved", {}, async (page) => {
     await button(page, "Save as CSV").click();
     await button(page, "Open the table").waitFor();

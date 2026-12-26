@@ -1,4 +1,5 @@
 import type { ChartFile, ChartFileSeries, Colour } from "@kinquiria/formats";
+import { hasBars } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
@@ -207,7 +208,7 @@ export function SeriesStep({
             outcome?.series !== selected &&
             !wasDrawn && (
               <Line icon="info">
-                {chart.kind === "bars" ? (
+                {hasBars(chart.kind) ? (
                   <Trans>
                     Click the top of each bar of {{ name: series.name }}. The arrow keys move the
                     last one by a pixel.
@@ -225,7 +226,7 @@ export function SeriesStep({
               <Trans>Find the points</Trans>
             </h2>
             <div className="cd-two">
-              {chart.kind === "bars" ? (
+              {hasBars(chart.kind) ? (
                 <div>
                   <span className="field-label">
                     <Trans>Look for</Trans>

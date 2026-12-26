@@ -114,6 +114,7 @@ function seriesProblem(value: unknown, at: string): string | undefined {
       !MADE.includes(point.made as ChartPoint["made"]) ||
       ![point.spread, point.low, point.high].every((one) => maybe(one, isNumber)) ||
       !maybe(point.bar, (bar) => numbers(bar, 2)) ||
+      !maybe(point.sides, (sides) => numbers(sides, 2)) ||
       !maybe(point.traced, (traced) => traced === true) ||
       !maybe(point.hard, (hard) => typeof hard === "boolean"),
   );
@@ -219,7 +220,11 @@ export function serializeChart(chart: ChartFile): string {
     ...(chart.y2 ? { y2: shortAxis(chart.y2) } : {}),
     series: chart.series.map((series) => ({
       ...series,
-      points: series.points.map((point) => ({ ...point, at: short(point.at) })),
+      points: series.points.map((point) => ({
+        ...point,
+        at: short(point.at),
+        ...(point.sides && { sides: short(point.sides) }),
+      })),
       ...(series.trace === undefined
         ? {}
         : {

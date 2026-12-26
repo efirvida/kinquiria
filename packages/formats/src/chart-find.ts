@@ -21,6 +21,8 @@ export interface Area {
 export interface FoundPoint {
   readonly at: Place;
   readonly spread?: number;
+  /** The sides of the bar whose end it is. */
+  readonly sides?: readonly [left: number, right: number];
 }
 export interface Found {
   readonly points: readonly FoundPoint[];
@@ -373,9 +375,70 @@ export function findBars(pixels: Pixels, area: Area, colour: Colour): Found {
       if (bar.to - bar.from >= least)
         points.push({
           at: [mask.left + piece.left + (bar.from + bar.to) / 2, mask.top + bar.top],
+          sides: [mask.left + piece.left + bar.from, mask.left + piece.left + bar.to],
         });
   }
   return { points: points.sort((a, b) => a.at[0] - b.at[0]), unsure: [] };
+}
+
+/** How far from a whole number of intervals a bar can be wide and still be that many side by side. */
+const WHOLE = 0.12;
+/** Two bars are side by side when what is between them, their outline, is less than this part of one. */
+const BESIDE = 0.25;
+
+const wholeTimes = (width: number, one: number): number | undefined => {
+  const times = Math.round(width / one);
+  return times >= 1 && Math.abs(width / one - times) <= WHOLE * times ? times : undefined;
+};
+/** The width of one interval: of the narrowest that nearly all the bars are a whole number of times, what the bars say of it. */
+function intervalWidth(widths: readonly number[]): number {
+  const times = (one: number) => widths.map((width) => wholeTimes(width, one));
+  const narrowest = widths
+    .toSorted((a, b) => a - b)
+    .find((one) => times(one).filter((n) => n !== undefined).length >= widths.length * 0.8);
+  if (narrowest === undefined) return median(widths);
+  return median(
+    times(narrowest).flatMap((n, i) => (n === undefined ? [] : [(widths[i] ?? 0) / n])),
+  );
+}
+
+/**
+ * The bars of a histogram. They have one width, so one as wide as several is several of one height side by side: it is cut, and
+ * its place is said to be looked at. Between two bars that touch there is one side, in the middle of their outline. The first and the
+ * last often stand on the frame, where the area that is looked in ends before them: they are as wide as the others.
+ */
+export function findIntervals(pixels: Pixels, area: Area, colour: Colour): Found {
+  const bars = findBars(pixels, area, colour).points.flatMap(({ at, sides }) =>
+    sides === undefined ? [] : [{ top: at[1], left: sides[0], right: sides[1] }],
+  );
+  const wide = intervalWidth(bars.map(({ left, right }) => right - left));
+  const unsure: Place[] = [];
+  const cut = bars.flatMap((bar) => {
+    const times = wholeTimes(bar.right - bar.left, wide);
+    if (times === undefined) return [bar];
+    if (bar.left <= area.left + 1) bar.left = Math.min(bar.left, bar.right - times * wide);
+    if (bar.right >= area.right - 1) bar.right = Math.max(bar.right, bar.left + times * wide);
+    if (times === 1) return [bar];
+    const width = bar.right - bar.left;
+    unsure.push([(bar.left + bar.right) / 2, bar.top]);
+    return Array.from({ length: times }, (_, i) => ({
+      ...bar,
+      left: bar.left + (width * i) / times,
+      right: bar.left + (width * (i + 1)) / times,
+    }));
+  });
+  cut.forEach((bar, i) => {
+    const next = cut[i + 1];
+    if (next === undefined || Math.abs(next.left - bar.right) > wide * BESIDE) return;
+    bar.right = next.left = (bar.right + next.left) / 2;
+  });
+  return {
+    points: cut.map(({ top, left, right }) => ({
+      at: [(left + right) / 2, top],
+      sides: [left, right],
+    })),
+    unsure,
+  };
 }
 
 /** The ends of the error bar that goes through a point, drawn in `colour`; undefined when there is none. */

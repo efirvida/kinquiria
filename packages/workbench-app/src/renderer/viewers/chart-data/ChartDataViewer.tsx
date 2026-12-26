@@ -9,8 +9,10 @@ import {
   figureOf,
   findBars,
   findErrorBar,
+  findIntervals,
   findLine,
   findMarks,
+  hasBars,
   mainColours,
   measure,
   type Place,
@@ -350,12 +352,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       change(withTrace(chart, series, newLine([from, to])));
     }
   };
+  const lookForBars = chart.kind === "histogram" ? findIntervals : findBars;
   const likeThese = () => {
     const own = chart.series[series]?.points.filter(({ bar }) => bar) ?? [];
     const [one] = own;
     if (picture === undefined || one?.bar === undefined) return;
     const colour = colourIn(picture.pixels, one.at, one.bar);
-    const found = colour && findBars(picture.pixels, area, colour);
+    const found = colour && lookForBars(picture.pixels, area, colour);
     const points = withErrorBars(likeBars(own, found ? asFound(found) : []), colour);
     if (colour) change(withFound(chart, series, points, colour));
     setUnsure(found?.unsure ?? []);
@@ -477,7 +480,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     points.map((point) => {
       if (chart.errorBars !== true || picture === undefined || colour === undefined) return point;
       const bar =
-        chart.kind === "bars" || point.bar
+        hasBars(chart.kind) || point.bar
           ? findErrorBar(picture.pixels, area, DARK, point.at, 1)
           : findErrorBar(picture.pixels, area, colour, point.at, chart.picture.width / 130);
       return bar === undefined ? point : { ...point, ...bar };
@@ -486,12 +489,11 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     const colour = chart.series[series]?.colour;
     if (picture === undefined || colour === undefined) return;
     const { pixels } = picture;
-    const found =
-      chart.kind === "bars"
-        ? findBars(pixels, area, colour)
-        : look === "line"
-          ? findLine(pixels, area, colour, (area.right - area.left) / LINE_POINTS)
-          : findMarks(pixels, area, colour);
+    const found = hasBars(chart.kind)
+      ? lookForBars(pixels, area, colour)
+      : look === "line"
+        ? findLine(pixels, area, colour, (area.right - area.left) / LINE_POINTS)
+        : findMarks(pixels, area, colour);
     const points = withErrorBars(asFound(found), colour);
     change(withFound(chart, series, points, colour));
     setCurrent(undefined);
@@ -499,7 +501,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     setOutcome({
       series,
       count: points.length,
-      marks: chart.kind !== "bars" && look === "marks",
+      marks: !hasBars(chart.kind) && look === "marks",
       unsure: found.unsure.length,
     });
     setTool("move");

@@ -1,4 +1,5 @@
 import type { AxisProblem, ChartFile, ChartScale, ReadAxis } from "@kinquiria/formats";
+import { hasBars } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
@@ -95,7 +96,7 @@ export function AxesStep(props: AxesProps) {
               checked={chart.errorBars === true}
               onChange={({ target }) => change({ ...chart, errorBars: target.checked })}
             />{" "}
-            {chart.kind === "bars" ? t`The bars have error bars` : t`The points have error bars`}
+            {hasBars(chart.kind) ? t`The bars have error bars` : t`The points have error bars`}
           </label>
           <div className="cd-actions">
             <button

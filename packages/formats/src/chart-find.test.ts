@@ -6,6 +6,7 @@ import {
   type FoundPoint,
   findBars,
   findErrorBar,
+  findIntervals,
   findLine,
   findMarks,
   mainColours,
@@ -187,6 +188,54 @@ test("bars apart, bars that touch (a histogram), and their error bars", () => {
   steps.forEach((top, i) => {
     assert.ok(off(histogram[i], [150 + i * 60, top]) < 1.6, `${histogram[i]?.at} for ${top}`);
   });
+});
+
+test("the bars of a histogram: those of one height side by side are told apart, and an outline is one side", () => {
+  const steps = [300, 240, 130, 130, 260, 260, 260, 340];
+  for (const outline of [0, 1.5]) {
+    const p = chartPicture();
+    steps.forEach((top, i) => {
+      p.box(120 + i * 50, top, 170 + i * 50, 380, ORANGE);
+    });
+    if (outline > 0)
+      for (let i = 0; i <= steps.length; i++) {
+        const top = Math.min(steps[i - 1] ?? 380, steps[i] ?? 380);
+        p.box(120 + i * 50 - outline / 2, top, 120 + i * 50 + outline / 2, 380, INK);
+      }
+    const { points, unsure } = findIntervals(p.pixels, area, ORANGE);
+    assert.equal(points.length, steps.length, `outline ${outline}`);
+    points.forEach(({ at, sides }, i) => {
+      assert.ok(Math.abs(at[1] - (steps[i] ?? 0)) < 1.6, `height of ${i}`);
+      assert.ok(
+        sides && Math.abs(sides[0] - 120 - i * 50) < 1.6 && Math.abs(sides[1] - 170 - i * 50) < 1.6,
+        `${sides} for ${i}`,
+      );
+    });
+    // Where one was cut in several, it is said to be looked at; an outline leaves nothing to cut.
+    assert.equal(unsure.length, outline > 0 ? 0 : 2);
+  }
+});
+
+test("the first and the last bar of a histogram, cut by the frame, are as wide as the others", () => {
+  const p = chartPicture();
+  const steps = [300, 200, 120, 240];
+  steps.forEach((top, i) => {
+    p.box(100 + i * 60, top, 160 + i * 60, 380, BLUE);
+  });
+  const { points } = findIntervals(p.pixels, { ...area, left: 103, right: 337 }, BLUE);
+  assert.ok(Math.abs((points[0]?.sides?.[0] ?? 0) - 100) < 1);
+  assert.ok(Math.abs((points[3]?.sides?.[1] ?? 0) - 340) < 1);
+});
+
+test("bars of different widths are left as they are", () => {
+  const p = chartPicture();
+  const boxes = [
+    [120, 160, 200],
+    [200, 255, 140],
+    [300, 371, 260],
+  ] as const;
+  for (const [left, right, top] of boxes) p.box(left, top, right, 380, BLUE);
+  assert.equal(findIntervals(p.pixels, area, BLUE).points.length, 3);
 });
 
 test("a point without error bars has none, and the colours of the series are proposed without the ink", () => {

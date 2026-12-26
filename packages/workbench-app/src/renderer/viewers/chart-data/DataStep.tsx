@@ -37,6 +37,7 @@ export function DataStep({
     ]),
   );
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
+  const intervals = values.some((value) => value.xLow !== undefined);
   return (
     <section className="cd-group" aria-labelledby={id}>
       <h2 id={id}>
@@ -53,18 +54,10 @@ export function DataStep({
               </th>
               <th scope="col">{chart.x.label || "x"}</th>
               <th scope="col">±</th>
+              {intervals && <Ends />}
               <th scope="col">{chart.y.label || "y"}</th>
               <th scope="col">±</th>
-              {bars && (
-                <>
-                  <th scope="col">
-                    <Trans>From</Trans>
-                  </th>
-                  <th scope="col">
-                    <Trans>To</Trans>
-                  </th>
-                </>
-              )}
+              {bars && <Ends />}
             </tr>
           </thead>
           <tbody>
@@ -72,6 +65,8 @@ export function DataStep({
               const scale = y.get(value.series) ?? chart.y.scale;
               const end = (one: number | undefined) =>
                 one === undefined ? "" : shownValue(one, value.yUncertainty, scale);
+              const side = (one: number | undefined) =>
+                one === undefined ? "" : shownValue(one, value.xUncertainty, chart.x.scale);
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: two points can have the same values
                 <tr key={i}>
@@ -83,6 +78,12 @@ export function DataStep({
                   <td className="unc">
                     {shownUncertainty(value.x, value.xUncertainty, chart.x.scale)}
                   </td>
+                  {intervals && (
+                    <>
+                      <td>{side(value.xLow)}</td>
+                      <td>{side(value.xHigh)}</td>
+                    </>
+                  )}
                   <td>{shownValue(value.y, value.yUncertainty, scale)}</td>
                   <td className="unc">{shownUncertainty(value.y, value.yUncertainty, scale)}</td>
                   {bars && (
@@ -141,3 +142,15 @@ export function DataStep({
     </section>
   );
 }
+
+/** The heads of two columns that say between which values something is. */
+const Ends = () => (
+  <>
+    <th scope="col">
+      <Trans>From</Trans>
+    </th>
+    <th scope="col">
+      <Trans>To</Trans>
+    </th>
+  </>
+);

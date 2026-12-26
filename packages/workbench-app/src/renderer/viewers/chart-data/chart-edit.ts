@@ -115,8 +115,14 @@ export const movePoint = (chart: ChartFile, { series, point }: PointAt, at: Plac
   changeSeries(chart, series, {
     points: points(chart, series).map((one, i) => {
       if (i !== point) return one;
-      const { spread: _, ...rest } = one;
-      return { ...rest, at, made: "hand" };
+      const { spread: _, sides, ...rest } = one;
+      const by = at[0] - one.at[0];
+      return {
+        ...rest,
+        at,
+        made: "hand",
+        ...(sides && { sides: [sides[0] + by, sides[1] + by] as const }),
+      };
     }),
   });
 
