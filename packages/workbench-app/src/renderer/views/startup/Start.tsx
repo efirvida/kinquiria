@@ -146,7 +146,11 @@ function ProjectName({ name }: { name: string }) {
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => void save()}
             onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Enter") {
+                // The button takes the keyboard next: this Enter is not for it.
+                event.preventDefault();
+                void save();
+              }
               if (event.key === "Escape") setDraft(undefined);
             }}
           />
