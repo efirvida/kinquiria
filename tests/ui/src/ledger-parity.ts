@@ -118,6 +118,20 @@ const STATES: Record<string, State> = {
     },
     mock: (mockup) => at(mockup, "#C-011", "#check"),
   },
+  // What would show that a claim is false, and where somebody looked for what is against it.
+  against: {
+    async seed(app) {
+      const { text, scope } = (await app.call("ledger.claim", { id: "C-019" })) as { text: string; scope: string };
+      await app.call("ledger.claim.save", { id: "C-019", text, scope, falseIf: "the slope changes by more than 10 % after 1000 h" });
+      await app.call("ledger.claim.searched", { id: "C-019", where: "OpenAlex, 84 works on ageing of adhesives" });
+    },
+  },
+  looked: {
+    async drive(page) {
+      await menu(page, "Check");
+      await page.getByRole("menuitem", { name: "Record a search against it…" }).click();
+    },
+  },
   retract: {
     claim: "C-011",
     mock: (mockup) => at(mockup, "#C-011", "#retract"),

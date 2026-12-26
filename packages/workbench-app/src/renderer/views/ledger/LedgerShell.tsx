@@ -7,7 +7,7 @@ import { AgentLink } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { NoteDialog } from "../../ui/NoteDialog";
 import { useDockDefault } from "../../ui/panels";
-import { EditClaim, RecordCheck, RetractSource, SaveView } from "./ClaimDialogs";
+import { EditClaim, RecordCheck, RecordSearch, RetractSource, SaveView } from "./ClaimDialogs";
 import { ClaimPanel } from "./ClaimPanel";
 import { ClaimsTable } from "./ClaimsTable";
 import { ClaimsToolbar, type Columns } from "./ClaimsToolbar";
@@ -34,7 +34,7 @@ import { RecordsTable } from "./RecordsTable";
 
 type Asked =
   | { readonly kind: "edit"; readonly claim?: ClaimDetail }
-  | { readonly kind: "check"; readonly id: string }
+  | { readonly kind: "check" | "searched"; readonly id: string }
   | { readonly kind: "note"; readonly claim: ClaimDetail }
   | { readonly kind: "retract"; readonly ref: string }
   | { readonly kind: "save" }
@@ -135,6 +135,7 @@ export function LedgerShell() {
         />
       )}
       {asked?.kind === "check" && <RecordCheck id={asked.id} onCancel={close} onDone={close} />}
+      {asked?.kind === "searched" && <RecordSearch id={asked.id} onCancel={close} onDone={close} />}
       {retracting !== undefined && (
         <RetractSource
           source={retracting}
@@ -338,6 +339,7 @@ export function LedgerShell() {
             claim={claim}
             onEdit={() => setAsked({ kind: "edit", claim })}
             onCheck={() => setAsked({ kind: "check", id: claim.id })}
+            onSearched={() => setAsked({ kind: "searched", id: claim.id })}
             onNote={() => setAsked({ kind: "note", claim })}
             onRetract={(ref) => setAsked({ kind: "retract", ref })}
             onSay={setSaid}

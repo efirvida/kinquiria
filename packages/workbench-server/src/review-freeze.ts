@@ -221,6 +221,7 @@ export async function freezeSubject(
     const text = [
       `Claim ${claim.id}${claim.status === "draft" ? " (draft)" : ""}: ${claim.text}`,
       ...(claim.scope === undefined ? [] : [`Scope: ${claim.scope}`]),
+      ...(claim.falseIf === undefined ? [] : [`It would be false if: ${claim.falseIf}`]),
       "",
       claim.evidence.length === 0 ? "The claim has no evidence recorded." : "Evidence recorded:",
       ...claim.evidence.map(

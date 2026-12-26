@@ -163,8 +163,16 @@ export const LEDGER_METHODS = {
             { byYou: lit(true) },
           ),
         ),
+        /** Where people looked for what is against it, oldest first. It is no check, and nothing in the record rests on it. */
+        searches: array(
+          object(
+            { id: nonEmpty(), by: nonEmpty(), at: nonEmpty(), where: str() },
+            { byYou: lit(true) },
+          ),
+        ),
       },
-      { ...claimRowOptional, stagedAt: nonEmpty() },
+      /** `falseIf`: what would show that it is false, in the words of the person. */
+      { ...claimRowOptional, stagedAt: nonEmpty(), falseIf: nonEmpty() },
     ),
   },
   /** What claims rest on: the sources, runs and results named by some claim's evidence, with those claims. */
@@ -224,6 +232,7 @@ export const LEDGER_METHODS = {
       {
         id: nonEmpty(),
         scope: str(),
+        falseIf: str(),
         evidence: array(evidenceFrom),
         without: array(nonEmpty()),
       },
@@ -242,6 +251,11 @@ export const LEDGER_METHODS = {
   /** The person says something about a claim. It is no check, and nothing in the record rests on it. */
   "ledger.claim.comment": {
     params: object({ id: nonEmpty(), text: str() }),
+    result: object({}),
+  },
+  /** The person says that they looked for what is against the claim, and where. */
+  "ledger.claim.searched": {
+    params: object({ id: nonEmpty(), where: str() }),
     result: object({}),
   },
   /** Where a comment stands: `answered`, then `closed`; either is opened again with `open`. */

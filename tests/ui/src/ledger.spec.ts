@@ -122,12 +122,27 @@ test("a draft is accepted, checked, changed and its source retracted, each with 
   await expect(checks).toContainText("One humidity level only.");
   await expect(checks).toContainText("You");
 
+  // Nothing against says something only when somebody looked for it, and where.
+  const evidence = dock(page).getByRole("region", { name: "Evidence" });
+  await expect(evidence).toContainText("none, nobody looked for it yet");
+  await menu(page, "Check", "Record a search against it…");
+  const search = page.getByRole("dialog", { name: "Record a search against it" });
+  await search.getByRole("button", { name: "Record" }).click();
+  await expect(search.getByRole("textbox", { name: "Where did you look?" })).toBeFocused();
+  await search.getByRole("textbox", { name: "Where did you look?" }).fill("OpenAlex, 84 works");
+  await search.getByRole("button", { name: "Record" }).click();
+  await expect(search).toBeHidden();
+  await expect(evidence).toContainText("none found");
+  await expect(evidence).toContainText(/Looked for by you, .*: OpenAlex, 84 works/);
+
   // Another text is another version, and what was checked was the one before.
   await menu(page, "Claim options", "Edit…");
   const edit = page.getByRole("dialog", { name: "Edit C-019" });
   await edit.getByRole("textbox", { name: "What do you claim?" }).fill("Humidity ageing shifts the slope by less than 12 %");
+  await edit.getByRole("textbox", { name: "What would show that it is false? (optional)" }).fill("a change of 15 % after 1000 h");
   await edit.getByRole("button", { name: "Save version 2" }).click();
   await expect(dock(page).getByRole("heading", { level: 2 }).first()).toContainText("12 %");
+  await expect(dock(page).getByRole("region", { name: "Statement" })).toContainText("False if a change of 15 % after 1000 h");
   // The passage is of the source, not of the sentence: that check stays.
   await expect(checks.getByText("Not checked")).toHaveCount(3);
 

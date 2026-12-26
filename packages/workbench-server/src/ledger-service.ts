@@ -14,6 +14,7 @@ import {
   acceptDraft,
   addComment,
   addEvidence,
+  addSearch,
   admitResult,
   admitValue,
   type CheckableLink,
@@ -556,6 +557,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
               : {}),
           })),
           comments: found.comments.map((line) => ({ ...line, ...you(line.by) })),
+          searches: found.searches.map((line) => ({ ...line, ...you(line.by) })),
           versions: found.versions.map((line) => ({ ...line, ...you(line.by) })),
           findingList: found.findingList.map((line) => ({
             ...line,
@@ -619,6 +621,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       id,
       text,
       scope,
+      falseIf,
       evidence = [],
       without = [],
     }: Methods["ledger.claim.save"]["params"]): Promise<{ id: string }> {
@@ -628,7 +631,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
         const holder = await holding(id);
         for (const one of without) await write(() => removeEvidence(holder.root, id, one));
         await add(holder, id, picked);
-        await write(() => reviseClaim(holder.root, id, { text, scope }, by()));
+        await write(() => reviseClaim(holder.root, id, { text, scope, falseIf }, by()));
         return { id };
       }
       const libraries = options.libraries();
@@ -643,7 +646,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       for (const { book } of await open())
         taken.push(...(await book.claims()).rows.map((row) => row.id));
       const next = nextClaimId(taken);
-      await write(() => writeDraft(holder.root, next, { text, scope }, options.actor()));
+      await write(() => writeDraft(holder.root, next, { text, scope, falseIf }, options.actor()));
       try {
         await add(holder, next, picked);
       } catch (error) {
@@ -666,6 +669,12 @@ export function createLedgerService(options: LedgerServiceOptions) {
     async comment(id: string, text: string): Promise<Record<string, never>> {
       const { root } = await holding(id);
       await write(() => addComment(root, id, text, by()));
+      return {};
+    },
+
+    async searched(id: string, where: string): Promise<Record<string, never>> {
+      const { root } = await holding(id);
+      await write(() => addSearch(root, id, where, by()));
       return {};
     },
 

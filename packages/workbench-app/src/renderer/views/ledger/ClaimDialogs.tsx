@@ -27,6 +27,7 @@ export function EditClaim({
   const bridge = useBridge();
   const [text, setText] = useState(claim?.text ?? "");
   const [scope, setScope] = useState(claim?.scope ?? "");
+  const [falseIf, setFalseIf] = useState(claim?.falseIf ?? "");
   const names = useRelationNames();
   const [lines, setLines] = useState<readonly Line<Relation>[]>(
     () =>
@@ -62,6 +63,7 @@ export function EditClaim({
           ...(claim === undefined ? {} : { id: claim.id }),
           text,
           ...(scope.trim() === "" ? {} : { scope }),
+          ...(falseIf.trim() === "" ? {} : { falseIf }),
           evidence: added(lines).flatMap(({ kind, key, relation }) =>
             relation === undefined
               ? []
@@ -101,6 +103,17 @@ export function EditClaim({
         <p className="field-help">
           {t`The materials, specimens and conditions it is true for. Evidence is judged against this.`}
         </p>
+      </div>
+      <div className="dialog-field">
+        <label className="field-label" htmlFor="e-false">
+          {t`What would show that it is false? (optional)`}
+        </label>
+        <input
+          className="input"
+          id="e-false"
+          value={falseIf}
+          onChange={(event) => setFalseIf(event.target.value)}
+        />
       </div>
       <EvidenceField
         label={t`Evidence`}
@@ -207,6 +220,49 @@ export function RecordCheck({
           id="c-lim"
           value={limitation}
           onChange={(event) => setLimitation(event.target.value)}
+        />
+      </div>
+    </Asking>
+  );
+}
+
+/** Where the person looked for what is against the claim: "nothing against" says little when nobody looked. */
+export function RecordSearch({
+  id,
+  onDone,
+  onCancel,
+}: {
+  id: string;
+  onDone(): void;
+  onCancel(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [where, setWhere] = useState("");
+  return (
+    <Asking
+      title={t`Record a search against it`}
+      note={t`What you find goes in as evidence. This says that you looked, and where.`}
+      go={t`Record`}
+      onCancel={onCancel}
+      onGo={async () => {
+        await bridge.request("ledger.claim.searched", { id, where });
+        onDone();
+      }}
+    >
+      <div className="dialog-field">
+        <label className="field-label" htmlFor="l-where">
+          {t`Where did you look?`}
+        </label>
+        <input
+          className="input"
+          id="l-where"
+          required
+          maxLength={2000}
+          data-autofocus
+          placeholder={t`OpenAlex, 84 works, or the papers of my library`}
+          value={where}
+          onChange={(event) => setWhere(event.target.value)}
         />
       </div>
     </Asking>

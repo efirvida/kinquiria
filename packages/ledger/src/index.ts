@@ -70,8 +70,8 @@ export type {
   FindingLine,
 } from "./claims.js";
 export { ClaimBook, countClaims, MAX_CLAIMS } from "./claims.js";
-export type { ClaimComment, CommentStatus } from "./comments.js";
-export { addComment, markComment } from "./comments.js";
+export type { ClaimComment, ClaimSearch, CommentStatus } from "./comments.js";
+export { addComment, addSearch, markComment } from "./comments.js";
 export type { ClaimDraft, DraftEvidence, PromotionContext } from "./drafts.js";
 export { DraftClaims, draftEvidence } from "./drafts.js";
 export type { DiffOptions } from "./drift-diff.js";

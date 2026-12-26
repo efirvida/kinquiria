@@ -47,13 +47,25 @@ const readDraft = (root: string, id: string): StagedDraft =>
 export interface ClaimWords {
   readonly text: string;
   readonly scope?: string | undefined;
+  /** What would show that it is false, in the words of the person. */
+  readonly falseIf?: string | undefined;
 }
-const trimmed = ({ text, scope }: ClaimWords): { text: string; scope?: string } => {
+type Words = { text: string; scope?: string; falsifiableBy?: readonly string[] };
+const trimmed = ({ text, scope, falseIf }: ClaimWords): Words => {
   const words = text.trim();
   if (words === "") throw new ClaimRefusal("a claim needs a sentence");
   const limits = scope?.trim() ?? "";
-  return { text: words, ...(limits === "" ? {} : { scope: limits }) };
+  const against = falseIf?.trim() ?? "";
+  return {
+    text: words,
+    ...(limits === "" ? {} : { scope: limits }),
+    ...(against === "" ? {} : { falsifiableBy: [against] }),
+  };
 };
+
+/** What a claim says would show that it is false, as one text; undefined when it says nothing. */
+export const falseIfOf = (stored: unknown): string | undefined =>
+  Array.isArray(stored) && stored.length > 0 ? stored.join("; ") : undefined;
 
 /** One record of the Claims page, made or changed. */
 const commit = (
@@ -339,17 +351,29 @@ export async function reviseClaim(
     const file = draftFile(root, id);
     if (!existsSync(file)) throw new ClaimRefusal(`no claim ${id}`);
     const draft = readRecord(file);
-    const { scope: _old, ...claim } = draft.claim as Record<string, unknown>;
+    const {
+      scope: _scope,
+      falsifiableBy: _false,
+      ...claim
+    } = draft.claim as Record<string, unknown>;
     writeFileSync(file, bytesOf({ ...draft, claim: { ...claim, ...next } }));
     return;
   }
   const live = readFileSync(join(root, entity.path), "utf8");
   if (sha256Hex(live) !== entity.byteHash)
     throw new ClaimRefusal(`${id} was changed outside the application: settle that first`);
-  const { scope, canonicalHash, ...record } = JSON.parse(live) as Record<string, unknown> & {
+  const { scope, falsifiableBy, canonicalHash, ...record } = JSON.parse(live) as Record<
+    string,
+    unknown
+  > & {
     id: string;
   };
-  if (record.text === next.text && scope === next.scope) return;
+  if (
+    record.text === next.text &&
+    scope === next.scope &&
+    falseIfOf(falsifiableBy) === falseIfOf(next.falsifiableBy)
+  )
+    return;
   const changed = { ...record, ...next };
   await commit(
     ledger,

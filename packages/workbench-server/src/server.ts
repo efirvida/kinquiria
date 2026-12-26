@@ -1589,6 +1589,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.passages": () => domainAsync(() => ledger.passages()),
     "ledger.claim.evidence": (params) => domainAsync(() => ledger.evidence(params)),
     "ledger.claim.comment": (params) => domainAsync(() => ledger.comment(params.id, params.text)),
+    "ledger.claim.searched": (params) =>
+      domainAsync(() => ledger.searched(params.id, params.where)),
     "ledger.claim.comment.mark": (params) => domainAsync(() => ledger.mark(params)),
     "ledger.claim.save": (params) => domainAsync(() => ledger.save(params)),
     "ledger.claim.accept": (params) => domainAsync(() => ledger.accept(params.id)),

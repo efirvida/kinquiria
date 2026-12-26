@@ -87,17 +87,34 @@ function EvidenceList({ claim }: { claim: ClaimDetail }) {
   return RELATIONS.map((relation) => {
     const lines = claim.evidence.filter((line) => line.relation === relation);
     if (lines.length === 0 && relation === "mentions") return null;
+    // Nothing against says something only when somebody looked for it.
+    const searches = relation === "refutes" ? claim.searches : [];
+    const none =
+      relation !== "refutes"
+        ? t`none recorded`
+        : searches.length === 0
+          ? t`none, nobody looked for it yet`
+          : t`none found`;
     return (
       <div key={relation}>
         <h3 className={`lg-rel is-${REL_CLASS[relation]}`}>
           {label[relation]}
           <span className={lines.length === 0 ? "meta" : "meta tnum"}>
-            {lines.length === 0 ? t`none recorded` : lines.length}
+            {lines.length === 0 ? none : lines.length}
           </span>
         </h3>
         {lines.map((line) => (
           <EvidenceItem key={line.id} line={line} />
         ))}
+        {searches.map(({ id, by, byYou, at, where }) => {
+          const who = byYou === true ? t`you` : by;
+          return (
+            <p
+              key={id}
+              className="meta"
+            >{t`Looked for by ${who}, ${relativeTime(at)}: ${where}`}</p>
+          );
+        })}
       </div>
     );
   });
@@ -402,6 +419,7 @@ export function ClaimPanel({
   claim,
   onEdit,
   onCheck,
+  onSearched,
   onNote,
   onRetract,
   onSay,
@@ -409,6 +427,8 @@ export function ClaimPanel({
   claim: ClaimDetail;
   onEdit(): void;
   onCheck(): void;
+  /** The person says that they looked for what is against it. */
+  onSearched(): void;
   onNote(): void;
   /** The person says that a source of the claim was retracted. */
   onRetract(ref: string): void;
@@ -484,6 +504,11 @@ export function ClaimPanel({
             <b>{t`Applies to`}</b> {claim.scope}
           </p>
         )}
+        {claim.falseIf !== undefined && (
+          <p className="lg-scope">
+            <b>{t`False if`}</b> {claim.falseIf}
+          </p>
+        )}
       </section>
       {failure !== undefined && (
         <p className="notice is-error" role="alert">
@@ -555,6 +580,7 @@ export function ClaimPanel({
                   ? { reason: t`Accept the draft first: a check is recorded on a claim.` }
                   : { run: onCheck }),
               },
+              { label: t`Record a search against it…`, icon: "target", run: onSearched },
               {
                 label: t`Have it reviewed…`,
                 icon: "sparkle",

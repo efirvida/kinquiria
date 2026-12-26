@@ -9280,6 +9280,10 @@ msgstr "Error tras {time}"
 msgid "Failed or inconclusive"
 msgstr "No superadas o no concluyentes"
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "False if"
+msgstr "Falsa si"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Farthest"
 msgstr "Lo más lejos"
@@ -12868,6 +12872,11 @@ msgstr "Buscar en mis fuentes"
 msgid "Look in my sources and answer my last question from them."
 msgstr "Busca en mis fuentes y responde a mi última pregunta a partir de ellas."
 
+#. placeholder {0}: relativeTime(at)
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Looked for by {who}, {0}: {where}"
+msgstr "Buscada por {who}, {0}: {where}"
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Looked in your {places}"
 msgstr "Buscó en: {places}"
@@ -14957,6 +14966,10 @@ msgstr "Ninguno"
 msgid "None (top level)"
 msgstr "Ninguno (primer nivel)"
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "none found"
+msgstr "no se encontró"
+
 #: src/renderer/views/ledger/Problems.tsx
 msgid "None found in your library"
 msgstr "Ninguno en tu biblioteca"
@@ -15069,6 +15082,10 @@ msgstr "Ninguno todavía"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "None yet."
 msgstr "Todavía ninguna."
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "none, nobody looked for it yet"
+msgstr "ninguna, nadie la ha buscado aún"
 
 #: src/renderer/views/settings/models.tsx
 msgid "None: a single reviewer"
@@ -16586,6 +16603,10 @@ msgstr "Abrir donde se hizo"
 msgid "OpenAlex answers this only with a key: add it in Settings, Sources."
 msgstr "OpenAlex solo responde a esto con una clave: añádela en Ajustes, Fuentes."
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "OpenAlex, 84 works, or the papers of my library"
+msgstr "OpenAlex, 84 trabajos, o los artículos de mi biblioteca"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them."
 msgstr "OpenAlex, Crossref y Unpaywall lo piden y responden más rápido si lo tienen. Solo se les envía a ellos."
@@ -17729,6 +17750,14 @@ msgstr "Registrar"
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Record a check"
 msgstr "Registrar una comprobación"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Record a search against it"
+msgstr "Registrar una búsqueda en contra"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Record a search against it…"
+msgstr "Registrar una búsqueda en contra…"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Record the review on {claim}?"
@@ -25507,6 +25536,10 @@ msgstr "Lo que se ejecutaría"
 msgid "What would settle it: {0}"
 msgstr "Lo que lo resolvería: {0}"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What would show that it is false? (optional)"
+msgstr "¿Qué mostraría que es falsa? (opcional)"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "What you ask of them"
 msgstr "Qué les pides"
@@ -25522,6 +25555,10 @@ msgstr "Lo que cambies aquí es solo para {projectName}."
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."
 msgstr "Lo que cambias aquí es una afirmación tuya, puesta sobre lo que se leyó del archivo y de los registros. El original se queda en el historial; nada se sobrescribe."
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What you find goes in as evidence. This says that you looked, and where."
+msgstr "Lo que encuentres se añade como evidencia. Esto dice que buscaste, y dónde."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "What you import appears here until you choose its library."
@@ -25546,6 +25583,10 @@ msgstr "Cuando se acabe el tiempo, esperar esto para que pueda guardar"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "When…"
 msgstr "Cuando…"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Where did you look?"
+msgstr "¿Dónde buscaste?"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Where is this used?"

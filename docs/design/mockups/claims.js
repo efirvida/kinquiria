@@ -4,7 +4,7 @@
    States: #C-011 (or any claim), #none-selected, #new, #check, #retract, #sources, #damage, #filters, #empty,
    #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
    passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
-   #comments (a comment in each step), #pick-result and #no-results (choosing a figure or a table of your own, ADR-0084),
+   #comments (a comment in each step), #against (what would show it false, and where somebody looked for it), #looked (saying so), #pick-result and #no-results (choosing a figure or a table of your own, ADR-0084),
    #estimated (a claim on numbers read from a figure, and on a result that has a newer one). */
 (function () {
   'use strict';
@@ -109,14 +109,16 @@
   function fold(id, label, meta, body) {
     return '<details class="ref-fold" data-fold="' + id + '"' + (state.open === id ? ' open' : '') + '><summary>' + icon('chevron-right').replace('class="i"', 'class="i i-sm twisty"') + '<span class="label">' + label + '</span><span class="meta">' + meta + '</span></summary>' + body + '</details>';
   }
+  /* "Nothing against" says something only when somebody looked for it, and where. */
+  function looked(c) { return (c.looked || []).map(function (l) { return '<p class="meta">Looked for by you, ' + l[0] + ': ' + l[1] + '</p>'; }).join(''); }
   function evidence(c) {
     return ['for', 'against', 'mentions'].map(function (rel) {
       var items = c.ev.filter(function (e) { return e[0] === rel; });
-      if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">none recorded</span></h3>';
+      if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">' + (rel !== 'against' ? 'none recorded' : c.looked ? 'none found' : 'none, nobody looked for it yet') + '</span></h3>' + (rel === 'against' ? looked(c) : '');
       return '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta tnum">' + items.length + '</span></h3>' + items.map(function (e) {
         var own = e[1].indexOf('Your result') === 0;
         return '<div class="lg-ev">' + (e[3] ? '<blockquote class="quote">“' + e[3] + '”</blockquote>' : '') + '<a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + (e[5] && e[5].estimate ? ESTIMATED : '') + (e[5] && e[5].newer ? '<p class="meta">There is a newer one: ' + e[5].newer + '</p>' : '') + '</div>';
-      }).join('');
+      }).join('') + (rel === 'against' ? looked(c) : '');
     }).join('');
   }
   function checks(c) {
@@ -154,11 +156,11 @@
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + c.id + '</span>' + status(c) + '<span class="grow"></span><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Claim options" title="Claim options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Claim options" hidden>' +
       item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
-      '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p></section>' +
+      '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p>' + (c.falseIf ? '<p class="lg-scope"><b>False if</b> ' + c.falseIf + '</p>' : '') + '</section>' +
       (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept' + (c.outs[0] === 'p' ? '' : ' disabled title="' + (c.ev.length ? 'Every passage has to be found in its source first.' : 'It needs a passage that was found in its source first.') + '"') + '>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
       '<section aria-label="Evidence"><h2 class="ref-label">Evidence</h2>' + evidence(c) + '</section>' +
       '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
-      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + '<button class="menu-item" type="button" role="menuitem" data-ask>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button></div></div></div>' + checks(c) + '</section>' +
+      item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + item('target', 'Record a search against it…', 'data-looked') + '<button class="menu-item" type="button" role="menuitem" data-ask>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button></div></div></div>' + checks(c) + '</section>' +
       '<div class="lg-folds">' + findings(c) + fold('used', 'Used in', c.used ? String(c.used.length) : 'nowhere yet', '<ul class="lg-hist">' + (c.used || []).map(function (u) { return '<li>' + u + '</li>'; }).join('') + '</ul>') + history(c) + '</div>';
     AgentUI.menu('opts');
     AgentUI.menu('do');
@@ -172,7 +174,7 @@
   $('problem-new').addEventListener('click', function () { location.href = 'problems.html#new'; });
 
   /* ---------- Acts ---------- */
-  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
+  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), looking = AgentUI.modal('looked'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
   var tab = SharedUI.dockTabs(), editing = null, retracting = '';
   /* The evidence in the window: of an accepted claim it stays, of a draft it can go, and what is new says how it bears on the claim. */
   var lines = [], picking = [];
@@ -211,6 +213,7 @@
     $('edit-note').textContent = c && !c.draft ? 'This makes version ' + (c.ver + 1) + '. The checks have to be done again.' : 'One sentence that evidence can support or contradict.';
     $('e-text').value = c ? c.text : '';
     $('e-scope').value = c ? c.scope + (c.more ? ', ' + c.more : '') : '';
+    $('e-false').value = c && c.falseIf || '';
     $('e-save').textContent = c && !c.draft ? 'Save version ' + (c.ver + 1) : 'Save as a draft';
     edit.open();
   }
@@ -239,6 +242,11 @@
     c.by = c.by || []; c.by[i] = 'You, just now'; c.last = [DIMS[i].split(' ')[0], 'now', 0];
     check.close(); refresh();
   });
+  $('l-save').addEventListener('click', function () {
+    var c = CLAIMS.find(function (x) { return x.id === state.selected; }), where = $('l-where').value.trim();
+    if (!where) { $('l-where').focus(); return; }
+    c.looked = (c.looked || []).concat([['just now', where]]); looking.close(); refresh();
+  });
   $('r-go').addEventListener('click', function () {
     CLAIMS.forEach(function (c) { if (c.ev.some(function (e) { return e[1] === retracting; })) c.retracted = true; });
     document.querySelectorAll('.lg-other [data-retract]').forEach(function (b) { if (b.dataset.retract === retracting) b.outerHTML = '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Marked as retracted by you</span>'; });
@@ -254,13 +262,14 @@
   $('claim-new').addEventListener('click', function () { openEdit(); });
   $('empty-new').addEventListener('click', function () { openEdit(); });
   document.addEventListener('click', function (event) {
-    var b = event.target.closest('[data-accept],[data-reject],[data-edit],[data-check],[data-ask],[data-again],[data-retract],[data-step],[data-say],[data-place],[data-fixed]');
+    var b = event.target.closest('[data-accept],[data-reject],[data-edit],[data-check],[data-looked],[data-ask],[data-again],[data-retract],[data-step],[data-say],[data-place],[data-fixed]');
     if (!b) return;
     var c = CLAIMS.find(function (x) { return x.id === state.selected; }), d = b.dataset;
     if ('accept' in d) { delete c.draft; c.accepted = true; refresh(); }
     else if ('reject' in d) { CLAIMS.splice(CLAIMS.indexOf(c), 1); state.selected = ''; refresh(); }
     else if ('edit' in d) openEdit(c);
     else if ('check' in d) check.open();
+    else if ('looked' in d) looking.open();
     else if ('ask' in d) location.href = 'reviewer-panel.html#new';
     else if ('again' in d) { delete c.stale; c.outs[0] = c.choose ? 'i' : c.ev.length ? 'p' : 'n'; if (c.why && !c.choose) c.why[0] = ''; refresh(); }
     else if ('place' in d) { delete c.choose; c.outs[0] = 'p'; c.why[0] = 'You chose page ' + d.place + '.'; refresh(); }
@@ -311,6 +320,7 @@
       state.selected = own.id; own.outs[0] = 'p'; own.last = ['Passage', 'now', 0];
       own.ev = [['for', 'Your result: ' + RESULTS[1].name, RESULTS[1].at, '', '', { estimate: true }], ['for', 'Your result: ' + RESULTS[0].name, RESULTS[0].at, '', '', { newer: 'Fatigue life, all the coupons' }]];
     }
+    if (name === 'against') { own = CLAIMS.find(function (c) { return c.id === 'C-019'; }); own.falseIf = 'the slope changes by more than 10 % after 1000 h'; own.looked = [['just now', 'OpenAlex, 84 works on ageing of adhesives']]; }
     if (name === 'sources') { state.view = 'sources'; $('records').open = true; }
     if (name === 'empty') { CLAIMS.length = 0; state.selected = ''; }
     refresh();
@@ -323,6 +333,7 @@
     if (name === 'no-results') openPick('result', true);
     if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
     if (name === 'check') check.open();
+    if (name === 'looked') looking.open();
     if (name === 'retract') openRetract('Haverkamp et al. 2018');
   }
   window.addEventListener('hashchange', fromHash);

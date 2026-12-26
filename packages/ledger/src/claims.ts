@@ -17,8 +17,8 @@ import {
   type EntityRef,
 } from "@kinquiria/core";
 import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
-import { type DamagedClaim, damagedClaims, recordedBytes } from "./claim-writes.js";
-import { type ClaimComment, commentsOf } from "./comments.js";
+import { type DamagedClaim, damagedClaims, falseIfOf, recordedBytes } from "./claim-writes.js";
+import { type ClaimComment, type ClaimSearch, commentsOf, searchesOf } from "./comments.js";
 import type { DraftEvidence } from "./drafts.js";
 import { type AdmittedHistory, FileLedger, type IndexedEntity, sha256Hex } from "./engine.js";
 
@@ -96,6 +96,11 @@ export interface CheckLine {
   readonly at?: string;
 }
 
+const falseIf = ({ falsifiableBy }: Record<string, unknown>): { falseIf?: string } => {
+  const said = falseIfOf(falsifiableBy);
+  return said === undefined ? {} : { falseIf: said };
+};
+
 /** One version of a claim, oldest first. */
 export interface ClaimVersion {
   readonly revision: number;
@@ -135,6 +140,10 @@ export interface ClaimDetail extends ClaimRow {
   readonly checks: readonly CheckLine[];
   readonly findingList: readonly FindingLine[];
   readonly comments: readonly ClaimComment[];
+  /** Where people looked for what is against it, oldest first. */
+  readonly searches: readonly ClaimSearch[];
+  /** What would show that it is false; absent when nobody wrote it. */
+  readonly falseIf?: string;
   readonly versions: readonly ClaimVersion[];
   /** A draft: when its file was staged. */
   readonly stagedAt?: string;
@@ -663,6 +672,8 @@ export class ClaimBook {
         ),
         findingList: [],
         comments: commentsOf(this.ledger.root, id),
+        searches: searchesOf(this.ledger.root, id),
+        ...falseIf(claim),
         versions: [],
         stagedAt: statSync(entry.file).mtime.toISOString(),
       };
@@ -693,6 +704,8 @@ export class ClaimBook {
       checks: lines,
       findingList: await this.findings(id, revisions),
       comments: commentsOf(this.ledger.root, id),
+      searches: searchesOf(this.ledger.root, id),
+      ...falseIf(claim.record),
       versions: this.versionsOf(claim.path),
     };
   }

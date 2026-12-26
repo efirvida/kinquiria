@@ -197,3 +197,31 @@ test("comments are no part of the record: an accepted claim with one has nothing
     await call("ledger.claim.save", { id, text: "A better claim" });
     assert.equal((await call("ledger.claim", { id })).revision, 2);
   }));
+
+test("a claim says what would show it false, as part of the record, and where somebody looked against it, beside it", () =>
+  withHarness(async (h) => {
+    const { call, raw } = h;
+    const { id } = await call("ledger.claim.save", {
+      text: "A claim",
+      falseIf: " a slope above 3 ",
+      evidence: [{ note: (await mark(h, FOUND)).id, relation: "supports" }],
+    });
+    const read = () => call("ledger.claim", { id });
+    assert.equal((await read()).falseIf, "a slope above 3");
+    await call("ledger.claim.accept", { id });
+    assert.equal(errorOf(await raw("ledger.claim.searched", { id, where: " " })).code, "rejected");
+    await call("ledger.claim.searched", { id, where: " OpenAlex, 84 works " });
+    await call("ledger.claim.comment", { id, text: "Check the units" });
+    const claim = await read();
+    assert.deepEqual(
+      claim.searches.map(({ where, byYou }) => [where, byYou]),
+      [["OpenAlex, 84 works", true]],
+    );
+    // A search is no comment that waits for an answer, and it changes no version.
+    assert.deepEqual([claim.revision, claim.comments.length, claim.findings.open], [1, 1, 1]);
+    await call("ledger.claim.save", { id, text: "A claim", falseIf: "a slope above 3" });
+    assert.equal((await read()).revision, 1);
+    await call("ledger.claim.save", { id, text: "A claim", falseIf: "a slope above 4" });
+    assert.deepEqual([(await read()).revision, (await read()).falseIf], [2, "a slope above 4"]);
+    assert.deepEqual((await call("ledger.claims", {})).damaged, []);
+  }));

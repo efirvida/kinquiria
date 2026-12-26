@@ -9280,6 +9280,10 @@ msgstr "Failed after {time}"
 msgid "Failed or inconclusive"
 msgstr "Failed or inconclusive"
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "False if"
+msgstr "False if"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Farthest"
 msgstr "Farthest"
@@ -12868,6 +12872,11 @@ msgstr "Look in my sources"
 msgid "Look in my sources and answer my last question from them."
 msgstr "Look in my sources and answer my last question from them."
 
+#. placeholder {0}: relativeTime(at)
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Looked for by {who}, {0}: {where}"
+msgstr "Looked for by {who}, {0}: {where}"
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Looked in your {places}"
 msgstr "Looked in your {places}"
@@ -14957,6 +14966,10 @@ msgstr "None"
 msgid "None (top level)"
 msgstr "None (top level)"
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "none found"
+msgstr "none found"
+
 #: src/renderer/views/ledger/Problems.tsx
 msgid "None found in your library"
 msgstr "None found in your library"
@@ -15069,6 +15082,10 @@ msgstr "None yet"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "None yet."
 msgstr "None yet."
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "none, nobody looked for it yet"
+msgstr "none, nobody looked for it yet"
 
 #: src/renderer/views/settings/models.tsx
 msgid "None: a single reviewer"
@@ -16586,6 +16603,10 @@ msgstr "Open where it was made"
 msgid "OpenAlex answers this only with a key: add it in Settings, Sources."
 msgstr "OpenAlex answers this only with a key: add it in Settings, Sources."
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "OpenAlex, 84 works, or the papers of my library"
+msgstr "OpenAlex, 84 works, or the papers of my library"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them."
 msgstr "OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them."
@@ -17729,6 +17750,14 @@ msgstr "Record"
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Record a check"
 msgstr "Record a check"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Record a search against it"
+msgstr "Record a search against it"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Record a search against it…"
+msgstr "Record a search against it…"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Record the review on {claim}?"
@@ -25507,6 +25536,10 @@ msgstr "What would run"
 msgid "What would settle it: {0}"
 msgstr "What would settle it: {0}"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What would show that it is false? (optional)"
+msgstr "What would show that it is false? (optional)"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "What you ask of them"
 msgstr "What you ask of them"
@@ -25522,6 +25555,10 @@ msgstr "What you change here is only for {projectName}."
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."
 msgstr "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What you find goes in as evidence. This says that you looked, and where."
+msgstr "What you find goes in as evidence. This says that you looked, and where."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "What you import appears here until you choose its library."
@@ -25546,6 +25583,10 @@ msgstr "When the time is over, wait this long so that it can save"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "When…"
 msgstr "When…"
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Where did you look?"
+msgstr "Where did you look?"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Where is this used?"
