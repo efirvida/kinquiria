@@ -18,7 +18,7 @@ function host() {
 test("discovery tools start inactive, sequential, and say what they touch", () => {
   const { pi, tools } = host();
   discovery(pi);
-  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_extract_pdf_references", "library_extract_structure", "library_accept_candidate", "orcid_lookup"]);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_extract_pdf_references", "library_extract_structure", "library_accept_candidate", "orcid_lookup", "library_how_cited"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -59,6 +59,19 @@ test("ORCID lookup is read-only, bounded, searchable under doc and activates alo
   assert.ok(found.details.capabilities.some((c) => c.capability === "doc.orcid_record"));
   await tools.get("capability_describe").execute("call", { capability: "doc.orcid_record" });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "orcid_lookup"]);
+});
+
+test("how a source is cited is read-only, bounded, and says that a label is not support", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  const tool = tools.get("library_how_cited");
+  assert.deepEqual(tool.parameters.required, ["workspace", "libraryRoot", "sourceId", "requestBudget"]);
+  assert.deepEqual([tool.parameters.properties.requestBudget.minimum, tool.parameters.properties.requestBudget.maximum], [0, 10]);
+  assert.deepEqual([tool.annotations.readOnlyHint, tool.annotations.openWorldHint], [true, true]);
+  assert.match(tool.description, /NEVER means that a work supports or contradicts/);
+  await tools.get("capability_describe").execute("call", { capability: "lit.how_cited" });
+  assert.ok(pi.getActiveTools().includes("library_how_cited"));
 });
 
 test("a search cannot be issued without a request budget, and a credential value has no parameter to travel in", () => {

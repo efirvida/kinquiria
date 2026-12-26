@@ -22,6 +22,7 @@ No version has been released yet: everything below is in the source and will be 
   works lack.
 - Search by meaning, with a model that runs on this computer and is installed only if asked for.
 - Retractions are looked for, and the date of the last look is shown.
+- How other works cite a reference: the sentence of each citation and what it is for, read from Semantic Scholar when asked.
 
 ### Reading and data
 

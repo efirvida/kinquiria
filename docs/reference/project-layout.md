@@ -33,7 +33,7 @@ layoutRelative("proposals", "decisions");   // project-relative: .kinquiria/prop
 | `vocabulary` | `.kinquiria/vocabulary/` | Keyword records of the project. |
 | `libraryRegistry` | `.kinquiria/libraries.json` | The project's own registry of libraries, when it has one. |
 | `librarySelection` | `.kinquiria/libraries-selection.json` | The library selection of a project made before `project.yaml` held it. Read, not written. |
-| `discover` | `.kinquiria/discover/` | Saved searches, their runs and results. |
+| `discover` | `.kinquiria/discover/` | Saved searches, their runs and results, and what the providers said of citations. |
 | `keywords` | `.kinquiria/keywords/` | The project's keywords. |
 | `selection` | `.kinquiria/selection/` | What the project selected from the libraries' vocabulary (an append-only log). |
 | `retrieval` | `.kinquiria/retrieval/` | Derived retrieval index. Can be deleted. |

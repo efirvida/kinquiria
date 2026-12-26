@@ -7,24 +7,17 @@
  * imported here: a citing work goes through `discover.import` like any other candidate.
  */
 
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import { resolve } from "node:path";
+import { type CredentialStore, type HttpClient, providerKey } from "@kinquiria/discovery";
 import {
-  type CredentialStore,
-  envCredentials,
-  fileCredentials,
-  type HttpClient,
-} from "@kinquiria/discovery";
-import {
-  DISCOVER_DIRECTORY,
   readJudgment,
   readWork,
   type StoredWork,
   saveWork,
+  snapshotStore,
 } from "@kinquiria/harness";
 import { LibraryCatalog } from "@kinquiria/library";
+import { granted } from "./discover.js";
 import {
   DEFAULT_CAP,
   type Failure,
@@ -36,6 +29,7 @@ import { judgedRelevance, validateYears } from "./discover-state.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Methods } from "./methods.js";
+import { oneAtATime } from "./one-at-a-time.js";
 
 export type CitationsResult = Methods["discover.citations"]["result"];
 type Provider = CitationsResult["providers"][number];
@@ -62,20 +56,6 @@ interface Stored {
   yearTo?: number;
 }
 
-/** The OpenAlex key, as the citations refresh and `discover.expand` both look for it. */
-export function openAlexKey(options: {
-  readonly env: Readonly<Record<string, string | undefined>>;
-  readonly credentialsPath?: string;
-  readonly credentials?: CredentialStore;
-}): string | undefined {
-  return (
-    options.credentials?.get("OPENALEX_API_KEY") ??
-    envCredentials(options.env).get("OPENALEX_API_KEY") ??
-    (options.credentialsPath === undefined
-      ? undefined
-      : fileCredentials(options.credentialsPath, { env: options.env }).get("OPENALEX_API_KEY"))
-  );
-}
 /** The reason a refresh or an expansion gives when there is no OpenAlex key. */
 export const NO_KEY_REASON = "OpenAlex needs an API key";
 
@@ -92,24 +72,10 @@ export interface CitationsOptions {
 
 export function createCitationsService(options: CitationsOptions) {
   const workspace = resolve(options.projectDir);
-  const fileOf = (libraryId: string) =>
-    join(
-      workspace,
-      DISCOVER_DIRECTORY,
-      "citations",
-      `${createHash("sha256").update(libraryId).digest("hex").slice(0, 24)}.json`,
-    );
-  const load = (libraryId: string): Stored | undefined => {
-    try {
-      return JSON.parse(readFileSync(fileOf(libraryId), "utf8")) as Stored;
-    } catch {
-      return undefined;
-    }
-  };
-  const store = (stored: Stored): void => writeWhole(fileOf(stored.libraryId), jsonText(stored));
-  const apiKey = (): string | undefined => openAlexKey(options);
-  /** An HTTP client that refuses everything says so; the refusal is shown before anything is sent. */
-  const grantless = () => typeof (options.http as { refused?: unknown }).refused === "number";
+  const snapshots = snapshotStore<Stored>(workspace, "citations");
+  const load = snapshots.read;
+  const store = (stored: Stored): void => snapshots.write(stored.libraryId, stored);
+  const apiKey = (): string | undefined => providerKey("OPENALEX_API_KEY", options);
   const budgetFor = (seeds: number): number => {
     const set = Number(options.env.KINQUIRIA_CITATIONS_BUDGET);
     if (Number.isInteger(set) && set >= 1) return Math.min(set, 500);
@@ -299,7 +265,7 @@ export function createCitationsService(options: CitationsOptions) {
     if (seeds.length === 0) {
       blocked = "no-doi";
       blockedReason = "No article in the library has a DOI to ask about";
-    } else if (grantless()) {
+    } else if (!granted(options.http)) {
       blocked = "no-grant";
       blockedReason = "Needs a network grant";
     } else if (apiKey() === undefined) {
@@ -333,7 +299,7 @@ export function createCitationsService(options: CitationsOptions) {
     };
   }
 
-  const running = new Map<string, Promise<CitationsResult>>();
+  const together = oneAtATime<CitationsResult>();
   async function refreshNow(
     params: Methods["discover.citations.refresh"]["params"],
   ): Promise<CitationsResult> {
@@ -430,13 +396,7 @@ export function createCitationsService(options: CitationsOptions) {
       validateYears(params);
       if (params.budget !== undefined && (params.budget < 1 || params.budget > 500))
         throw new InvalidParams("budget must be 1 to 500");
-      return domainAsync(() => {
-        const earlier = running.get(params.libraryId);
-        if (earlier) return earlier;
-        const next = refreshNow(params).finally(() => running.delete(params.libraryId));
-        running.set(params.libraryId, next);
-        return next;
-      });
+      return domainAsync(() => together(params.libraryId, () => refreshNow(params)));
     },
   };
 }

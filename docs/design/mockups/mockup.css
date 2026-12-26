@@ -955,6 +955,11 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 :root[data-theme="dark"] .lg-retracted .lg-stmt, :root[data-theme="dark"] .lg-retracted td:not(:first-child):not(:last-child) { color: var(--ink-muted); }
 :root[data-theme="dark"] .lg-trail { color: color-mix(in srgb, var(--ink-faint) 50%, var(--ink-muted)); }
 
+/* A part that cannot work now, with the reason in words. */
+.unavailable { display: grid; gap: var(--s-1); padding: var(--s-3); color: var(--ink-muted); }
+.unavailable-title { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-weight: 500; color: var(--ink); }
+.unavailable-reason { margin: 0; font-size: var(--text-sm); }
+
 /* ---------- Selection (desktop application, not a web page) ----------
    Only text a person reads or edits can be selected: fields, the editor, messages, rendered notes and
    documents, outputs, quotes, code. Controls, labels, trees, tabs, menus, tables of records and every other

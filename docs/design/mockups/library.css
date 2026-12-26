@@ -499,6 +499,14 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .lb-rests span { color: var(--ink-muted); }
 .lb-reason { margin-top: var(--s-3); }
 .lb-reason .input { width: 100%; }
+/* How other works cite the reference: the work, what the citation is for, its sentence. */
+.lb-dock .ref-fold > :is(.meta, .lb-warn, .lb-citing) { margin-top: var(--s-2); }
+.lb-dock .ref-fold > .select { width: 100%; margin-top: var(--s-2); }
+.lb-dock .ref-fold > .abstract-more + .btn { display: flex; }
+.lb-citing > li { padding: var(--s-2) 0; }
+.lb-citing > li + li { border-top: 1px solid var(--border); }
+.lb-citing .quote { font-size: var(--text-sm); }
+.lb-uses { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .lb-warn { display: flex; align-items: flex-start; gap: 6px; line-height: 1.45; }
 .lb-warn .i { flex: none; margin-top: 2px; color: var(--inconclusive); }
 /* Complete this library: one line for each kind of work. */

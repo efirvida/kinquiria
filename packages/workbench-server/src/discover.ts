@@ -114,6 +114,10 @@ export function refusingHttp(): RefusingHttp {
   };
 }
 
+/** Whether this client can reach anybody. One that refuses everything says so, so nothing is asked of it. */
+export const granted = (http: HttpClient): boolean =>
+  typeof (http as Partial<RefusingHttp>).refused !== "number";
+
 /** The connectors in the order of `DISCOVERY_PROVIDERS`, with what a person sees of each. */
 const PROVIDERS: readonly { name: string; coverage: string; make: () => Connector }[] = [
   {

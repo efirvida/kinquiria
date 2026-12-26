@@ -562,6 +562,26 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "library_how_cited",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.how_cited",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Read the sentences in which other works cite a library source, and what the provider says each citation is for.",
+      consumes: ["source"],
+      determinism: "stochastic",
+      network: "required",
+      auth: ["SEMANTIC_SCHOLAR_API_KEY"],
+      cost: { model: "none", wallSeconds: 60 },
+      fallbackWhenUnavailable:
+        "The key is optional: without it the provider is often busy. Record the citations as not read; that is not an absence of citations.",
+      limitations:
+        "Semantic Scholar only, by DOI, at most 5000 citations. Many citations have no sentence and fewer have a label. A label (compares results, uses its method, background) never means support or contradiction: a person reads the sentence and decides. Nothing here is evidence for a claim. A read of the tool is not kept.",
+    },
+  },
+  {
     tool: "discovery_search",
     manifest: {
       capability: "lit.search",

@@ -19,6 +19,7 @@ export {
 export { appConfigHome, appDataHome, credentialsFile } from "./app-folders.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
+export * from "./citing-tool.js";
 export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export {
@@ -336,6 +337,7 @@ export { checkScoutFindings } from "./scout-check.js";
 export { type ScriptPort, type ScriptRange, type ScriptRead, scriptTools } from "./script-tools.js";
 export type { BrowserSession, GateState, SiteProfile, WaitHooks } from "./site-gate.js";
 export { pausableLimit, SiteGate } from "./site-gate.js";
+export { snapshotStore } from "./snapshot-store.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
 export {

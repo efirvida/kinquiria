@@ -9,6 +9,8 @@ export type {
   PageRenderer,
 } from "./acquire.js";
 export { acquireFullText, SiteBlockedError } from "./acquire.js";
+export type { CitationUse, CitingLookup, CitingWork } from "./citing.js";
+export { CITATION_USES, lookupCitingWorks } from "./citing.js";
 export type { AuthorizedRequest, Connector, SearchOptions, Translation } from "./connector.js";
 export type {
   CredentialName,
@@ -20,6 +22,7 @@ export {
   CREDENTIAL_NAMES,
   envCredentials,
   fileCredentials,
+  providerKey,
   redact,
   resolveCredentials,
   validateCredentialName,
@@ -68,5 +71,6 @@ export {
 } from "./publisher-profile.js";
 export type { QueryField, QueryNode } from "./query.js";
 export { formatQuery, parseQuery, QUERY_FIELDS, walk } from "./query.js";
+export type { Clock } from "./retry.js";
 export type { RorCandidate, RorLookup } from "./ror.js";
 export { resolveAffiliationRor } from "./ror.js";

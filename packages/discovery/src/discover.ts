@@ -2,7 +2,7 @@
  * One discovery run — ADR-0008 decisions 3 and 5, ADR-0010 decision 3.
  *
  * Providers are asked concurrently (they are different hosts; each is spaced by its own interval,
- * shared across runs, see `host-limit.ts`). Each leaves a coverage entry saying
+ * shared across runs, see `retry.ts`). Each leaves a coverage entry saying
  * what happened; a failure of one never stops the others and never reads as
  * "no results". The run is not exhaustive and says so. Payloads are returned
  * as received, or truncated by the connector to the requested record cap,
@@ -11,39 +11,9 @@
 
 import type { Connector, SearchOptions } from "./connector.js";
 import { redact } from "./credentials.js";
-import { spaceRequest } from "./host-limit.js";
 import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
 import { formatQuery, type QueryNode } from "./query.js";
-
-/** Time the run reads and waits on; tests replace it so no test sleeps. */
-export interface Clock {
-  now(): number;
-  sleep(ms: number): Promise<void>;
-}
-
-const realClock: Clock = {
-  now: () => Date.now(),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-};
-
-/** Attempts per request: the first plus three retries. */
-const MAX_ATTEMPTS = 4;
-const BACKOFF_BASE_MS = 1000;
-const BACKOFF_CAP_MS = 30_000;
-const RETRYABLE = new Set([429, 502, 503, 504]);
-
-/** `Retry-After` is seconds or an HTTP date; a date is read against the run's clock. */
-function waitFor(response: HttpResponse | undefined, attempt: number, now: number): number {
-  const backoff = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
-  const header = response?.headers["retry-after"]?.trim();
-  if (header === undefined || header === "") return backoff;
-  const seconds = Number(header);
-  if (Number.isFinite(seconds))
-    return seconds > 0 ? Math.min(seconds * 1000, BACKOFF_CAP_MS) : backoff;
-  const date = Date.parse(header);
-  if (Number.isNaN(date)) return backoff;
-  return date - now > 0 ? Math.min(date - now, BACKOFF_CAP_MS) : backoff;
-}
+import { type Clock, getWithRetry, realClock } from "./retry.js";
 
 /** The most records one run asks of one provider. */
 const MAX_WANTED = 500;
@@ -189,38 +159,26 @@ export async function runDiscovery(input: {
       if (returned >= wanted && nextPages.has(request)) continue;
       sent.push(request);
       const authorized = connector.authorize?.(request, credentials) ?? { url: request };
-      let response: HttpResponse | undefined;
-      let failure: Error | undefined;
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      let response: HttpResponse;
+      try {
+        response = await getWithRetry({
+          http: input.http,
+          ...authorized,
+          minIntervalMs: connector.minIntervalMs,
+          clock,
+          signal: input.signal,
+        });
+      } catch (error) {
         input.signal?.throwIfAborted();
-        await spaceRequest(clock, authorized.url, connector.minIntervalMs, input.signal);
-        try {
-          response = await input.http.get(authorized.url, {
-            ...(authorized.headers ? { headers: authorized.headers } : {}),
-            ...(input.signal ? { signal: input.signal } : {}),
-          });
-          failure = undefined;
-          if (!RETRYABLE.has(response.status)) break;
-        } catch (error) {
-          if (error instanceof BudgetExceededError) {
-            failure = error;
-            break;
-          }
-          input.signal?.throwIfAborted();
-          failure = error as Error;
-          response = undefined;
+        const message = (error as Error).message;
+        if (error instanceof BudgetExceededError) {
+          status = "budget_exhausted";
+          sent.pop();
+          detail = message;
+        } else {
+          status = "failed";
+          detail = redact(message, secrets);
         }
-        if (attempt < MAX_ATTEMPTS - 1) await clock.sleep(waitFor(response, attempt, clock.now()));
-      }
-      if (failure instanceof BudgetExceededError) {
-        status = "budget_exhausted";
-        sent.pop();
-        detail = failure.message;
-        break;
-      }
-      if (failure !== undefined || response === undefined) {
-        status = "failed";
-        detail = redact((failure as Error).message, secrets);
         break;
       }
       if (response.status === 429) {

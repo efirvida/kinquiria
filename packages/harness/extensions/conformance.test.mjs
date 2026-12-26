@@ -84,7 +84,7 @@ const EXTENSION_FILES = JSON.parse(readFileSync(pkgUrl, "utf8")).pi.extensions;
 // A read-only tool that is registered `deferred` is the only kind capability_call can run. Adding or removing one is a decision.
 const REACHABLE_READ_ONLY = [
   "library_author_proposals", "library_bibliometrics", "library_candidates", "library_keyword_candidates", "library_keyword_groups",
-  "library_list_libraries", "library_network", "library_network_export", "library_plan_acquisition", "library_reference_tree",
+  "library_how_cited", "library_list_libraries", "library_network", "library_network_export", "library_plan_acquisition", "library_reference_tree",
   "library_search_across", "library_taxonomy", "ledger_drift", "ledger_findings", "ledger_impact", "ledger_lineage", "ledger_stale",
   "orcid_lookup", "scout_check_refs", "workspace_neighbors", "workspace_read", "workspace_search",
   "project_describe", "proposal_list", "library_equivalence_queue",

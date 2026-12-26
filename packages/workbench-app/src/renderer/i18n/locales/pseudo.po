@@ -31,6 +31,10 @@ msgstr ""
 msgid ". Support not checked."
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid ". There are more: only the first {all} were read"
+msgstr ""
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 msgstr ""
@@ -954,12 +958,13 @@ msgstr ""
 
 #. placeholder {0}: clock(at)
 #. placeholder {0}: find.index + 1
-#. placeholder {0}: i18n.number(rows.total)
+#. placeholder {0}: i18n.number(read.works.length)
 #. placeholder {1}: clock(length)
 #. placeholder {1}: find.count
-#. placeholder {1}: i18n.number(whole.data.total)
+#. placeholder {1}: i18n.number(read.citations)
 #: src/renderer/viewers/media/MediaViewer.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "{0} of {1}"
@@ -2764,6 +2769,18 @@ msgstr ""
 msgid "{proposed} to confirm, {invalid} quote not found, {none} not reported"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "{PROVIDER} did not answer: too many requests. Try again in a minute."
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "{PROVIDER} did not answer. Try again later."
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "{PROVIDER} does not know this DOI."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead"
 msgstr ""
@@ -2916,6 +2933,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "{solved, plural, one {# work says it solves it} other {# works say they solve it}}"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "{some} of {all} citations have their sentence · {from}"
 msgstr ""
 
 #: src/renderer/views/ledger/PickEvidence.tsx
@@ -4850,6 +4871,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "All"
@@ -5710,6 +5732,14 @@ msgstr ""
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Back to the session"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "background"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Background"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
@@ -7070,6 +7100,14 @@ msgstr ""
 
 #: src/renderer/views/files/Compare.tsx
 msgid "Compared with <0>{name}</0>"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "compares results"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Compares results"
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -10200,6 +10238,10 @@ msgstr ""
 msgid "How it bears on the claim"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "How it is cited"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "How it was made"
 msgstr ""
@@ -10927,6 +10969,10 @@ msgstr ""
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "It could not be loaded, so its providers are missing."
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "It could not be read again, so this is what was read before."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -13293,6 +13339,10 @@ msgstr ""
 msgid "needed to run cells"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "needs a DOI"
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/settings/Library.tsx
 msgid "needs a key"
@@ -13769,6 +13819,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "No keywords to link here."
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "No label"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -14252,6 +14306,10 @@ msgstr ""
 msgid "No work marked relevant is missing from your libraries"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "No work that cites it is known · {from}"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "no year"
 msgstr ""
@@ -14327,6 +14385,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None known."
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "None of its {all} citations has its sentence · {from}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -14667,7 +14729,12 @@ msgstr ""
 msgid "Not read"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "not read yet"
+msgstr ""
+
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/HowCited.tsx
 msgid "Not read."
 msgstr ""
 
@@ -16726,6 +16793,10 @@ msgstr ""
 msgid "Read a paper closely"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "Read again"
+msgstr ""
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Read by"
 msgstr ""
@@ -16756,6 +16827,10 @@ msgstr ""
 
 #: src/renderer/views/reader/Printed.tsx
 msgid "Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept beside it. The CSV writes numbers as programs read them. A cell that is empty on the page stays empty."
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Read how it is cited"
 msgstr ""
 
 #: src/renderer/views/systematic/Extraction.tsx
@@ -16854,6 +16929,7 @@ msgid "Reading the search index…"
 msgstr ""
 
 #: src/renderer/ui/AskPicture.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Reading…"
 msgstr ""
@@ -19035,8 +19111,10 @@ msgstr ""
 msgid "Show all"
 msgstr ""
 
+#. placeholder {0}: i18n.number(listed.length)
 #. placeholder {0}: items.length
 #. placeholder {0}: sources.length
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Show all {0}"
@@ -19069,6 +19147,10 @@ msgstr ""
 msgid "Show as a map"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "Show citations"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Show claim {claim}"
 msgstr ""
@@ -19083,6 +19165,7 @@ msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Show fewer"
@@ -22207,6 +22290,7 @@ msgid "There is no network"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
+#: src/renderer/views/library/HowCited.tsx
 msgid "There is no network access here."
 msgstr ""
 
@@ -22884,6 +22968,7 @@ msgstr ""
 msgid "This reference"
 msgstr ""
 
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "This reference has no DOI."
 msgstr ""
@@ -23224,6 +23309,7 @@ msgid "Tried now: it is still not available."
 msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
@@ -23615,6 +23701,14 @@ msgstr ""
 
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Used on notes"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "uses its method"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Uses its method"
 msgstr ""
 
 #: src/renderer/views/settings/Agent.tsx
@@ -24636,6 +24730,10 @@ msgstr ""
 
 #: src/renderer/views/discover/found.ts
 msgid "Works that cite {library}, and works it cites"
+msgstr ""
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Works that cite it"
 msgstr ""
 
 #: src/renderer/views/discover/Start.tsx

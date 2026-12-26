@@ -129,7 +129,130 @@ export async function secondRecord(app: LibraryApp, start = "Reduced order model
   return { qualifiedRef: mine.qualifiedRef, otherRef: `${mine.libraryId}:${sourceId}` };
 }
 
+export const SEEDED = "10.5555/okonkwo.2019";
+/** The works that cite the reference of library.html, invented: 40 of 68 have a sentence. */
+const CITING: readonly (readonly [string, number, readonly string[], readonly string[]])[] = [
+  ["Residual stiffness of thick bond lines under blade spectra", 2024, ["result", "methodology"], ["Our residual stiffness is 5 % above the one reported in [14] at half of the life.", "The damage variable follows the block formulation of [14]."]],
+  ["Life prediction of scarf joints with variable-amplitude loading", 2023, ["result"], ["Compared with Okonkwo et al., the scatter of the predicted lives falls from 2.1 to 1.7."]],
+  ["A block-wise damage law for bonded steel joints", 2022, ["methodology"], ["We fit the compliance to the load blocks as proposed in [9]."]],
+  ["Spectrum shapes for coupon tests of adhesives", 2024, ["methodology"], ["The three spectrum shapes are those of [22]."]],
+  ["Fatigue of structural adhesives in wind energy: a review", 2023, ["background"], ["Stiffness-based models avoid counting cycles [31, 32]."]],
+];
+const citation = (title: string, year: number, intents: readonly string[], contexts: readonly string[], i: number) => ({ contexts, intents, citingPaper: { title, year, externalIds: { DOI: `10.5555/citing.${i + 1}` } } });
+/** What Semantic Scholar says of the citations of a DOI. The DOI itself chooses the answer: `10.5555/busy.1` is always busy. */
+export function citationsOf(url: string) {
+  const answer = (data: readonly unknown[], more: object = {}) => ({ status: 200, headers: {}, body: JSON.stringify({ data, ...more }) });
+  const silent = (count: number) => Array.from({ length: count }, (_, i) => citation(`Silent ${i}`, 2025, [], [], 100 + i));
+  const kind = /DOI:10\.5555%2F([a-z]+)/.exec(url)?.[1];
+  if (kind === "busy") return { status: 429, headers: {}, body: "" };
+  if (kind === "broken") return { status: 500, headers: {}, body: "" };
+  if (kind === "unknown") return { status: 404, headers: {}, body: "" };
+  if (kind === "none") return answer(silent(12));
+  if (kind === "nobody") return answer([]);
+  const more = Array.from({ length: 35 }, (_, i) => citation(`Bonded joints, part ${i + 1}`, 2021, i < 14 ? ["background"] : [], ["As discussed in [7]."], 5 + i));
+  const whole = [...CITING.map((work, i) => citation(...work, i)), ...more, ...silent(28)];
+  return answer(whole, kind === "cut" ? { next: Number(new URL(url).searchParams.get("offset")) + 1000 } : {});
+}
+/** Opens "How it is cited" of the reference that is open, which has this DOI. */
+async function openCiting(page: Page, app?: LibraryApp, doi?: string): Promise<void> {
+  if (app !== undefined && doi !== undefined) {
+    const { rows } = (await app.call("library.sources", {})) as { rows: { qualifiedRef: string; title: string }[] };
+    const qualifiedRef = rows.find(({ title }) => title.startsWith("Reduced order models"))?.qualifiedRef;
+    await app.call("library.source.edit", { qualifiedRef, fields: { doi } });
+    await expect(dock(page).locator("#ref-details")).toContainText(doi);
+  }
+  await dock(page).getByText("How it is cited", { exact: true }).click();
+}
+const askCiting = (page: Page) => dock(page).getByRole("button", { name: "Read how it is cited" }).click();
+/** A citing state that a DOI brings: asked for, and waited for until it is said. */
+const citing = (hash: string, doi: string, said: RegExp): State => ({
+  hash,
+  async drive(page, app) {
+    await openCiting(page, app, doi);
+    await askCiting(page);
+    // A busy source is asked again for some seconds before it is given up.
+    await expect(dock(page).getByText(said).first()).toBeVisible({ timeout: 30_000 });
+  },
+});
+/** The server has no network: what it says of the citations carries that reason. */
+async function withoutNetwork(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    if (route.request().postDataJSON().method !== "library.source.citing") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, result: { ...body.result, blocked: "no-grant" } } });
+  });
+  // Another reference and back: the citations are asked for again.
+  await grid(page).getByRole("row", { name: /^Immersed boundary methods/ }).click();
+  await expect(dock(page).getByRole("heading", { name: /^Immersed boundary methods/ })).toBeVisible();
+  await grid(page).getByRole("row", { name: /^Reduced order models/ }).click();
+  await expect(dock(page).getByRole("link", { name: "Open PDF" })).toBeVisible();
+}
+
 const LIBRARY: Record<string, State> = {
+  citing: {
+    hash: "#citing",
+    async drive(page) {
+      await openCiting(page);
+      await expect(dock(page).getByRole("button", { name: "Read how it is cited" })).toBeVisible();
+    },
+  },
+  "citing reading": {
+    hash: "#citing-reading",
+    async drive(page) {
+      await page.route("**/rpc", (route) => (route.request().postDataJSON().method === "library.source.citing.read" ? undefined : route.fallback()));
+      await openCiting(page);
+      await askCiting(page);
+      await expect(dock(page).getByRole("button", { name: "Reading…" })).toBeDisabled();
+    },
+  },
+  "citing read": citing("#citing-read", SEEDED, /^40 of 68 citations have their sentence/),
+  "citing cut": citing("#citing-cut", "10.5555/cut.1", /There are more: only the first/),
+  "citing none": citing("#citing-none", "10.5555/none.1", /^None of its 12 citations/),
+  "citing nobody": citing("#citing-nobody", "10.5555/nobody.1", /^No work that cites it/),
+  "citing failed": citing("#citing-failed", "10.5555/busy.1", /too many requests/),
+  "citing no answer": citing("#citing-no-answer", "10.5555/broken.1", /Try again later/),
+  "citing unknown": citing("#citing-unknown", "10.5555/unknown.1", /does not know this DOI/),
+  "citing stale": {
+    hash: "#citing-stale",
+    async drive(page, app) {
+      await page.route("**/rpc", async (route) => {
+        if (route.request().postDataJSON().method !== "library.source.citing.read") return route.fallback();
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({ response, json: { ...body, result: { ...body.result, failed: { at: "2026-12-26T10:00:00.000Z", reason: "busy" } } } });
+      });
+      await citing("", SEEDED, /could not be read again/).drive(page, app);
+    },
+  },
+  "citing no doi": {
+    hash: "#citing-no-doi",
+    sources: "nothing",
+    async drive(page, app) {
+      await lacksDoi(app);
+      await grid(page).getByRole("row", { name: /^Digital image/ }).click();
+      await expect(dock(page).getByRole("heading", { name: /^Digital image/ })).toBeVisible();
+      await openCiting(page);
+      await expect(dock(page).getByText("This reference has no DOI.")).toBeVisible();
+    },
+  },
+  "citing offline": {
+    hash: "#citing-offline",
+    async drive(page) {
+      await withoutNetwork(page);
+      await openCiting(page);
+      await expect(dock(page).getByText("There is no network access here.")).toBeVisible();
+    },
+  },
+  "citing offline read": {
+    hash: "#citing-offline-read",
+    async drive(page, app) {
+      await citing("", SEEDED, /^40 of 68 citations have their sentence/).drive(page, app);
+      await withoutNetwork(page);
+      await openCiting(page);
+      await expect(dock(page).getByRole("button", { name: "Read again" })).toBeDisabled();
+    },
+  },
   filters: {
     hash: "#filters",
     async drive(page) {
@@ -521,7 +644,6 @@ export function libraryState(
   return undefined;
 }
 
-export const SEEDED = "10.5555/okonkwo.2019";
 /** What Crossref deposits for any DOI it is asked for. */
 const RECORD = {
   title: ["Fatigue of bonded joints with voids"],
@@ -540,6 +662,7 @@ export async function startWithSources(sources: Sources): Promise<LibraryApp> {
     agent: { version: 1, steps: [] },
     discoverHttp: {
       async get(url: string) {
+        if (url.includes("api.semanticscholar.org")) return citationsOf(url);
         if (sources === "down") return { status: 503, headers: {}, body: "unavailable" };
         const query = new URL(url).searchParams.get("query.bibliographic");
         if (query !== null) return byTitle(query);

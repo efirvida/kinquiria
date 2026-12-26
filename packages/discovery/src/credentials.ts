@@ -230,3 +230,21 @@ export function redact(text: string, secrets: readonly string[]): string {
   for (const secret of secrets) if (secret !== "") out = out.split(secret).join("***");
   return out;
 }
+
+/** A provider's key as the application and the tools look for it: the person's store, the environment, then the file. */
+export function providerKey(
+  name: CredentialName,
+  from: {
+    readonly env: Readonly<Record<string, string | undefined>>;
+    readonly credentialsPath?: string;
+    readonly credentials?: CredentialStore;
+  },
+): string | undefined {
+  return (
+    from.credentials?.get(name) ??
+    envCredentials(from.env).get(name) ??
+    (from.credentialsPath === undefined
+      ? undefined
+      : fileCredentials(from.credentialsPath, { env: from.env }).get(name))
+  );
+}

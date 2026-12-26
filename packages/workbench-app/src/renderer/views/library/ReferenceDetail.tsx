@@ -12,6 +12,7 @@ import { excerpt, pageLabel } from "../reader/anchor";
 import { readerHref } from "../reader/target";
 import type { Annotation } from "../reader/types";
 import { kindLabel } from "./bibliometrics";
+import { HowCited } from "./HowCited";
 import { KeywordPicker } from "./KeywordPicker";
 import { TypedCaption, TypedChip } from "./TypedChip";
 import { providerName, type SourceDetail } from "./types";
@@ -163,6 +164,7 @@ export function ReferenceDetail({
         )}
       </Fold>
       <UsedIn reference={ref} openClaim={actions.openClaim} />
+      {!inReader && <HowCited key={`citing:${ref}`} reference={ref} />}
       <Facts detail={detail} actions={actions} readOnly={readOnly} inReader={inReader}>
         {remove}
       </Facts>

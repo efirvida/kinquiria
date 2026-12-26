@@ -25,6 +25,7 @@ import { createCharts } from "./charts.js";
 import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
+import { createCitingService } from "./citing.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
   askConstraints,
@@ -361,6 +362,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     credentialsPath,
     credentials: credentials.discovery,
     changed: (libraryId) => emit({ event: "discover.citations.changed", data: { libraryId } }),
+  });
+  const citing = createCitingService({
+    projectDir: options.projectDir,
+    library,
+    http: options.http ?? refusingHttp(),
+    now,
+    env: providerEnv,
+    credentialsPath,
+    credentials: credentials.discovery,
   });
 
   const keywords = createKeywordsService({
@@ -1282,6 +1292,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       ),
     "library.reference.find": (params) => library.referenceFind(params),
     "library.reference.add": (params) => library.referenceAdd(params),
+    "library.source.citing": (params) => citing.stored(params),
+    "library.source.citing.read": (params) => citing.read(params),
     "library.source.uses": async ({ qualifiedRef }) => {
       library.source({ qualifiedRef });
       const [claims, maps, passages] = await Promise.all([

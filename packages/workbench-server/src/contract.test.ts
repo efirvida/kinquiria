@@ -272,6 +272,8 @@ const readCalls: Calls = [
   ["library.source", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.history", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.uses", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.citing", { qualifiedRef: "thesis:S-0001" }],
+  ["library.source.citing.read", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],
   ["library.reference.find", { text: "10.5555/thesis.1" }],
   ["library.retrieve", { query: "wave" }],

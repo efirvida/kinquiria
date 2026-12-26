@@ -12,6 +12,12 @@
      #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
      #two-pdfs                    a reference with several PDFs: each opens from Details
      #history, #merge, #split     the history of a reference, and joining or separating records
+     #citing, #citing-reading     how other works cite the reference, before it is asked and while it is read
+     #citing-read                 their sentences, those that compare results first
+     #citing-cut                  the same, of a work with more citations than are read
+     #citing-none, #citing-nobody                    no citation has a sentence; no citation is known
+     #citing-failed, #citing-no-answer, #citing-unknown, #citing-stale     why it was not read; with an earlier read, that one stays
+     #citing-no-doi, #citing-offline, #citing-offline-read                 it cannot be asked now
      #edit…                       reference-editor.js      #excluded…, #delete…   remove-dialogs.js */
 (() => {
   'use strict';
@@ -164,10 +170,65 @@
       fold('Notes', id0(row) ? '1' : '0', (id0(row) ? '<ul class="note-list"><li class="note-row">' + icon('pencil') + '<span class="loc">p. 6 · Table 2</span><span class="text">Overload cases only</span></li></ul>' : '<p class="muted">No notes on this work.</p>') + '<button class="btn btn-sm" type="button">' + icon('plus') + 'New note</button>') +
       fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords">' + ref.keywords.map(word => '<li><span class="chip">' + esc(word) + '</span></li>').join('') + '</ul>' : '<p class="muted">None known.</p>') +
       fold('Used in', ref.used || 'nothing yet', ref.used ? '<p class="ref-line">' + ref.used + '. <a href="ledger.html">Open the claims</a></p>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
+      fold('How it is cited', ...citing(ref.doi ? 'ask' : 'no-doi')).replace('<details', '<details data-citing') +
       fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span>' : 'None known') + '</dd>' +
         '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd><dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
         (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (hasText || readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button">' + icon('upload') + 'Attach a file…</button></div>'));
   }
+  /* How other works cite the reference: a sentence of theirs, and what the source says the citation is for. */
+  const USES = { result: 'compares results', methodology: 'uses its method', background: 'background' };
+  const CITING = [
+    ['Residual stiffness of thick bond lines under blade spectra', 2024, ['result', 'methodology'], ['Our residual stiffness is 5 % above the one reported in [14] at half of the life.', 'The damage variable follows the block formulation of [14].']],
+    ['Life prediction of scarf joints with variable-amplitude loading', 2023, ['result'], ['Compared with Okonkwo et al., the scatter of the predicted lives falls from 2.1 to 1.7.']],
+    ['A block-wise damage law for bonded steel joints', 2022, ['methodology'], ['We fit the compliance to the load blocks as proposed in [9].']],
+    ['Spectrum shapes for coupon tests of adhesives', 2024, ['methodology'], ['The three spectrum shapes are those of [22].']],
+    ['Fatigue of structural adhesives in wind energy: a review', 2023, ['background'], ['Stiffness-based models avoid counting cycles [31, 32].']],
+    ['Monitoring bonded blades with strain sensors', 2025, [], ['Loss of stiffness has been used as a measure of damage [7].']],
+    ['Humidity and the compliance of epoxy joints', 2021, [], ['The model of [18] leaves out environmental conditioning.']]
+  ];
+  const HAVE = 40, OF = 68, FIRST = 5;
+  const citingRows = use => CITING.filter(([, , uses]) => !use || (use === 'none' ? !uses.length : uses.includes(use))).map(([title, year, uses, sentences], i) =>
+    '<li' + (i < FIRST ? '' : ' hidden') + '><p><a href="https://doi.org/10.5555/citing.' + (i + 1) + '">' + title + '</a> <span class="meta tnum">' + year + '</span></p>' +
+    (uses.length ? '<p class="lb-uses">' + uses.map(name => '<span class="chip">' + USES[name] + '</span>').join('') + '</p>' : '') +
+    sentences.map(text => '<blockquote class="quote">' + text + '</blockquote>').join('') + '</li>').join('');
+  function citing(state) {
+    const again = '<button class="btn btn-sm" type="button" data-act="citing"' + (state === 'offline-read' ? ' disabled title="There is no network access here."' : '') + '>' + icon('refresh') + 'Read again</button>';
+    const cannot = why => '<div class="unavailable"><p class="unavailable-title">' + icon('clock') + 'How it is cited: not yet available</p><p class="unavailable-reason">' + why + '</p></div>';
+    if (state === 'ask') return ['not read yet', '<button class="btn btn-sm" type="button" data-act="citing">Read how it is cited</button>'];
+    if (state === 'reading') return ['not read yet', '<button class="btn btn-sm" type="button" aria-busy="true" disabled>Reading…</button>'];
+    if (state === 'no-doi') return ['needs a DOI', cannot('This reference has no DOI.')];
+    if (state === 'offline') return ['not read yet', cannot('There is no network access here.')];
+    const why = { failed: 'Semantic Scholar did not answer: too many requests. Try again in a minute.', 'no-answer': 'Semantic Scholar did not answer. Try again later.', unknown: 'Semantic Scholar does not know this DOI.' }[state];
+    if (why) return ['not read yet', '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Not read.</b> ' + why + '</span></p><button class="btn btn-sm" type="button" data-act="citing">' + icon('refresh') + 'Try again</button></div>'];
+    if (state === 'none') return ['0 of 12', '<p class="meta">None of its 12 citations has its sentence · Semantic Scholar, 2026-12-26</p>' + again];
+    if (state === 'nobody') return ['0 of 0', '<p class="meta">No work that cites it is known · Semantic Scholar, 2026-12-26</p>' + again];
+    return [HAVE + ' of ' + OF, '<p class="meta">' + HAVE + ' of ' + OF + ' citations have their sentence · Semantic Scholar, 2026-12-26' + (state === 'cut' ? '. There are more: only the first ' + OF + ' were read' : '') + '</p>' +
+      (state === 'stale' ? '<p class="lb-warn">' + icon('alert') + 'It could not be read again, so this is what was read before.</p>' : '') +
+      '<select class="select" aria-label="Show citations"><option value="">All · ' + HAVE + '</option><option value="result">Compares results · 6</option><option value="methodology">Uses its method · 11</option><option value="background">Background · 14</option><option value="none">No label · 12</option></select>' +
+      '<ul class="lb-citing" id="citing-list" aria-label="Works that cite it">' + citingRows() + '</ul>' +
+      '<button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="citing-list"><span>Show all ' + HAVE + '</span>' + icon('chevron-down', 'i-sm') + '</button>' + again];
+  }
+  function paintCiting(state) {
+    const place = [...document.querySelectorAll('[data-citing]')].find(one => !one.closest('[hidden]'));
+    const [meta, body] = citing(state);
+    place.open = true;
+    place.querySelector('summary .meta').textContent = meta;
+    [...place.children].slice(1).forEach(child => child.remove());
+    place.insertAdjacentHTML('beforeend', body);
+    const list = place.querySelector('.lb-citing'), all = place.querySelector('.abstract-more'), pick = place.querySelector('select');
+    if (!list) return;
+    const showAll = open => {
+      [...list.children].forEach((row, i) => { row.hidden = !open && i >= FIRST; });
+      all.setAttribute('aria-expanded', String(open)); all.firstChild.textContent = open ? 'Show fewer' : 'Show all ' + (pick.value ? list.children.length : HAVE);
+      all.hidden = list.children.length <= FIRST;
+    };
+    all.onclick = () => showAll(all.getAttribute('aria-expanded') !== 'true');
+    pick.onchange = () => { list.innerHTML = citingRows(pick.value); showAll(false); };
+  }
+  $('ref-body').addEventListener('click', event => {
+    if (!event.target.closest('[data-act="citing"]')) return;
+    paintCiting('reading'); setTimeout(() => paintCiting('read'), 900);
+  });
   const id0 = row => row.dataset.ref === 'haverkamp';
   const notice = (html, kind) => { $('ref-notice').innerHTML = '<div class="rm-notice' + (kind ? ' is-' + kind : '') + '" role="status">' + icon(kind === 'error' ? 'x-circle' : 'check-circle') + '<div class="rm-notice-text"><p>' + html + '</p></div></div>'; };
   $('ref-other').addEventListener('click', event => {
@@ -394,11 +455,12 @@
     const empty = hash === 'empty';
     document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
     if (empty || hash === 'none') return select(null);
-    const start = { retraction: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', split: 'moreau' }[hash];
+    const start = { retraction: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', 'citing-no-doi': 'lindqvist', split: 'moreau' }[hash];
     if (hash === 'doi') { byRef('lindqvist').dataset.doiMatch = 'yes'; document.querySelector('dialog[open]')?.close(); }
     select(start ? byRef(start) : selected || byRef('okonkwo'));
     if (hash === 'retraction' || hash === 'doi') showTab('panel-review');
     if (hash === 'retracted') decide(true);
+    if (hash.startsWith('citing')) paintCiting(hash.slice(7) || 'ask');
     if (hash === 'filters') filterPopover.set(true);
     if (hash === 'ref-menu' || hash === 'remove-menu') $('ref-more').click();
     if (hash === 'two-pdfs') { $('ref-details').open = true; if (!$('ft-pdf-2')) $('ft-chips').innerHTML = [1, 2].map(n => '<a class="chip" id="ft-pdf-' + n + '" href="reader.html">' + icon('paperclip') + 'PDF ' + n + '</a>').join(''); }

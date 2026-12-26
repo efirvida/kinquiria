@@ -16,6 +16,7 @@ import {
 } from "./annotations-methods.js";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { citationsMethods } from "./citations-methods.js";
+import { CITING_METHODS } from "./citing-methods.js";
 import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js";
 import { GRAMMAR_METHODS } from "./grammar-methods.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
@@ -1990,6 +1991,7 @@ export const METHODS = {
   ...FOLDER_IMPORT_METHODS,
   ...ZOTERO_METHODS,
   ...citationsMethods(discoverWork),
+  ...CITING_METHODS,
   ...KEYWORD_INFERENCE_METHODS,
   ...THEME_PROPOSALS_METHODS,
   ...KEYWORD_VARIANTS_METHODS,

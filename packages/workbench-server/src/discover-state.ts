@@ -2,7 +2,12 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type CredentialStore, type HttpClient, parseQuery } from "@kinquiria/discovery";
+import {
+  type CredentialStore,
+  type HttpClient,
+  parseQuery,
+  providerKey,
+} from "@kinquiria/discovery";
 import {
   acceptCandidateOf,
   checkDiscoverWorkspace,
@@ -37,7 +42,8 @@ import {
   workKey,
 } from "@kinquiria/harness";
 import { LibraryCatalog, qualifyRef } from "@kinquiria/library";
-import { NO_KEY_REASON, openAlexKey } from "./citations.js";
+import { NO_KEY_REASON } from "./citations.js";
+import { granted } from "./discover.js";
 import { domain, domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Events, Methods } from "./methods.js";
@@ -561,9 +567,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       return domainAsync(async () => {
         checkDiscoverWorkspace(workspace);
         // Gated on the OpenAlex key exactly as the citations refresh is: nothing is sent without it.
-        const grantless = typeof (options.http as { refused?: unknown }).refused === "number";
-        const key = openAlexKey(options);
-        if (!grantless && key === undefined) {
+        const key = providerKey("OPENALEX_API_KEY", options);
+        if (granted(options.http) && key === undefined) {
           const gated = recordExpansion(workspace, {
             ts: options.now().toISOString(),
             libraryId: params.libraryId,

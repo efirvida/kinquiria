@@ -78,3 +78,15 @@ Our side, for the same steps: `discover.expand` already takes `direction: refere
 2. **What caps?** Their 50/15 is a starting point; we should measure the cost of a forward walk over a real library (the maintainer's own) before fixing numbers.
 3. **Is Semantic Scholar's citation context worth a second forward provider?** It is the only source that returns the sentence where a work is cited; the maintainer allowed the provider, and the extra latency and rate limit are unmeasured.
 4. **Does the retraction check belong to import, to a background task, or to both?** A check at import proves the record; a scheduled check catches later retractions, which is the case the maintainer cares about.
+
+## Amendment, 2026-12-26: what each citation is for
+
+Open question 3 is answered: yes, for one reference at a time and only when a person asks. Semantic Scholar gives, for some citations, the sentence where the work is cited and what the citation is for (background, method, result). It never says that a work supports or contradicts another.
+
+1. The Details of a reference show **How it is cited**. Nothing is asked of the provider until the person presses the button. The sentences that compare results come first.
+2. **The app never turns a label into a verdict.** It shows the provider's three labels and the sentence as it was given. No screen, tool or record says "supports" or "contradicts" from them, nothing is written in the ledger, and only a person decides what a sentence means for a claim.
+3. The count says how many citations have a sentence, of how many, who said it and when (decision 3). At most 5,000 citations are read, and a longer list says it was cut.
+4. The answer is kept in the project by DOI (`.kinquiria/discover/citing/`). A read that fails is said and never replaces an earlier one. Without a DOI or a network nothing is asked, and the reason is shown.
+5. The agent has one read-only tool, `library_how_cited`. It returns what the person read or, with a request budget, asks the provider itself without keeping the answer. Titles and sentences are bounded and are data, never instructions.
+
+Without a key the provider often refuses for too many requests, so a key in Settings makes this more reliable. It is not required.

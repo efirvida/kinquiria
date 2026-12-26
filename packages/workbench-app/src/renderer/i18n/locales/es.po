@@ -31,6 +31,10 @@ msgstr ", sin comprobar en el registro"
 msgid ". Support not checked."
 msgstr ". No se ha comprobado si la apoya."
 
+#: src/renderer/views/library/HowCited.tsx
+msgid ". There are more: only the first {all} were read"
+msgstr ". Hay más: solo se leyeron las primeras {all}"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
 msgstr "Los archivos .{ext} deberían abrirse en «{missing}», que no está instalado. Este se ha abierto como {opened}."
@@ -954,12 +958,13 @@ msgstr "{0} notas seleccionadas"
 
 #. placeholder {0}: clock(at)
 #. placeholder {0}: find.index + 1
-#. placeholder {0}: i18n.number(rows.total)
+#. placeholder {0}: i18n.number(read.works.length)
 #. placeholder {1}: clock(length)
 #. placeholder {1}: find.count
-#. placeholder {1}: i18n.number(whole.data.total)
+#. placeholder {1}: i18n.number(read.citations)
 #: src/renderer/viewers/media/MediaViewer.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "{0} of {1}"
@@ -2764,6 +2769,18 @@ msgstr "{proposed} por confirmar"
 msgid "{proposed} to confirm, {invalid} quote not found, {none} not reported"
 msgstr "{proposed} por confirmar, {invalid} con cita no encontrada, {none} no informados"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "{PROVIDER} did not answer: too many requests. Try again in a minute."
+msgstr "{PROVIDER} no respondió: demasiadas peticiones. Prueba otra vez en un minuto."
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "{PROVIDER} did not answer. Try again later."
+msgstr "{PROVIDER} no respondió. Prueba otra vez más tarde."
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "{PROVIDER} does not know this DOI."
+msgstr "{PROVIDER} no conoce este DOI."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead"
 msgstr "{qualifiedRef} no se puede eliminar: {dependants} se apoyan en ella. Retracta la fuente en el registro y resuélvelas antes, o mejor exclúyela"
@@ -2917,6 +2934,10 @@ msgstr "{silent} no lo dice."
 #: src/renderer/views/ledger/Problems.tsx
 msgid "{solved, plural, one {# work says it solves it} other {# works say they solve it}}"
 msgstr "{solved, plural, one {# trabajo dice que lo resuelve} other {# trabajos dicen que lo resuelven}}"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "{some} of {all} citations have their sentence · {from}"
+msgstr "{some} de {all} citas tienen su frase · {from}"
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "{source}, page {page}"
@@ -4850,6 +4871,7 @@ msgstr "Agente: {0}"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "All"
@@ -5711,6 +5733,14 @@ msgstr "Volver a la página"
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Back to the session"
 msgstr "Volver a la sesión"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "background"
+msgstr "antecedentes"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Background"
+msgstr "Antecedentes"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Bar"
@@ -7071,6 +7101,14 @@ msgstr "Comparado con {name}"
 #: src/renderer/views/files/Compare.tsx
 msgid "Compared with <0>{name}</0>"
 msgstr "Comparado con <0>{name}</0>"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "compares results"
+msgstr "compara resultados"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Compares results"
+msgstr "Compara resultados"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
@@ -10200,6 +10238,10 @@ msgstr "¿Cómo firmas?"
 msgid "How it bears on the claim"
 msgstr "Qué dice sobre la afirmación"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "How it is cited"
+msgstr "Cómo se cita"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "How it was made"
 msgstr "Cómo se hizo"
@@ -10928,6 +10970,10 @@ msgstr "No se pudo copiar."
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "It could not be loaded, so its providers are missing."
 msgstr "No se pudo cargar, así que faltan sus proveedores."
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "It could not be read again, so this is what was read before."
+msgstr "No se pudo leer otra vez: esto es lo que se leyó antes."
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
@@ -13293,6 +13339,10 @@ msgstr "Personas con nombre"
 msgid "needed to run cells"
 msgstr "necesario para ejecutar celdas"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "needs a DOI"
+msgstr "necesita un DOI"
+
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/settings/Library.tsx
 msgid "needs a key"
@@ -13770,6 +13820,10 @@ msgstr "Todavía sin palabras clave: el tema queda vacío."
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "No keywords to link here."
 msgstr "No hay palabras clave que unir aquí."
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "No label"
+msgstr "Sin etiqueta"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no label {from} in this manuscript"
@@ -14252,6 +14306,10 @@ msgstr "Todavía no hay ningún trabajo incluido por su título y resumen."
 msgid "No work marked relevant is missing from your libraries"
 msgstr "Ninguna obra marcada como relevante falta en tus bibliotecas"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "No work that cites it is known · {from}"
+msgstr "No se conoce ninguna obra que la cite · {from}"
+
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "no year"
 msgstr "sin año"
@@ -14328,6 +14386,10 @@ msgstr "Ninguna conocida"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None known."
 msgstr "Ninguna conocida."
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "None of its {all} citations has its sentence · {from}"
+msgstr "Ninguna de sus {all} citas tiene su frase · {from}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "None of the included works has its text in your library."
@@ -14667,7 +14729,12 @@ msgstr "sin leer"
 msgid "Not read"
 msgstr "Sin leer"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "not read yet"
+msgstr "sin leer"
+
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/HowCited.tsx
 msgid "Not read."
 msgstr "Sin leer."
 
@@ -16726,6 +16793,10 @@ msgstr "Leyó {files}."
 msgid "Read a paper closely"
 msgstr "Leer a fondo un artículo"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "Read again"
+msgstr "Leer otra vez"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Read by"
 msgstr "Leído por"
@@ -16757,6 +16828,10 @@ msgstr "Leída de los signos del PDF. Compárala con la página y escribe encima
 #: src/renderer/views/reader/Printed.tsx
 msgid "Read from the text of the PDF. Type over a cell to correct it; the value as printed is kept beside it. The CSV writes numbers as programs read them. A cell that is empty on the page stays empty."
 msgstr "Leída del texto del PDF. Escribe sobre una celda para corregirla; el valor impreso se guarda al lado. El CSV escribe los números como los leen los programas. Una celda vacía en la página queda vacía."
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Read how it is cited"
+msgstr "Leer cómo se cita"
 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "Read in full: the text does not say."
@@ -16854,6 +16929,7 @@ msgid "Reading the search index…"
 msgstr "Leyendo el índice de búsqueda…"
 
 #: src/renderer/ui/AskPicture.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Reading…"
 msgstr "Leyendo…"
@@ -19035,8 +19111,10 @@ msgstr "Mostrar"
 msgid "Show all"
 msgstr "Mostrar todo"
 
+#. placeholder {0}: i18n.number(listed.length)
 #. placeholder {0}: items.length
 #. placeholder {0}: sources.length
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Show all {0}"
@@ -19069,6 +19147,10 @@ msgstr "Mostrar como lista"
 msgid "Show as a map"
 msgstr "Mostrar como mapa"
 
+#: src/renderer/views/library/HowCited.tsx
+msgid "Show citations"
+msgstr "Mostrar citas"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Show claim {claim}"
 msgstr "Mostrar la afirmación {claim}"
@@ -19083,6 +19165,7 @@ msgstr "Mostrar todo"
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Show fewer"
@@ -22207,6 +22290,7 @@ msgid "There is no network"
 msgstr "No hay red"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
+#: src/renderer/views/library/HowCited.tsx
 msgid "There is no network access here."
 msgstr "Aquí no hay acceso a la red."
 
@@ -22884,6 +22968,7 @@ msgstr "Esta grabación no se puede reproducir aquí."
 msgid "This reference"
 msgstr "Esta referencia"
 
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "This reference has no DOI."
 msgstr "Esta referencia no tiene DOI."
@@ -23224,6 +23309,7 @@ msgid "Tried now: it is still not available."
 msgstr "Se intentó ahora: sigue sin estar disponible."
 
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
@@ -23616,6 +23702,14 @@ msgstr "Usadas en una afirmación"
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Used on notes"
 msgstr "Usadas en notas"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "uses its method"
+msgstr "usa su método"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Uses its method"
+msgstr "Usa su método"
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "Uses the account you are signed in with there. Check that its terms allow your use."
@@ -24637,6 +24731,10 @@ msgstr "Obras que citan {library}"
 #: src/renderer/views/discover/found.ts
 msgid "Works that cite {library}, and works it cites"
 msgstr "Obras que citan {library}, y obras que cita"
+
+#: src/renderer/views/library/HowCited.tsx
+msgid "Works that cite it"
+msgstr "Obras que la citan"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works that cite them"

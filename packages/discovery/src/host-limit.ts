@@ -56,7 +56,7 @@ export function hostLimited(client: HttpClient, perHost = 2): HttpClient {
   };
 }
 
-/** What the spacing needs of a clock; `Clock` in `discover.ts` has this shape. */
+/** What the spacing needs of a clock; `Clock` in `retry.ts` has this shape. */
 interface SpacingClock {
   now(): number;
   sleep(ms: number): Promise<void>;
