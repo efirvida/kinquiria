@@ -90,7 +90,8 @@ export function SearchFiles({
   const { t } = useLingui();
   const bridge = useBridge();
   const field = useRef<HTMLInputElement>(null);
-  const [found, setFound] = useState<Found>();
+  /** The answer that is drawn, and what was asked: while another answer is awaited nothing of this one is replaced. */
+  const [found, setFound] = useState<Found & { readonly asked: string }>();
   const [error, setError] = useState<string>();
   /** What is not replaced: a file by its path, a line by its path and number. */
   const [without, setWithout] = useState<ReadonlySet<string>>(new Set());
@@ -104,14 +105,17 @@ export function SearchFiles({
     field.current?.select();
   }, []);
   const { query, matchCase, wholeWord, regex, replacement, only = "" } = state;
+  const asked = JSON.stringify([query, matchCase, wholeWord, regex, only, again]);
   // What was done is said until something else is looked for.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the words and options are the trigger.
   useEffect(() => {
     setDone(undefined);
     setKept([]);
   }, [query, matchCase, wholeWord, regex, only, replacement]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `again` is a trigger too.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `asked` has `again`, which asks for the same once more.
   useEffect(() => {
+    // What a person chooses from now on is kept when the answer comes.
+    setWithout(new Set());
     if (query.trim() === "") {
       setFound(undefined);
       setError(undefined);
@@ -134,9 +138,11 @@ export function SearchFiles({
             files,
             matches: countOf(files.flatMap(({ hits }) => hits)),
             truncated: answer.truncated,
+            asked,
           });
           // What the application writes itself is not chosen: the next build would undo it.
-          setWithout(new Set(answer.files.flatMap((file) => (file.generated ? [file.path] : []))));
+          const generated = answer.files.flatMap((file) => (file.generated ? [file.path] : []));
+          setWithout((chosen) => new Set([...chosen, ...generated]));
           setError(undefined);
         },
         (failure: unknown) => {
@@ -150,9 +156,9 @@ export function SearchFiles({
       current = false;
       clearTimeout(timer);
     };
-    // `again` asks for the same words once more, after a replacement.
-  }, [bridge, documents, query, matchCase, wholeWord, regex, only, again]);
+  }, [bridge, documents, query, matchCase, wholeWord, regex, only, asked]);
 
+  const waiting = found !== undefined && found.asked !== asked;
   const matches = found?.matches ?? 0;
   const files = found?.files.length ?? 0;
   const lineKey = (path: string, line: number) => `${path}\n${line}`;
@@ -173,7 +179,7 @@ export function SearchFiles({
       return next;
     });
   const replace = async () => {
-    if (replacement === undefined || chosenMatches === 0 || working) return;
+    if (replacement === undefined || chosenMatches === 0 || working || waiting) return;
     setWorking(true);
     const result = await replaceInFiles(documents, state, replacement, chosen);
     setWorking(false);
@@ -270,7 +276,7 @@ export function SearchFiles({
           <button
             className="btn btn-sm"
             type="button"
-            disabled={chosenMatches === 0 || working}
+            disabled={chosenMatches === 0 || working || waiting}
             onClick={() => void replace()}
           >
             <Trans>Replace</Trans>
