@@ -39,6 +39,7 @@ import {
   type VersionKind,
 } from "@kinquiria/library";
 import { assertLedgerTree, pdfPagesText, workspacePath } from "./pdf.js";
+import { registerPdfOcrExtractor } from "./pdf-ocr.js";
 import { firstPdfjsTextExtractor, pdfjsTextExtractor } from "./pdfjs-text.js";
 
 const SEPARATOR = "\n\n";
@@ -79,7 +80,7 @@ export async function extractPdfText(
 /**
  * Register the PDF readers. `pdfjs-text@2` (Node only) reads every new PDF; `pdfjs-text@1` and `pdf-poppler@1` stay
  * registered under their ids, not as the default, so the text assets they made can still be reproduced
- * (the second needs `pdftotext`). A stored text names the one that made it; none is read again on its own. Returns a function
+ * (the second needs `pdftotext`). With them, the reader of what was read from a scan (`pdf-ocr-json@1`). A stored text names the one that made it; none is read again on its own. Returns a function
  * that undoes them all.
  */
 export function registerPdfExtractor(): () => void {
@@ -89,7 +90,9 @@ export function registerPdfExtractor(): () => void {
   });
   const first = registerLegacyTextExtractor("application/pdf", firstPdfjsTextExtractor);
   const current = registerTextExtractor("application/pdf", pdfjsTextExtractor);
+  const scans = registerPdfOcrExtractor();
   return () => {
+    scans();
     current();
     first();
     legacy();

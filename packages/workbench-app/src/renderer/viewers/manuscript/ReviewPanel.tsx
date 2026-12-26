@@ -4,12 +4,13 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Ask } from "../../ui/Ask";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
+import { languageName } from "../../ui/language";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { CommentCard, type CommentCardHandle } from "./CommentCard";
 import { type Commented, Compose } from "./Compose";
 import { type CardActs, Failure } from "./ReviewCard";
 import { Done, SuggestionCard } from "./SuggestionCard";
-import { isStale, languageName, type Place } from "./suggestion";
+import { isStale, type Place } from "./suggestion";
 import type { Comment } from "./types";
 import type { CommentItem, Review, SuggestionItem } from "./useReview";
 

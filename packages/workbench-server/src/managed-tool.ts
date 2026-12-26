@@ -35,12 +35,12 @@ export interface PinnedRelease {
 
 export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi";
 
-export interface ToolTask {
+export interface ToolTask<Tool extends string = ManagedToolName> {
   readonly id: string;
   readonly kind: "managed_tool";
   readonly owner: "app";
   readonly state: "queued" | "running" | "done" | "failed" | "cancelled";
-  readonly tool: ManagedToolName;
+  readonly tool: Tool;
   /** Bytes fetched of bytes expected. */
   readonly progress?: { readonly done: number; readonly total: number };
   readonly error?: string;
@@ -183,8 +183,8 @@ export interface InstallContext {
   readonly signal: AbortSignal;
 }
 
-export interface DownloadsOptions {
-  readonly tool: ManagedToolName;
+export interface DownloadsOptions<Tool extends string = ManagedToolName> {
+  readonly tool: Tool;
   /** The name the person reads: "Tectonic", "LTeX+". */
   readonly label: string;
   /** Makes the ids of this tool's tasks (`T-0001`, `L-0001`) different from every other tool's, for `tasks.list`. */
@@ -196,26 +196,29 @@ export interface DownloadsOptions {
   readonly asset: ReleaseAsset | undefined;
   /** Unpacks and moves into place what was downloaded, or throws `Refused`. Nothing is left in `home` but what is kept. */
   install(context: InstallContext): Promise<void>;
-  readonly emit?: (task: ToolTask) => void;
+  readonly emit?: (task: ToolTask<Tool>) => void;
 }
 
-interface Entry {
-  task: ToolTask;
+interface Entry<Tool extends string> {
+  task: ToolTask<Tool>;
   readonly controller: AbortController;
   done: Promise<void>;
 }
-export const active = (task: ToolTask) => task.state === "queued" || task.state === "running";
+export const active = (task: Pick<ToolTask, "state">) =>
+  task.state === "queued" || task.state === "running";
 
 /** The consent, the transfer, the checks and the tasks of one managed tool. */
-export function createDownloads(options: DownloadsOptions) {
+export function createDownloads<Tool extends string = ManagedToolName>(
+  options: DownloadsOptions<Tool>,
+) {
   const { home, label, tool } = options;
-  const entries = new Map<string, Entry>();
+  const entries = new Map<string, Entry<Tool>>();
   let counter = 0;
   /** The hosts the last download talked to, redirects included, for the person who wants to know. */
   let contacted: string[] = [];
 
-  const publish = (entry: Entry, change: Partial<ToolTask>): void => {
-    entry.task = { ...entry.task, ...change } as ToolTask;
+  const publish = (entry: Entry<Tool>, change: Partial<ToolTask<Tool>>): void => {
+    entry.task = { ...entry.task, ...change } as ToolTask<Tool>;
     options.emit?.(entry.task);
   };
   const running = () => [...entries.values()].find((entry) => active(entry.task));
@@ -248,7 +251,7 @@ export function createDownloads(options: DownloadsOptions) {
     throw new Refused("The download was redirected too many times.");
   }
 
-  async function run(entry: Entry, wanted: ReleaseAsset): Promise<void> {
+  async function run(entry: Entry<Tool>, wanted: ReleaseAsset): Promise<void> {
     const { signal } = entry.controller;
     const host = new URL(wanted.url).hostname;
     const partial = join(home, `.partial-${randomBytes(6).toString("hex")}`);
@@ -375,7 +378,7 @@ export function createDownloads(options: DownloadsOptions) {
       const existing = running();
       if (existing !== undefined) return { taskId: existing.task.id };
       const id = `${options.idPrefix}-${String(++counter).padStart(4, "0")}`;
-      const entry: Entry = {
+      const entry: Entry<Tool> = {
         task: { id, kind: "managed_tool", owner: "app", state: "queued", tool },
         controller: new AbortController(),
         done: Promise.resolve(),
@@ -397,10 +400,10 @@ export function createDownloads(options: DownloadsOptions) {
       return { taskId: params.taskId, state: entry.task.state };
     },
 
-    list: (): ToolTask[] => [...entries.values()].map((entry) => entry.task),
+    list: (): ToolTask<Tool>[] => [...entries.values()].map((entry) => entry.task),
 
     /** The task once it has ended. */
-    async wait(taskId: string): Promise<ToolTask> {
+    async wait(taskId: string): Promise<ToolTask<Tool>> {
       const entry = entries.get(taskId);
       if (entry === undefined) throw refusal("not_found", "unknown task: {taskId}", { taskId });
       await entry.done;
@@ -419,4 +422,6 @@ export function createDownloads(options: DownloadsOptions) {
     },
   };
 }
-export type Downloads = ReturnType<typeof createDownloads>;
+export type Downloads<Tool extends string = ManagedToolName> = ReturnType<
+  typeof createDownloads<Tool>
+>;

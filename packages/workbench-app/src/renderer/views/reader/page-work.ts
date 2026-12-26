@@ -86,6 +86,16 @@ export interface ReadPage {
 }
 const read = new WeakMap<PDFDocumentProxy, Map<number, Promise<ReadPage>>>();
 
+const scans = new WeakMap<PDFDocumentProxy, (page: number) => Promise<TextContent>>();
+/** The pages of a scan take their text from what was read in their pictures, from now on. */
+export function readFromScan(
+  doc: PDFDocumentProxy,
+  source: (page: number) => Promise<TextContent>,
+): void {
+  scans.set(doc, source);
+  read.delete(doc);
+}
+
 /** The text of a page, read once: the page on screen, the search and the notes of another file all use it. */
 export function readPage(doc: PDFDocumentProxy, number: number): Promise<ReadPage> {
   let pages = read.get(doc);
@@ -95,18 +105,18 @@ export function readPage(doc: PDFDocumentProxy, number: number): Promise<ReadPag
   }
   let found = pages.get(number);
   if (found === undefined) {
-    found = doc
-      .getPage(number)
-      .then((page) => page.getTextContent())
-      .then(async (content) => {
-        const items = await shownItems(doc, number, content.items);
-        const words = (all: TextContent["items"]) =>
-          all.filter((item): item is typeof item & { str: string } => "str" in item);
-        return {
-          content: { ...content, items },
-          text: buildPageText(words(items), words(content.items)),
-        };
-      });
+    const scan = scans.get(doc);
+    const text = async () => (await doc.getPage(number)).getTextContent();
+    found = (scan === undefined ? text() : scan(number)).then(async (content) => {
+      const items =
+        scan === undefined ? await shownItems(doc, number, content.items) : content.items;
+      const words = (all: TextContent["items"]) =>
+        all.filter((item): item is typeof item & { str: string } => "str" in item);
+      return {
+        content: { ...content, items },
+        text: buildPageText(words(items), words(content.items)),
+      };
+    });
     // A page that could not be read is asked for again.
     const held = pages;
     found.catch(() => held.delete(number));

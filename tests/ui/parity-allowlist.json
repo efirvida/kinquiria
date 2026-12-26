@@ -9205,6 +9205,34 @@
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
   },
   {
+    "screen": "reader scan ask",
+    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan reading",
+    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan failed",
+    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan read",
+    "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
     "screen": "reader replaced",
     "item": "tab \"Okonkwo # Close Okonkwo #\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
     "kind": "missing",
@@ -9219,6 +9247,34 @@
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
   },
   {
+    "screen": "reader scan ask",
+    "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan reading",
+    "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan failed",
+    "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan read",
+    "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
     "screen": "reader replaced",
     "item": "heading \"Okonkwo #\" in main \"Reader\" {\"level\":1} icons=[]",
     "kind": "missing",
@@ -9233,6 +9289,34 @@
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
   },
   {
+    "screen": "reader scan ask",
+    "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan reading",
+    "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan failed",
+    "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan read",
+    "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
     "screen": "reader replaced",
     "item": "tab \"okonkwo-# Close okonkwo-#\" in main \"Reader\" > tablist \"Library views\" {\"selected\":true} icons=[\"i-file-text\",\"i-x\"]",
     "kind": "extra",
@@ -9241,6 +9325,34 @@
   },
   {
     "screen": "reader no text",
+    "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan ask",
+    "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan reading",
+    "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan failed",
+    "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
+    "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan read",
     "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",

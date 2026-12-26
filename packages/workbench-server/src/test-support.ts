@@ -23,7 +23,7 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
-import { createWorkbenchServer } from "./server.js";
+import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
 
 /** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */
 export function fakePackages(): PackagePort {
@@ -151,6 +151,8 @@ export async function withHarness(
     /** What the agent remembers; nothing by default, and never the person's. */
     memory?: MemoryOptions;
     citationScanners?: readonly CitationScanner[];
+    /** What reads the pages of a scan. */
+    scanEngine?: NonNullable<WorkbenchServerOptions["scanEngine"]>;
     pythonKernel?: PythonKernelRequest;
     /** The server's environment; default none. `PATH` is where the build looks for latexmk and Tectonic. */
     env?: Record<string, string | undefined>;
@@ -166,6 +168,7 @@ export async function withHarness(
     ...(options.citationScanners === undefined
       ? {}
       : { citationScanners: options.citationScanners }),
+    ...(options.scanEngine === undefined ? {} : { scanEngine: options.scanEngine }),
     ...(options.http === undefined ? {} : { http: options.http }),
     ...(options.browser === undefined ? {} : { browser: options.browser }),
     ...(options.embedding === undefined ? {} : { embedding: options.embedding }),

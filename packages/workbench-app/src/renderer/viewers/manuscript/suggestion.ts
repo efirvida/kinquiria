@@ -105,10 +105,6 @@ export const isWaiting = (proposal: Pick<Proposal, "status">): boolean =>
 export const isSentence = ({ removed, added }: Suggestion): boolean =>
   removed.trim() === "" && /[.!?:][}\])'"’”]*\s*$/.test(added);
 
-/** The name of a language in the language of the interface: "English". */
-export const languageName = (code: string, locale: string): string =>
-  new Intl.DisplayNames([locale === "" ? "en" : locale], { type: "language" }).of(code) ?? code;
-
 /** A text of the person that was put in another language: the one they wrote is kept with the suggestion they accepted. */
 export interface Translation {
   readonly id: string;

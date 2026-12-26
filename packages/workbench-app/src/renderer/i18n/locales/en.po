@@ -4025,6 +4025,14 @@ msgstr "A review that started is kept."
 msgid "A run from a clean start does not depend on what ran before it."
 msgstr "A run from a clean start does not depend on what ran before it."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "a scan cannot be read on this computer"
+msgstr "a scan cannot be read on this computer"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "A scan cannot be read on this computer"
+msgstr "A scan cannot be read on this computer"
+
 #: src/renderer/views/agent/StartPage.tsx
 msgid "A script or a notebook"
 msgstr "A script or a notebook"
@@ -8081,6 +8089,7 @@ msgstr "done"
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
+#: src/renderer/views/reader/ScanNotice.tsx
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Writing.tsx
@@ -8140,6 +8149,14 @@ msgstr "Downloading and installing the packages"
 #: src/renderer/views/setup/setup-items.ts
 msgid "Downloading from {from}. You can go on working."
 msgstr "Downloading from {from}. You can go on working."
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Downloading its language…"
+msgstr "Downloading its language…"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Downloading its language… {done} of {total}"
+msgstr "Downloading its language… {done} of {total}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Downloading the search model"
@@ -11105,6 +11122,10 @@ msgstr "It is not stopped."
 msgid "It is one of the keywords of this theme."
 msgstr "It is one of the keywords of this theme."
 
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "It is read on this computer. Numbers, formulas and tables can come out wrong."
+msgstr "It is read on this computer. Numbers, formulas and tables can come out wrong."
+
 #: src/renderer/views/notebook/HtmlOutput.tsx
 msgid "It is shown on its own, without access to your files or to the network."
 msgstr "It is shown on its own, without access to your files or to the network."
@@ -11790,6 +11811,10 @@ msgstr "Language of the interface"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Language of the manuscripts"
 msgstr "Language of the manuscripts"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Language of the text"
+msgstr "Language of the text"
 
 #: src/renderer/views/settings/Project.tsx
 msgid "Languages"
@@ -12689,6 +12714,7 @@ msgid "Mark {0} as retracted?"
 msgstr "Mark {0} as retracted?"
 
 #: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/ScanNotice.tsx
 msgid "Mark an area"
 msgstr "Mark an area"
 
@@ -16782,6 +16808,7 @@ msgid "read"
 msgstr "read"
 
 #: src/renderer/views/discover/Results.tsx
+#: src/renderer/views/reader/ScanNotice.tsx
 msgid "Read"
 msgstr "Read"
 
@@ -16796,6 +16823,10 @@ msgstr "Read a paper closely"
 #: src/renderer/views/library/HowCited.tsx
 msgid "Read again"
 msgstr "Read again"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Read again…"
+msgstr "Read again…"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Read by"
@@ -16841,6 +16872,10 @@ msgstr "Read in full: the text does not say."
 msgid "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
 msgstr "Read in this order. When a work is in two libraries, the higher one is used; nothing is merged."
 
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Read its text…"
+msgstr "Read its text…"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Read on {lastCounted}"
 msgstr "Read on {lastCounted}"
@@ -16860,6 +16895,10 @@ msgstr "Read the folder again"
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "Read the notice"
 msgstr "Read the notice"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Read the text of this scan"
+msgstr "Read the text of this scan"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Read the words of the work first."
@@ -16907,6 +16946,14 @@ msgstr "Reading"
 msgctxt "kind of work"
 msgid "Reading"
 msgstr "Reading"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Reading its text…"
+msgstr "Reading its text…"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Reading its text… {done} of {total} pages"
+msgstr "Reading its text… {done} of {total} pages"
 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Reading of sources"
@@ -19665,6 +19712,7 @@ msgstr "Still open"
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
+#: src/renderer/views/reader/ScanNotice.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 #: src/renderer/views/settings/Library.tsx
 msgid "Stop"
@@ -20815,6 +20863,10 @@ msgstr "the copy was refused"
 msgid "The curve you drew"
 msgstr "The curve you drew"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "the data of this language are not here yet"
+msgstr "the data of this language are not here yet"
+
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "The decisions and the values are in the project: {where}."
 msgstr "The decisions and the values are in the project: {where}."
@@ -21040,6 +21092,10 @@ msgstr "The first person is used now and then: in about {percent} of every hundr
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The first rows only."
 msgstr "The first rows only."
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "The first time, {size} for {name} are downloaded from {host}."
+msgstr "The first time, {size} for {name} are downloaded from {host}."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The first year is after the last one."
@@ -21904,6 +21960,10 @@ msgstr "The text changed after this check. The lines may not be the same."
 #: src/renderer/views/files/check/words.ts
 msgid "The text could not be compared with every reference that has its full text."
 msgstr "The text could not be compared with every reference that has its full text."
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "The text could not be read. {why}"
+msgstr "The text could not be read. {why}"
 
 #. placeholder {0}: v("wanted")
 #: src/renderer/views/files/check/words.ts
@@ -22879,7 +22939,7 @@ msgstr "This PDF has no bookmarks. Looking for its headings…"
 msgid "this PDF has no notes"
 msgstr "this PDF has no notes"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/ScanNotice.tsx
 msgid "This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it."
 msgstr "This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it."
 
@@ -23077,6 +23137,10 @@ msgstr "This text has one of your keys in it. It was not saved."
 #: src/renderer/views/settings/SavedText.tsx
 msgid "This text was changed in the file while you were writing"
 msgstr "This text was changed in the file while you were writing"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "This text was read from the pictures of the pages. Check its numbers and formulas on the page."
+msgstr "This text was read from the pictures of the pages. Check its numbers and formulas on the page."
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "This theme does not exist any more."
@@ -23320,6 +23384,10 @@ msgstr "Tried now: it is still not available."
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+msgid "Try again…"
+msgstr "Try again…"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Try it"

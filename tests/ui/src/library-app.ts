@@ -1,3 +1,4 @@
+import { scanEngine, serveScanData } from "../../../packages/workbench-server/dist/scan-fixture.js";
 import { serveZotero, type ZoteroLibrary } from "../../../packages/workbench-server/dist/zotero-fixture.js";
 import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -135,12 +136,21 @@ export const token = "test-token-not-a-secret";
 export const rendererDir = process.env.UI_RENDERER_DIR ?? `${root}packages/workbench-app/dist/renderer`;
 const NOW = new Date("2026-10-25T10:00:00.000Z");
 
+interface ScanStandIn {
+  /** It reads when this is over. */
+  waits?: Promise<void> | undefined;
+  /** It cannot read, for this reason. */
+  fails?: string | undefined;
+}
+
 export interface LibraryApp {
   origin: string;
   fixture: FixtureProject;
   server: WorkbenchServer;
   /** The Zotero of this computer: closed until a test opens it, and never the real one. */
   zotero: ZoteroLibrary;
+  /** What the stand-in that reads scans does: nothing set, it reads three lines on every page. */
+  scan: ScanStandIn;
   /** Where the server reads provider keys from: a file of its own, so no test reads the person's credentials. */
   credentialsPath: string;
   /** How the fake pixi behaves from now on: a test makes an environment first and has the next one fail or take long. */
@@ -227,13 +237,24 @@ export async function startLibraryApp(
   const memory = fakeEngram();
   const zotero: ZoteroLibrary = { open: false, allowed: true, items: [], collections: [] };
   const zoteroServer = await serveZotero(zotero);
+  const scan: ScanStandIn = {};
+  const scanData = await serveScanData();
+  const reads = await scanEngine()();
   const server = createWorkbenchServer({
     memory,
+    scanEngine: async () => ({
+      version: reads.version,
+      recognise: async (request) => {
+        if (scan.fails !== undefined) throw new Error(scan.fails);
+        await scan.waits;
+        return reads.recognise(request);
+      },
+    }),
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin },
+    env: { PATH: join(dir, "bin"), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
@@ -282,6 +303,7 @@ export async function startLibraryApp(
     fixture,
     server,
     zotero,
+    scan,
     credentialsPath,
     pixi: pixiOptions,
     pixiPath: join(dir, "pixi"),
@@ -307,6 +329,7 @@ export async function startLibraryApp(
       await http.close();
       await server.close();
       await zoteroServer.close();
+      await scanData.close();
       await release?.close();
       await ltexRelease?.close();
       if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));

@@ -71,6 +71,7 @@ export function ReaderPages({
   actions,
   chosen,
   withText,
+  textTurn,
   overlay,
 }: {
   doc: PDFDocumentProxy;
@@ -98,6 +99,8 @@ export function ReaderPages({
   chosen?: Pending | undefined;
   /** The PDF has text: a page of it without any says so. A scan is said once, over the pages. */
   withText?: boolean;
+  /** Changes when the pages have a new text: that of a scan was read. */
+  textTurn?: number | undefined;
   /** What floats over one page: the card of a passage, the bar of a selection. */
   overlay(page: number): ReactNode;
 }) {
@@ -359,6 +362,7 @@ export function ReaderPages({
                 actions={actions}
                 chosen={chosen?.page === number ? chosen : undefined}
                 withText={withText}
+                textTurn={textTurn}
               >
                 {overlay(number)}
               </PdfPage>

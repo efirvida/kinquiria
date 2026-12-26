@@ -68,4 +68,5 @@ No version has been released yet: everything below is in the source and will be 
 - Tried on Linux only. No installer has been published.
 - IEEE Xplore, Web of Science and Springer Nature are written from their documentation and have not been tried with a real
   key.
-- Scanned PDFs have no text: there is no OCR.
+- The text of a scanned PDF is read only when it is asked, and only when no page has text. Its prose comes out well; numbers,
+  formulas and tables often do not.

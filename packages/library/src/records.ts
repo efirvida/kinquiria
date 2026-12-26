@@ -96,6 +96,8 @@ export const ASSET_MEDIA_TYPE = {
   tei: "application/tei+xml",
   /** The low-fidelity layout reader's raw output, `pdf-layout@1`: JSON blocks, tables and figures with regions. */
   pdfLayout: "application/vnd.kinquiria.pdf-layout+json",
+  /** The text read from the pictures of the pages of a scan. */
+  pdfOcr: "application/vnd.kinquiria.pdf-ocr+json",
   tex: "application/x-tex",
   text: "text/plain",
   csv: "text/csv",

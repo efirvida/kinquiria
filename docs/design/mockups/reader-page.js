@@ -4,7 +4,7 @@
      #evidence     that passage for or against a claim              #find   #colour-menu   #own-colours
      #contents-closed   #contents-looking   #contents-read   #contents-none   #figure  a figure chosen, with its bar   #figure-menu   #figure-tool   #figure-note  the form of a note on it
      #annotations  Notes   #details   #claim   #agent   #review     the dock
-     #no-text      a scan  #pdf-replaced  the file changed: moved, needs review, lost
+     #no-text      a scan  #scan-ask  read its text   #scan-reading  #scan-failed  #scan-read  its text was read   #pdf-replaced  the file changed: moved, needs review, lost
      #extract  #extract-equation  */
 (() => {
   const { ic, esc, tags, form, dialog, claim, agent, swatches, pickColour } = NoteParts;
@@ -382,8 +382,25 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     $('rd-tools').querySelectorAll('[data-tool="select"], [data-tool="highlight"]').forEach(b => { b.setAttribute('aria-disabled', String(on)); if (on) b.title = 'This PDF is a scan: it has no text to select'; });
     $('rd-find').setAttribute('aria-disabled', String(on));
     $('rd-find').disabled = on;
-    if (on) notice('This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.', [['Mark an area', () => setTool('figure')]]);
+    if (on) notice('This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.', [['Read its text…', askScan], ['Mark an area', () => setTool('figure')]]);
   }
+  /* The text of a scan, read on this computer when the person asks. */
+  function askScan() {
+    const languages = ['English', 'Spanish', 'French', 'German', 'Portuguese', 'Italian', 'Catalan', 'Dutch', 'Polish', 'Russian'];
+    dialog({
+      title: 'Read the text of this scan',
+      body: '<div class="dialog-field"><label class="field-label" for="scan-language">Language of the text</label><select class="select" id="scan-language">' + languages.map(name => '<option>' + name + '</option>').join('') + '</select>'
+        + '<p class="meta">The first time, 4.1 MB for English are downloaded from github.com.</p></div>'
+        + '<p class="meta">It is read on this computer. Numbers, formulas and tables can come out wrong.</p>',
+      actions: [{ label: 'Cancel' }, { label: 'Read', kind: 'primary', run: () => { location.hash = '#scan-reading'; } }]
+    });
+  }
+  const SCAN = {
+    '#scan-ask': askScan,
+    '#scan-reading': () => notice('Reading its text… 8 of 17 pages', [['Stop', () => { location.hash = '#no-text'; }]]),
+    '#scan-failed': () => notice('The text could not be read. The application cannot reach github.com.', [['Try again…', askScan], ['Mark an area', () => setTool('figure')]]),
+    '#scan-read': () => notice('This text was read from the pictures of the pages. Check its numbers and formulas on the page.', [['Read again…', askScan], ['Done', () => notice('')]])
+  };
 
   /* ---------- Dock: the agent, the claim, the suggestion ---------- */
   function drawAgent(passage) {
@@ -490,7 +507,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   function route() {
     const h = location.hash, one = /^#note=(.+)$/.exec(h);
     replaced = h === '#pdf-replaced';
-    closePop(); sel.hidden = true; notice(''); scan(h === '#no-text'); review(h === '#review'); ownColours(h === '#own-colours');
+    closePop(); sel.hidden = true; notice(''); scan(h === '#no-text' || h.startsWith('#scan-') && h !== '#scan-read'); if (SCAN[h]) SCAN[h](); review(h === '#review'); ownColours(h === '#own-colours');
     drawNotes(); drawAgent('');
     const waiting = h.startsWith('#inbox-document') || h.startsWith('#edit-') && h !== '#edit-note' || h === '#edit' || ['#excluded', '#delete', '#delete-refused'].includes(h);
     showDock(waiting || h === '#details' ? 'panel-reference' : h === '#agent' ? 'panel-agent' : h === '#review' ? 'panel-review' : 'panel-notes');

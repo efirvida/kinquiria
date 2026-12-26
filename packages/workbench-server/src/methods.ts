@@ -36,7 +36,7 @@ import {
 } from "./methods/project-preparation.js";
 import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { PROBLEMS_METHODS } from "./problems-methods.js";
-import { READER_METHODS } from "./reader-methods.js";
+import { READER_METHODS, scanReading } from "./reader-methods.js";
 import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
 import {
   anything,
@@ -4223,6 +4223,7 @@ export const EVENTS = {
   ),
   /** A refresh of the Citations snapshot of a library finished (or failed and marked it stale). */
   "discover.citations.changed": object({ libraryId }),
+  "reader.scan.changed": scanReading,
   /** The providers on offer changed on their own (plugins finished loading); read `providers.list` again. */
   "providers.changed": object({}),
   /** `revisions` is by path, `absent` for a path that no longer exists, for the changes the document service made. */

@@ -4,10 +4,11 @@ import { AgentButton } from "../../ui/AgentModel";
 import { copyText } from "../../ui/clipboard";
 import { ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
+import { languageName } from "../../ui/language";
 import { changesInWords, repeatsInWords } from "./invariants";
 import { initialsOf } from "./people";
 import { Card, type CardActs, Failure } from "./ReviewCard";
-import { isSentence, isStale, languageName } from "./suggestion";
+import { isSentence, isStale } from "./suggestion";
 import type { Review, SuggestionItem } from "./useReview";
 import { Writing } from "./Writing";
 

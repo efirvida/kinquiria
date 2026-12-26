@@ -64,6 +64,7 @@ export const PdfPage = memo(function PdfPage({
   actions,
   chosen,
   withText = true,
+  textTurn = 0,
   children,
 }: {
   doc: PDFDocumentProxy;
@@ -92,6 +93,8 @@ export const PdfPage = memo(function PdfPage({
   chosen?: Pending | undefined;
   /** Other pages of the PDF have text, so a page without any says so. */
   withText?: boolean | undefined;
+  /** Changes when the pages have a new text: that of a scan was read. */
+  textTurn?: number | undefined;
   children?: ReactNode;
 }) {
   const { t } = useLingui();
@@ -176,6 +179,7 @@ export const PdfPage = memo(function PdfPage({
   }, [doc, number, painted, colours]);
 
   // The words over it, laid out once: they grow and shrink with the page by a property of the layer.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new text of the same page is laid out again.
   useEffect(() => {
     let cancelled = false;
     const forget = workOf(doc).add({
@@ -220,7 +224,7 @@ export const PdfPage = memo(function PdfPage({
       cancelled = true;
       forget();
     };
-  }, [doc, number]);
+  }, [doc, number, textTurn]);
 
   /** A point of the page in PDF points at scale 1. */
   const pointOf = useCallback(

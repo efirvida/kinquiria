@@ -172,3 +172,17 @@ Built: a person puts a passage behind a claim, for it, against it or only mentio
 6. **How it is quick.** The page in view is drawn before anything else is asked of the PDF; pages read last keep their picture; the zoom stretches the page at once and draws it again when it rests; the words are laid out once, apart from the document. Figures are looked for on a thread of their own, after the first page is on screen, and what was found is kept on the computer by the hash of the PDF (`cache/pdf` in the data folder), so the next opening does not look again.
 
 The bar's "…" takes what is printed out of the page: *Extract data…* is ADR-0082's, and *Extract table…* and *Extract equation…* are the 2026-12-24 amendment of ADR-0004.
+
+## Amendment: the text of a scan (2026-12-26)
+
+A PDF with no text could only have areas marked on it, and nothing found it by its content. Its text can now be read from the pictures of its pages.
+
+**What was measured** (Tesseract, as liteparse 2.17.0 brings it, with the data `tessdata_fast` 4.1.0, no network): 1.3 to 4 seconds a page, about 250 MB of memory, and the application never waits more than 15 ms. On scans of papers of 1882, 1900 and 1922 the prose is nearly right, also at 150 dpi and turned by 1.2 degrees. On pages whose text is known, 1 to 7 % of the words of the prose are missed, and 13 to 45 % of the numbers: superscripts, fractions and tables. Formulas are lost. The program is as sure of what it reads wrong as of the rest (0.91 to 0.96), so its own confidence does not warn a person.
+
+1. **Only when a person asks.** The notice over a scan offers *Read its text…*, which asks for the language. Nothing is read, or fetched, by itself.
+2. **It is read on this computer.** The program is already part of the application. The data of a language (1 to 6 MB) are fetched from GitHub the first time, after saying so, with their size and checksum pinned; ten languages are offered.
+3. **The text says where it comes from.** The reader says so each time the PDF is opened, and what the agent finds in it names the program that read it, with the warning to check numbers and formulas on the page.
+4. **It is a file derived from the PDF** (`pdf-ocr@1`), kept in the library with the program, the data and the language, so the reference can be searched like any other. For a PDF of the project, or of a library that cannot be written, it is kept in `.kinquiria/reader/scans`.
+5. **In the reader it is text like any other:** it is selected, found, highlighted, noted and quoted with the same code, which takes the lines that were read as the text of the page.
+
+**Not covered:** a PDF where only some pages are scans, formulas, and tables. A narrow column at the side of the page can come out mixed with the text beside it.

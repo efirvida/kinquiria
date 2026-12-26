@@ -1,5 +1,6 @@
 /** The PDF reader's protocol schemas (ADR-0056). Browser-safe: no Node or harness import. */
-import { array, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
+import { SCAN_LANGUAGES } from "./scan-languages.js";
+import { array, bool, int, lit, nonEmpty, num, object, oneOf, str } from "./schema.js";
 
 /**
  * Which PDF: a library reference (with the file when it holds several) or a file of the project. A document waiting in
@@ -11,12 +12,29 @@ const where = { qualifiedRef: nonEmpty(), path: nonEmpty(), byteHash: nonEmpty()
 const printedTable = object({ rows: array(array(str())), headRows: int() }, { caption: str() });
 const readAs = oneOf(["table", "equation"] as const);
 
+/**
+ * How the reading of a scan goes: bytes of the data of its language, or pages. `error` says in words why it failed; what was read
+ * is kept by the time it is `done`.
+ */
+export const scanReading = object(
+  {
+    byteHash: nonEmpty(),
+    state: oneOf(["downloading", "reading", "done", "failed", "cancelled"] as const),
+    done: int(),
+    total: int(),
+  },
+  { error: nonEmpty() },
+);
+const scanLanguage = oneOf(SCAN_LANGUAGES);
+const handle = nonEmpty();
+
 export const READER_METHODS = {
   "reader.open": {
     params: object({}, where),
     result: object(
       { handle: nonEmpty(), byteHash: nonEmpty(), bytes: int(), name: str() },
-      { title: str() },
+      /** `scanRead`: it is a scan whose text was read before (`reader.scan`). */
+      { title: str(), scanRead: lit(true) },
     ),
   },
   /** One chunk of an open PDF, base64, at most `READER_MAX_CHUNK` bytes. */
@@ -76,6 +94,60 @@ export const READER_METHODS = {
         sign: str(),
       },
     ),
+  },
+  /**
+   * A PDF that is a scan: what was read from the pictures of its pages, if a person asked before, and the languages it can be read
+   * in (`tag` is the usual code of the language; `installed`, its data are on this computer; `bytes`, what fetching them from
+   * `host` takes). `doubtful` counts the lines the program was not sure of. `available: false`: nothing can read it here.
+   */
+  "reader.scan": {
+    params: object({ handle }),
+    result: object(
+      {
+        languages: array(
+          object({ code: scanLanguage, tag: nonEmpty(), bytes: int(), installed: bool() }),
+        ),
+        host: nonEmpty(),
+        available: bool(),
+      },
+      {
+        read: object({
+          language: nonEmpty(),
+          engine: nonEmpty(),
+          data: nonEmpty(),
+          lines: int(),
+          doubtful: int(),
+        }),
+        reading: scanReading,
+      },
+    ),
+  },
+  /**
+   * Reads the pages on this computer; it goes on when the reader is closed, and `reader.scan.changed` says how. `download`: the
+   * person agreed to fetch the data of the language. A new reading takes the place of the one before.
+   */
+  "reader.scan.read": {
+    params: object({ handle, language: scanLanguage }, { download: lit(true) }),
+    result: scanReading,
+  },
+  "reader.scan.stop": { params: object({ handle }), result: object({}) },
+  /** The lines read on one page, in reading order, in points from its top left; `confidence` goes from 0 to 1. */
+  "reader.scan.page": {
+    params: object({ handle, page: int() }),
+    result: object({
+      width: num(),
+      height: num(),
+      lines: array(
+        object({
+          text: nonEmpty(),
+          x: num(),
+          y: num(),
+          width: num(),
+          height: num(),
+          confidence: num(),
+        }),
+      ),
+    }),
   },
   /**
    * Sends the picture of a table or of an equation (a PNG as a data URL) to the person's model, which copies what is printed. Asked

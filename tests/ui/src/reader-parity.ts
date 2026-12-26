@@ -222,6 +222,33 @@ export const READER_STATES: Record<string, ReaderState> = {
   },
   "reader agent": { hash: "#agent", drive: (page) => dockTab(page, "Agent") },
   "reader no text": { hash: "#no-text", source: "scan" },
+  "reader scan ask": { hash: "#scan-ask", source: "scan", drive: askToReadScan },
+  "reader scan reading": {
+    hash: "#scan-reading",
+    source: "scan",
+    async drive(page, app) {
+      app.scan.waits = new Promise(() => {});
+      await readScan(page);
+      await expect(page.locator(".rd-notice")).toContainText("Reading its text… 0 of 3 pages");
+    },
+  },
+  "reader scan failed": {
+    hash: "#scan-failed",
+    source: "scan",
+    async drive(page, app) {
+      app.scan.fails = "The application cannot reach github.com.";
+      await readScan(page);
+      await expect(page.locator(".rd-notice")).toContainText("The text could not be read.");
+    },
+  },
+  "reader scan read": {
+    hash: "#scan-read",
+    source: "scan",
+    async drive(page) {
+      await readScan(page);
+      await expect(page.locator(".rd-notice")).toContainText("This text was read from the pictures of the pages.");
+    },
+  },
   "reader replaced": { hash: "#pdf-replaced", source: "replaced" },
   "reader edit": { hash: "#edit", drive: editInline },
   "reader waiting": { hash: "#inbox-document", source: "waiting", drive: details },
@@ -265,12 +292,22 @@ export const READER_SCREENS = Object.entries(READER_STATES).map(([screen, { hash
   ...(hash === "" ? {} : { mockupHash: hash }),
 }));
 
+async function askToReadScan(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Read its text…" }).click();
+  await expect(page.getByRole("dialog", { name: "Read the text of this scan" })).toBeVisible();
+}
+async function readScan(page: Page): Promise<void> {
+  await askToReadScan(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Read", exact: true }).click();
+}
+
 /** Opens the PDF of the state in the application, with the mockup's notes on it, and brings it to the state. */
 export async function openReaderState(page: Page, app: LibraryApp, state: ReaderState): Promise<void> {
   const bytes = pdfOf(PAGES);
   if (state.source === "scan") {
     await openApp(page, app, place(app, "papers/okonkwo-2019.pdf", pdfOf([[], [], []])));
     await expect(page.locator(".rd-notice")).toBeVisible();
+    await state.drive?.(page, app);
     return;
   }
   if (state.source === "replaced") {

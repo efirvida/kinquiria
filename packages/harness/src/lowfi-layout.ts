@@ -219,31 +219,38 @@ export const pdfLayoutExtractor: TextExtractor = {
   extract(data) {
     const parsed = parsePdfLayout(data);
     if ("reason" in parsed) return parsed;
-    const blocks: TextBlock[] = [];
-    let text = "";
-    for (const page of parsed.layout.pages) {
-      for (const b of page.blocks) {
-        const own =
-          b.kind === "table" ? tableText(b.caption ?? "", b.cells ?? []) : (b.text ?? "").trim();
-        if (own === "") continue;
-        if (text !== "") text += SEPARATOR;
-        const start = text.length;
-        text += own;
-        blocks.push({
-          kind: b.kind,
-          section: b.section,
-          text: own,
-          start,
-          end: text.length,
-          pages: [page.page],
-          ...(b.regions.length > 0 ? { regions: b.regions } : {}),
-        });
-      }
-    }
-    if (blocks.length === 0) return { reason: "the layout holds no text" };
-    return { text, blocks };
+    return textOfPages(parsed.layout.pages, "the layout holds no text");
   },
 };
+
+/** The blocks of stored pages, with their offsets into one text; `reason` when there are none. */
+export function textOfPages(
+  pages: readonly LayoutPage[],
+  reason: string,
+): { text: string; blocks: readonly TextBlock[] } | { reason: string } {
+  const blocks: TextBlock[] = [];
+  let text = "";
+  for (const page of pages) {
+    for (const b of page.blocks) {
+      const own =
+        b.kind === "table" ? tableText(b.caption ?? "", b.cells ?? []) : (b.text ?? "").trim();
+      if (own === "") continue;
+      if (text !== "") text += SEPARATOR;
+      const start = text.length;
+      text += own;
+      blocks.push({
+        kind: b.kind,
+        section: b.section,
+        text: own,
+        start,
+        end: text.length,
+        pages: [page.page],
+        ...(b.regions.length > 0 ? { regions: b.regions } : {}),
+      });
+    }
+  }
+  return blocks.length === 0 ? { reason } : { text, blocks };
+}
 
 /** Register `pdf-layout-json@1` for its media type, so stored layouts can be read. Returns the undo. */
 export function registerPdfLayoutExtractor(): () => void {

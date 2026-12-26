@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { languageName } from "../src/renderer/ui/language.ts";
 import {
-  languageName,
   onScreen,
   paragraphAt,
   translationsOf,

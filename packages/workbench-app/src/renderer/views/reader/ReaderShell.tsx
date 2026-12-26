@@ -44,8 +44,10 @@ import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
 import { FindBar, ReaderToolbar } from "./ReaderToolbar";
 import { placeAgain } from "./replace";
+import { ScanNotice } from "./ScanNotice";
 import { SelectionBar } from "./SelectionBar";
 import { SharedNotes } from "./SharedNotes";
+import { useBlankStart, useScan } from "./scan";
 import { inboxIdOf, useReaderPage, useReaderTarget } from "./target";
 import {
   type Annotation,
@@ -267,16 +269,24 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
 
   // ---- the text: find, the cited passage, and the notes of another file of this source ----
   const [reading, setReading] = useState(false);
+  const blank = useBlankStart(doc);
+  const scanText = useScan(pdf, blank);
   const { texts, scanned, withText } = usePageTexts(
     doc,
     // A long PDF has its text read only when something needs every page.
     pdf !== undefined &&
       (pdf.pages <= SCAN_ALL_UP_TO ||
         reading ||
+        blank ||
         asked.quote !== undefined ||
         items.some((item) => !item.current && !isWhole(item))),
+    scanText.turn,
   );
-  const scan = pdf !== undefined && scanned >= pdf.pages && withText === 0;
+  const scan =
+    pdf !== undefined &&
+    scanned >= pdf.pages &&
+    withText === 0 &&
+    scanText.status?.read === undefined;
   const placements = usePlacements(items, pdf, texts, scanned);
   const find = useFind(texts, scanned, goTo);
   const finding = find.asked !== undefined;
@@ -1128,18 +1138,24 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         <div id="rd-notice">
           {moving !== undefined ? (
             <ReaderNotice
-              action={t`Cancel`}
-              onAct={() => {
-                setMoving(undefined);
-                setTool("hand");
-              }}
+              actions={[
+                {
+                  label: t`Cancel`,
+                  act: () => {
+                    setMoving(undefined);
+                    setTool("hand");
+                  },
+                },
+              ]}
             >
               {t`Select the new passage for “${subject}”.`}
             </ReaderNotice>
-          ) : scan ? (
-            <ReaderNotice action={t`Mark an area`} onAct={() => setTool("figure")}>
-              {t`This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.`}
-            </ReaderNotice>
+          ) : scan || scanText.status?.read !== undefined ? (
+            <ScanNotice
+              key={doc?.fingerprints[0]}
+              scan={scanText}
+              onMark={() => setTool("figure")}
+            />
           ) : (
             <ReplacedNotice
               placements={placements}
@@ -1231,7 +1247,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
                       : undefined
                 }
                 actions={steadyActions}
-                withText={withText > 0 || opening.pdf.pages > SCAN_ALL_UP_TO}
+                withText={withText > 0 || (opening.pdf.pages > SCAN_ALL_UP_TO && !blank)}
+                textTurn={scanText.turn}
                 onPage={setPage}
                 onSize={onSize}
                 overlay={overlay}

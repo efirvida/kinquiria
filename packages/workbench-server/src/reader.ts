@@ -7,15 +7,17 @@
 import { randomUUID } from "node:crypto";
 import { type FileHandle, open, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { workspacePath } from "@kinquiria/harness";
+import { registerPdfExtractor, workspacePath } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
   assetPath,
+  attachFullText,
   INBOX_DIRECTORY,
   inboxRecord,
   LibraryCatalog,
   parseQualifiedRef,
   readAsset,
+  storeAsset,
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
@@ -23,6 +25,7 @@ import type { Methods } from "./methods.js";
 import { readPrinted } from "./printed.js";
 import { READER_INBOX_PATH, READER_MAX_CHUNK } from "./reader-methods.js";
 import { createReaderObjects, type StoredStructure } from "./reader-objects.js";
+import type { createScanText, ScannedPdf } from "./scan-text.js";
 import { readRange } from "./stream.js";
 
 const MAX_HANDLES = 16;
@@ -32,9 +35,22 @@ const HASH = /^sha256:([0-9a-f]{64})$/;
 export interface ReaderServiceOptions {
   readonly projectDir: string;
   /** The folder and read-only flag of a library on the project's path; throws when it is unavailable. */
-  target(libraryId: string): { root: string };
+  target(libraryId: string): { root: string; readOnly: boolean };
   /** The title of a reference, when the library knows it. */
   title(qualifiedRef: string): string | undefined;
+  /** What reads the pages of a scan. */
+  readonly scans: ReturnType<typeof createScanText>;
+  /** A reference has something new: its library is read again. */
+  changed(libraryId: string): void;
+  readonly now: () => Date;
+}
+
+interface Stored {
+  readonly root: string;
+  readonly pdfHash: string;
+  readonly libraryId: string;
+  readonly sourceId: string;
+  readonly readOnly: boolean;
 }
 
 interface Opened {
@@ -43,7 +59,7 @@ interface Opened {
   readonly bytes: number;
   readonly mtimeMs: number;
   /** Where a library reference keeps structure derived from this PDF. */
-  readonly stored?: { root: string; pdfHash: string };
+  readonly stored?: Stored;
   file?: FileHandle;
 }
 
@@ -71,6 +87,12 @@ export function createReaderService(
   const handles = new Map<string, Opened>();
   const hashes = new Map<string, string>();
 
+  function opened(handle: string): Opened {
+    const entry = handles.get(handle);
+    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
+    return entry;
+  }
+
   const forget = async (id: string) => {
     const entry = handles.get(id);
     handles.delete(id);
@@ -85,7 +107,7 @@ export function createReaderService(
     } catch {
       throw new InvalidParams("params.qualifiedRef: expected <library>:<source>");
     }
-    const { root } = options.target(ref.libraryId);
+    const { root, readOnly } = options.target(ref.libraryId);
     const catalog = LibraryCatalog.open(root);
     if (catalog.source(ref.sourceId) === undefined)
       throw refusal("not_found", "unknown source: {ref}", { ref: qualifiedRef });
@@ -106,7 +128,7 @@ export function createReaderService(
     return {
       target: assetFile(root, chosen.byteHash),
       name: ref.sourceId,
-      stored: { root, pdfHash: chosen.byteHash },
+      stored: { root, pdfHash: chosen.byteHash, readOnly, ...ref },
     };
   }
 
@@ -187,12 +209,12 @@ export function createReaderService(
       bytes: info.size,
       name: found.name,
       ...(title === undefined ? {} : { title }),
+      ...((await options.scans.wasRead(scanned(handle))) ? { scanRead: true as const } : {}),
     };
   }
 
   async function readChunk(params: Methods["reader.read"]["params"]) {
-    const entry = handles.get(params.handle);
-    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
+    const entry = opened(params.handle);
     if (params.offset < 0 || params.length < 1 || params.length > READER_MAX_CHUNK)
       throw new InvalidParams(`params.length: between 1 and ${READER_MAX_CHUNK}`);
     if (params.offset >= entry.bytes) return { offset: params.offset, length: 0, data: "" };
@@ -210,11 +232,58 @@ export function createReaderService(
 
   const objectsEngine = createReaderObjects(readerObjectsOptions);
 
+  const derivedFrom = ({ root, pdfHash }: Stored) =>
+    LibraryCatalog.open(root).state.assets.filter((asset) => asset.derivedFrom === pdfHash);
+
+  /** The open PDF as what reads scans takes it: a reference of a library that can be written keeps the text itself. */
+  function scanned(handle: string): ScannedPdf {
+    const { target, byteHash, stored } = opened(handle);
+    return {
+      target,
+      byteHash,
+      stored() {
+        if (stored === undefined) return undefined;
+        const last = derivedFrom(stored).findLast(
+          ({ mediaType }) => mediaType === ASSET_MEDIA_TYPE.pdfOcr,
+        );
+        return last === undefined ? undefined : readAsset(stored.root, last.byteHash);
+      },
+      async keep(bytes, extractor) {
+        if (stored === undefined || stored.readOnly) return false;
+        const at = options.now().toISOString();
+        const kept = storeAsset(stored.root, bytes);
+        const restore = registerPdfExtractor();
+        try {
+          const attached = await attachFullText({
+            root: stored.root,
+            sourceId: stored.sourceId,
+            versionKind: "publication",
+            acquired: {
+              byteHash: kept.byteHash,
+              bytes: kept.bytes,
+              mediaType: ASSET_MEDIA_TYPE.pdfOcr,
+              derivedFrom: byteHash,
+              extractor,
+              retrievedAt: at,
+            },
+            actor: { id: "app:reader" },
+            ts: at,
+          });
+          if (!attached.accepted) throw new Error(attached.problems.join("; "));
+        } finally {
+          restore();
+        }
+        options.changed(stored.libraryId);
+        return true;
+      },
+    };
+  }
+
   /** Structure a library kept for this PDF: GROBID's TEI first (it knows formulas), then a stored layout. */
   function storedOf(entry: Opened): StoredStructure[] {
     if (entry.stored === undefined) return [];
-    const { root, pdfHash } = entry.stored;
-    const derived = LibraryCatalog.open(root).state.assets.filter((a) => a.derivedFrom === pdfHash);
+    const { root } = entry.stored;
+    const derived = derivedFrom(entry.stored);
     const pick = (mediaType: string, kind: StoredStructure["kind"]) =>
       derived
         .filter((a) => a.mediaType === mediaType)
@@ -230,8 +299,7 @@ export function createReaderService(
   }
 
   async function objectsOf(params: Methods["reader.objects"]["params"]) {
-    const entry = handles.get(params.handle);
-    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
+    const entry = opened(params.handle);
     return objectsEngine.objects(
       entry.byteHash,
       () => readFile(entry.target),
@@ -241,8 +309,7 @@ export function createReaderService(
 
   async function extract(params: Methods["reader.extract"]["params"]) {
     const { handle, as, ...box } = params;
-    const entry = handles.get(handle);
-    if (entry === undefined) throw refusal("not_found", "the PDF is not open (open it again)");
+    const entry = opened(handle);
     if (box.width <= 0 || box.height <= 0) throw new InvalidParams("params: expected a box");
     return readPrinted(await readFile(entry.target), box, as);
   }
@@ -252,7 +319,19 @@ export function createReaderService(
     objects: (params: Methods["reader.objects"]["params"]) => domainAsync(() => objectsOf(params)),
     open: (params: Methods["reader.open"]["params"]) => domainAsync(() => openPdf(params)),
     read: (params: Methods["reader.read"]["params"]) => domainAsync(() => readChunk(params)),
+    scan: (params: Methods["reader.scan"]["params"]) =>
+      domainAsync(async () => options.scans.status(scanned(params.handle))),
+    readScan: ({ handle, ...how }: Methods["reader.scan.read"]["params"]) =>
+      domainAsync(async () => options.scans.start(scanned(handle), how)),
+    stopScan: ({ handle }: Methods["reader.scan.stop"]["params"]) =>
+      domainAsync(async () => {
+        options.scans.stop(opened(handle).byteHash);
+        return {};
+      }),
+    scanPage: ({ handle, page }: Methods["reader.scan.page"]["params"]) =>
+      domainAsync(async () => options.scans.page(scanned(handle), page)),
     async close() {
+      await options.scans.close();
       for (const id of [...handles.keys()]) await forget(id);
     },
   };

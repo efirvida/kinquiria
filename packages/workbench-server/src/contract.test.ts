@@ -44,6 +44,7 @@ import {
   validateResult,
 } from "./protocol.js";
 import { standInModels } from "./review-test-models.js";
+import { scanEngine, serveScanData } from "./scan-fixture.js";
 import { createWorkbenchServer } from "./server.js";
 import { serveFakeRelease } from "./tectonic-fake.js";
 import { errorOf, fakeEmbedding, importFolderPdfs, NOW, withHarness } from "./test-support.js";
@@ -334,6 +335,7 @@ test("every method's real response and every emitted event pass the protocol val
     items: [{ key: "AAAA1111", version: 1, csl: { type: "book", title: "Read from Zotero" } }],
     collections: [],
   });
+  const scanData = await serveScanData();
   const fakeRelease = await serveFakeRelease("good");
   const fakeLtex = await serveFakeLtexRelease("good");
   const fakePixi = await serveFakePixiRelease("good");
@@ -874,6 +876,13 @@ test("every method's real response and every emitted event pass the protocol val
             ...{ handle: opened.handle, page: 1, x: 0, y: 0, width: 600, height: 800 },
             as,
           });
+        const scan = { handle: opened.handle };
+        await exercise("reader.scan.read", { ...scan, language: "eng", download: true });
+        while ((await call("reader.scan", scan)).reading !== undefined)
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        await exercise("reader.scan", scan);
+        await exercise("reader.scan.page", { ...scan, page: 1 });
+        await exercise("reader.scan.stop", scan);
         await exercise("reader.open", { qualifiedRef: "thesis:S-0001" });
         const made = (await exercise("references.create", {
           from: "pdf",
@@ -1564,7 +1573,9 @@ test("every method's real response and every emitted event pass the protocol val
       },
       {
         embedding: { support: embedding.support, autoDelayMs: 60_000 },
+        scanEngine: scanEngine(),
         env: {
+          ...scanData.env,
           ...fakeRelease.env,
           ...fakeLtex.env,
           ...fakePixi.env,
@@ -1574,6 +1585,7 @@ test("every method's real response and every emitted event pass the protocol val
     );
   } finally {
     await zotero.close();
+    await scanData.close();
     await fakeRelease.close();
     await fakeLtex.close();
     await fakePixi.close();

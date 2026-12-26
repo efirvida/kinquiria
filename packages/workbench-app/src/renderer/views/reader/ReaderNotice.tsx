@@ -8,22 +8,35 @@ import { placesCount } from "./passages";
 /** What the reader says over the pages, and what to do about it (reader.html `#rd-notice`). */
 export function ReaderNotice({
   children,
-  action,
-  onAct,
-  busy = false,
+  actions,
 }: {
   children: ReactNode;
-  action: string;
-  onAct(): void;
-  busy?: boolean;
+  actions: readonly {
+    readonly label: string;
+    readonly act: () => void;
+    readonly busy?: boolean;
+    /** Why it cannot be done now, in words. */
+    readonly unavailable?: string | undefined;
+  }[];
 }) {
   return (
     <div className="rd-notice" role="status">
       <Icon name="alert" />
       <p>{children}</p>
-      <button className="btn btn-sm" type="button" aria-busy={busy} disabled={busy} onClick={onAct}>
-        {action}
-      </button>
+      {actions.map(({ label, act, busy = false, unavailable }) => (
+        <button
+          key={label}
+          className="btn btn-sm"
+          type="button"
+          aria-busy={busy}
+          aria-disabled={unavailable !== undefined}
+          title={unavailable}
+          disabled={busy}
+          onClick={unavailable === undefined ? act : undefined}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -56,7 +69,7 @@ export function ReplacedNotice({
       moved > 0 && t`${plural(moved, { one: "# note moved", other: "# notes moved" })}`,
     ].filter((part) => part !== false);
     return (
-      <ReaderNotice action={t`Done`} onAct={onDone}>
+      <ReaderNotice actions={[{ label: t`Done`, act: onDone }]}>
         {t`Found ${found} more.`}
         {left.length > 0 && ` ${left.join(", ")}.`}
       </ReaderNotice>
@@ -68,7 +81,7 @@ export function ReplacedNotice({
     moved > 0 && t`${moved} moved`,
   ].filter((part) => part !== false);
   return (
-    <ReaderNotice action={t`Look again`} busy={busy} onAct={onLook}>
+    <ReaderNotice actions={[{ label: t`Look again`, busy, act: onLook }]}>
       {t`${plural(all, { one: "The file of this source was replaced, and # note is not at its old place", other: "The file of this source was replaced, and # notes are not at their old place" })}`}
       {`: ${parts.join(", ")}.`}
     </ReaderNotice>

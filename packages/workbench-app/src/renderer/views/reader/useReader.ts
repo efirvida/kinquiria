@@ -101,18 +101,19 @@ const READ_STEP = 8;
 /**
  * The text of every page, read in the background: search, re-anchoring and the "text layer" status use it.
  * Reading a page's text fetches the page, so for a long PDF it waits until `enabled` (a search, or a note made
- * on another revision) and a large file is otherwise read by the pages that are drawn (ADR-0056 decision 5).
+ * on another revision, or it is a scan) and a large file is otherwise read by the pages that are drawn (ADR-0056 decision 5).
  */
-export function usePageTexts(doc: PDFDocumentProxy | undefined, enabled: boolean) {
+export function usePageTexts(doc: PDFDocumentProxy | undefined, enabled: boolean, turn: number) {
   const texts = useRef(new Map<number, PageText>());
   const [scanned, setScanned] = useState(0);
   const [withText, setWithText] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new document resets the text map.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new document, or a new text of it, resets the text map.
   useEffect(() => {
     texts.current = new Map();
     setScanned(0);
     setWithText(0);
-  }, [doc]);
+  }, [doc, turn]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new text of the same document is read again.
   useEffect(() => {
     if (doc === undefined || !enabled) return;
     let live = true;
@@ -142,7 +143,7 @@ export function usePageTexts(doc: PDFDocumentProxy | undefined, enabled: boolean
       live = false;
       forget();
     };
-  }, [doc, enabled]);
+  }, [doc, enabled, turn]);
   return { texts: texts.current, scanned, withText };
 }
 

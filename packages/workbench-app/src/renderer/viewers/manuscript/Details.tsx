@@ -5,13 +5,14 @@ import { goClaim, goReference } from "../../route";
 import { DIMENSIONS, type Outcome, progressOf } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
+import { languageName } from "../../ui/language";
 import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
 import { passageHash, readerHref } from "../../views/reader/target";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { grouped, ownFacts, ownNumber, placeOf, type ValueChoice } from "./references";
-import { languageName, type Translation } from "./suggestion";
+import type { Translation } from "./suggestion";
 import type { Structure } from "./useManuscript";
 
 /** What the Details are about: the claim, the value or the source the person pressed in the text. */

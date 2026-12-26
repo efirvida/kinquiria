@@ -113,6 +113,7 @@ import { createRetractionService } from "./retractions.js";
 import { createReviewCopies } from "./review-copies.js";
 import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
+import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
@@ -133,6 +134,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   now?: () => Date;
   /** Where the agent's memory is (default: Engram on this computer). A test gives its own, never the person's. */
   memory?: MemoryOptions;
+  /** Test seam: the program that reads the pages of a scan. */
+  scanEngine?: ScanTextOptions["engine"];
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
   /** Keep agent conversations under the project's sessions folder (the layout names it) so they survive a restart. The app sets it. */
@@ -823,6 +826,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const reader = createReaderService(
     {
+      scans: createScanText({
+        projectDir: options.projectDir,
+        home: join(dataDir, "tools", "ocr"),
+        env: options.env ?? process.env,
+        ...(options.scanEngine === undefined ? {} : { engine: options.scanEngine }),
+        emit: (data) => emit({ event: "reader.scan.changed", data }),
+      }),
+      changed,
+      now,
       projectDir: options.projectDir,
       target: (libraryId) => library.importTarget(libraryId),
       title: (qualifiedRef) => {
@@ -1480,6 +1492,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "reader.read": (params) => reader.read(params),
     "reader.objects": (params) => reader.objects(params),
     "reader.extract": (params) => reader.extract(params),
+    "reader.scan": (params) => reader.scan(params),
+    "reader.scan.read": (params) => reader.readScan(params),
+    "reader.scan.stop": (params) => reader.stopScan(params),
+    "reader.scan.page": (params) => reader.scanPage(params),
     "reader.transcribe": (params) => printed.transcribe(params),
     "tables.create": (params) => printed.create(params),
     "notes.list": () => domainAsync(() => notes.list()),

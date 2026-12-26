@@ -28,13 +28,15 @@ const NUMBERED = /^\d{1,2}(\.\d{1,2})*\.?\s+\p{Lu}/u;
 const HEADING_RATIO = 1.15;
 
 /** An upright run of text with its box in the displayed page: x from the left, `baseline` from the bottom. */
-interface Run {
+export interface Run {
   readonly font: string;
   readonly str: string;
   readonly x: number;
   readonly baseline: number;
   readonly width: number;
   readonly size: number;
+  /** How sure the program that recognised it was, from 0 to 1; text that the PDF has does not say. */
+  readonly confidence?: number;
   group?: string;
 }
 
@@ -48,10 +50,11 @@ interface Line {
   readonly baseline: number;
   readonly size: number;
   readonly chars: number;
+  readonly runs: readonly Run[];
   headingLine?: boolean;
 }
 
-interface Page {
+export interface TextPage {
   readonly page: number;
   readonly width: number;
   readonly height: number;
@@ -184,6 +187,7 @@ function toLines(runs: readonly Run[]): Line[] {
           baseline: first.baseline,
           size: median(current.map((run) => run.size)),
           chars: text.length,
+          runs: current,
         });
       current = [];
     };
@@ -201,7 +205,7 @@ function toLines(runs: readonly Run[]): Line[] {
   return lines;
 }
 
-interface Pending {
+export interface PageBlock {
   kind: string;
   section: string;
   text: string;
@@ -224,7 +228,7 @@ const firstJoin: Join = (before, after) =>
     ? before.slice(0, -1) + after
     : `${before} ${after}`;
 
-function blocksOf(pages: readonly Page[], join: Join): Pending[] {
+function blocksOf(pages: readonly TextPage[], join: Join): PageBlock[] {
   // The body size: the font size carrying the most characters in the document.
   const bySize = new Map<number, number>();
   for (const page of pages)
@@ -233,7 +237,7 @@ function blocksOf(pages: readonly Page[], join: Join): Pending[] {
       bySize.set(key, (bySize.get(key) ?? 0) + line.chars);
     }
   const body = [...bySize].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 10;
-  const pending: Pending[] = [];
+  const pending: PageBlock[] = [];
   let path: string[] = [];
   for (const page of pages) {
     const box = (lines: readonly Line[]): BlockRegion => {
@@ -309,7 +313,7 @@ function blocksOf(pages: readonly Page[], join: Join): Pending[] {
   return pending;
 }
 
-function assemble(pending: readonly Pending[]): { text: string; blocks: TextBlock[] } {
+function assemble(pending: readonly PageBlock[]): { text: string; blocks: TextBlock[] } {
   const blocks: TextBlock[] = [];
   let text = "";
   for (const block of pending) {
@@ -327,6 +331,18 @@ function assemble(pending: readonly Pending[]): { text: string; blocks: TextBloc
     });
   }
   return { text, blocks };
+}
+
+/** The runs of a page as lines in reading order, column by column. */
+export function linesOf(runs: readonly Run[], pageWidth: number): Line[] {
+  order(runs, gutter(runs, pageWidth));
+  return toLines(runs);
+}
+
+/** The headings, paragraphs and captions that the lines of a document make. */
+export function textBlocks(pages: readonly TextPage[]): PageBlock[] {
+  const printed = wordsPrinted(pages.flatMap(({ lines }) => lines.map(({ text }) => text)));
+  return blocksOf(pages, (before, after) => joinLines(before, after, printed));
 }
 
 async function extractPdfjsText(
@@ -351,7 +367,7 @@ async function extractPdfjsText(
     const doc = await task.promise;
     if (doc.numPages < 1 || doc.numPages > PDF_LIMITS.maxPages)
       return { reason: "PDF page count limit exceeded" };
-    const pages: Page[] = [];
+    const pages: TextPage[] = [];
     const read = await itemReader(id !== FIRST_ID);
     let total = 0;
     for (let number = 1; number <= doc.numPages; number++) {
@@ -360,18 +376,13 @@ async function extractPdfjsText(
       const viewport = page.getViewport({ scale: 1 });
       const { items } = await read(page);
       const runs = runsOf(items, viewport);
-      order(runs, gutter(runs, viewport.width));
-      const lines = toLines(runs);
+      const lines = linesOf(runs, viewport.width);
       total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
       if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
       pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
       page.cleanup();
     }
-    const printed = wordsPrinted(pages.flatMap(({ lines }) => lines.map(({ text }) => text)));
-    const pending = blocksOf(
-      pages,
-      id === FIRST_ID ? firstJoin : (before, after) => joinLines(before, after, printed),
-    );
+    const pending = id === FIRST_ID ? blocksOf(pages, firstJoin) : textBlocks(pages);
     if (pending.length === 0)
       return { reason: "the PDF has no extractable text (a scan would need OCR)" };
     return assemble(pending);

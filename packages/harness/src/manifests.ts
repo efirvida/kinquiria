@@ -463,7 +463,7 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
         "Find passages in the texts stored in a library, by words and, when the embedding model is installed, by meaning; each hit has its source, the stored text asset and a character range.",
       consumes: ["source", "asset"],
       limitations:
-        "Without the embedding model matching is by words: it misses paraphrase and other languages unless the caller supplies a translation in queries. A hit shows where text exists, not that it supports a claim; weak hits are leads. Sources with no stored text are degraded and listed. Abstract-only text is shallow.",
+        "Without the embedding model matching is by words: it misses paraphrase and other languages unless the caller supplies a translation in queries. A hit shows where text exists, not that it supports a claim; weak hits are leads. Sources with no stored text are degraded and listed. Abstract-only text is shallow. A hit whose extractor is pdf-ocr-json was read from the pictures of a scan: its numbers and formulas can be wrong, and are checked on the page before they are used.",
     },
   },
   {
