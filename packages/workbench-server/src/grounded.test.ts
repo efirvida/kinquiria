@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { contentHash } from "@kinquiria/core/content-hash";
 import type { GroundedHit } from "@kinquiria/harness";
 import {
   citationOf,
@@ -9,7 +10,6 @@ import {
   plainWords,
   resolveText,
   searchOutcome,
-  sha256,
   summarize,
 } from "./grounded.js";
 
@@ -125,7 +125,7 @@ test("the turn summary: ungrounded when it answered with no search; gaps from se
 test("citations keep the hit's stored text and hash it; notes are marked by who wrote them", () => {
   const found = citationOf(passage(1), 1);
   assert.equal(found.quote, "quote 1");
-  assert.equal(found.quoteHash, sha256("quote 1"));
+  assert.equal(found.quoteHash, contentHash("quote 1"));
   assert.equal(found.evidence, "literature");
   assert.equal(found.stale, false);
   assert.equal(citationOf(note(2, "person"), 2).evidence, "your-note");

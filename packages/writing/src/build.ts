@@ -3,10 +3,11 @@
  * generated from artifacts whose bytes still match the recorded hash; Pandoc is
  * only ever invoked as an external process.
  */
+
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
+import { contentHash } from "@kinquiria/core/content-hash";
 import type { FileLedger } from "@kinquiria/ledger";
 import { generateBib } from "./bib.js";
 import { type NoteOf, renderReferences } from "./references.js";
@@ -122,7 +123,7 @@ export async function buildManuscript(
     const source = join(artifactRoot, meta.file);
     if (!existsSync(source)) return fail("artifact_missing", `${meta.file} not found`);
     const bytes = readFileSync(source);
-    const actual = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+    const actual = contentHash(bytes);
     if (actual !== meta.byteHash) {
       return fail(
         "artifact_drifted",

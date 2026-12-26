@@ -2,6 +2,7 @@
  * A kept SVG figure is converted to PNG when it is copied for the build (ADR-0068 decision 5, open question 5; M4c).
  * The SVG is active content: these tests give it every way out the format has and check that nothing leaves the string.
  */
+
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -9,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import type { Reference } from "@kinquiria/core";
-import { sha } from "./kq-artifacts.js";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { figureResolvers } from "./kq-figures.js";
 import type { GeneratedFile, Resolution } from "./kq-preprocess.js";
 
@@ -48,7 +49,7 @@ function project(svg: string | Buffer) {
     id: "R-1a2b3c4d",
     type: "figure",
     title: "A plot",
-    anchor: { artifact: "artifacts/plot.svg", hash: sha(bytes) },
+    anchor: { artifact: "artifacts/plot.svg", hash: contentHash(bytes) },
   } as unknown as Reference & { type: "figure" };
   const run = (options?: { svgTimeoutMs?: number }) =>
     figureResolvers(projectDir, folder, options).figure?.(
@@ -89,7 +90,7 @@ test("an SVG in points is a PNG at 300 ppi, and the sidecar says how it was made
   const r = await p.run();
   assert.deepEqual(pngSize(pngOf(r)), [417, 208]);
   const side = sidecarOf(r);
-  assert.equal(side.hash, sha(pngOf(r)));
+  assert.equal(side.hash, contentHash(pngOf(r)));
   assert.equal(side.sourceHash, p.reference.anchor.hash);
   assert.equal(side.source, "artifacts/plot.svg");
   assert.equal(side.conversion.from.file, "artifacts/plot.svg");
@@ -134,7 +135,7 @@ test("a copy already made from the same bytes and settings is reused, not conver
   const other = Buffer.from(png);
   other[other.length - 20] = (other[other.length - 20] ?? 0) ^ 1;
   const side = sidecarOf(first);
-  side.hash = sha(other);
+  side.hash = contentHash(other);
   p.write([
     { path: "kq-generated/figures/R-1a2b3c4d.png", bytes: other },
     {
@@ -144,7 +145,7 @@ test("a copy already made from the same bytes and settings is reused, not conver
   ]);
   const again = await p.run();
   assert.ok(pngOf(again).equals(other), "the held copy is kept");
-  assert.equal(sidecarOf(again).hash, sha(other));
+  assert.equal(sidecarOf(again).hash, contentHash(other));
   // Other settings recorded: converted again.
   side.conversion.ppi = 150;
   p.write([

@@ -2,12 +2,13 @@
  * Fixtures for the real builds of the preprocessor's output (ADR-0068): the project's references as notes, kept
  * notebook outputs as the notebook keeps them, and the real tools of this computer. Not a test file.
  */
+
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { formatNote, layoutPath, type Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { pdfjsTextExtractor } from "@kinquiria/harness";
 import { findOnPath } from "./manuscript-build.js";
 import type { Harness } from "./test-support.js";
@@ -62,8 +63,6 @@ export function png(size = 8, grey = 128): Buffer {
   ]);
 }
 
-export const sha = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
-
 /** Where the record of a kept file is. */
 function recordPath(h: Harness, file: string): string {
   mkdirSync(layoutPath(h.fixture.projectDir, "keptOutputRecords"), { recursive: true });
@@ -90,7 +89,7 @@ export function keepFigure(
         kind: "figure",
         mime: "image/png",
         bytes: bytes.length,
-        hash: sha(bytes),
+        hash: contentHash(bytes),
         createdAt: "2026-12-01T10:00:00.000Z",
         source: {
           notebook: "analysis/coupons.ipynb",
@@ -113,7 +112,7 @@ export function keepFigure(
       title: options.title ?? "Fatigue life of the coupons",
       anchor: {
         artifact: `artifacts/${file}`,
-        hash: sha(bytes),
+        hash: contentHash(bytes),
         notebook: "analysis/coupons.ipynb",
         cell: "c3",
         run: 7,
@@ -157,7 +156,7 @@ export function keepTable(
         kind: "table",
         mime: "text/csv",
         bytes: bytes.length,
-        hash: sha(bytes),
+        hash: contentHash(bytes),
         createdAt: options.createdAt ?? "2026-12-01T10:00:00.000Z",
         source: options.chart ?? {
           notebook: "analysis/coupons.ipynb",
@@ -178,7 +177,7 @@ export function keepTable(
       title: options.title ?? "Coupon results",
       anchor: {
         artifact: `artifacts/${file}`,
-        hash: sha(bytes),
+        hash: contentHash(bytes),
         ...(options.chart === undefined
           ? { notebook: "analysis/coupons.ipynb", cell: "c4", run: 8, output: 0 }
           : { chart: options.chart.chart }),

@@ -6,7 +6,8 @@
  * project itself (the harness lets a read reach a library folder outside it), out of `.git` and
  * out of the ledger journal. A message never echoes file content or a path outside the project.
  */
-import { createHash, randomUUID } from "node:crypto";
+
+import { randomUUID } from "node:crypto";
 import {
   constants,
   copyFile,
@@ -22,6 +23,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, extname, sep } from "node:path";
+import { contentHash } from "@kinquiria/core/content-hash";
 import {
   candidatesOf,
   chooseViewer,
@@ -114,8 +116,7 @@ export interface Commit {
 const LEDGER_JOURNAL = /(^|\/)ledger\/journal(\/|$)/;
 
 /** The one `revisionOf`: `sha256:` and the hex of the bytes. */
-export const revisionOf = (bytes: Buffer): string =>
-  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+export const revisionOf = (bytes: Buffer): string => contentHash(bytes);
 
 const ABSENT = "absent";
 /** Why the text of a copy to review stays as it came. */

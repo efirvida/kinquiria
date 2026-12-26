@@ -10,11 +10,13 @@
  * hash, to what, at what resolution, by which library. The conversion is made again only when the kept file's hash or
  * the settings change.
  */
+
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import type { ArtifactAnchor, Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { GENERATED_FOLDER } from "./citations-scan.js";
-import { fromWords, readJson, readKept, sha } from "./kq-artifacts.js";
+import { fromWords, readJson, readKept } from "./kq-artifacts.js";
 import type { GeneratedFile, Resolution, Resolvers } from "./kq-preprocess.js";
 import { convertSvg, SVG_SETTINGS } from "./kq-svg.js";
 
@@ -131,7 +133,7 @@ export function figureResolvers(
       const sidecar = {
         generated: SIDECAR_MARK,
         reference: id,
-        hash: bytes === kept.bytes ? current : sha(bytes),
+        hash: bytes === kept.bytes ? current : contentHash(bytes),
         sourceHash: current,
         source: artifact,
         ...(conversion === undefined ? {} : { conversion }),
@@ -171,7 +173,7 @@ async function ownership(file: string, sidecar: string): Promise<"free" | "ours"
   // A sidecar of that name that is not ours is in the way too, copy or no copy.
   if (text !== undefined && side?.generated !== SIDECAR_MARK) return "foreign";
   if (bytes === undefined) return "free";
-  return side !== undefined && side.hash === sha(bytes) ? "ours" : "foreign";
+  return side !== undefined && side.hash === contentHash(bytes) ? "ours" : "foreign";
 }
 
 /**
@@ -194,5 +196,7 @@ async function heldConversion(
     (held) => held,
     () => undefined,
   );
-  return bytes !== undefined && side?.hash === sha(bytes) ? { bytes, conversion } : undefined;
+  return bytes !== undefined && side?.hash === contentHash(bytes)
+    ? { bytes, conversion }
+    : undefined;
 }

@@ -2,9 +2,11 @@
  * The data behind a chart (ADR-0082), as files of the project in `data/charts/`: the chart file, the picture it was read on, and the
  * table. The points are made in the application; the table is always written from the saved file, never from what a caller says.
  */
+
 import { randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { contentHash } from "@kinquiria/core/content-hash";
 import {
   CHART_SUFFIX,
   chartTable,
@@ -18,7 +20,6 @@ import {
 import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { fileStem, isThere } from "./free-name.js";
-import { sha } from "./kq-artifacts.js";
 import { checkTable, MAX_TABLE_ROWS } from "./kq-tables.js";
 import type { Methods } from "./methods.js";
 import { keepFile, noteOrigin, writeNote } from "./notebook-notes.js";
@@ -185,7 +186,7 @@ export function createCharts(
       );
     const { projectDir, now, takenNotes } = place;
     const bytes = Buffer.from(made.paper, "utf8");
-    const hash = sha(bytes);
+    const hash = contentHash(bytes);
     const same = listReferences(projectDir).find(
       (one) =>
         one.type === "table" &&

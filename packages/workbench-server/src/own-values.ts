@@ -3,12 +3,14 @@
  * what happened to its table since. The cell is always read here, from the kept file and against its hash: the window says which
  * cell, never what is in it.
  */
+
 import type { Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { decimalsOf, isTableNumber, withDecimals } from "@kinquiria/formats";
 import type { OwnValue } from "@kinquiria/ledger";
 import type { Citable } from "./bibliography.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
-import { readKept, sha } from "./kq-artifacts.js";
+import { readKept } from "./kq-artifacts.js";
 import { readTable } from "./kq-tables.js";
 import type { Methods } from "./methods.js";
 import {
@@ -104,7 +106,7 @@ export async function ownValue(
   return {
     result,
     value: {
-      id: `V-${sha(what).slice("sha256:".length, "sha256:".length + 8)}`,
+      id: `V-${contentHash(what).slice("sha256:".length, "sha256:".length + 8)}`,
       title: [names.column, names.row].filter(Boolean).join(" · ") || value,
       type: "value",
       value,

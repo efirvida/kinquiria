@@ -8,7 +8,7 @@
  * never throws on bad input.
  */
 
-import { createHash } from "node:crypto";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { plainText } from "./plain-text.js";
 import type { DescriptorFields, ImportFormat } from "./records.js";
 
@@ -102,7 +102,7 @@ export interface IngestResult {
 
 /** sha256 of a UTF-8 payload, `sha256:<64 hex>`. */
 export function hashText(text: string): string {
-  return `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
+  return contentHash(text);
 }
 
 /** Split a declared author string and keep the declared order. Empty parts drop. */

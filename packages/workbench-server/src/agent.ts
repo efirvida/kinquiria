@@ -10,6 +10,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { contentHash } from "@kinquiria/core/content-hash";
 import type {
   AgentScript,
   DialogAnswer,
@@ -48,7 +49,6 @@ import {
   RETRIEVAL_TOOLS,
   resolveText,
   searchOutcome,
-  sha256,
   summarize,
   type Turn,
 } from "./grounded.js";
@@ -963,7 +963,7 @@ export function createAgentService(options: {
         current.set(libraryId, undefined); // cannot be verified: not shown as matching
       }
     const stale = async (found: GroundedCitation): Promise<boolean> => {
-      if (found.quote === undefined || sha256(found.quote) !== found.quoteHash) return true;
+      if (found.quote === undefined || contentHash(found.quote) !== found.quoteHash) return true;
       if (found.kind === "note")
         return found.notePath === undefined || !sources.noteHolds(found.notePath, found.quote);
       const { libraryId, sourceId } = found;

@@ -24,6 +24,7 @@ import {
   type QuoteObservation,
   validateLocator,
 } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 
 export interface PdfLimits {
@@ -309,7 +310,7 @@ export function pdfBytes(
   }
 }
 export function pdfHash(bytes: Buffer): string {
-  return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+  return contentHash(bytes);
 }
 /** Poppler is optional (ADR-0066 s.9): asking for it where it is not installed says so. */
 export const POPPLER_MISSING =

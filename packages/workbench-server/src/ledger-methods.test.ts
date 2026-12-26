@@ -3,7 +3,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
-import { sha, writeReference } from "./kq-test-support.js";
+import { contentHash } from "@kinquiria/core/content-hash";
+import { writeReference } from "./kq-test-support.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import { listReferences } from "./reference-index.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
@@ -380,7 +381,7 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
 function keepEstimate(projectDir: string, ref: string): string {
   const id = "R-0e571a7e";
   const bytes = "Cycles,Stress\n1000,40\n";
-  const hash = sha(Buffer.from(bytes));
+  const hash = contentHash(Buffer.from(bytes));
   const chart = "analysis/data/sn.chart.json";
   for (const folder of ["keptOutputs", "keptOutputRecords"] as const)
     mkdirSync(layoutPath(projectDir, folder), { recursive: true });

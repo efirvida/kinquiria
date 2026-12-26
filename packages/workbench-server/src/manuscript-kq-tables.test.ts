@@ -2,6 +2,7 @@
  * Tables from kept notebook artifacts, built with the real `pdflatex` of this computer (ADR-0068, M4d). Skipped where it
  * is not on `PATH`.
  */
+
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -15,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { contentHash } from "@kinquiria/core/content-hash";
 import {
   build,
   dir,
@@ -22,7 +24,6 @@ import {
   keepFigure,
   keepTable,
   PAPER,
-  sha,
   skip,
   TABLE_PAPER,
   textOf,
@@ -334,7 +335,7 @@ test("a kept file that is a link out of the project is not read", { skip }, () =
           created: "2026-12-07T10:00:00Z",
           origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
           title: "T",
-          anchor: { artifact: "artifacts/link.csv", hash: sha(readFileSync(outside)) },
+          anchor: { artifact: "artifacts/link.csv", hash: contentHash(readFileSync(outside)) },
         },
         "x.md",
       );

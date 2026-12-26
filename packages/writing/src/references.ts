@@ -4,10 +4,11 @@
  * while its bytes are those that were kept; a note is its own words; an answer is quoted, and said to be the agent's.
  * The other types have no rendering decided, so they are a problem by name and never a guess.
  */
-import { createHash } from "node:crypto";
+
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { FRAGMENT_SPEC, isReferenceId, type Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import type { RenderProblem } from "./writing.js";
 
 /** A reference of the project, with the words of the note it is. */
@@ -72,7 +73,7 @@ export function renderReferences(
         const from = join(options.projectDir, artifact);
         if (!existsSync(from)) return fail("artifact_missing", `${artifact} not found`);
         const bytes = readFileSync(from);
-        const actual = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+        const actual = contentHash(bytes);
         if (actual !== hash)
           return fail("artifact_drifted", `${artifact} changed since it was kept`);
         const target = `figures/${id}${extname(artifact)}`;

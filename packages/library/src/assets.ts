@@ -7,9 +7,9 @@
  * no longer match its name is refused on read, never repaired or served.
  */
 
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { writeWhole } from "@kinquiria/core/write-file";
 import { ASSET_MEDIA_TYPE, type AssetMediaType } from "./records.js";
 
@@ -21,7 +21,7 @@ const HASH_PATTERN = /^sha256:([0-9a-f]{64})$/;
 
 /** `sha256:<64 hex>` of the exact bytes, the form `AssetRecord.byteHash` uses. */
 export function sha256Bytes(bytes: Uint8Array): string {
-  return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+  return contentHash(bytes);
 }
 
 /** Where the bytes of that hash are, stored or not. */

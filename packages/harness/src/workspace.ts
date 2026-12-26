@@ -9,10 +9,10 @@
  * backlinks. A context card describes what the person is looking at with ids and counts only.
  */
 
-import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { loadCatalogState } from "@kinquiria/library";
 import { publicNotesOf } from "./note-files.js";
 import { workspacePath } from "./pdf.js";
@@ -56,8 +56,6 @@ export const WORKSPACE_LIMITS = Object.freeze({
   cardTokens: 300,
 });
 
-const sha = (bytes: Buffer | string) =>
-  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 const tokensToChars = (tokens: number) => tokens * 4;
 
 /**
@@ -175,7 +173,7 @@ function noteItem(root: string, notesDir: string, file: string, address = file):
     kind: "note",
     title: fields.title || heading || slug(rel),
     locator: relative(root, address).split(sep).join("/"),
-    revision: sha(bytes),
+    revision: contentHash(bytes),
     // The quote is searchable as it was when the file repeated it in the body.
     text:
       quote === undefined
@@ -197,7 +195,7 @@ function claimItem(root: string, file: string): WorkspaceItem | undefined {
     kind: "claim",
     title: String(claim.text ?? claim.id).slice(0, 200),
     locator: relative(root, file).split(sep).join("/"),
-    revision: sha(bytes),
+    revision: contentHash(bytes),
     text: String(claim.text ?? ""),
     links: [],
   };
@@ -221,7 +219,7 @@ function proposalItems(
       kind: "proposal",
       title: `Proposal on ${p.target.path}: ${change}`.slice(0, 200),
       locator: p.target.path,
-      revision: sha(JSON.stringify(p)),
+      revision: contentHash(JSON.stringify(p)),
       text,
       links: targetNote ? [targetNote] : [],
       // A proposal whose read revisions moved is stale (ADR-0014 decision 5): it says so here too.
@@ -380,7 +378,7 @@ function refresh(where: WorkspaceWhere): WorkspaceIndex {
           kind: "reference",
           title: source.title,
           locator: `${where.libraryRoot}/library/sources/${source.id}.json`,
-          revision: sha(JSON.stringify(source)),
+          revision: contentHash(JSON.stringify(source)),
           text: `${source.title}\n${abstracts.get(source.id) ?? ""}`,
           links: [],
         })),

@@ -4,10 +4,11 @@
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
 import { layoutPath } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import type { HttpClient } from "@kinquiria/discovery";
 import {
   type AcrossHit,
@@ -2295,7 +2296,6 @@ export function createLibraryService(options: LibraryServiceOptions) {
       }
       const ts = options.now().toISOString();
       const raw = JSON.stringify(checked);
-      const hashOf = (text: string) => `sha256:${createHash("sha256").update(text).digest("hex")}`;
       const { documentIds } = recordInboxDocuments(
         workspace,
         [
@@ -2305,8 +2305,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
             libraryId: params.libraryId,
             adapterVersion: ADDED_BY_HAND,
             // Two references added one after the other with the same words are two acts.
-            payloadHash: hashOf(`${raw}\n${randomUUID()}`),
-            entry: { position: 0, raw, rawHash: hashOf(raw), fields: checked, problems: [] },
+            payloadHash: contentHash(`${raw}\n${randomUUID()}`),
+            entry: { position: 0, raw, rawHash: contentHash(raw), fields: checked, problems: [] },
           },
         ],
         person,

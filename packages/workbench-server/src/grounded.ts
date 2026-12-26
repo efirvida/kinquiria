@@ -7,15 +7,12 @@
  * The registry is built from what the scoped retrieval tools returned (the tool's own result, which the agent read too),
  * so a handle the agent writes that no result carried resolves to nothing and is counted as unresolved.
  */
-import { createHash } from "node:crypto";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { GAP_MARKER, type GroundedHit } from "@kinquiria/harness";
 import type { AgentItem, AnswerSegment, GroundedCitation } from "./methods.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-export const sha256 = (text: string): string =>
-  `sha256:${createHash("sha256").update(text).digest("hex")}`;
 
 const HANDLE_ONE = /^\[\[([hn]):(\d+)\]\]$/;
 const HANDLES = /\[\[([hn]):(\d+)\]\]/g;
@@ -279,7 +276,7 @@ export function citationOf(hit: GroundedHit, n: number): GroundedCitation {
     label: hit.label,
     stale: false,
     quote: hit.text,
-    quoteHash: sha256(hit.text),
+    quoteHash: contentHash(hit.text),
     ...(hit.libraryId === undefined ? {} : { libraryId: hit.libraryId }),
     ...(hit.sourceId === undefined ? {} : { sourceId: hit.sourceId }),
     ...(hit.qualifiedRef === undefined ? {} : { qualifiedRef: hit.qualifiedRef }),

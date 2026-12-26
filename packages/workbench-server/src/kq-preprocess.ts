@@ -13,10 +13,10 @@
  * that build wrote, and no reference uses it any more.
  */
 
-import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, rm, rmdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { isReferenceId, type Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
@@ -115,7 +115,6 @@ export interface Resolvers {
 }
 
 const SAFE_NAME = /^[A-Za-z0-9._:/+@-]+$/;
-const sha = (data: Buffer | string) => `sha256:${createHash("sha256").update(data).digest("hex")}`;
 const FIXED_MACROS: readonly (readonly [KqMacroName, string, string])[] = [
   ["kqfigure", "fig@", "[2][]{\\kq@call{fig@}{#2}{#1}}"],
   ["kqcaption", "cap@", "[1]{\\kq@call{cap@}{#1}{}}"],
@@ -404,7 +403,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
         try {
           for (const file of entry.resolution.files ?? []) {
             await writeIfChanged(join(folder, file.path), file.bytes);
-            mine.push({ path: file.path, hash: sha(file.bytes) });
+            mine.push({ path: file.path, hash: contentHash(file.bytes) });
           }
           written.push(...mine);
         } catch (error) {
@@ -437,7 +436,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
         else {
           const text = fitLines(definitionsText([...entries.values()]), fit);
           await writeIfChanged(definitions, text);
-          written.push({ path: DEFINITIONS_FILE, hash: sha(text) });
+          written.push({ path: DEFINITIONS_FILE, hash: contentHash(text) });
         }
       } catch (error) {
         notes.push(`${DEFINITIONS_FILE} could not be written: ${(error as Error).message}`);
@@ -458,7 +457,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
     if (!target.startsWith(`${resolve(folder, GENERATED_FOLDER)}/`)) continue;
     try {
       const text = await readFile(target);
-      if (sha(text) !== old.hash) continue;
+      if (contentHash(text) !== old.hash) continue;
       await rm(target, { force: true });
     } catch {
       /* already gone, or unreadable: nothing to remove */

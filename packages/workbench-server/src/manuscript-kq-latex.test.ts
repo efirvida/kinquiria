@@ -2,6 +2,7 @@
  * The preprocessor's generated TeX, built with the real `pdflatex` of this computer (ADR-0068, M4b and M4c). Skipped where
  * it is not on `PATH`. Each request names `tool: "pdflatex"`, so a machine with latexmk or Tectonic runs the same steps.
  */
+
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -17,6 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { contentHash } from "@kinquiria/core/content-hash";
 import {
   build,
   dir,
@@ -25,7 +27,6 @@ import {
   PAPER,
   PATH,
   png,
-  sha,
   skip,
   textOf,
   withTools,
@@ -192,7 +193,7 @@ test(
       assert.ok(readFileSync(copy).equals(kept.bytes));
       const side = JSON.parse(readFileSync(`${copy}.kq.json`, "utf8")) as Record<string, unknown>;
       assert.match(Object.keys(side)[0] as string, /^generated$/);
-      assert.equal(side.hash, sha(kept.bytes));
+      assert.equal(side.hash, contentHash(kept.bytes));
       assert.equal(side.source, "artifacts/fatigue-cell-3-output-1.png");
       assert.deepEqual(side.provenance, {
         notebook: "analysis/coupons.ipynb",
@@ -486,8 +487,8 @@ for (const tool of ["pdflatex", "xelatex"] as const)
             library: string;
           };
         };
-        assert.equal(side.hash, sha(bytes));
-        assert.equal(side.sourceHash, sha(kept.bytes));
+        assert.equal(side.hash, contentHash(bytes));
+        assert.equal(side.sourceHash, contentHash(kept.bytes));
         assert.deepEqual(
           [
             side.conversion.from.file,
@@ -496,7 +497,7 @@ for (const tool of ["pdflatex", "xelatex"] as const)
             side.conversion.ppi,
             side.conversion.library,
           ],
-          ["artifacts/sn-curve.svg", sha(kept.bytes), "png", 300, "sharp"],
+          ["artifacts/sn-curve.svg", contentHash(kept.bytes), "png", 300, "sharp"],
         );
         assert.ok(readFileSync(kept.path).equals(kept.bytes), "the kept SVG is untouched");
         assert.match(

@@ -30,6 +30,7 @@ import { createHash } from "node:crypto";
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import {
   ASSET_MEDIA_TYPE,
   type DegradedNote,
@@ -178,8 +179,6 @@ function fingerprint(index: PersistedRetrievalIndex): { sources: number; chunks:
 }
 
 type Extracted = NonNullable<IndexInput["extracted"]>;
-const sha256 = (text: string): string =>
-  `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
 /** The abstract as one block of text: what an abstract-only source is searched through. */
 function abstractText(abstract: string): Extracted {
@@ -188,7 +187,7 @@ function abstractText(abstract: string): Extracted {
     status: "extracted",
     extractor: ABSTRACT_EXTRACTOR,
     text,
-    textHash: sha256(text),
+    textHash: contentHash(text),
     blocks: [{ kind: "abstract", section: "Abstract", text, start: 0, end: text.length }],
   };
 }

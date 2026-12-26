@@ -15,6 +15,10 @@
       "types": "./dist/notes.d.ts",
       "default": "./dist/notes.js"
     },
+    "./content-hash": {
+      "types": "./dist/content-hash.d.ts",
+      "default": "./dist/content-hash.js"
+    },
     "./write-file": {
       "types": "./dist/write-file.d.ts",
       "default": "./dist/write-file.js"

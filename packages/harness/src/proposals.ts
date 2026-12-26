@@ -12,7 +12,7 @@
  * agent suggests is checked against the text before and after it (ADR-0034, amendment of 2026-12-24; ADR-0022 decision 2).
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
@@ -25,6 +25,7 @@ import {
   validateProposal,
   validateProposalDecision,
 } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { writeWhole } from "@kinquiria/core/write-file";
 import {
   anchorOf,
@@ -71,7 +72,7 @@ const FORBIDDEN = [/(^|\/)ledger\/journal(\/|$)/, /(^|\/)\.git(\/|$)/, /(^|\/)no
 
 function revisionOf(file: string): string {
   if (!existsSync(file)) return "absent";
-  return `sha256:${createHash("sha256").update(readFileSync(file)).digest("hex")}`;
+  return contentHash(readFileSync(file));
 }
 
 function dirs(location: Location): { root: string; proposals: string; decisions: string } {

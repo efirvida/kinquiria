@@ -2,13 +2,11 @@
  * Reading a kept notebook output for the preprocessor (ADR-0068 decisions 5 and 6): the file a figure or table reference
  * names, inside the project, and the check that it is still what was kept ("never from drifted bytes", `writing.ts:5-7`).
  */
-import { createHash } from "node:crypto";
+
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { basename, isAbsolute, posix, relative, resolve } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
-
-export const sha = (bytes: Buffer | string) =>
-  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+import { contentHash } from "@kinquiria/core/content-hash";
 
 export const readJson = async (path: string): Promise<Record<string, unknown> | undefined> => {
   try {
@@ -68,7 +66,7 @@ export async function readKept(
   } catch {
     return { ok: false, reason: "file missing", code: "missing" };
   }
-  const current = sha(bytes);
+  const current = contentHash(bytes);
   const sidecar = await recordOf(projectDir, artifact);
   const kept = typeof sidecar?.hash === "string" ? sidecar.hash : undefined;
   if (current !== hash || (kept !== undefined && current !== kept))

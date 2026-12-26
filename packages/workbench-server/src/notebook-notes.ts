@@ -10,11 +10,12 @@
  * from what a caller sends.
  */
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, open, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
 import { refusal } from "./errors.js";
@@ -166,8 +167,6 @@ export interface ArtifactRecord {
   readonly source: Provenance;
 }
 
-const sha = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
-
 /** The project's kept artifacts, as their sidecars say, in name order. */
 export function listArtifacts(projectDir: string): ArtifactRecord[] {
   const dir = layoutPath(projectDir, "keptOutputRecords");
@@ -197,7 +196,9 @@ export function listArtifacts(projectDir: string): ArtifactRecord[] {
 /** Whether the file still has the bytes it was kept with. */
 export function intact(projectDir: string, record: ArtifactRecord): boolean {
   try {
-    return sha(readFileSync(layoutPath(projectDir, "keptOutputs", record.file))) === record.hash;
+    return (
+      contentHash(readFileSync(layoutPath(projectDir, "keptOutputs", record.file))) === record.hash
+    );
   } catch {
     return false;
   }
@@ -233,7 +234,7 @@ export function describeCandidate(projectDir: string, output: NbOutput, source: 
     kind: kept.kind,
     mime: kept.mime,
     bytes: kept.bytes.length,
-    hash: sha(kept.bytes),
+    hash: contentHash(kept.bytes),
   };
 }
 
@@ -292,7 +293,7 @@ export async function keepFile(
       kind: kept.kind,
       mime: kept.mime,
       bytes: kept.bytes.length,
-      hash: sha(kept.bytes),
+      hash: contentHash(kept.bytes),
       createdAt: input.now.toISOString(),
       source: input.source,
     };

@@ -2,12 +2,14 @@
  * Values from the ledger, built with the real `pdflatex` of this computer (ADR-0068, M4e). Skipped where it is not on
  * `PATH`. The ledger is the one a library keeps (`<library root>/ledger`).
  */
+
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { admit, run, tamper } from "./kq-test-ledger.js";
-import { build, dir, have, PAPER, sha, skip, textOf, withTools } from "./kq-test-support.js";
+import { build, dir, have, PAPER, skip, textOf, withTools } from "./kq-test-support.js";
 import type { Harness } from "./test-support.js";
 
 const rootOf = async (h: Harness): Promise<string> => {
@@ -185,7 +187,7 @@ function treeOf(folder: string): string[] {
       if (entry.isDirectory()) {
         out.push(`${path}/`);
         walk(join(at, entry.name), path);
-      } else out.push(`${path} ${sha(readFileSync(join(at, entry.name)))}`);
+      } else out.push(`${path} ${contentHash(readFileSync(join(at, entry.name)))}`);
     }
   };
   walk(folder, "");

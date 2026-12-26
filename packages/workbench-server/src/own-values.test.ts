@@ -1,10 +1,12 @@
 /** One number of a kept table in the text (ADR-0084 decision 7): what is printed, how it is admitted, and what is said when its table changes. */
+
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { writeProjectLibraryPath } from "@kinquiria/harness";
-import { build, dir, keepTable, PAPER, sha, skip, textOf, withTools } from "./kq-test-support.js";
+import { build, dir, keepTable, PAPER, skip, textOf, withTools } from "./kq-test-support.js";
 import { rowName } from "./own-values.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
 
@@ -73,7 +75,7 @@ test("the server reads the cell, says what will be printed, and writes nothing u
     );
     assert.deepEqual(
       [record.kind, record.type, record.title, record.value, record.exact, record.byteHash],
-      ["artifact", "value", "b · Mammalia", "0.709", "0.7094", sha(Buffer.from(CSV))],
+      ["artifact", "value", "b · Mammalia", "0.709", "0.7094", contentHash(Buffer.from(CSV))],
     );
     // Only the number is a value of the study: not the title of its table, nor its hash.
     const listed = await values(h);
