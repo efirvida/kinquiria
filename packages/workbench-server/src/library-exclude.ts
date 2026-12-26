@@ -1,7 +1,7 @@
 /**
  * The reading and file parts of excluding and deleting a reference (ADR-0058): what depends on a source,
  * which PDF it holds, which notes of the person point at it, and which stored bytes may go. The acts
- * themselves are in `library-service.ts`; the records are in `packages/library/src/exclusions.ts`.
+ * themselves are in `library-removal.ts`; the records are in `packages/library/src/exclusions.ts`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -1,7 +1,7 @@
 /**
  * The pure parts of editing a reference already in a library (ADR-0057): which fields change, what
  * the `typed` mark of a reference says, and which keywords a person adds. Reading and writing are in
- * `library-service.ts`; the records are in `packages/library/src/source-edits.ts`.
+ * `library-sources.ts`; the records are in `packages/library/src/source-edits.ts`.
  */
 import {
   type SourceEditChange,
