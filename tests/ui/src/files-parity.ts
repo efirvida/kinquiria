@@ -452,6 +452,13 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await axis(page, "Y", "temp_c");
     await axis(page, "Z", "cycles");
   }),
+  chart("numbers", async (page) => {
+    await page.getByRole("button", { name: "More for this table" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Show the numbers" }).click();
+    await page.keyboard.press("Escape");
+    await page.locator("#chart-numbers").waitFor();
+  }),
+  chart("menu", (page) => page.getByRole("button", { name: "More for this table" }).click()),
   chart("surface", (page) => axis(page, "Kind", "Surface")),
   chart("empty", (page) => axis(page, "Y", "Choose a column")),
   table("menu-cell", async (page) => cell(page, 2, 2).click({ button: "right" })),

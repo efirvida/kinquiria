@@ -1033,3 +1033,10 @@ details[open] > summary .twisty { transform: rotate(90deg); }
 .ag-files .chip .trunc { max-width: 28ch; }
 .ag-files .btn { width: 18px; height: 18px; margin-right: -4px; }
 .msg-body .ag-files { padding: var(--s-2) 0 0; }
+/* The numbers of a chart, as a table under it. */
+.analysis-table { border-collapse: collapse; width: 100%; margin-top: var(--s-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.analysis-table th, .analysis-table td { padding: var(--s-2) 0; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.analysis-table thead th { color: var(--ink-muted); font-weight: 500; }
+.analysis-table td:last-child, .analysis-table thead th:last-child { text-align: right; padding-left: var(--s-2); }
+.analysis-table small { display: block; color: var(--ink-muted); margin-top: var(--s-1); }
+.lb-numbers { max-height: 280px; overflow: auto; }

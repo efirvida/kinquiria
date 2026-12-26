@@ -1,10 +1,21 @@
 import { useLingui } from "@lingui/react/macro";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { NumbersTable, useChartExport } from "../../ui/ChartExport";
 import { Icon } from "../../ui/Icon";
+import type { MenuRow } from "../../ui/Menu";
 import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { ChartSide, useChartNames } from "./ChartSide";
-import { type Choice, choiceOf, columnsOf, drawnOf, firstChoice, ROLES, rolesOf } from "./chart";
+import {
+  type Choice,
+  choiceOf,
+  columnsOf,
+  drawnOf,
+  firstChoice,
+  numbersOf,
+  ROLES,
+  rolesOf,
+} from "./chart";
 import { HEIGHT, useDrawing, WIDTH } from "./chartDrawing";
 import { useSheetMenus } from "./sheetMenus";
 import { useTableLive } from "./tableLive";
@@ -12,6 +23,8 @@ import { useCommands } from "./useCommands";
 import type { Sheet } from "./useSheet";
 
 const nothing = () => undefined;
+/** How many rows of its numbers are written under a chart; the file has them all. */
+const MOST_NUMBERS = 200;
 
 /** A chart of the rows the table shows, from columns chosen in the dock (files.html #chart, ADR-0072 decisions 11 to 18). */
 export function CsvChart({
@@ -40,6 +53,69 @@ export function CsvChart({
   const drawn = useMemo(() => drawnOf(choice, columns, rows, order), [said, columns, rows, order]);
   const choose = (chart: Choice) => setView({ ...view, chart });
 
+  const { kind: type } = choice;
+  const needed = rolesOf(type).filter((role) => ROLES[type][role] && choice[role] === undefined);
+  const drawing = useMemo(
+    () => (needed.length > 0 || drawn.data.length === 0 ? undefined : draw(choice, columns, drawn)),
+    [needed.length, drawn, columns, choice, draw],
+  );
+
+  const n = i18n.number(drawn.data.length);
+  const shown = i18n.number(drawn.shown);
+  const out = drawn.missing + drawn.notNumbers;
+  const left = i18n.number(out);
+  const hidden = rows.length - order.length;
+  const facts_ = [
+    ...(drawing?.notes ?? []),
+    out === 0
+      ? drawn.waiting === 0
+        ? t`All ${shown} rows are drawn.`
+        : ""
+      : drawn.notNumbers === 0
+        ? t`${left} of ${shown} rows are not drawn: a value is missing.`
+        : drawn.missing === 0
+          ? t`${left} of ${shown} rows are not drawn: a value is not a number.`
+          : t`${left} of ${shown} rows are not drawn: a value is missing in ${i18n.number(drawn.missing)}, and is not a number in ${i18n.number(drawn.notNumbers)}.`,
+    drawn.waiting === 0 ? "" : t`${i18n.number(drawn.waiting)} rows are still being read.`,
+    hidden === 0 ? "" : t`The filter hides ${i18n.number(hidden)} more.`,
+  ].filter((fact) => fact !== "");
+  const caption = drawing?.caption ?? t`No row can be drawn`;
+  const plot = useRef<HTMLDivElement>(null);
+  const figure = useRef<HTMLElement>(null);
+  const [showNumbers, setShowNumbers] = useState(false);
+  const numbers = useMemo(
+    () =>
+      drawing &&
+      numbersOf(choice, columns, drawn, {
+        mean: t`mean`,
+        rows: t`rows`,
+        from: t`from`,
+        to: t`up to`,
+      }),
+    [drawing, choice, columns, drawn, t],
+  );
+  const { row: exporting, failed } = useChartExport({
+    title: caption,
+    caption: [`${caption}. n = ${n}.`, ...facts_].join(" "),
+    data: numbers ?? { head: [], rows: [] },
+    drawing: () => plot.current?.querySelector("svg") ?? null,
+    key: () => figure.current?.querySelector(".ch-key") ?? null,
+    note: t`What the chart says and the number of rows are always written in the file.`,
+  });
+  const own: readonly MenuRow[] =
+    numbers === undefined
+      ? []
+      : [
+          exporting,
+          {
+            label: t`Show the numbers`,
+            checked: showNumbers,
+            stays: true,
+            run: () => setShowNumbers(!showNumbers),
+          },
+          "-",
+        ];
+
   const [note, setNote] = useState("");
   const menus = useSheetMenus({
     sheet,
@@ -49,7 +125,7 @@ export function CsvChart({
     ask: (task) => host.ask(task),
   });
   const live: LiveContributions = {
-    ...useTableLive({ document, sheet, facts, modes, kind, menus, note }),
+    ...useTableLive({ document, sheet, facts, modes, kind, menus, note, own }),
     work: {
       label: t`Chart`,
       icon: "bar-chart",
@@ -62,7 +138,16 @@ export function CsvChart({
   useContribution(
     host,
     live,
-    JSON.stringify([{ ...live, work: undefined }, said, columns, drawn.tooMany, view]),
+    JSON.stringify([
+      { ...live, work: undefined },
+      said,
+      columns,
+      drawn.tooMany,
+      view,
+      caption,
+      facts_,
+      showNumbers,
+    ]),
   );
 
   // The columns are chosen beside the chart: their tab opens with it.
@@ -70,7 +155,6 @@ export function CsvChart({
     if (host.isCurrent()) host.showDock("work");
   }, [host]);
 
-  const plot = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ text: string; x: number; y: number }>();
   const point = (event: PointerEvent) => {
     const text = (event.target as Element).closest("[data-tip]")?.getAttribute("data-tip");
@@ -78,13 +162,6 @@ export function CsvChart({
     if (!text || !box) return setTip(undefined);
     setTip({ text, x: event.clientX - box.left, y: event.clientY - box.top });
   };
-
-  const { kind: type } = choice;
-  const needed = rolesOf(type).filter((role) => ROLES[type][role] && choice[role] === undefined);
-  const drawing = useMemo(
-    () => (needed.length > 0 || drawn.data.length === 0 ? undefined : draw(choice, columns, drawn)),
-    [needed.length, drawn, columns, choice, draw],
-  );
 
   if (needed.length > 0) {
     const missing = needed.map((role) => names.roles[role]);
@@ -132,28 +209,8 @@ export function CsvChart({
     );
   }
 
-  const n = i18n.number(drawn.data.length);
-  const shown = i18n.number(drawn.shown);
-  const out = drawn.missing + drawn.notNumbers;
-  const left = i18n.number(out);
-  const hidden = rows.length - order.length;
-  const facts_ = [
-    ...(drawing?.notes ?? []),
-    out === 0
-      ? drawn.waiting === 0
-        ? t`All ${shown} rows are drawn.`
-        : ""
-      : drawn.notNumbers === 0
-        ? t`${left} of ${shown} rows are not drawn: a value is missing.`
-        : drawn.missing === 0
-          ? t`${left} of ${shown} rows are not drawn: a value is not a number.`
-          : t`${left} of ${shown} rows are not drawn: a value is missing in ${i18n.number(drawn.missing)}, and is not a number in ${i18n.number(drawn.notNumbers)}.`,
-    drawn.waiting === 0 ? "" : t`${i18n.number(drawn.waiting)} rows are still being read.`,
-    hidden === 0 ? "" : t`The filter hides ${i18n.number(hidden)} more.`,
-  ].filter((fact) => fact !== "");
-  const caption = drawing?.caption ?? t`No row can be drawn`;
   return (
-    <figure className="ch">
+    <figure className="ch" ref={figure}>
       <div className="ch-key">{drawing?.key}</div>
       <div
         className="ch-plot"
@@ -191,6 +248,17 @@ export function CsvChart({
         </b>{" "}
         {facts_.join(" ")}
       </figcaption>
+      {failed}
+      {numbers && showNumbers && (
+        <div className="lb-numbers" id="chart-numbers">
+          <NumbersTable head={numbers.head} rows={numbers.rows.slice(0, MOST_NUMBERS)} />
+          {numbers.rows.length > MOST_NUMBERS && (
+            <p className="meta">
+              {t`The first ${MOST_NUMBERS} of ${i18n.number(numbers.rows.length)}. Data as CSV has them all.`}
+            </p>
+          )}
+        </div>
+      )}
     </figure>
   );
 }

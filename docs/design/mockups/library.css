@@ -266,11 +266,6 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .bibliometrics .rank-link { background: transparent; border: 0; padding: 0; color: var(--primary); font: inherit; text-align: left; border-radius: 2px; }
 .bibliometrics .rank-link:hover { text-decoration: underline; }
 .bibliometrics #venues-list:not([hidden]), .bibliometrics #authors-list:not([hidden]) { display: block; }
-.bibliometrics .analysis-table { border-collapse: collapse; width: 100%; margin-top: var(--s-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.bibliometrics .analysis-table th, .bibliometrics .analysis-table td { padding: var(--s-2) 0; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-.bibliometrics .analysis-table thead th { color: var(--ink-muted); font-weight: 500; }
-.bibliometrics .analysis-table td:last-child { text-align: right; padding-left: var(--s-2); }
-.bibliometrics .analysis-table small { display: block; color: var(--ink-muted); margin-top: var(--s-1); }
 .bibliometrics .analysis-details { margin-top: var(--s-3); font-size: var(--text-sm); }
 .bibliometrics .analysis-details summary { color: var(--primary); cursor: pointer; }
 .bibliometrics .analysis-details p { margin-top: var(--s-2); overflow-wrap: anywhere; }
@@ -571,7 +566,6 @@ tr[aria-selected="true"] .lb-row-acts, tr:hover .lb-row-acts, tr:focus-within .l
 .lb-net-head.analysis-head { justify-content: flex-start; flex-wrap: wrap; }
 .lb-net-head .lb-block-acts { margin-left: auto; }
 .lb-net-head .select { max-width: 280px; }
-.lb-numbers { max-height: 280px; overflow: auto; }
 .lb-h { font-size: var(--text-lg); font-weight: 600; }
 .lb-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
 .lb-legend span { display: inline-flex; align-items: center; gap: 6px; }

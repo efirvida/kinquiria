@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { saveFile } from "../../ui/chart-export";
 import {
   CARD,
   FRAME_PAD,
@@ -22,7 +23,6 @@ import { graphPicture, pageColours } from "../../ui/graph-picture";
 import { Icon } from "../../ui/Icon";
 import { PanelButton } from "../../ui/PanelButton";
 import { useExpanded } from "../../ui/useExpanded";
-import { saveFile } from "../library/chart-export";
 import { DETAIL, type GroupBy, type TieKind } from "./note-graph";
 import { kindOf, type TagSuggestions } from "./note-tags";
 import type { NoteGraph } from "./useNoteGraph";

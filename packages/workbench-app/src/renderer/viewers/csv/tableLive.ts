@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import type { MenuRow } from "../../ui/Menu";
 import { delimiterName, encodingName, eolOf } from "../index";
 import { encodingRow } from "../shared/encodingRow";
 import type { DocumentHandle, LiveContributions } from "../types";
@@ -14,6 +15,7 @@ export function useTableLive({
   kind,
   menus,
   note,
+  own: first = [],
 }: {
   document: DocumentHandle;
   sheet: Sheet;
@@ -24,6 +26,8 @@ export function useTableLive({
   menus: ReturnType<typeof useSheetMenus>;
   /** What was just done, said in the status bar. */
   note: string;
+  /** What the menu of the file offers first, for what is on screen. */
+  own?: readonly MenuRow[];
 }): LiveContributions {
   const { t } = useLingui();
   return {
@@ -41,7 +45,7 @@ export function useTableLive({
     },
     menu: {
       name: t`More for this table`,
-      rows: (own) => [...menus.file, own.openIn, own.copyPath, menus.agent],
+      rows: (own) => [...first, ...menus.file, own.openIn, own.copyPath, menus.agent],
     },
     status: note === "" ? [] : [{ text: note, title: "", said: true }],
   };

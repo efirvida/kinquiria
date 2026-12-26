@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csvOf, fileStem, pdfOf, wrapText } from "../src/renderer/views/library/chart-export.ts";
+import { csvOf, fileStem, pdfOf, plainColour, wrapText } from "../src/renderer/ui/chart-export.ts";
 
 test("the numbers of a chart go to CSV under its caption, with quotes and commas kept", () => {
   assert.equal(
@@ -33,4 +33,10 @@ test("the PDF is one page of the size of the picture, and its table says where e
   offsets.forEach((at, index) => {
     assert.equal(text.slice(at, at + 7), `${index + 1} 0 obj`);
   });
+});
+
+test("a mixed colour is written so that any program reads it", () => {
+  assert.equal(plainColour("color(srgb 0.5 0 1)"), "rgb(128, 0, 255)");
+  assert.equal(plainColour("color(srgb 0.2 0.4 1.02 / 0.5)"), "rgb(51, 102, 255)");
+  assert.equal(plainColour("rgb(1, 2, 3)"), "rgb(1, 2, 3)");
 });

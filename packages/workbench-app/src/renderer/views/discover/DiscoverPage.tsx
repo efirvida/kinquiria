@@ -14,9 +14,9 @@ import {
   useHash,
 } from "../../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../../ui/AgentModel";
+import { csvOf, fileStem, saveFile } from "../../ui/chart-export";
 import type { MenuRow } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
-import { csvOf, fileStem, saveFile } from "../library/chart-export";
 import { LibraryChoice } from "../library/LibraryChoice";
 import { isWritable, type Location, nameOf } from "../library/types";
 import type { Vocabulary } from "../library/useVocabulary";

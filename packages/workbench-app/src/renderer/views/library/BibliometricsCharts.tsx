@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { go } from "../../route";
+import type { ChartData } from "../../ui/chart-export";
 import type { MenuRow } from "../../ui/Menu";
 import { CountryMap, countryRows } from "./BibliometricsCountries";
 import {
@@ -13,7 +14,6 @@ import {
   providerName,
 } from "./bibliometrics";
 import { ChartBlock } from "./ChartBlock";
-import type { ChartData } from "./chart-export";
 import { NothingToDraw } from "./NothingToDraw";
 import { Bins, Ranking, type RankRow, ShowAll, TOP, useRankRows } from "./Ranking";
 import type { BibliometricsState } from "./useBibliometrics";

@@ -1,4 +1,5 @@
 /** What a chart of a table takes and draws (ADR-0072 decisions 11 to 17), apart from how it looks (`CsvChart.tsx`). */
+import type { ChartData } from "../../ui/chart-export.ts";
 import { isMissing, isNumber, type Rows } from "./sheet.ts";
 import type { View } from "./view.ts";
 
@@ -339,4 +340,67 @@ export function shorts(values: readonly number[]): string[] {
       return said;
   }
   return values.map(String);
+}
+
+/**
+ * The numbers a chart draws, as a table: the rows with the columns it uses, or what it counted from them. Every row is
+ * here, also the ones a sample of the drawing leaves out; a pair with no rows is not.
+ */
+export function numbersOf(
+  choice: Choice,
+  columns: readonly Column[],
+  drawn: Drawn,
+  words: {
+    readonly mean: string;
+    readonly rows: string;
+    readonly from: string;
+    readonly to: string;
+  },
+): ChartData {
+  const { kind, x = 0, y = 0, colour } = choice;
+  const nameOf = (col: number | undefined) => columns[col ?? -1]?.name ?? "";
+  const by = drawn.groups.length > 0 ? [nameOf(colour)] : [];
+  const groups = drawn.groups.length > 0 ? drawn.groups : [""];
+  const named = (group: number) => (by.length > 0 ? [groups[group] ?? ""] : []);
+  if (kind === "histogram") {
+    const { low, width, bins } = binsOf(drawn);
+    return {
+      head: [`${nameOf(x)}, ${words.from}`, words.to, ...by, words.rows],
+      rows: bins.flatMap((bin, at) =>
+        bin.map((n, group) => [low + at * width, low + (at + 1) * width, ...named(group), n]),
+      ),
+    };
+  }
+  if (kind === "bars") {
+    const { places, cells } = barsOf(drawn, x);
+    return {
+      head: [nameOf(x), ...by, `${nameOf(y)}, ${words.mean}`, words.rows],
+      rows: cells.flatMap((row, at) =>
+        row.flatMap((cell, group) =>
+          cell === undefined ? [] : [[places[at] ?? "", ...named(group), cell.mean, cell.n]],
+        ),
+      ),
+    };
+  }
+  if (kind === "heat") {
+    const { across, down, cells } = heatOf(drawn, x, y);
+    return {
+      head: [nameOf(x), nameOf(y), `${nameOf(colour)}, ${words.mean}`, words.rows],
+      rows: cells.flatMap((row, at) =>
+        row.flatMap((cell, col) =>
+          cell === undefined
+            ? []
+            : [[across.places[col] ?? "", down.places[at] ?? "", cell.mean, cell.n]],
+        ),
+      ),
+    };
+  }
+  const used = rolesOf(kind)
+    .filter((role) => choice[role] !== undefined && !(role === "colour" && drawn.tooMany))
+    .map((role) => choice[role] as number);
+  const once = [...new Set(used)];
+  return {
+    head: once.map(nameOf),
+    rows: drawn.data.map(({ row }) => once.map((col) => (row[col] ?? "").trim())),
+  };
 }

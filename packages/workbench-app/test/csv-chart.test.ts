@@ -9,6 +9,7 @@ import {
   drawnOf,
   firstChoice,
   heatOf,
+  numbersOf,
   sampleOf,
   shorts,
   surfaceOf,
@@ -115,5 +116,49 @@ describe("the chart of a table", () => {
     assert.deepEqual(ticksOf(0, 1_200_000), [0, 500_000, 1_000_000]);
     assert.deepEqual(shorts([0, 500_000, 1_000_000]), ["0", "500 k", "1 M"]);
     assert.deepEqual(shorts([10_000, 10_500]), ["10 k", "10.5 k"]);
+  });
+});
+
+describe("the numbers of a chart", () => {
+  const words = { mean: "mean", rows: "rows", from: "from", to: "to" };
+  const numbers = (choice: Choice) => numbersOf(choice, columns, draw(choice), words);
+
+  it("are the rows drawn, with each column it uses once", () => {
+    assert.deepEqual(numbers({ kind: "points", x: 3, y: 2, size: 2, colour: 1 }), {
+      head: ["cycles", "stress", "batch"],
+      rows: [
+        ["10", "60", "B1"],
+        ["30", "50", "B1"],
+        ["70", "10", "B2"],
+      ],
+    });
+  });
+
+  it("are the mean and how many rows it is of, and a pair that no row has is not there", () => {
+    assert.deepEqual(numbers({ kind: "bars", x: 1, y: 2 }), {
+      head: ["batch", "stress, mean", "rows"],
+      rows: [
+        ["B1", 55, 2],
+        ["B2", 80 / 3, 3],
+      ],
+    });
+    assert.deepEqual(numbers({ kind: "bars", x: 0, y: 2, colour: 1 }).rows, [
+      ["a", "B1", 60, 1],
+      ["b", "B1", 50, 1],
+      ["c", "B2", 40, 1],
+      ["d", "B2", 30, 1],
+      ["f", "B2", 10, 1],
+    ]);
+  });
+
+  it("are the ends of each group of a histogram and its rows, which add up to the rows drawn", () => {
+    const { head, rows } = numbers({ kind: "histogram", x: 2 });
+    assert.deepEqual(head, ["stress, from", "to", "rows"]);
+    assert.equal(rows[0]?.[0], 10);
+    assert.equal(rows.at(-1)?.[1], 60);
+    assert.equal(
+      rows.reduce((sum, row) => sum + Number(row[2]), 0),
+      6,
+    );
   });
 });

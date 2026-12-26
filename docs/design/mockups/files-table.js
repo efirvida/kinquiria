@@ -83,7 +83,11 @@
     if (row) { sel = [Number(row.parentElement.dataset.row), 0]; range = [sel[0], 0, sel[0], 6]; range.from = [...sel]; draw(true); return { label: 'Row', rows: rowRows() }; }
     if (col) return { label: `Column ${COLS[col.dataset.col]}`, rows: colRows(Number(col.dataset.col)) };
     return { label: 'Table', rows: corner() }; });
-  popup($('#more'), () => [{ label: 'Undo', key: 'Ctrl+Z', run: undoIt }, { label: 'Find and replace', key: 'Ctrl+F', run: () => find() }, '-', clean, view(), sep, '-', Files.openIn('csv'), { label: 'Copy path', key: 'Ctrl+Alt+C' }, agent], 'More for this table');
+  let numbers = false; // The numbers under the chart.
+  const ofChart = () => (mode !== 'chart' || !$('#chart svg') ? [] : [
+    { label: 'Export', icon: 'download', sub: [{ label: 'SVG', icon: 'image' }, { label: 'PNG', icon: 'image' }, { label: 'PDF', icon: 'file-text' }, { label: 'Data as CSV', icon: 'table' }, { note: 'What the chart says and the number of rows are always written in the file.' }] },
+    { label: 'Show the numbers', checked: numbers, run: () => { numbers = !numbers; drawChart(); } }, '-']);
+  popup($('#more'), () => [...ofChart(), { label: 'Undo', key: 'Ctrl+Z', run: undoIt }, ...(mode === 'chart' ? [] : [{ label: 'Find and replace', key: 'Ctrl+F', run: () => find() }]), '-', clean, view(), sep, '-', Files.openIn('csv'), { label: 'Copy path', key: 'Ctrl+Alt+C' }, agent], 'More for this table');
   popup($('#sb-pos'), [{ label: 'Encoding', sub: ['UTF-8', 'Latin 1'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, { label: 'Line endings', sub: ['LF', 'CRLF'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, sep], 'This file');
 
   /* ---------- Filter of a column ---------- */
@@ -143,6 +147,7 @@
     const used = Object.keys(TYPES[t][1]).filter((r) => pick[r] !== null && pick[r] !== undefined), list = shown().map(([r]) => r), ok = list.filter((r) => used.every((k) => r[pick[k]] !== 'NA')), out = list.length - ok.length;
     const names = [...new Set(rows.map((r) => (pick.colour !== null && pick.colour !== undefined && !NUM[pick.colour] ? r[pick.colour] : '')))].filter((x) => x !== 'NA').sort(), col = (r) => `var(--series-${Math.max(0, names.indexOf(r[pick.colour])) + 1})`, shape = (r) => SHAPE[Math.max(0, names.indexOf(r[pick.colour])) % 3];
     const V = (r, k) => Number(r[pick[k]]), lab = (k) => COLS[pick[k]];
+    const table = () => `<div class="lb-numbers" id="chart-numbers"><table class="analysis-table"><thead><tr>${used.map((k) => `<th scope="col">${lab(k)}</th>`).join('')}</tr></thead><tbody>${ok.map((r) => `<tr>${used.map((k, i) => (i ? `<td>${esc(r[pick[k]])}</td>` : `<th scope="row">${esc(r[pick[k]])}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
     let body = '', caption = '', key = names.length > 1 ? names.map((n, i) => `<span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${t === 'points' ? SHAPE[i % 3](6, 6, 4.5) : 'M1 1h10v10h-10z'}" fill="var(--series-${i + 1})"/></svg>${n}</span>`).join('') : '';
     const tip = (r) => [COLS[0] === undefined ? '' : r[0], ...used.map((k) => `${lab(k)}: ${r[pick[k]]}`)].join('\n');
     const frame = (xs, ys, X, Y, xl, yl, xf = fmt) => ys.map((v) => `<path class="g" d="M${L} ${Y(v)}H${W - R}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('') + xs.map((v) => `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${xf(v)}</text>`).join('') + `<path class="ax" d="M${L} ${H - B}H${W - R}"/><text class="t" x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">${xl}</text><text class="t" transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
@@ -178,7 +183,7 @@
         caption = `Mean ${lab('colour')} for each ${lab('x')} and ${lab('y')}. ${many} cells hold more than one row; the number in brackets says how many`;
       }
     }
-    fig.innerHTML = `<div class="ch-key">${key || ''}</div><div class="ch-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${TYPES[t][0]}: ${esc(caption)}, n = ${ok.length}">${body}</svg><div class="ch-tip" hidden></div></div><figcaption><b>${caption}. <i>n</i> = ${ok.length}.</b> ${out ? `${out} of ${list.length} rows are not drawn: a value is missing.` : `All ${list.length} rows are drawn.`}${list.length < rows.length ? ` The filter hides ${rows.length - list.length} more.` : ''}${flagged && used.some((k) => pick[k] === 4) ? ' 2 rows have 0 cycles.' : ''}</figcaption>`;
+    fig.innerHTML = `<div class="ch-key">${key || ''}</div><div class="ch-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${TYPES[t][0]}: ${esc(caption)}, n = ${ok.length}">${body}</svg><div class="ch-tip" hidden></div></div><figcaption><b>${caption}. <i>n</i> = ${ok.length}.</b> ${out ? `${out} of ${list.length} rows are not drawn: a value is missing.` : `All ${list.length} rows are drawn.`}${list.length < rows.length ? ` The filter hides ${rows.length - list.length} more.` : ''}${flagged && used.some((k) => pick[k] === 4) ? ' 2 rows have 0 cycles.' : ''}</figcaption>${numbers ? table() : ''}`;
     const box = $('.ch-tip', fig), plot = $('.ch-plot', fig);
     plot.addEventListener('pointermove', (event) => { const m = event.target.closest('[data-tip]'); box.hidden = !m; if (!m) return; box.innerHTML = esc(m.dataset.tip).replace(/\n/g, '<br>'); const r = plot.getBoundingClientRect(); box.style.left = `${Math.min(event.clientX - r.left + 14, r.width - box.offsetWidth - 4)}px`; box.style.top = `${Math.max(0, event.clientY - r.top - box.offsetHeight - 8)}px`; });
     plot.addEventListener('pointerleave', () => { box.hidden = true; });
@@ -210,7 +215,7 @@
     <details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span><span class="meta">3 places</span></summary><ul class="fx-checks"><li>${icon('notebook')}fatigue-sn-fit.ipynb, cell 1</li><li>${icon('list-checks')}Claim C-004</li><li>${icon('image')}Figure: Cycles to failure by batch</li></ul></details>`;
   Files.dock($('.dock'), 'review');
 
-  function reset() { COLS.length = 7; COLS.splice(0, 7, 'coupon_id', 'batch', 'stress_max_mpa', 'r_ratio', 'cycles', 'failure_mode', 'temp_c'); NUM.length = 7; rows = START.map((r) => [...r]); sort = { col: 4 }; filter = null; hidden = []; sel = [2, 2]; range = null; found = null; undo = null; flagged = true; loading = false; pick = { ...DEFAULT.points }; $('#rv-count').hidden = false; $('#notices').innerHTML = ''; $('#find').hidden = true; closeFilter(); Files.closeMenu(false); dirty(true); $$('.fx-ask').forEach((d) => d.remove()); setMode('table'); drawReview(); FilesDock('review'); }
+  function reset() { COLS.length = 7; COLS.splice(0, 7, 'coupon_id', 'batch', 'stress_max_mpa', 'r_ratio', 'cycles', 'failure_mode', 'temp_c'); NUM.length = 7; rows = START.map((r) => [...r]); sort = { col: 4 }; filter = null; hidden = []; sel = [2, 2]; range = null; found = null; undo = null; flagged = true; loading = false; numbers = false; pick = { ...DEFAULT.points }; $('#rv-count').hidden = false; $('#notices').innerHTML = ''; $('#find').hidden = true; closeFilter(); Files.closeMenu(false); dirty(true); $$('.fx-ask').forEach((d) => d.remove()); setMode('table'); drawReview(); FilesDock('review'); }
   const chart = (type, more) => () => { pick = { ...DEFAULT[type], ...more }; setMode('chart'); };
   const at = (sel2) => { const t = $(sel2, grid), r = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.bottom - 8 })); };
   const text = (r) => esc(r.join(','));
@@ -222,7 +227,7 @@
     table: () => {}, edit: () => edit(), select: () => { range = [2, 2, 7, 4]; range.from = [2, 2]; draw(); }, rename: () => rename(5), filter: () => openFilter(1, ['B1', 'B3']), filtered: () => { filter = { col: 1, values: ['B2'] }; hidden = [3]; draw(); }, find: () => find('B3'), loading: () => { loading = true; draw(); },
     conflict, compare: () => { conflict(); theirs(); },
     'too-large': () => { dirty(false); $('#notices').innerHTML = `<div class="notice is-slim" role="status">${icon('lock')}<p><b>Read only.</b> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy.</p></div>`; },
-    text: () => setMode('text'), chart: chart('points'), 'chart-line': chart('line'), 'chart-bars': chart('bars'), 'chart-histogram': chart('histogram'), 'chart-heat': chart('heat'), 'chart-3d': chart('points', { x: 2, y: 6, z: 4 }), 'chart-surface': chart('surface'), 'chart-empty': chart('points', { y: null }),
+    text: () => setMode('text'), chart: chart('points'), 'chart-line': chart('line'), 'chart-bars': chart('bars'), 'chart-histogram': chart('histogram'), 'chart-heat': chart('heat'), 'chart-3d': chart('points', { x: 2, y: 6, z: 4 }), 'chart-surface': chart('surface'), 'chart-numbers': () => { numbers = true; chart('points')(); }, 'chart-menu': () => { chart('points')(); $('#more').click(); }, 'chart-empty': chart('points', { y: null }),
     'menu-cell': () => at('td.is-selected'), 'menu-row': () => at('tr[data-row="4"] > th'), 'menu-column': () => at('th[data-col="4"]'), 'menu-corner': () => at('[data-corner]'), 'menu-more': () => $('#more').click(),
     accepted: () => decide(true), review: () => FilesDock('review'), details: () => FilesDock('details'), agent: () => FilesDock('agent'),
   }, reset);

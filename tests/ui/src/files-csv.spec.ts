@@ -439,6 +439,46 @@ test("a chart of the rows the table shows: it counts what it leaves out, follows
   expect(readFileSync(file, "utf8")).toBe(COUPONS);
 });
 
+test("a chart leaves as a picture with its colours named and what it says, and its numbers as a table and as a CSV", async ({ page, app }) => {
+  await openSheet(page, app, COUPONS);
+  await chartMode(page);
+  await expect(page.locator("figure.ch path.m")).toHaveCount(4);
+  const saved = async (as: string) => {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "More for this table" }).click();
+    await page.getByRole("menuitem", { name: "Export" }).hover();
+    await page.getByRole("menuitem", { name: as, exact: true }).click();
+    const file = await download;
+    return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+  };
+  const said = "stress against cycles. n = 4. 2 of 6 rows are not drawn: a value is missing in 1, and is not a number in 1.";
+  const svg = await saved("SVG");
+  expect(svg.name).toBe("stress-against-cycles.svg");
+  const drawn = await page.evaluate((text) => {
+    const root = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+    return { texts: [...root.querySelectorAll("text")].map((one) => one.textContent), marks: root.querySelectorAll("path").length, error: root.querySelector("parsererror") !== null };
+  }, svg.bytes.toString("utf8"));
+  expect(drawn.error).toBe(false);
+  for (const name of ["B1", "B2", "B3", "cycles", "stress"]) expect(drawn.texts).toContain(name);
+  expect(drawn.texts.join(" ")).toContain(said);
+  expect(svg.bytes.toString("utf8"), "the colours are ones that any program reads").not.toMatch(/var\(|color-mix|color\(srgb/);
+  expect((await saved("PNG")).bytes.subarray(1, 4).toString("latin1")).toBe("PNG");
+
+  const csv = (await saved("Data as CSV")).bytes.toString("utf8").trim().split("\n");
+  expect(csv[0]).toBe(`# ${said}`);
+  expect(csv[1]).toBe('"cycles","stress","batch"');
+  expect(csv).toHaveLength(6);
+
+  await axis(page, "Kind", "Bars");
+  await axis(page, "Y", "stress");
+  await page.getByRole("button", { name: "More for this table" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Show the numbers" }).click();
+  await page.keyboard.press("Escape");
+  const numbers = page.locator("#chart-numbers table");
+  await expect(numbers.locator("thead th")).toHaveText(["batch", "stress, mean", "rows"]);
+  await expect(numbers.locator("tbody tr").first()).toHaveText("B1552");
+});
+
 test("one row for each pair of X and Y is drawn as a surface", async ({ page, app }) => {
   const lines = ["x,z,y"];
   for (let x = 0; x < 4; x++) for (let y = 0; y < 5; y++) lines.push(`${x},${x * y},${y}`);

@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { csvOf, saveFile } from "../../ui/chart-export";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -14,7 +15,6 @@ import {
   providerName,
 } from "./bibliometrics";
 import { FullChart } from "./ChartBlock";
-import { csvOf, saveFile } from "./chart-export";
 import { FilterField, FilterPanel } from "./FilterPanel";
 import { CompleteLink, Completing } from "./NothingToDraw";
 import { nameOf } from "./types";

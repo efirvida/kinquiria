@@ -47,6 +47,17 @@ const KEPT = [
   "text-anchor",
 ] as const;
 
+/** A mixed colour as `rgb()`: `color(srgb …)`, which a browser gives for one, is not read by other programs. */
+export const plainColour = (value: string): string =>
+  value.replace(
+    /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ [\d.]+)?\)/g,
+    (_, ...parts: string[]) =>
+      `rgb(${parts
+        .slice(0, 3)
+        .map((part) => Math.round(Math.min(1, Math.max(0, Number(part))) * 255))
+        .join(", ")})`,
+  );
+
 function inlined(svg: SVGSVGElement): string {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   const from = [svg, ...svg.querySelectorAll<SVGElement>("*")];
@@ -57,10 +68,12 @@ function inlined(svg: SVGSVGElement): string {
     const style = getComputedStyle(element);
     target.setAttribute(
       "style",
-      KEPT.map((name) => `${name}:${style.getPropertyValue(name)}`).join(";"),
+      KEPT.map((name) => `${name}:${plainColour(style.getPropertyValue(name))}`).join(";"),
     );
     for (const name of [...target.getAttributeNames()])
-      if (/^(aria-|data-|class$|role$|tabindex$|id$)/.test(name)) target.removeAttribute(name);
+      // What the style says already is not said twice: an attribute may name a colour that only the page knows.
+      if (/^(aria-|data-|class$|role$|tabindex$|id$)/.test(name) || KEPT.includes(name as never))
+        target.removeAttribute(name);
   });
   return copy.innerHTML;
 }
@@ -95,6 +108,44 @@ function bars({ rows }: ChartData, width: number) {
   return { body, height: rows.length * 24 };
 }
 
+/** About how wide a word of the key is, at its size. */
+const KEY_LETTER = 6.6;
+
+/**
+ * The key of a chart, which the page writes beside the drawing: each part is a mark with its name, a name, or a scale of
+ * colour between two values. It is drawn again, because the picture leaves without the page.
+ */
+function keyOf(key: Element, width: number): { body: string; height: number } {
+  const { ink } = colours();
+  let x = 0;
+  let y = 0;
+  const parts = [...key.children].map((part) => {
+    const mark = part.querySelector<SVGElement>("svg > *");
+    const scale = part.querySelector<HTMLElement>(".ch-ramp");
+    const text = (at: number, words: string) =>
+      `<text x="${at}" y="${y + 11}" font-size="12" fill="${ink}">${escapeXml(words)}</text>`;
+    const words = [...part.childNodes]
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent ?? "");
+    const long = words.join("").length * KEY_LETTER + (mark ? 18 : 0) + (scale ? 112 : 0);
+    if (x > 0 && x + long > width) {
+      x = 0;
+      y += 18;
+    }
+    const at = x;
+    x += long + 16;
+    if (mark)
+      return `<path transform="translate(${at} ${y})" d="${mark.getAttribute("d") ?? ""}" fill="${plainColour(getComputedStyle(mark).fill)}"/>${text(at + 18, words.join(""))}`;
+    if (!scale) return text(at, words.join(""));
+    const [low = "", high = ""] = words;
+    const [from = ink, to = ink] =
+      plainColour(getComputedStyle(scale).backgroundImage).match(/rgba?\([^)]*\)/g) ?? [];
+    const start = at + low.length * KEY_LETTER + 8;
+    return `${text(at, low)}<linearGradient id="scale"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient><rect x="${start}" y="${y + 1}" width="96" height="10" fill="url(#scale)"/>${text(start + 104, high)}`;
+  });
+  return { body: parts.join(""), height: parts.length === 0 ? 0 : y + 26 };
+}
+
 export interface Picture {
   readonly svg: string;
   readonly width: number;
@@ -107,6 +158,7 @@ export function pictureOf(
   caption: string,
   data: ChartData,
   drawing: SVGSVGElement | null,
+  key: Element | null = null,
 ): Picture {
   const { paper, ink, muted, font } = colours();
   const box = drawing?.viewBox.baseVal;
@@ -114,7 +166,8 @@ export function pictureOf(
   const inner = drawing === null || box === undefined ? bars(data, width) : undefined;
   const height = inner?.height ?? box?.height ?? 0;
   const lines = wrapText(caption, Math.floor(width / 6.2));
-  const top = PAD + 28;
+  const names = key === null ? { body: "", height: 0 } : keyOf(key, width);
+  const top = PAD + 28 + names.height;
   const full = {
     width: width + 2 * PAD,
     height: Math.ceil(top + height + 12 + lines.length * LINE + PAD),
@@ -128,7 +181,7 @@ export function pictureOf(
     .join("");
   return {
     ...full,
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full.width} ${full.height}" width="${full.width}" height="${full.height}" font-family="${font}"><rect width="100%" height="100%" fill="${paper}"/><text x="${PAD}" y="${PAD + 12}" font-size="15" font-weight="600" fill="${ink}">${escapeXml(title)}</text><g transform="translate(${PAD} ${top})">${body}</g>${note}</svg>`,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full.width} ${full.height}" width="${full.width}" height="${full.height}" font-family="${font}"><rect width="100%" height="100%" fill="${paper}"/><text x="${PAD}" y="${PAD + 12}" font-size="15" font-weight="600" fill="${ink}">${escapeXml(title)}</text><g transform="translate(${PAD} ${PAD + 28})">${names.body}</g><g transform="translate(${PAD} ${top})">${body}</g>${note}</svg>`,
   };
 }
 

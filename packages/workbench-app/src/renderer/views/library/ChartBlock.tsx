@@ -7,18 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { NumbersTable, useChartExport } from "../../ui/ChartExport";
+import type { ChartData } from "../../ui/chart-export";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { useExpanded } from "../../ui/useExpanded";
-import {
-  type ChartData,
-  csvOf,
-  fileStem,
-  type PictureKind,
-  pictureFile,
-  pictureOf,
-  saveFile,
-} from "./chart-export";
 
 /** Which block is over the whole page, and how it gets there. */
 const FullContext = createContext<{
@@ -26,32 +19,6 @@ const FullContext = createContext<{
   setFull(id: string | undefined): void;
 }>({ full: undefined, setFull: () => undefined });
 export const FullChart = FullContext.Provider;
-
-const table = ({ head, rows }: ChartData) => (
-  <table className="analysis-table">
-    <thead>
-      <tr>
-        {head.map((name) => (
-          <th scope="col" key={name}>
-            {name}
-          </th>
-        ))}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map((row, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: two works can have the same title and count
-        <tr key={index}>
-          <th scope="row">{row[0]}</th>
-          {row.slice(1).map((value, column) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the cells of a row never move
-            <td key={column}>{value}</td>
-          ))}
-        </tr>
-      ))}
-    </tbody>
-  </table>
-);
 
 /** One chart: its name, its "…" with Expand, Export and Show the numbers, the drawing, and the works it counts. */
 export function ChartBlock({
@@ -105,41 +72,20 @@ export function ChartBlock({
   // library.css `.lb-full-chart` hides the panels and the other blocks.
   useExpanded(page, isFull, "lb-full-chart", () => setFull(undefined), restore, more);
   const [showNumbers, setShowNumbers] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const caption = `${title}. ${note}`;
-  const save = (kind: PictureKind) => {
-    const drawing = block.current?.querySelector<SVGSVGElement>("svg:not(.i)") ?? null;
-    const picture = pictureOf(title, caption, drawn, drawing);
-    setFailed(false);
-    pictureFile(picture, kind).then(
-      (file) => saveFile(`${fileStem(title)}.${kind}`, file),
-      () => setFailed(true),
-    );
-  };
+  const { row: exporting, failed } = useChartExport({
+    title,
+    caption: `${title}. ${note}`,
+    data,
+    drawn,
+    drawing: () => block.current?.querySelector<SVGSVGElement>("svg:not(.i)") ?? null,
+    note: t`The caption and the number of works are always written in the file.`,
+    more: vosviewer === undefined ? [] : [{ label: "VOSviewer", icon: "share", run: vosviewer }],
+  });
   const items = (): MenuRow[] => [
     isFull
       ? { label: t`Back to all`, icon: "minimize", hint: "Esc", run: () => setFull(undefined) }
       : { label: t`Expand`, icon: "maximize", run: () => setFull(id) },
-    {
-      label: t`Export`,
-      icon: "download",
-      sub: [
-        { label: "SVG", icon: "image", run: () => save("svg") },
-        { label: "PNG", icon: "image", run: () => save("png") },
-        { label: "PDF", icon: "file-text", run: () => save("pdf") },
-        {
-          label: t`Data as CSV`,
-          icon: "table",
-          run: () => saveFile(`${fileStem(title)}.csv`, csvOf(caption, data), "text/csv"),
-        },
-        ...(vosviewer === undefined
-          ? []
-          : [{ label: "VOSviewer", icon: "share" as const, run: vosviewer }]),
-        {
-          note: t`The caption and the number of works are always written in the file.`,
-        },
-      ],
-    },
+    exporting,
     ...(numbers
       ? [
           {
@@ -187,19 +133,14 @@ export function ChartBlock({
         </span>
       </header>
       {children}
-      {failed && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {t`The picture could not be made.`}
-        </p>
-      )}
+      {failed}
       <p className="denominator meta" id={`${id}-note`}>
         {note}
       </p>
       {after}
       {numbers && (
         <div className="lb-numbers" id={`${id}-numbers`} hidden={!showNumbers}>
-          {table(data)}
+          <NumbersTable {...data} />
         </div>
       )}
     </article>
