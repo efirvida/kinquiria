@@ -1333,6 +1333,10 @@ test("every method's real response and every emitted event pass the protocol val
           comment: comments[0]?.id ?? "",
           status: "answered",
         });
+        await exercise("ledger.claim.searched", {
+          ...mine,
+          where: "Two libraries, no result against it.",
+        });
         await exercise("ledger.claim.discard", mine);
         const problem = (await exercise("problems.save", {
           text: "What is not known",

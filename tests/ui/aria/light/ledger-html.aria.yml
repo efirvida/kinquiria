@@ -30,6 +30,11 @@
     - treeitem "Drafts to accept 2"
     - treeitem "Failed or inconclusive 7"
     - treeitem "Open comments 1"
+  - heading "Open problems" [level=3]
+  - button "New open problem"
+  - tree "Open problems to show":
+    - treeitem "All problems 3"
+    - treeitem "Proposed by the agent 3"
   - group: Saved views 1
   - group: /What claims rest on \d+/
 - main "Claims":
@@ -131,7 +136,7 @@
         - link /Moreau et al\. \d+/:
           - /url: reader.html
         - text: ", page 3"
-        - heading "Against none recorded" [level=3]
+        - heading "Against none, nobody looked for it yet" [level=3]
         - heading "Only mentions it 1" [level=3]
         - blockquote: “environmental conditioning was not studied”
         - link /Okonkwo et al\. \d+/:
