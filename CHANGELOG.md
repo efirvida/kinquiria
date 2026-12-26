@@ -27,6 +27,7 @@ No version has been released yet: everything below is in the source and will be 
 - A printed table becomes a CSV, a printed equation becomes LaTeX, and the points of a chart become a CSV with their
   uncertainty.
 - Viewers for text, Markdown, CSV, images, video, HDF5, PDF, notebooks, manuscripts and maps.
+- A chart of a table, saved as a picture or as its numbers.
 
 ### Analysis
 
@@ -51,7 +52,7 @@ No version has been released yet: everything below is in the source and will be 
 
 - English and Spanish, light and dark, the size of the interface and its letters.
 - A project is a folder. Its records are under `.kinquiria/`; an earlier project is moved to that layout when it is opened,
-  after asking, with a copy kept.
+  after asking, with a copy kept. It can be renamed without renaming the folder.
 
 ### Known limits
 
