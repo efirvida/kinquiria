@@ -80,6 +80,10 @@ msgstr ""
 msgid "“{name}” already exists in the project."
 msgstr ""
 
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "“{odd}” cannot go in the file: other computers do not take its name or its kind"
 msgstr ""
@@ -6234,6 +6238,7 @@ msgstr ""
 #: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
+#: src/renderer/views/analysis/useJobsAsk.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -7159,6 +7164,14 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "Close to the right"
+msgstr ""
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Close with {many} jobs running?"
+msgstr ""
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Close with a job running?"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -20509,6 +20522,10 @@ msgstr ""
 msgid "Stop and free the memory…"
 msgstr ""
 
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Stop it and close"
+msgstr ""
+
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "Stop it at the latest after"
 msgstr ""
@@ -20519,6 +20536,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Stop the kernel?"
+msgstr ""
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Stop them and close"
 msgstr ""
 
 #: src/renderer/views/scripts/ScriptShell.tsx
@@ -23443,6 +23464,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/words.ts
 msgid "They are not between quotation marks."
+msgstr ""
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx

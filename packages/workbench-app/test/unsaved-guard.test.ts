@@ -174,3 +174,15 @@ describe("the shared unsaved guard: a save that fails", () => {
     assert.deepEqual(log, ["save f.txt", "save m.canvas"]);
   });
 });
+
+describe("jobs that run", () => {
+  it("hold a close like unsaved text, and are told apart from it", () => {
+    const told: number[] = [];
+    const guard = createGuard((count) => told.push(count));
+    guard.setJobs(["Long one", "Long one"]);
+    assert.deepEqual(guard.jobs(), ["Long one", "Long one"]);
+    assert.deepEqual(guard.documents(), []);
+    guard.setJobs([]);
+    assert.deepEqual(told, [2, 0]);
+  });
+});

@@ -134,13 +134,18 @@ describe("a job", { skip: availability.ok ? false : availability.reason }, () =>
 
   it("says the next time that the application was closed under it", () =>
     withHarness(async (h) => {
-      await write(h, SCRIPT, 'import time\nprint("on", flush=True)\ntime.sleep(60)\n');
+      await write(
+        h,
+        SCRIPT,
+        'import time\nprint("on", flush=True)\ntry:\n    time.sleep(60)\nexcept KeyboardInterrupt:\n    open("saved.txt", "w").write("half")\n',
+      );
       const id = await start(h);
       await until(h, id, (text) => text.includes("on"));
       await h.server.close();
       const file = join(layoutPath(h.fixture.projectDir, "jobs"), `${id}.json`);
       const kept = JSON.parse(await readFile(file, "utf8")) as { job: Job };
       assert.equal(kept.job.state, "closed");
+      assert.deepEqual(kept.job.files, [{ path: "saved.txt", bytes: 4 }]);
       // One that had no time to write it is read the same way.
       await writeFile(file, JSON.stringify({ ...kept, job: { ...kept.job, state: "running" } }));
       const again = createWorkbenchServer({

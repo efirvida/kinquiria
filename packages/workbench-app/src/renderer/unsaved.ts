@@ -29,7 +29,7 @@ export interface UnsavedSource {
 
 const ORDER: Record<Kind, number> = { file: 0, notebook: 1, map: 2, note: 3 };
 
-/** A guard over its own sources; `report` is told the total each time it changes. */
+/** A guard over its own sources; `report` is told the total, with the jobs that run, each time it changes. */
 export function createGuard(report: (count: number) => void) {
   const sources = new Set<UnsavedSource>();
   let leaving = false;
@@ -41,8 +41,9 @@ export function createGuard(report: (count: number) => void) {
       // Text files, then notebooks, then maps, then notes; inside a kind, as its view lists them.
       .sort((a, b) => ORDER[a.doc.kind] - ORDER[b.doc.kind] || a.at - b.at)
       .map(({ doc }) => doc);
+  let jobs: readonly string[] = [];
   const changed = (): void => {
-    const count = all().length;
+    const count = all().length + jobs.length;
     if (count === last) return;
     last = count;
     report(count);
@@ -57,6 +58,12 @@ export function createGuard(report: (count: number) => void) {
         changed();
       };
     },
+    /** The jobs that run, by their names: leaving stops them, so they hold a close too (ADR-0053). */
+    setJobs(names: readonly string[]): void {
+      jobs = names;
+      changed();
+    },
+    jobs: (): readonly string[] => jobs,
     /** What is unsaved now, across every view. */
     documents: all,
     /** A view's documents changed (an edit, a save, a tab opened or closed): the total is told again if it differs. */
@@ -75,7 +82,7 @@ interface Shell {
   request(method: string, params: object): Promise<unknown>;
 }
 
-/** Tells the Electron main process how many documents hold unsaved edits, so a window close can be held. The browser has no such shell. */
+/** Tells the Electron main process how much would be lost (unsaved documents and jobs that run), so a window close can be held. The browser has no such shell. */
 function reportToMain(count: number): void {
   const shell = (globalThis as { workbench?: Shell }).workbench;
   void shell?.request("window.unsaved", { count }).catch(() => undefined);

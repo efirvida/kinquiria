@@ -23,6 +23,8 @@ import { runRecordOf, type StoredRun } from "./run-record.js";
 /** Jobs kept for the project, and how much of what one prints: the oldest go first. */
 const MAX_JOBS = 200;
 const MAX_OUTPUT_CHARS = 4 * 1024 * 1024;
+/** What a job has to save when the application is closed under it: nobody waits minutes for a window to close. */
+const CLOSING_MS = 5000;
 /** How often the views are told that a job printed something. */
 const TOLD_EVERY_MS = 500;
 
@@ -313,12 +315,21 @@ export function createJobsService(options: JobsOptions) {
     },
     /** What runs now. */
     running: (): Job[] => [...live.values()].map(({ job }) => job),
-    /** The application is closing: what runs ends now, and says so the next time. */
+    /** The application is closing: what runs is interrupted, has a few seconds to save, and says so the next time. */
     async close(): Promise<void> {
       closing = true;
-      const ending = [...live.values()].map(({ done }) => done);
+      const ending = Promise.all([...live.values()].map(({ done }) => done));
+      for (const job of live.values()) job.end("person");
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        ending,
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, CLOSING_MS);
+        }),
+      ]);
+      clearTimeout(timer);
       for (const id of live.keys()) sessions.shutdown(SESSION + id);
-      await Promise.all(ending);
+      await ending;
     },
   };
 }

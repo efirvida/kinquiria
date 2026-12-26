@@ -80,6 +80,10 @@ msgstr "“{name}” already exists in {dir}/."
 msgid "“{name}” already exists in the project."
 msgstr "“{name}” already exists in the project."
 
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
+msgstr "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "“{odd}” cannot go in the file: other computers do not take its name or its kind"
 msgstr "“{odd}” cannot go in the file: other computers do not take its name or its kind"
@@ -6234,6 +6238,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
+#: src/renderer/views/analysis/useJobsAsk.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -7160,6 +7165,14 @@ msgstr "Close the panel"
 #: src/renderer/views/files/menus.ts
 msgid "Close to the right"
 msgstr "Close to the right"
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Close with {many} jobs running?"
+msgstr "Close with {many} jobs running?"
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Close with a job running?"
+msgstr "Close with a job running?"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Closed"
@@ -20509,6 +20522,10 @@ msgstr "Stop an idle kernel after"
 msgid "Stop and free the memory…"
 msgstr "Stop and free the memory…"
 
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Stop it and close"
+msgstr "Stop it and close"
+
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "Stop it at the latest after"
 msgstr "Stop it at the latest after"
@@ -20520,6 +20537,10 @@ msgstr "Stop the job"
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Stop the kernel?"
 msgstr "Stop the kernel?"
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "Stop them and close"
+msgstr "Stop them and close"
 
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Stop: nothing is running"
@@ -23444,6 +23465,10 @@ msgstr "They are kept for this file."
 #: src/renderer/views/files/check/words.ts
 msgid "They are not between quotation marks."
 msgstr "They are not between quotation marks."
+
+#: src/renderer/views/analysis/useJobsAsk.tsx
+msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
+msgstr "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "They comment and suggest on the text, and give you a file back"

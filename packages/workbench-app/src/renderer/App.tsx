@@ -40,6 +40,7 @@ import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
 import { useAnalysis } from "./views/analysis/useAnalysis";
+import { useJobsAsk } from "./views/analysis/useJobsAsk";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
 import { opened } from "./views/files/groups";
@@ -349,8 +350,12 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
   // Leaving with unsaved text asks first (files.html #close): switching project, and closing the window.
   const leave = useCloseAsk();
   const beginLeave = leave.begin;
+  const jobs = useJobsAsk(state.session?.active?.path);
+  const { ask: askJobs } = jobs;
   const askLeave = useCallback(
-    (then: () => void, cancelled?: () => void) => {
+    (go: () => void, cancelled?: () => void) => {
+      // What runs is asked about last: with the text saved or let go, it is what is left to lose.
+      const then = () => askJobs(go, cancelled);
       // Every view's unsaved documents are one question, whichever view is shown.
       const documents = unsavedGuard.documents();
       if (documents.length === 0) return then();
@@ -370,7 +375,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
         },
       });
     },
-    [beginLeave],
+    [beginLeave, askJobs],
   );
   // Main holds the window's close while text is unsaved and asks here; it closes the window when told to.
   useEffect(
@@ -412,6 +417,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
       )}
       <StartupDialog state={state} controller={controller} />
       {leave.dialog}
+      {jobs.dialog}
     </>
   );
 }
