@@ -123,6 +123,26 @@ function ProblemsTable({
   );
 }
 
+/** What a second reader said of the words, which saw the page and not who proposed it (ADR-0017 decision 5). */
+function Reading({ reading }: { reading: NonNullable<Work["reading"]> }) {
+  const { t } = useLingui();
+  const { outcome, reason } = reading;
+  const said = {
+    pass: t`A second reading agrees`,
+    fail: t`A second reading disagrees`,
+    inconclusive: t`A second reading cannot tell`,
+  }[outcome];
+  return (
+    <p className="meta">
+      <span className={outcome === "fail" ? "st st-sm lg-bad" : "st st-sm"}>
+        <Icon name={outcome === "pass" ? "check" : "alert"} />
+        {said}
+      </span>{" "}
+      {outcome !== "pass" && reason}
+    </p>
+  );
+}
+
 function WorkItem({
   work,
   waiting,
@@ -159,6 +179,7 @@ function WorkItem({
           {t`Not found`}
         </span>
       )}
+      {work.reading !== undefined && <Reading reading={work.reading} />}
       {leaves.length > 0 && (
         <p className="meta">
           {t`Leaves open`}{" "}

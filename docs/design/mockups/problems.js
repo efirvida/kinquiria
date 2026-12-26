@@ -16,7 +16,7 @@
   var PROBLEMS = [
     { id: 'P-01', text: 'How the thickness of the bond line changes the life of a joint under variable loading', scope: 'Single-lap joints, toughened epoxy, block spectra',
       poses: [['Okonkwo et al.', 2019, 'page 14', 'the role of thickness under spectrum loading remains to be established']],
-      later: [['resolves', 'Duarte et al.', 2023, 'page 9', 'a life model with thickness as a parameter predicts all four spectra'], ['disputes', 'Wang and Li', 2022, 'page 11', 'no single dependence on thickness holds above 0.4 mm'], ['reaffirms', 'Nakamura et al.', 2020, 'page 2', 'thickness effects in spectrum fatigue are still not understood']] },
+      later: [['resolves', 'Duarte et al.', 2023, 'page 9', 'a life model with thickness as a parameter predicts all four spectra', false, ['pass']], ['disputes', 'Wang and Li', 2022, 'page 11', 'no single dependence on thickness holds above 0.4 mm', false, ['fail', 'The page speaks of static strength, not of fatigue life.']], ['reaffirms', 'Nakamura et al.', 2020, 'page 2', 'thickness effects in spectrum fatigue are still not understood']] },
     { id: 'P-02', text: 'Whether parameters calibrated in mode I hold in mixed-mode fatigue', scope: 'Cohesive-zone models of bonded laminates',
       poses: [['Moreau et al.', 2017, 'page 16', 'transfer to mixed mode has not been tested'], ['Haverkamp et al.', 2018, 'page 12', 'further work should calibrate and validate in different modes']],
       later: [['addresses', 'Okonkwo et al.', 2019, 'page 12', 'the mode I parameters reproduced two of three mixities'], ['addresses', 'Wang and Li', 2022, 'page 6', 'the calibration was repeated on mixed-mode bending specimens', true]] },
@@ -66,8 +66,11 @@
     var open = PROBLEMS.filter(function (o) { return o !== p && o.poses.some(function (w) { return w[0] === s[0] && w[1] === s[1]; }); });
     return open.length ? '<p class="meta">Leaves open ' + open.map(function (o) { return '<a href="#' + o.id + '" title="' + o.text + '">' + o.id + '</a>'; }).join(', ') + '</p>' : '';
   }
+  /* A second reader sees the page and the problem, not who proposed the work: what is said to solve or to dispute has its word. */
+  var READING = { pass: ['check', 'A second reading agrees'], fail: ['alert', 'A second reading disagrees'], inconclusive: ['alert', 'A second reading cannot tell'] };
+  function reading(r) { return r ? '<p class="meta"><span class="st st-sm' + (r[0] === 'fail' ? ' lg-bad' : '') + '">' + icon(READING[r[0]][0]) + READING[r[0]][1] + '</span> ' + (r[1] || '') + '</p>' : ''; }
   function passage(s, proposed, p) {
-    return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + (p ? leaves(p, s) : '') + (proposed ? tag + '<div class="card-actions"><button class="btn btn-sm" type="button" data-link="keep">Keep</button><button class="btn btn-sm btn-ghost" type="button" data-link="discard">Discard</button></div>' : '') + '</div>';
+    return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + reading(s[5]) + (p ? leaves(p, s) : '') + (proposed ? tag + '<div class="card-actions"><button class="btn btn-sm" type="button" data-link="keep">Keep</button><button class="btn btn-sm btn-ghost" type="button" data-link="discard">Discard</button></div>' : '') + '</div>';
   }
   function detail() {
     var p = find(state.selected);

@@ -12,6 +12,7 @@ import {
   addProblemLinks,
   discardProposal,
   keepProposal,
+  type LinkToRead,
   type NewProblemLink,
   nextProblemId,
   type ProblemRelation,
@@ -194,4 +195,38 @@ it("reading a library that keeps nothing writes nothing", async () => {
   assert.deepEqual(await readProblems(empty), []);
   assert.deepEqual(readdirSync(empty), []);
   rmSync(empty, { recursive: true });
+});
+
+it("what is said to solve a problem is read again, and what the reader says stays with the link", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  const asked: string[] = [];
+  const again = async ({ link, problem, subject, inputs }: LinkToRead): Promise<CheckRecord> => {
+    asked.push(`${link.relation}: ${problem.scope}`);
+    return {
+      id: `K-${++checks}`,
+      dimension: "semantic-support",
+      subject,
+      inputs,
+      procedure: { id: "test", version: "1" },
+      performedBy: { id: "test", exposure: "blind" },
+      outcome: "fail",
+      reason: "it only tries",
+      limitations: [],
+    };
+  };
+  const links = [says("resolves", "S-0002"), says("addresses", "S-0002", 2)];
+  await proposeProblem(root, "P-001", undefined, links, look(), agent, again);
+  assert.deepEqual(asked, ["resolves: Single-lap joints"]);
+  const read = async () =>
+    (await only()).links.map(({ relation, found, reading }) => [relation, found, reading?.outcome]);
+  const expected = [
+    ["poses", "pass", undefined],
+    ["resolves", "pass", "fail"],
+    ["addresses", "pass", undefined],
+  ];
+  assert.deepEqual(await read(), expected);
+  // The person keeps it all the same: the reading is a check, not a decision.
+  await keepProposal(root, "P-001", undefined, by);
+  assert.deepEqual((await read()).sort(), expected.sort());
+  assert.deepEqual(await drift(), []);
 });

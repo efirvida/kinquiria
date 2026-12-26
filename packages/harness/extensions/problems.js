@@ -1,6 +1,14 @@
 import { proposeProblemInLibrary, sessionLibraryDefaults } from "../dist/index.js";
+import { judgeModel } from "./judge-model.js";
 
 const string = { type: "string", minLength: 1 };
+
+/** Who reads again what a work is said to have solved or disputed; nobody when no model can be called from here. */
+function secondReader(ctx, signal) {
+  if (!ctx?.model || typeof ctx.modelRegistry?.streamSimple !== "function") return undefined;
+  const { complete, model } = judgeModel(ctx, "reading", 500, "the second reader");
+  return { complete, model: model.id, signal };
+}
 
 /**
  * An agent may say that a source states an open problem, or what a later source does about one (ADR-0017).
@@ -45,7 +53,7 @@ export default function problems(pi) {
     async execute(_id, params, signal, _onUpdate, ctx) {
       signal?.throwIfAborted();
       const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: true });
-      const details = await proposeProblemInLibrary(filled, { model: ctx?.model?.id });
+      const details = await proposeProblemInLibrary(filled, { model: ctx?.model?.id, reader: secondReader(ctx, signal) });
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },
   });

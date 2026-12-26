@@ -83,7 +83,8 @@ export function createProblems(options: {
               relation === "poses" ? options.referenceOf(library, target).ref : [],
             ),
           ),
-          works: links.map(({ id, relation, target, locator, found, proposed, retracted }) => {
+          works: links.map((link) => {
+            const { id, relation, target, locator, found, proposed, retracted, reading } = link;
             const { ref, title } = options.referenceOf(library, target);
             const page = locator.selectors.flatMap((one) =>
               one.type === "FragmentSelector" ? (/^page=(\d+)$/.exec(one.value)?.[1] ?? []) : [],
@@ -100,6 +101,9 @@ export function createProblems(options: {
               found: found === "pass",
               proposed,
               retracted,
+              ...(reading === undefined || reading.outcome === "not_run"
+                ? {}
+                : { reading: { outcome: reading.outcome, reason: reading.reason } }),
               ...(page === undefined ? {} : { page: Number(page) }),
               ...(quote === undefined ? {} : { quote }),
             };

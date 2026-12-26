@@ -34,7 +34,15 @@ export const PROBLEMS_METHODS = {
                 proposed: bool(),
                 retracted: bool(),
               },
-              { page: int(), quote: str() },
+              {
+                page: int(),
+                quote: str(),
+                /** Of a work that solves or disputes: whether a second reader, which saw only the page, says that its words do. */
+                reading: object({
+                  outcome: oneOf(["pass", "fail", "inconclusive"]),
+                  reason: str(),
+                }),
+              },
             ),
           ),
         }),

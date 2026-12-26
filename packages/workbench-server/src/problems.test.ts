@@ -172,3 +172,49 @@ test("looking starts a task that names what can be read, and its end is announce
     { agent },
   );
 });
+
+test("a second reader sees the page and the problem, and an answer that cannot be read is no check", () =>
+  withHarness(async (h) => {
+    const { call, fixture } = h;
+    const stated = await markPassage(h, FIRST);
+    const { id } = await call("problems.save", {
+      ...words,
+      works: [{ note: stated.id, relation: "poses" }],
+    });
+    const propose = (sourceId: string, quote: string, answer: string) => {
+      const asked: string[] = [];
+      return proposeProblemInLibrary(
+        {
+          workspace: fixture.projectDir,
+          libraryRoot: fixture.thesisRoot,
+          problem: id,
+          works: [{ sourceId, relation: "resolves", page: 1, quote }],
+        },
+        {
+          model: "claude-haiku-5-5",
+          reader: {
+            model: "claude-haiku-5-5",
+            complete: async (_rules, user) => {
+              asked.push(user);
+              return answer;
+            },
+          },
+        },
+      ).then(() => asked.join());
+    };
+    const asked = await propose(
+      "S-0002",
+      SECOND,
+      'Here: {"answer":"no","reason":"It only names the topic."}',
+    );
+    assert.match(asked, /How waves cross a joint[\s\S]*Thin plates[\s\S]*The page:\n.*number 2/);
+    await propose("S-0003", "Fixture full text number 3 about wave propagation", "I would say yes");
+    const works = (await list(h))[0]?.works.filter(({ relation }) => relation === "resolves");
+    assert.deepEqual(
+      works?.map(({ ref, reading }) => [ref, reading]),
+      [
+        ["thesis:S-0002", { outcome: "fail", reason: "It only names the topic." }],
+        ["thesis:S-0003", undefined],
+      ],
+    );
+  }));

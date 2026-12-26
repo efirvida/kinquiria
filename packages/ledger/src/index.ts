@@ -104,6 +104,8 @@ export {
   validateInternalId,
 } from "./identity.js";
 export type {
+  LinkReading,
+  LinkToRead,
   NewProblemLink,
   Problem,
   ProblemLink,

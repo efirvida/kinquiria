@@ -46,7 +46,17 @@ const propose = (app: LibraryApp, works: readonly Says[], about: { text: string;
       ...about,
       works: works.map(([relation, work, long]) => ({ relation, sourceId: `S-000${work}`, page: 1, quote: WORDS(work, long) })),
     },
-    { model: "test" },
+    {
+      model: "test",
+      // The second reader of what is said to solve or to dispute: the mockup has one answer of each kind.
+      reader: {
+        model: "test",
+        complete: async (_rules, asked) =>
+          asked.includes("falls short")
+            ? '{"answer":"no","reason":"The page speaks of static strength, not of fatigue life."}'
+            : '{"answer":"yes","reason":"The page claims it."}',
+      },
+    },
   );
 export async function seedProblems(app: LibraryApp): Promise<void> {
   for (const [label, works] of [["Fatigue of bonded joints", [1, 4]], ["Scarf repair", [3]]] as const) {

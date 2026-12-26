@@ -4122,6 +4122,18 @@ msgstr "a search has letters, digits, - _ . and * (a wildcard), and at most 60 c
 msgid "A search is running. Wait for it, or cancel it."
 msgstr "A search is running. Wait for it, or cancel it."
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "A second reading agrees"
+msgstr "A second reading agrees"
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "A second reading cannot tell"
+msgstr "A second reading cannot tell"
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "A second reading disagrees"
+msgstr "A second reading disagrees"
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "A set of rules somebody gave you"
 msgstr "A set of rules somebody gave you"

@@ -205,11 +205,11 @@ export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
       consumes: ["source"],
       produces: [],
       emitsDerivation: "none",
-      determinism: "deterministic",
+      determinism: "stochastic",
       network: "none",
-      cost: { model: "none", wallSeconds: 5 },
+      cost: { model: "cheap", wallSeconds: 70 },
       limitations:
-        "Only proposes: a person keeps or discards. A quote that is not on its page is refused, and a source without a PDF cannot be quoted. It does not judge whether the words mean what the relation says.",
+        "Only proposes: a person keeps or discards. A quote that is not on its page is refused, and a source without a PDF cannot be quoted. What is said to resolve or to dispute is read again by a second model call that sees the page and not who proposed it: one reader of one page, not measured, that decides nothing. The other relations are not read again.",
     },
   },
   {

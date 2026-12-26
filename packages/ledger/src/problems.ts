@@ -46,6 +46,12 @@ export interface ProblemLink extends NewProblemLink {
   readonly proposed: boolean;
   /** The source was marked as retracted. */
   readonly retracted: boolean;
+  /** Whether its words do what the relation says, by a reader that saw the page and not who proposed it (decision 5). */
+  readonly reading?: LinkReading;
+}
+export interface LinkReading {
+  readonly outcome: CheckOutcome;
+  readonly reason: string;
 }
 export interface Problem extends ProblemWords {
   readonly id: string;
@@ -57,6 +63,7 @@ export interface Problem extends ProblemWords {
 interface ProposedLink {
   readonly link: NewProblemLink & { readonly id: string };
   readonly check: CheckRecord;
+  readonly reading?: CheckRecord;
 }
 interface Proposal {
   readonly proposalVersion: 1;
@@ -68,6 +75,16 @@ interface Proposal {
   readonly links: readonly ProposedLink[];
 }
 type Look = (link: CheckableLink) => Promise<CheckRecord>;
+/** What the second reader is given: the problem, what the work is said to do, and the solutions it may dispute. */
+export interface LinkToRead extends Omit<CheckableLink, "link"> {
+  readonly link: NewProblemLink;
+  readonly problem: ProblemWords;
+  readonly solutions: readonly NewProblemLink[];
+}
+/** `undefined` when no reader could answer: the proposal waits without a second reading. */
+type ReadAgain = (asked: LinkToRead) => Promise<CheckRecord | undefined>;
+/** What a source is said to have achieved, and so what can be claimed for it in error. */
+const READ_AGAIN: readonly ProblemRelation[] = ["resolves", "disputes"];
 
 const PAGE = "problems-page";
 export const MAX_PROBLEM_TEXT = 2000;
@@ -143,6 +160,8 @@ const recordsOf = (ledger: FileLedger, kind: "problem" | "problem-link"): Kept[]
   });
 const inForce = ({ record }: Kept): boolean => record.withdrawn === undefined;
 
+const readingOf = ({ outcome, reason }: CheckRecord): LinkReading => ({ outcome, reason });
+
 /** The ledger opened only to be read; none when the library keeps nothing yet. */
 async function toRead(root: string): Promise<FileLedger | undefined> {
   if (!existsSync(join(root, "ledger", "journal"))) return undefined;
@@ -162,17 +181,20 @@ export async function readProblems(root: string): Promise<readonly Problem[]> {
     ),
   );
   const found = new Map<string, CheckOutcome>();
+  const readings = new Map<string, LinkReading>();
   for (const { kind, id, byteHash } of ledger?.indexedEntities() ?? []) {
     if (kind !== "check") continue;
     const bytes = recordedBytes(root, byteHash);
     const check = bytes === undefined ? undefined : (JSON.parse(bytes) as CheckRecord);
-    if (check?.subject?.kind === "problem-link" && id !== undefined)
-      found.set(check.subject.id, check.outcome);
+    if (check?.subject?.kind !== "problem-link" || id === undefined) continue;
+    if (check.dimension === "semantic-support") readings.set(check.subject.id, readingOf(check));
+    else found.set(check.subject.id, check.outcome);
   }
   const links = ledger === undefined ? [] : recordsOf(ledger, "problem-link");
   const kept = ledger === undefined ? [] : recordsOf(ledger, "problem").filter(inForce);
-  const linkOf = ({ link, check }: ProposedLink): ProblemLink => ({
+  const linkOf = ({ link, check, reading }: ProposedLink): ProblemLink => ({
     ...link,
+    ...(reading === undefined ? {} : { reading: readingOf(reading) }),
     found: check.outcome,
     proposed: true,
     retracted: retracted.has(link.target.id),
@@ -194,7 +216,9 @@ export async function readProblems(root: string): Promise<readonly Problem[]> {
             one.record as unknown as NewProblemLink & {
               id: string;
             };
+          const reading = readings.get(id);
           return {
+            ...(reading === undefined ? {} : { reading }),
             id,
             relation,
             target,
@@ -282,9 +306,14 @@ function linkChanges(problemId: string, links: readonly ProposedLink[]): RecordC
     throw new ClaimRefusal(
       `only passages that were found in their source are kept: ${missing.check.reason}`,
     );
-  return links.flatMap(({ link, check }): RecordChange[] => [
+  return links.flatMap(({ link, check, reading }): RecordChange[] => [
     { kind: "problem-link", record: linkRecord(problemId, link) },
-    { kind: "check", record: { schemaVersion: 1, kind: "check", ...check } },
+    ...[check, ...(reading === undefined ? [] : [reading])].map(
+      (one): RecordChange => ({
+        kind: "check",
+        record: { schemaVersion: 1, kind: "check", ...one },
+      }),
+    ),
   ]);
 }
 const usedBy = (links: readonly ProposedLink[]): EntityRef[] => [
@@ -410,6 +439,7 @@ export async function proposeProblem(
   links: readonly NewProblemLink[],
   look: Look,
   by: ClaimActor,
+  readAgain?: ReadAgain,
 ): Promise<void> {
   checkId(id);
   if (links.length === 0) throw new ClaimRefusal("a proposal needs the words of a work");
@@ -423,6 +453,26 @@ export async function proposeProblem(
   const missing = looked.find(({ check }) => check.outcome !== "pass");
   if (missing !== undefined)
     throw new ClaimRefusal(`the quotation was not found in its source: ${missing.check.reason}`);
+  const about = problem ?? held;
+  const solutions = [...(held?.links ?? []), ...links].filter((one) => one.relation === "resolves");
+  const read =
+    readAgain === undefined || about === undefined
+      ? looked
+      : await Promise.all(
+          looked.map(async (one): Promise<ProposedLink> => {
+            if (!READ_AGAIN.includes(one.link.relation)) return one;
+            const { subject, inputs } = one.check;
+            const reading = await readAgain({
+              link: one.link,
+              subject,
+              inputs,
+              problem: about,
+              solutions,
+            });
+            return reading === undefined ? one : { ...one, reading };
+          }),
+        );
+  // Read after the wait: another proposal can have been added to this problem meanwhile.
   const before = readProposal(root, id);
   storeProposal(root, {
     proposalVersion: 1,
@@ -431,7 +481,7 @@ export async function proposeProblem(
     at: by.now.toISOString(),
     ...before,
     ...(problem === undefined ? {} : { problem }),
-    links: [...(before?.links ?? []), ...looked],
+    links: [...(before?.links ?? []), ...read],
   });
 }
 
