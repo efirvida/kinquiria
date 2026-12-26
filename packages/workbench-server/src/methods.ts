@@ -52,6 +52,7 @@ import {
   record,
   type Schema,
   str,
+  tagged,
   variants,
 } from "./schema.js";
 import { SUBMISSION_EVENTS, SUBMISSION_METHODS } from "./submission-methods.js";
@@ -63,6 +64,7 @@ import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js"
 import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
 import { VOICE_METHODS } from "./voice-methods.js";
 import { WORK_DONE } from "./work-trace.js";
+import { ZOTERO_METHODS } from "./zotero-methods.js";
 
 export const PROTOCOL_VERSION = 1;
 
@@ -225,6 +227,8 @@ const inboxDocument = object(
   {
     /** The entry's key in its .bib file; a PDF has none. */
     entryKey: nonEmpty(),
+    /** A PDF waits with it, and enters the library with it. */
+    hasPdf: lit(true),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
     /**
      * A reference that may be the work of this waiting document: one of the project's libraries has its DOI or ISBN, or
@@ -524,22 +528,6 @@ const appInfo = object(
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A union told apart by the string field `tag`, so a problem names the one branch that failed. */
-const tagged = <const M extends Record<string, Schema<unknown>>>(
-  tag: string,
-  branches: M,
-): Schema<Infer<M[keyof M]>> => ({
-  check: (value, path, problems) => {
-    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
-    const name = value[tag];
-    if (typeof name !== "string" || !Object.hasOwn(branches, name))
-      return void problems.push(
-        `${path}.${tag}: expected one of ${Object.keys(branches).join(", ")}`,
-      );
-    (branches[name] as Schema<unknown>).check(value, path, problems);
-  },
-});
 
 /** Getting the full texts of a library's references, several at a time (ADR-0028). */
 const fullTextCounts = object({
@@ -2000,6 +1988,7 @@ export const METHODS = {
   ...KEYWORD_SELECTION_METHODS,
   ...LIBRARY_COPY_METHODS,
   ...FOLDER_IMPORT_METHODS,
+  ...ZOTERO_METHODS,
   ...citationsMethods(discoverWork),
   ...KEYWORD_INFERENCE_METHODS,
   ...THEME_PROPOSALS_METHODS,

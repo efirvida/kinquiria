@@ -5,6 +5,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { i18n } from "../../../i18n/language";
 import { DIMENSIONS } from "../../../ui/claim-words";
+import { dayOf } from "../../../ui/day";
 import type { IconName } from "../../../ui/Icon";
 
 export type CheckView = Methods["submission.get"]["result"];
@@ -25,16 +26,6 @@ export const SECTION_NAMES: Record<SectionId, ReturnType<typeof msg>> = {
   review: msg`Reviewer panel`,
 };
 
-/** A day as the page writes it: "3 December 2026". */
-export const dayOf = (iso: string): string => {
-  const at = new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12:00:00` : iso);
-  if (Number.isNaN(at.getTime())) return iso;
-  return at.toLocaleDateString(i18n.locale === "es" ? "es" : "en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-};
 /** Crossref and the others write their names in their own way. */
 const PROVIDERS: Readonly<Record<string, string>> = {
   crossref: "Crossref",

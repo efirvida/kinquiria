@@ -6,10 +6,11 @@ import { messageOf } from "../../bridge/refusal";
 import { PRODUCT_NAME } from "../../product";
 import { Reason } from "../../ui/AgentModel";
 import { Ask } from "../../ui/Ask";
+import { Choice } from "../../ui/Choice";
+import { dateText } from "../../ui/day";
 import { Icon, type IconName } from "../../ui/Icon";
 import type { DocumentHandle, HostApi } from "../types";
 import type { ReceivedCopy, Sharing } from "./useSharing";
-import { dateText } from "./useVersions";
 import { useWork } from "./useWork";
 
 const listed = (parts: readonly string[]) =>
@@ -90,39 +91,17 @@ export function FlattenDialog({
       ]}
     >
       <div className="choices">
-        <label className="choice">
-          <input
-            type="checkbox"
-            checked={clean}
-            onChange={(event) => setClean(event.target.checked)}
-          />
-          <span>
-            <b>
-              <Trans>Leave out the % comments</Trans>
-            </b>
-            <span className="meta">
-              <Trans>Reviewers could read them</Trans>
-            </span>
-          </span>
-        </label>
-        <label className="choice">
-          <input
-            type="checkbox"
-            checked={pdf}
-            disabled={holds?.pdf === false}
-            onChange={(event) => setWithPdf(event.target.checked)}
-          />
-          <span>
-            <b>
-              <Trans>Include the PDF</Trans>
-            </b>
-            {holds?.pdf === false && (
-              <span className="meta">
-                <Trans>This manuscript has no PDF yet. Make it first.</Trans>
-              </span>
-            )}
-          </span>
-        </label>
+        <Choice checked={clean} onChange={setClean} label={<Trans>Leave out the % comments</Trans>}>
+          <Trans>Reviewers could read them</Trans>
+        </Choice>
+        <Choice
+          checked={pdf}
+          disabled={holds?.pdf === false}
+          onChange={setWithPdf}
+          label={<Trans>Include the PDF</Trans>}
+        >
+          {holds?.pdf === false && <Trans>This manuscript has no PDF yet. Make it first.</Trans>}
+        </Choice>
       </div>
       {open > 0 && (
         <p className="dialog-note">
@@ -181,40 +160,29 @@ export function SendDialog({
       ]}
     >
       <div className="choices" role="radiogroup" aria-label={t`Who gets it`}>
-        <label className="choice">
-          <input type="radio" name="send-as" checked={!pdf} onChange={() => setPdf(false)} />
-          <span>
-            <b>
-              <Trans>For somebody with {PRODUCT_NAME}</Trans>
-            </b>
-            <span className="meta">
-              <Trans>They comment and suggest on the text, and give you a file back</Trans>
-            </span>
-          </span>
-        </label>
-        <label className="choice">
-          <input
-            type="radio"
-            name="send-as"
-            checked={pdf}
-            disabled={holds !== undefined && !holds.pdf}
-            onChange={() => setPdf(true)}
-          />
-          <span>
-            <b>
-              <Trans>A PDF, for anybody</Trans>
-            </b>
-            <span className="meta">
-              {holds !== undefined && !holds.pdf ? (
-                <Trans>This manuscript has no PDF yet. Make it first.</Trans>
-              ) : (
-                <Trans>
-                  They write notes on it with their own reader. The notes come back as comments
-                </Trans>
-              )}
-            </span>
-          </span>
-        </label>
+        <Choice
+          among="send-as"
+          checked={!pdf}
+          onChange={() => setPdf(false)}
+          label={<Trans>For somebody with {PRODUCT_NAME}</Trans>}
+        >
+          <Trans>They comment and suggest on the text, and give you a file back</Trans>
+        </Choice>
+        <Choice
+          among="send-as"
+          checked={pdf}
+          disabled={holds !== undefined && !holds.pdf}
+          onChange={() => setPdf(true)}
+          label={<Trans>A PDF, for anybody</Trans>}
+        >
+          {holds !== undefined && !holds.pdf ? (
+            <Trans>This manuscript has no PDF yet. Make it first.</Trans>
+          ) : (
+            <Trans>
+              They write notes on it with their own reader. The notes come back as comments
+            </Trans>
+          )}
+        </Choice>
       </div>
       {!pdf && (
         <label className="field">

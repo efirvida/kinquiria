@@ -80,6 +80,6 @@ test("a refusal because claims rest on the reference says what to do", () => {
 });
 
 test("only a document holding a PDF opens the reader, on its stored copy", () => {
-  assert.deepEqual(inboxReaderTarget({ id: "D-0007", format: "pdf" }), { path: "inbox:D-0007" });
-  assert.equal(inboxReaderTarget({ id: "D-0008", format: "bibtex" }), undefined);
+  assert.deepEqual(inboxReaderTarget({ id: "D-0007", hasPdf: true }), { path: "inbox:D-0007" });
+  assert.equal(inboxReaderTarget({ id: "D-0008" }), undefined);
 });

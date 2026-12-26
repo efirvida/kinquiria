@@ -7,6 +7,7 @@ import { goFile, goNotebook, HREF } from "../../route";
 import { Reason } from "../../ui/AgentModel";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
+import { dateText } from "../../ui/day";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -102,11 +103,7 @@ function EvidenceList({ claim }: { claim: ClaimDetail }) {
   });
 }
 
-const shortDay = (at: string): string =>
-  new Date(at).toLocaleDateString(i18n.locale === "es" ? "es" : "en-GB", {
-    day: "numeric",
-    month: "long",
-  });
+const shortDay = (at: string): string => dateText(new Date(at));
 
 function CheckRow({
   claim,

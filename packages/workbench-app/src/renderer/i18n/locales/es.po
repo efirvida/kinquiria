@@ -243,7 +243,7 @@ msgstr "{0, plural, one {# desacuerdo, sin resolver} other {# desacuerdos, sin r
 msgid "{0, plural, one {# dot} other {# dots}}, {1, plural, one {# link} other {# links}}"
 msgstr "{0, plural, one {# punto} other {# puntos}}, {1, plural, one {# enlace} other {# enlaces}}"
 
-#. placeholder {0}: report.problems.length
+#. placeholder {0}: problems.length
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {# entry could not be read} other {# entries could not be read}}"
 msgstr "{0, plural, one {# entrada no se pudo leer} other {# entradas no se pudieron leer}}"
@@ -418,6 +418,11 @@ msgstr "{0, plural, one {# pasaje, línea {where}} other {# pasajes, líneas {wh
 msgid "{0, plural, one {# passage} other {# passages}}"
 msgstr "{0, plural, one {# pasaje} other {# pasajes}}"
 
+#. placeholder {0}: withoutPdf.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {# PDF could not be copied} other {# PDFs could not be copied}}"
+msgstr "{0, plural, one {No se pudo copiar # PDF} other {No se pudieron copiar # PDF}}"
+
 #. placeholder {0}: preview.pdfs
 #. placeholder {0}: record.files
 #: src/renderer/views/library/FolderImport.tsx
@@ -484,9 +489,10 @@ msgstr "{0, plural, one {# referencia nunca se comprobó} other {# referencias n
 
 #. placeholder {0}: documents.length
 #. placeholder {0}: location.sourceCount ?? 0
-#. placeholder {0}: row.sourceCount
+#. placeholder {0}: place.references
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/ZoteroImport.tsx
 msgid "{0, plural, one {# reference} other {# references}}"
 msgstr "{0, plural, one {# referencia} other {# referencias}}"
 
@@ -1093,6 +1099,12 @@ msgstr "{0} indicó que nada en el texto responde a esto."
 msgid "{0} searches are already running (at most {1} at once)."
 msgstr "Ya hay {0} búsquedas en marcha (como mucho {1} a la vez)."
 
+#. placeholder {0}: place.read.changed
+#. placeholder {1}: dateText(new Date(place.read.at))
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "{0} since {1}"
+msgstr "{0} desde el {1}"
+
 #. placeholder {0}: textCounts.stored
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} stored"
@@ -1601,6 +1613,10 @@ msgstr "{count, plural, one {Ejecutó una celda de un cuaderno.} other {Ejecutó
 #: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Ran a script.} other {Ran scripts # times.}}"
 msgstr "{count, plural, one {Ejecutó un script.} other {Ejecutó scripts # veces.}}"
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "{count, plural, one {Read # reference} other {Read # references}}"
+msgstr "{count, plural, one {Leer # referencia} other {Leer # referencias}}"
 
 #: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Read a file.} other {Read # files.}}"
@@ -4596,6 +4612,7 @@ msgstr "Añade antes este PDF a una biblioteca: la evidencia es un pasaje de una
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
+#: src/renderer/views/library/ZoteroImport.tsx
 msgid "Add to"
 msgstr "Añadir a"
 
@@ -5529,6 +5546,10 @@ msgstr "Preguntando al proveedor…"
 msgid "Asking who cites your works…"
 msgstr "Preguntando quién cita tus obras…"
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Asking Zotero…"
+msgstr "Preguntando a Zotero…"
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking…"
 msgstr "Preguntando…"
@@ -5961,6 +5982,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/library/ThemeEditorModal.tsx
 #: src/renderer/views/library/vocabulary-ui.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
+#: src/renderer/views/library/ZoteroImport.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/reader/EvidenceCard.tsx
@@ -7345,6 +7367,10 @@ msgstr "Copiar o mostrar"
 msgid "Copy path"
 msgstr "Copiar la ruta"
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Copy the PDFs"
+msgstr "Copiar los PDF"
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Copy the picture"
 msgstr "Copiar la imagen"
@@ -8620,6 +8646,10 @@ msgstr "Todos los que usan la biblioteca «{library}»"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
 msgstr "Todos los que usan esta biblioteca ven el nombre nuevo. La carpeta conserva el suyo."
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Everything"
+msgstr "Todo"
 
 #: src/renderer/views/agent/StartPage.tsx
 #: src/renderer/views/startup/Start.tsx
@@ -10276,6 +10306,15 @@ msgstr "Importar un vocabulario"
 msgid "Import a vocabulary…"
 msgstr "Importar un vocabulario…"
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Import from Zotero"
+msgstr "Importar de Zotero"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import from Zotero…"
+msgstr "Importar de Zotero…"
+
 #: src/renderer/views/files/menus.ts
 msgid "Import PDFs into library…"
 msgstr "Importar PDF a la biblioteca…"
@@ -10430,6 +10469,10 @@ msgstr "En tu biblioteca"
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "In your vocabulary"
 msgstr "En tu vocabulario"
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "In Zotero: Settings › Advanced › Allow other applications on this computer to communicate with Zotero."
+msgstr "En Zotero: Configuración › Avanzado › permite que otras aplicaciones de este ordenador se comuniquen con Zotero."
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "include"
@@ -13172,6 +13215,10 @@ msgstr "Movido. No se escribió nada en una biblioteca de solo lectura."
 msgid "My group"
 msgstr "Mi grupo"
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "My Library"
+msgstr "Mi biblioteca"
+
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "My view"
 msgstr "Mi vista"
@@ -13445,6 +13492,10 @@ msgstr "Cuaderno nuevo"
 #: src/renderer/views/ledger/Problems.tsx
 msgid "New open problem"
 msgstr "Nuevo problema abierto"
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "New or changed"
+msgstr "Lo nuevo o cambiado"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -16803,6 +16854,7 @@ msgid "Reading the search index…"
 msgstr "Leyendo el índice de búsqueda…"
 
 #: src/renderer/ui/AskPicture.tsx
+#: src/renderer/views/library/ZoteroImport.tsx
 msgid "Reading…"
 msgstr "Leyendo…"
 
@@ -22292,6 +22344,10 @@ msgstr "Solo llegan a las carpetas y servidores de abajo. Las celdas de los cuad
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
 msgstr "Dicen dónde guarda una editorial el texto completo de un artículo abierto. Se usan solas. Puedes añadir las tuyas como archivos."
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "They stay in Zotero too"
+msgstr "También se quedan en Zotero"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "They stay, but their sources cannot be opened until you add it again."
 msgstr "Se quedan, pero no podrás abrir sus fuentes hasta que la añadas otra vez."
@@ -23170,6 +23226,7 @@ msgstr "Se intentó ahora: sigue sin estar disponible."
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
+#: src/renderer/views/library/ZoteroImport.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/setup/SetupItem.tsx
@@ -23990,6 +24047,10 @@ msgstr "Qué falta."
 msgid "What is not known?"
 msgstr "¿Qué no se sabe?"
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "What is read waits in Documents to review. Zotero is not changed."
+msgstr "Lo leído espera en Documentos por revisar. Zotero no se modifica."
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "What is reviewed"
 msgstr "Qué se revisa"
@@ -24161,6 +24222,10 @@ msgstr "Qué extraer"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "what to keep of this review"
 msgstr "qué guardar de esta revisión"
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "What to read"
+msgstr "Qué leer"
 
 #: src/renderer/shell/ForYou.tsx
 msgid "What waits, what runs and what happened"
@@ -25278,3 +25343,24 @@ msgstr "Alejar (−)"
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Zoom, {percent} percent"
 msgstr "Zoom, {percent} por ciento"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Zotero answered with an error: {status}"
+msgstr "Zotero respondió con un error: {status}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Zotero does not answer. Is it open?"
+msgstr "Zotero no responde. ¿Está abierto?"
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Zotero does not answer. Open it and try again."
+msgstr "Zotero no responde. Ábrelo y vuelve a intentarlo."
+
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Zotero does not let other programs read it."
+msgstr "Zotero no deja que otros programas lo lean."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Zotero has no such place."
+msgstr "Zotero no tiene ese lugar."

@@ -4,6 +4,7 @@ import { messageOf, useBridge } from "../../../bridge/bridge";
 import { AgentButton, NeedsModel, Reason, useHasModel } from "../../../ui/AgentModel";
 import { saveFile } from "../../../ui/chart-export";
 import { copyText } from "../../../ui/clipboard";
+import { dayOf } from "../../../ui/day";
 import { Icon } from "../../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../../ui/Menu";
 import type { HostApi } from "../../../viewers/types";
@@ -17,7 +18,6 @@ import {
   type Check,
   type CheckView,
   countOf,
-  dayOf,
   type Finding,
   iconOf,
   limitOf,

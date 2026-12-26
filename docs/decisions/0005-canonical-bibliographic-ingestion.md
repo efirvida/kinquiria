@@ -127,3 +127,12 @@ Built: *Merge with another…* and *Split into 2 records…* in the "…" of a r
 - **A split undoes the last join.** Each record is read again as it was, with the notes and claims made on it. An edit made while they were one stays with the reference that stayed.
 - **Only references of the same library**, and only in one that can be written. A merge event with no kept fields, as the earlier tests of the ledger write it, stays a recorded mapping that no reading view applies.
 - A manuscript that cites both keys gets two entries of the same work in its bibliography until one key is changed.
+
+## Note 2026-12-26: a Zotero library that is in use is read, and never written
+
+Built: *Import from Zotero…* in the "+" of the Library and in Documents to review (`packages/workbench-server/src/zotero.ts`).
+
+- **It reads the Zotero that is open on this computer**, through the local interface Zotero itself offers at `127.0.0.1`. No key, no account and no request to the network. When Zotero is closed, or does not let other programs read it, the dialog says so and what to do.
+- **What is read enters as any import does**: each reference is a document to review, with its tags as keywords, its citation key when it has one, and a copy of its PDF if the person asks for it. No reference enters a library without the person.
+- **A place is read again by what changed.** The version of each item is kept in `.kinquiria/imports/zotero.json`, so the next time only what is new or changed since that day is offered.
+- **Nothing is written in Zotero.** Notes, tags and corrections made here stay here: two programs that write the same library need a rule for every conflict, and a mistake would damage a library the person also uses for other work.

@@ -47,6 +47,7 @@ import { standInModels } from "./review-test-models.js";
 import { createWorkbenchServer } from "./server.js";
 import { serveFakeRelease } from "./tectonic-fake.js";
 import { errorOf, fakeEmbedding, importFolderPdfs, NOW, withHarness } from "./test-support.js";
+import { serveZotero } from "./zotero-fixture.js";
 
 // The servers read provider keys from the environment and this file; never the person's own.
 process.env.KINQUIRIA_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
@@ -325,6 +326,12 @@ const embedding = fakeEmbedding(false);
 
 test("every method's real response and every emitted event pass the protocol validators", async () => {
   // The managed Tectonic is fetched from a stand-in release on 127.0.0.1: nothing here reaches a network.
+  const zotero = await serveZotero({
+    open: true,
+    allowed: true,
+    items: [{ key: "AAAA1111", version: 1, csl: { type: "book", title: "Read from Zotero" } }],
+    collections: [],
+  });
   const fakeRelease = await serveFakeRelease("good");
   const fakeLtex = await serveFakeLtexRelease("good");
   const fakePixi = await serveFakePixiRelease("good");
@@ -1187,6 +1194,13 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
           fields: { title: "Added by hand", authors: [], keywords: [] },
         });
+        await exercise("library.zotero.places", {});
+        await exercise("library.zotero.read", {
+          libraryId: "thesis",
+          place: "users/0",
+          what: "all",
+          pdfs: false,
+        });
         const inbox = (await exercise("library.importFile", {
           path: "refs.bib",
           libraryId: "thesis",
@@ -1548,10 +1562,16 @@ test("every method's real response and every emitted event pass the protocol val
       },
       {
         embedding: { support: embedding.support, autoDelayMs: 60_000 },
-        env: { ...fakeRelease.env, ...fakeLtex.env, ...fakePixi.env },
+        env: {
+          ...fakeRelease.env,
+          ...fakeLtex.env,
+          ...fakePixi.env,
+          KINQUIRIA_ZOTERO: zotero.origin,
+        },
       },
     );
   } finally {
+    await zotero.close();
     await fakeRelease.close();
     await fakeLtex.close();
     await fakePixi.close();

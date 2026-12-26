@@ -1,0 +1,46 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect } from "@playwright/test";
+import { fixturePdf } from "../../../packages/workbench-server/dist/fixture.js";
+import { openApp, test, watch } from "./library-app.ts";
+import { fromZotero, zoteroOf } from "./library-parity.ts";
+
+test("what is read from Zotero waits for review, and later only what changed is offered", async ({ page, app }) => {
+  const seen = await watch(page, app.origin);
+  zoteroOf(app);
+  const pdf = join(app.fixture.projectDir, "creep.pdf");
+  await writeFile(pdf, fixturePdf("Creep of bonded joints"));
+  const [first, second] = app.zotero.items;
+  app.zotero.items = [{ ...first!, pdf }, { ...second!, pdf: join(app.fixture.projectDir, "gone.pdf") }];
+  await openApp(page, app, "#/library");
+  await fromZotero(page);
+  const dialog = page.getByRole("dialog", { name: "Import from Zotero" });
+  await dialog.getByRole("button", { name: "Read 2 references" }).click();
+  await expect(page).toHaveURL(/#\/library\/imports$/);
+  const report = page.locator("#imported");
+  await expect(report).toContainText("Zotero: 2 entries added to this list.");
+  await report.getByText("1 PDF could not be copied").click();
+  await expect(report).toContainText("Handbook of adhesion");
+  await expect(page.getByRole("row", { name: /Creep of bonded joints/ })).toBeVisible();
+
+  app.zotero.items = [app.zotero.items[0]!, { ...second!, version: 2, csl: { ...second!.csl, publisher: "A press" } }];
+  await fromZotero(page);
+  await expect(dialog.getByRole("radio", { name: /New or changed/ })).toBeChecked();
+  await expect(dialog.getByRole("button", { name: "Read 1 reference" })).toBeEnabled();
+  await dialog.getByRole("radio", { name: /Everything/ }).check();
+  await expect(dialog.getByRole("button", { name: "Read 2 references" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(seen.forbidden).toEqual([]);
+});
+
+test("Zotero that is closed is said in words, and is asked again", async ({ page, app }) => {
+  await openApp(page, app, "#/library");
+  await fromZotero(page);
+  const dialog = page.getByRole("dialog", { name: "Import from Zotero" });
+  await expect(dialog.getByText("Zotero does not answer. Open it and try again.")).toBeVisible();
+  zoteroOf(app);
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await dialog.getByRole("combobox", { name: "What to read" }).selectOption({ label: "\u2003Thesis (1)" });
+  await expect(dialog.getByRole("button", { name: "Read 1 reference" })).toBeEnabled();
+});

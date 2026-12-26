@@ -12,6 +12,8 @@ No version has been released yet: everything below is in the source and will be 
 
 - References from BibTeX, RIS, CSL-JSON or a folder of PDFs, in one or more named libraries. Doubtful duplicates are
   decided by the person, and a reference can be copied to another library.
+- References, tags and PDFs from the Zotero that is open on this computer; the next time, only what is new or changed.
+  Nothing is written in Zotero.
 - One search over OpenAlex, Crossref, arXiv, Semantic Scholar and PubMed, and over IEEE Xplore, Scopus and Web of Science
   with a key. Every search is kept.
 - Open full texts are fetched from the sources that offer them, with every attempt recorded.

@@ -367,6 +367,26 @@
   addRow('.bib')?.addEventListener('click', event => { event.preventDefault(); importBib(); });
   $('empty-add').onclick = () => addReference(); $('empty-bib').onclick = importBib;
 
+  /* ---------- Import from Zotero: what is read waits in Documents to review; nothing is written in Zotero ---------- */
+  function zotero(state = 'ready') {
+    const again = state === 'again';
+    const says = (text, more) => '<div class="notice is-warn" role="status">' + icon('alert') + '<div><p>' + text + '</p>' + (more ? '<p class="meta">' + more + '</p>' : '') + '</div></div>';
+    const choice = (type, name, on, label, meta) => '<label class="choice"><input type="' + type + '" name="' + name + '"' + (on ? ' checked' : '') + '><span><b>' + label + '</b><span class="meta">' + meta + '</span></span></label>';
+    const field = (id, label, options) => '<div class="lb-field"><label for="' + id + '">' + label + '</label><select class="select" id="' + id + '">' + options.map(option => '<option>' + option + '</option>').join('') + '</select></div>';
+    const body = {
+      closed: says('Zotero does not answer. Open it and try again.'),
+      forbidden: says('Zotero does not let other programs read it.', 'In Zotero: Settings › Advanced › Allow other applications on this computer to communicate with Zotero.')
+    }[state] || field('zt-place', 'What to read', ['My Library (214)', '\u2003Thesis (86)', '\u2003\u2003Creep (12)', 'Joints group (40)']) + field('zt-to', 'Add to', ['thesis', 'Review 2024']) +
+      '<div class="choices">' + (again ? choice('radio', 'zt-what', true, 'New or changed', '8 since 12 October') + choice('radio', 'zt-what', false, 'Everything', '214 references') : '') + choice('checkbox', 'zt-pdfs', true, 'Copy the PDFs', 'They stay in Zotero too') + '</div>';
+    const d = dialog('zotero', {
+      title: 'Import from Zotero', icon: 'book-open', body,
+      note: state === 'closed' || state === 'forbidden' ? '' : 'What is read waits in Documents to review. Zotero is not changed.',
+      actions: [{ label: 'Cancel' }, state === 'closed' || state === 'forbidden' ? { label: 'Try again', primary: true, act: () => { setTimeout(zotero); } } : { label: again ? 'Read 8 references' : 'Read 214 references', primary: true, act: () => { location.href = 'imports-inbox.html#from-zotero'; } }]
+    });
+    d.openFrom($('lib-add'));
+  }
+  addRow('Zotero')?.addEventListener('click', event => { event.preventDefault(); $('lib-add').click(); zotero(); });
+
   /* ---------- states ---------- */
   const byRef = name => rows.find(row => row.dataset.ref === name);
   function show() {
@@ -385,6 +405,7 @@
     if (hash === 'two-files') { $('ref-details').open = true; if (!$('ft-xml')) $('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip" id="ft-xml">' + icon('paperclip') + 'XML attached</span>'); }
     if (/^(complete|get-full-texts|enrich-library)/.test(hash)) complete({ running: 'running', waiting: 'waiting', done: 'done', cancelled: 'cancelled', failed: 'offline', offline: 'offline' }[hash.split('-').pop()] || (hash === 'complete' ? 'ready' : 'running'));
     if (hash.startsWith('add-')) addReference({ 'add-found': 'found', 'add-known': 'known', 'add-nothing': 'nothing' }[hash]);
+    if (hash.startsWith('zotero')) zotero(hash.split('-')[1]);
     if (hash === 'history') historyDialog();
     if (hash === 'merge') mergeDialog();
     if (hash === 'split') splitDialog();

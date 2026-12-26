@@ -71,6 +71,7 @@ export function LibrarySwitcher({
   onSaved,
   onAddReference,
   onImportBib,
+  onZotero,
   keywordGroupCount,
   pendingProposals,
   waitingDocuments,
@@ -84,6 +85,7 @@ export function LibrarySwitcher({
   onSaved?(id: string): void;
   onAddReference(): void;
   onImportBib(): void;
+  onZotero(): void;
   keywordGroupCount?: number | undefined;
   /** Proposals waiting for a person in the project's vocabulary queue. */
   pendingProposals?: number | undefined;
@@ -131,6 +133,7 @@ export function LibrarySwitcher({
   const add: readonly MenuRow[] = [
     { label: t`Add a reference…`, icon: "plus", run: onAddReference },
     { label: t`Import references (.bib, .ris)…`, icon: "upload", run: onImportBib },
+    { label: t`Import from Zotero…`, icon: "book-open", run: onZotero },
     { label: t`Import a folder of PDFs…`, icon: "folder-open", run: () => goImport() },
     { label: t`Systematic review…`, icon: "list-checks", href: systematicHref("new") },
     "-",

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
+import { dayOf } from "../../../ui/day";
 import { Field } from "../../../ui/Field";
 import { ChooseDialog } from "../../notes/ChooseDialog";
 import { baseName } from "../types";
@@ -17,7 +18,7 @@ import {
   sentencesIn,
 } from "./file";
 import type { CheckState } from "./useCheck";
-import { type CheckView, dayOf, type Finding, MISSES } from "./words";
+import { type CheckView, type Finding, MISSES } from "./words";
 
 const FILE = "file";
 const WRITE = "write";

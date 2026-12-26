@@ -1,3 +1,4 @@
+import { serveZotero, type ZoteroLibrary } from "../../../packages/workbench-server/dist/zotero-fixture.js";
 import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
@@ -138,6 +139,8 @@ export interface LibraryApp {
   origin: string;
   fixture: FixtureProject;
   server: WorkbenchServer;
+  /** The Zotero of this computer: closed until a test opens it, and never the real one. */
+  zotero: ZoteroLibrary;
   /** Where the server reads provider keys from: a file of its own, so no test reads the person's credentials. */
   credentialsPath: string;
   /** How the fake pixi behaves from now on: a test makes an environment first and has the next one fail or take long. */
@@ -222,13 +225,15 @@ export async function startLibraryApp(
   const ltexRelease: FakeRelease | undefined = options.ltex === undefined ? undefined : await serveFakeLtexRelease(options.ltex);
   const pixiOptions: FakePixiOptions = options.environments === undefined || options.environments === true ? {} : { ...options.environments };
   const memory = fakeEngram();
+  const zotero: ZoteroLibrary = { open: false, allowed: true, items: [], collections: [] };
+  const zoteroServer = await serveZotero(zotero);
   const server = createWorkbenchServer({
     memory,
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}) },
+    env: { PATH: join(dir, "bin"), ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
@@ -276,6 +281,7 @@ export async function startLibraryApp(
     origin: http.origin,
     fixture,
     server,
+    zotero,
     credentialsPath,
     pixi: pixiOptions,
     pixiPath: join(dir, "pixi"),
@@ -300,6 +306,7 @@ export async function startLibraryApp(
     async close() {
       await http.close();
       await server.close();
+      await zoteroServer.close();
       await release?.close();
       await ltexRelease?.close();
       if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));

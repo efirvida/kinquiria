@@ -7,15 +7,22 @@ import { go } from "../../route";
 import { fileName } from "./library-import";
 import { isWritable, type Location } from "./types";
 
-export type BibReport = Pick<
-  Methods["library.importFile"]["result"],
-  "documents" | "alreadyInInbox" | "problems"
-> & { readonly name: string };
+type Read = Methods["library.importFile"]["result"];
+/** What an import brought to Documents to review, under the name of where it came from. */
+export type ImportReport = Pick<Read, "documents" | "alreadyInInbox"> & {
+  readonly name: string;
+  /** The entries of a file that could not be read. */
+  readonly problems?: readonly string[];
+  /** The references of Zotero whose PDF could not be copied. */
+  readonly withoutPdf?: readonly string[];
+};
 
 export interface BibImport {
   start(): void;
+  /** Something else brought documents: they are shown with what it says of them. */
+  arrived(report: ImportReport): void;
   /** What the last file brought, or why it could not be read. */
-  readonly report: BibReport | undefined;
+  readonly report: ImportReport | undefined;
   readonly error: string | undefined;
   dismiss(): void;
 }
@@ -24,7 +31,7 @@ export interface BibImport {
 export function useBibImport(path: readonly Location[]): BibImport {
   const { t } = useLingui();
   const bridge = useBridge();
-  const [report, setReport] = useState<BibReport>();
+  const [report, setReport] = useState<ImportReport>();
   const [error, setError] = useState<string>();
   const dismiss = () => {
     setReport(undefined);
@@ -49,5 +56,10 @@ export function useBibImport(path: readonly Location[]): BibImport {
     }
     go("imports");
   };
-  return { start: () => void start(), report, error, dismiss };
+  const arrived = (brought: ImportReport) => {
+    dismiss();
+    setReport(brought);
+    go("imports");
+  };
+  return { start: () => void start(), arrived, report, error, dismiss };
 }

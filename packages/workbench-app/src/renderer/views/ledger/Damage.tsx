@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { i18n } from "../../i18n/language";
+import { dateText } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import type { Damaged } from "./ledger-model";
 
@@ -38,13 +38,7 @@ export function Damage({
   const { t } = useLingui();
   const [seen, setSeen] = useState(false);
   const { id, recorded, current, at } = damaged;
-  const day =
-    at === undefined
-      ? t`earlier`
-      : new Date(at).toLocaleDateString(i18n.locale === "es" ? "es" : "en-GB", {
-          day: "numeric",
-          month: "long",
-        });
+  const day = at === undefined ? t`earlier` : dateText(new Date(at));
   const diff = current === undefined ? undefined : changed(recorded, current);
   return (
     <div className="gap lg-damage" role="alert">

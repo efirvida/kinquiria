@@ -46,6 +46,7 @@ import {
   enrichmentOf,
   exclusionsInForce,
   guardedSourceStore,
+  type InboxDraft,
   type InboxExclusion,
   type InboxField,
   type InboxLikeness,
@@ -275,6 +276,7 @@ function inboxRow(record: InboxRecord): InboxRow {
     format: document.format,
     source: document.source,
     ...(document.entryKey === undefined ? {} : { entryKey: document.entryKey }),
+    ...(document.asset === undefined ? {} : { hasPdf: true as const }),
     libraryId: document.libraryId,
     importedAt: document.importedAt,
     ...(settled?.work === undefined
@@ -658,6 +660,22 @@ export function createLibraryService(options: LibraryServiceOptions) {
   /** New documents are waiting for review: the window that lists them is told, as it is for every other change. */
   function announceDocuments(libraryId: string, added: number): void {
     if (added > 0) options.changed(libraryId);
+  }
+
+  /** The library, when it can be written to. */
+  function writable(libraryId: string) {
+    const location = find(libraryId);
+    if (!usable(location)) throw refusal("rejected", "the library is not available");
+    if (location.policy?.read_only === true)
+      throw refusal("read_only_library", "library {libraryId} is read-only", { libraryId });
+    return location;
+  }
+
+  function holdDocuments(libraryId: string, drafts: readonly InboxDraft[]) {
+    writable(libraryId);
+    const held = recordInboxDocuments(workspace, drafts, IMPORT_ACTOR, options.now().toISOString());
+    announceDocuments(libraryId, held.documentIds.length - held.existing);
+    return held;
   }
 
   async function importPdf(
@@ -1983,13 +2001,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     async importFile(
       params: Methods["library.importFile"]["params"],
     ): Promise<Methods["library.importFile"]["result"]> {
-      const location = find(params.libraryId);
-      if (!usable(location)) throw refusal("rejected", "the library is not available");
-      if (location.policy?.read_only === true)
-        throw refusal("read_only_library", "library {libraryId} is read-only", {
-          libraryId: params.libraryId,
-        });
-      const root = location.root;
+      const { root } = writable(params.libraryId);
       if (extname(params.path).toLowerCase() === ".pdf") {
         const imported = await importPdf(params, root);
         announceDocuments(params.libraryId, imported.documents - imported.alreadyInInbox);
@@ -2008,8 +2020,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const ingested = ingest(format, readFileSync(file, "utf8"), {
           inputName: params.path,
         });
-        const held = recordInboxDocuments(
-          workspace,
+        const held = holdDocuments(
+          params.libraryId,
           ingested.entries.map((entry) => ({
             format,
             source: params.path,
@@ -2018,10 +2030,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
             payloadHash: ingested.payloadHash,
             entry,
           })),
-          IMPORT_ACTOR,
-          options.now().toISOString(),
         );
-        announceDocuments(params.libraryId, held.documentIds.length - held.existing);
         return {
           importIds: [],
           format,
@@ -2046,6 +2055,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
         };
       });
     },
+
+    /** Keeps entries read elsewhere as documents to review for a library that takes them (S14). */
+    holdDocuments,
 
     /** The documents to review, one row each, waiting or promoted (S14). */
     importsList(): Methods["imports.list"]["result"] {
@@ -2278,12 +2290,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     async referenceAdd(
       params: Methods["library.reference.add"]["params"],
     ): Promise<Methods["library.reference.add"]["result"]> {
-      const location = find(params.libraryId);
-      if (!usable(location)) throw refusal("rejected", "the library is not available");
-      if (location.policy?.read_only === true)
-        throw refusal("read_only_library", "library {libraryId} is read-only", {
-          libraryId: params.libraryId,
-        });
+      const location = writable(params.libraryId);
       const checked = Object.fromEntries(
         Object.entries(validateInboxEdits(params.fields)).filter(([, value]) => value !== null),
       );
@@ -2344,12 +2351,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
             libraryId: record.promotion.libraryId,
             sourceId: record.promotion.sourceId,
           });
-        const location = find(params.libraryId);
-        if (!usable(location)) throw refusal("rejected", "the library is not available");
-        if (location.policy?.read_only === true)
-          throw refusal("read_only_library", "library {libraryId} is read-only", {
-            libraryId: params.libraryId,
-          });
+        const location = writable(params.libraryId);
         // A reference the person excluded from this very library comes back as itself, not as a duplicate.
         if (record.document.excludedFrom?.libraryId === params.libraryId) {
           const restored = await restoreExcluded(record, location, params.id);

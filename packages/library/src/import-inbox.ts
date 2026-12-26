@@ -328,7 +328,11 @@ export function inboxOutcome(
 }
 
 function keyOf(draft: InboxDraft): string {
-  const identity = draft.bytes === undefined ? draft.payloadHash : sha256Bytes(draft.bytes);
+  // A PDF is its bytes. The file that comes with an entry is not: two chapters can share one.
+  const identity =
+    draft.format === "pdf" && draft.bytes !== undefined
+      ? sha256Bytes(draft.bytes)
+      : draft.payloadHash;
   return createHash("sha256")
     .update([draft.libraryId, identity, String(draft.entry.position)].join("\u0000"))
     .digest("hex");

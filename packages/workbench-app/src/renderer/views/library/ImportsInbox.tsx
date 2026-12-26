@@ -148,10 +148,12 @@ export function ImportsMain({
   inbox,
   path,
   bib,
+  onZotero,
 }: {
   inbox: InboxState;
   path: readonly Location[];
   bib: BibImport;
+  onZotero(): void;
 }) {
   const { t } = useLingui();
   const [group, setGroup] = useState<Readiness | "">("");
@@ -272,6 +274,7 @@ export function ImportsMain({
                 icon: "upload",
                 run: bib.start,
               },
+              { label: t`Import from Zotero…`, icon: "book-open", run: onZotero },
               {
                 label: t`Import a folder of PDFs…`,
                 icon: "folder-open",
@@ -282,7 +285,7 @@ export function ImportsMain({
         </div>
       )}
       <div className="lb-notices">
-        <BibNotice bib={bib} />
+        <ImportNotice bib={bib} />
         {inbox.discarded !== undefined && (
           <p className="meta" id="discard-result" role="status">
             {t`Discarded ${inbox.discarded}. Your notes and annotations stay in the project.`}
@@ -442,8 +445,8 @@ export function ImportsMain({
   );
 }
 
-/** What a .bib file brought, or why it could not be read. */
-function BibNotice({ bib }: { bib: BibImport }) {
+/** What an import brought, or why it could not be read. */
+function ImportNotice({ bib }: { bib: BibImport }) {
   const { t } = useLingui();
   const { report, error } = bib;
   if (error !== undefined)
@@ -458,6 +461,7 @@ function BibNotice({ bib }: { bib: BibImport }) {
   if (report === undefined) return null;
   const added = report.documents - report.alreadyInInbox;
   const known = report.alreadyInInbox;
+  const { problems = [], withoutPdf = [] } = report;
   return (
     <div className="rm-notice" id="imported" role="status">
       <Icon name="check-circle" />
@@ -468,12 +472,22 @@ function BibNotice({ bib }: { bib: BibImport }) {
           {known > 0 &&
             ` ${t`${plural(known, { one: "# was already here.", other: "# were already here." })}`}`}
         </p>
-        {report.problems.length > 0 && (
+        {withoutPdf.length > 0 && (
           <details className="lb-more">
             <summary>
-              {t`${plural(report.problems.length, { one: "# entry could not be read", other: "# entries could not be read" })}`}
+              {t`${plural(withoutPdf.length, { one: "# PDF could not be copied", other: "# PDFs could not be copied" })}`}
             </summary>
-            {report.problems.map((problem) => (
+            {withoutPdf.map((title) => (
+              <p key={title}>{title}</p>
+            ))}
+          </details>
+        )}
+        {problems.length > 0 && (
+          <details className="lb-more">
+            <summary>
+              {t`${plural(problems.length, { one: "# entry could not be read", other: "# entries could not be read" })}`}
+            </summary>
+            {problems.map((problem) => (
               <p key={problem}>{problem}</p>
             ))}
             <p>

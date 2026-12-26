@@ -113,8 +113,8 @@ export function refusalText(
 }
 
 /** A waiting document of a PDF has its copy stored by the project; the reader opens it by the path `inbox:<id>`. */
-export const hasPdfCopy = (row: Pick<InboxRow, "format">): boolean => row.format === "pdf";
+export const hasPdfCopy = (row: Pick<InboxRow, "hasPdf">): boolean => row.hasPdf === true;
 
-export function inboxReaderTarget(row: Pick<InboxRow, "id" | "format">): ReaderTarget | undefined {
+export function inboxReaderTarget(row: Pick<InboxRow, "id" | "hasPdf">): ReaderTarget | undefined {
   return hasPdfCopy(row) ? { path: `inbox:${row.id}` } : undefined;
 }

@@ -4,6 +4,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { useEffect, useMemo, useState } from "react";
 import { messageOf, useEvent, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
+import { dateText } from "../../ui/day";
 import { clock } from "../../views/notebook/when";
 import type { DocumentHandle, HostApi } from "../types";
 import { authorOf } from "./citations";
@@ -70,14 +71,6 @@ export function dayName(at: Date, now: Date): string {
   if (days <= 0) return i18n._(msg`Today`);
   if (days === 1) return i18n._(msg`Yesterday`);
   return dateText(at, now);
-}
-/** The day as a date, inside a sentence. */
-export function dateText(at: Date, now: Date): string {
-  return new Intl.DateTimeFormat(i18n.locale === "es" ? "es" : "en-GB", {
-    day: "numeric",
-    month: "long",
-    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
-  }).format(at);
 }
 
 /** The list by days, the newest first. The last save is the text of now, unless another program made it. */

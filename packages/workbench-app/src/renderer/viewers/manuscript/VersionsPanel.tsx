@@ -3,6 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useState } from "react";
 import { Ask } from "../../ui/Ask";
+import { Choice } from "../../ui/Choice";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { formatBytes } from "../../ui/paths";
@@ -224,26 +225,18 @@ export function VersionDialog({
         ]}
       >
         <div className="choices">
-          <label className="choice">
-            <input
-              type="checkbox"
-              checked={removeOld}
-              disabled={old === 0}
-              onChange={() => setRemoveOld(!removeOld)}
-            />
-            <span>
-              <b>
-                <Trans>Remove those without a name older than 30 days</Trans>
-              </b>
-              <span className="meta">
-                {space === undefined
-                  ? ""
-                  : old === 0
-                    ? t`There are none.`
-                    : t`${plural(old, { one: "# version", other: "# versions" })}, ${formatBytes(space.old.bytes)}. The ${space.named} with a name stay.`}
-              </span>
-            </span>
-          </label>
+          <Choice
+            checked={removeOld}
+            disabled={old === 0}
+            onChange={setRemoveOld}
+            label={<Trans>Remove those without a name older than 30 days</Trans>}
+          >
+            {space === undefined
+              ? ""
+              : old === 0
+                ? t`There are none.`
+                : t`${plural(old, { one: "# version", other: "# versions" })}, ${formatBytes(space.old.bytes)}. The ${space.named} with a name stay.`}
+          </Choice>
         </div>
       </Ask>
     );

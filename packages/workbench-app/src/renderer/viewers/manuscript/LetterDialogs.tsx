@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { Ask } from "../../ui/Ask";
+import { dateText } from "../../ui/day";
 import { Field } from "../../ui/Field";
 import { clock } from "../../views/notebook/when";
 import type { HostApi } from "../types";
-import { dateText, type Versions } from "./useVersions";
+import type { Versions } from "./useVersions";
 import { useWork } from "./useWork";
 
 /** The question both have, and its answer: the agent is asked in the conversation of the file, about the file as it is saved. */

@@ -1,9 +1,10 @@
+import { fixturePdf } from "../../../packages/workbench-server/dist/fixture.js";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
 
 /** The fourteen documents imports-inbox.html draws, in its order, recorded the way the server records an import. */
 export async function seedInboxParity(app: { fixture: { projectDir: string } }): Promise<void> {
   const pdf = (source: string, fields: InboxDraft["entry"]["fields"], resolved = false): InboxDraft => ({
-    format: "pdf", source, libraryId: "thesis", adapterVersion: "parity", payloadHash: `pdf-${source}`,
+    format: "pdf", source, libraryId: "thesis", adapterVersion: "parity", payloadHash: `pdf-${source}`, bytes: fixturePdf(source),
     entry: { position: 0, raw: JSON.stringify(fields), rawHash: `h-${source}`, fields, problems: [] },
     ...(resolved ? { resolved: true } : {}),
   });

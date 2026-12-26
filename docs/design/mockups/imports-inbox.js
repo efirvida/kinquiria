@@ -7,7 +7,7 @@
    The keywords field in the same dialog is one text field with suggestions (keyword-suggest.js): #kw-suggest (a term
    is being typed and the suggestions are open), #kw-picked (one was chosen and a new term typed after it),
    #kw-nomatch (a typed term matches nothing and stays as typed) and #kw-unavailable (no keyword list can be read).
-   #imported (what a .bib file brought), #match (a work found only by its title, to accept or reject), #conflict (a DOI another
+   #imported (what a .bib file brought), #from-zotero (what was read from Zotero), #match (a work found only by its title, to accept or reject), #conflict (a DOI another
    library already holds), #conflict-title (a library held the document back: it has a work with the same title. Held back
    for its authors and year, the card says "Same authors and year").
    Discard: #discard (the confirmation for a document of a folder import) and #discard-excluded (for a document
@@ -404,6 +404,7 @@
   addReady.addEventListener('click', () => openAddReady(addReady));
   menu(document.getElementById('inbox-more'), 'More', () => [
     { label: 'Import references (.bib, .ris)…', icon: 'upload', act: () => { location.hash = '#imported'; } },
+    { label: 'Import from Zotero…', icon: 'book-open', act: () => { location.href = 'library.html#zotero'; } },
     { label: 'Import a folder of PDFs…', icon: 'folder-open', act: () => { location.href = 'folder-import.html'; } }
   ]);
 
@@ -463,7 +464,8 @@
     scroll.hidden = false;
     discardResult.hidden = true;
     empty.hidden = true;
-    imported.hidden = hash !== '#imported';
+    imported.hidden = hash !== '#imported' && hash !== '#from-zotero';
+    if (hash === '#from-zotero') imported.querySelector('.rm-notice-text').innerHTML = '<p><b>Zotero:</b> 212 entries added to this list. 2 were already here.</p><details class="lb-more"><summary>1 PDF could not be copied</summary><p>Handbook of adhesion</p></details>';
     document.querySelector('.inbox > .toolbar').hidden = hash === '#empty' || hash === '#offline';
     offline.hidden = true;
     group = hash === '#match' || hash.startsWith('#conflict') ? 'confirm' : '';

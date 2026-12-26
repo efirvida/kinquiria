@@ -44,6 +44,18 @@ async function addMenu(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "Add to the library", exact: true }).click();
   await row(page, name).click();
 }
+/** Opens a Zotero with two references, one of them in a collection. */
+export function zoteroOf(app: LibraryApp): void {
+  Object.assign(app.zotero, {
+    open: true,
+    items: [
+      { key: "AAAA1111", version: 1, csl: { type: "article-journal", title: "Creep of bonded joints", author: [{ family: "Nkeng", given: "E." }], issued: { "date-parts": [[2018]] }, DOI: "10.5555/zotero.creep" }, tags: ["creep"], collections: ["COLL0001"] },
+      { key: "BBBB2222", version: 1, csl: { type: "book", title: "Handbook of adhesion", issued: { "date-parts": [[2005]] } } },
+    ],
+    collections: [{ key: "COLL0001", name: "Thesis" }],
+  } satisfies Partial<LibraryApp["zotero"]>);
+}
+export const fromZotero = (page: Page): Promise<void> => addMenu(page, "Import from Zotero…");
 async function find(page: Page, text: string): Promise<void> {
   await addMenu(page, "Add a reference…");
   const dialog = page.getByRole("dialog", { name: "Add a reference" });
@@ -71,6 +83,13 @@ export async function lacksDoi(app: LibraryApp): Promise<void> {
   for (const id of documentIds) await app.call("imports.promote", { id, libraryId: "thesis" });
 }
 
+/** What ended also arrives as a message, which the mockup draws on its own page. */
+async function dismissToast(page: Page): Promise<void> {
+  const dismiss = page.getByRole("button", { name: "Dismiss toast" });
+  await expect(dismiss.first()).toBeVisible();
+  while ((await dismiss.count()) > 0) await dismiss.first().click();
+}
+
 /** What Crossref would say of a retracted work, invented: it reports it and OpenAlex does not. */
 export async function reportRetraction(app: LibraryApp, sourceId = "S-0003"): Promise<void> {
   await seedLedger(app.fixture.thesisRoot, new Date());
@@ -91,8 +110,7 @@ async function reviewRetraction(page: Page, app: LibraryApp): Promise<void> {
   await reported.click();
   await dock(page).getByRole("button", { name: "See what rests on it" }).click();
   await expect(dock(page).getByRole("article", { name: "Retraction suggestion" }).getByRole("listitem").first()).toBeVisible();
-  // The report also arrives as a message, which the mockup draws on its own page.
-  await page.getByRole("button", { name: "Dismiss toast" }).click();
+  await dismissToast(page);
 }
 
 /** A reference is in its library a second time, as an earlier conference paper a claim rests on. */
@@ -126,6 +144,7 @@ const LIBRARY: Record<string, State> = {
       const { rows } = (await app.call("library.sources", {})) as { rows: { libraryId: string; title: string }[] };
       await app.call("library.citationCounts.start", { libraryId: rows.find(({ title }) => title.startsWith("Reduced order models"))?.libraryId });
       await expect.poll(async () => JSON.stringify(await app.call("library.citationCounts.preview", {}))).toContain('"last"');
+      await dismissToast(page);
       await pageMenu(page, /^Complete your libraries…$/);
       await expect(page.getByRole("dialog").getByRole("checkbox", { name: /^Citation counts Read on/ })).toBeVisible();
     },
@@ -139,6 +158,7 @@ const LIBRARY: Record<string, State> = {
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Start" }).click();
       await expect(dialog.getByText("Finished.")).toBeVisible({ timeout: 60_000 });
+      await dismissToast(page);
     },
   },
   add: {
@@ -163,6 +183,40 @@ const LIBRARY: Record<string, State> = {
       await expect(page.getByRole("dialog").getByRole("status")).toBeVisible();
     },
   },
+  zotero: {
+    hash: "#zotero",
+    async drive(page, app) {
+      zoteroOf(app);
+      await fromZotero(page);
+      await expect(page.getByRole("dialog").getByRole("combobox", { name: "What to read" })).toBeVisible();
+    },
+  },
+  "zotero again": {
+    hash: "#zotero-again",
+    async drive(page, app) {
+      zoteroOf(app);
+      await app.call("library.zotero.read", { libraryId: "thesis", place: "users/0", what: "all", pdfs: false });
+      app.zotero.items = app.zotero.items.map((item) => ({ ...item, version: 2 }));
+      await fromZotero(page);
+      await expect(page.getByRole("dialog").getByRole("radio", { name: /New or changed/ })).toBeVisible();
+    },
+  },
+  "zotero closed": {
+    hash: "#zotero-closed",
+    async drive(page) {
+      await fromZotero(page);
+      await expect(page.getByRole("dialog").getByText("Zotero does not answer.")).toBeVisible();
+    },
+  },
+  "zotero forbidden": {
+    hash: "#zotero-forbidden",
+    async drive(page, app) {
+      zoteroOf(app);
+      app.zotero.allowed = false;
+      await fromZotero(page);
+      await expect(page.getByRole("dialog").getByText("Zotero does not let other programs read it.")).toBeVisible();
+    },
+  },
   retraction: { hash: "#retraction", drive: reviewRetraction },
   doi: {
     hash: "#doi",
@@ -172,6 +226,7 @@ const LIBRARY: Record<string, State> = {
       await grid(page).getByRole("row", { name: /^Digital image/ }).click();
       await dock(page).getByRole("button", { name: "See if it is this work" }).click();
       await expect(dock(page).getByRole("article", { name: "Title match" })).toBeVisible();
+      await dismissToast(page);
     },
   },
   retracted: {

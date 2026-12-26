@@ -118,3 +118,19 @@ export function validate(schema: Schema<unknown>, value: unknown, root = "$"): s
   schema.check(value, root, problems);
   return problems;
 }
+
+/** A union told apart by the string field `tag`, so a problem names the one branch that failed. */
+export const tagged = <const M extends Record<string, Schema<unknown>>>(
+  tag: string,
+  branches: M,
+): Schema<Infer<M[keyof M]>> => ({
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    const name = value[tag];
+    if (typeof name !== "string" || !Object.hasOwn(branches, name))
+      return void problems.push(
+        `${path}.${tag}: expected one of ${Object.keys(branches).join(", ")}`,
+      );
+    (branches[name] as Schema<unknown>).check(value, path, problems);
+  },
+});

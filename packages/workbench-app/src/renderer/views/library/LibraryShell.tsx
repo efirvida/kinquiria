@@ -45,6 +45,7 @@ import { useReferenceActions } from "./useReferenceActions";
 import { useReviewQueue } from "./useReviewQueue";
 import { useVocabulary } from "./useVocabulary";
 import { isVocabularyRoute, VocabularyPages } from "./VocabularyPages";
+import { ZoteroImport } from "./ZoteroImport";
 
 // The reader brings pdf.js (and its worker); it loads only when someone opens a PDF, so the Library stays light.
 const ReaderShell = lazy(() => import("../reader/ReaderShell"));
@@ -110,7 +111,7 @@ export function LibraryShell() {
     if (settled) setDock((tab) => (tab === "review" ? "reference" : tab));
   }, [settled]);
   const [about, setAbout] = useState<AgentContext>();
-  const [dialog, setDialog] = useState<"add" | "complete">();
+  const [dialog, setDialog] = useState<"add" | "complete" | "zotero">();
   const actions = useReferenceActions();
   // A link may name a reference by a record that was joined with another one: the one it is part of is selected.
   const partOf = selected === undefined ? undefined : actions.partOf(selected);
@@ -216,7 +217,9 @@ export function LibraryShell() {
         );
         break;
       case "imports":
-        screen = <ImportsMain inbox={inbox} path={path} bib={bib} />;
+        screen = (
+          <ImportsMain inbox={inbox} path={path} bib={bib} onZotero={() => setDialog("zotero")} />
+        );
         break;
       case "import":
         screen = (
@@ -306,6 +309,7 @@ export function LibraryShell() {
           workKind={scopeLocation === undefined ? undefined : workKind}
           onAddReference={() => setDialog("add")}
           onImportBib={bib.start}
+          onZotero={() => setDialog("zotero")}
           waitingDocuments={waitingDocuments}
           keywordGroupCount={counted.loading ? undefined : counted.groups.length}
           pendingProposals={queue.waiting}
@@ -467,6 +471,17 @@ export function LibraryShell() {
         <AddReference
           path={path}
           libraryId={scopeLocation?.id ?? null}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {dialog === "zotero" && (
+        <ZoteroImport
+          path={path}
+          libraryId={scopeLocation?.id ?? null}
+          onRead={(report) => {
+            setDialog(undefined);
+            bib.arrived(report);
+          }}
           onClose={() => setDialog(undefined)}
         />
       )}

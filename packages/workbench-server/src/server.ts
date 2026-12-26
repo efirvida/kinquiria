@@ -123,6 +123,7 @@ import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
 import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 import { createVoice } from "./voice.js";
+import { createZotero } from "./zotero.js";
 
 export interface WorkbenchServerOptions extends ApplicationOptions {
   projectDir: string;
@@ -264,6 +265,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     embedding: embeddingSupport,
     // A metadata-provider lookup (imports.lookupDoi) goes through the app's client; absent, nobody is asked.
     ...(options.http === undefined ? {} : { http: options.http }),
+  });
+  const zotero = createZotero({
+    projectDir: options.projectDir,
+    env,
+    now,
+    hold: library.holdDocuments,
   });
   const imports = createImportTasks({
     projectDir: options.projectDir,
@@ -1341,6 +1348,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "import.folder.identify": (params) => folderImport.identify(params),
     "library.retrieve": (params) => library.retrieve(params),
     "library.importFile": (params) => library.importFile(params),
+    "library.zotero.places": () => zotero.places(),
+    "library.zotero.read": (params) => zotero.read(params),
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
     "imports.findWorks": (params) => library.importsFindWorks(params),
