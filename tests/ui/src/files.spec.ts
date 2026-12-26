@@ -336,7 +336,7 @@ test("the facts of the open file are in Details, and the status bar says one thi
   await openFile(page, "data/coupons.csv");
   const dock = page.getByRole("complementary", { name: "Dock" });
   await expect(dock.getByRole("tab")).toHaveText(["Agent", "Details"]);
-  await expect(dock.getByText("coupons.csv", { exact: true })).toBeVisible();
+  await expect(dock.getByRole("tabpanel", { name: "Details" }).getByText("coupons.csv", { exact: true })).toBeVisible();
   await expect(dock.locator("dt")).toHaveText(["Place", "Size", "Text", "Changed", "Empty cells"]);
   await expect(dock).toContainText("data/coupons.csv");
   await expect(dock).toContainText("6 rows, 4 columns");
