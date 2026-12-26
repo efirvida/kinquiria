@@ -62,8 +62,10 @@ export function EditClaim({
           ...(claim === undefined ? {} : { id: claim.id }),
           text,
           ...(scope.trim() === "" ? {} : { scope }),
-          evidence: added(lines).map(({ kind, key, relation }) =>
-            kind === "result" ? { result: key, relation } : { note: key, relation },
+          evidence: added(lines).flatMap(({ kind, key, relation }) =>
+            relation === undefined
+              ? []
+              : [kind === "result" ? { result: key, relation } : { note: key, relation }],
           ),
           without: (claim?.evidence ?? [])
             .map(({ id }) => id)
@@ -127,7 +129,7 @@ export function RecordCheck({
   const { t, i18n } = useLingui();
   const bridge = useBridge();
   const [dimension, setDimension] = useState<Dimension>(DIMENSIONS[0].id);
-  const [outcome, setOutcome] = useState<"pass" | "inconclusive" | "fail">("pass");
+  const [outcome, setOutcome] = useState<"pass" | "inconclusive" | "fail">();
   const [reason, setReason] = useState("");
   const [limitation, setLimitation] = useState("");
   const outcomes = [
@@ -141,6 +143,7 @@ export function RecordCheck({
       go={t`Record`}
       onCancel={onCancel}
       onGo={async () => {
+        if (outcome === undefined) return;
         await bridge.request("ledger.claim.check", { id, dimension, outcome, reason, limitation });
         onDone();
       }}
@@ -174,6 +177,7 @@ export function RecordCheck({
             <input
               type="radio"
               name="outcome"
+              required
               value={value}
               checked={outcome === value}
               onChange={() => setOutcome(value)}

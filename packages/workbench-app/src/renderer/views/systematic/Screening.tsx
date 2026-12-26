@@ -132,9 +132,9 @@ function WorkPanel({
   const conflict = row.standing === "conflict";
   const suggested = conflict ? undefined : suggestionOf(row);
   const excluded = exclusionOf(row);
-  // The form opens with what the agent suggests, or with what the person said before.
-  const from = person?.outcome === "exclude" ? person : suggested;
-  const [criterion, setCriterion] = useState(from?.criterion ?? excludes[0]?.id ?? "");
+  // The form opens with what the person said before, or empty: a suggestion is taken with Accept, never as their own words.
+  const from = person?.outcome === "exclude" ? person : undefined;
+  const [criterion, setCriterion] = useState(from?.criterion ?? "");
   const [text, setText] = useState((from?.criterion !== undefined && from.quote) || "");
   const [why, setWhy] = useState("");
   const [failure, setFailure] = useState<string>();
@@ -164,6 +164,7 @@ function WorkPanel({
     </div>
   );
   const exclude = async () => {
+    if (criterion === "") return select.current?.focus();
     if (text.trim() === "") return sentence.current?.focus();
     setBusy(true);
     setFailure(undefined);
@@ -292,6 +293,11 @@ function WorkPanel({
                 value={criterion}
                 onChange={(event) => setCriterion(event.target.value)}
               >
+                {criterion === "" && (
+                  <option value="" disabled>
+                    {t`Choose…`}
+                  </option>
+                )}
                 {excludes.map(({ id }) => (
                   <option key={id} value={id}>
                     {named(id)}

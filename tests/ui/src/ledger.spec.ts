@@ -109,6 +109,10 @@ test("a draft is accepted, checked, changed and its source retracted, each with 
   await menu(page, "Check", "Record what you checked…");
   const check = page.getByRole("dialog", { name: "Record a check" });
   await check.getByRole("combobox", { name: "What did you check?" }).selectOption({ label: "Source supports it" });
+  // Nothing is answered for the person: recording asks for what they found.
+  await expect(check.getByRole("radio", { checked: true })).toHaveCount(0);
+  await check.getByRole("button", { name: "Record" }).click();
+  await expect(check.getByRole("radio", { name: "It passes" })).toBeFocused();
   await check.getByRole("radio", { name: "Inconclusive" }).check();
   await check.getByRole("textbox", { name: "Why" }).fill("One humidity level only.");
   await check.getByRole("button", { name: "Record" }).click();

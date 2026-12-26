@@ -51,6 +51,12 @@ test("a claim is written with a passage, the passage is found, and the person ac
   await claim.getByRole("button", { name: /^Remove / }).click();
   await expect(claim.getByRole("combobox")).toHaveCount(0);
   await choose(page, "passage", "adaptive");
+  // How it bears on the claim is not answered for the person: saving asks for it.
+  const bears = claim.getByRole("combobox", { name: "How it bears on the claim" });
+  await expect(bears).toHaveValue("");
+  await claim.getByRole("button", { name: "Save as a draft" }).click();
+  await expect(bears).toBeFocused();
+  await bears.selectOption({ label: "For" });
   await claim.getByRole("button", { name: "Save as a draft" }).click();
   await expect(claim).toBeHidden();
   await expect(evidence(page)).toContainText("Adaptive mesh refinement");
@@ -88,6 +94,7 @@ test("a result of the person is evidence of a claim, is accepted with it, and le
   await picker.getByRole("radio", { name }).check();
   await picker.getByRole("button", { name: "Add", exact: true }).click();
   await expect(picker).toBeHidden();
+  await claim.getByRole("combobox", { name: "How it bears on the claim" }).selectOption({ label: "For" });
   await claim.getByRole("button", { name: "Save as a draft" }).click();
   await expect(claim).toBeHidden();
   await expect(evidence(page).getByRole("heading", { name: "For 1" })).toBeVisible();
@@ -106,6 +113,7 @@ test("a passage that is not in the text is kept with the draft and said, and the
   await dialog(page, "New claim").getByRole("textbox", { name: "What do you claim?" }).fill(CLAIM);
   await choose(page, "passage", "adaptive");
   await choose(page, "passage", "nobody");
+  for (const bears of await dialog(page, "New claim").getByRole("combobox", { name: "How it bears on the claim" }).all()) await bears.selectOption({ label: "For" });
   await dialog(page, "New claim").getByRole("button", { name: "Save as a draft" }).click();
   await expect(evidence(page).getByText("Not found")).toHaveCount(1);
   await expect(accept(page)).toBeDisabled();
@@ -150,6 +158,9 @@ test("in the reader a passage makes a claim, and another goes against it", async
   await select(page, "The adhesive damps the waves");
   await bar.getByRole("button", { name: "Evidence…" }).click();
   await expect(card.getByRole("combobox", { name: "Claim" })).toContainText(CLAIM);
+  await expect(card.getByRole("radio", { checked: true })).toHaveCount(0);
+  await card.getByRole("button", { name: "Add evidence" }).click();
+  await expect(card.getByRole("radio", { name: "Supports it" })).toBeFocused();
   await card.getByRole("radio", { name: "Is against it" }).check({ force: true });
   expect(await serious(page)).toEqual([]);
   await card.getByRole("button", { name: "Add evidence" }).click();

@@ -4,9 +4,10 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { type EvidenceKind, PickEvidence, type Picked } from "./PickEvidence";
 
 /** A passage in the window of a claim or of a problem: what it has (`id`), or what the person adds now (`key`). */
-export type Line<R extends string> = { readonly place: string; readonly relation: R } & (
-  | { readonly id: string }
-  | Picked
+export type Line<R extends string> = { readonly place: string } & (
+  | { readonly id: string; readonly relation: R }
+  /** Until the person says how it bears, it has no relation. */
+  | (Picked & { readonly relation?: R | undefined })
 );
 
 /** What was added in this window, as it is sent. */
@@ -23,13 +24,13 @@ export function EvidenceField<R extends string>({
   lines,
   fixed,
   opened,
+  first,
   onLines,
 }: {
   label: string;
   /** What the choice beside a passage that is added says. */
   bears: string;
-  /** The first is what a passage is until the person says something else. */
-  relations: readonly [R, ...R[]];
+  relations: readonly R[];
   names: Readonly<Record<R, string>>;
   /** What a passage can be taken from. */
   kinds: readonly EvidenceKind[];
@@ -38,6 +39,8 @@ export function EvidenceField<R extends string>({
   fixed: boolean;
   /** The window opens with this choice open. */
   opened?: EvidenceKind | undefined;
+  /** What a passage is until the person says something else; without it, they are asked. */
+  first?: R;
   onLines(lines: readonly Line<R>[]): void;
 }) {
   const { t } = useLingui();
@@ -62,7 +65,8 @@ export function EvidenceField<R extends string>({
                 <select
                   className="select"
                   aria-label={bears}
-                  value={line.relation}
+                  required
+                  value={line.relation ?? ""}
                   onChange={(event) =>
                     onLines(
                       lines.map((one) =>
@@ -71,6 +75,11 @@ export function EvidenceField<R extends string>({
                     )
                   }
                 >
+                  {line.relation === undefined && (
+                    <option value="" disabled>
+                      {t`Choose…`}
+                    </option>
+                  )}
                   {relations.map((relation) => (
                     <option key={relation} value={relation}>
                       {names[relation]}
@@ -107,7 +116,7 @@ export function EvidenceField<R extends string>({
         <PickEvidence
           kind={picking}
           taken={added(lines).map(({ key }) => key)}
-          onPick={(picked) => onLines([...lines, { ...picked, relation: relations[0] }])}
+          onPick={(picked) => onLines([...lines, { ...picked, relation: first }])}
           onClose={() => setPicking(undefined)}
         />
       )}

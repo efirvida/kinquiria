@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { excerpt } from "../../pdf/anchor";
 import type { Under } from "./Beside";
@@ -35,11 +35,14 @@ export function EvidenceCard({
   const rows = claims.data?.claims ?? [];
   const [chosen, setChosen] = useState<string>();
   const claim = chosen ?? rows[0]?.id;
-  const [relation, setRelation] = useState<"supports" | "refutes" | "mentions">("supports");
+  const [relation, setRelation] = useState<"supports" | "refutes" | "mentions">();
+  const bears = useRef<HTMLFieldSetElement>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
   const add = async () => {
     if (claim === undefined) return onNew();
+    // How it bears on the claim is the person's to say: it is asked, not assumed.
+    if (relation === undefined) return bears.current?.querySelector("input")?.focus();
     setBusy(true);
     setFailure(undefined);
     try {
@@ -87,7 +90,7 @@ export function EvidenceCard({
           <option value="new">{t`New claim from this passage…`}</option>
         </select>
       </div>
-      <fieldset className="rd-rel">
+      <fieldset className="rd-rel" ref={bears}>
         <legend className="field-label">{t`This passage`}</legend>
         <div className="rd-rel-group">
           {bearings.map(([value, label]) => (
@@ -95,6 +98,7 @@ export function EvidenceCard({
               <input
                 type="radio"
                 name="ev-rel"
+                required
                 checked={relation === value}
                 onChange={() => setRelation(value)}
               />

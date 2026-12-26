@@ -53,7 +53,7 @@ export function EditProblem({
           ...(problem === undefined ? {} : { id: problem.id }),
           text,
           scope,
-          works: added(lines).map(({ key, relation }) => ({ note: key, relation })),
+          works: added(lines).map(({ key, relation = "poses" }) => ({ note: key, relation })),
         });
         onDone(id);
       }}
@@ -89,6 +89,7 @@ export function EditProblem({
         label={t`Works`}
         bears={t`What it says about the problem`}
         relations={WORK_RELATIONS}
+        first="poses"
         names={{
           poses: t`Says it is not known`,
           resolves: t`Says it solves it`,

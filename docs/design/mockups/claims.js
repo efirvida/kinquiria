@@ -181,7 +181,7 @@
     $('e-ev').innerHTML = lines.map(function (e, i) {
       var place = e.ev[1] + ', ' + e.ev[2];
       return '<li><span class="grow">' + place + '</span>' +
-        (e.fresh ? '<select class="select" aria-label="How it bears on the claim">' + Object.keys(LABEL).map(function (r) { return '<option value="' + r + '"' + (r === e.ev[0] ? ' selected' : '') + '>' + LABEL[r] + '</option>'; }).join('') + '</select>' : '<span class="meta">' + LABEL[e.ev[0]] + '</span>') +
+        (e.fresh ? '<select class="select" aria-label="How it bears on the claim">' + (e.ev[0] ? '' : '<option value="" disabled selected>Choose…</option>') + Object.keys(LABEL).map(function (r) { return '<option value="' + r + '"' + (r === e.ev[0] ? ' selected' : '') + '>' + LABEL[r] + '</option>'; }).join('') + '</select>' : '<span class="meta">' + LABEL[e.ev[0]] + '</span>') +
         (e.fresh || editing.draft ? '<button class="btn btn-ghost btn-icon btn-sm" type="button" data-out="' + i + '" aria-label="Remove ' + place + '" title="Remove">' + icon('x') + '</button>' : '') + '</li>';
     }).join('');
   }
@@ -197,7 +197,7 @@
     pick.open();
   }
   $('pick-find').addEventListener('input', function () { var q = this.value.toLowerCase(); $('pick-list').querySelectorAll('label').forEach(function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; }); });
-  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: p.name ? ['for', 'Your result: ' + p.name, p.at, '', '', { estimate: p.estimate }] : ['for', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
+  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: p.name ? ['', 'Your result: ' + p.name, p.at, '', '', { estimate: p.estimate }] : ['', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
   $('e-ev').addEventListener('click', function (event) { var out = event.target.closest('[data-out]'); if (out) { lines.splice(out.dataset.out, 1); drawLines(); } });
   $('e-ev').addEventListener('change', function (event) { lines[[].indexOf.call($('e-ev').children, event.target.closest('li'))].ev[0] = event.target.value; });
   $('e-pass').addEventListener('click', function () { openPick('passage'); });
@@ -224,13 +224,16 @@
   $('e-save').addEventListener('click', function () {
     var text = $('e-text').value.trim().replace(/\.$/, '');
     if (!text) { $('e-text').focus(); return; }
+    var open = [].find.call($('e-ev').querySelectorAll('select'), function (s) { return !s.value; }); if (open) { open.focus(); return; }
     if (editing) { editing.text = text; if (!editing.draft) { editing.ver += 1; editing.outs = ['n', 'n', 'n', 'n']; editing.last = null; } editing.ev = lines.map(function (e) { return e.ev; }); if (editing.draft) editing.outs[0] = editing.ev.length ? 'p' : 'n'; }
     else { CLAIMS.push({ id: 'C-024', text: text, scope: $('e-scope').value || 'Not said', draft: 'you', ver: 1, last: null, outs: [lines.length ? 'p' : 'n', 'n', 'n', 'n'], ev: lines.map(function (e) { return e.ev; }) }); state.selected = 'C-024'; state.view = 'all'; }
     edit.close(); refresh();
   });
   $('c-save').addEventListener('click', function () {
     var c = CLAIMS.find(function (x) { return x.id === state.selected; }), i = $('c-dim').selectedIndex;
-    c.outs[i] = document.querySelector('[name="o"]:checked').value;
+    var found = document.querySelector('[name="o"]:checked');
+    if (!found) { document.querySelector('[name="o"]').focus(); return; }
+    c.outs[i] = found.value;
     c.why = (c.why || ['', '', '', '']).slice(); c.why[i] = $('c-why').value || 'No reason given.';
     c.limits = (c.limits || ['', '', '', '']).slice(); c.limits[i] = $('c-lim').value;
     c.by = c.by || []; c.by[i] = 'You, just now'; c.last = [DIMS[i].split(' ')[0], 'now', 0];
@@ -318,7 +321,7 @@
     if (['pick-passage', 'pick-note', 'pick-result'].indexOf(name) >= 0) openPick(name.slice(5));
     if (name === 'no-passages') openPick('passage', true);
     if (name === 'no-results') openPick('result', true);
-    if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['for', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
+    if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
     if (name === 'check') check.open();
     if (name === 'retract') openRetract('Haverkamp et al. 2018');
   }

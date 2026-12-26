@@ -6810,6 +6810,11 @@ msgstr ""
 msgid "Choose the passage: it could not be placed."
 msgstr ""
 
+#: src/renderer/views/ledger/EvidenceField.tsx
+#: src/renderer/views/systematic/Screening.tsx
+msgid "Choose…"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/useBibImport.ts
 #: src/renderer/views/library/vocabulary-ui.tsx

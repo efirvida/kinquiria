@@ -6,6 +6,9 @@ import { Reason } from "./AgentModel";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
+/** A `required` field with nothing in it. */
+const UNANSWERED = "input:invalid, select:invalid, textarea:invalid";
+
 /** The frame of a dialog with fields: what it asks, the refusal in words, Cancel and the one button that does it. */
 export function Asking({
   title,
@@ -29,7 +32,10 @@ export function Asking({
   const { t } = useLingui();
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const act = async () => {
+  const act = async (window: Element | null) => {
+    // What has no answer yet is asked for; nothing is answered for the person.
+    const open = window?.querySelector<HTMLElement>(UNANSWERED);
+    if (open) return open.focus();
     setWorking(true);
     setFailure(undefined);
     try {
@@ -57,7 +63,7 @@ export function Asking({
           className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
           type="button"
           disabled={working}
-          onClick={() => void act()}
+          onClick={(event) => void act(event.currentTarget.closest(".modal, .is-modal"))}
         >
           {go}
         </button>

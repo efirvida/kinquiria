@@ -69,6 +69,8 @@ test("a review is made from the Library, and its works are decided with the keys
   await page.keyboard.press("e");
   const reason = dock(page).locator("#rv-reason");
   await expect(reason.getByRole("combobox", { name: "Why is it excluded?" })).toBeFocused();
+  await expect(reason.getByRole("combobox", { name: "Why is it excluded?" })).toHaveValue("");
+  await expect(reason.getByRole("textbox", { name: "Sentence that shows it" })).toHaveValue("");
   await reason.getByRole("combobox", { name: "Why is it excluded?" }).selectOption("E2");
   // A sentence that the abstract does not have is refused, with the reason in words.
   await reason.getByRole("textbox", { name: "Sentence that shows it" }).fill("Only static tests were made.");
