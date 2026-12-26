@@ -831,6 +831,18 @@ test("every method's real response and every emitted event pass the protocol val
           was: written.description,
           text: "Fatigue of blades.",
         });
+        const { projectName } = (await exercise("app.info", {})) as { projectName: string };
+        const { title } = written as unknown as { title: string };
+        assert.equal(
+          projectName,
+          title || basename(fixture.projectDir),
+          "a project is called by its title",
+        );
+        await exercise("project.descriptor.set", { field: "title", was: title, text: "Blades" });
+        assert.equal(
+          ((await exercise("app.info", {})) as { projectName: string }).projectName,
+          "Blades",
+        );
         const pdf = (await exercise("files.tree", { dir: "papers" })) as {
           entries: { path: string }[];
         };

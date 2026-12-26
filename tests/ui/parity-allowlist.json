@@ -7749,53 +7749,11 @@
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
   },
   {
-    "screen": "start",
-    "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
-    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
-  },
-  {
-    "screen": "start",
-    "item": "button \"Rename project\" in main \"Start\" {} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
-    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
-  },
-  {
-    "screen": "start",
-    "item": "heading \"<project>\" in main \"Start\" {\"level\":1} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
-    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
-  },
-  {
     "screen": "start-asks",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "start-asks",
-    "item": "heading \"<project> Rename project\" in main \"Start\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
-    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
-  },
-  {
-    "screen": "start-asks",
-    "item": "button \"Rename project\" in main \"Start\" {} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
-    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project."
-  },
-  {
-    "screen": "start-asks",
-    "item": "heading \"<project>\" in main \"Start\" {\"level\":1} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0067-the-application-keeps-its-files-in-one-hidden-folder.md#decision-2",
-    "reason": "Not built: a project is its folder and takes its name, and nothing renames the folder of an open project. The heading is the name alone."
   },
   {
     "screen": "Settings notebooks",

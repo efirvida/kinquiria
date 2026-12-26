@@ -13097,6 +13097,10 @@ msgstr "Nombre de la columna"
 msgid "Name of the group"
 msgstr "Nombre del grupo"
 
+#: src/renderer/views/startup/Start.tsx
+msgid "Name of the project"
+msgstr "Nombre del proyecto"
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Name of the series"
 msgstr "Nombre de la serie"
@@ -17071,6 +17075,10 @@ msgstr "Cambiar el nombre del mapa…"
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename note"
 msgstr "Cambiar el nombre de la nota"
+
+#: src/renderer/views/startup/Start.tsx
+msgid "Rename project"
+msgstr "Cambiar el nombre del proyecto"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Rename the label…"

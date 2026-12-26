@@ -13097,6 +13097,10 @@ msgstr ""
 msgid "Name of the group"
 msgstr ""
 
+#: src/renderer/views/startup/Start.tsx
+msgid "Name of the project"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Name of the series"
 msgstr ""
@@ -17070,6 +17074,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Rename note"
+msgstr ""
+
+#: src/renderer/views/startup/Start.tsx
+msgid "Rename project"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts

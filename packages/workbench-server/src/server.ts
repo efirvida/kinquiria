@@ -1210,7 +1210,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "settings.index.embed": (params) => embeddings.start(params),
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
-      projectName: basename(options.projectDir),
+      projectName: descriptorEditor.get().title || basename(options.projectDir),
       serverPid: process.pid,
       ...(files.watch === "unavailable" ? { watch: "unavailable" as const } : {}),
       ...((main) => (main === undefined ? {} : { reviewCopy: main }))(reviewCopies.main()),
@@ -1415,7 +1415,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "files.delete": (params) => documents.delete(params),
     "project.descriptor.get": () => descriptorEditor.get(),
-    "project.descriptor.set": (params) => domainAsync(() => descriptorEditor.set(params)),
+    "project.descriptor.set": async (params) => {
+      const answer = await domainAsync(() => descriptorEditor.set(params));
+      if (answer.saved && params.field === "title")
+        emit({ event: "project.renamed", data: { name: answer.now.title } });
+      return answer;
+    },
     "project.viewers.set": (params) => domainAsync(() => viewerSettings.set(params)),
     "reader.open": (params) => reader.open(params),
     "reader.read": (params) => reader.read(params),

@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AppearanceSync } from "./appearance/sync";
-import { BridgeProvider, type Request, useBridge, useRequest } from "./bridge/bridge";
+import { BridgeProvider, type Request, useBridge, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
 import {
   discoverPlace,
@@ -105,6 +105,7 @@ function Workbench({
   const bridge = useBridge();
   const { t } = useLingui();
   const info = useRequest("app.info", {});
+  useEvent("project.renamed", info.reload);
   const files = useRequest("files.tree", project ? {} : null);
   const projectPath = project?.path;
   const about = info.data;
@@ -239,7 +240,9 @@ function Workbench({
         <PanelToggles hasDock={!noDock} />
         <Splitter panel="side" />
         {!noDock && <Splitter panel="dock" />}
-        {view === "start" && project && <Start project={project} home={home} />}
+        {view === "start" && project && (
+          <Start project={project} name={info.data?.projectName ?? project.name} home={home} />
+        )}
         {view === "settings" && (
           <SettingsShell route={route} projectName={info.data?.projectName} />
         )}

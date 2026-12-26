@@ -70,8 +70,8 @@ function inlined(svg: SVGSVGElement): string {
       "style",
       KEPT.map((name) => `${name}:${plainColour(style.getPropertyValue(name))}`).join(";"),
     );
+    // What the style says already is not said twice: an attribute may name a colour that only the page knows.
     for (const name of [...target.getAttributeNames()])
-      // What the style says already is not said twice: an attribute may name a colour that only the page knows.
       if (/^(aria-|data-|class$|role$|tabindex$|id$)/.test(name) || KEPT.includes(name as never))
         target.removeAttribute(name);
   });

@@ -49,6 +49,28 @@ test("Start: Refresh reads the project again, and a project that gained files le
   });
 });
 
+test("Start: the project gets another name, which the window and Settings show; Escape leaves it as it is", { tag: "@real" }, async ({}, info) => {
+  await start(info.project.name, async (page, _app, _dir, folder) => {
+    const rename = screen(page).getByRole("button", { name: "Rename project" });
+    const name = screen(page).getByRole("textbox", { name: "Name of the project" });
+    await rename.click();
+    await expect(name).toBeFocused();
+    await name.fill("Something else");
+    await name.press("Escape");
+    await expect(rename).toBeFocused();
+    await expect(screen(page).getByRole("heading", { level: 1 })).toContainText("Refresh A");
+    await rename.click();
+    await name.fill("Fatigue of bonded joints");
+    await name.press("Enter");
+    await expect(screen(page).getByRole("heading", { level: 1 })).toContainText("Fatigue of bonded joints");
+    await expect(page.getByRole("banner")).toContainText("Fatigue of bonded joints");
+    // The folder keeps its name; the title is in the project's own file.
+    expect(await readFile(join(folder, ".kinquiria", "project.yaml"), "utf8")).toContain("Fatigue of bonded joints");
+    await page.evaluate(() => { location.hash = "#/settings/project"; });
+    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Fatigue of bonded joints");
+  });
+});
+
 test("Start: files chosen or dropped are copied into the project, and New file asks for its name in Files", { tag: "@real" }, async ({}, info) => {
   await start(info.project.name, async (page, app, dir, folder) => {
     const zone = page.getByRole("group", { name: "Drop zone" });

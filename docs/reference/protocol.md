@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **439 methods** in 42 families and **42 events**. To count them
+At the time of writing the tables declare **439 methods** in 42 families and **43 events**. To count them
 again after a build:
 
 ```sh
@@ -164,5 +164,6 @@ so on. The others carry a stream:
 | `console.entry`, `console.output`, `console.kernel` | The same for a script's console. |
 | `discover.progress` | The progress of a search, per provider. |
 | `project.preparing` | The stages of opening a project. |
+| `project.renamed` | The new title of the project. |
 
 Subscribe in the renderer with `useEvent(name, handler)`.

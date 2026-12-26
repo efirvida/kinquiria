@@ -106,8 +106,88 @@ const THINKING: Record<Level, MessageDescriptor> = {
   max: msg`Thinking: maximum`,
 };
 
+/** The name of the project, and the field that gives it another: Enter or leaving it saves, Esc does not (start.html). */
+function ProjectName({ name }: { name: string }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [draft, setDraft] = useState<string>();
+  const [problem, setProblem] = useState<string>();
+  const button = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const writing = draft !== undefined;
+  const before = useRef(writing);
+  useEffect(() => {
+    if (writing) field.current?.select();
+    else if (before.current) button.current?.focus();
+    before.current = writing;
+  }, [writing]);
+  const save = async () => {
+    const text = draft?.trim() ?? "";
+    setDraft(undefined);
+    if (text === "" || text === name) return;
+    setProblem(undefined);
+    try {
+      const { title, problem: unread } = await bridge.request("project.descriptor.get", {});
+      if (unread !== undefined) throw new Error(unread);
+      await bridge.request("project.descriptor.set", { field: "title", was: title, text });
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  };
+  return (
+    <>
+      <h1>
+        {writing ? (
+          <input
+            ref={field}
+            className="input"
+            aria-label={t`Name of the project`}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => void save()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") setDraft(undefined);
+            }}
+          />
+        ) : (
+          <>
+            <span id="project-name">{name}</span>
+            <button
+              ref={button}
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              id="rename"
+              aria-label={t`Rename project`}
+              title={t`Rename project`}
+              onClick={() => setDraft(name)}
+            >
+              <Icon name="pencil" />
+            </button>
+          </>
+        )}
+      </h1>
+      {problem !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          {problem}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The first page of a project that has no files yet (start.html). */
-export function Start({ project, home }: { project: Project; home?: string | undefined }) {
+export function Start({
+  project,
+  name,
+  home,
+}: {
+  project: Project;
+  /** What the project is called now. */
+  name: string;
+  home?: string | undefined;
+}) {
   const { t } = useLingui();
   const files = useRequest("files.tree", {});
   const empty = files.data === undefined || files.data.entries.length === 0;
@@ -122,9 +202,7 @@ export function Start({ project, home }: { project: Project; home?: string | und
         <div className="start">
           <div className="start-col">
             <header className="start-head">
-              <h1>
-                <span id="project-name">{project.name}</span>
-              </h1>
+              <ProjectName name={name} />
               <p className="meta">
                 <Trans>
                   Empty project · <code>{shortPath(project.path, home)}</code>

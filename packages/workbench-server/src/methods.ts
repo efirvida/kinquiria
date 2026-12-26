@@ -4131,6 +4131,8 @@ bindPreparedReadSchemas((method) => METHODS[method]);
 
 export const EVENTS = {
   "project.preparing": preparationProgress,
+  /** The person gave the project another title: it is what the project is called everywhere. */
+  "project.renamed": object({ name: nonEmpty() }),
   // What the agent remembers was corrected or deleted by the person.
   "agent.memory.changed": object({}),
   "keywords.changed": object({}),
