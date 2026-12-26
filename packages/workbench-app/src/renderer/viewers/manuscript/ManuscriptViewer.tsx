@@ -292,6 +292,17 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     editor.current?.insert(added, { block, over, also });
     if (place !== undefined) setFirstUse(place.line);
   };
+  /** Another figure in the place of one the text names, with its caption. */
+  const renameFigure = (over: TextObject, name: string) => {
+    const { from, to } = figureAround(text, over.from) ?? over;
+    const caption = `\\kqcaption{${over.name}}`;
+    const other = (part: string) => part.replace(caption, `\\kqcaption{${name}}`);
+    editor.current?.replaceRange(
+      from,
+      to,
+      other(text.slice(from, over.from)) + name + other(text.slice(over.to, to)),
+    );
+  };
   const insert = (row: RowView) => {
     if (inserting === undefined) return;
     const { kind, over, typed, chosen } = inserting;
@@ -313,18 +324,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         kind === "passage" || /\\cite\{/.test(row.insertion ?? ""),
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
-    else {
-      const around = kind === "figure" ? figureAround(text, over.from) : undefined;
-      const { from, to } = around ?? over;
-      const caption = `\\kqcaption{${over.name}}`;
-      editor.current?.replaceRange(
-        from,
-        to,
-        text.slice(from, over.from).replace(caption, `\\kqcaption{${row.name}}`) +
-          row.name +
-          text.slice(over.to, to).replace(caption, `\\kqcaption{${row.name}}`),
-      );
-    }
+    else if (kind === "figure") renameFigure(over, row.name);
+    else editor.current?.replaceRange(over.from, over.to, row.name);
     editor.current?.focus();
     completion.settle();
   };
@@ -1144,6 +1145,13 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             toUses: (label) => host.search(label),
             rename: renameLabel,
             look: () => menu.object && showAt({ figure: menu.object.name }, menu.object.from),
+            useNewer: (() => {
+              const { object } = menu;
+              const id = figures?.find((one) => one.id === object?.name)?.newer?.id;
+              return object === undefined || id === undefined
+                ? undefined
+                : () => renameFigure(object, id);
+            })(),
             openNotebook: (() => {
               const notebook = figures?.find(({ id }) => id === menu.object?.name)?.notebook;
               return notebook === undefined ? undefined : () => host.leaveTo("analysis", notebook);

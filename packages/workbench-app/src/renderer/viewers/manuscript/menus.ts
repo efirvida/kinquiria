@@ -45,6 +45,8 @@ export interface TextActions {
   /** Gives the label another name in every file of the manuscript; a sentence instead when it cannot be done now. */
   rename: ((label: string) => void) | string;
   look(): void;
+  /** Puts in its place what was kept since from the same cell; absent when nothing was. */
+  useNewer?: (() => void) | undefined;
   /** Shows what the person wrote before this was put in another language; absent anywhere else. */
   ownText?: (() => void) | undefined;
   /** Absent when the project does not say what notebook made it. */
@@ -225,6 +227,9 @@ export function textMenu(
               ? { reason: i18n._(msg`The project does not say which notebook made it.`) }
               : { run: act.openNotebook }),
           },
+          ...(act.useNewer === undefined
+            ? []
+            : [{ label: i18n._(msg`Use the newer one`), run: act.useNewer }]),
           { label: i18n._(msg`Choose another figure…`), run: () => act.replace("figure") },
           ...rest,
         ],

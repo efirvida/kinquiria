@@ -101,6 +101,9 @@ export function keepChartTable(h: Parameters<typeof keepTable>[0]): void {
     chart: { chart: "data/charts/wang2022-figure-5.chart.json", figure: "Figure 5", work: "Wang and Li 2022" },
   });
 }
+/** The cell that made the figure of the page gives another one, and the person keeps it. */
+export const keepNewerFigure = (app: LibraryApp): void =>
+  void keepFigure({ fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0], { id: "R-5e71b0d3", file: "cycles-by-batch-2.png", bytes: png(96, 120), title: "Cycles to failure by batch", createdAt: "2026-12-05T10:00:00.000Z" });
 export async function seedManuscript(
   app: LibraryApp,
   options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted"; chart?: boolean; own?: "kept" | "newer" | "changed" | "estimate" } = {},
@@ -733,6 +736,11 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await writeFile(join(app.fixture.projectDir, "artifacts", "cycles-by-batch.png"), png(96, 90));
     await caret(page, 28);
     await rest(page, page.getByRole("tooltip").getByText("It changed since it was kept"));
+  }),
+  state("hover-newer", async (page, app) => {
+    keepNewerFigure(app);
+    await caret(page, 28);
+    await rest(page, page.getByRole("tooltip").getByText("There is a newer one"));
   }),
   state(
     "first-use",

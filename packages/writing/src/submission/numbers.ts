@@ -25,6 +25,8 @@ export type NumberKind =
   | "parts_differ"
   | "sizes_differ"
   | "value_lost"
+  | "value_newer"
+  | "result_newer"
   | "values_same"
   | "typed_same"
   | "typed_unlinked"
@@ -332,6 +334,14 @@ export interface ClaimValue {
   readonly value?: string;
   /** Why it cannot be printed, in words. */
   readonly reason?: string;
+  /** Its table was kept again since, and says this in its place; no `value` when it does not have the number. */
+  readonly newer?: { readonly title: string; readonly value?: string };
+}
+/** A kept figure or table, by the name the text gives it, that has a newer one from the same place. */
+export interface NewerResult {
+  readonly id: string;
+  readonly title: string;
+  readonly newer: string;
 }
 const apart = (spans: readonly Span[]): Span[] =>
   spans.filter(({ from }, i) => spans.findIndex((one) => one.from === from) === i);
@@ -344,8 +354,18 @@ function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Fo
   for (const span of used) {
     const name = visible.slice(span.from, span.to).trim();
     const value = known.get(name);
-    if (value?.value !== undefined) same++;
-    else
+    if (value?.value !== undefined) {
+      same++;
+      if (value.newer !== undefined)
+        out.push(
+          finding(
+            "value_newer",
+            "look",
+            { value: value.value, title: value.newer.title, now: value.newer.value ?? "" },
+            { key: name, passages: [{ from: span.at, to: span.to + 1 }] },
+          ),
+        );
+    } else
       out.push(
         finding(
           "value_lost",
@@ -388,7 +408,29 @@ function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Fo
   return out;
 }
 
-export function checkNumbers(document: LatexDocument, values: readonly ClaimValue[]): Found[] {
+/** The kept figures and tables of the text that were kept again since: the PDF goes on with the ones it names. */
+function checkResults(document: LatexDocument, results: readonly NewerResult[]): Found[] {
+  const known = new Map(results.map((one) => [one.id, one]));
+  return argumentsOf(document.visible, ["kqfigure", "kqtable"]).flatMap((span) => {
+    const one = known.get(document.visible.slice(span.from, span.to).trim());
+    return one === undefined
+      ? []
+      : [
+          finding(
+            "result_newer" as const,
+            "look",
+            { title: one.title, newer: one.newer },
+            { key: one.id, passages: [{ from: span.at, to: span.to + 1 }] },
+          ),
+        ];
+  });
+}
+
+export function checkNumbers(
+  document: LatexDocument,
+  values: readonly ClaimValue[],
+  results: readonly NewerResult[] = [],
+): Found[] {
   const { visible } = document;
   const numbered = (names: readonly string[]) =>
     environmentsOf(visible, names).map(({ from, to }, i) => ({ from, to, n: i + 1 }));
@@ -409,6 +451,7 @@ export function checkNumbers(document: LatexDocument, values: readonly ClaimValu
     ...checkSizes(document, tables, figures),
     ...checkParts(document, tables),
     ...checkValues(document, values),
+    ...checkResults(document, results),
     ...images.map((one) =>
       finding("table_image" as const, "unchecked", { table: one.n }, { key: `${one.n}` }),
     ),

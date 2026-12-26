@@ -29,6 +29,7 @@ import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
 import { domainAsync, refusal } from "./errors.js";
+import { figureChoices, tableChoices, valueChoices } from "./kq-references.js";
 import { listValues } from "./kq-values.js";
 import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
@@ -572,11 +573,23 @@ export function createSubmissionService(options: SubmissionOptions) {
             text,
             checkNumbers(
               text.document,
-              (await listValues(options.ledgerRoots)).map(({ entity, field, value, reason }) => ({
-                name: `${entity}/${field}`,
-                ...(value === undefined ? {} : { value }),
-                ...(reason === undefined ? {} : { reason }),
-              })),
+              (await valueChoices(options.projectDir, options.ledgerRoots)).map(
+                ({ name, value, reason, own }) => ({
+                  name,
+                  ...(value === undefined ? {} : { value }),
+                  ...(reason === undefined ? {} : { reason }),
+                  // What is said of the number is not said again of how sure it is.
+                  ...(own?.newer === undefined || !name.endsWith("/value")
+                    ? {}
+                    : { newer: own.newer }),
+                }),
+              ),
+              [
+                ...(await figureChoices(options.projectDir)),
+                ...(await tableChoices(options.projectDir)),
+              ].flatMap(({ id, title, newer }) =>
+                newer === undefined ? [] : [{ id, title, newer: newer.title }],
+              ),
             ),
           ),
           references: [...(await references(text)), ...(await copiedWords(text))],

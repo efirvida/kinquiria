@@ -122,6 +122,19 @@ test("values are those of the claims, and what cannot be read is said to be not 
   );
 });
 
+test("a number whose table was kept again says what the newer one has", () => {
+  const with_ = (value?: string) =>
+    numbers("The slope is \\kqvalue{V-12345678/value} here.", [
+      {
+        name: "V-12345678/value",
+        value: "0.709",
+        newer: { title: "Fit", ...(value === undefined ? {} : { value }) },
+      },
+    ]).filter(({ kind }) => kind === "value_newer");
+  assert.deepEqual(with_("0.722")[0]?.values, { value: "0.709", title: "Fit", now: "0.722" });
+  assert.equal(with_()[0]?.values.now, "");
+});
+
 test("a number of a kept table is linked, with the uncertainty beside it, and is not one typed by hand", () => {
   const found = numbers(
     "The slope is \\kqvalue{V-12345678/value}~$\\pm$~\\kqvalue{V-12345678/uncertainty} here.",

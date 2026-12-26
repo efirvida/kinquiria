@@ -865,6 +865,11 @@ msgstr ""
 msgid "{0} has {1} words; the journal takes {2}"
 msgstr ""
 
+#. placeholder {0}: v("title")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} has a newer one"
+msgstr ""
+
 #. placeholder {0}: v("key")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has an expression of concern"
@@ -11695,6 +11700,15 @@ msgstr ""
 msgid "It was excluded from {library}, so it is deleted from there too."
 msgstr ""
 
+#: src/renderer/views/files/check/words.ts
+msgid "It was kept again since, and it is not the same."
+msgstr ""
+
+#. placeholder {0}: v("newer")
+#: src/renderer/views/files/check/words.ts
+msgid "It was kept again since, as {0}, and it is not the same."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
 msgstr ""
@@ -11818,6 +11832,15 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its sources"
+msgstr ""
+
+#. placeholder {0}: v("now")
+#: src/renderer/views/files/check/words.ts
+msgid "Its table was kept again, and says {0}."
+msgstr ""
+
+#: src/renderer/views/files/check/words.ts
+msgid "Its table was kept again, and the new one does not have this number."
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -22520,6 +22543,10 @@ msgstr ""
 msgid "The PDF shows ?? in its place."
 msgstr ""
 
+#: src/renderer/views/files/check/words.ts
+msgid "The PDF shows the one the text names until you choose the newer one."
+msgstr ""
+
 #: src/renderer/ui/Citation.tsx
 msgid "The PDF was replaced, and this passage was not found in the new one."
 msgstr ""
@@ -22952,6 +22979,11 @@ msgstr ""
 msgid "The text"
 msgstr ""
 
+#. placeholder {0}: v("value")
+#: src/renderer/views/files/check/words.ts
+msgid "The text and the PDF keep {0} until you choose another."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
 msgstr ""
@@ -23038,6 +23070,11 @@ msgstr ""
 
 #: src/renderer/views/files/Compare.tsx
 msgid "The two texts say the same."
+msgstr ""
+
+#. placeholder {0}: v("value")
+#: src/renderer/views/files/check/words.ts
+msgid "The value {0} has a newer one"
 msgstr ""
 
 #. placeholder {0}: v("name")
@@ -23319,6 +23356,10 @@ msgstr ""
 #. placeholder {1}: grouped(own.value)
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/FigureCard.tsx
+msgid "There is a newer one. The PDF shows this one until you choose it."
 msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -24834,6 +24875,10 @@ msgstr ""
 #. placeholder {0}: providerName(id)
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Use the counts of {0}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Use the newer one"
 msgstr ""
 
 #: src/renderer/ui/ChangedOutside.tsx

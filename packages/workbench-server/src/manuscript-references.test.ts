@@ -33,6 +33,56 @@ async function rows<T extends "figure" | "table" | "value" | "passage">(h: Harne
   return result as Extract<typeof result, { type: T }>;
 }
 
+test("a figure and a table that were kept again since say so, with the one that can take their place", () =>
+  withHarness(async (h) => {
+    const later = { createdAt: "2026-12-05T10:00:00.000Z" };
+    keepFigure(h, { id: "R-11111111", title: "Lives" });
+    keepFigure(h, {
+      id: "R-22222222",
+      file: "again.png",
+      bytes: png(9, 40),
+      title: "Lives, again",
+      ...later,
+    });
+    const newer = async () =>
+      Object.fromEntries((await rows(h, "figure")).figures.map((one) => [one.id, one.newer]));
+    assert.deepEqual(await newer(), {
+      "R-11111111": { title: "Lives, again", id: "R-22222222" },
+      "R-22222222": undefined,
+    });
+    keepTable(h, { id: "R-33333333", file: "fit.csv", title: "Fit", csv: "a,b\n1,2\n" });
+    keepTable(h, {
+      id: "R-44444444",
+      file: "fit-2.csv",
+      title: "Fit",
+      csv: "a,b\n1,3\n",
+      ...later,
+    });
+    const { tables } = await rows(h, "table");
+    assert.deepEqual(tables.find(({ id }) => id === "R-33333333")?.newer, {
+      title: "Fit",
+      id: "R-44444444",
+    });
+
+    // The check before submitting tells it where the text uses the older one.
+    const path = "manuscript/main.tex";
+    writeFileSync(
+      join(h.fixture.projectDir, path),
+      "\\documentclass{article}\n\\begin{document}\n\\kqfigure{R-11111111}\n\\kqfigure{R-22222222}\n\\kqtable{R-33333333}\n\\end{document}\n",
+    );
+    const { check } = await h.call("submission.check", { path });
+    const found = check?.sections
+      .find(({ id }) => id === "numbers")
+      ?.findings.filter(({ kind }) => kind === "result_newer");
+    assert.deepEqual(
+      found?.map(({ state, values, passages }) => [state, values, passages[0]?.line]),
+      [
+        ["look", { title: "Lives", newer: "Lives, again" }, 3],
+        ["look", { title: "Fit", newer: "Fit" }, 5],
+      ],
+    );
+  }));
+
 test("figures: kept, an SVG, changed since kept, file missing, too large, and a format that is not a figure", () =>
   withHarness(async (h) => {
     keepFigure(h, { id: "R-11111111", title: "Kept one" });

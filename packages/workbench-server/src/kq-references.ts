@@ -19,7 +19,7 @@ import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
 import { listArtifacts } from "./notebook-notes.js";
-import { figureOf, type KeptResults } from "./own-results.js";
+import { figureOf, type KeptResults, newerResult } from "./own-results.js";
 import { saidOf, sinceThen } from "./own-values.js";
 import { listReferences } from "./reference-index.js";
 
@@ -41,6 +41,8 @@ export interface FigureChoice {
   readonly run?: number;
   /** The figure of several panels it is the picture of (ADR-0088). */
   readonly composed?: string;
+  /** What was kept since from the same place, when it is not the same (ADR-0084 decision 5). `id`: it can take its place in a text. */
+  readonly newer?: { readonly title: string; readonly id?: string };
   readonly reason?: string;
 }
 
@@ -100,11 +102,23 @@ const where = async (
   };
 };
 
+const keptOf = (projectDir: string): KeptResults => ({
+  references: listReferences(projectDir),
+  records: listArtifacts(projectDir),
+});
+const newerOf = (projectDir: string, artifact: string, kept: KeptResults) => {
+  const newer = newerResult(projectDir, artifact, kept);
+  return newer === undefined
+    ? {}
+    : { newer: { title: newer.title, ...(newer.id === undefined ? {} : { id: newer.id }) } };
+};
+
 const format = (artifact: string) => extname(artifact).slice(1).toLowerCase();
 
 export async function figureChoices(projectDir: string): Promise<FigureChoice[]> {
   const out: FigureChoice[] = [];
-  for (const reference of listReferences(projectDir)) {
+  const kept = keptOf(projectDir);
+  for (const reference of kept.references) {
     if (reference.type !== "figure") continue;
     const checked = await checkFigure(projectDir, reference.anchor);
     out.push({
@@ -115,6 +129,7 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
       state: checked.ok ? "kept" : checked.code,
       insertable: checked.ok,
       ...(await where(projectDir, reference, checked.ok ? "kept" : checked.code)),
+      ...newerOf(projectDir, reference.anchor.artifact, kept),
       ...(checked.ok ? {} : { reason: checked.reason }),
     });
   }
@@ -123,7 +138,8 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
 
 export async function tableChoices(projectDir: string, citable?: Citable): Promise<TableChoice[]> {
   const out: TableChoice[] = [];
-  for (const reference of listReferences(projectDir)) {
+  const kept = keptOf(projectDir);
+  for (const reference of kept.references) {
     if (reference.type !== "table") continue;
     const checked = await checkTable(projectDir, reference.anchor);
     const { artifact, chart } = reference.anchor;
@@ -140,6 +156,7 @@ export async function tableChoices(projectDir: string, citable?: Citable): Promi
       state: checked.ok ? "kept" : checked.code,
       insertable: checked.ok,
       ...(await where(projectDir, reference, checked.ok ? "kept" : checked.code)),
+      ...newerOf(projectDir, reference.anchor.artifact, kept),
       ...(checked.rows === undefined ? {} : { rows: checked.rows, columns: checked.columns }),
       ...(checked.ok ? {} : { reason: checked.reason }),
     });
@@ -158,7 +175,7 @@ export async function valueChoices(
   let kept: KeptResults | undefined;
   for (const { entity, own } of listed)
     if (own !== undefined && !said.has(entity)) {
-      kept ??= { references: listReferences(projectDir), records: listArtifacts(projectDir) };
+      kept ??= keptOf(projectDir);
       said.set(entity, {
         ...(await saidOf(projectDir, own, citable, kept.references)),
         ...(await sinceThen(projectDir, own, kept)),

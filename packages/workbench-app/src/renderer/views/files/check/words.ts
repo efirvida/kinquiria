@@ -289,6 +289,26 @@ export function wordsOf(finding: Finding): Words {
           say(msg`The PDF shows ?? in its place.`),
         ],
       };
+    case "value_newer":
+      return {
+        title: say(msg`The value ${v("value")} has a newer one`),
+        body: [
+          v("now") === ""
+            ? say(msg`Its table was kept again, and the new one does not have this number.`)
+            : say(msg`Its table was kept again, and says ${v("now")}.`),
+          say(msg`The text and the PDF keep ${v("value")} until you choose another.`),
+        ],
+      };
+    case "result_newer":
+      return {
+        title: say(msg`${v("title")} has a newer one`),
+        body: [
+          v("newer") === v("title")
+            ? say(msg`It was kept again since, and it is not the same.`)
+            : say(msg`It was kept again since, as ${v("newer")}, and it is not the same.`),
+          say(msg`The PDF shows the one the text names until you choose the newer one.`),
+        ],
+      };
     case "values_same":
       return {
         title: plural(n, {

@@ -51,6 +51,7 @@ const SECTIONS: Check["sections"] = [
   { id: "numbers", findings: [
     finding("sizes_differ", "look", { abstract: "48", place: "table", number: "2", other: "46" }, [ABSTRACT, at("n = 46", RESULTS, 23)], { sum: "48 − 46 = 2" }),
     finding("parts_differ", "look", { table: "3", total: "99.1", room: "0.15" }, [at("61.0 27.4 10.7", RESULTS, 31)], { sum: "61.0 + 27.4 + 10.7 = 99.1" }),
+    finding("result_newer", "look", { title: "Cycles to failure by batch", newer: "Cycles to failure by batch" }, [at("\\kqfigure[width=.9\\linewidth]{R-3f9a1c72}", "main.tex", 28)]),
     finding("values_same", "there", { n: "12" }),
     finding("typed_same", "there", { n: "3" }),
     finding("table_image", "unchecked", { table: "4" }, [at("\\includegraphics{table-4.png}", RESULTS, 40)]),

@@ -1,5 +1,5 @@
 export { type FindingState, finding, type SubmissionFinding } from "./finding.js";
-export { type ClaimValue, checkNumbers, type NumberKind } from "./numbers.js";
+export { type ClaimValue, checkNumbers, type NewerResult, type NumberKind } from "./numbers.js";
 export {
   checkRequirements,
   type JournalRules,

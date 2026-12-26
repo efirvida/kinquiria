@@ -39,7 +39,14 @@ export function FigureCard({
       ) : lost ? (
         <span className="is-inconclusive">{whyNot(figure)}</span>
       ) : (
-        <span className="meta">{madeBy(figure)}</span>
+        <>
+          <span className="meta">{madeBy(figure)}</span>
+          {figure.newer !== undefined && (
+            <span className="is-inconclusive">
+              <Trans>There is a newer one. The PDF shows this one until you choose it.</Trans>
+            </span>
+          )}
+        </>
       )}
     </div>
   );

@@ -311,7 +311,7 @@
     ref: () => ({ label: 'fig:life', rows: [{ label: 'Go to where it is defined', key: 'F12' }, { label: 'Look at it here', key: 'Alt+F12' }, { label: 'Find where it is used', key: 'Shift+F12' }, { label: 'Rename the label…', key: 'F2', run: () => renameLabel() }, '-', cut[1], COMMENT, PDF, ASK] }),
     text: () => ({ label: 'Text', rows: [...cut, '-', INSERT, FORMAT, '-', COMMENT, ...(translated ? [{ label: 'Show the text you wrote', run: () => details('own') }] : []), PDF, ASK] }),
   };
-  MENUS.label = MENUS.ref; MENUS.figure = () => ({ label: 'Figure R-3f9a1c72', rows: [{ label: 'Look at the figure', run: () => hover() }, { label: 'Open the notebook that made it', run: () => Files.leave('Analysis', 'notebook.html') }, { label: 'Choose another figure…', run: () => insert('figure') }, '-', cut[1], COMMENT, PDF, ASK] });
+  MENUS.label = MENUS.ref; MENUS.figure = () => ({ label: 'Figure R-3f9a1c72', rows: [{ label: 'Look at the figure', run: () => hover() }, { label: 'Open the notebook that made it', run: () => Files.leave('Analysis', 'notebook.html') }, ...(newer ? [{ label: 'Use the newer one', run: () => { newer = false; hover(); } }] : []), { label: 'Choose another figure…', run: () => insert('figure') }, '-', cut[1], COMMENT, PDF, ASK] });
   MENUS.claim = () => ({ label: 'Claim C-004', rows: [{ label: 'Show claim C-004', run: () => details('claim') }, { label: 'Open in Claims', run: () => Files.leave('Claims', 'ledger.html') }, { label: 'Remove the link' }, '-', COMMENT, ASK] });
   const kindOf = (t) => { const o = t.closest('[data-obj]'); return o ? o.dataset.obj : 'text'; };
   context(code, (t) => MENUS[kindOf(t)]());
@@ -332,7 +332,8 @@
   document.addEventListener('keydown', (event) => { if (!(event.ctrlKey && event.altKey)) return; const k = event.key.toLowerCase(); const run = { m: () => compose(false), n: () => compose(true), c: () => insert('citation'), j: () => say('The PDF goes to this line') }[k]; if (run) { event.preventDefault(); run(); } });
 
   const FIG = '<svg class="fig" viewBox="0 0 200 70" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M18 4v56h176"/><rect x="40" y="26" width="28" height="24"/><rect x="92" y="14" width="28" height="30"/><rect x="144" y="32" width="28" height="18"/><path d="M54 14v12M54 50v6M106 6v8M106 44v10M158 24v8M158 50v6M40 38h28M92 28h28M144 42h28"/></svg>';
-  function hover(lost) { const h = $('#ms-hover'); h.hidden = false; h.innerHTML = lost ? '<b>Residuals against fitted life</b><span class="is-inconclusive">It changed since it was kept, so the PDF shows ?? in its place.</span> Keep it again in the notebook.' : `${FIG}<b>Cycles to failure by batch</b><span class="meta">fatigue-sn-fit.ipynb, cell 5. <i>n</i> = 48</span>`; h.closest('.code-line').scrollIntoView({ block: 'center' }); }
+  let newer = false;
+  function hover(lost) { const h = $('#ms-hover'); h.hidden = false; h.innerHTML = lost ? '<b>Residuals against fitted life</b><span class="is-inconclusive">It changed since it was kept, so the PDF shows ?? in its place.</span> Keep it again in the notebook.' : `${FIG}<b>Cycles to failure by batch</b><span class="meta">fatigue-sn-fit.ipynb, cell 5. <i>n</i> = 48</span>${newer ? '<span class="is-inconclusive">There is a newer one. The PDF shows this one until you choose it.</span>' : ''}`; h.closest('.code-line').scrollIntoView({ block: 'center' }); }
   const fig = $('#code [data-obj="figure"]'); fig.addEventListener('mouseenter', () => hover()); fig.addEventListener('mouseleave', () => { $('#ms-hover').hidden = true; });
 
   /* ---------- "…" ---------- */
@@ -375,7 +376,7 @@
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
     'no-bar': () => showBar(false),
     'complete-insert': () => { at(25); $('.code-line[data-ln="25"]').scrollIntoView({ block: 'center' }); },
-    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), visual: () => visual(true), suggesting: () => suggest(true),
+    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), 'hover-newer': () => { newer = true; hover(); }, visual: () => visual(true), suggesting: () => suggest(true),
     /* The words the person suggests are in the text they see, and in the file only once they are accepted. */
     suggested: () => { suggest(true); const l = $('.code-line[data-ln="14"] .lc'); l.innerHTML = l.innerHTML.replace('service, yet', 'service, <span data-card="own"><del class="tc by-3">yet</del> <ins class="tc by-3">but</ins></span>'); order.unshift('own'); FilesDock('review'); drawReview('own'); },
     resolved: () => { filter = 'Resolved'; FilesDock('review'); drawReview(null); }, translate, 'agent-writes': rewrite,

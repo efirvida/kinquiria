@@ -85,6 +85,8 @@ const artifactChoiceOptional = {
   composed: nonEmpty(),
   /** When it was kept, as an ISO date. */
   keptAt: nonEmpty(),
+  /** What was kept since from the same place, when it is not the same. `id`: what the text would name to have it instead. */
+  newer: object({ title: nonEmpty() }, { id: nonEmpty() }),
   reason: nonEmpty(),
 } as const;
 

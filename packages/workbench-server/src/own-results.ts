@@ -88,6 +88,8 @@ function sameOrigin(a: Provenance, b: Provenance): boolean {
 }
 
 export interface NewerResult {
+  /** The reference that names it, when it has one: what a text would name instead. */
+  readonly id?: string;
   readonly title: string;
   readonly artifact: string;
   readonly hash: string;
@@ -118,5 +120,10 @@ export function newerResult(
   const named = (kept?.references ?? listReferences(projectDir)).find(
     (one) => (one.type === "figure" || one.type === "table") && one.anchor.artifact === path,
   );
-  return { title: named?.title ?? later.name, artifact: path, hash: later.hash };
+  return {
+    ...(named === undefined ? {} : { id: named.id }),
+    title: named?.title ?? later.name,
+    artifact: path,
+    hash: later.hash,
+  };
 }

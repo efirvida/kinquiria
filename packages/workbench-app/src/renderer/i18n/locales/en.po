@@ -865,6 +865,11 @@ msgstr "{0} from what you drew"
 msgid "{0} has {1} words; the journal takes {2}"
 msgstr "{0} has {1} words; the journal takes {2}"
 
+#. placeholder {0}: v("title")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} has a newer one"
+msgstr "{0} has a newer one"
+
 #. placeholder {0}: v("key")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has an expression of concern"
@@ -11695,6 +11700,15 @@ msgstr "it was decided already"
 msgid "It was excluded from {library}, so it is deleted from there too."
 msgstr "It was excluded from {library}, so it is deleted from there too."
 
+#: src/renderer/views/files/check/words.ts
+msgid "It was kept again since, and it is not the same."
+msgstr "It was kept again since, and it is not the same."
+
+#. placeholder {0}: v("newer")
+#: src/renderer/views/files/check/words.ts
+msgid "It was kept again since, as {0}, and it is not the same."
+msgstr "It was kept again since, as {0}, and it is not the same."
+
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
 msgstr "It was not saved"
@@ -11819,6 +11833,15 @@ msgstr "Its result is in this conversation."
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its sources"
 msgstr "its sources"
+
+#. placeholder {0}: v("now")
+#: src/renderer/views/files/check/words.ts
+msgid "Its table was kept again, and says {0}."
+msgstr "Its table was kept again, and says {0}."
+
+#: src/renderer/views/files/check/words.ts
+msgid "Its table was kept again, and the new one does not have this number."
+msgstr "Its table was kept again, and the new one does not have this number."
 
 #: src/renderer/views/files/check/words.ts
 msgid "Its titles, years and authors are the ones of the library."
@@ -22520,6 +22543,10 @@ msgstr "the PDF of that passage is not in the library, so the passage cannot be 
 msgid "The PDF shows ?? in its place."
 msgstr "The PDF shows ?? in its place."
 
+#: src/renderer/views/files/check/words.ts
+msgid "The PDF shows the one the text names until you choose the newer one."
+msgstr "The PDF shows the one the text names until you choose the newer one."
+
 #: src/renderer/ui/Citation.tsx
 msgid "The PDF was replaced, and this passage was not found in the new one."
 msgstr "The PDF was replaced, and this passage was not found in the new one."
@@ -22952,6 +22979,11 @@ msgstr "the text"
 msgid "The text"
 msgstr "The text"
 
+#. placeholder {0}: v("value")
+#: src/renderer/views/files/check/words.ts
+msgid "The text and the PDF keep {0} until you choose another."
+msgstr "The text and the PDF keep {0} until you choose another."
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
 msgstr "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
@@ -23039,6 +23071,11 @@ msgstr "The title is kept as you typed it."
 #: src/renderer/views/files/Compare.tsx
 msgid "The two texts say the same."
 msgstr "The two texts say the same."
+
+#. placeholder {0}: v("value")
+#: src/renderer/views/files/check/words.ts
+msgid "The value {0} has a newer one"
+msgstr "The value {0} has a newer one"
 
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
@@ -23320,6 +23357,10 @@ msgstr "There is a newer one: {0}"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
 msgstr "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
+
+#: src/renderer/viewers/manuscript/FigureCard.tsx
+msgid "There is a newer one. The PDF shows this one until you choose it."
+msgstr "There is a newer one. The PDF shows this one until you choose it."
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "There is already a folder with this name there."
@@ -24835,6 +24876,10 @@ msgstr "Use it by default in this project"
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Use the counts of {0}"
 msgstr "Use the counts of {0}"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Use the newer one"
+msgstr "Use the newer one"
 
 #: src/renderer/ui/ChangedOutside.tsx
 msgid "Use the other one"

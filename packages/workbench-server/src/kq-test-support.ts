@@ -72,7 +72,14 @@ function recordPath(h: Harness, file: string): string {
 /** A kept output as the notebook keeps it (`artifacts/<file>` and its sidecar) and the reference made from it. */
 export function keepFigure(
   h: Harness,
-  options: { id: string; file?: string; bytes?: Buffer; title?: string; sidecar?: boolean },
+  options: {
+    id: string;
+    file?: string;
+    bytes?: Buffer;
+    title?: string;
+    sidecar?: boolean;
+    createdAt?: string;
+  },
 ): { path: string; bytes: Buffer } {
   const file = options.file ?? "fatigue-cell-3-output-1.png";
   const bytes = options.bytes ?? png();
@@ -90,7 +97,7 @@ export function keepFigure(
         mime: "image/png",
         bytes: bytes.length,
         hash: contentHash(bytes),
-        createdAt: "2026-12-01T10:00:00.000Z",
+        createdAt: options.createdAt ?? "2026-12-01T10:00:00.000Z",
         source: {
           notebook: "analysis/coupons.ipynb",
           cellIndex: 2,

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { button, choose } from "./files-parity.ts";
 import { type LibraryApp, test } from "./library-app.ts";
-import { caret, dock, openState, source, typed, words } from "./manuscript-parity.ts";
+import { caret, dock, keepNewerFigure, openState, source, typed, words } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 
@@ -142,6 +142,25 @@ test("a kept figure has a menu of its own: it is looked at, and another one is c
   await menu.getByRole("menuitem", { name: "Choose another figure…" }).click();
   await expect(page.getByRole("dialog", { name: "Insert a figure" })).toBeVisible();
   await button(page, "Cancel").click();
+});
+
+test("a figure that was kept again says so, and the newer one takes its place when the person chooses it", async ({ page, app }) => {
+  await open(page, app);
+  await caret(page, 28);
+  await words(page, "R-3f9a1c72").click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Figure R-3f9a1c72" });
+  await expect(menu.getByRole("menuitem", { name: "Choose another figure…" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Use the newer one" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  keepNewerFigure(app);
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await words(page, "R-3f9a1c72").click({ button: "right" });
+    await expect(menu.getByRole("menuitem", { name: "Use the newer one" })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await menu.getByRole("menuitem", { name: "Use the newer one" }).click();
+  await expect.poll(() => typed(page)).toContain("{R-5e71b0d3}");
+  expect(await typed(page)).not.toContain("{R-3f9a1c72}");
 });
 
 test("F12 goes to where a label is defined, and Shift+F12 looks for where it is used", async ({ page, app }) => {
