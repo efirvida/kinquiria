@@ -1,4 +1,3 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf } from "../../bridge/refusal.ts";
 
 /**

@@ -11,6 +11,7 @@ import {
   ingestProviderJson,
   normalizeIdentifier,
 } from "@kinquiria/library";
+import { type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 export type LookupFields = Methods["imports.lookupDoi"]["result"]["fields"];
@@ -47,7 +48,9 @@ function knownFields(source: Record<string, unknown>): LookupFields {
 export const providerName = (provider: LookupProvider) =>
   provider === "crossref" ? "Crossref" : "OpenAlex";
 
-export const NO_GRANT_MESSAGE = "this build has no network grant; online lookup is unavailable";
+/** The build may not go online: what every lookup of a DOI says then. */
+export const noNetworkGrant = (): MethodError =>
+  refusal("network_not_granted", "this build has no network grant; online lookup is unavailable");
 
 /** Every client without a network grant refuses with this phrase; it is never a "nothing found". */
 const NO_NETWORK = /no network grant/i;

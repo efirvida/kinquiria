@@ -4,8 +4,6 @@
  * same confirmation dialog as the other record-changing tools.
  */
 
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import {
   approveTaxonomy,
   currentTaxonomy,
@@ -15,20 +13,12 @@ import {
   type TaxonomyVersion,
   taxonomyVersions,
 } from "@kinquiria/library";
-import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { libraryRoot } from "./curation-tools.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
 interface Where {
   readonly workspace: string;
   readonly libraryRoot: string;
-}
-
-/** The library a request names; `reading` when nothing is written, so a tree that has not moved is not walked again. */
-function libraryRoot(request: Where, reading = false): string {
-  const root = workspacePath(request.workspace, request.libraryRoot);
-  assertLedgerTree(request.workspace, root, { reading });
-  if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
-  return root;
 }
 
 export function readTaxonomies(request: Where & { readonly taxonomyId?: string }): {

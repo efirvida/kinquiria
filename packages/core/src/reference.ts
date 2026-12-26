@@ -11,6 +11,7 @@
  */
 
 import type { ValidationProblem } from "./events.js";
+import { isNonEmptyString, isNonNegativeInteger, isPlainObject } from "./guards.js";
 import { type Locator, type Selector, type TextQuoteSelector, validateLocator } from "./locator.js";
 
 /** The proposed first set of types (ADR-0063 decision 3). The set is data and may grow. */
@@ -139,22 +140,10 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})
 export const isReferenceId = (value: unknown): value is string =>
   typeof value === "string" && ID.test(value);
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
 /** A relative POSIX path that stays inside the project. */
 function isProjectPath(value: unknown): value is string {
   if (!isNonEmptyString(value) || value.startsWith("/") || value.includes("\\")) return false;
   return value.split("/").every((part) => part !== "" && part !== "." && part !== "..");
-}
-
-function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function isHttpUrl(value: unknown): value is string {

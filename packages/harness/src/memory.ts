@@ -6,6 +6,7 @@
  * Engram cannot be reached the result says so: memory is never silently empty.
  */
 
+import { envSetting } from "./env.js";
 import { readProject } from "./project.js";
 
 export const MEMORY_TYPES = [
@@ -45,7 +46,7 @@ export type Unavailable = { readonly status: "unavailable"; readonly reason: str
 export type MemoryResult<T> = ({ readonly status: "ok" } & T) | Unavailable;
 
 export interface MemoryOptions {
-  /** Engram's HTTP API. Default: GS_ENGRAM_URL, else http://127.0.0.1:7437. */
+  /** Engram's HTTP API. Default: KINQUIRIA_ENGRAM_URL, else http://127.0.0.1:7437. */
   readonly baseUrl?: string;
   readonly token?: string;
   readonly timeoutMs?: number;
@@ -86,7 +87,7 @@ export class EngramMemory {
     private readonly directory: string,
     options: MemoryOptions = {},
   ) {
-    this.#base = (options.baseUrl ?? process.env.GS_ENGRAM_URL ?? "http://127.0.0.1:7437").replace(
+    this.#base = (options.baseUrl ?? envSetting("ENGRAM_URL") ?? "http://127.0.0.1:7437").replace(
       /\/+$/,
       "",
     );

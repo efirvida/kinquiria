@@ -187,9 +187,9 @@ const OPEN_COPY_SOURCES: ReadonlySet<AttemptSource> = new Set([
   "core",
 ]);
 
-/** With GS_TRACE_FULLTEXTS set: the start of an HTML body served where a file was expected. No headers, no cookies. */
+/** With KINQUIRIA_TRACE_FULLTEXTS set: the start of an HTML body served where a file was expected. No headers, no cookies. */
 function traceBody(url: string, body: string): void {
-  const file = process.env.GS_TRACE_FULLTEXTS;
+  const file = process.env.KINQUIRIA_TRACE_FULLTEXTS ?? process.env.GS_TRACE_FULLTEXTS;
   if (!file) return;
   appendFileSync(
     file,

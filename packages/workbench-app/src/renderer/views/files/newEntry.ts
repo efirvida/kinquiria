@@ -1,7 +1,5 @@
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { checkedBy, checkTab } from "./check/check-tab.ts";
 
 /** The checks on a name typed for a new file or folder, or over an entry's own, before the server is asked. */

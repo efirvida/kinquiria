@@ -1,11 +1,4 @@
-import {
-  blankCell,
-  linesOf,
-  textOf,
-  withText,
-  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-} from "./cells.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { blankCell, linesOf, textOf, withText } from "./cells.ts";
 import { blockEnd, hiddenKeys } from "./collapse.ts";
 import type { NbCell, Row } from "./types";
 
@@ -184,14 +177,6 @@ export function insertCell(
     return insert(rows, Math.max(0, place), [made], text !== "");
   };
 }
-
-/** The cell at the end of an empty notebook, and after the active cell of any other. */
-export const insertAtEnd =
-  (kind: "code" | "markdown"): Op =>
-  (rows, sel, env) => {
-    const place = rows.length === 0 ? 0 : placeFor(rows, sel, "below");
-    return insert(rows, Math.max(0, place), [rowFor(blankCell(kind, env.id()), env)], false);
-  };
 
 /** D D, X: the selected cells go; the cell that takes their place (else the one before) is selected. */
 export const deleteCells: Op = (rows, sel) => {

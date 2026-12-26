@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { useHasModel } from "../../../ui/AgentModel";

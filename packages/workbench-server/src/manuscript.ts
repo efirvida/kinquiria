@@ -32,13 +32,13 @@ import {
   proposeChange,
   suggestChange,
   withdrawSuggestion,
-  workspacePath,
 } from "@kinquiria/harness";
 import { detectLanguage, UNDETERMINED } from "@kinquiria/library";
 import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
 import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { errno } from "./file-io.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
@@ -70,6 +70,7 @@ import {
 import { createManuscriptComments } from "./manuscript-comments.js";
 import type { Methods } from "./methods.js";
 import { createSigner, personActorId, type Signer } from "./person.js";
+import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";
 import {
@@ -171,7 +172,6 @@ const BUILD_LOG_BYTES = 256 * 1024;
 
 const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 /** The language of a passage, read from its words without its commands and formulas; undefined when it cannot be told. */
 function languageOf(tex: string): string | undefined {
@@ -206,13 +206,10 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       },
     });
 
-  const confine = (path: string): { root: string; target: string; rel: string } => {
-    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
-    // Resolved per call: the harness check realpaths the root itself.
-    const root = realpathSync(options.projectDir);
-    const target = workspacePath(options.projectDir, path);
-    if (!isTex(target)) throw refusal("rejected", "not a .tex file");
-    return { root, target, rel: posix(relative(root, target)) };
+  const confine = (path: string): ProjectPath => {
+    const place = confineToProject(options.projectDir, path, "files");
+    if (!isTex(place.target)) throw refusal("rejected", "not a .tex file");
+    return place;
   };
 
   const signer = options.signer ?? createSigner(personActorId);
@@ -326,7 +323,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           bytes,
           baseRevision: params.baseRevision,
           limit: MAX_TEX_BYTES,
-          tooLarge: "text too large",
+          tooLarge: () => refusal("rejected", "text too large"),
         });
       }),
     );
@@ -757,7 +754,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             bytes: await documents.bytesFor(target, next, MAX_TEX_BYTES),
             baseRevision: revisionOf(bytes),
             limit: MAX_TEX_BYTES,
-            tooLarge: "text too large",
+            tooLarge: () => refusal("rejected", "text too large"),
           });
           changed.push({ path: rel, count: uses.length, revision: saved.revision });
         }

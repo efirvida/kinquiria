@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { checkName, reasonOf } from "../src/renderer/views/files/newEntry.ts";
 
 test("a file name goes under the folder, and the root has no prefix", () => {

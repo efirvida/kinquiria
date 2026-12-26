@@ -5,7 +5,7 @@
  * `BlockRegion` system, plus the tables' cell texts and the members and versions used.
  *
  * The extractor only reads that JSON. It imports no PDF engine, so a text made from this asset can be
- * reproduced on a machine where an engine (a native addon) is missing: `docs/research/pdf-parser-migration.md`.
+ * reproduced on a machine where an engine (a native addon) is missing.
  */
 
 import {

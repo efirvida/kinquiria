@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { isReferenceId, type Reference } from "@kinquiria/core";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
+import { errno } from "./file-io.js";
 import { FILE_PASSAGE } from "./kq-cite.js";
 import { noteBody } from "./kq-notes.js";
 import { splitValueName } from "./kq-values.js";
@@ -113,7 +114,6 @@ export interface Resolvers {
 
 const SAFE_NAME = /^[A-Za-z0-9._:/+@-]+$/;
 const sha = (data: Buffer | string) => `sha256:${createHash("sha256").update(data).digest("hex")}`;
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 const FIXED_MACROS: readonly (readonly [KqMacroName, string, string])[] = [
   ["kqfigure", "fig@", "[2][]{\\kq@call{fig@}{#2}{#1}}"],
   ["kqcaption", "cap@", "[1]{\\kq@call{cap@}{#1}{}}"],

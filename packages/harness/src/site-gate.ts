@@ -13,6 +13,7 @@ import {
   readLandingPage,
   SiteBlockedError,
 } from "@kinquiria/discovery";
+import { envSetting } from "./env.js";
 
 /** The workbench's browser: its own lasting session, and a visible window for a check. */
 export interface BrowserSession {
@@ -68,9 +69,9 @@ const hostOf = (url: string) => {
   }
 };
 
-/** A trace of the gate's decisions, for diagnosing a live run: set GS_TRACE_FULLTEXTS to a file. */
+/** A trace of the gate's decisions, for diagnosing a live run: set KINQUIRIA_TRACE_FULLTEXTS to a file. */
 function trace(what: string, data: Record<string, unknown>): void {
-  const file = process.env.GS_TRACE_FULLTEXTS;
+  const file = envSetting("TRACE_FULLTEXTS");
   if (!file) return;
   appendFileSync(
     file,

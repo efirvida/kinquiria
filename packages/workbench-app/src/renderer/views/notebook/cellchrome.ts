@@ -1,3 +1,4 @@
+import { joined } from "./cells.ts";
 import type { NbCell, NbOutput, Phase } from "./types";
 
 /**
@@ -100,13 +101,6 @@ export function traceBody(
 
 /** The kind of output a person can make a note or a reference from. */
 export type Rich = "figure" | "table";
-
-const joined = (value: unknown): string | undefined =>
-  typeof value === "string"
-    ? value
-    : Array.isArray(value) && value.every((part) => typeof part === "string")
-      ? value.join("")
-      : undefined;
 
 /** A figure is an image; a table is HTML that holds one. What an output is does not change how it is shown. */
 export function richKind(output: NbOutput): Rich | undefined {

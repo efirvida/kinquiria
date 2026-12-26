@@ -1,5 +1,4 @@
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 
 /**
@@ -7,7 +6,6 @@ import { i18n } from "../../i18n/language.ts";
  * (docs/design/mockups/project-cell.js, keyword-dock.js, vocabulary-fixture.js `toggleProject`). Pure: no React, no bridge.
  */
 
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { HREF, mapHref, noteHref } from "../../route.ts";
 
 export type ProjectKind = "keyword" | "term" | "theme";

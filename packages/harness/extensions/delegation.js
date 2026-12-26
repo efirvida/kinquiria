@@ -8,13 +8,13 @@ import { parentModel, personOverride } from "../dist/delegation/override.js";
 import { KIND_OF, childThinking, panelModels, routeFor, routedCeiling } from "../dist/delegation/routes.js";
 import { loadLenses } from "../dist/lenses.js";
 import { recordChecks } from "../dist/write-tools.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const posture = { type: "string", enum: ["scout", "reader", "analyst", "writer", "reviewer"] };
 const thinking = { type: "string", enum: ["low", "medium", "high"] };
 const subject = { type: "object", properties: { kind: string, id: string, revision: string }, required: ["kind", "id", "revision"], additionalProperties: false };
 const LENSES = loadLenses().lenses.map(lens => lens.id);
-const result = details => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 
 /** Work that the agent hands over, in the application: each task runs beside this session, on the models it holds. */
 export default function delegation(pi) {

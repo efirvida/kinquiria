@@ -1,5 +1,5 @@
 /**
- * refs.bib is generated from the library, never typed — ARCHITECTURE.md §16.3.
+ * refs.bib is generated from the library, never typed.
  *
  * Entries are keyed by the stable internal source id, not by an import-scoped
  * citekey. Fields the library does not hold are reported, not invented.

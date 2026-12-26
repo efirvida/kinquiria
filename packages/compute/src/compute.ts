@@ -1,5 +1,5 @@
 /**
- * Remote-compute contract (ARCHITECTURE.md §15.5, OQ9, M5). A Run is submitted
+ * Remote-compute contract. A Run is submitted
  * only inside an explicit Grant, lives on disk with an external handle, and is
  * reconciled against the backend, so it survives a dead session. The backend is
  * an interface: no real provider is bundled and none has been exercised.

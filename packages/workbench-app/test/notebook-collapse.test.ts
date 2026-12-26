@@ -33,8 +33,8 @@ import type { NbCell, Notebook, Row } from "../src/renderer/views/notebook/types
 
 /**
  * Hidden outputs (`O`) and collapsed headings (←/→), ADR-0064 decision 1. The behaviours are those of JupyterLab 4.6.5
- * (docs/research/jupyterlab-notebook-ux-inventory.md: §3.2 `move-cursor-heading-above-or-collapse` / `…below-or-expand`,
- * B20 "selecting a h1 and ← hid every cell under it", B21 "the output bar collapses the output", §3.3 hide/show outputs).
+ * (`move-cursor-heading-above-or-collapse` / `…below-or-expand`,
+ * "selecting a h1 and ← hid every cell under it", "the output bar collapses the output", hide/show outputs).
  */
 
 const code = (id: string, source: string, outputs = true): NbCell =>

@@ -42,6 +42,7 @@ import { InvalidParams, MethodError, type NoteUse, refusal } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, writeNote } from "./notebook-notes.js";
+import { confineToProject } from "./project-path.js";
 
 /** The most a note is, read or written: a note is words, and a view holds all of it. */
 export const MAX_NOTE_BYTES = 512 * 1024;
@@ -191,7 +192,7 @@ export function createNotesService(options: {
    * file of a library that the note was moved to when it was shared.
    */
   function confine(path: string): { target: string; rel: string } {
-    const target = workspacePath(options.projectDir, path);
+    const { target } = confineToProject(options.projectDir, path, "application");
     if (dirname(target) !== folder() || !/\.md$/i.test(basename(target)))
       throw refusal("rejected", "not a note");
     return {
@@ -446,7 +447,7 @@ export function createNotesService(options: {
       bytes: Buffer.from(next(bytes.toString("utf8")), "utf8"),
       baseRevision: revisionOf(bytes),
       limit: MAX_NOTE_BYTES,
-      tooLarge: "content too large",
+      tooLarge: () => refusal("rejected", "content too large"),
     });
     return revision;
   }
@@ -664,7 +665,7 @@ export function createNotesService(options: {
         bytes,
         baseRevision: params.baseRevision,
         limit: MAX_NOTE_BYTES,
-        tooLarge: "content too large",
+        tooLarge: () => refusal("rejected", "content too large"),
       });
     },
 

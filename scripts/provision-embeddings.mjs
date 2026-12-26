@@ -7,7 +7,7 @@
  *   node scripts/provision-embeddings.mjs --module <dir>     use @huggingface/transformers installed under <dir>/node_modules
  *
  * Destination: <app home>/models/embeddings, where the data folder is KINQUIRIA_DATA_HOME, KINQUIRIA_HOME or ~/.kinquiria. To remove
- * the model, delete that directory. See docs/research/retrieval-index.md.
+ * the model, delete that directory. See ADR-0018.
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

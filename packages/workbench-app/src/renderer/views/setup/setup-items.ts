@@ -1,8 +1,6 @@
 import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { size as formatSize } from "../environments/format.ts";
 
 /** What the application can download for a person (setup-items.js of the mockups): its state on this computer, in words. */

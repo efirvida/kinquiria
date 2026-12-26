@@ -2,8 +2,7 @@
  * The bundled low-fidelity layout reader (ADR-0032 decision 6) as a `PdfStructureProvider`: a per-purpose
  * router over `pdfjs-dist` (text, headings, embedded images) and `@llamaindex/liteparse` (tables and layout
  * blocks), with one filter, caption proximity, deciding which images are figures. The rules are data
- * (`lowfi-rules.ts`); the measured logic is ported from `experiments/pdf-eval` (`align.mjs`,
- * `adapters/ensemble.mjs`).
+ * (`lowfi-rules.ts`).
  *
  * The raw output is `pdf-layout@1` (`lowfi-layout.ts`), stored as an asset derived from the PDF and read by
  * `pdf-layout-json@1`, which runs no engine. `liteparse` is an optional dependency with a native addon:
@@ -34,7 +33,7 @@ import {
 } from "./lowfi-layout.js";
 import { LOWFI_RULES, type LowFiRules } from "./lowfi-rules.js";
 import { PDF_LIMITS } from "./pdf.js";
-import { loadPdfjs } from "./pdfjs.js";
+import { loadPdfjs, multiply } from "./pdfjs.js";
 import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
 // ---- members ---------------------------------------------------------------------------------
@@ -110,20 +109,6 @@ interface PdfjsImages {
     readonly images: readonly BlockRegion[];
     readonly drawings?: readonly BlockRegion[];
   }[];
-}
-
-/** Matrix product `a · b` of two PDF 2×3 affine matrices. */
-function multiply(a: readonly number[], b: readonly number[]): number[] {
-  const [a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0] = a;
-  const [b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0] = b;
-  return [
-    a0 * b0 + a2 * b1,
-    a1 * b0 + a3 * b1,
-    a0 * b2 + a2 * b3,
-    a1 * b2 + a3 * b3,
-    a0 * b4 + a2 * b5 + a4,
-    a1 * b4 + a3 * b5 + a5,
-  ];
 }
 
 /** Boxes of the images each page paints, in the displayed page (CropBox origin at the top-left). */
@@ -269,7 +254,7 @@ export function drawnParts(
     .sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
-// ---- geometry (ported from experiments/pdf-eval/align.mjs) ------------------------------------
+// ---- geometry ------------------------------------------------------------------------------------
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const roundRegion = (r: BlockRegion): BlockRegion => ({

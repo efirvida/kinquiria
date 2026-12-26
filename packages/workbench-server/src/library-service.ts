@@ -108,7 +108,7 @@ import {
   type KeyMap,
 } from "./citation-keys.js";
 import { refusingHttp } from "./discover.js";
-import { lookupDoiFields, NO_GRANT_MESSAGE, storedFields } from "./doi-lookup.js";
+import { lookupDoiFields, noNetworkGrant, storedFields } from "./doi-lookup.js";
 import { doiMatchOf } from "./doi-matching.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
@@ -896,9 +896,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
     qualifiedRef: string,
     dependants: Awaited<ReturnType<typeof dependantsOf>>,
   ) =>
-    new MethodError(
+    refusal(
       "has_dependants",
-      `${qualifiedRef} cannot be deleted: ${describeDependants(dependants)} rest on it. Retract the source in the ledger and settle those first, or exclude it instead`,
+      "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead",
+      { qualifiedRef, dependants: describeDependants(dependants) },
     );
 
   /** Bring an excluded reference back as itself (same id, its edits and PDF). Undefined when it is no longer excluded. */
@@ -2129,7 +2130,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           options.http ?? refusingHttp(),
           options.now().toISOString(),
         );
-        if (asked === "no_grant") throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+        if (asked === "no_grant") throw noNetworkGrant();
         if (asked === "unreachable")
           throw refusal("offline", "offline: Crossref did not answer; try again later");
         options.changed(record.document.libraryId);
@@ -2195,8 +2196,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
         const found = await lookupDoiFields(normal.value, options.http ?? refusingHttp());
         if (found.status === "invalid")
           throw new InvalidParams(`"${params.doi}" is not a valid DOI`);
-        if (found.status === "no_grant")
-          throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+        if (found.status === "no_grant") throw noNetworkGrant();
         if (found.status === "unreachable")
           throw refusal(
             "offline",
@@ -2256,8 +2256,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           : held({ [sought.kind]: sought.value }, "");
       if (known !== undefined) return known;
       const found = await findReference(sought, options.http ?? refusingHttp());
-      if (found.status === "no_grant")
-        throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+      if (found.status === "no_grant") throw noNetworkGrant();
       if (found.status === "unreachable")
         throw refusal(
           "offline",
@@ -2411,10 +2410,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
             sourceId: decision.sourceId,
           });
         if (decision.kind === "pending")
-          throw new MethodError(
-            "rejected",
-            `${params.libraryId} cannot take ${params.id} alone: ${decision.reason}${decision.detail === undefined ? "" : ` (${decision.detail})`}`,
-          );
+          throw refusal("rejected", "{libraryId} cannot take {id} alone: {reason}", {
+            libraryId: params.libraryId,
+            id: params.id,
+            reason: `${decision.reason}${decision.detail === undefined ? "" : ` (${decision.detail})`}`,
+          });
         const importId = `I-${String(loadCatalogState(root).state.imports.length + 1).padStart(4, "0")}`;
         const outcome = await admitImport({
           root,
@@ -2458,9 +2458,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
         });
         options.changed(params.libraryId);
         if (attachProblem !== undefined)
-          throw new MethodError(
+          throw refusal(
             "rejected",
-            `${params.id} was added as ${admitted.sourceId}, but its PDF could not be attached: ${attachProblem}`,
+            "{id} was added as {sourceId}, but its PDF could not be attached: {problem}",
+            { id: params.id, sourceId: admitted.sourceId, problem: attachProblem },
           );
         return {
           id: params.id,

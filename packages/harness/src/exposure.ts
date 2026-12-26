@@ -45,7 +45,7 @@ function result(details: Record<string, unknown>) {
 }
 
 /**
- * Lazy exposure (ARCHITECTURE.md §10.4): the model is told the namespaces and gets three tools.
+ * Lazy exposure: the model is told the namespaces and gets three tools.
  * A capability's own tool is registered but inactive until `capability_describe` activates it,
  * so the declared tool payload grows with capabilities used, not with capabilities installed.
  *

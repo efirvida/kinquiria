@@ -7,14 +7,16 @@
  */
 import { realpathSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
-import { basename, dirname, extname, join, posix as posixPath, relative, sep } from "node:path";
+import { basename, dirname, extname, join, posix as posixPath } from "node:path";
 import { layoutPath, parseNote } from "@kinquiria/core";
 import { type NoteLibrary, noteFile, workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { errno } from "./file-io.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import { readJson } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
+import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
@@ -38,9 +40,7 @@ export interface MapServiceOptions {
   readonly documents?: DocumentService;
 }
 
-const posix = (path: string) => path.split(sep).join("/");
 const isCanvas = (path: string) => extname(path).toLowerCase() === ".canvas";
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 const IMAGE_EXTENSIONS = new Set([
   ".png",
@@ -139,12 +139,10 @@ export function createMapService(options: MapServiceOptions) {
         for (const path of paths) options.changed(path, revisions[path] as string);
       },
     });
-  const confine = (path: string): { target: string; rel: string } => {
-    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
-    const root = realpathSync(options.projectDir);
-    const target = workspacePath(options.projectDir, path);
-    if (!isCanvas(target)) throw refusal("rejected", "not a .canvas file");
-    return { target, rel: posix(relative(root, target)) };
+  const confine = (path: string): ProjectPath => {
+    const place = confineToProject(options.projectDir, path, "files");
+    if (!isCanvas(place.target)) throw refusal("rejected", "not a .canvas file");
+    return place;
   };
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
@@ -293,7 +291,7 @@ export function createMapService(options: MapServiceOptions) {
           bytes: Buffer.from(serializeCanvas(params.canvas), "utf8"),
           baseRevision: params.baseRevision,
           limit: MAX_CANVAS_BYTES,
-          tooLarge: "canvas too large",
+          tooLarge: () => refusal("rejected", "canvas too large"),
         });
       }),
     );

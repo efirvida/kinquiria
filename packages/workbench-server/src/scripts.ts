@@ -174,7 +174,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
           number === 1 ? "Untitled.py" : `Untitled-${number}.py`,
         ),
       { text: data === undefined ? "" : await documents.codeReading(data) },
-      "the script could not be created",
+      () => refusal("rejected", "the script could not be created"),
     );
 
   /** A notebook with the script's code, beside it: the script stays as it is. */
@@ -187,7 +187,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
       return documents.createFree(
         (number) => `${stem}${number === 1 ? "" : `-${number}`}.ipynb`,
         { json: cells.length === 0 ? empty : { ...empty, cells } },
-        "the notebook could not be created",
+        () => refusal("rejected", "the notebook could not be created"),
       );
     });
 

@@ -4,7 +4,7 @@
  * `workspacePath`, the same confinement as `files.read`; a reference goes through the library the
  * project reads. Nothing here needs a model or a network.
  */
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type FileHandle, open, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
@@ -18,6 +18,7 @@ import {
   readAsset,
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { sha256OfFile } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { readPrinted } from "./printed.js";
 import { READER_INBOX_PATH, READER_MAX_CHUNK } from "./reader-methods.js";
@@ -50,17 +51,6 @@ interface Opened {
 export function assetFile(root: string, byteHash: string): string {
   if (!HASH.test(byteHash)) throw new InvalidParams("params.byteHash: expected sha256:<64 hex>");
   return assetPath(root, byteHash);
-}
-
-async function hashOf(target: string): Promise<string> {
-  const hash = createHash("sha256");
-  const handle = await open(target, "r");
-  try {
-    for await (const chunk of handle.createReadStream()) hash.update(chunk as Buffer);
-  } finally {
-    await handle.close();
-  }
-  return `sha256:${hash.digest("hex")}`;
 }
 
 async function startsWithPdf(target: string): Promise<boolean> {
@@ -165,7 +155,7 @@ export function createReaderService(
     const key = `${found.target}\0${info.size}\0${info.mtimeMs}`;
     let byteHash = hashes.get(key);
     if (byteHash === undefined) {
-      byteHash = await hashOf(found.target);
+      byteHash = await sha256OfFile(found.target);
       if (hashes.size > 64) hashes.clear();
       hashes.set(key, byteHash);
     }

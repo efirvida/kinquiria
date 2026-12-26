@@ -1,5 +1,5 @@
 /**
- * Acceptance cases 11 and 14 of ARCHITECTURE.md §22.2.3.
+ * Acceptance cases 11 and 14 of ADR-0005.
  *
  * Case 11: preprint, publication and correction stay separate version records
  * joined by explicit relations, each able to pin the exact bytes it was read

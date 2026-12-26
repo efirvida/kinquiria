@@ -1,5 +1,5 @@
 /**
- * Acceptance case 12 of ARCHITECTURE.md §22.2.3: a wrong merge, then a split.
+ * Acceptance case 12 of ADR-0005: a wrong merge, then a split.
  *
  * The merge is an append-only decision, not a rewrite. History stays readable,
  * the mapping reverses through a second decision, and every version, edge and

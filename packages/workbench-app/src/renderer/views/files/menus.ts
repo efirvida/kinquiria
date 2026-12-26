@@ -1,12 +1,9 @@
 import { formatOf } from "@kinquiria/formats";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 import type { MenuRow } from "../../ui/Menu";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { choicesFor, viewerFor } from "../../viewers/index.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { askRow } from "../../viewers/shared/askRow.ts";
 import type { DocumentRead, HostRows, Workspace } from "../../viewers/types";
 

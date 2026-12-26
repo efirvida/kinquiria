@@ -1,15 +1,11 @@
 import { approveTaxonomyVersion, proposeTaxonomyVersion, readTaxonomies } from "../dist/index.js";
+import { dialog, result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const where = {
   workspace: { ...string, description: "Explicit authorized local workspace root" },
   libraryRoot: { ...string, description: "Existing library directory inside the workspace" },
 };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
-const dialog = (ctx, signal) => ({
-  hasUI: Boolean(ctx?.hasUI),
-  confirm: (title, message) => ctx.ui.confirm(title, message, { signal }),
-});
 const theme = {
   type: "object",
   properties: {

@@ -5,6 +5,7 @@
     "outDir": "dist/.types/renderer",
     "tsBuildInfoFile": "dist/.types/renderer.tsbuildinfo",
     "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true,
     "declarationMap": false,
     "sourceMap": false,
     "module": "ESNext",

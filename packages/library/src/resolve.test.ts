@@ -1,5 +1,5 @@
 /**
- * Resolution — ARCHITECTURE.md §22.2.2 step 3, ADR-0005.
+ * Resolution — ADR-0005.
  *
  * The resolver is a decision function: it never writes, never merges and never
  * creates a canonical source. It says "this entry is this existing source",

@@ -31,15 +31,6 @@ export function setTheme(mode: ThemeMode): void {
   else document.documentElement.setAttribute("data-theme", mode);
 }
 
-export function rememberTheme(mode: ThemeMode): void {
-  try {
-    localStorage.setItem(KEY, mode);
-  } catch {
-    // Ignored: the choice then lasts for this load only.
-  }
-  setTheme(mode);
-}
-
 export function applyTheme(search: string = location.search): void {
   setTheme(storedTheme(search));
 }

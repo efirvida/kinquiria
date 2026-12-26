@@ -1,5 +1,5 @@
 /**
- * Resumable handoff (ARCHITECTURE.md §21.4 M4): a deterministic, timestamp-free
+ * Resumable handoff: a deterministic, timestamp-free
  * reading of ledger state that another person or host can use without the
  * original session. It lists what is open, failed and alternative; it never
  * summarizes the research into a verdict (ADR-0001).

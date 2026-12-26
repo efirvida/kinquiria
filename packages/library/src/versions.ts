@@ -1,5 +1,5 @@
 /**
- * Explicit version attachment — ARCHITECTURE.md §22.2.1/§22.2.2, ADR-0005.
+ * Explicit version attachment — ADR-0005.
  *
  * Preprint, publication and correction are separate version records joined by
  * explicit relations. Nothing here infers that two metadata records are the same

@@ -7,7 +7,6 @@
  * out of the ledger journal. A message never echoes file content or a path outside the project.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { realpathSync } from "node:fs";
 import {
   constants,
   copyFile,
@@ -22,7 +21,7 @@ import {
   unlink,
   writeFile,
 } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, sep } from "node:path";
 import {
   candidatesOf,
   chooseViewer,
@@ -44,10 +43,9 @@ import {
   titleOf,
   validateContent,
 } from "@kinquiria/formats";
-import { workspacePath } from "@kinquiria/harness";
-import { refuseApplicationFolder } from "./application-folder.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
+import { errno, sha256OfFile } from "./file-io.js";
 import type { History, HistoryAuthor } from "./history.js";
 import {
   emptyNotebook,
@@ -58,6 +56,7 @@ import {
 } from "./ipynb.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
+import { confineToProject } from "./project-path.js";
 import { skippedPath } from "./project-scan.js";
 import { readViewerSettings } from "./viewers.js";
 
@@ -107,13 +106,11 @@ export interface Commit {
   /** The most the file may be, before and after the write. */
   readonly limit: number;
   /** The refusal for bytes above `limit`. */
-  readonly tooLarge: string;
+  readonly tooLarge: () => MethodError;
   /** Who writes it, for its versions. Default: the person. */
   readonly by?: HistoryAuthor;
 }
 
-const posix = (path: string) => path.split(sep).join("/");
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 const LEDGER_JOURNAL = /(^|\/)ledger\/journal(\/|$)/;
 
 /** The one `revisionOf`: `sha256:` and the hex of the bytes. */
@@ -132,25 +129,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
   const renameFn = options.renameFn ?? rename;
 
   /** The path inside the project, as the project names it. Resolved per call: the harness realpaths the root itself. */
-  const confine = (path: string): { root: string; target: string; rel: string } => {
-    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
-    const root = realpathSync(options.projectDir);
-    // Reads and every change go through here: the application's folder is not a folder of files (ADR-0067 d.7).
-    // Asked of the path as written, before the file system is looked at, so a path through a file is refused too.
-    refuseApplicationFolder(relative(root, resolve(root, path)));
-    let target: string;
-    try {
-      target = workspacePath(options.projectDir, path);
-    } catch (error) {
-      // Something on the way is a file, not a folder: there is nothing there.
-      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
-      throw error;
-    }
-    const rel = posix(relative(root, target));
-    if (rel === ".." || rel.startsWith("../") || isAbsolute(rel))
-      throw refusal("rejected", "path must remain inside the project");
-    return { root, target, rel };
-  };
+  // Reads and every change go through here: the application's folder is not a folder of files (ADR-0067 d.7).
+  const confine = (path: string) => confineToProject(options.projectDir, path, "files");
 
   /** A path that does not exist yet: a file where a folder should be is a refusal, not an absence. */
   const writableNew = (path: string) => {
@@ -258,7 +238,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
   /** `commit`, for who has the turn already. */
   async function replaceAt(change: Commit): Promise<{ revision: string }> {
     unlocked(change.rel);
-    if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
+    if (change.bytes.length > change.limit) throw change.tooLarge();
     const before = await readBytes(change.target, change.limit);
     const current = revisionOf(before);
     if (current !== change.baseRevision)
@@ -338,17 +318,6 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return decodeText(await readBytes(target, limit))?.encoding ?? "utf-8";
   }
 
-  async function hashFile(target: string): Promise<string> {
-    const hash = createHash("sha256");
-    const handle = await open(target, "r");
-    try {
-      for await (const chunk of handle.createReadStream()) hash.update(chunk as Buffer);
-    } finally {
-      await handle.close();
-    }
-    return `sha256:${hash.digest("hex")}`;
-  }
-
   async function readHead(target: string, length: number): Promise<Buffer> {
     const handle = await open(target, "r");
     try {
@@ -410,7 +379,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       };
 
       if (!isTextFormat(format)) {
-        const revision = await hashFile(target);
+        const revision = await sha256OfFile(target);
         const base = { ...where, candidates: candidatesOf(format), revision };
         return format === "pdf"
           ? { format, ...base, facts: { byteHash: revision } }
@@ -429,7 +398,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           (format !== "ipynb" && format !== "canvas" && format !== "chart"));
       const text = raw === undefined || !readable ? undefined : decoded.text;
       if (!readable) format = "binary";
-      const revision = raw === undefined ? await hashFile(target) : revisionOf(raw);
+      const revision = raw === undefined ? await sha256OfFile(target) : revisionOf(raw);
       if (format === "binary")
         return {
           format,
@@ -588,7 +557,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           const delimiter = await delimiterIn(target, rel, stat.size);
           const [index, revision] = await Promise.all([
             indexRows(target, delimiter),
-            hashFile(target),
+            sha256OfFile(target),
           ]);
           return { ...index, delimiter, revision };
         })();
@@ -629,7 +598,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
             throw error;
           }
           const path = rel.includes("/") ? `${rel.slice(0, rel.lastIndexOf("/"))}/${name}` : name;
-          const revision = await hashFile(to);
+          const revision = await sha256OfFile(to);
           announce({ [path]: revision });
           return { path, revision };
         }
@@ -666,7 +635,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           bytes,
           baseRevision: params.baseRevision,
           limit,
-          tooLarge: "content too large",
+          tooLarge: () => refusal("rejected", "content too large"),
         });
       }),
     );
@@ -713,12 +682,12 @@ export function createDocumentService(options: DocumentServiceOptions) {
 
   /**
    * A new file under the first name that is free: `nameOf(1)`, `nameOf(2)`, … What exists, or appears meanwhile, is
-   * never overwritten. `refusal` is what is said when none can be made.
+   * never overwritten. `otherwise` is what is said when none can be made.
    */
   async function createFree(
     nameOf: (number: number) => string,
     content: { readonly text?: string; readonly json?: unknown },
-    refusal: string,
+    otherwise: () => MethodError,
   ): Promise<{ path: string; revision: string }> {
     for (let number = 1; number <= MAX_FREE_NAMES; number++) {
       const path = nameOf(number);
@@ -727,10 +696,10 @@ export function createDocumentService(options: DocumentServiceOptions) {
         return { path, revision };
       } catch (error) {
         if (error instanceof MethodError && error.message === "already exists") continue;
-        throw new MethodError("rejected", refusal);
+        throw otherwise();
       }
     }
-    throw new MethodError("rejected", refusal);
+    throw otherwise();
   }
 
   /** `files.mkdir`: a new folder, parents included; an existing path (file or folder) is refused. */
@@ -804,11 +773,11 @@ export function createDocumentService(options: DocumentServiceOptions) {
             throw error;
           }
           await unlink(from.target);
-          revisions = { [to.rel]: await hashFile(to.target) };
+          revisions = { [to.rel]: await sha256OfFile(to.target) };
         } else {
           await renameFn(from.target, to.target);
           for (const path of await filesUnder(to.target, to.rel))
-            revisions[path.rel] = await hashFile(path.target);
+            revisions[path.rel] = await sha256OfFile(path.target);
         }
         void options.history?.moved(from.rel, to.rel);
         announce({ [from.rel]: ABSENT, ...revisions });
@@ -850,7 +819,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         if (!stat.isFile()) throw refusal("rejected", "only files and folders are deleted");
         if (params.revision === undefined)
           throw new InvalidParams("a file is deleted at a revision: give `revision`");
-        const current = await hashFile(target);
+        const current = await sha256OfFile(target);
         if (current !== params.revision)
           throw refusal("conflict", "the file changed since it was read", undefined, {
             revision: current,

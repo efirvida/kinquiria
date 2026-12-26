@@ -19,7 +19,6 @@ import { RunDetails } from "./RunDetails";
 import { duration, runOf, type StoredRun } from "./runrecord";
 import { textMark } from "./textmark";
 import type { Row, RunInfo } from "./types";
-import { when } from "./when";
 import { cellName, endedIn } from "./words";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */

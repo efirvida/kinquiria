@@ -11,7 +11,6 @@ import {
   type TextReplacement,
   withEdits,
 } from "@kinquiria/formats";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { isWaiting } from "./suggestion.ts";
 import type { Proposal } from "./types";
 

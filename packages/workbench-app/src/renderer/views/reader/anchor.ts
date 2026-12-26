@@ -182,15 +182,6 @@ export function excerpt(text: string, max = 80): string {
 /** Page and section label of a note row, as the mockup writes it ("p. 3"); the section is not known without an outline. */
 export const pageLabel = (page: number): string => `p. ${page}`;
 
-/** The fragment (`page=N&viewrect=…`) of an annotation, for "Copy with locator". */
-export function locatorText(anchor: {
-  page: number;
-  selectors: readonly { type: string; value?: string; exact?: string }[];
-}): string {
-  const fragment = anchor.selectors.find((s) => s.type === "FragmentSelector")?.value;
-  return fragment ?? `page=${anchor.page}`;
-}
-
 /**
  * The short name a tab, the outline and the status bar give a PDF (reader.html: "Okonkwo 2019"): the first
  * author's family name and the year; without them the PDF's title, else its file name without `.pdf`.

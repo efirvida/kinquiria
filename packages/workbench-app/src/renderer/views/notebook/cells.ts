@@ -3,6 +3,14 @@ import type { NbCell, NbOutput, Notebook, Row } from "./types";
 export const textOf = (cell: { readonly source: string | readonly string[] }): string =>
   typeof cell.source === "string" ? cell.source : cell.source.join("");
 
+/** The text of a value nbformat writes as one string or as its lines; nothing when it is neither. */
+export const joined = (value: unknown): string | undefined =>
+  typeof value === "string"
+    ? value
+    : Array.isArray(value) && value.every((part) => typeof part === "string")
+      ? value.join("")
+      : undefined;
+
 /** The lines Jupyter stores a source as: each keeps its line break, the last has none. */
 export const linesOf = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+/g) ?? [];
 

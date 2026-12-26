@@ -160,7 +160,7 @@ const report = () => ({
   checksFailed: [],
 });
 
-describe("validateSubagentReport (ARCHITECTURE.md 9.4)", () => {
+describe("validateSubagentReport", () => {
   it("accepts a report of ids and a declaration of what happened", () => {
     assert.deepEqual(validateSubagentReport(report()), []);
     assert.deepEqual(validateSubagentReport({ ...report(), nextStep: "verify C-0001" }), []);

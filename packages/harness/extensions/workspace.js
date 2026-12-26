@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { buildContextCard, buildWorkspaceIndex, WORKSPACE_KINDS, workspaceNeighbors, workspaceRead, workspaceSearch } from "../dist/index.js";
+import { buildContextCard, envSetting, buildWorkspaceIndex, WORKSPACE_KINDS, workspaceNeighbors, workspaceRead, workspaceSearch } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const where = {
@@ -11,7 +12,6 @@ const where = {
 };
 const kinds = { type: "array", items: { type: "string", enum: WORKSPACE_KINDS }, uniqueItems: true };
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 
 function tool(name, label, description, properties, required, run) {
   return {
@@ -27,7 +27,7 @@ function tool(name, label, description, properties, required, run) {
 /**
  * The agent pulls workspace knowledge on demand (ADR-0014). The context card is added to a turn
  * only when the workbench says what the person has in front: in its own process through a function, or in
- * the file named by GS_UI_STATE.
+ * the file named by KINQUIRIA_UI_STATE.
  */
 export default function workspace(pi) {
   pi.registerTool(tool("workspace_search", "Search the workspace",
@@ -42,7 +42,7 @@ export default function workspace(pi) {
     "One step of links and backlinks from a workspace item, as one line per item.",
     { id: string, kinds }, ["id"], (p) => workspaceNeighbors(p)));
   pi.on("before_agent_start", (event) => {
-    const file = process.env.GS_UI_STATE;
+    const file = envSetting("UI_STATE");
     const state = globalThis[Symbol.for("kinquiria.looking")]?.() ?? (file ? JSON.parse(readFileSync(file, "utf8")) : undefined);
     if (typeof state?.workspace !== "string") return undefined;
     const card = buildContextCard(state, buildWorkspaceIndex({ workspace: state.workspace, ...(state.proposalsRoot ? { proposalsRoot: state.proposalsRoot } : {}) }));

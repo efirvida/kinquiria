@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/efirvida/kinquiria/schemas/capability.schema.json",
   "title": "CapabilityManifest",
-  "description": "What every capability must declare. This manifest is what makes automatic provenance, model routing, context budgeting and chain type-checking possible — see ARCHITECTURE.md §10.2.",
+  "description": "What every capability must declare. This manifest is what makes automatic provenance, model routing, context budgeting and chain type-checking possible.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -27,7 +27,7 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
       "enum": ["bib", "cite", "code", "compute", "data", "doc", "evidence", "figure", "hpc", "journal", "lit", "manuscript", "math", "prov", "render", "table"],
-      "description": "Namespaces of the ARCHITECTURE.md §10.3 taxonomy. Adding one is an additive change."
+      "description": "Namespaces of the capability taxonomy. Adding one is an additive change."
     },
     "version": { "type": "string", "minLength": 1 },
     "description": { "type": "string", "minLength": 1 },

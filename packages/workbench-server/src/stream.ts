@@ -11,6 +11,7 @@ import { isAbsolute, relative, sep } from "node:path";
 import { Readable } from "node:stream";
 import { mediaTypeOf } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
+import { errno } from "./file-io.js";
 
 export interface StreamRequest {
   /** Project-relative, already URL-decoded. */
@@ -66,7 +67,6 @@ const SAFE_HEADERS = {
   // A file opened by its address alone (a script inside an SVG, say) can run nothing and load nothing.
   "Content-Security-Policy": "default-src 'none'; sandbox",
 } as const;
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 const posix = (path: string) => path.split(sep).join("/");
 
 const httpRefusal = (

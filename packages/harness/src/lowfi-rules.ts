@@ -1,6 +1,6 @@
 /**
- * Router rules of the bundled low-fidelity reader (ADR-0032 decision 6), derived on `experiments/pdf-eval`
- * (`report.md`, "Tuned rules on held-out papers"). Each purpose has one source of truth and no alignment or
+ * Router rules of the bundled low-fidelity reader (ADR-0032 decision 6), derived on one
+ * set of papers and tried on another. Each purpose has one source of truth and no alignment or
  * agreement decides what is kept. Data, not code: change a rule here, never in a reader.
  */
 

@@ -20,9 +20,6 @@ export type InboxRow = Methods["imports.list"]["result"]["documents"][number];
 export type Share = NonNullable<NonNullable<Location["policy"]>["share"]>;
 export type Searchable = SourceRow["searchable"];
 
-/** The scope name when no single library is selected and the path holds several. */
-export const ALL_LIBRARIES = "All libraries in the path";
-
 export const SHARES: readonly Share[] = ["never", "group", "user", "public"];
 
 /** A library shows under its name; an unnamed one under its id. */

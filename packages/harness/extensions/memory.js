@@ -1,7 +1,7 @@
 import { MEMORY_LIMITS, MEMORY_TYPES, memoryLine, openMemory } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 /**

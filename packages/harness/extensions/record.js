@@ -1,9 +1,9 @@
 import { HANDOFF_TEXT_LIMIT, buildRecordHandoff, buildRecordManuscript, checkScoutFindings } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const workspace = { ...string, description: "Explicit authorized local workspace root" };
 const ledgerRoot = { ...string, description: "Existing ledger directory inside the workspace" };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 
 /** The record's resumable state, and the manuscript built from it. */
 export default function record(pi) {

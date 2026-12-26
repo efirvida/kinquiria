@@ -1,5 +1,5 @@
 /**
- * BibTeX adapter — ARCHITECTURE.md §22.2.2 step 1, ADR-0005.
+ * BibTeX adapter — ADR-0005.
  *
  * Literal by design: it keeps each entry's exact raw text plus the declared
  * field values, and resolves nothing. A citekey travels as `key` because it is

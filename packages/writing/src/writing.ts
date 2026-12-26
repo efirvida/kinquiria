@@ -1,5 +1,5 @@
 /**
- * Traceable writing — ARCHITECTURE.md §16 (M6).
+ * Traceable writing.
  *
  * A manuscript is a projection of the ledger. Placeholders are resolved from
  * the last ADMITTED revision of an entity, never from drifted bytes. Anything

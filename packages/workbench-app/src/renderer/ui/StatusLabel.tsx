@@ -20,9 +20,3 @@ export function StatusLabel({
     </span>
   );
 }
-
-export const NotYetAvailable = () => (
-  <StatusLabel tone="off" icon="clock">
-    Not yet available
-  </StatusLabel>
-);

@@ -45,7 +45,7 @@ const actor = (session?: string) => ({ id: WRITE_ACTOR, ...(session ? { session 
 const now = (c: { now?: () => Date }) => (c.now ?? (() => new Date()))().toISOString();
 
 /** The library a request names; `reading` when nothing is written, so a tree that has not moved is not walked again. */
-function libraryRoot(request: Where, reading = false): string {
+export function libraryRoot(request: Where, reading = false): string {
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root, { reading });
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");

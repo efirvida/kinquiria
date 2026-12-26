@@ -1,5 +1,5 @@
 /**
- * The capability manifest — ARCHITECTURE.md §10.2.
+ * The capability manifest.
  *
  * Every capability declares this manifest; it is what makes automatic
  * provenance, model routing, context budgeting and chain type-checking
@@ -13,15 +13,14 @@
 
 import { ALL_ENTITY_KINDS, type EntityKind } from "./entities.js";
 import type { ValidationProblem } from "./events.js";
+import { isPlainObject } from "./guards.js";
 
 /** Dotted identifier, for example `lit.search` or `evidence.extract_claims`. */
 export const CAPABILITY_ID_PATTERN = "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9_]*)+$";
 export const NAMESPACE_PATTERN = "^[a-z][a-z0-9-]*$";
 
 /**
- * Namespaces of the capability taxonomy, ARCHITECTURE.md §10.3. §10.4's
- * system-prompt list names 11 of them; §10.3 also uses bib, cite, journal,
- * manuscript and table, so the enum is the union. Adding one is an additive
+ * Namespaces of the capability taxonomy. Adding one is an additive
  * schema change (§23.4).
  */
 export const CAPABILITY_NAMESPACES = [
@@ -124,10 +123,6 @@ const TOP_LEVEL_FIELDS: ReadonlySet<string> = new Set([
 
 const ID_REGEX = new RegExp(CAPABILITY_ID_PATTERN);
 const NAMESPACE_REGEX = new RegExp(NAMESPACE_PATTERN);
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** `undefined` counts as absent, as it does once the value is serialised to JSON. */
 function isPresent(object: Record<string, unknown>, key: string): boolean {

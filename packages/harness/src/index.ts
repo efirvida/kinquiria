@@ -1,36 +1,5 @@
 /** Bounded PDF-to-draft service; the Pi manifest loads extensions/evidence.js. */
 
-export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
-export { executeCompute } from "./compute-tools.js";
-export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
-export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
-export {
-  type NestedAnswer,
-  type NestedCallOptions,
-  type NestedPicture,
-  type NestedRequest,
-  nestedAnswerText,
-  nestedCallOptions,
-  nestedRequest,
-} from "./nested-model-call.js";
-export type { PdfLimits, PdfPage, PdfReaderId, PdfRequest, PdfText } from "./pdf.js";
-export {
-  checkPdfLocator,
-  chosenPath,
-  importPath,
-  LIBRARY_REGISTRY_ENV,
-  LIBRARY_ROOTS_ENV,
-  LOCATOR_PROCEDURES,
-  PDF_LIMITS,
-  POPPLER_MISSING,
-  popplerInstalled,
-  readPdf,
-  workspacePath,
-} from "./pdf.js";
-
-/** Deterministic delegation integration exists; live harness acceptance remains owner-run. */
-export const HARNESS_STATUS = "delegation-implemented-live-unverified" as const;
-
 export type {
   AcquisitionPlan,
   AcquisitionQueueItem,
@@ -50,6 +19,8 @@ export {
 export { appConfigHome, appDataHome, credentialsFile } from "./app-folders.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
+export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
+export { executeCompute } from "./compute-tools.js";
 export {
   addAuthorOrcidAliases,
   decideAffiliationTool,
@@ -117,6 +88,9 @@ export {
 } from "./embedding-provision.js";
 export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.js";
 export { enrichReferences } from "./enrich-tool.js";
+export { envSetting } from "./env.js";
+export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
+export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
@@ -176,6 +150,15 @@ export {
   openMemory,
   PERSON_MEMORY,
 } from "./memory.js";
+export {
+  type NestedAnswer,
+  type NestedCallOptions,
+  type NestedPicture,
+  type NestedRequest,
+  nestedAnswerText,
+  nestedCallOptions,
+  nestedRequest,
+} from "./nested-model-call.js";
 export * from "./note-files.js";
 export * from "./note-tags.js";
 export {
@@ -208,6 +191,20 @@ export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
 export { lookupOrcid } from "./orcid-tool.js";
 export { checkPassage } from "./passage-check.js";
+export type { PdfLimits, PdfPage, PdfReaderId, PdfRequest, PdfText } from "./pdf.js";
+export {
+  checkPdfLocator,
+  chosenPath,
+  importPath,
+  LIBRARY_REGISTRY_ENV,
+  LIBRARY_ROOTS_ENV,
+  LOCATOR_PROCEDURES,
+  PDF_LIMITS,
+  POPPLER_MISSING,
+  popplerInstalled,
+  readPdf,
+  workspacePath,
+} from "./pdf.js";
 export { type PdfNote, readPdfNotes } from "./pdf-notes.js";
 export { type PageBox, type Printed, printedInBox } from "./pdf-printed.js";
 export type {

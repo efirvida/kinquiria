@@ -22,8 +22,8 @@ import {
   librariesOf,
   writableLibrary,
 } from "./background-pass.js";
-import { doiOf, lookupDoiFields, NO_GRANT_MESSAGE, providerName } from "./doi-lookup.js";
-import { domain, domainAsync, MethodError, refusal } from "./errors.js";
+import { doiOf, lookupDoiFields, noNetworkGrant, providerName } from "./doi-lookup.js";
+import { domain, domainAsync, refusal } from "./errors.js";
 import type { EnrichmentTask, Methods } from "./methods.js";
 
 type Result = Methods["library.enrich"]["result"];
@@ -59,8 +59,7 @@ export function createEnrichmentService(options: {
       });
     const doi = doiOf(source);
     const lookup = doi === undefined ? undefined : await lookupDoiFields(doi, http);
-    if (lookup?.status === "no_grant")
-      throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+    if (lookup?.status === "no_grant") throw noNetworkGrant();
 
     const asked = lookup !== undefined && "coverage" in lookup ? lookup.coverage : [];
     const answer: EnrichmentAnswer =

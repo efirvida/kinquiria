@@ -1,4 +1,3 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type DocIO, OpenDoc } from "./document.ts";
 
 /** The open notebooks in tab order, and which one is shown. A new object whenever any of it changes. */

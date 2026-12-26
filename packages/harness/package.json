@@ -9,6 +9,7 @@
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": {
     "typecheck": "tsc --build",
+    "typecheck:extensions": "tsc --build && tsc -p tsconfig.extensions.json",
     "test": "tsc --build && node --test dist/*.test.js dist/delegation/*.test.js extensions/*.test.mjs"
   },
   "dependencies": {

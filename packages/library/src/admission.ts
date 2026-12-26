@@ -1,5 +1,5 @@
 /**
- * Admission — ARCHITECTURE.md §22.2.2 step 4, ADR-0005.
+ * Admission — ADR-0005.
  *
  * This is the only step that writes canonical state, and it writes through the
  * M1 recoverable transaction protocol: one transaction per import, staged,

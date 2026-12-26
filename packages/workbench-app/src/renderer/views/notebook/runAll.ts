@@ -1,9 +1,7 @@
+import { textOf } from "./cells.ts";
 import type { Phase, Row } from "./types";
 
 // Local rather than imported: this module is tested by node, which resolves no extensionless import.
-const textOf = (cell: { readonly source: string | readonly string[] }): string =>
-  typeof cell.source === "string" ? cell.source : cell.source.join("");
-
 /** Why a Run all ended. */
 export type RunAllEnd = "done" | "error" | "cancelled" | "stopped";
 

@@ -46,7 +46,8 @@ export interface WriteContext {
   readonly session?: string;
 }
 
-function openLedger(workspace: string, ledgerRoot: string): FileLedger {
+/** The ledger a request names, which must exist already. */
+export function openLedger(workspace: string, ledgerRoot: string): FileLedger {
   const root = workspacePath(workspace, ledgerRoot);
   assertLedgerTree(workspace, root);
   if (!existsSync(join(root, "ledger/journal"))) throw new Error("an existing ledger is required");

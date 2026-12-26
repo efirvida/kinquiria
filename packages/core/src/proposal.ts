@@ -13,6 +13,7 @@
  */
 
 import type { ValidationProblem } from "./events.js";
+import { isPlainObject as isObject } from "./guards.js";
 
 /** `sha256:<64 hex>` of a file's bytes, or `absent` when the agent saw that it did not exist. */
 export type ProposalRevision = string;
@@ -111,10 +112,6 @@ export const PROPOSAL_LIMITS = Object.freeze({
 
 const REVISION = /^(sha256:[0-9a-f]{64}|absent)$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** A workspace-relative path with no `..`, no absolute root and no backslashes. */
 export function isSafeRelativePath(path: unknown): path is string {

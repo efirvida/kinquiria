@@ -316,7 +316,7 @@ test("our CSS holds the static colours and tokens rules; xyflow's own stylesheet
   for (const href of hrefs) {
     const css = await (await page.context().request.get(href)).text();
     // The vendor's stylesheet is its own file, loaded with the map view and never edited: it keeps its
-    // own colours, which are not ours to patch (ARCHITECTURE P11). Everything else is held to the rules.
+    // own colours, which are not ours to patch. Everything else is held to the rules.
     if (css.includes(vendor.trim())) {
       vendored++;
       continue;

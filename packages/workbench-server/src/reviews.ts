@@ -967,10 +967,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
             { ui: { hasUI: true, confirm: async () => true }, now: options.now },
           );
           if (status !== "recorded")
-            throw new MethodError(
-              "rejected",
-              `The ledger refused the checks: ${problems.join("; ")}`,
-            );
+            throw refusal("rejected", "The ledger refused the checks: {problems}", {
+              problems: problems.join("; "),
+            });
           return view(
             update(id, (now) => ({
               ...now,

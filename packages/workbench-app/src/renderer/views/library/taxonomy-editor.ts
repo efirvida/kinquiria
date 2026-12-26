@@ -1,14 +1,11 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 import type { KeywordPickerItem } from "./KeywordPicker";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { nameOfPerson, type ThemeView } from "./taxonomy.ts";
 
 export type AssignmentRow = Methods["taxonomy.theme.assignments"]["result"]["assignments"][number];
 export type ReservedRoute = "none" | "other" | "unclear";
-export const RESERVED_ROUTES: readonly ReservedRoute[] = ["none", "other", "unclear"];
 
 /** The themes that may be a parent of `id`: not a reserved route, not the theme itself nor anything below it. */
 export function parentChoices(themes: readonly ThemeView[], id: string | undefined): ThemeView[] {

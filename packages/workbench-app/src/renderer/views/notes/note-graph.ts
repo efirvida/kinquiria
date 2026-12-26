@@ -1,13 +1,9 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { groupByTies } from "./note-groups.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { kindOfNote, type NoteEntry, type NoteKind } from "./note-list.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { normalForm } from "./note-tags.ts";
 
 /** Why two notes are joined: one links to the other, both carry a keyword or a tag of the person's own, both are on one thing. */
 export type TieKind = "link" | "vocabulary" | "free" | "anchor";
-export const TIE_KINDS: readonly TieKind[] = ["link", "vocabulary", "free", "anchor"];
 
 export interface NoteTie {
   readonly key: string;

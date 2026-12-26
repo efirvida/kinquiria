@@ -1,10 +1,8 @@
 import type { FolderImportTask } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 import type { IconName } from "../../ui/Icon";
 import type { Tone } from "../../ui/StatusLabel";
-// @ts-expect-error TS5097: the same.
 import { documentMeta, readiness, stateOf } from "./library-import.ts";
 import type { InboxRow } from "./types";
 

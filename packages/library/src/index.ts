@@ -1,11 +1,7 @@
 /**
  * `@kinquiria/library` — the shared bibliographic library (Tier 0).
  *
- * STATUS: M2a in progress. Records and their validation are implemented; the
- * ingestion path (normalize → resolve → admit) and the reference-graph queries
- * are added by the later tasks of `odd/tasks/m2-bibliographic-ingestion.md`.
- *
- * Invariants (ARCHITECTURE.md §22.2, ADR-0005):
+ * Invariants (ADR-0005):
  *  - Internal stable ids are the keys; external identifiers are assertions.
  *  - Work, version and asset are distinct records with explicit relations.
  *  - Mention, citation edge and evidence link are separate relations.

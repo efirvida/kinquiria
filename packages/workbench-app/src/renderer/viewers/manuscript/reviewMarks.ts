@@ -1,7 +1,6 @@
 /** What the review draws in the text: the words commented on, and what the people suggest. */
 import type { EditorMark } from "../../ui/TextEditor";
 import type { People, Said } from "./people";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { differenceOf, isStale, type OnScreen, type Place } from "./suggestion.ts";
 import type { CommentItem, SuggestionItem } from "./useReview";
 

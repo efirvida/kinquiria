@@ -4,7 +4,6 @@ import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
 import { baseName } from "../notebook/types";
-import { kindOf } from "./kinds";
 
 const PREFIX = "analysis";
 /** The main region of the shown document, which its tab controls. */

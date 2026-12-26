@@ -1,4 +1,3 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { normalForm } from "./note-tags.ts";
 
 /** The front matter a file starts with, and the blank lines after it: the record of the note, which the app keeps and no one writes by hand. */

@@ -14,6 +14,7 @@ import {
   validateWriterReport,
   withoutExtras,
 } from "@kinquiria/core";
+import { envSetting } from "../env.js";
 import { lensBrief, loadLenses } from "../lenses.js";
 import { withVoice } from "../voice.js";
 import { helperDefinition } from "./helpers.js";
@@ -40,16 +41,16 @@ const validators = {
 const READING_FACTOR = 3;
 /** The largest brief of a task with its own contract: it carries all that is read, for nothing else can be. */
 export const MAX_CONTRACT_BRIEF = 1_000_000;
-export function tokenCap(value = process.env.GS_CHILD_TOKEN_CAP ?? "40000"): number {
+export function tokenCap(value = envSetting("CHILD_TOKEN_CAP") ?? "40000"): number {
   const cap = Number(value);
   if (!Number.isSafeInteger(cap) || cap <= 0)
-    throw new Error("GS_CHILD_TOKEN_CAP must be a positive safe integer");
+    throw new Error("KINQUIRIA_CHILD_TOKEN_CAP must be a positive safe integer");
   return cap;
 }
 export const THINKING_LEVELS: readonly Thinking[] = ["low", "medium", "high"];
-export function thinkingCeiling(value = process.env.GS_MAX_THINKING ?? "medium"): Thinking {
+export function thinkingCeiling(value = envSetting("MAX_THINKING") ?? "medium"): Thinking {
   if (!THINKING_LEVELS.includes(value as Thinking))
-    throw new Error("GS_MAX_THINKING must be low, medium or high");
+    throw new Error("KINQUIRIA_MAX_THINKING must be low, medium or high");
   return value as Thinking;
 }
 export function capThinking(level: Thinking, ceiling: Thinking): Thinking {

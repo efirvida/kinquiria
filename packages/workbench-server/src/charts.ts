@@ -135,10 +135,14 @@ export function createCharts(
       read.content !== undefined && "text" in read.content ? read.content.text : undefined;
     if (text === undefined) throw refusal("rejected", "the chart: it cannot be read");
     const chart = parseChart(text);
-    if ("problem" in chart) throw new MethodError("rejected", `the chart: ${chart.problem}`);
+    if ("problem" in chart)
+      throw refusal("rejected", "the chart: {problem}", { problem: chart.problem });
     const made = chartTable(chart);
     if ("problem" in made)
-      throw new MethodError("rejected", `the axis ${made.axis} cannot be read: ${made.problem}`);
+      throw refusal("rejected", "the axis {axis} cannot be read: {problem}", {
+        axis: made.axis,
+        problem: made.problem,
+      });
     return { chart, made, revision: read.revision };
   }
 

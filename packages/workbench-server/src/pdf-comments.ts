@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { anchorOf, passagesIn } from "@kinquiria/formats";
 import { type PdfNote, readPdfNotes } from "@kinquiria/harness";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import { isName, MAX_NAME } from "./person.js";
 import type { PrintedPlace, SharedComment } from "./review-file.js";
 
@@ -53,10 +53,9 @@ export async function commentsOfPdf(
   try {
     notes = await readPdfNotes(bytes);
   } catch (error) {
-    throw new MethodError(
-      "rejected",
-      `the PDF could not be read: ${(error as Error).message.replace(/^the PDF /, "it ")}`,
-    );
+    throw refusal("rejected", "the PDF could not be read: {reason}", {
+      reason: (error as Error).message.replace(/^the PDF /, "it "),
+    });
   }
   const find = passagesIn(texts.map(({ text }) => text));
   const made = new Map<string, PdfComment>();

@@ -1,5 +1,5 @@
 /**
- * Ingestion boundary — ARCHITECTURE.md §22.2.2 step 1, ADR-0005.
+ * Ingestion boundary — ADR-0005.
  *
  * Every route (BibTeX, RIS, CSL-JSON, a recorded provider response, references
  * extracted from a document) produces these records and nothing else. An

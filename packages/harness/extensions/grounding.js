@@ -1,24 +1,24 @@
 import { layoutRelative } from "@kinquiria/core";
 import { memoryTools } from "./memory.js";
-import { credentialsFile, proposeChange, queryLedger, readFromLibrary, retrieveFromLibraryIndexed, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
+import { credentialsFile, envSetting, proposeChange, queryLedger, readFromLibrary, retrieveFromLibraryIndexed, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 /**
  * The read-only grounding pack of a delegated code process (ADR-0013 decision 17, #186).
- * code_delegate binds it to the research workspace through GS_GROUNDING_* variables, so the
+ * code_delegate binds it to the research workspace through KINQUIRIA_GROUNDING_* variables, so the
  * code process names no paths and cannot point the tools elsewhere. Nothing here writes to the
  * ledger, the library or the notes; propose_change records a proposal a person decides.
  */
 const string = { type: "string", minLength: 1 };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 
 export default function grounding(pi) {
-  const workspace = process.env.GS_GROUNDING_WORKSPACE;
+  const workspace = envSetting("GROUNDING_WORKSPACE");
   if (!workspace) return;
-  const ledgerRoot = process.env.GS_GROUNDING_LEDGER;
-  const libraryRoot = process.env.GS_GROUNDING_LIBRARY;
-  const notesDir = process.env.GS_GROUNDING_NOTES;
-  const proposalsRoot = process.env.GS_GROUNDING_PROPOSALS || layoutRelative("proposals");
+  const ledgerRoot = envSetting("GROUNDING_LEDGER");
+  const libraryRoot = envSetting("GROUNDING_LIBRARY");
+  const notesDir = envSetting("GROUNDING_NOTES");
+  const proposalsRoot = envSetting("GROUNDING_PROPOSALS") || layoutRelative("proposals");
   const where = { workspace, ...(notesDir ? { notesDir } : {}), proposalsRoot, ...(ledgerRoot ? { ledgerRoot } : {}), ...(libraryRoot ? { libraryRoot } : {}) };
   const tool = (name, description, properties, required, run, annotations = readOnly) =>
     pi.registerTool({

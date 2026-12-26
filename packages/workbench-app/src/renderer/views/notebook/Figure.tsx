@@ -1,16 +1,10 @@
 import { type SyntheticEvent, useState } from "react";
+import { joined } from "./cells";
 import { askedGround, type Ground, measuredGround } from "./ground";
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 /** The pictures of points a page can draw, in the order Jupyter prefers them. */
 const PICTURES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
-const joined = (value: unknown): string | undefined =>
-  typeof value === "string"
-    ? value
-    : Array.isArray(value) && value.every((part) => typeof part === "string")
-      ? value.join("")
-      : undefined;
-
 /** The address of the image an output holds, or nothing. An SVG is drawn as an image too, so nothing in it runs. */
 export function imageOf(data: Readonly<Record<string, unknown>>): string | undefined {
   const svg = joined(data["image/svg+xml"]);

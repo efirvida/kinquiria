@@ -4,6 +4,7 @@ import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { layoutRelative } from "@kinquiria/core";
+import { envSetting } from "../env.js";
 import { memoryProject } from "../memory.js";
 import { readProject, renderProjectBrief } from "../project.js";
 import { GROUNDING_BRIEF, GROUNDING_EXTENSION } from "./grounding.js";
@@ -96,14 +97,14 @@ export async function codeDelegate(
   },
   dependencies: CodeDependencies = defaults,
 ) {
-  const gentlePi = request.gentlePi ?? process.env.GS_GENTLE_PI;
+  const gentlePi = request.gentlePi ?? envSetting("GENTLE_PI");
   if (!gentlePi?.trim() || !isAbsolute(gentlePi))
-    throw new Error("GS_GENTLE_PI must name an absolute installed gentle-pi path");
-  const model = process.env.GS_CODE_MODEL ?? "nan/glm5.3-flash";
+    throw new Error("KINQUIRIA_GENTLE_PI must name an absolute installed gentle-pi path");
+  const model = envSetting("CODE_MODEL") ?? "nan/glm5.3-flash";
   if (!model.trim() || model.includes(":"))
-    throw new Error("GS_CODE_MODEL must name a model without a thinking suffix");
+    throw new Error("KINQUIRIA_CODE_MODEL must name a model without a thinking suffix");
   const thinking = capThinking(
-    (process.env.GS_CODE_THINKING ?? "low") as Thinking,
+    (envSetting("CODE_THINKING") ?? "low") as Thinking,
     thinkingCeiling(),
   );
   const timeoutMs = request.timeoutMs ?? 180000;
@@ -156,13 +157,13 @@ export async function codeDelegate(
   const memory = memoryProject(research);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    GS_GROUNDING_WORKSPACE: research,
+    KINQUIRIA_GROUNDING_WORKSPACE: research,
     // gentle-pi's own Engram memory joins the research project's (ADR-0024 decision 2).
     ...("project" in memory ? { ENGRAM_PROJECT: memory.project } : {}),
-    ...(g.ledgerRoot ? { GS_GROUNDING_LEDGER: g.ledgerRoot } : {}),
-    ...(g.libraryRoot ? { GS_GROUNDING_LIBRARY: g.libraryRoot } : {}),
-    ...(g.notesDir ? { GS_GROUNDING_NOTES: g.notesDir } : {}),
-    GS_GROUNDING_PROPOSALS: g.proposalsRoot ?? layoutRelative("proposals"),
+    ...(g.ledgerRoot ? { KINQUIRIA_GROUNDING_LEDGER: g.ledgerRoot } : {}),
+    ...(g.libraryRoot ? { KINQUIRIA_GROUNDING_LIBRARY: g.libraryRoot } : {}),
+    ...(g.notesDir ? { KINQUIRIA_GROUNDING_NOTES: g.notesDir } : {}),
+    KINQUIRIA_GROUNDING_PROPOSALS: g.proposalsRoot ?? layoutRelative("proposals"),
   };
   const result = await dependencies.run("pi", args, { cwd: repo, timeoutMs, env });
   // Includes pre-existing dirty/untracked paths; it is a workspace observation, not authorship proof.

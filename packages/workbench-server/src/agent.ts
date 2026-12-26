@@ -1487,10 +1487,11 @@ export function createAgentService(options: {
         try {
           await session.driver.abort();
         } catch (error) {
-          throw new MethodError(
-            "rejected",
-            clean(safeMessage(error, "The run could not be stopped.")),
-          );
+          const said = clean(safeMessage(error, ""));
+          throw said === ""
+            ? refusal("rejected", "The run could not be stopped.")
+            : // What the driver said of its own failure, passed on.
+              new MethodError("rejected", said);
         }
       }
       return {};

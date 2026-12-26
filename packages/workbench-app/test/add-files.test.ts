@@ -3,7 +3,6 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
-// @ts-expect-error TS5097: Node runs this source test directly and needs the file's own extension.
 import { addFiles } from "../src/main/add-files.ts";
 
 it("copies the files a person gives to the project under free names, and says what it could not copy", async () => {

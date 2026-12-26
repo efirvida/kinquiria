@@ -1,5 +1,4 @@
 import type { Op, Sel } from "./cellops.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { outputsOf, textOf } from "./cells.ts";
 import type { NbCell, Row } from "./types";
 

@@ -63,7 +63,7 @@ export const NO_EVIDENCE_FLOORS: Readonly<Record<string, number>> = {
 
 /**
  * Top-1 cosine under which a hit that shares few query terms reads as `weak`, per model: the best English-query
- * threshold of experiments/rag-eval/report.md (0.851). Between the floor and this line the answer is `ok` with
+ * threshold that was measured (0.851, ADR-0018). Between the floor and this line the answer is `ok` with
  * weak hits: leads to check, not support. A model with a floor but no entry here uses `floor + 0.02`.
  */
 export const WEAK_BELOW: Readonly<Record<string, number>> = {

@@ -1,6 +1,6 @@
 /**
- * The M1 filesystem ledger engine — the recoverable write protocol of
- * ARCHITECTURE.md §11.3 and ADR-0002, on the supported local filesystem.
+ * The filesystem ledger engine — the recoverable write protocol of
+ * ADR-0002, on the supported local filesystem.
  *
  * Storage layout, all paths relative to the ledger root:
  *

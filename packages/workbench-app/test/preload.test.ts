@@ -160,12 +160,11 @@ describe("the preload bridge", () => {
     assert.equal(JSON.stringify(failure.data), JSON.stringify({ revision: "sha256:abc" }));
   });
 
-  it("gives no data to an error without one, or with one that is not a revision", async () => {
+  it("gives an error what the refusal carries, whole, and nothing when it carries nothing", async () => {
     const { refused } = loadPreload();
     assert.equal((await refused({ code: "not_found", message: "not found" })).data, undefined);
-    assert.equal(
-      (await refused({ code: "x", message: "m", data: { revision: 7 } })).data,
-      undefined,
-    );
+    const uses = { uses: ["note-1"] };
+    assert.deepEqual((await refused({ code: "in_use", message: "m", data: uses })).data, uses);
+    assert.equal((await refused({ code: "x", message: "m", data: "text" })).data, undefined);
   });
 });

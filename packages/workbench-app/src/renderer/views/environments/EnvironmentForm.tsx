@@ -3,8 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
+import { useOnline } from "../../ui/useOnline";
 import { languageName } from "../notebook/language";
-import { useOnline } from "./useOnline";
 import { usePackageSearch } from "./usePackageSearch";
 
 /** The version of each language an environment is made with. */

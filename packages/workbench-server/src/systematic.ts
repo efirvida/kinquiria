@@ -34,7 +34,7 @@ import {
   workPlaces,
 } from "@kinquiria/harness";
 import { citedWho, familyName } from "./cite-name.js";
-import { MethodError } from "./errors.js";
+import { refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 type Params<M extends keyof Methods> = Methods[M]["params"];
@@ -77,7 +77,7 @@ export function createSystematicService(options: {
   const { workspace } = options;
   const review = (id: string): SystematicReview => {
     const found = /^V-\d{4,}$/.test(id) ? readSystematic(workspace, id) : undefined;
-    if (found === undefined) throw new MethodError("not_found", `no review ${id}`);
+    if (found === undefined) throw refusal("not_found", "no review {id}", { id });
     return found;
   };
   /** One look at the libraries for a request: where each work is, and whether its text can be read. */
@@ -138,7 +138,7 @@ export function createSystematicService(options: {
     if (stage === "abstract") {
       const work = look.workOf(key);
       if (!flat(`${work?.title ?? ""}\n${work?.abstract ?? ""}`).includes(flat(quote)))
-        throw new MethodError(
+        throw refusal(
           "rejected",
           "That sentence is not in the title or the abstract. Copy it as it is written there.",
         );
@@ -146,10 +146,10 @@ export function createSystematicService(options: {
     }
     const text = look.textOf(key);
     if (text === undefined)
-      throw new MethodError("rejected", "The text of that work is not in your library.");
+      throw refusal("rejected", "The text of that work is not in your library.");
     const at = locate(await pagedText(text.file), quote);
     if (!at.found)
-      throw new MethodError(
+      throw refusal(
         "rejected",
         "That sentence is not in the text of the work. Copy it as it is printed.",
       );
@@ -337,7 +337,7 @@ export function createSystematicService(options: {
       review(id);
       const proposed = suggestion(decisions(workspace, id, stage).get(key));
       if (proposed === undefined)
-        throw new MethodError("rejected", "The agent suggests nothing for that work.");
+        throw refusal("rejected", "The agent suggests nothing for that work.");
       const { criterion, quote, page, found } = proposed;
       decide(
         workspace,
@@ -422,8 +422,7 @@ export function createSystematicService(options: {
       const by = { by: "person" } as const;
       if (act === "change") {
         const words = quote?.trim() ?? "";
-        if (words === "")
-          throw new MethodError("rejected", "A value needs the sentence that shows it.");
+        if (words === "") throw refusal("rejected", "A value needs the sentence that shows it.");
         const at = await placed(looking(), "full", key, words);
         setCell(
           workspace,
@@ -491,18 +490,15 @@ export function createSystematicService(options: {
       const found = review(id);
       options.ready();
       if (options.reading(id))
-        throw new MethodError("rejected", "The agent is already reading the works of this review.");
+        throw refusal("rejected", "The agent is already reading the works of this review.");
       const look = looking();
       const { keys, noText } = stageKeys(workspace, found, stage, look.hasText);
       if (keys.length === 0)
-        throw new MethodError(
-          "rejected",
-          stage === "abstract"
-            ? "This review has no works yet: run its search first."
-            : noText.length > 0
-              ? "None of the included works has its text in your library."
-              : "No work is included by its title and abstract yet.",
-        );
+        throw stage === "abstract"
+          ? refusal("rejected", "This review has no works yet: run its search first.")
+          : noText.length > 0
+            ? refusal("rejected", "None of the included works has its text in your library.")
+            : refusal("rejected", "No work is included by its title and abstract yet.");
       const taskId = await options.start({
         review: id,
         work: READ_WORK,

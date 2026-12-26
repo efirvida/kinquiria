@@ -1,4 +1,3 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { cellLine } from "../notebook/cellchrome.ts";
 import type { Entry } from "./consoles.ts";
 

@@ -3,8 +3,7 @@
  *
  * This package holds types, schemas and validation only. It deliberately has no
  * runtime dependencies and no volatile logic: it is the one package every other
- * package depends on, so if it changed often, everything would change often
- * (ARCHITECTURE.md §23.3, rule R2).
+ * package depends on, so if it changed often, everything would change often.
  */
 
 export * from "./capabilities.js";

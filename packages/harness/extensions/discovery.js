@@ -1,11 +1,9 @@
 import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, credentialsFile, enrichReferences, extractPdfReferences,
   extractStructure, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 
-function result(details) {
-  return { content: [{ type: "text", text: JSON.stringify(details) }], details };
-}
 
 /** Provider credentials and bounded multi-provider search. Keys are typed by a person, never by the model. */
 export default function discovery(pi) {

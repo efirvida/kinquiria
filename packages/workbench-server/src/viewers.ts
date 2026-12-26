@@ -15,7 +15,7 @@ import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { type Association, compileGlob } from "@kinquiria/formats";
 import { readProject } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
-import { InvalidParams, MethodError, refusal } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 export interface ViewerSettings {
@@ -168,7 +168,9 @@ export function createViewerSettings(options: {
       before = readProject(options.projectDir);
     } catch (error) {
       const reason = error instanceof Error ? error.message.split("\n")[0] : "it does not parse";
-      throw new MethodError("rejected", `project.yaml is not changed: ${reason}`);
+      throw refusal("rejected", "project.yaml is not changed: {reason}", {
+        reason: String(reason),
+      });
     }
     const entries = entriesOf(before);
     const index = entries.findIndex((entry) => entry.glob === params.glob);
@@ -204,7 +206,7 @@ export function createViewerSettings(options: {
       bytes: Buffer.from(next, "utf8"),
       baseRevision: revision,
       limit: 8 * 1024 * 1024,
-      tooLarge: "project.yaml is too large",
+      tooLarge: () => refusal("rejected", "project.yaml is too large"),
     });
     return {};
   }

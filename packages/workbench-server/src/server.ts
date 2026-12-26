@@ -958,6 +958,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
   });
+  /**
+   * What every method that starts work of the agent asks first: the agent can work now, or the call is refused with
+   * what `agent.status` gives as the reason.
+   */
+  const agentGate = (): void => {
+    const status = agent.status();
+    if (status.available) return;
+    throw status.reason === undefined
+      ? refusal("agent_unavailable", "No agent is connected.")
+      : // The reason is the state of the providers, sometimes an error of one of them passed on: not one sentence of ours.
+        new MethodError("agent_unavailable", status.reason);
+  };
   const memory = createMemoryService({
     projectDir: options.projectDir,
     now,
@@ -1038,13 +1050,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     workspace: options.projectDir,
     sources: (params) => library.sources(params),
     scopes,
-    ready() {
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
-    },
+    ready: agentGate,
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
@@ -1062,13 +1068,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         label: row.forms[0]?.label ?? row.normalForm,
         sources: row.documentCount,
       })),
-    ready() {
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
-    },
+    ready: agentGate,
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
@@ -1085,13 +1085,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     themeName: (libraryId, themeId) =>
       readTaxonomy(scopes.read(libraryId).root).themes.find(({ id }) => id === themeId)?.label,
     problems: ledger.problems.list,
-    ready() {
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
-    },
+    ready: agentGate,
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
       problemTasks.add(created.sessionId);
@@ -1108,13 +1102,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     scopes: () => library.scopes(),
     search: (params) => discover.search(params),
     changed: (id) => emit({ event: "systematic.changed", data: { id } }),
-    ready() {
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
-    },
+    ready: agentGate,
     async start({ review, text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
       systematicTasks.set(created.sessionId, review);
@@ -1133,13 +1121,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         label: row.forms[0]?.label ?? row.normalForm,
         sources: row.documentCount,
       })),
-    ready() {
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
-    },
+    ready: agentGate,
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });
       variantTasks.add(created.sessionId);
@@ -1362,11 +1344,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (params.limit !== undefined && (params.limit < 1 || params.limit > MAX_SEARCH_LIMIT))
         throw new InvalidParams(`limit must be 1 to ${MAX_SEARCH_LIMIT}`);
       const constraints = askConstraints(params);
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
+      agentGate();
       const created = await agent.create({ kind: "literature" });
       // What the person asked, kept for the session so the tools enforce it. The id is a label, not authorization.
       if (constraints !== undefined)
@@ -1381,11 +1359,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "discover.reassess": async (params) => {
       validateKeys([params.key]);
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
+      agentGate();
       const created = await agent.create({ kind: "literature" });
       agent.prompt({
         sessionId: created.sessionId,
@@ -1397,11 +1371,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.screenExpansion": async (params) => {
       if (!/^E-\d{4,}$/.test(params.expansionId))
         throw refusal("invalid_params", "That is not an expansion id.");
-      const status = agent.status();
-      if (!status.available)
-        throw status.reason === undefined
-          ? refusal("agent_unavailable", "No agent is connected.")
-          : new MethodError("agent_unavailable", status.reason);
+      agentGate();
       const created = await agent.create({ kind: "literature" });
       agent.prompt({
         sessionId: created.sessionId,

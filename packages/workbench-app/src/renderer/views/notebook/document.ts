@@ -1,14 +1,6 @@
 import { placeOutput } from "@kinquiria/formats";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
-import {
-  type Done,
-  type Env,
-  type Op,
-  type Sel,
-  single,
-  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-} from "./cellops.ts";
+import { type Done, type Env, type Op, type Sel, single } from "./cellops.ts";
 import {
   blankCell,
   draftOf,
@@ -19,13 +11,9 @@ import {
   textOf,
   withOutputs,
   withText,
-  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./cells.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { hiding, withHeadingCollapsed, withOutputsHidden } from "./collapse.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { History } from "./history.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type RunRecord, withRun } from "./runrecord.ts";
 import {
   type CellRef,
@@ -34,7 +22,6 @@ import {
   type Notebook,
   type Row,
   refersTo,
-  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./types.ts";
 
 /** Where a cell is in the file that was just saved: its place, and its id if it has one. */

@@ -98,8 +98,12 @@ export function createDescriptorEditor(options: {
     // The bytes first: what changes after them is found when they are replaced.
     const bytes = await readFile(file).catch(() => undefined);
     const present = get();
-    if (bytes === undefined || present.problem !== undefined)
-      throw new MethodError("rejected", `project.yaml is not changed: ${present.problem}`);
+    if (present.problem !== undefined)
+      throw refusal("rejected", "project.yaml is not changed: {reason}", {
+        reason: present.problem,
+      });
+    if (bytes === undefined)
+      throw refusal("rejected", "project.yaml cannot be read, so it is not changed");
     const now =
       field === "library"
         ? present.libraries.find(({ id }) => id === library)?.text
@@ -111,7 +115,9 @@ export function createDescriptorEditor(options: {
       next = editProject(bytes.toString("utf8"), place, text);
     } catch (error) {
       const [reason] = (error as Error).message.split("\n");
-      throw new MethodError("rejected", `project.yaml is not changed: ${reason}`);
+      throw refusal("rejected", "project.yaml is not changed: {reason}", {
+        reason: String(reason),
+      });
     }
     try {
       await options.documents.commit({
@@ -120,7 +126,7 @@ export function createDescriptorEditor(options: {
         bytes: Buffer.from(next, "utf8"),
         baseRevision: options.documents.revisionOf(bytes),
         limit: 8 * 1024 * 1024,
-        tooLarge: "project.yaml is too large",
+        tooLarge: () => refusal("rejected", "project.yaml is too large"),
       });
     } catch (error) {
       if (error instanceof MethodError && error.code === "conflict")

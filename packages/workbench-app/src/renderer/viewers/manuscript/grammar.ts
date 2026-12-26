@@ -1,6 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 import type { EditorDiagnostics, EditorFix, EditorMarker } from "../../ui/TextEditor";
 import type { StatusItem } from "../types";
@@ -37,11 +36,6 @@ export function viewOf(answer: GrammarAnswer, text: string): GrammarView | undef
     case "superseded":
       return undefined;
   }
-}
-
-/** The finding that holds `offset` (the end of a word counts: the caret after it), the first when several do. */
-export function findingAt(findings: readonly Finding[], offset: number): Finding | undefined {
-  return findings.find((finding) => offset >= finding.from && offset <= finding.to);
 }
 
 /** The findings that touch the range from `from` to `to` (a caret is an empty range). */

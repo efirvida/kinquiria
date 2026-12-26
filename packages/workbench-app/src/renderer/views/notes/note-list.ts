@@ -1,5 +1,4 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { normalForm } from "./note-tags.ts";
 
 export type NoteEntry = Methods["notes.list"]["result"]["notes"][number];

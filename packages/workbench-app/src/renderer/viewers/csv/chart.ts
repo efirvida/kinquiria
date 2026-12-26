@@ -1,5 +1,4 @@
 /** What a chart of a table takes and draws (ADR-0072 decisions 11 to 17), apart from how it looks (`CsvChart.tsx`). */
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { isMissing, isNumber, type Rows } from "./sheet.ts";
 import type { View } from "./view.ts";
 

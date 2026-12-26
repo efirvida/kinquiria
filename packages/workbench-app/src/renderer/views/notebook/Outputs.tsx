@@ -11,19 +11,13 @@ import { size } from "../environments/format";
 import { goAdd } from "../environments/wanted";
 import { type AnsiSpan, ansiSpans } from "./ansi";
 import { failingLine, gotoBlocked, missingModule, richKind, traceBody } from "./cellchrome";
+import { joined } from "./cells";
 import { Figure, imageOf } from "./Figure";
 import { HtmlOutput } from "./HtmlOutput";
 import { type Keeping, keptState } from "./keeping";
 import { longText } from "./longtext";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
 import type { NbOutput } from "./types";
-
-const joined = (value: unknown): string | undefined =>
-  typeof value === "string"
-    ? value
-    : Array.isArray(value) && value.every((part) => typeof part === "string")
-      ? value.join("")
-      : undefined;
 
 /** Text with the colour the kernel gave it: spans with classes, never markup. */
 export function Ansi({ text }: { text: string }) {

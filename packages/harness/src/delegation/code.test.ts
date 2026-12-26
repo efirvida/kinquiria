@@ -11,7 +11,7 @@ import { GROUNDING_BRIEF } from "./grounding.js";
 let root: string;
 let repo: string;
 let research: string;
-const saved = process.env.GS_GENTLE_PI;
+const saved = process.env.KINQUIRIA_GENTLE_PI;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "code-delegate-"));
@@ -22,8 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
-  if (saved === undefined) delete process.env.GS_GENTLE_PI;
-  else process.env.GS_GENTLE_PI = saved;
+  if (saved === undefined) delete process.env.KINQUIRIA_GENTLE_PI;
+  else process.env.KINQUIRIA_GENTLE_PI = saved;
 });
 
 /** Runs code_delegate with a fake git and a fake `pi`, and answers the arguments `pi` received. */

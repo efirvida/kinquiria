@@ -8,6 +8,7 @@ import {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "../dist/index.js";
+import { dialog, result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const id = { type: "string", pattern: "^[A-Z][A-Z0-9-]*-[0-9]{4,}$" };
@@ -15,8 +16,6 @@ const where = {
   workspace: { ...string, description: "Explicit authorized local workspace root" },
   libraryRoot: { ...string, description: "Existing library directory inside the workspace" },
 };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
-const dialog = (ctx, signal) => ({ hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) });
 const session = (ctx) => ctx?.sessionManager?.getSessionId?.();
 const budget = { type: "integer", minimum: 1, maximum: 2, description: "Most HTTP requests the lookup may make" };
 

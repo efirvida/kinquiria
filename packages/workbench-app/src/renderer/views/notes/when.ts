@@ -1,6 +1,4 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { changedAt } from "../files/when.ts";
 
 /** When a note was written, as its card and its details say it: "today, 10:58", "14 Oct · 11:08", "14 Oct 2025". */

@@ -3,11 +3,10 @@
  *
  * One chunk per block (paragraph, abstract, table, figure caption, formula) — except that consecutive small
  * paragraphs of one section are merged up to about 600 characters, because an extractor that cuts the text into
- * tiny blocks (pdf.js: median 73 characters) would otherwise scatter the evidence of a passage over many chunks
- * (docs/research/pdf-parser-migration.md); a heading is merged into the paragraph that follows it; a title block is not a chunk; a block under 40 characters is dropped unless it is
+ * tiny blocks (pdf.js: median 73 characters) would otherwise scatter the evidence of a passage over many chunks;
+ * a heading is merged into the paragraph that follows it; a title block is not a chunk; a block under 40 characters is dropped unless it is
  * a table or a formula; a block over about 1,200 characters is cut after sentence ends. The title and the
- * section are stored beside the chunk, never added to the indexed text (measured: no gain,
- * experiments/rag-eval/report.md).
+ * section are stored beside the chunk, never added to the indexed text (measured: no gain).
  *
  * A change of any rule here is a new `CHUNKER_VERSION`: every persisted index then rebuilds itself.
  */

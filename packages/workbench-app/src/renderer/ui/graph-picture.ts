@@ -1,4 +1,3 @@
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type Box, boundsOf, curveOf, fanOut, type Point } from "./graph-layout.ts";
 
 export interface PictureColours {

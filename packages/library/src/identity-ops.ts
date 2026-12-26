@@ -1,6 +1,5 @@
 /**
- * Reversible identity decisions for library sources — ARCHITECTURE.md §22.2.2,
- * ADR-0005, reusing the M1 `IdentityEvent` contract.
+ * Reversible identity decisions for library sources — ADR-0005, reusing the M1 `IdentityEvent` contract.
  *
  * A merge or a split is an append-only record: it states a mapping, a reason,
  * an actor and the revisions it was decided against. It never rewrites a source,

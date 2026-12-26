@@ -172,7 +172,7 @@ export function createHistoryService(options: {
             bytes: file.bytes,
             baseRevision: revisionOf(file.before),
             limit: MAX_FILE,
-            tooLarge: "file too large",
+            tooLarge: () => refusal("rejected", "file too large"),
           });
       }
       return { files: changed.length, revision: revisionOf(await bytesNow(path)) };

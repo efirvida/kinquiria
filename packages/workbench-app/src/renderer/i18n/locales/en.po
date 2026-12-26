@@ -1856,6 +1856,10 @@ msgstr "{id} is already in a library"
 msgid "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
 msgstr "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} was added as {sourceId}, but its PDF could not be attached: {problem}"
+msgstr "{id} was added as {sourceId}, but its PDF could not be attached: {problem}"
+
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "{included, plural, one {{shown} of # included work.} other {{shown} of # included works.}}"
 msgstr "{included, plural, one {{shown} of # included work.} other {{shown} of # included works.}}"
@@ -1987,6 +1991,10 @@ msgstr "{left} of {shown} rows are not drawn: a value is not a number."
 #: src/renderer/views/agent/citation-words.ts
 msgid "{libraries} and your notes"
 msgstr "{libraries} and your notes"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{libraryId} cannot take {id} alone: {reason}"
+msgstr "{libraryId} cannot take {id} alone: {reason}"
 
 #: src/renderer/viewers/index.ts
 msgid "{links, plural, one {# link} other {# links}}"
@@ -2641,6 +2649,10 @@ msgstr "{proposed} to confirm"
 msgid "{proposed} to confirm, {invalid} quote not found, {none} not reported"
 msgstr "{proposed} to confirm, {invalid} quote not found, {none} not reported"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead"
+msgstr "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead"
+
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{read, plural, one {# read in full} other {# read in full}}"
 msgstr "{read, plural, one {# read in full} other {# read in full}}"
@@ -2884,6 +2896,10 @@ msgstr "{times, plural, one {Cited # time in this manuscript} other {Cited # tim
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "{title} · p. {shown}"
 msgstr "{title} · p. {shown}"
+
+#: src/renderer/ui/Unavailable.tsx
+msgid "{title}: not yet available"
+msgstr "{title}: not yet available"
 
 #: src/renderer/ui/TitleBar.tsx
 msgid "{title}: only in the desktop application"
@@ -3921,6 +3937,10 @@ msgstr "A theme needs a definition."
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "A theme needs a name."
 msgstr "A theme needs a name."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A value needs the sentence that shows it."
+msgstr "A value needs the sentence that shows it."
 
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/notes/useNoteGraph.ts
@@ -6196,6 +6216,10 @@ msgstr "Choose a model first."
 #: src/renderer/ui/AgentModel.tsx
 msgid "Choose a model for the agent in <0>Settings › Models</0>."
 msgstr "Choose a model for the agent in <0>Settings › Models</0>."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Choose a model for the agent in Settings."
+msgstr "Choose a model for the agent in Settings."
 
 #: src/renderer/viewers/manuscript/CellPicker.tsx
 msgid "Choose a number of the table."
@@ -13486,10 +13510,6 @@ msgstr "No PDF attached"
 msgid "No PDF in your library."
 msgstr "No PDF in your library."
 
-#: src/renderer/views/library/library-remove.ts
-msgid "No PDF is attached"
-msgstr "No PDF is attached"
-
 #: src/renderer/views/reader/useReader.ts
 msgid "No PDF was named. Open one from a reference or from Files."
 msgstr "No PDF was named. Open one from a reference or from Files."
@@ -13784,6 +13804,10 @@ msgstr "No work goes above it, whatever its own setting says."
 msgid "No work is in this state."
 msgstr "No work is in this state."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "No work is included by its title and abstract yet."
+msgstr "No work is included by its title and abstract yet."
+
 #: src/renderer/views/discover/Results.tsx
 msgid "No work marked relevant is missing from your libraries"
 msgstr "No work marked relevant is missing from your libraries"
@@ -13867,6 +13891,10 @@ msgstr "None known"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None known."
 msgstr "None known."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "None of the included works has its text in your library."
+msgstr "None of the included works has its text in your library."
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "None of the themes"
@@ -14384,6 +14412,10 @@ msgstr "Notebook {0}"
 #: src/renderer/views/notebook/Toolbar.tsx
 msgid "Notebook actions"
 msgstr "Notebook actions"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "notebook too large"
+msgstr "notebook too large"
 
 #: src/renderer/viewers/index.ts
 msgid "Notebook, read only"
@@ -16028,8 +16060,20 @@ msgid "Project files"
 msgstr "Project files"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "project.yaml cannot be read, so it is not changed"
+msgstr "project.yaml cannot be read, so it is not changed"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml could not be edited safely; it is unchanged"
 msgstr "project.yaml could not be edited safely; it is unchanged"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "project.yaml is not changed: {reason}"
+msgstr "project.yaml is not changed: {reason}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "project.yaml is too large"
+msgstr "project.yaml is too large"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml must be a regular file"
@@ -19510,6 +19554,10 @@ msgstr "Text of the manuscript"
 msgid "Text source"
 msgstr "Text source"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "text too large"
+msgstr "text too large"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same."
 msgstr "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same."
@@ -19549,6 +19597,14 @@ msgstr "that PDF is not attached to this reference"
 #: src/renderer/i18n/server-sentences.ts
 msgid "that result is not one the project keeps"
 msgstr "that result is not one the project keeps"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That sentence is not in the text of the work. Copy it as it is printed."
+msgstr "That sentence is not in the text of the work. Copy it as it is printed."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That sentence is not in the title or the abstract. Copy it as it is written there."
+msgstr "That sentence is not in the title or the abstract. Copy it as it is written there."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "That theme is not in the library any more."
@@ -19674,6 +19730,7 @@ msgstr "The agent had suggested: {0}."
 msgid "The agent has a question"
 msgstr "The agent has a question"
 
+#: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "The agent is already reading the works of this review."
 msgstr "The agent is already reading the works of this review."
@@ -19801,6 +19858,10 @@ msgstr "The agent suggests a sentence"
 msgid "The agent suggests a sentence after line {line}"
 msgstr "The agent suggests a sentence after line {line}"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The agent suggests nothing for that work."
+msgstr "The agent suggests nothing for that work."
+
 #. placeholder {0}: translated.into
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "The agent suggests this paragraph in {0}"
@@ -19915,6 +19976,10 @@ msgstr "the authors differ"
 msgid "The axes cannot be read yet. Go back to the first step."
 msgstr "The axes cannot be read yet. Go back to the first step."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "the axis {axis} cannot be read: {problem}"
+msgstr "the axis {axis} cannot be read: {problem}"
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "The bars have error bars"
 msgstr "The bars have error bars"
@@ -19991,6 +20056,10 @@ msgstr "The change is added to the theme’s history."
 #: src/renderer/i18n/server-sentences.ts
 msgid "the chart has no points yet"
 msgstr "the chart has no points yet"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the chart: {problem}"
+msgstr "the chart: {problem}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the chart: it cannot be read"
@@ -20417,6 +20486,10 @@ msgstr "The last try failed, so this is the earlier answer: {why}"
 msgid "the ledger is changed only through its own tools"
 msgstr "the ledger is changed only through its own tools"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The ledger refused the checks: {problems}"
+msgstr "The ledger refused the checks: {problems}"
+
 #: src/renderer/views/library/bibliometrics.ts
 msgid "The libraries of the project changed during the export. Try again."
 msgstr "The libraries of the project changed during the export. Try again."
@@ -20559,6 +20632,10 @@ msgstr "The newest one is from {0}."
 msgid "The note “{title}” was made."
 msgstr "The note “{title}” was made."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The note cannot be written: {problems}"
+msgstr "The note cannot be written: {problems}"
+
 #: src/renderer/ui/Citation.tsx
 msgid "The note changed, and this passage was not found in it."
 msgstr "The note changed, and this passage was not found in it."
@@ -20578,6 +20655,10 @@ msgstr "The note was not written."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The note was written unreadable."
 msgstr "The note was written unreadable."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the notebook could not be created"
+msgstr "the notebook could not be created"
 
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "The notebook has no code to run"
@@ -20696,6 +20777,10 @@ msgstr "The passages of {id} were looked for again."
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the PDF"
 msgstr "the PDF"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the PDF could not be read: {reason}"
+msgstr "the PDF could not be read: {reason}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the PDF is not open (open it again)"
@@ -20948,6 +21033,10 @@ msgid "The rules were not kept"
 msgstr "The rules were not kept"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The run could not be stopped."
+msgstr "The run could not be stopped."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the run is not waiting for input"
 msgstr "the run is not waiting for input"
 
@@ -20974,6 +21063,10 @@ msgstr "The same reviewers see the open concerns, what changed since and your ne
 #: src/renderer/i18n/server-sentences.ts
 msgid "the script cannot be read as text"
 msgstr "the script cannot be read as text"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the script could not be created"
+msgstr "the script could not be created"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "The search as text"
@@ -21109,6 +21202,10 @@ msgstr "the text is too long"
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "The text is what it was then"
 msgstr "The text is what it was then"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The text of that work is not in your library."
+msgstr "The text of that work is not in your library."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The text of this version is missing or damaged."
@@ -22153,6 +22250,10 @@ msgstr "this review file is damaged: something in it is not valid"
 #: src/renderer/i18n/server-sentences.ts
 msgid "this review file was made by a later version of the application"
 msgstr "this review file was made by a later version of the application"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This review has no works yet: run its search first."
+msgstr "This review has no works yet: run its search first."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this review is of a manuscript that was not sent from this project"

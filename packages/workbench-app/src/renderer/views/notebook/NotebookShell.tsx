@@ -9,7 +9,6 @@ import { useLooking } from "../../shell/looking";
 import { copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPlace } from "../../ui/Menu";
-import { useDockDefault } from "../../ui/panels";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";

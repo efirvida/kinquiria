@@ -4,7 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
-import { go, goNewFile, HREF, settingsAt } from "../../route";
+import { go, goNewFile, HREF } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
 import { NeedsModel, Reason, useAgentModel } from "../../ui/AgentModel";
 import { Icon, type IconName } from "../../ui/Icon";

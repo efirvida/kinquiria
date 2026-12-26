@@ -1,5 +1,5 @@
 /**
- * Locators — ADR-0006, ARCHITECTURE.md §12.2.
+ * Locators — ADR-0006.
  *
  * A locator is a STRUCTURAL ADDRESS into an exact asset revision, plus an
  * optional textual payload. It is serialized with W3C Web Annotation selectors
@@ -15,6 +15,7 @@
 
 import type { CheckOutcome } from "./checks.js";
 import type { ValidationProblem } from "./events.js";
+import { isNonEmptyString, isNonNegativeInteger, isPlainObject } from "./guards.js";
 
 /** The fragment specifications a structural address may conform to, one per media type. */
 export const FRAGMENT_SPEC = {
@@ -71,18 +72,6 @@ export interface Locator {
   /** Content hash of the original asset bytes. */
   readonly assetId: string;
   readonly selectors: readonly Selector[];
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 const CSV_PART =

@@ -1,5 +1,5 @@
 /**
- * The prospective acceptance matrix of ARCHITECTURE.md §22.2.3, executed.
+ * The prospective acceptance matrix of ADR-0005, executed.
  *
  * Each case observes state before and after through the public interface:
  * canonical counts are separated from imports, pending records and mentions, and

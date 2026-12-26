@@ -1,6 +1,6 @@
 /**
  * Identity, revision and transaction envelope contracts — the M1 substrate
- * for the recoverable persistence protocol (ARCHITECTURE.md §11.3, ADR-0002).
+ * for the recoverable persistence protocol (ADR-0002).
  *
  * These are the wire contracts the ledger engine (T2) must honor:
  *  - A revision is identified by a canonical content hash computed over the

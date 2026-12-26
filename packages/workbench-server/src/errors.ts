@@ -65,7 +65,7 @@ export const refusal = (
 
 /** A provider is connected and nobody chose a model: the person does it in Settings › Models. */
 export const modelNotChosen = (): MethodError =>
-  new MethodError("model_not_chosen", "Choose a model for the agent in Settings.");
+  refusal("model_not_chosen", "Choose a model for the agent in Settings.");
 
 /**
  * Library and harness errors are plain `Error`s with fixed texts. System errors (they carry a
@@ -85,7 +85,7 @@ export function domain<T>(operation: () => T): T {
   } catch (error) {
     if (error instanceof MethodError || error instanceof InvalidParams) throw error;
     if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT")
-      throw new MethodError("not_found", "not found");
+      throw refusal("not_found", "not found");
     const message = safeMessage(error, "");
     if (message !== "") throw new MethodError("rejected", message);
     throw error;

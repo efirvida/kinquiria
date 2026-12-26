@@ -1,5 +1,5 @@
 /**
- * What a subagent hands back — ARCHITECTURE.md 9.4, 9.2 and ADR-0001.
+ * What a subagent hands back — ADR-0001.
  *
  * The parent never sees a subagent's full result, only a declaration of what happened and ids to
  * read from files and the ledger. A failure is a report with a reason, never an omission. A scout
@@ -10,6 +10,7 @@
 
 import { ALL_CHECK_DIMENSIONS, ALL_CHECK_OUTCOMES, REVIEW_EXPOSURE } from "./checks.js";
 import type { ValidationProblem } from "./events.js";
+import { isPlainObject as isObject } from "./guards.js";
 
 export const SUBAGENT_REPORT_LIMITS = Object.freeze({
   /** About 2k tokens of JSON, the scout's budget in 9.6. */
@@ -224,9 +225,6 @@ export const SUBAGENT_REPORT_SCHEMAS = {
   judge: JUDGE_REPORT_SCHEMA,
 };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 const text = (value: unknown) => typeof value === "string" && value.trim() !== "";
 
 function ids(value: unknown, path: string, problems: ValidationProblem[]): void {

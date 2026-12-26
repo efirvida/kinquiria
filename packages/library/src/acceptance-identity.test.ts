@@ -1,5 +1,5 @@
 /**
- * Acceptance cases 4, 8, 9, 10 and 13 of ARCHITECTURE.md §22.2.3.
+ * Acceptance cases 4, 8, 9, 10 and 13 of ADR-0005.
  *
  * These pin the cases about what must NOT happen: an unresolved reference never
  * becomes a source, a shared name never merges people, similar labels never

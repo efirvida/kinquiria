@@ -1,5 +1,5 @@
 /**
- * Bibliographic normalization — ARCHITECTURE.md §22.2.2 step 2, ADR-0005.
+ * Bibliographic normalization — ADR-0005.
  *
  * Normalization produces a COMPARABLE representation without destroying the
  * raw value. It never decides identity: a title key is not proof that two works

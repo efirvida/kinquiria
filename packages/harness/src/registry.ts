@@ -36,7 +36,7 @@ const FILLER = new Set([
 const byId = (a: { capability: string }, b: { capability: string }) =>
   a.capability < b.capability ? -1 : a.capability > b.capability ? 1 : 0;
 
-/** In-memory index of validated manifests (ARCHITECTURE.md §10.4). Holds no tools and no I/O. */
+/** In-memory index of validated manifests. Holds no tools and no I/O. */
 export class CapabilityRegistry {
   readonly #manifests = new Map<string, CapabilityManifest>();
   readonly #aliases = new Map<string, readonly string[]>();

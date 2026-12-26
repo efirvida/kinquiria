@@ -1,5 +1,5 @@
 /**
- * Document schemas — ARCHITECTURE.md §16.5. Sections and their evidence rules
+ * Document schemas. Sections and their evidence rules
  * are data. A finding is a gap against the schema, never a verdict on truth.
  */
 import type { FileLedger } from "@kinquiria/ledger";

@@ -1,5 +1,5 @@
 /**
- * Entity kinds of the research ledger — ARCHITECTURE.md §8.1.
+ * Entity kinds of the research ledger
  *
  * Everything a research can durably know about is one of these. The set is
  * deliberately small: concepts that were proposed and rejected during design

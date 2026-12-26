@@ -1,5 +1,5 @@
 /**
- * Scoped, version-bound checks — ADR-0001, ARCHITECTURE.md §12.3.
+ * Scoped, version-bound checks — ADR-0001.
  *
  * A check is a first-class record: one dimension, one subject revision, one
  * procedure, one outcome. There is no global scientific `verified`, and no
@@ -8,6 +8,7 @@
 
 import { ALL_ENTITY_KINDS, type EntityKind } from "./entities.js";
 import type { ValidationProblem } from "./events.js";
+import { isNonEmptyString, isPlainObject } from "./guards.js";
 
 /** The four dimensions. A `pass` in one says nothing about the others. */
 export const CHECK_DIMENSION = {
@@ -88,14 +89,6 @@ export interface CheckRecord {
   readonly evidence?: string;
   /** Which item of the evidence file this check corresponds to (e.g. a row or id inside a judge's responses file). */
   readonly evidenceItem?: string;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
 }
 
 function checkRevisionRef(value: unknown, path: string, problems: ValidationProblem[]): void {

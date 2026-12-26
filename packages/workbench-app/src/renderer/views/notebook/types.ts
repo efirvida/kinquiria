@@ -1,4 +1,7 @@
 import type { Events, Methods } from "@kinquiria/workbench-server/protocol";
+import { baseName } from "../../ui/paths.ts";
+
+export { baseName };
 
 export type Notebook = Methods["notebook.read"]["result"]["notebook"];
 export type NbCell = Notebook["cells"][number];
@@ -36,5 +39,4 @@ export type CellRef = { readonly id: string } | { readonly key: string };
 export const refersTo = (ref: CellRef, row: Row): boolean =>
   "id" in ref ? row.cell.id === ref.id : row.key === ref.key;
 
-export const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 export const notebookName = (path: string): string => baseName(path).replace(/\.ipynb$/i, "");

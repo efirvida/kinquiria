@@ -1,6 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { Icon } from "../../ui/Icon";
 import { Menu, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
 import { StatusLabel } from "../../ui/StatusLabel";

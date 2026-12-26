@@ -1,6 +1,5 @@
 /** A set of rules or a checklist as a file, to give to somebody else: what the person wrote, with where it is from. */
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { isBare } from "../../../viewers/manuscript/suggestion.ts";
 
 export type Rules = Methods["submission.rules.save"]["params"];

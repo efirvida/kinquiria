@@ -1,5 +1,5 @@
 /**
- * Library record contracts — ARCHITECTURE.md §22.2.1, ADR-0005.
+ * Library record contracts — ADR-0005.
  *
  * The Library is the Tier-0 store above a research ledger: reusable
  * bibliographic identity, versions and assets, plus the reference graph. These

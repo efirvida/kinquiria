@@ -61,9 +61,9 @@ test("code_delegate loads the grounding pack into gentle-pi, bound to the resear
     const { args, options } = calls[0];
     assert.ok(args.some((a) => a.endsWith("/extensions/grounding.js")), "grounding extension loaded");
     assert.equal(args[args.indexOf("--append-system-prompt") + 1], GROUNDING_BRIEF);
-    assert.equal(options.env.GS_GROUNDING_WORKSPACE, research);
-    assert.equal(options.env.GS_GROUNDING_LEDGER, "ledger");
-    assert.equal(options.env.GS_GROUNDING_LIBRARY, "library");
+    assert.equal(options.env.KINQUIRIA_GROUNDING_WORKSPACE, research);
+    assert.equal(options.env.KINQUIRIA_GROUNDING_LEDGER, "ledger");
+    assert.equal(options.env.KINQUIRIA_GROUNDING_LIBRARY, "library");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -72,7 +72,7 @@ test("the grounding pack is exactly the read-only tools plus propose_change and 
   try {
     mkdirSync(layoutPath(research, "notes"), { recursive: true });
     writeFileSync(layoutPath(research, "notes", "method.md"), "# Paris law\nda/dN = C (dK)^m with m = 3.\n");
-    await withEnv({ GS_GROUNDING_WORKSPACE: research, GS_GROUNDING_PROPOSALS: "proposals" }, async () => {
+    await withEnv({ KINQUIRIA_GROUNDING_WORKSPACE: research, KINQUIRIA_GROUNDING_PROPOSALS: "proposals" }, async () => {
       const { pi, tools } = host();
       grounding(pi);
       assert.deepEqual([...tools.keys()].sort(), [...PACK].sort());
@@ -91,10 +91,21 @@ test("the grounding pack is exactly the read-only tools plus propose_change and 
 });
 
 test("without a bound research workspace the grounding pack registers nothing", () => {
-  withEnv({ GS_GROUNDING_WORKSPACE: undefined }, () => {
+  withEnv({ KINQUIRIA_GROUNDING_WORKSPACE: undefined }, () => {
     const { pi, tools } = host();
     grounding(pi);
     assert.equal(tools.size, 0);
   });
 });
 
+
+test("the grounding pack still binds through the names the variables had before the rename", () => {
+  const research = mkdtempSync(join(tmpdir(), "gs-grounding-old-"));
+  try {
+    withEnv({ KINQUIRIA_GROUNDING_WORKSPACE: undefined, GS_GROUNDING_WORKSPACE: research }, () => {
+      const { pi, tools } = host();
+      grounding(pi);
+      assert.deepEqual([...tools.keys()].sort(), [...PACK].sort());
+    });
+  } finally { rmSync(research, { recursive: true, force: true }); }
+});

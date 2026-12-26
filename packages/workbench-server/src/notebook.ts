@@ -10,11 +10,11 @@
  */
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { workspacePath } from "@kinquiria/harness";
+import { lstat, readFile } from "node:fs/promises";
+import { extname, join } from "node:path";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { errno } from "./file-io.js";
 import {
   emptyNotebook,
   languageOf,
@@ -46,12 +46,8 @@ import {
   noteOrigin,
   writeNote,
 } from "./notebook-notes.js";
-import {
-  createProjectScanner,
-  defaultFolder,
-  type ProjectScanner,
-  skippedPath,
-} from "./project-scan.js";
+import { confineToProject, type ProjectPath } from "./project-path.js";
+import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
 
 /** Runs one cell's source and yields what it prints, returns and raises, as nbformat outputs. */
 export interface Kernel {
@@ -267,9 +263,7 @@ export interface NotebookServiceOptions extends KernelSessionsOptions {
   ) => void;
 }
 
-const posix = (path: string) => path.split(sep).join("/");
 const isNotebook = (path: string) => extname(path).toLowerCase() === ".ipynb";
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 /** The revision of a file `list` did not read: it names no content a save could be based on. */
 const UNREAD = "unread";
 
@@ -295,21 +289,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
         for (const path of paths) options.changed(path, revisions[path] as string);
       },
     });
-  const outside = (rel: string) => rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
-
-  const confine = (path: string): { target: string; rel: string } => {
-    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
-    const root = realpathSync(options.projectDir);
-    // The harness's `workspacePath` also admits the library roots: a notebook is a project file.
-    const lexical = relative(root, resolve(root, path));
-    if (outside(lexical)) throw refusal("rejected", "path must remain inside the project");
-    const target = workspacePath(options.projectDir, path);
-    const real = relative(root, target);
-    if (outside(real)) throw refusal("rejected", "path must remain inside the project");
-    if (skippedPath(lexical) || skippedPath(real))
-      throw refusal("rejected", "path is in a hidden folder");
-    if (!isNotebook(target)) throw refusal("rejected", "not a .ipynb file");
-    return { target, rel: posix(real) };
+  // A notebook is a project file outside hidden folders, the same set `list` shows.
+  const confine = (path: string): ProjectPath => {
+    const place = confineToProject(options.projectDir, path, "visible");
+    if (!isNotebook(place.target)) throw refusal("rejected", "not a .ipynb file");
+    return place;
   };
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
@@ -559,7 +543,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
           bytes: Buffer.from(serializeNotebook(params.notebook), "utf8"),
           baseRevision: params.baseRevision,
           limit: MAX_NOTEBOOK_BYTES,
-          tooLarge: "notebook too large",
+          tooLarge: () => refusal("rejected", "notebook too large"),
         });
       }),
     );
@@ -589,7 +573,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
               ? empty
               : { ...empty, cells: empty.cells.map((cell) => ({ ...cell, source: first })) },
         },
-        "the notebook could not be created",
+        () => refusal("rejected", "the notebook could not be created"),
       );
     });
   }

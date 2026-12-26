@@ -1,6 +1,5 @@
 import { encodeText, type TextEncoding } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
 import type { DocumentHandle, DocumentRead, NotSaved } from "../../viewers/types.ts";
 

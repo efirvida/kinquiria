@@ -25,7 +25,7 @@ export interface Connector {
   readonly optionalAuth?: readonly string[];
   readonly version: string;
   /**
-   * Date (YYYY-MM-DD) of a run against the live service that the repository records (odd/tasks).
+   * Date (YYYY-MM-DD) of a run against the live service.
    * Absent: only recorded-response tests exist, and the coverage entry says "not verified live".
    */
   readonly verifiedLive?: string;

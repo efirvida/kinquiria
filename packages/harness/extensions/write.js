@@ -1,14 +1,10 @@
 import { bindKeywordConcept, importRun, promoteDraft, retractSource } from "../dist/index.js";
+import { dialog, result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const where = (key, what) => ({
   workspace: { ...string, description: "Explicit authorized local workspace root" },
   [key]: { ...string, description: what },
-});
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
-const dialog = (ctx, signal) => ({
-  hasUI: Boolean(ctx?.hasUI),
-  confirm: (title, message) => ctx.ui.confirm(title, message, { signal }),
 });
 
 /**

@@ -3,7 +3,6 @@ import { type ReactNode, useCallback, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
-import { MarkdownText } from "../../ui/Markdown";
 import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
 import { DialogCard } from "./DialogCard";
@@ -216,15 +215,6 @@ export function DockTurns({
         lines={grounded !== undefined}
       />
     ),
-  );
-}
-
-/** One piece on its own, where a dock shows them row by row. */
-export function TraceItem({ item }: { item: Item }) {
-  return item.kind === "user_text" ? (
-    <UserMessage item={item} />
-  ) : item.kind === "grounded_turn" ? null : (
-    <AgentTurn pieces={[item]} />
   );
 }
 

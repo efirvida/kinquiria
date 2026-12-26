@@ -1,6 +1,5 @@
 import { msg } from "@lingui/core/runtime-macro";
 import type { languages } from "monaco-editor/editor/editor.api";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../i18n/language.ts";
 
 /** What Monaco needs to colour and edit a language: its configuration and its Monarch tokenizer. */

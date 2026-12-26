@@ -1,6 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 import type { ReaderTarget } from "../reader/target";
 import type { InboxRow } from "./types";
@@ -12,9 +11,6 @@ import type { InboxRow } from "./types";
  */
 
 export type Dependants = Methods["library.source.exclude"]["result"]["dependants"];
-
-/** Why Open PDF does nothing for a document without one. */
-export const noPdfReason = (): string => i18n._(msg`No PDF is attached`);
 
 export const deletedNotice = (): string =>
   i18n._(msg`Deleted. Your notes and annotations stay in the project.`);

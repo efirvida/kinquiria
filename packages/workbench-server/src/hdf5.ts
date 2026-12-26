@@ -8,12 +8,11 @@
  * another file, values kept in another file) reaches the computer. A link is named and not followed all the same: a
  * path inside the file is walked one name at a time, and each name is looked at before the library goes through it.
  */
-import { closeSync, fstatSync, openSync, readSync, realpathSync } from "node:fs";
-import { relative, resolve } from "node:path";
-import { workspacePath } from "@kinquiria/harness";
-import { refuseApplicationFolder } from "./application-folder.js";
+import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { errno } from "./file-io.js";
 import type { Methods } from "./methods.js";
+import { confineToProject } from "./project-path.js";
 
 /** The most groups, tables and links one answer names. */
 export const HDF5_MAX_ENTRIES = 5000;
@@ -191,12 +190,8 @@ export interface Hdf5ServiceOptions {
 
 export function createHdf5Service(options: Hdf5ServiceOptions) {
   /** The file inside the project, the way `files.read` confines it. */
-  const confine = (path: string): string => {
-    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
-    const root = realpathSync(options.projectDir);
-    refuseApplicationFolder(relative(root, resolve(root, path)));
-    return workspacePath(options.projectDir, path);
-  };
+  const confine = (path: string): string =>
+    confineToProject(options.projectDir, path, "files").target;
 
   /** Opens the file for reading, gives it to `work`, and closes it whatever happens. */
   async function withFile<T>(path: string, work: (file: H5File, h5: H5) => T): Promise<T> {
@@ -206,7 +201,7 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
       try {
         fd = openSync(target, "r");
       } catch (error) {
-        const code = (error as NodeJS.ErrnoException | undefined)?.code;
+        const code = errno(error);
         if (code === "ENOENT" || code === "ENOTDIR") throw refusal("not_found", "not found");
         throw error;
       }

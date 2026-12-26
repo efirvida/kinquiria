@@ -1,5 +1,5 @@
 /**
- * Build — ARCHITECTURE.md §16.2/§16.4. Figures and tables are copied or
+ * Build. Figures and tables are copied or
  * generated from artifacts whose bytes still match the recorded hash; Pandoc is
  * only ever invoked as an external process.
  */

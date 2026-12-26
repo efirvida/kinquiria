@@ -1,5 +1,5 @@
 /**
- * BibTeX adapter — ARCHITECTURE.md §22.2.2 step 1, ADR-0005.
+ * BibTeX adapter — ADR-0005.
  *
  * The adapter is deliberately literal: it keeps each entry's exact raw text and
  * the declared field values, and it never resolves identity. A citekey is an

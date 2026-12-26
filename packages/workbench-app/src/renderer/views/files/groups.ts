@@ -3,7 +3,6 @@
  * every function answers the next layout. The same file may be open in both; its buffer is one.
  */
 
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { followRename } from "./newEntry.ts";
 
 export type GroupId = "one" | "two";

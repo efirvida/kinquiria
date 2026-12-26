@@ -9,20 +9,14 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { buildHandoff, FileLedger, renderHandoffMarkdown } from "@kinquiria/ledger";
+import { buildHandoff, renderHandoffMarkdown } from "@kinquiria/ledger";
 import { buildManuscript } from "@kinquiria/writing";
 import { referenceNotes } from "./note-files.js";
-import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { workspacePath } from "./pdf.js";
+import { openLedger } from "./write-tools.js";
 
 export const HANDOFF_TEXT_LIMIT = 30_000;
 const TEMPLATE_LIMIT = 1024 * 1024;
-
-function openLedger(workspace: string, ledgerRoot: string): FileLedger {
-  const root = workspacePath(workspace, ledgerRoot);
-  assertLedgerTree(workspace, root);
-  if (!existsSync(join(root, "ledger/journal"))) throw new Error("an existing ledger is required");
-  return new FileLedger(root);
-}
 
 export interface HandoffRequest {
   readonly workspace: string;

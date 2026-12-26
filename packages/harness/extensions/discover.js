@@ -6,14 +6,12 @@ import {
   credentialsFile,
 } from "../dist/index.js";
 import { judgeModel } from "./judge-model.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const workspace = { ...string, description: "Explicit authorized local workspace root" };
 const keys = { type: "array", items: string, minItems: 1, maxItems: 50, uniqueItems: true };
 const caveats = " Judgments are proposals; reaching a candidate is not relevance; empty results are not evidence of absence. Nothing is imported without a person.";
-function result(details) {
-  return { content: [{ type: "text", text: JSON.stringify(details) }], details };
-}
 
 /**
  * The search, reading, screening and status tools are on from the start of a session: the Claude bridge builds its

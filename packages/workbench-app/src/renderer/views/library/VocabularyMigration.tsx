@@ -78,10 +78,6 @@ export function useVocabularyMigration(enabled: boolean): MigrationModel {
 export const migrationPending = (model: MigrationModel): boolean =>
   model.plan !== undefined && hasMigration(model.plan);
 
-/** True until the plan has answered, either way: the Keywords list is not drawn before that. */
-export const migrationUnknown = (model: MigrationModel): boolean =>
-  model.plan === undefined && model.error === undefined;
-
 /** The banner over the list of keywords while old files wait, and once after they were put away. */
 export function VocabularyMigrationBanner({
   model,

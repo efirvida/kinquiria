@@ -1,6 +1,6 @@
 /**
  * PDF pages in a dark theme (ADR-0071 decisions 9 to 14): the paper and the text take the theme's colours, and a figure
- * keeps its own on a white card. The technique is the one measured in experiments/pdf-dark (candidate "Bw"): pdf.js paints
+ * keeps its own on a white card. pdf.js paints
  * through a wrapper of the canvas context that changes the fill and stroke colours set outside a form XObject.
  */
 import type { PageViewport, PDFPageProxy } from "pdfjs-dist";

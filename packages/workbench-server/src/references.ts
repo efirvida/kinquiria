@@ -23,7 +23,7 @@ import {
   validateReference,
 } from "@kinquiria/core";
 import { WRITE_ACTOR } from "@kinquiria/harness";
-import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
+import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { AgentItem, GroundedCitation, Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
 
@@ -220,10 +220,9 @@ export function createReferencesService(options: {
         } as Reference;
         const problems = validateReference(reference);
         if (problems.length > 0)
-          throw new MethodError(
-            "rejected",
-            `The note cannot be written: ${problems.map((p) => `${p.path} ${p.message}`).join("; ")}`,
-          );
+          throw refusal("rejected", "The note cannot be written: {problems}", {
+            problems: problems.map((p) => `${p.path} ${p.message}`).join("; "),
+          });
         const body = params.text.trim();
         const found = existing(reference, body, params);
         if (found !== undefined) return { ...found, existing: true };

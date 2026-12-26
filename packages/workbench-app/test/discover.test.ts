@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseQuery, type QueryNode } from "../../discovery/src/query.ts";
+import { parseQuery, type QueryNode } from "@kinquiria/discovery";
 import {
   addConcept,
   addLeaveOut,

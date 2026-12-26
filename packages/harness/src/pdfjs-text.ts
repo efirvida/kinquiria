@@ -1,18 +1,17 @@
 /**
- * The PDF text extractor that needs no binary: `pdfjs-dist` in Node (ADR-0032 decision 6, measured in
- * `experiments/pdf-eval`). pdf.js reports text items, not structure, so everything here is a heuristic
+ * The PDF text extractor that needs no binary: `pdfjs-dist` in Node (ADR-0032 decision 6). pdf.js reports text items, not structure, so everything here is a heuristic
  * on top of them: lines by baseline, columns by a gap in the page's horizontal coverage, paragraphs by
  * line spacing, headings by font size against the document's body size and by short numbered lines.
  *
  * Every block carries the page it lies on and its `BlockRegion` (PDF points, origin at the top-left of
- * the page's CropBox as displayed, `docs/research/pdf-block-regions.md`). Tables, figures and formulas
+ * the page's CropBox as displayed, ADR-0032). Tables, figures and formulas
  * are not detected: their text comes out as paragraphs. Text rotated on the page (a margin stamp) is
  * left out. Limits are those of `pdf.ts`; a PDF over them, a corrupt one or a scan gives a `reason`.
  */
 
 import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
-import { loadPdfjs } from "./pdfjs.js";
+import { loadPdfjs, multiply } from "./pdfjs.js";
 
 export const PDFJS_EXTRACTOR_ID = "pdfjs-text@1";
 
@@ -62,20 +61,6 @@ interface PdfjsItem {
 
 const median = (values: readonly number[]): number =>
   [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
-
-/** Matrix product `a · b` of two PDF 2×3 affine matrices. */
-function multiply(a: readonly number[], b: readonly number[]): number[] {
-  const [a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0] = a;
-  const [b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0] = b;
-  return [
-    a0 * b0 + a2 * b1,
-    a1 * b0 + a3 * b1,
-    a0 * b2 + a2 * b3,
-    a1 * b2 + a3 * b3,
-    a0 * b4 + a2 * b5 + a4,
-    a1 * b4 + a3 * b5 + a5,
-  ];
-}
 
 /** Items of one page as upright runs in the displayed page (CropBox origin, rotation applied). */
 function runsOf(

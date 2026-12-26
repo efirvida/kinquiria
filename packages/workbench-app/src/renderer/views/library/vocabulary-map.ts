@@ -6,14 +6,10 @@
  */
 
 import { msg, plural } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { BEND, type Point, settle, spiral } from "../../ui/graph-layout.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { graphPicture, type PictureColours } from "../../ui/graph-picture.ts";
 import type { KeywordListRow, ProvenanceIndex } from "./keyword-group-list.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { keywordItem, type ProjectItem, singleItem } from "./project-selection.ts";
 import type { Change } from "./taxonomy.ts";
 
@@ -448,8 +444,6 @@ export function layout(graph: MapGraph, repulsion = 6800, length = 110): Map<str
   });
 }
 
-/** A hub is a rounded square a little larger than a small keyword (graph-view.js: a value of 1.5). */
-export const HUB_VALUE = 1.5;
 /** The drawn side of a theme hub, in pixels: larger than a keyword's circle, with its label in an outlined pill (vocabulary-map.js HUB_SIDE). */
 export const HUB_SIDE = 24;
 /** The font size of a theme's label (vocabulary-map.js: 12, bold). */

@@ -1,5 +1,5 @@
 /**
- * Reference admission — ARCHITECTURE.md §22.2.1/§22.2.3, ADR-0005.
+ * Reference admission — ADR-0005.
  *
  * A citation is not support (EvidenceLink) and a citation edge is not a claim.
  * This route keeps the three relations apart: an extracted reference becomes a

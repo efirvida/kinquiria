@@ -1,5 +1,5 @@
 /**
- * Catalog — ARCHITECTURE.md §22.2.1, ADR-0005.
+ * Catalog — ADR-0005.
  *
  * The catalog is a read-only projection of the committed library files. Queries
  * answer from that projection: no paper, no prose and no re-parsing per query.

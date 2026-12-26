@@ -1,5 +1,4 @@
 import { replaceInText, type SearchHit, type TextSearch } from "@kinquiria/formats";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf } from "../../bridge/refusal.ts";
 import type { DocumentStore } from "./documents";
 

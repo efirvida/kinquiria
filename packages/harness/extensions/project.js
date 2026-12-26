@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { GROUNDING_RULE } from "../dist/delegation/grounding.js";
-import { checkProject, deriveProject, describeProject, libraryLanguages, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
+import { checkProject, envSetting, deriveProject, describeProject, libraryLanguages, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 const string = { type: "string", minLength: 1 };
 const BRIEF_TYPE = "project-brief";
 const BRIEF_HEAD = "The research project (do not ask the person where things are; use these):";
@@ -16,7 +16,7 @@ function load(workspace, registry) {
 
 /**
  * The agent knows the project (ADR-0025). The rendered brief joins the system prompt each turn and the session once as a message, for the session's
- * project directory (or the workspace GS_UI_STATE names); project_describe returns a section.
+ * project directory (or the workspace KINQUIRIA_UI_STATE names); project_describe returns a section.
  */
 export default function project(pi) {
   pi.registerTool({
@@ -43,8 +43,8 @@ export default function project(pi) {
   });
   /** What this turn knows of the project: the grounding rule (when there are libraries) and the brief. */
   async function turn(ctx) {
-    // The workbench runs the agent in the project directory; GS_UI_STATE, when written, names it too.
-    const file = process.env.GS_UI_STATE;
+    // The workbench runs the agent in the project directory; KINQUIRIA_UI_STATE, when written, names it too.
+    const file = envSetting("UI_STATE");
     const state = file ? JSON.parse(readFileSync(file, "utf8")) : undefined;
     const workspace = typeof state?.workspace === "string" ? state.workspace : ctx?.cwd;
     if (typeof workspace !== "string") return undefined;

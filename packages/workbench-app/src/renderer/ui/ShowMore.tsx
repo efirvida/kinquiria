@@ -13,7 +13,6 @@ export function ShowMore({
   onToggle,
   id,
   hidden,
-  unavailableReason,
 }: {
   expanded: boolean;
   /** The id of the block this button expands. */
@@ -23,8 +22,6 @@ export function ShowMore({
   onToggle(): void;
   id?: string;
   hidden?: boolean;
-  /** When the block has nothing to expand: the button stays, disabled, and says why. */
-  unavailableReason?: string;
 }) {
   return (
     <button
@@ -34,9 +31,6 @@ export function ShowMore({
       aria-expanded={expanded}
       aria-controls={controls}
       hidden={hidden}
-      {...(unavailableReason === undefined
-        ? {}
-        : { disabled: true, title: `${unavailableReason}: not yet available` })}
       onClick={onToggle}
     >
       <span>{expanded ? expandedLabel : collapsedLabel}</span>

@@ -1,5 +1,5 @@
 /**
- * The append-only event envelope — ARCHITECTURE.md §11.4.
+ * The append-only event envelope
  *
  * This is the contract every capability emits and the ledger validates. It is
  * the only way knowledge enters the system: a capability never writes to the
@@ -20,6 +20,7 @@ import {
   OUTCOME,
   type Outcome,
 } from "./entities.js";
+import { isNonEmptyString, isPlainObject } from "./guards.js";
 
 /** The schema version this module validates against. */
 export const EVENT_SCHEMA_VERSION = 1;
@@ -94,14 +95,6 @@ export interface LedgerEvent {
 export interface ValidationProblem {
   readonly path: string;
   readonly message: string;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
 }
 
 function checkEntityRefs(value: unknown, path: string, problems: ValidationProblem[]): void {
@@ -220,11 +213,6 @@ export function validateEvent(value: unknown): readonly ValidationProblem[] {
   }
 
   return problems;
-}
-
-/** Convenience predicate for callers that only need a boolean. */
-export function isValidEvent(value: unknown): value is LedgerEvent {
-  return validateEvent(value).length === 0;
 }
 
 /** Re-exported so consumers of this module do not need to reach into `entities.js`. */

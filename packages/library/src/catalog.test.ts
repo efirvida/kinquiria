@@ -1,5 +1,5 @@
 /**
- * Catalog — ARCHITECTURE.md §22.2.1, ADR-0005.
+ * Catalog — ADR-0005.
  *
  * Queries read a projection built from the committed library files, never paper
  * text or prose. The projection is rebuildable: opening the same library twice

@@ -4,17 +4,17 @@
  * `workspacePath` (lexical containment, no symlink anywhere on the path), never by code here.
  */
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { extname, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
 import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
-import { NOTE_SUGGESTIONS_FILE, workspacePath } from "@kinquiria/harness";
-import { refuseApplicationFolder } from "./application-folder.js";
+import { NOTE_SUGGESTIONS_FILE } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { errno, sha256OfFile } from "./file-io.js";
 import type { Methods } from "./methods.js";
+import { confineToProject } from "./project-path.js";
 
 export const WATCH_DEBOUNCE_MS = 200;
 const DEFAULT_TEXT_BYTES = 512 * 1024;
@@ -61,7 +61,6 @@ const hiddenName = (name: string) => name.startsWith(".") || name === "node_modu
 /** The notes are in the hidden folder (ADR-0067 d.4); they and the tags suggested for them are what views follow in it. */
 const isNote = (path: string) =>
   path.startsWith(`${layoutRelative("notes")}/`) || path === NOTE_SUGGESTIONS_FILE;
-const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
 /** A path that names nothing, or something under a file, is simply not found. */
 async function present<T>(operation: () => Promise<T>): Promise<T> {
@@ -169,19 +168,13 @@ async function isGenerated(root: string, path: string, absolute: string): Promis
 }
 
 export function createFilesService(options: FilesServiceOptions) {
-  const confine = (path: string): { root: string; target: string } => {
-    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
-    // Resolved per call: the harness check realpaths the root itself.
-    const root = realpathSync(options.projectDir);
-    // The application's folder is neither listed nor read as files (ADR-0067 d.7), by the path as written.
-    refuseApplicationFolder(relative(root, resolve(root, path)));
-    return { root, target: workspacePath(options.projectDir, path) };
-  };
+  // The application's folder is neither listed nor read as files (ADR-0067 d.7).
+  const confine = (path: string) => confineToProject(options.projectDir, path, "files");
 
   async function tree(params: Methods["files.tree"]["params"]): Promise<TreeResult> {
     return domainAsync(() =>
       present(async () => {
-        const { root, target } = confine(params.dir ?? ".");
+        const { root, target } = confine(params.dir || ".");
         if (!(await lstat(target)).isDirectory()) throw refusal("rejected", "not a directory");
         const status = await gitStatus(root);
         const entries: Entry[] = [];
@@ -340,17 +333,6 @@ export function createFilesService(options: FilesServiceOptions) {
     }
   }
 
-  async function hashFile(target: string): Promise<string> {
-    const hash = createHash("sha256");
-    const handle = await open(target, "r");
-    try {
-      for await (const chunk of handle.createReadStream()) hash.update(chunk as Buffer);
-    } finally {
-      await handle.close();
-    }
-    return `sha256:${hash.digest("hex")}`;
-  }
-
   async function read(params: Methods["files.read"]["params"]): Promise<ReadResult> {
     const limit = params.maxBytes ?? DEFAULT_TEXT_BYTES;
     if (limit < 1 || limit > MAX_TEXT_BYTES)
@@ -380,7 +362,7 @@ export function createFilesService(options: FilesServiceOptions) {
             bytes,
           };
         }
-        if (ext === ".pdf") return { kind: "pdf", bytes, byteHash: await hashFile(target) };
+        if (ext === ".pdf") return { kind: "pdf", bytes, byteHash: await sha256OfFile(target) };
 
         const truncated = bytes > limit;
         const text = decodeText(await readHead(target, limit), truncated)?.text;

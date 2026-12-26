@@ -1,5 +1,4 @@
 import { msg } from "@lingui/core/runtime-macro";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { i18n } from "../../i18n/language.ts";
 
 /** When a file changed, as the Details say it: "today, 09:38", "yesterday, 17:20", else the date and the time. */

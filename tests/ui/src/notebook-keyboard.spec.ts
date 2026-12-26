@@ -10,7 +10,7 @@ import { seedNotebookParity } from "./notebook-parity.ts";
  * The notebook's keyboard is JupyterLab 4's (ADR-0064 decisions 1 and 2): command mode and edit mode, the keys of
  * command mode on one cell or on a selection, undo of cell operations, a clipboard shared by the open notebooks,
  * Alt+Enter, Tab that completes or indents and Escape as the way out. The ids B2, B3… are the behaviours observed
- * in JupyterLab 4.6.5 (docs/research/jupyterlab-notebook-ux-inventory.md §5). Results are read from the saved file:
+ * in JupyterLab 4.6.5 (ADR-0064). Results are read from the saved file:
  * what the person sees is what Ctrl+S writes.
  */
 const kernel = {
