@@ -27,15 +27,24 @@
   - button "New claim"
   - tree "Claims to show":
     - treeitem /All claims \d+/
+    - treeitem "Drafts to accept 2"
+    - treeitem "Failed or inconclusive 7"
+    - treeitem "Open comments 1"
   - heading "Open problems" [level=3]
   - button "New open problem"
   - tree "Open problems to show":
     - treeitem "All problems 3" [selected]
     - treeitem "Proposed by the agent 3"
+  - group: Saved views 1
+  - group: /What claims rest on \d+/
 - main "Open problems":
   - heading "Open problems" [level=1]
   - toolbar "Open problems filters":
     - searchbox "Filter problems"
+    - combobox "Theme":
+      - option "All themes" [selected]
+      - option "Fatigue of bonded joints"
+      - option "Scarf repair"
     - status: 3 problems
     - button "Look in my library…"
   - region "Open problems":
@@ -54,9 +63,9 @@
           - cell /Whether parameters calibrated in mode I hold in mixed-mode fatigue P-\d+ Cohesive-zone models of bonded laminates/
           - cell /2 works Moreau \d+, Haverkamp \d+/
           - cell "1 work tries none says it solves it"
-        - row /What the humidity of service does to the fatigue threshold P-\d+ Toughened epoxy, \d+ to \d+ °C 1 work Nakamura \d+ None found in your library/:
+        - row /What the humidity of service does to the fatigue threshold P-\d+ Toughened epoxy, \d+ to \d+ °C 2 works Duarte \d+, Nakamura \d+ None found in your library/:
           - cell /What the humidity of service does to the fatigue threshold P-\d+ Toughened epoxy, \d+ to \d+ °C/
-          - cell /1 work Nakamura \d+/
+          - cell /2 works Duarte \d+, Nakamura \d+/
           - cell "None found in your library"
 - complementary "Dock":
   - tablist "Dock panels":
@@ -83,11 +92,17 @@
         - link /Duarte et al\. \d+/:
           - /url: reader.html
         - text: ", page 9"
+        - paragraph: A second reading agrees
+        - paragraph:
+          - text: Leaves open
+          - link /P-\d+/:
+            - /url: "#P-03"
         - heading "Dispute a solution 1" [level=3]
         - blockquote: “no single dependence on thickness holds above 0.4 mm”
         - link /Wang and Li \d+/:
           - /url: reader.html
         - text: /, page \d+/
+        - paragraph: A second reading disagrees The page speaks of static strength, not of fatigue life.
         - heading "Say it is still not known 1" [level=3]
         - blockquote: “thickness effects in spectrum fatigue are still not understood”
         - link /Nakamura et al\. \d+/:
