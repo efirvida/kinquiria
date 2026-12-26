@@ -193,10 +193,14 @@
     const ref = REFS[selected.dataset.ref];
     const cite = { label: 'Copy citation', icon: 'quote', sub: [{ label: 'As text (APA)', key: '⌘C' }, { label: 'As BibTeX' }, { label: 'Key for the manuscript' }].map(row => ({ ...row, act: () => notice('Copied.') })) };
     const history = { label: 'History…', icon: 'history', act: () => historyDialog() };
-    if (readOnly(selected)) return [cite, history, { note: 'Lab shared is read-only: its references cannot be edited or removed here.' }];
+    /* The other libraries that can be written; with none there is no row. */
+    const copies = ['thesis'].filter(name => name !== cell(selected, 'library')).map(name => ({ label: name, act: () => notice('Copied to ' + name + '.') }));
+    const copyTo = copies.length ? [{ label: 'Copy to another library', icon: 'library', sub: copies }] : [];
+    if (readOnly(selected)) return [cite, ...copyTo, history, { note: 'Lab shared is read-only: its references cannot be edited or removed here.' }];
     return [cite,
       { label: 'Edit metadata…', icon: 'pencil', key: 'E', act: edit },
       { label: 'Complete this reference', icon: 'download', act: enrich },
+      ...copyTo,
       history,
       ref.merged ? { label: 'Split into 2 records…', icon: 'split', act: splitDialog } : { label: 'Merge with another…', icon: 'merge', act: mergeDialog },
       { sep: true },

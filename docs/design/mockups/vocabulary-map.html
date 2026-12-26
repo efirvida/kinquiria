@@ -209,7 +209,7 @@
 <script>if (window.cytoscape && window.cytoscapeFcose) cytoscape.use(cytoscapeFcose);</script>
 <script src="vocabulary-map.js"></script>
 <script>
-/* Mockup only. The map itself is vocabulary-map.js. States: #theme, #connection, #filters, #save. */
+/* Mockup only. The map itself is vocabulary-map.js. States: #theme, #connection, #filters, #save, #large (more than the map can draw). */
 (() => {
   const {menu, say, dialog, agentPanel} = VocabularyUI, $ = s => document.querySelector(s);
   $('#panel-agent').innerHTML = agentPanel({ about: 'cohesive zone model', you: 'Which keywords are close to it but not linked yet?', agent: 'Two share references with it, but fewer than 3: “acoustic emission” and “digital image correlation”, 2 each. Lower the number in Filters to see them.' });

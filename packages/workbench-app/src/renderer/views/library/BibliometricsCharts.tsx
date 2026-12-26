@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { go } from "../../route";
 import type { MenuRow } from "../../ui/Menu";
 import { CountryMap, countryRows } from "./BibliometricsCountries";
@@ -14,6 +14,7 @@ import {
 } from "./bibliometrics";
 import { ChartBlock } from "./ChartBlock";
 import type { ChartData } from "./chart-export";
+import { NothingToDraw } from "./NothingToDraw";
 import { Bins, Ranking, type RankRow, ShowAll, TOP, useRankRows } from "./Ranking";
 import type { BibliometricsState } from "./useBibliometrics";
 
@@ -108,11 +109,6 @@ function MostCited({
               <td>{row.count}</td>
             </tr>
           ))}
-          {shown.length === 0 && (
-            <tr>
-              <td colSpan={2} style={{ textAlign: "start" }}>{t`No counts in this selection.`}</td>
-            </tr>
-          )}
         </tbody>
       </table>
       <ShowAll
@@ -159,6 +155,12 @@ export function BibliometricsCharts({
     head: [t`Name`, count],
     rows: rows.map((row) => [row.label, row.count]),
   });
+  const nothing = (lacks: string, completes = true): ReactNode => (
+    <NothingToDraw state={state} works={works} completes={completes}>
+      {lacks}
+    </NothingToDraw>
+  );
+  const nowhere = t`It is not known where the authors of these works work.`;
   const rankBlock = (
     id: string,
     title: string,
@@ -166,6 +168,8 @@ export function BibliometricsCharts({
     rows: readonly RankRow[],
     note: string,
     unit: "works" | "times",
+    /** What none of the works has, when there is nothing to rank. */
+    lacks: string,
     extra: readonly MenuRow[] = [],
   ) => {
     const head = unit === "works" ? t`Works` : t`Times`;
@@ -182,6 +186,7 @@ export function BibliometricsCharts({
           id={id}
           label={title}
           rows={rows}
+          empty={nothing(lacks, kind !== "keyword" && kind !== "institution")}
           of={unit === "works" ? works : times}
           unit={unit === "works" ? t`works` : t`times`}
           open={open.has(id)}
@@ -249,7 +254,9 @@ export function BibliometricsCharts({
               {years.length > 0 ? (
                 <YearChart years={years} />
               ) : (
-                <p className="dashboard-empty">{t`No works in this selection.`}</p>
+                nothing(
+                  t`${plural(works, { one: "This work has no year.", other: "None of these # works has a year." })}`,
+                )
               )}
             </div>
           </ChartBlock>
@@ -281,13 +288,19 @@ export function BibliometricsCharts({
                 },
               ])}
           >
-            <MostCited
-              rows={data.citations.rows}
-              open={open.has("cited")}
-              onToggle={() => toggle("cited")}
-              onChoose={(qualifiedRef) => state.choose({ type: "work", qualifiedRef })}
-            />
-            <Bins rows={data.citations.distribution} of={cited} />
+            {cited === 0 ? (
+              nothing(t`None of these works has a citation count.`)
+            ) : (
+              <>
+                <MostCited
+                  rows={data.citations.rows}
+                  open={open.has("cited")}
+                  onToggle={() => toggle("cited")}
+                  onChoose={(qualifiedRef) => state.choose({ type: "work", qualifiedRef })}
+                />
+                <Bins rows={data.citations.distribution} of={cited} />
+              </>
+            )}
           </ChartBlock>
           <ChartBlock
             id="countries"
@@ -304,12 +317,15 @@ export function BibliometricsCharts({
               },
             ]}
           >
-            {asList ? (
+            {countries.length === 0 ? (
+              nothing(nowhere, false)
+            ) : asList ? (
               <div id="countries-ranking">
                 <Ranking
                   id="countries"
                   label={t`Countries`}
                   rows={countries}
+                  empty={null}
                   of={times}
                   unit={t`times`}
                   open={open.has("countries")}
@@ -332,6 +348,7 @@ export function BibliometricsCharts({
             ranked(data.byKind, (row) => kindLabel(row.key)),
             t`${plural(works, { one: "# work", other: "# works" })}; the kind of ${data.byKind.missing} is unknown.`,
             "works",
+            t`The kind of these works is not known.`,
           )}
           {rankBlock(
             "venues",
@@ -340,6 +357,7 @@ export function BibliometricsCharts({
             ranked(data.byVenue),
             t`${venues} of ${works} works; ${works - venues} have no venue.`,
             "works",
+            t`None of these works has a venue.`,
           )}
           {rankBlock(
             "keywords",
@@ -348,6 +366,7 @@ export function BibliometricsCharts({
             ranked(data.byKeyword),
             t`${keywords} of ${works} works; ${works - keywords} have none. One work can have several.`,
             "works",
+            t`None of these works has a keyword.`,
             [
               "-",
               {
@@ -364,6 +383,7 @@ export function BibliometricsCharts({
             ranked(data.byAuthor),
             t`${plural(data.representedAuthors, { one: "# author", other: "# authors" })}, ${plural(times, { one: "# time", other: "# times" })} in all. A work with two versions counts twice.`,
             "times",
+            t`None of these works has an author.`,
           )}
           {rankBlock(
             "institutions",
@@ -372,6 +392,7 @@ export function BibliometricsCharts({
             ranked(data.byInstitution),
             t`${data.byInstitution.counted} of ${times} times; ${data.byInstitution.missing} have no institution.`,
             "times",
+            nowhere,
           )}
         </div>
       </div>

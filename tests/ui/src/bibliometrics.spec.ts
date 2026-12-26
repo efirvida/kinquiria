@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { expect, type Download, type Page } from "@playwright/test";
 import { openApp, test, watch, type LibraryApp } from "./library-app.ts";
+import { onlyTitles } from "./library-parity.ts";
 
 /* The Bibliometrics page of library-bibliometrics.html: three views of one selection, its filters, and what the dock says. */
 
@@ -288,4 +290,70 @@ test("a slow answer shows a loading bar, and a library that is not there is name
   answer();
   await expect(bar).toHaveCount(0);
   await expect(note(page)).toContainText("Thesis could not be read.");
+});
+
+const shoot = async (page: Page, name: string) => {
+  const folder = process.env.PARITY_SHOTS;
+  if (folder === undefined) return;
+  mkdirSync(folder, { recursive: true });
+  await page.screenshot({ path: `${folder}/${name}-${test.info().project.name}.png` });
+};
+
+test("a chart with nothing to draw says what the works lack, and opens what completes them", async ({ page, app }) => {
+  const { selectedWorks } = await summary(app);
+  await onlyTitles(page, { kinds: false });
+  await openApp(page, app, "#/library/bibliometrics");
+  const charts = page.getByRole("region", { name: "Charts" });
+  for (const [title, why, never] of [
+    ["Publications per year", `None of these ${selectedWorks} works has a year.`],
+    ["Most-cited works", "None of these works has a citation count."],
+    ["Countries", "It is not known where the authors of these works work.", "nothing completes it"],
+    ["Kinds of work", "The kind of these works is not known."],
+    ["Venues", "None of these works has a venue."],
+    ["Keywords", "None of these works has a keyword.", "nothing completes it"],
+    ["Authors", "None of these works has an author."],
+    ["Institutions", "It is not known where the authors of these works work.", "nothing completes it"],
+  ] as const) {
+    const block = charts.getByRole("article", { name: title, exact: true });
+    await expect(block.locator(".dashboard-empty p"), title).toHaveText(why);
+    await expect(block.getByRole("link", { name: "Complete this library…" }), title).toHaveCount(never === undefined ? 1 : 0);
+  }
+  // The icon of the button keeps its size inside the chart, whose own picture fills the block.
+  expect((await charts.locator("#production-chart .btn svg").boundingBox())?.width).toBeLessThan(20);
+  await shoot(page, "bibliometrics-unknown-app");
+
+  await toolbar(page).getByRole("button", { name: "Networks" }).click();
+  const network = page.locator("#net-chart");
+  const kind = page.locator("#network-kind");
+  for (const [choice, why] of [
+    ["cocitation", "It is not known what these works cite."],
+    ["coauthorship", "None of these works has an author."],
+    ["keyword-cooccurrence", "None of these works has a keyword."],
+    ["term-cooccurrence", "None of these works has a title or an abstract."],
+  ] as const) {
+    await kind.selectOption(choice);
+    await expect(network.locator(".dashboard-empty p"), choice).toHaveText(why);
+    // Completing a library asks for its authors and its abstracts, never for its keywords or for what a work cites.
+    await expect(network.getByRole("link", { name: "Complete this library…" }), choice).toHaveCount(/author|abstract/.test(why) ? 1 : 0);
+  }
+  expect((await network.locator(".btn svg").boundingBox())?.width).toBeLessThan(20);
+  await network.getByRole("link", { name: "Complete this library…" }).click();
+  await expect(page.getByRole("dialog", { name: /^Complete/ })).toBeVisible();
+});
+
+test("filters that leave no work say so, and one button takes them away", async ({ page, app }) => {
+  await page.route("**/rpc", async (route) => {
+    const { method, params } = route.request().postDataJSON();
+    if (method !== "project.bibliometrics" || params.workKind === undefined) return route.fallback();
+    // A kind that no work has any more, chosen when it still had some.
+    await route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), params: { ...params, workKind: "dataset" } }) });
+  });
+  await openApp(page, app, "#/library/bibliometrics");
+  await page.locator("#scope-filter").getByRole("button").or(page.getByRole("button", { name: "Filters", exact: true })).first().click();
+  await page.locator("#scope-kind").selectOption({ index: 1 });
+  const years = page.locator("#production-chart");
+  await expect(years).toContainText("There are no works in this selection.");
+  await expect(years.getByRole("link", { name: "Complete this library…" })).toHaveCount(0);
+  await years.getByRole("button", { name: "Clear filters" }).click();
+  await expect(years.locator("svg")).toBeVisible();
 });

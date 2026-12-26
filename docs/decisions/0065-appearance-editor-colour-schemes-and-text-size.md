@@ -270,3 +270,9 @@ The maintainer confirmed that the black editor is their explicit requirement, ma
 - Over Dark 2026 it has the maintainer's own colours of the change marks, the minimap and the scroll bar (`editorGutter.*`, `minimap.*`, `minimapGutter.*`, `scrollbarSlider.*`), as the maintainer gave them. In this scheme added is pink and deleted is green; the rule of decision 4 about red and green stays for the high-contrast schemes.
 - Not copied: the colours of the side bar, the panels and the terminal. A scheme colours the editor only (decision 4), and there is no terminal. Their magenta in place of red in a terminal goes to the red text of notebook outputs in the dark theme.
 - A scheme has one colour for each kind of token, so commands of LaTeX take the colour that VS Code gives to keywords, not to functions.
+
+## Amendment (2026-12-26): the letters of the interface
+
+- Settings › Appearance has a choice of the family of letters of the interface, beside its size: IBM Plex Sans (the default), IBM Plex Serif, or the letters of the computer. Only families that come with the application or are already on the computer are offered; nothing is downloaded.
+- It is the setting `appearance.interfaceLetters` (`sans`, `serif`, `system`), personal like the others, and *Reset* puts it back.
+- It changes `--font-sans` only. Reading views and notes keep the serif, and code keeps the mono.

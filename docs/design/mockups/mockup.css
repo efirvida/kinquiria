@@ -1022,7 +1022,10 @@ details[open] > summary .twisty { transform: rotate(90deg); }
 .palette-row[aria-selected="true"], .palette-row:hover { background: var(--sunken); }
 .palette-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-kind { flex: none; font-size: var(--text-sm); color: var(--ink-muted); }
+.palette-row[aria-disabled="true"] { color: var(--ink-muted); cursor: default; }
+.palette-row[aria-disabled="true"] .palette-kind { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-empty { padding: var(--s-4); color: var(--ink-muted); }
+.palette-missed { padding: var(--s-2) var(--s-4) var(--s-3); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-muted); }
 /* The files of a message to the agent: in its box, and in the message once it is sent. */
 .ag-files { list-style: none; margin: 0; padding: var(--s-2) var(--s-2) 0; display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .ag-files[hidden] { display: none; }

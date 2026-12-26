@@ -387,7 +387,9 @@ test("dashboard counts distinct works, earliest parsable years, unknown kinds an
   assert.deepEqual(result.byInstitution.rows, [{ key: "042nb2s44", label: "Again", count: 2 }]);
   assert.equal(result.byInstitution.missing, 2);
   assert.deepEqual(result.byCountry.rows, [{ key: "US", label: "United States", count: 2 }]);
-  assert.deepEqual(result.byKeyword.rows, [{ key: "finite element method", count: 1 }]);
+  assert.deepEqual(result.byKeyword.rows, [
+    { key: "finite element method", label: "Finite Element Method", count: 1 },
+  ]);
   assert.deepEqual(result.choices, {
     collections: ["C-0001"],
     years: [2019, 2020],

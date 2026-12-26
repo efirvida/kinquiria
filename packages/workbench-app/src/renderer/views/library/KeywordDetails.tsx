@@ -10,6 +10,7 @@ import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { ShowMore } from "../../ui/ShowMore";
 import { Unavailable } from "../../ui/Unavailable";
+import { wordsOf } from "../discover/query";
 import { askVariants } from "./ask-variants";
 import { type KeywordListRow, keywordOptions } from "./keyword-group-list";
 import { ProjectButton, ProjectLine, ProjectUses, useProjectChange } from "./ProjectToggle";
@@ -270,6 +271,7 @@ export function KeywordDetails({
       </Trans>,
     );
   };
+  const searched = wordsOf(buildTermOf(row), "concepts");
   // A term with fewer than two variants is not one any more: taking out all but one splits it.
   const split = async () => {
     if (!isTerm) return;
@@ -435,6 +437,25 @@ export function KeywordDetails({
           )}
         </ul>
       </Fold>
+      {page !== "map" && (
+        <Fold
+          label={t`Words a search uses`}
+          end={<span className="meta tnum">{searched.length}</span>}
+        >
+          <ul className="kt-list" id="kd-search-words">
+            {searched.map((word) => (
+              <li key={word}>
+                <span className="kt-li-name">{word}</span>
+              </li>
+            ))}
+          </ul>
+          {searched.length > 1 && (
+            <p className="ref-line">
+              <Trans>A work with any of them is found.</Trans>
+            </p>
+          )}
+        </Fold>
+      )}
       <Fold
         label={t`References`}
         end={<span className="meta tnum">{documents.length}</span>}

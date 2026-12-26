@@ -1,7 +1,7 @@
 import { withPeople } from "./authors.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
-import { groupKeywordLabels } from "./keywords.js";
+import { groupKeywordLabels, printedKeywords } from "./keywords.js";
 import { chosenTerms, TERM_LIMIT, termsBySource } from "./network-terms.js";
 
 export type CountingMethod = "full" | "fractional";
@@ -213,11 +213,13 @@ export function buildKeywordCooccurrence(
     c.labels.set(label.id, label.label);
     bindings.set(label.id, [label.id]);
   }
-  if (expansion === "normal-form")
+  if (expansion === "normal-form") {
+    const names = printedKeywords(state.keywordLabels, c.sources);
     for (const group of groupKeywordLabels(state.keywordLabels)) {
-      c.labels.set(group.normalForm, group.normalForm);
+      c.labels.set(group.normalForm, names.get(group.normalForm) ?? group.normalForm);
       for (const id of group.labelIds) bindings.set(id, [group.normalForm]);
     }
+  }
   if (expansion === "concepts") {
     const approved = new Map<string, string[]>();
     for (const concept of state.concepts) {

@@ -68,6 +68,8 @@
       const isTerm = row.kind === 'term', locked = readOnly(), name = esc(row.name);
       const inProj = project.has(row.name), cites = cited[row.name] || [], notes = NOTES[row.name] || [];
       const history = isTerm ? row.term.history : row.manual ? [['2026-10-20', 'Added by you']] : [['2026-08-14', 'Found in a reference on import']];
+      /* What Discover sends for it: its name and, for a preferred term, its variants, each word once. */
+      const words = [row.name, ...(isTerm ? row.members.map(m => m.form) : [])].filter((w, i, all) => all.findIndex(o => o.toLowerCase() === w.toLowerCase()) === i);
       const item = (id, name, label) => '<button class="menu-item" type="button" role="menuitem" id="' + id + '">' + icon(name, id === 'kd-ask' ? 'i ico-agent' : 'i') + label + '</button>';
       const link = (href, name, label) => '<a class="menu-item" role="menuitem" href="' + href + '">' + icon(name) + label + '</a>';
       const list = isTerm
@@ -91,6 +93,7 @@
         + '</section>'
         + (extra ? extra(row) : '')
         + fold(isTerm ? 'Variants' : 'Printed as', isTerm ? row.members.length : row.printed.length, '<ul class="kt-list" id="kd-variant-rows">' + list + '</ul>', { open: isTerm && page === 'keywords' })
+        + (page === 'map' ? '' : fold('Words a search uses', words.length, '<ul class="kt-list" id="kd-search-words">' + words.map(w => '<li><span class="kt-li-name">' + esc(w) + '</span></li>').join('') + '</ul>' + (words.length > 1 ? '<p class="ref-line">A work with any of them is found.</p>' : '')))
         + fold('References', row.count, '<ul class="kt-docs" id="group-documents"></ul><button class="btn btn-ghost btn-sm abstract-more" type="button" id="kd-docs-more" aria-expanded="false" aria-controls="group-documents" hidden><span>Show all</span>' + icon('chevron-down', 'i i-sm') + '</button>')
         /* On the map, Details says what is linked; the rest is one step away in Keywords (its … menu). */
         + (page === 'map' ? '' : fold('Notes', notes.length, notes.length ? '<ul class="kt-list">' + notes.map(n => '<li><a class="wikilink-text" href="notes.html">' + esc(n) + '</a></li>').join('') + '</ul>' : '<p class="ref-line">No note has this tag.</p>')

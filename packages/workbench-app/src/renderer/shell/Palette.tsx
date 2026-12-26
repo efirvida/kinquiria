@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
-import { go, goFile, goReference, type Route } from "../route";
-import { useAgentConnected } from "../ui/AgentModel";
+import { go, goAsk, goFile, goReference, type Route } from "../route";
+import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
 import { togglePanel } from "../ui/panels";
+import { nameOf } from "../views/library/types";
 import { chooseSession } from "./useForYou";
 
 interface Hit {
@@ -11,22 +12,28 @@ interface Hit {
   name: string;
   kind: string;
   keys?: string;
+  /** Why it cannot be done now, in words. */
+  off?: string | undefined;
   run(): void;
+}
+
+/** What was looked for and not read: each kind says its own reason. */
+interface Found {
+  hits: Hit[];
+  references?: string;
+  files?: string;
 }
 
 const LIMIT = 8;
 const includes = (text: string, query: string) => text.toLowerCase().includes(query);
 
 /** The references and the files that match, asked of the server a moment after the last key. */
-function useMatches(query: string): { hits: Hit[]; error: string | undefined } {
+function useMatches(query: string): Found {
   const { t } = useLingui();
   const bridge = useBridge();
-  const [found, setFound] = useState<{ hits: Hit[]; error: string | undefined }>({
-    hits: [],
-    error: undefined,
-  });
+  const [found, setFound] = useState<Found>({ hits: [] });
   useEffect(() => {
-    if (query === "") return setFound({ hits: [], error: undefined });
+    if (query === "") return setFound({ hits: [] });
     let current = true;
     const timer = setTimeout(() => {
       void Promise.allSettled([
@@ -34,11 +41,11 @@ function useMatches(query: string): { hits: Hit[]; error: string | undefined } {
         bridge.request("files.find", { query, limit: LIMIT }),
       ]).then(([references, files]) => {
         if (!current) return;
-        const failed = [references, files].find((answer) => answer.status === "rejected");
         const rows = references.status === "fulfilled" ? references.value.rows : [];
         const paths = files.status === "fulfilled" ? files.value.files : [];
         setFound({
-          error: failed === undefined ? undefined : messageOf(failed.reason),
+          ...(references.status === "rejected" && { references: messageOf(references.reason) }),
+          ...(files.status === "rejected" && { files: messageOf(files.reason) }),
           hits: [
             ...rows.map((row) => ({
               key: `reference ${row.qualifiedRef}`,
@@ -77,7 +84,11 @@ export function Palette({ onClose }: { onClose(): void }) {
   const raw = text.trim().toLowerCase();
   const only = raw.startsWith(">");
   const query = only ? raw.slice(1).trim() : raw;
-  const sessions = useRequest("agent.sessions", useAgentConnected() ? {} : null);
+  const agent = useAgentModel();
+  const hasModel = useHasModel();
+  const connected = useAgentConnected();
+  const sessions = useRequest("agent.sessions", connected ? {} : null);
+  const libraries = useRequest("library.libraries", {});
   const found = useMatches(only ? "" : query);
 
   const commands = useMemo((): Hit[] => {
@@ -117,7 +128,7 @@ export function Palette({ onClose }: { onClose(): void }) {
     ];
   }, [t]);
 
-  const groups = useMemo(() => {
+  const foundGroups = useMemo(() => {
     const shownCommands = commands.filter((hit) => query === "" || includes(hit.name, query));
     if (only) return [{ name: t`Commands`, hits: shownCommands }];
     const project: Hit[] = [];
@@ -142,6 +153,40 @@ export function Palette({ onClose }: { onClose(): void }) {
     ];
   }, [commands, found.hits, only, query, sessions.data, t]);
 
+  // What was typed is also a question, whatever was found; a command is not.
+  const why = agent.state === "blocked" ? agent.why : undefined;
+  const groups = [...foundGroups];
+  if (hasModel && !only && query !== "")
+    groups.push({
+      name: t`Agent`,
+      hits: [
+        {
+          key: "ask",
+          name: t`Ask the agent: “${text.trim()}”`,
+          kind: why ?? t`New session`,
+          off: why,
+          run: () => goAsk(text.trim()),
+        },
+      ],
+    });
+  // A place that could not be read is named with its reason: what is not listed may be there.
+  const missed: string[] = [];
+  if (!only && query !== "") {
+    if (found.references !== undefined)
+      missed.push(t`References were not searched. ${found.references}`);
+    for (const library of libraries.data?.path ?? []) {
+      const name = nameOf(library);
+      if (library.status === "missing")
+        missed.push(t`The library “${name}” was not searched. Its folder was not found.`);
+      else if (library.status === "id_mismatch")
+        missed.push(t`The library “${name}” was not searched. Its folder holds another library.`);
+    }
+    if (found.files !== undefined) missed.push(t`Files were not searched. ${found.files}`);
+    const unheard = sessions.error ?? (connected ? undefined : why);
+    if (unheard !== undefined)
+      missed.push(t`Sessions with the agent were not searched. ${unheard}`);
+  }
+
   const hits = groups.flatMap((group) => group.hits);
   const chosen = hits.length === 0 ? -1 : Math.min(at, hits.length - 1);
   useEffect(() => {
@@ -149,7 +194,7 @@ export function Palette({ onClose }: { onClose(): void }) {
   });
 
   const run = (hit: Hit | undefined) => {
-    if (hit === undefined) return;
+    if (hit === undefined || hit.off !== undefined) return;
     onClose();
     hit.run();
   };
@@ -224,6 +269,8 @@ export function Palette({ onClose }: { onClose(): void }) {
                         className="palette-row"
                         role="option"
                         aria-selected={index === chosen}
+                        aria-disabled={hit.off !== undefined || undefined}
+                        title={hit.off}
                         id={`${id}-${index}`}
                         onClick={() => run(hit)}
                       >
@@ -237,15 +284,17 @@ export function Palette({ onClose }: { onClose(): void }) {
               ),
           )}
         </div>
-        {hits.length === 0 && (
+        {hits.every((hit) => hit.key === "ask") && (
           <p className="palette-empty" role="status">
             <Trans>Nothing in this project matches “{text}”.</Trans>
           </p>
         )}
-        {found.error !== undefined && (
-          <p className="palette-empty" role="alert">
-            {found.error}
-          </p>
+        {missed.length > 0 && (
+          <div className="palette-missed" role="status">
+            {missed.map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+          </div>
         )}
       </div>
     </div>

@@ -253,7 +253,62 @@ const MANAGER: Record<string, State> = {
   rename: { hash: "#rename", drive: (page) => libraryMenu(page, "Rename…") },
   sharing: { hash: "#sharing", drive: (page) => libraryMenu(page, "Share…") },
 };
+/** The sources have told the citation counts of two works and where their authors work, as the mockup draws them. */
+async function countedAndPlaced(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    if (route.request().postDataJSON().method !== "project.bibliometrics") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    const { result } = body;
+    const { works } = (await (await page.request.post(route.request().url(), {
+      headers: route.request().headers(),
+      data: { ...route.request().postDataJSON(), method: "project.bibliometrics.works", params: { offset: 0, limit: 2 } },
+    })).json().then(({ result: list }) => ({ works: list.rows as { sourceId: string; qualifiedRef: string; title: string }[] })));
+    const day = "2026-10-24T00:00:00.000Z";
+    result.citations = {
+      ...result.citations,
+      provider: "openalex",
+      counted: 2,
+      missing: result.selectedWorks - 2,
+      dateRange: { from: day, to: day },
+      rows: works.map(({ sourceId, qualifiedRef, title }, i) => ({ sourceId, qualifiedRef, title, count: 40 - i * 10, asOf: day, descriptorId: "D-1" })),
+    };
+    result.byInstitution = { ...result.byInstitution, rows: [{ key: "TU Delft", count: 2 }], counted: 2, missing: result.authorships - 2 };
+    result.byCountry = { ...result.byCountry, rows: [{ key: "NL", count: 2 }], counted: 2, missing: result.authorships - 2 };
+    await route.fulfill({ response, json: body });
+  });
+}
+/** The answers of a library whose works are only titles: nothing else is known of them, or only their kinds. */
+export async function onlyTitles(page: Page, { kinds }: { kinds: boolean }): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    const { method } = route.request().postDataJSON();
+    if (method !== "project.bibliometrics" && method !== "project.network") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    const { result } = body;
+    if (method === "project.network") {
+      const { denominator } = result.network.coverage;
+      result.network = { ...result.network, items: [], links: [], coverage: { ...result.network.coverage, counted: 0, missing: denominator } };
+      result.visualization = { ...result.visualization, items: [], links: [] };
+    } else {
+      const works = result.selectedWorks;
+      for (const key of ["byYear", ...(kinds ? [] : ["byKind"]), "byVenue", "byKeyword", "byAuthor", "byInstitution", "byCountry"]) result[key] = { ...result[key], rows: [], counted: 0, missing: works };
+      result.citations = { ...result.citations, rows: [], counted: 0, missing: works, dateRange: null, distribution: result.citations.distribution.map((bin: object) => ({ ...bin, count: 0 })) };
+      Object.assign(result, { period: null, authorships: 0, representedAuthors: 0, distinctVenues: 0 });
+    }
+    await route.fulfill({ response, json: body });
+  });
+}
 const BIBLIOMETRICS: Record<string, State> = {
+  unknown: {
+    hash: "#unknown",
+    async drive(page) {
+      await onlyTitles(page, { kinds: true });
+      // The counts already read are kept until something of the project changes: the page is read again.
+      await page.reload();
+      await expect(page.locator("#production-chart .dashboard-empty")).toBeVisible();
+    },
+  },
   network: {
     hash: "#network",
     async drive(page) {
@@ -490,6 +545,8 @@ export async function openLibraryPage(page: Page, name: Page_): Promise<void> {
     await page.getByRole("listbox", { name: "Libraries, in order" }).getByRole("option").first().click();
     await expect(dock(page).getByRole("heading", { level: 2 })).toBeVisible();
   } else if (name === "bibliometrics") {
+    await countedAndPlaced(page);
+    await page.reload();
     await expect(page.locator("#scope-note")).toContainText("works from");
   } else if (name === "folder import") {
     await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");

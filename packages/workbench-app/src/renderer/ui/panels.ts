@@ -13,6 +13,8 @@ export const LIMITS: Record<PanelId, { min: number; max: number; fallback: numbe
   dock: { min: 340, max: 800, fallback: 480 },
 };
 const VARIABLE: Record<PanelId, string> = { side: "--sidepanel-w", dock: "--dock-w" };
+/** The width a panel has when it shows. A hidden panel keeps it, so that its contents do not reflow and lose their scroll. */
+const OPEN: Record<PanelId, string> = { side: "--sidepanel-open-w", dock: "--dock-open-w" };
 const KEY = "gs-panels";
 /** A hidden dock keeps this much of its column for the strip that shows it again. */
 const STRIP = 44;
@@ -65,14 +67,16 @@ let sheet: CSSStyleSheet | undefined;
 function paint() {
   if (typeof CSSStyleSheet === "undefined") return;
   sheet ??= new CSSStyleSheet();
-  const width = (panel: PanelId): string => {
-    if (state[panel].hidden) return panel === "dock" ? `${STRIP}px` : "0px";
+  const open = (panel: PanelId): string => {
     if (panel === "side") return `${state.side.width}px`;
     const dock = !dockChosen && viewDock !== undefined ? viewDock : state.dock.width;
     // In a narrow window, or with a large interface, the dock gives way before the page does.
     return `max(300px, min(${dock}px, 100vw - 640px))`;
   };
-  const rule = (panel: PanelId) => `${VARIABLE[panel]}: ${width(panel)};`;
+  const width = (panel: PanelId): string =>
+    !state[panel].hidden ? open(panel) : panel === "dock" ? `${STRIP}px` : "0px";
+  const rule = (panel: PanelId) =>
+    `${VARIABLE[panel]}: ${width(panel)}; ${OPEN[panel]}: ${open(panel)};`;
   sheet.replaceSync(`:root { ${rule("side")} ${rule("dock")} }`);
   if (!document.adoptedStyleSheets.includes(sheet))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];

@@ -13,14 +13,17 @@ import { type ModelChoice, useModels } from "./useModels";
  */
 export function StartPage({
   onlyMySources,
+  question,
   onStart,
 }: {
   onlyMySources: boolean;
+  /** What was written in the search box to ask here. */
+  question?: string | undefined;
   onStart(text: string, extras: MessageExtras, choice: ModelChoice | undefined): Promise<boolean>;
 }) {
   const { t } = useLingui();
   const [choice, setChoice] = useState<ModelChoice>();
-  const [draft, setDraft] = useState<{ text: string }>();
+  const [draft, setDraft] = useState(question === undefined ? undefined : { text: question });
   const [focus] = useState({});
   const hasModel = useHasModel();
   const models = useModels(choice ?? {});

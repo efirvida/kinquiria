@@ -318,6 +318,19 @@ export const takePendingQuestion = (): string | undefined => {
   pendingQuestion = undefined;
   return text;
 };
+/** A question for the agent, written in the search box: a new session opens with it in its box, ready to be sent. */
+let pendingAsk: string | undefined;
+export const goAsk = (text: string): void => {
+  pendingAsk = text;
+  go("agent");
+  // The Agent page may be the one that is open: it takes the question now.
+  window.dispatchEvent(new Event("kinquiria-ask"));
+};
+export const takePendingAsk = (): string | undefined => {
+  const text = pendingAsk;
+  pendingAsk = undefined;
+  return text;
+};
 /** Asks for a notebook from another place; the workbench, which keeps the open ones, opens it in Analysis. */
 export const goNotebook = (path: string): void => {
   window.dispatchEvent(new CustomEvent("kinquiria-notebook", { detail: path }));
@@ -332,6 +345,7 @@ export const resetProjectNavigation = (): void => {
   pendingClaim = undefined;
   pendingBuild = undefined;
   pendingQuestion = undefined;
+  pendingAsk = undefined;
   pendingKeyword = undefined;
 };
 

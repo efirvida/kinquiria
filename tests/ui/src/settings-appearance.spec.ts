@@ -39,6 +39,30 @@ test("interface size: a step is applied at once, kept by the server and still th
   await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(100);
 });
 
+test("letters of the interface: one of the two bundled families or the system's, applied at once and kept", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  const choice = page.getByRole("group", { name: "Letters of the interface" });
+  const pressedLetters = choice.locator("[aria-pressed=true]");
+  const family = () => page.locator("body").evaluate((node) => getComputedStyle(node).fontFamily);
+  await expect(pressedLetters).toHaveText("IBM Plex Sans");
+  expect(await family()).toMatch(/^"IBM Plex Sans"/);
+  await choice.getByRole("button", { name: "IBM Plex Serif" }).click();
+  expect(await family()).toMatch(/^"IBM Plex Serif"/);
+  // It is the bundled file that is drawn, not a serif of the computer.
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((font) => font.family.includes("IBM Plex Serif") && font.status === "loaded"))).toBe(true);
+  // A button does not take the letters of its page by itself.
+  expect(await choice.getByRole("button").first().evaluate((node) => getComputedStyle(node).fontFamily)).toMatch(/^"IBM Plex Serif"/);
+  await expect.poll(() => stored(app, "appearance.interfaceLetters")).toBe("serif");
+  await page.reload();
+  await expect(pressedLetters).toHaveText("IBM Plex Serif");
+  if (process.env.PARITY_SHOTS !== undefined) await page.screenshot({ path: `${process.env.PARITY_SHOTS}/appearance-app-${test.info().project.name}.png` });
+  expect(await family()).toMatch(/^"IBM Plex Serif"/);
+  await choice.getByRole("button", { name: "System" }).click();
+  expect(await family()).toMatch(/^system-ui/);
+  await choice.getByRole("button", { name: "IBM Plex Sans" }).click();
+  expect(await family()).toMatch(/^"IBM Plex Sans"/);
+});
+
 test("editor font: Monaco and a notebook cell follow the size, and the size is clamped", async ({ page, app }) => {
   await openApp(page, app, "#/settings/appearance");
   const input = page.getByRole("textbox", { name: "Editor font size in pixels" });
@@ -121,6 +145,7 @@ test("Reset puts every value back, and the agent's own settings are untouched", 
   await openApp(page, app, "#/settings/appearance");
   await page.getByRole("group", { name: "Size of the interface" }).getByRole("button", { name: "115 %" }).click();
   await page.getByRole("button", { name: "Larger" }).click();
+  await page.getByRole("group", { name: "Letters of the interface" }).getByRole("button", { name: "System" }).click();
   await page.getByRole("group", { name: "Colour theme" }).getByRole("button", { name: "Light" }).click();
   await expect.poll(() => stored(app, "appearance.theme")).toBe("light");
   await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(15);
@@ -130,7 +155,8 @@ test("Reset puts every value back, and the agent's own settings are untouched", 
   await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(100);
   await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(14);
   await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("default");
-  await expect(page.locator("#reset-note")).toContainText("Now: System, 100 %, 14 px, Default.");
+  await expect.poll(() => stored(app, "appearance.interfaceLetters")).toBe("sans");
+  await expect(page.locator("#reset-note")).toContainText("Now: System, 100 %, IBM Plex Sans, 14 px, Default.");
   // A project never imposes appearance: its scope is refused.
   const refused = await app.call("settings.set", { scope: "project", key: "appearance.interfaceScale", value: 150 }).then(() => false, () => true);
   expect(refused).toBe(true);

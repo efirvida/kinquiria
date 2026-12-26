@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 
 /** How many rows a ranking shows until the person asks for all of them. */
 export const TOP = 5;
@@ -80,6 +80,7 @@ export function Ranking({
   id,
   label,
   rows,
+  empty,
   of,
   unit,
   open,
@@ -89,6 +90,8 @@ export function Ranking({
   id: string;
   label: string;
   rows: readonly RankRow[];
+  /** What is said instead of a list with nothing in it. */
+  empty: ReactNode;
   /** What a full bar is. */
   of: number;
   unit: string;
@@ -96,12 +99,12 @@ export function Ranking({
   onToggle(): void;
   onChoose(row: RankRow): void;
 }) {
-  const { t } = useLingui();
   const shown = open ? rows : rows.slice(0, TOP);
   const props = useRankRows((index) => {
     const row = shown[index];
     if (row !== undefined) onChoose(row);
   });
+  if (rows.length === 0) return empty;
   return (
     <>
       <ol
@@ -130,17 +133,6 @@ export function Ranking({
             <span className="rank-unit">{unit}</span>
           </li>
         ))}
-        {shown.length === 0 && (
-          <li
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup's ranking is an ordered list of options
-            role="option"
-            aria-disabled="true"
-            aria-selected="false"
-            tabIndex={-1}
-          >
-            {t`Nothing in this selection.`}
-          </li>
-        )}
       </ol>
       <ShowAll total={rows.length} open={open} controls={`${id}-list`} onToggle={onToggle} />
     </>

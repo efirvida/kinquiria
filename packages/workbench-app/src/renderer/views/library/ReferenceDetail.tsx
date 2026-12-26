@@ -284,6 +284,10 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
       </div>
     );
   if (enrichment.status === "enriched") return null;
+  // A work found in Discover came with what the search said, and nobody has been asked for the rest yet.
+  const fromSearch =
+    enrichment.reason === undefined &&
+    detail.metadata.importedFrom?.startsWith("discover:") === true;
   return (
     <div className="lb-state">
       <p>
@@ -293,7 +297,9 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
             <Trans>Not enriched.</Trans>
           </b>{" "}
           {enrichment.reason?.replace(/^./, (first) => first.toUpperCase()) ??
-            t`Only what the file says is known: no source had answered yet.`}
+            (fromSearch
+              ? t`Only what the search found is known: no source has been asked for the rest.`
+              : t`Only what the file says is known: no source had answered yet.`)}
         </span>
       </p>
       {!actions.readOnly(detail.qualifiedRef) && (
@@ -304,8 +310,8 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
           disabled={actions.busy !== undefined}
           onClick={() => actions.complete(detail.qualifiedRef)}
         >
-          <Icon name="refresh" />
-          <Trans>Try again</Trans>
+          <Icon name={fromSearch ? "download" : "refresh"} />
+          {fromSearch ? <Trans>Complete this reference</Trans> : <Trans>Try again</Trans>}
         </button>
       )}
     </div>

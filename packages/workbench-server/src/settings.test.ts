@@ -958,6 +958,8 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.language", "es"],
       ["appearance.sideNames", true],
       ["appearance.pdfPages", "original"],
+      ["appearance.interfaceLetters", "serif"],
+      ["appearance.interfaceLetters", "system"],
     ];
     for (const [key, value] of good) {
       const set = await call("settings.set", { scope: "user", key, value });
@@ -982,6 +984,7 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.language", "xx"],
       ["appearance.sideNames", "yes"],
       ["appearance.pdfPages", "dark"],
+      ["appearance.interfaceLetters", "Comic Sans"],
     ];
     for (const [key, value] of bad) {
       const refused = await raw("settings.set", { scope: "user", key, value });
@@ -1012,6 +1015,7 @@ test("appearance settings: a project can neither set nor reset one, and a projec
       ["appearance.language", "es"],
       ["appearance.sideNames", true],
       ["appearance.pdfPages", "original"],
+      ["appearance.interfaceLetters", "serif"],
     ] as const;
     for (const [key, value] of keys) {
       const set = await raw("settings.set", { scope: "project", key, value });

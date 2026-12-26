@@ -1,7 +1,9 @@
 /*
  * Kinquiria mockups: search and commands (ADR-0013, ADR-0075). One box for going to a place, finding something of the
  * project, and doing something; it replaces menus nobody can remember. Opens from the title bar and with Ctrl+K or ⌘K.
- * The address of any page with #search shows it open. Typing ">" keeps only the commands.
+ * The address of any page with #search shows it open, and with #search-missed shows it after a search that could not read
+ * everything. Typing ">" keeps only the commands. What was typed is also a question for the agent: its row is the last one,
+ * drawn only with a model (?model=none, ?model=down).
  */
 (function () {
   'use strict';
@@ -19,9 +21,11 @@
   scrim.innerHTML = '<div class="palette" role="dialog" aria-modal="true" aria-label="Search and commands">' +
     '<input class="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search and commands" placeholder="Search the project, or type &gt; for commands" autocomplete="off" spellcheck="false">' +
     '<div class="palette-list" id="palette-list" role="listbox" aria-label="Results"></div>' +
-    '<p class="palette-empty" role="status" hidden></p></div>';
+    '<p class="palette-empty" role="status" hidden></p>' +
+    '<div class="palette-missed" role="status" hidden><p>The library “Joints group” was not searched. Its folder was not found.</p><p>Files were not searched. The folder of the project cannot be read.</p></div></div>';
   document.body.appendChild(scrim);
-  var input = scrim.querySelector('input'), list = scrim.querySelector('.palette-list'), empty = scrim.querySelector('.palette-empty');
+  var input = scrim.querySelector('input'), list = scrim.querySelector('.palette-list'), empty = scrim.querySelector('.palette-empty'), missed = scrim.querySelector('.palette-missed');
+  var model = new URLSearchParams(location.search).get('model'), unread = location.hash === '#search-missed';
   var at = 0;
 
   function draw() {
@@ -35,7 +39,9 @@
       }).join('') + '</div>';
     }).join('');
     empty.hidden = n > 0;
-    list.hidden = n === 0;
+    missed.hidden = !unread || !q || only;
+    if (q && !only && model !== 'none') list.innerHTML += '<div role="group" aria-labelledby="pg-ask"><div class="palette-group" id="pg-ask">Agent</div><div class="palette-row" role="option" aria-selected="false" id="po-' + n + '"' + (model === 'down' ? ' aria-disabled="true" title="The agent needs its model, and there is no network."' : ' data-href="agent.html"') + '><span class="palette-name">Ask the agent: “' + esc(input.value.trim()) + '”</span><span class="palette-kind">' + (model === 'down' ? 'The agent needs its model, and there is no network.' : 'New session') + '</span></div></div>';
+    list.hidden = !list.children.length;
     empty.textContent = n ? '' : 'Nothing in this project matches “' + input.value + '”.';
     mark(0);
   }
@@ -47,7 +53,7 @@
     input.setAttribute('aria-activedescendant', rows[at].id);
     rows[at].scrollIntoView({ block: 'nearest' });
   }
-  function run(row) { if (row && row.dataset.href) location.href = row.dataset.href; else close(); }
+  function run(row) { if (row && row.getAttribute('aria-disabled') === 'true') return; if (row && row.dataset.href) location.href = row.dataset.href; else close(); }
   function open() { scrim.hidden = false; input.value = ''; draw(); input.focus(); }
   function close() { scrim.hidden = true; trigger.focus(); }
   trigger.addEventListener('click', open);
@@ -63,5 +69,6 @@
     else if (e.key === 'Enter') { e.preventDefault(); run(list.querySelectorAll('.palette-row')[at]); }
     else if (e.key === 'Tab') e.preventDefault();
   }, true);
-  if (location.hash === '#search') open();
+  if (location.hash === '#search' || unread) open();
+  if (unread) { input.value = 'fatigue'; draw(); }
 })();

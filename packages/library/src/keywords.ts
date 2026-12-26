@@ -74,6 +74,31 @@ export function groupKeywordLabels(labels: readonly LabelLike[]): KeywordGroup[]
     });
 }
 
+/**
+ * The name to show for each normal form, which is a key and not a word ("meshe" for "meshes"): the spelling that most of the
+ * sources print, and the first in the alphabet when two are printed as often.
+ */
+export function printedKeywords(
+  labels: readonly LabelLike[],
+  sources: readonly { readonly keywordLabels: readonly string[] }[],
+): Map<string, string> {
+  const printed = new Map<string, number>();
+  for (const source of sources)
+    for (const id of source.keywordLabels) printed.set(id, (printed.get(id) ?? 0) + 1);
+  const spelling = new Map(labels.map((label) => [label.id, label.label] as const));
+  return new Map(
+    groupKeywordLabels(labels).map(({ normalForm, labelIds, variants }) => {
+      const times = (variant: string) =>
+        labelIds.reduce(
+          (sum, id) => (spelling.get(id) === variant ? sum + (printed.get(id) ?? 0) : sum),
+          0,
+        );
+      const [first = normalForm] = [...variants].sort((a, b) => times(b) - times(a));
+      return [normalForm, first] as const;
+    }),
+  );
+}
+
 export type KeywordExpansion = "none" | "normal-form" | "concepts";
 
 export interface KeywordMatch {

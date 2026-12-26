@@ -9,6 +9,7 @@ import { networkLayout } from "./bibliometrics-network";
 import { ChartBlock } from "./ChartBlock";
 import { saveFile } from "./chart-export";
 import { FilterField, FilterPanel } from "./FilterPanel";
+import { NothingToDraw } from "./NothingToDraw";
 import type { BibliometricsState } from "./useBibliometrics";
 
 type Dot = ProjectNetworkResult["visualization"]["items"][number];
@@ -184,6 +185,16 @@ export function BibliometricsNetwork({
     )
     .sort((a, b) => b.weight - a.weight);
   const coverage = result?.network.coverage;
+  const lacks =
+    kind === "keyword-cooccurrence"
+      ? t`None of these works has a keyword.`
+      : kind === "term-cooccurrence"
+        ? t`None of these works has a title or an abstract.`
+        : kind !== "coauthorship"
+          ? t`It is not known what these works cite.`
+          : entity === "author"
+            ? t`None of these works has an author.`
+            : t`It is not known where the authors of these works work.`;
   const seed = result?.clustering.seed ?? "";
   const toVOSviewer = () => {
     setFailed(undefined);
@@ -503,15 +514,28 @@ export function BibliometricsNetwork({
             </g>
           </svg>
         ) : (
-          result !== undefined && (
+          result !== undefined &&
+          (coverage?.counted === 0 ? (
+            <NothingToDraw
+              state={state}
+              works={coverage.denominator}
+              completes={
+                kind === "term-cooccurrence" || (kind === "coauthorship" && entity === "author")
+              }
+            >
+              {lacks}
+            </NothingToDraw>
+          ) : (
             <p className="dashboard-empty">
-              {all.length > 0 ? (
+              {occurrences === 1 && least === 0 ? (
+                <Trans>Nothing links these works in this way.</Trans>
+              ) : all.length > 0 ? (
                 <Trans>These works have no links this strong. Lower the limits in Options.</Trans>
               ) : (
                 <Trans>Nothing is seen this often. Lower the limits in Options.</Trans>
               )}
             </p>
-          )
+          ))
         )}
       </div>
       <div className="lb-legend meta" id="network-legend">

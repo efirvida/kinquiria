@@ -39,5 +39,8 @@ test.describe("Discover journeys", () => {
     // The library lives in the shared home, outside the project, and its id was made from its name.
     await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
     await expect(page.getByRole("complementary", { name: "Dock", exact: true })).toContainText("Cohesive-zone calibration under spectrum loading in joints");
+    // It came with what the search said, not with what a file said, and the rest can be asked for.
+    await expect(dock(page)).toContainText("Only what the search found is known");
+    await expect(dock(page).getByRole("button", { name: "Complete this reference" })).toBeEnabled();
   });
 });

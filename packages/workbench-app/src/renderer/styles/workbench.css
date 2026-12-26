@@ -163,7 +163,10 @@ table, th, td { cursor: default; }
 .set-page .note { padding: 0; max-width: 84ch; font-family: inherit; font-size: var(--text-sm); line-height: inherit; }
 .splitter:hover, .splitter:focus-visible { background: var(--primary-soft); }
 .splitter:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* A hidden panel stays in place at its own width, unseen, so that nothing in it moves until it shows again. */
 .workbench.side-hidden .sidepanel, .workbench.dock-hidden .dock { visibility: hidden; overflow: hidden; }
+.workbench.side-hidden .sidepanel { width: var(--sidepanel-open-w); justify-self: start; }
+.workbench.dock-hidden .dock { width: var(--dock-open-w); justify-self: end; }
 
 /* A link inside a sentence is told apart by more than colour (WCAG 1.4.1), the unbuilt ones included */
 p a, .meta a, .muted a { text-decoration: underline; text-underline-offset: 2px; }

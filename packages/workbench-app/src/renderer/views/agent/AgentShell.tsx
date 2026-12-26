@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { go, useReviewTarget } from "../../route";
+import { go, takePendingAsk, useReviewTarget } from "../../route";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
 import { Reason, useAgentConnected, useAgentModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
@@ -31,7 +31,12 @@ export function AgentShell() {
   const review = useReviewTarget();
   const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN_SESSION) ?? undefined);
   /** A new session is being written: whether it will answer only from the person's sources. */
-  const [fresh, setFresh] = useState<{ onlyMySources: boolean }>();
+  const [fresh, setFresh] = useState<{ onlyMySources: boolean; question?: string } | undefined>(
+    () => {
+      const question = takePendingAsk();
+      return question === undefined ? undefined : { onlyMySources: false, question };
+    },
+  );
   const [problem, setProblem] = useState<string>();
 
   const list = sessions.data?.sessions ?? [];
@@ -48,6 +53,16 @@ export function AgentShell() {
     };
     window.addEventListener("kinquiria-session", onChosen);
     return () => window.removeEventListener("kinquiria-session", onChosen);
+  }, []);
+  useEffect(() => {
+    const onAsk = () => {
+      const question = takePendingAsk();
+      if (question === undefined) return;
+      setFresh({ onlyMySources: false, question });
+      setProblem(undefined);
+    };
+    window.addEventListener("kinquiria-ask", onAsk);
+    return () => window.removeEventListener("kinquiria-ask", onAsk);
   }, []);
   const start = async (
     text: string,
@@ -82,8 +97,9 @@ export function AgentShell() {
   } else if (current === undefined) {
     main = (
       <StartPage
-        key={fresh?.onlyMySources === true ? "sources" : "all"}
+        key={fresh?.onlyMySources === true ? "sources" : `all ${fresh?.question ?? ""}`}
         onlyMySources={fresh?.onlyMySources === true}
+        question={fresh?.question}
         onStart={start}
       />
     );

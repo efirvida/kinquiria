@@ -10,6 +10,8 @@ import {
   FONT_MAX,
   FONT_MIN,
   getAppearance,
+  LETTERS,
+  type Letters,
   resolvedMode,
   SCALES,
   subscribeAppearance,
@@ -44,6 +46,9 @@ function useAppearance(): AppearanceState & { mode: "light" | "dark" } {
   }, []);
   return { ...state, mode: resolvedMode(state.theme) };
 }
+
+/** The families that come with the application, by their own names; any other is the computer's. */
+const FAMILY = { sans: "IBM Plex Sans", serif: "IBM Plex Serif" } as const;
 
 const onScreen = (size: number, scale: number): string =>
   ((size * scale) / 100).toFixed(1).replace(/\.0$/, "");
@@ -424,6 +429,8 @@ export function Appearance() {
   const chosen = state.scheme === "default" ? undefined : schemeOf(state.scheme);
   const current = chosen === undefined ? t`Default` : nameOf(chosen);
   const shown = nameOf(scheme);
+  const familyOf = (value: Letters) => (value === "system" ? t`System` : FAMILY[value]);
+  const letters = familyOf(state.letters);
   return (
     <>
       <PageHead title={t`Appearance`}>
@@ -487,6 +494,36 @@ export function Appearance() {
                     onClick={() => changeAppearance({ scale: value })}
                   >
                     {value} %
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="set-row">
+            <div>
+              <p className="row-title">
+                <Trans>Letters of the interface</Trans>
+              </p>
+              <p className="meta row-sub">
+                <Trans>Menus, lists and panels. What you read and write keeps its own.</Trans>
+              </p>
+            </div>
+            <div className="ctl">
+              <div
+                className="seg"
+                id="letters-seg"
+                role="group"
+                aria-label={t`Letters of the interface`}
+              >
+                {LETTERS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    data-letters={value}
+                    aria-pressed={state.letters === value}
+                    onClick={() => changeAppearance({ letters: value })}
+                  >
+                    {familyOf(value)}
                   </button>
                 ))}
               </div>
@@ -652,7 +689,8 @@ export function Appearance() {
         <Subject id="reset-row" label={t`Go back to the original appearance`}>
           <p className="meta" id="reset-note">
             <Trans>
-              Theme, sizes and colours. Now: {theme}, {scale} %, {size} px, {current}.
+              Theme, sizes, letters and colours. Now: {theme}, {scale} %, {letters}, {size} px,{" "}
+              {current}.
             </Trans>
           </p>
           <div className="adv-foot">
@@ -664,6 +702,7 @@ export function Appearance() {
                 changeAppearance({
                   theme: DEFAULTS.theme,
                   scale: DEFAULTS.scale,
+                  letters: DEFAULTS.letters,
                   size: DEFAULTS.size,
                   scheme: DEFAULTS.scheme,
                 })

@@ -165,6 +165,10 @@
   var HUB_SIDE = 24;
   function pairKey(a, b) { return a < b ? a + '||' + b : b + '||' + a; }
 
+  /* The map draws at most this many: the keywords with the most references, then the strongest links. Below the map a sentence
+     says what was left out. #large lowers the numbers, so that the sample is too large. */
+  var LIMIT = location.hash === '#large' ? { keywords: 14, links: 16 } : { keywords: 300, links: 600 };
+
   /* What the controls leave on the map: keywords, co-occurrence edges, and with Theme links on the theme hubs, each hub
      hanging from its own Includes (an 'includes' edge) and from its parent hub (a 'parent' edge). A hub is shown when one
      of its Includes is visible, or when one of its descendants is (so the path up to the top theme stays connected). */
@@ -179,6 +183,18 @@
     var names = {};
     nodes.forEach(function (c) { names[c.name] = true; });
     co = co.filter(function (l) { return names[l.a] && names[l.b]; });
+    var allowed = co, all = nodes.length;
+    if (nodes.length > LIMIT.keywords || co.length > LIMIT.links) {
+      var themed = {}, held = {};
+      themes.forEach(function (t) { t.includes.forEach(function (n) { themed[n] = true; }); });
+      var kept = nodes.slice().sort(function (a, b) { return b.sources - a.sources || (a.name < b.name ? -1 : 1); }).slice(0, LIMIT.keywords).map(function (c) { return c.name; });
+      co = co.filter(function (l) { return kept.indexOf(l.a) !== -1 && kept.indexOf(l.b) !== -1; }).sort(function (a, b) { return b.co - a.co || (a.key < b.key ? -1 : 1); }).slice(0, LIMIT.links);
+      co.forEach(function (l) { held[l.a] = true; held[l.b] = true; });
+      nodes = nodes.filter(function (c) { return kept.indexOf(c.name) !== -1 && (held[c.name] || themed[c.name]); });
+      names = {};
+      nodes.forEach(function (c) { names[c.name] = true; });
+    }
+    var left = { keywords: all - nodes.length, links: allowed.length - co.length };
     var by = {}, shown = {};
     themes.forEach(function (t) { by[t.name] = t; t.includes = t.includes.filter(function (n) { return names[n]; }); });
     themes.forEach(function (t) {
@@ -193,12 +209,12 @@
       h.includes.forEach(function (kw) { incl.push({ kind: 'includes', key: 'i:' + kw + '||' + h.name, kw: kw, theme: h.name }); });
       if (h.parent) parents.push({ kind: 'parent', key: 'p:' + h.name + '||' + h.parent, child: h.name, parent: h.parent });
     });
-    return { nodes: nodes, links: co, hubs: hubs, incl: incl, parents: parents, cooccur: co.length };
+    return { nodes: nodes, links: co, hubs: hubs, incl: incl, parents: parents, cooccur: co.length, allowed: allowed, left: left };
   }
 
   function neighbours(name) {
     var out = {};
-    visible().links.forEach(function (l) {
+    visible().allowed.forEach(function (l) {
       if (l.a === name) out[l.b] = l.co;
       else if (l.b === name) out[l.a] = l.co;
     });
@@ -277,9 +293,13 @@
     countFilters();
   }
 
+  function leftOut(left) {
+    if (!left.keywords && !left.links) return '';
+    return 'Too large to draw whole. ' + (left.keywords ? plural(left.keywords, 'keyword') + ' and ' + plural(left.links, 'link') + ' are not drawn, the ones with the fewest references.' : left.links === 1 ? 'The weakest link is not drawn.' : 'The ' + left.links + ' weakest links are not drawn.');
+  }
   function updateText() {
-    var data = visible();
-    els.denom.innerHTML = '<span><b>' + data.nodes.length + '</b> of ' + (state.scope === 'project' ? inProject + ' keywords in this project' : TOTAL_CONCEPTS + ' keywords') + ' · <b>' + TOTAL_SOURCES + '</b> references, ' + NO_KEYWORDS + ' without keywords · <b>' + data.cooccur + '</b> links, at least ' + plural(state.min, 'shared reference') + '</span>';
+    var data = visible(), left = leftOut(data.left);
+    els.denom.innerHTML = '<span><b>' + data.nodes.length + '</b> of ' + (state.scope === 'project' ? inProject + ' keywords in this project' : TOTAL_CONCEPTS + ' keywords') + ' · <b>' + TOTAL_SOURCES + '</b> references, ' + NO_KEYWORDS + ' without keywords · <b>' + data.cooccur + '</b> links, at least ' + plural(state.min, 'shared reference') + (left ? '<span id="km-left"> · ' + left + ' Raise the number in Filters, or hide a theme.</span>' : '') + '</span>';
     els.minVal.textContent = state.min;
     host.parentNode.setAttribute('aria-label', 'Vocabulary map: ' + data.nodes.length + ' keywords, ' + data.cooccur + ' links of at least ' + state.min + ' shared references' + (state.themes ? ' and ' + plural(data.hubs.length, 'theme') + ' drawn as squares' : '') + '. Scroll to zoom, drag to move, click a keyword, a theme or a line to select it.');
     document.querySelectorAll('.lg-theme').forEach(function (lg) { lg.hidden = !state.themes; });

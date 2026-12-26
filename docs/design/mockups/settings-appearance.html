@@ -130,6 +130,14 @@
                   <button type="button" data-scale="150" aria-pressed="false">150 %</button>
                 </div></div>
               </div>
+              <div class="set-row">
+                <div><p class="row-title">Letters of the interface</p><p class="meta row-sub">Menus, lists and panels. What you read and write keeps its own.</p></div>
+                <div class="ctl"><div class="seg" id="letters-seg" role="group" aria-label="Letters of the interface">
+                  <button type="button" data-letters="sans" aria-pressed="true">IBM Plex Sans</button>
+                  <button type="button" data-letters="serif" aria-pressed="false">IBM Plex Serif</button>
+                  <button type="button" data-letters="system" aria-pressed="false">System</button>
+                </div></div>
+              </div>
               <div class="sample-wrap">
                 <div class="sample" id="ui-sample" role="group" aria-label="Sample of the interface at the chosen size">
                   <div class="sample-row"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Blade fatigue study</span><span class="tag">3 files</span></div>
@@ -219,8 +227,8 @@
     { id: 'github-light', name: 'GitHub Light', mode: 'light', hc: false, bg: '#ffffff', fg: '#24292f', ln: '#8c959f', com: '#6e7781', cmd: '#cf222e', math: '#0550ae', str: '#0a3069', num: '#0550ae', fn: '#8250df', ty: '#953800', br: ['#24292f'], min: '4.55' }
   ];
   var BUILT = ['light', 'dark', 'black', 'hc-dark', 'hc-light'];
-  var DEFAULTS = { scale: 100, size: 14, scheme: 'default' };
-  var state = { theme: 'system', scale: 100, size: 14, scheme: 'default', installed: {} };
+  var DEFAULTS = { scale: 100, letters: 'sans', size: 14, scheme: 'default' };
+  var state = { theme: 'system', scale: 100, letters: 'sans', size: 14, scheme: 'default', installed: {} };
   var root = document.documentElement;
   var $ = function (id) { return document.getElementById(id); };
   var byId = function (id) { return S.filter(function (s) { return s.id === id; })[0]; };
@@ -319,6 +327,11 @@
     $('sz-width').hidden = w >= 1000;
     $('sz-width').innerHTML = w >= 1000 ? '' : '<svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Little room is left at this size. Hide a panel when you need more.</span>';
   }
+  var LETTERS = { sans: ['IBM Plex Sans', ''], serif: ['IBM Plex Serif', 'var(--font-serif)'], system: ['System', 'system-ui, -apple-system, "Segoe UI", sans-serif'] };
+  function drawLetters() {
+    document.querySelectorAll('#letters-seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.letters === state.letters)); });
+    root.style.setProperty('--font-sans', LETTERS[state.letters][1]);
+  }
   function drawSize() {
     $('fs-input').value = state.size;
     $('fs-dec').setAttribute('aria-disabled', String(state.size <= 10));
@@ -334,15 +347,16 @@
   function drawReset() {
     var sch = state.scheme === 'default' ? 'Default' : byId(state.scheme).name;
     var th = { system: 'System', light: 'Light', dark: 'Dark' }[state.theme];
-    $('reset-note').textContent = 'Theme, sizes and colours. Now: ' + th + ', ' + state.scale + ' %, ' + state.size + ' px, ' + sch + '.';
+    $('reset-note').textContent = 'Theme, sizes, letters and colours. Now: ' + th + ', ' + state.scale + ' %, ' + LETTERS[state.letters][0] + ', ' + state.size + ' px, ' + sch + '.';
   }
-  function all() { drawTheme(); drawSchemes(); drawScale(); drawSize(); drawPreview(); drawReset(); }
+  function all() { drawTheme(); drawSchemes(); drawScale(); drawLetters(); drawSize(); drawPreview(); drawReset(); }
   function themeChanged() { drawTheme(); drawSchemes(); drawPreview(); drawReset(); }
   function setSize(n) { n = Math.max(10, Math.min(32, Math.round(+n) || state.size)); state.size = n; drawSize(); drawPreview(); drawReset(); }
 
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('button'); if (!t) return;
     if (t.closest('#scale-seg')) { state.scale = +t.getAttribute('data-scale'); drawScale(); drawSize(); drawPreview(); drawReset(); }
+    else if (t.closest('#letters-seg')) { state.letters = t.dataset.letters; drawLetters(); drawReset(); }
     else if (t.closest('#theme-seg')) {
       /* The title bar's Theme menu (theme.js) owns the stored choice; this control drives that same one, so there is one setting. */
       var item = document.querySelector('#theme-menu [data-theme-value="' + t.getAttribute('data-theme-value') + '"]');
@@ -353,7 +367,7 @@
     else if (t.hasAttribute('data-install')) { state.installed[t.getAttribute('data-install')] = true; drawSchemes(); }
     else if (t.hasAttribute('data-remove')) { var id = t.getAttribute('data-remove'); delete state.installed[id]; if (state.scheme === id) state.scheme = 'default'; drawSchemes(); drawPreview(); drawReset(); }
     else if (t.id === 'reset') {
-      state.scale = DEFAULTS.scale; state.size = DEFAULTS.size; state.scheme = DEFAULTS.scheme;
+      state.scale = DEFAULTS.scale; state.letters = DEFAULTS.letters; state.size = DEFAULTS.size; state.scheme = DEFAULTS.scheme;
       var sys = document.querySelector('#theme-menu [data-theme-value="system"]'); if (sys) sys.click();
       setTimeout(all, 0);
     }

@@ -732,7 +732,7 @@ test("service capacity guards reject rather than silently truncate models; venue
     state = { ...original, sources };
     assert.throws(() => service.network({ libraryId: "thesis", kind: "citation" }), {
       code: "rejected",
-      message: "network selection exceeds 1000 works; narrow the selection",
+      message: "A network is drawn from at most 1000 works. Choose a period or a kind in Filters.",
     });
     state = { ...state, sources: sources.slice(0, 1000) };
     assert.equal(

@@ -1,4 +1,7 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { importBibliography } from "./bibliography-seed.ts";
 import { seedKeywordMapParity } from "./keyword-parity.ts";
 import { openApp, test } from "./library-app.ts";
 
@@ -135,4 +138,50 @@ test("Vocabulary map: it is saved as a map the person edits, and that map opens"
   await expect(page.getByRole("heading", { level: 1, name: "Our words" })).toBeVisible();
   await expect.poll(() => page.locator(".react-flow__node").count()).toBeGreaterThanOrEqual(drawn);
   await expect(page.locator(".react-flow__node").filter({ hasText: "cohesive zone model" }).first()).toBeVisible();
+});
+
+test("Vocabulary map: a library with more than the map can draw says what is left out, and the details still count it", async ({ page, app }) => {
+  test.setTimeout(240_000);
+  // 60 works of 9 keywords out of 70: far more pairs than the 600 lines that are drawn.
+  const word = (n: number) => `subject ${String(n % 70).padStart(2, "0")}`;
+  let last = 7;
+  const next = () => (last = (last * 48271) % 2147483647);
+  const works = Array.from({ length: 60 }, () => [...new Set(Array.from({ length: 9 }, () => word(next())))]);
+  writeFileSync(join(app.fixture.projectDir, "large.bib"), works.map((keywords, i) => `@article{large-${i},\n  title={Large map ${i}},\n  author={Researcher, Example},\n  year={2024},\n  doi={10.5555/large.${i}},\n  keywords={${keywords.join(", ")}}\n}`).join("\n\n"));
+  await importBibliography(app, "large.bib", "thesis");
+  const pairs = new Map<string, number>();
+  for (const keywords of works)
+    for (const a of keywords) for (const b of keywords) if (a < b) pairs.set(`${a}|${b}`, (pairs.get(`${a}|${b}`) ?? 0) + 1);
+  expect(pairs.size).toBeGreaterThan(700);
+
+  await openApp(page, app, ROUTE);
+  await scope(page, /^Thesis/);
+  const left = page.locator("#km-left");
+  await openFilters(page);
+  const started = Date.now();
+  await page.locator("#minco").fill("1");
+  await expect(left).toContainText("Too large to draw whole.");
+  // It is drawn in a moment, not after a freeze; the margin is for a busy machine.
+  expect(Date.now() - started).toBeLessThan(15_000);
+  await expect(left).toContainText("Raise the number in Filters, or hide a theme.");
+  const denominator = page.locator("#km-denom");
+  await expect(denominator).toContainText("600 links");
+  const said = (await left.textContent()) ?? "";
+  const links = Number(/([\d,]+) (?:weakest )?links?/.exec(said)?.[1]?.replace(",", ""));
+  // Every link is drawn or counted as left out (the library also has the keywords it came with).
+  expect(600 + links).toBeGreaterThanOrEqual(pairs.size);
+  if (process.env.PARITY_SHOTS !== undefined) await page.screenshot({ path: `${process.env.PARITY_SHOTS}/map-large-app-${test.info().project.name}.png` });
+
+  // The details of a keyword count its links with every other, drawn or not.
+  const near = new Map<string, number>();
+  for (const pair of pairs.keys()) {
+    const [a = "", b = ""] = pair.split("|");
+    for (const end of [a, b]) near.set(end, (near.get(end) ?? 0) + 1);
+  }
+  const name = (await dock(page).getByRole("heading", { level: 2 }).first().textContent()) ?? "";
+  await expect(dock(page).getByText(`5 of ${near.get(name)}`, { exact: true })).toBeVisible();
+
+  // Fewer and stronger links fit, and then there is nothing to say.
+  await page.locator("#minco").fill("4");
+  await expect(left).toHaveCount(0);
 });

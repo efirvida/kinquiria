@@ -178,7 +178,10 @@ export function createBibliometricsService(
     params(BIBLIOMETRIC_METHODS["project.network"].params, raw);
     const ctx = project(raw);
     if (compute.selectDashboard(ctx.merged.state, ctx.opts).sources.length > 1000)
-      throw refusal("rejected", "network selection exceeds 1000 works; narrow the selection");
+      throw refusal(
+        "rejected",
+        "A network is drawn from at most 1000 works. Choose a period or a kind in Filters.",
+      );
     const result = compute.dashboardNetwork(ctx.merged.state, { ...ctx.opts, kind: raw.kind });
     const groups = groupByLinks(
       result.network.items.map((item) => item.id),
@@ -355,7 +358,10 @@ export function createBibliometricsService(
       params(BIBLIOMETRIC_METHODS["library.network"].params, p);
       const { state, invalidRecords } = open(p.libraryId);
       if (compute.selectDashboard(state, p).sources.length > 1000)
-        throw refusal("rejected", "network selection exceeds 1000 works; narrow the selection");
+        throw refusal(
+          "rejected",
+          "A network is drawn from at most 1000 works. Choose a period or a kind in Filters.",
+        );
       return boundedResponse({
         ...compute.dashboardNetwork(state, p),
         libraryId: p.libraryId,

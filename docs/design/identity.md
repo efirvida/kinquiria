@@ -62,7 +62,7 @@ Grammar and spelling squiggles use `--inconclusive`, because they are warnings.
 
 | Use | Family | Size / line height |
 | --- | --- | --- |
-| UI (panels, menus, trees) | IBM Plex Sans | 13 / 18 px, 12 px for metadata |
+| UI (panels, menus, trees) | IBM Plex Sans; a person may choose IBM Plex Serif or the system's letters in Settings › Appearance | 13 / 18 px, 12 px for metadata |
 | Headings in panels | IBM Plex Sans semibold | 14–20 px |
 | LaTeX source, code, notebook cells | IBM Plex Mono | 13.5 / 21 px |
 | Notes, reading views, abstracts | IBM Plex Serif | 16 / 26 px, at most 72 characters per line |

@@ -78,6 +78,10 @@ export interface MapGraph {
   readonly hubs: readonly MapHub[];
   /** With Theme links on: the lines from a keyword to its theme and from a theme to its parent. */
   readonly links: readonly MapEdge[];
+  /** The links between the keywords the controls allow, also the ones there was no room to draw. */
+  readonly allowed: readonly MapEdge[];
+  /** What was not drawn because the map would be too large. */
+  readonly left?: { readonly keywords: number; readonly links: number };
 }
 
 /** What a keyboard user or a click can select: a theme hub, or a line. In the order the keyboard group lists them. */
@@ -194,6 +198,49 @@ export interface MapFilter {
 }
 
 /**
+ * How much the map draws at once. Measured with synthetic libraries of 400 and 900 references: the time of a change grows
+ * with the links, about half a second with 550 of them and more than a second with 1200, and a step of the zoom goes from
+ * a tenth to a quarter of a second. Beyond this nobody can read the lines either.
+ */
+export const MAP_LIMIT = { keywords: 300, links: 600 } as const;
+export interface MapLimit {
+  readonly keywords: number;
+  readonly links: number;
+}
+
+/**
+ * The part of a map there is room for: the keywords with the most references, then the links with the most references in
+ * common. A keyword that is left without a line and without a theme is left out too.
+ */
+function withinLimit(
+  nodes: readonly MapNode[],
+  edges: readonly MapEdge[],
+  themed: ReadonlySet<string>,
+  limit: MapLimit,
+): { nodes: readonly MapNode[]; edges: readonly MapEdge[] } {
+  if (nodes.length <= limit.keywords && edges.length <= limit.links) return { nodes, edges };
+  const by = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const kept = new Set(
+    [...nodes]
+      .sort((a, b) => b.value - a.value || by(a.id, b.id))
+      .slice(0, limit.keywords)
+      .map((node) => node.id),
+  );
+  const drawn = new Set(
+    edges
+      .filter((edge) => kept.has(edge.a) && kept.has(edge.b))
+      .sort((a, b) => b.weight - a.weight || by(a.key, b.key))
+      .slice(0, limit.links),
+  );
+  const linked = new Set([...drawn].flatMap((edge) => [edge.a, edge.b]));
+  // The order stays the one the controls gave: the layout starts from it.
+  return {
+    nodes: nodes.filter(({ id }) => kept.has(id) && (linked.has(id) || themed.has(id))),
+    edges: edges.filter((edge) => drawn.has(edge)),
+  };
+}
+
+/**
  * What the controls leave visible: the keywords that still have a link (or, with Theme links on, a theme that includes
  * them), and the links between them. With themes, a hub is shown when one of its own Includes is on the map, and so are
  * its ancestors, so the path up to the top theme stays connected; a keyword hangs from the hub of each theme that lists it.
@@ -204,6 +251,7 @@ export function visibleGraph(
   groupOf: (id: string) => number | undefined,
   filter: MapFilter,
   themes: readonly ThemeInput[] = [],
+  limit: MapLimit = MAP_LIMIT,
 ): MapGraph {
   const byId = new Map(keywords.map((keyword) => [keyword.id, keyword] as const));
   const linked = new Set<string>();
@@ -213,20 +261,29 @@ export function visibleGraph(
       linked.add(edge.b);
     }
   for (const theme of themes) for (const id of theme.includes) linked.add(id);
-  const shown = new Set<string>();
-  const nodes: MapNode[] = [];
+  const candidates: MapNode[] = [];
   for (const keyword of keywords) {
     const group = groupOf(keyword.id);
     if (!linked.has(keyword.id) || !filter.inScope(keyword.id)) continue;
     if (filter.hidden.has(group ?? NO_THEME)) continue;
-    shown.add(keyword.id);
-    nodes.push({
+    candidates.push({
       id: keyword.id,
       label: keyword.label,
       value: byId.get(keyword.id)?.sources.size ?? 0,
       ...(group === undefined ? {} : { group }),
     });
   }
+  const possible = new Set(candidates.map((node) => node.id));
+  const allowed = edges.filter(
+    (edge) => edge.weight >= filter.min && possible.has(edge.a) && possible.has(edge.b),
+  );
+  const themed = new Set(themes.flatMap((theme) => theme.includes));
+  const { nodes, edges: drawn } = withinLimit(candidates, allowed, themed, limit);
+  const shown = new Set(nodes.map((node) => node.id));
+  const left = {
+    keywords: candidates.length - nodes.length,
+    links: allowed.length - drawn.length,
+  };
   const own = new Map(
     themes.map(
       (theme) =>
@@ -276,11 +333,11 @@ export function visibleGraph(
   }
   return {
     nodes,
-    edges: edges.filter(
-      (edge) => edge.weight >= filter.min && shown.has(edge.a) && shown.has(edge.b),
-    ),
+    edges: drawn,
     hubs,
     links,
+    allowed,
+    ...(left.keywords + left.links === 0 ? {} : { left }),
   };
 }
 

@@ -6,6 +6,7 @@ import {
   groupKeywordLabels,
   LIBRARY_RECORD_VERSION,
   normalizeKeyword,
+  printedKeywords,
 } from "./index.js";
 
 describe("normalizeKeyword", () => {
@@ -132,4 +133,21 @@ describe("findKeywordLabels", () => {
       /concepts are required/,
     );
   });
+});
+
+it("the name shown for a normal form is the spelling most sources print, never the form itself", () => {
+  const labels = [
+    { id: "K-1", label: "Meshes" },
+    { id: "K-2", label: "meshes" },
+    { id: "K-3", label: "S-N curve" },
+  ];
+  const sources = [["K-1"], ["K-2"], ["K-2", "K-3"]].map((keywordLabels) => ({ keywordLabels }));
+  const names = printedKeywords(labels, sources);
+  assert.equal(names.get(normalizeKeyword("meshes")), "meshes");
+  assert.equal(names.get(normalizeKeyword("S-N curve")), "S-N curve");
+  assert.equal(
+    printedKeywords(labels, []).get(normalizeKeyword("meshes")),
+    "Meshes",
+    "none printed: the first in order",
+  );
 });

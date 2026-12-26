@@ -15,9 +15,15 @@ export const FONT_MAX = 32;
 export type PdfPages = "theme" | "original";
 const isPdfPages = (value: unknown): value is PdfPages => value === "theme" || value === "original";
 
+/** The family of letters of the interface: one of the two that come with the application, or the computer's own. */
+export const LETTERS = ["sans", "serif", "system"] as const;
+export type Letters = (typeof LETTERS)[number];
+const isLetters = (value: unknown): value is Letters => LETTERS.includes(value as Letters);
+
 export interface AppearanceState {
   theme: ThemeMode;
   scale: Scale;
+  letters: Letters;
   size: number;
   /** A scheme id, or `default` (the mode's own). */
   scheme: string;
@@ -33,6 +39,7 @@ export interface AppearanceState {
 export const DEFAULTS: AppearanceState = {
   theme: "system",
   scale: 100,
+  letters: "sans",
   size: 14,
   scheme: "default",
   installed: [],
@@ -44,6 +51,7 @@ export const DEFAULTS: AppearanceState = {
 export const KEYS = {
   theme: "appearance.theme",
   scale: "appearance.interfaceScale",
+  letters: "appearance.interfaceLetters",
   size: "appearance.editorFontSize",
   scheme: "appearance.editorScheme",
   installed: "appearance.installedSchemes",
@@ -54,6 +62,7 @@ export const KEYS = {
 const MIRROR = {
   theme: "gs-theme",
   scale: "gs-interface-scale",
+  letters: "gs-interface-letters",
   size: "gs-editor-font-size",
   scheme: "gs-editor-scheme",
   installed: "gs-installed-schemes",
@@ -83,6 +92,7 @@ function mirror(key: string, value: string): void {
 function mirrorAll(value: AppearanceState): void {
   mirror(MIRROR.theme, value.theme);
   mirror(MIRROR.scale, String(value.scale));
+  mirror(MIRROR.letters, value.letters);
   mirror(MIRROR.size, String(value.size));
   mirror(MIRROR.scheme, value.scheme);
   mirror(MIRROR.installed, value.installed.join(","));
@@ -93,12 +103,14 @@ function mirrorAll(value: AppearanceState): void {
 
 export function readMirror(): AppearanceState {
   const scale = Number(mirrored(MIRROR.scale));
+  const letters = mirrored(MIRROR.letters);
   const size = Number(mirrored(MIRROR.size));
   const language = mirrored(MIRROR.language);
   const pdfPages = mirrored(MIRROR.pdfPages);
   return {
     theme: storedTheme(),
     scale: isScale(scale) ? scale : DEFAULTS.scale,
+    letters: isLetters(letters) ? letters : DEFAULTS.letters,
     size: Number.isInteger(size) && size >= FONT_MIN && size <= FONT_MAX ? size : DEFAULTS.size,
     scheme: mirrored(MIRROR.scheme) || DEFAULTS.scheme,
     installed: (mirrored(MIRROR.installed) ?? "").split(",").filter(Boolean),
@@ -157,6 +169,19 @@ export function applyScale(percent: Scale): void {
   document.documentElement.style.zoom = percent === 100 ? "" : String(percent / 100);
 }
 
+/** What `--font-sans` is, the family every part of the interface is written in; tokens.css has the default. */
+export function applyLetters(letters: Letters): void {
+  const root = document.documentElement.style;
+  if (letters === "sans") root.removeProperty("--font-sans");
+  else
+    root.setProperty(
+      "--font-sans",
+      letters === "serif"
+        ? "var(--font-serif)"
+        : 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    );
+}
+
 /** What `--code-size` and the editors read; the line is the size times 1.5 (decision 3). */
 export function applySize(size: number): void {
   const root = document.documentElement.style;
@@ -196,6 +221,7 @@ export function applySchemeProperties(current: AppearanceState = state): void {
 export function paint(current: AppearanceState = state): void {
   setTheme(current.theme);
   applyScale(current.scale);
+  applyLetters(current.letters);
   applySize(current.size);
   document.documentElement.dataset.pages = current.pdfPages;
   applySchemeProperties(current);
@@ -241,6 +267,7 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
   const get = (key: string) => (changedSince.has(key) ? undefined : values[key]?.value);
   const theme = get(KEYS.theme);
   const scale = get(KEYS.scale);
+  const letters = get(KEYS.letters);
   const size = get(KEYS.size);
   const scheme = get(KEYS.scheme);
   const installed = get(KEYS.installed);
@@ -260,6 +287,7 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
         ? (theme as ThemeMode)
         : state.theme,
     scale: isScale(scale) ? scale : state.scale,
+    letters: isLetters(letters) ? letters : state.letters,
     size: typeof size === "number" ? clampSize(size) : state.size,
     scheme: typeof scheme === "string" ? scheme : state.scheme,
     installed:

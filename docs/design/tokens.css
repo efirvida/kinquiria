@@ -126,6 +126,9 @@
   --activitybar-w: 48px;
   --sidepanel-w: 264px;
   --dock-w: 380px;
+  /* The width each panel has when it shows; a hidden one keeps it. */
+  --sidepanel-open-w: var(--sidepanel-w);
+  --dock-open-w: var(--dock-w);
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);

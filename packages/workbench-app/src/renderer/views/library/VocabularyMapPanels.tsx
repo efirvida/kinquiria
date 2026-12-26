@@ -250,7 +250,7 @@ function Theme({
 /** The keywords that share the most references with the one selected. */
 function Together({ model, row }: { model: VocabularyMapModel; row: KeywordListRow }) {
   const { t } = useLingui();
-  const near = neighbours(model.graph.edges, row.id);
+  const near = neighbours(model.graph.allowed, row.id);
   const top = near.slice(0, TOP);
   const { min } = model;
   return (
@@ -268,9 +268,14 @@ function Together({ model, row }: { model: VocabularyMapModel; row: KeywordListR
           <ul className="co-list">
             {top.map(({ id, weight }) => (
               <li key={id}>
-                <button className="wikilink-text" type="button" onClick={() => model.select(id)}>
-                  {model.label(id)}
-                </button>
+                {model.graph.nodes.some((node) => node.id === id) ? (
+                  <button className="wikilink-text" type="button" onClick={() => model.select(id)}>
+                    {model.label(id)}
+                  </button>
+                ) : (
+                  // The map had no room for it: there is nothing to go to.
+                  <span>{model.label(id)}</span>
+                )}
                 <span className="bar" aria-hidden="true">
                   <span
                     style={{ width: `${Math.round((weight / (top[0]?.weight ?? 1)) * 100)}%` }}

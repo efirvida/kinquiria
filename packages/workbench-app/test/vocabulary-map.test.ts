@@ -481,3 +481,52 @@ test("the map as one to edit: a card for each keyword and theme, plain text, non
     ],
   );
 });
+
+test("a map larger than the limit keeps the keywords with the most references and the strongest links, and counts the rest", () => {
+  // Keyword i is in i references; every pair of the first ten shares as many as the smaller one has.
+  const many = Array.from({ length: 10 }, (_, i) => ({
+    id: `k${i}`,
+    label: `k${i}`,
+    sources: new Set(Array.from({ length: i + 1 }, (_, n) => `l:${n}`)),
+  }));
+  const all = { min: 1, hidden: new Set<number>(), inScope: () => true };
+  const none = () => undefined;
+  const edges = cooccurrence(many);
+  assert.equal(edges.length, 45);
+  const whole = visibleGraph(many, edges, none, all);
+  assert.equal(whole.left, undefined);
+  assert.equal(whole.edges.length, 45);
+
+  const fewLinks = visibleGraph(many, edges, none, all, [], { keywords: 10, links: 3 });
+  assert.deepEqual(
+    fewLinks.edges.map((edge) => edge.weight).sort((a, b) => b - a),
+    [9, 8, 8],
+    "the strongest",
+  );
+  assert.deepEqual(
+    fewLinks.nodes.map((node) => node.id),
+    ["k7", "k8", "k9"],
+    "a keyword without a line goes too",
+  );
+  assert.deepEqual(fewLinks.left, { keywords: 7, links: 42 });
+  assert.equal(fewLinks.allowed.length, 45, "the details still count every link");
+
+  const fewKeywords = visibleGraph(many, edges, none, all, [], { keywords: 4, links: 100 });
+  assert.deepEqual(
+    fewKeywords.nodes.map((node) => node.id),
+    ["k6", "k7", "k8", "k9"],
+  );
+  assert.deepEqual(fewKeywords.left, { keywords: 6, links: 39 });
+
+  // A keyword of a theme hangs from it, so it stays without a link of its own.
+  const theme = { themeId: "t1", label: "T", definition: "", includes: ["k0"] };
+  const themed = visibleGraph(many, edges, none, all, [theme], { keywords: 10, links: 1 });
+  assert.deepEqual(
+    themed.nodes.map((node) => node.id),
+    ["k0", "k8", "k9"],
+  );
+  assert.deepEqual(
+    themed.links.map((link) => link.kind),
+    ["includes"],
+  );
+});

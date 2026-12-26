@@ -1,7 +1,7 @@
 import "../../styles/vocabulary-map.css";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { mapHref } from "../../route";
 import type { GraphHandle } from "../../ui/GraphView";
@@ -206,9 +206,10 @@ export type VocabularyMapModel = ReturnType<typeof useVocabularyMap>;
 /**
  * The themes and the connections as one roving group of buttons, like the tabs (vocabulary-map.js `#km-links`): arrow
  * keys move, Enter or Space selects, Escape clears. The line, or the hub, is drawn heavier on the map while its button
- * has focus. The buttons are for the keyboard and for assistive technology, so the group is visually hidden.
+ * has focus. The buttons are for the keyboard and for assistive technology, so the group is visually hidden. There is one
+ * button for each line, so it is drawn again only when the map changes, not with every step of the zoom.
  */
-function ThemeLinks({ model }: { model: VocabularyMapModel }) {
+const ThemeLinks = memo(function ThemeLinks({ model }: { model: VocabularyMapModel }) {
   const { t } = useLingui();
   const group = useRef<HTMLDivElement>(null);
   const [rover, setRover] = useState(0);
@@ -264,7 +265,7 @@ function ThemeLinks({ model }: { model: VocabularyMapModel }) {
       ))}
     </div>
   );
-}
+});
 
 /** The colour of the keywords of a top-level theme; the ones no theme includes are grey. */
 const Swatch = ({ group }: { group: number }) => (
@@ -378,6 +379,13 @@ export function VocabularyMapMain({
   const without = vocabulary.index?.withoutKeywords ?? 0;
   const ready = !model.loading && model.error === undefined;
   const hubs = graph.hubs.length;
+  const { left } = graph;
+  const leftOut =
+    left === undefined
+      ? undefined
+      : left.keywords === 0
+        ? t`${plural(left.links, { one: "The weakest link is not drawn", other: "The # weakest links are not drawn" })}`
+        : t`${plural(left.keywords, { one: "# keyword", other: "# keywords" })} and ${plural(left.links, { one: "# link", other: "# links" })} are not drawn, the ones with the fewest references`;
 
   const download = () => {
     const svg = exportSvg(
@@ -391,6 +399,7 @@ export function VocabularyMapMain({
             ? t`${graph.edges.length} links, at least ${min} shared references · keywords of the authors and suggested ones`
             : t`${graph.edges.length} links, at least ${min} shared references · keywords of the authors only`,
           t`Size: references with the keyword. Line width: shared references. Colour: top-level theme; grey: no theme.`,
+          ...(leftOut === undefined ? [] : [t`Too large to draw whole. ${leftOut}.`]),
           ...(hubs > 0
             ? [
                 t`${plural(hubs, { one: "# theme", other: "# themes" })} drawn as squares: dotted lines to its keywords, dash-dot lines to the theme above.`,
@@ -725,6 +734,13 @@ export function VocabularyMapMain({
               {plural(graph.edges.length, { one: "link", other: "links" })}, at least{" "}
               {plural(min, { one: "# shared reference", other: "# shared references" })}
             </Trans>
+            {leftOut !== undefined && (
+              <span id="km-left">
+                {" · "}
+                {t`Too large to draw whole. ${leftOut}.`}{" "}
+                <Trans>Raise the number in Filters, or hide a theme.</Trans>
+              </span>
+            )}
           </span>
         ) : (
           <span>{model.error === undefined ? t`Loading…` : t`Unavailable`}</span>

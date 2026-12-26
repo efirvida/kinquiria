@@ -6,6 +6,7 @@ import {
   BUILT_IN_SCHEMES,
   CLASSIC_SCHEMES,
   INTERFACE_LANGUAGES,
+  INTERFACE_LETTERS,
   INTERFACE_SCALES,
   METHODS,
   type Methods,
@@ -27,6 +28,7 @@ type Data = { values: Record<string, Value>; routing: Record<string, Route> };
 const defaults: Record<string, Value> = {
   "appearance.theme": "system",
   "appearance.interfaceScale": 100,
+  "appearance.interfaceLetters": "sans",
   "appearance.editorFontSize": 14,
   "appearance.editorScheme": "default",
   // The classic schemes the person has installed (ADR-0065 decision 4), comma-separated ids.
@@ -107,6 +109,8 @@ export function validateSetting(key: string, value: unknown): void {
   let valid = false;
   if (key === "appearance.theme") valid = ["system", "light", "dark"].includes(value as string);
   else if (key === "appearance.interfaceScale") valid = INTERFACE_SCALES.includes(value as never);
+  else if (key === "appearance.interfaceLetters")
+    valid = INTERFACE_LETTERS.includes(value as never);
   else if (key === "appearance.editorFontSize")
     valid = Number.isSafeInteger(value) && (value as number) >= 10 && (value as number) <= 32;
   else if (key === "appearance.language") valid = INTERFACE_LANGUAGES.includes(value as never);

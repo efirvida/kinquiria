@@ -2,7 +2,7 @@ import { withPeople } from "./authors.js";
 import type { CatalogState } from "./catalog.js";
 import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
 import { grouped } from "./grouped.js";
-import { groupKeywordLabels } from "./keywords.js";
+import { groupKeywordLabels, printedKeywords } from "./keywords.js";
 import { normalizeYear } from "./normalize.js";
 
 export interface BibliometricRow {
@@ -172,6 +172,7 @@ export function bibliometrics(
       keywordsCounted,
       state.sources.length,
       "Sources with no keywords having a nonempty normal form are not counted; each source counts once per normal form.",
+      printedKeywords(state.keywordLabels, state.sources),
     ),
     byInstitution: table(
       institutionCounts,

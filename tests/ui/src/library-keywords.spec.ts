@@ -227,3 +227,27 @@ test("Keywords: a term takes its variants to the search builder of Discover", as
   await expect(page.getByRole("main")).toContainText("FEM");
   await expect(page.getByRole("main")).toContainText(/finite element method/i);
 });
+
+test("Keywords: the details of a keyword and of a preferred term have the words that a search sends for them", async ({ page, app }) => {
+  await seedKeywordParity(app);
+  await openApp(page, app, "#/library/keywords");
+  const details = page.getByRole("complementary", { name: "Dock", exact: true });
+  const fold = details.locator("details").filter({ hasText: "Words a search uses" });
+  const words = details.locator("#kd-search-words li");
+  await page.locator("#keyword-rows tr", { hasText: "FEM" }).first().click();
+  await fold.locator("summary").click();
+  await expect(words).toHaveText(["FEM", "finite element method"]);
+  await expect(fold).toContainText("A work with any of them is found.");
+  if (process.env.PARITY_SHOTS !== undefined) await page.screenshot({ path: `${process.env.PARITY_SHOTS}/keywords-words-app-${test.info().project.name}.png` });
+  await page.locator("#keyword-rows tr", { hasText: "variable amplitude loading" }).first().click();
+  if (!(await words.first().isVisible())) await fold.locator("summary").click();
+  await expect(words).toHaveText(["variable amplitude loading"]);
+
+  // They are the words of the search itself.
+  await page.locator("#keyword-rows tr", { hasText: "FEM" }).first().click();
+  await details.getByRole("button", { name: "More about this keyword" }).click();
+  await page.getByRole("menuitem", { name: "Search literature with it…" }).click();
+  await expect(page).toHaveURL(/#\/discover\/build/);
+  await expect(page.getByRole("main")).toContainText("FEM");
+  await expect(page.getByRole("main")).toContainText("finite element method");
+});

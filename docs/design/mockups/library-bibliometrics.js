@@ -1,6 +1,6 @@
 /* The Bibliometrics page (library-bibliometrics.html): sample data, the counts, and the page. Mockup only; no network.
    States by hash: #network and #missing (the other two views), #filters, #net-options, #terms (the network of the words of titles and abstracts), #author (a selection in the dock), #density,
-   #expanded (one chart over the whole page; Esc returns), #loading, #nothing (a selection without works). */
+   #expanded (one chart over the whole page; Esc returns), #loading, #nothing (a selection without works), #unknown (works whose details are not known yet: each chart says what it lacks). */
 /* ---------- sample data and calculations ---------- */
 (function () {
   'use strict';
@@ -121,6 +121,7 @@
     const until = $('scope-since').selectedOptions[0].dataset.until;
     selected = M.scope({ collection: $('scope-collection').selectedOptions[0].value && $('scope-collection').selectedOptions[0].textContent.split(' · ').pop(), since: $('scope-since').value, kind: $('scope-kind').value }).filter(w => !until || w.year <= Number(until));
     if (location.hash === '#nothing') selected = [];
+    if (location.hash === '#unknown') selected = selected.slice(0, 12).map(w => ({ ...w, year: null, venue: null, keywords: [], references: [], authorships: [], snapshots: { OpenAlex: null, Crossref: null } }));
     const s = M.summary(selected, provider), n = s.total, a = s.authorships.length;
     const on = FILTERS.filter(id => $(id).value).length;
     $('scope-label').textContent = on ? 'Filters · ' + on : 'Filters';
@@ -129,13 +130,14 @@
     $('kpis').innerHTML = [['Works', n, 'from 1 of 2 libraries'], ['Years', period, s.dated + ' of ' + n + ' have a year'], ['Authors', s.represented, 'in ' + n + ' works'], ['Venues', s.venues.length, selected.filter(w => w.venue).length + ' of ' + n + ' have one'], ['With citations', s.cited.length, 'of ' + n + ' · ' + provider + ', ' + COUNTED]].map(([label, value, sub]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd><dd class="kpi-sub">' + sub + '</dd></div>').join('');
 
     const max = Math.max(1, ...s.years.map(x => x[1]));
-    $('production-chart').innerHTML = n ? '<svg viewBox="0 0 580 190" role="img" aria-label="Works per year. The numbers are in More, Show the numbers"><line x1="30" y1="155" x2="570" y2="155" class="axis"/>' + s.years.map(([year, count], i) => { const width = 530 / Math.max(1, s.years.length), x = 35 + i * width, h = count / max * 110; return '<g><title>' + year + ': ' + count + ' works</title><rect x="' + x + '" y="' + (155 - h) + '" width="' + (width - 9) + '" height="' + h + '"/><text x="' + (x + (width - 9) / 2) + '" y="' + (148 - h) + '" text-anchor="middle">' + count + '</text><text x="' + (x + (width - 9) / 2) + '" y="177" text-anchor="middle">' + year + '</text></g>'; }).join('') + '</svg>' : '<p class="dashboard-empty">No works in this selection.</p>';
+    $('production-chart').innerHTML = s.years.length ? '<svg viewBox="0 0 580 190" role="img" aria-label="Works per year. The numbers are in More, Show the numbers"><line x1="30" y1="155" x2="570" y2="155" class="axis"/>' + s.years.map(([year, count], i) => { const width = 530 / Math.max(1, s.years.length), x = 35 + i * width, h = count / max * 110; return '<g><title>' + year + ': ' + count + ' works</title><rect x="' + x + '" y="' + (155 - h) + '" width="' + (width - 9) + '" height="' + h + '"/><text x="' + (x + (width - 9) / 2) + '" y="' + (148 - h) + '" text-anchor="middle">' + count + '</text><text x="' + (x + (width - 9) / 2) + '" y="177" text-anchor="middle">' + year + '</text></g>'; }).join('') + '</svg>' : why(n, 'None of these ' + n + ' works has a year.');
     $('production-note').textContent = s.dated + ' of ' + n + ' works; ' + (n - s.dated) + ' have no year. 2026 is not complete.';
     $('production-numbers').innerHTML = tableOf(['Year', 'Works'], s.years);
 
     Object.entries(RANKS).forEach(([name, rank]) => {
       const all = rank.of(s), rows = open.has(name + '-list') ? all : all.slice(0, TOP), of = rank.people ? a : n;
-      $(name + '-list').innerHTML = rows.map(([label, count], i) => '<li class="lb-rank" role="option" aria-selected="false" tabindex="' + (i ? -1 : 0) + '" data-drill="' + name + '" data-value="' + esc(label) + '"><span class="rank-number">' + (i + 1) + '</span><span class="rank-label"><span class="rank-link">' + esc(label) + '</span><span class="rank-track"><span style="width:' + 100 * count / Math.max(1, of) + '%"></span></span></span><b>' + count + '</b><span class="rank-unit">' + rank.unit + '</span></li>').join('') || '<li role="option" aria-disabled="true" aria-selected="false">Nothing in this selection.</li>';
+      $(name + '-list').innerHTML = rows.map(([label, count], i) => '<li class="lb-rank" role="option" aria-selected="false" tabindex="' + (i ? -1 : 0) + '" data-drill="' + name + '" data-value="' + esc(label) + '"><span class="rank-number">' + (i + 1) + '</span><span class="rank-label"><span class="rank-link">' + esc(label) + '</span><span class="rank-track"><span style="width:' + 100 * count / Math.max(1, of) + '%"></span></span></span><b>' + count + '</b><span class="rank-unit">' + rank.unit + '</span></li>').join('');
+      instead(name + '-list', all.length, n, LACKS[name]);
       toggle(name + '-list', all.length);
       $(name + '-numbers').innerHTML = tableOf(['Name', rank.unit === 'works' ? 'Works' : 'Times'], all);
     });
@@ -147,15 +149,32 @@
     $('institutions-note').textContent = inst + ' of ' + a + ' times; ' + (a - inst) + ' have no institution.';
     $('countries-note').textContent = land + ' of ' + a + ' times; ' + (a - land) + ' have no country. Where the authors work, not their nationality.';
     map(s.countries);
+    instead('countries-map', s.countries.length, n, LACKS.countries);
 
     const ordered = [...s.cited].sort((x, y) => y.snapshots[provider] - x.snapshots[provider] || x.id.localeCompare(y.id));
-    $('cited-table').innerHTML = (open.has('cited-table') ? ordered.slice(0, 50) : ordered.slice(0, TOP)).map((w, i) => '<tr class="lb-rank" aria-selected="false" tabindex="' + (i ? -1 : 0) + '" data-work="' + w.id + '"><td><span class="rank-link">' + esc(w.title) + '</span><small>' + (w.year || 'No year') + '</small></td><td>' + w.snapshots[provider] + '</td></tr>').join('') || '<tr><td colspan="2">No counts in this selection.</td></tr>';
+    $('cited-table').innerHTML = (open.has('cited-table') ? ordered.slice(0, 50) : ordered.slice(0, TOP)).map((w, i) => '<tr class="lb-rank" aria-selected="false" tabindex="' + (i ? -1 : 0) + '" data-work="' + w.id + '"><td><span class="rank-link">' + esc(w.title) + '</span><small>' + (w.year || 'No year') + '</small></td><td>' + w.snapshots[provider] + '</td></tr>').join('');
+    instead($('cited-table').parentElement, ordered.length, n, LACKS.citations);
+    $('snapshot-list').hidden = !ordered.length;
     toggle('cited-table', Math.min(50, ordered.length));
     $('snapshot-list').innerHTML = ['0', '1–9', '10–49', '50–99', '100+'].map(bin => { const count = s.bins.find(x => x[0] === bin)?.[1] || 0; return '<li><span class="rank-label">' + bin + ' citations<span class="rank-track"><span style="width:' + 100 * count / Math.max(1, s.cited.length) + '%"></span></span></span><b>' + count + '</b><span class="rank-unit">works</span></li>'; }).join('');
     $('citations-note').textContent = s.cited.length + ' of ' + n + ' works; ' + (n - s.cited.length) + ' have no count, which is not zero. ' + provider + ', ' + COUNTED + '.';
     $('citations-numbers').innerHTML = tableOf(['Work', 'Citations'], ordered.map(w => [w.title, w.snapshots[provider]]));
     $('coverage-table').innerHTML = [['Year', s.dated], ['Kind', n - missing(w => w.kind)], ['Venue', n - missing(w => w.venue)], ['Keywords', n - missing(w => w.keywords.length)], ['References it cites', n - missing(w => w.references.length)], ['Citation count, ' + provider, s.cited.length]].map(([label, count]) => '<tr><th scope="row">' + label + '</th><td>' + count + ' of ' + n + '</td><td>' + (n - count) + '</td></tr>').join('');
     network();
+  }
+  /* A chart with nothing to draw says why, and offers what can fill it: completing the library asks again for the details of each work. */
+  const LACKS = {
+    types: 'The kind of these works is not known.', venues: 'None of these works has a venue.', keywords: 'None of these works has a keyword.', authors: 'None of these works has an author.',
+    institutions: 'It is not known where the authors of these works work.', countries: 'It is not known where the authors of these works work.', citations: 'None of these works has a citation count.'
+  };
+  // Completing a library asks for what a source knows of a work, not for its keywords, where its authors work or what it cites.
+  const FILLS = [LACKS.types, LACKS.venues, LACKS.authors, LACKS.citations];
+  const why = (n, text) => '<div class="dashboard-empty">' + (n ? '<p>' + text + '</p>' + (FILLS.includes(text) || /a year\.$|an abstract\.$/.test(text) ? '<a class="btn btn-sm" href="library.html#complete">' + icon('download') + 'Complete this library…</a>' : '') : '<p>There are no works in this selection.</p>') + '</div>';
+  function instead(host, some, n, text) {
+    const node = typeof host === 'string' ? $(host) : host;
+    if (node.nextElementSibling?.matches('.dashboard-empty')) node.nextElementSibling.remove();
+    node.hidden = !some;
+    if (!some) node.insertAdjacentHTML('afterend', why(n, text));
   }
   function toggle(id, total) {
     const button = document.querySelector('[data-rank-toggle="' + id + '"]');
@@ -219,7 +238,8 @@
     $('net-chart').innerHTML = drawn.length ? '<svg viewBox="0 0 600 330"><g id="network-transform">' +
       (density ? drawn.map(node => [44, 32, 20].map(r => '<circle class="lb-heat" cx="' + at.get(node.id).x + '" cy="' + at.get(node.id).y + '" r="' + (r + Math.min(14, node.weight / 3)) + '"/>').join('')).join('') : links.map(l => { const a = at.get(l.a), b = at.get(l.b); return '<line class="network-edge" x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke-width="' + (1 + Math.min(3, l.weight)) + '"/>'; }).join('')) +
       drawn.map((node, i) => { const p = at.get(node.id); return '<g role="button" tabindex="' + (i ? -1 : 0) + '" data-inspect="' + esc(node.id) + '" aria-label="' + label(node) + ', ' + node.weight + ' works, group ' + group.get(node.id) + '"><circle cx="' + p.x + '" cy="' + p.y + '" r="' + (density ? 3 : 5 + Math.min(12, Math.sqrt(node.weight))) + '" style="' + (density ? '' : paint(node)) + '"/>' + (i < 12 ? '<text x="' + p.x + '" y="' + (p.y - 16) + '" text-anchor="middle">' + label(node) + '</text>' : '') + '</g>'; }).join('') + '</g></svg>'
-      : '<p class="dashboard-empty">' + (net.nodes.length ? 'These works have no links this strong. Lower the limits in Options.' : 'Nothing is seen this often. Lower the limits in Options.') + '</p>';
+      : !net.counted ? why(selected.length, { coauthorship: 'None of these works has an author.', 'keyword-cooccurrence': 'None of these works has a keyword.', terms: 'None of these works has a title or an abstract.' }[kind] || 'It is not known what these works cite.')
+      : '<p class="dashboard-empty">' + (Number($('network-occurrences').value) === 1 && Number($('network-strength').value) === 0 ? 'Nothing links these works in this way.' : net.nodes.length ? 'These works have no links this strong. Lower the limits in Options.' : 'Nothing is seen this often. Lower the limits in Options.') + '</p>';
     const count = Math.max(0, ...group.values());
     $('network-legend').innerHTML = density || !drawn.length || colour === 'one' ? '' : colour === 'group' ? Array.from({ length: count }, (_, i) => '<span><i style="background:var(--series-' + (i % 8 + 1) + ')"></i>Group ' + (i + 1) + '</span>').join('') : '<span>' + (colour === 'year' ? Math.round(low) : Math.round(low) + ' citations') + '</span><i class="lb-scale"></i><span>' + (colour === 'year' ? Math.round(high) : Math.round(high)) + '</span><span><i class="lb-unknown"></i>Not known</span>';
     $('network-note').textContent = 'From ' + net.counted + ' of ' + net.denominator + ' works; ' + net.missing + ' lack the data. ' + drawn.length + ' of ' + net.nodes.length + ' dots and ' + links.length + ' of ' + net.links.length + ' links are drawn: the most frequent. Groups come from the links alone.';

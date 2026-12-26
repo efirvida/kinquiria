@@ -13,7 +13,7 @@ import type { DetailActions } from "./ReferenceDetail";
 import { AcceptedReferenceEditor, type EditorLayout } from "./ReferenceEditor";
 import { ReferenceHistory } from "./ReferenceHistory";
 import { ActNotice, useRemoveReference } from "./RemoveReference";
-import { isReadOnly, nameOf, providerName } from "./types";
+import { isReadOnly, isWritable, nameOf, providerName } from "./types";
 import { useFieldLabels } from "./useFieldLabels";
 
 type FullText = Methods["library.fullText"]["result"];
@@ -171,6 +171,43 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       { label: t`Key for the manuscript`, run: () => cite(ref, "key") },
     ],
   });
+  const copyTo = (ref: string, library: { readonly id: string; readonly name: string }) =>
+    void attempt(ref, async () => {
+      const { action } = await bridge.request("library.copy", {
+        qualifiedRef: ref,
+        targetLibraryId: library.id,
+      });
+      if (action === "reused")
+        return <ActNotice>{t`${library.name} already had this reference.`}</ActNotice>;
+      if (action === "pending")
+        return (
+          <ActNotice tone="warn">
+            {t`${library.name} may already have this reference. It waits for your decision in Imports.`}
+          </ActNotice>
+        );
+      return <ActNotice>{t`Copied to ${library.name}.`}</ActNotice>;
+    });
+  /** The other libraries it can be copied to; with none there is no row. */
+  const copyItem = (ref: string): MenuRow[] => {
+    // The project's own first, and then the ones of this computer that the project does not use.
+    const { path = [], registered = [] } = libraries.data ?? {};
+    const others = [
+      ...path,
+      ...registered.filter(({ id }) => !path.some((location) => location.id === id)),
+    ].filter((location) => location.id !== libraryOf(ref) && isWritable(location));
+    return others.length === 0
+      ? []
+      : [
+          {
+            label: t`Copy to another library`,
+            icon: "library",
+            sub: others.map((location) => ({
+              label: nameOf(location),
+              run: () => copyTo(ref, { id: location.id, name: nameOf(location) }),
+            })),
+          },
+        ];
+  };
   // It only works in the desktop application, which can open a browser.
   const doiItem = (ref: string): MenuRow[] =>
     !isDesktop()
@@ -199,6 +236,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
     if (readOnly(ref))
       return [
         ...shared,
+        ...copyItem(ref),
         history,
         ...browser,
         {
@@ -209,6 +247,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       ...shared,
       { label: t`Edit metadata…`, icon: "pencil", hint: "E", run: () => edit(ref) },
       { label: t`Complete this reference`, icon: "download", run: () => complete(ref) },
+      ...copyItem(ref),
       history,
       joined.some(({ qualifiedRef }) => qualifiedRef === ref)
         ? {

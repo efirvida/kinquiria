@@ -1,7 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -17,6 +16,7 @@ import {
 import { FullChart } from "./ChartBlock";
 import { csvOf, saveFile } from "./chart-export";
 import { FilterField, FilterPanel } from "./FilterPanel";
+import { CompleteLink, Completing } from "./NothingToDraw";
 import { nameOf } from "./types";
 import type { BibliometricsState, BibliometricsView } from "./useBibliometrics";
 
@@ -56,7 +56,10 @@ function Toolbar({
   };
   const exportWorks = () =>
     state.exportWorks(({ rows, total }) => {
-      const authors = new Map(data?.byAuthor.rows.map((row) => [row.key, row.label ?? row.key]));
+      const names = (table: ProjectSummary["byAuthor"] | undefined) =>
+        new Map(table?.rows.map((row) => [row.key, row.label ?? row.key]));
+      const authors = names(data?.byAuthor);
+      const keywords = names(data?.byKeyword);
       saveFile(
         "works.csv",
         csvOf(t`${plural(total, { one: "# work", other: "# works" })} of the selection`, {
@@ -78,7 +81,7 @@ function Toolbar({
             kindLabel(row.workKind),
             row.venues.join("; "),
             row.authorIds.map((id) => authors.get(id) ?? id).join("; "),
-            row.keywords.join("; "),
+            row.keywords.map((key) => keywords.get(key) ?? key).join("; "),
             row.citation?.count ?? "",
             row.citation === null
               ? ""
@@ -190,7 +193,7 @@ function Toolbar({
 }
 
 /** What each detail of the works is known for, and how the charts count (`#view-missing`). */
-function WhatIsMissing({ data, onComplete }: { data: ProjectSummary; onComplete(): void }) {
+function WhatIsMissing({ data }: { data: ProjectSummary }) {
   const { t } = useLingui();
   const provider = data.citations.provider;
   const names: Record<string, string> = {
@@ -207,10 +210,7 @@ function WhatIsMissing({ data, onComplete }: { data: ProjectSummary; onComplete(
         <h2 className="lb-h" id="coverage-title">
           <Trans>What is known of these works</Trans>
         </h2>
-        <a className="btn btn-sm" href={HREF.library} onClick={onComplete}>
-          <Icon name="download" />
-          <Trans>Complete this library…</Trans>
-        </a>
+        <CompleteLink />
       </header>
       <table className="analysis-table" id="coverage">
         <thead>
@@ -277,52 +277,54 @@ export function Bibliometrics({
   const { data, view } = state;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <FullChart value={state}>
-      <Toolbar state={state} slot={slot} onComplete={onComplete} />
-      <div className="lb-slot" ref={setSlot} />
-      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
-      <div
-        className="dashboard-scroll"
-        role="region"
-        aria-label={t`Bibliometrics`}
-        aria-busy={state.loading}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
-        tabIndex={0}
-      >
-        {state.loading && (
-          <div
-            className="dashboard-loading"
-            role="progressbar"
-            aria-label={t`Loading bibliometrics`}
-          >
-            <span />
-          </div>
-        )}
-        <h1 className="sr-only">
-          <Trans>Bibliometrics</Trans>
-        </h1>
-        {state.error !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {state.error}
-          </p>
-        )}
-        {data !== undefined && view === "charts" && (
-          <section id="view-charts" aria-label={t`Charts`}>
-            <BibliometricsCharts state={state} data={data} />
-          </section>
-        )}
-        {view === "network" && (
-          <section id="view-network" aria-label={t`Networks`}>
-            <BibliometricsNetwork state={state} slot={slot} />
-          </section>
-        )}
-        {data !== undefined && view === "missing" && (
-          <section id="view-missing" aria-label={t`What is missing`}>
-            <WhatIsMissing data={data} onComplete={onComplete} />
-          </section>
-        )}
-      </div>
-    </FullChart>
+    <Completing value={onComplete}>
+      <FullChart value={state}>
+        <Toolbar state={state} slot={slot} onComplete={onComplete} />
+        <div className="lb-slot" ref={setSlot} />
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
+        <div
+          className="dashboard-scroll"
+          role="region"
+          aria-label={t`Bibliometrics`}
+          aria-busy={state.loading}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
+          tabIndex={0}
+        >
+          {state.loading && (
+            <div
+              className="dashboard-loading"
+              role="progressbar"
+              aria-label={t`Loading bibliometrics`}
+            >
+              <span />
+            </div>
+          )}
+          <h1 className="sr-only">
+            <Trans>Bibliometrics</Trans>
+          </h1>
+          {state.error !== undefined && (
+            <p className="notice is-error" role="alert">
+              <Icon name="alert" />
+              {state.error}
+            </p>
+          )}
+          {data !== undefined && view === "charts" && (
+            <section id="view-charts" aria-label={t`Charts`}>
+              <BibliometricsCharts state={state} data={data} />
+            </section>
+          )}
+          {view === "network" && (
+            <section id="view-network" aria-label={t`Networks`}>
+              <BibliometricsNetwork state={state} slot={slot} />
+            </section>
+          )}
+          {data !== undefined && view === "missing" && (
+            <section id="view-missing" aria-label={t`What is missing`}>
+              <WhatIsMissing data={data} />
+            </section>
+          )}
+        </div>
+      </FullChart>
+    </Completing>
   );
 }

@@ -144,7 +144,7 @@ describe("bibliometrics", () => {
     const state = withManualKeywords(fixture(), [{ label: "Brand new", sourceIds: ["S-2"] }]);
     const network = buildKeywordCooccurrence(state, { expansion: "normal-form" });
     const labels = network.items.map((item) => item.label);
-    assert.ok(labels.includes("brand new"), JSON.stringify(labels));
+    assert.ok(labels.includes("Brand new"), JSON.stringify(labels));
     assert.ok(
       network.links.some((link) => link.weight >= 1),
       "S-2 now pairs finite element method with brand new",
@@ -166,8 +166,8 @@ describe("bibliometrics", () => {
   it("groups normal forms once per source but never expands FEM", () => {
     const { byKeyword } = bibliometrics(fixture());
     assert.deepEqual(byKeyword.rows, [
-      { key: "finite element method", count: 2 },
-      { key: "fem", count: 1 },
+      { key: "finite element method", label: "Finite Element Method", count: 2 },
+      { key: "fem", label: "FEM", count: 1 },
     ]);
     assert.equal(byKeyword.counted, 2);
     assert.equal(byKeyword.missing, 2);
