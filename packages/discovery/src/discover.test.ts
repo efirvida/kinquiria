@@ -50,6 +50,8 @@ const CROSSREF_PAGE = JSON.stringify({
 
 const ok = (body: string): HttpResponse => ({ status: 200, headers: {}, body });
 const NOW = () => new Date("2026-10-24T12:00:00Z");
+/** Nobody waits here for what a server asks to wait; that the wait is kept is what resilience.test.ts checks. */
+const clock = { now: () => NOW().getTime(), sleep: async () => {} };
 
 describe("connector translation", () => {
   it("openalex passes boolean structure through and records the translation", () => {
@@ -111,6 +113,7 @@ describe("runDiscovery", () => {
       connectors: [crossref()],
       http,
       now: NOW,
+      clock,
       options: { limit: 2 },
     });
     const [coverage] = run.coverage;
@@ -125,7 +128,13 @@ describe("runDiscovery", () => {
       "api.openalex.org": ok(OPENALEX_PAGE),
       "api.crossref.org": ok(CROSSREF_PAGE),
     });
-    const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
+    const run = await runDiscovery({
+      query,
+      connectors: [openalex(), crossref()],
+      http,
+      now: NOW,
+      clock,
+    });
     assert.equal(run.startedAt, "2026-10-24T12:00:00.000Z");
     assert.equal(run.exhaustive, false);
     assert.deepEqual(
@@ -144,7 +153,13 @@ describe("runDiscovery", () => {
       "api.openalex.org": { status: 503, headers: {}, body: "down" },
       "api.crossref.org": ok(CROSSREF_PAGE),
     });
-    const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
+    const run = await runDiscovery({
+      query,
+      connectors: [openalex(), crossref()],
+      http,
+      now: NOW,
+      clock,
+    });
     assert.deepEqual(
       run.coverage.map((c) => [c.provider, c.status]),
       [
@@ -160,7 +175,7 @@ describe("runDiscovery", () => {
     const http = recordedHttp({
       "api.openalex.org": { status: 429, headers: { "retry-after": "30" }, body: "" },
     });
-    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW });
+    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW, clock });
     assert.equal(run.coverage[0]?.status, "rate_limited");
   });
 
@@ -170,7 +185,7 @@ describe("runDiscovery", () => {
         throw new Error("socket hang up");
       },
     };
-    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW });
+    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW, clock });
     assert.equal(run.coverage[0]?.status, "failed");
     assert.match(run.coverage[0]?.detail ?? "", /socket hang up/);
   });
@@ -188,6 +203,7 @@ describe("runDiscovery", () => {
       connectors: [crossref()],
       http,
       now: NOW,
+      clock,
     });
     assert.equal(run.coverage[0]?.status, "unsupported_query");
     assert.equal(calls, 0);
@@ -200,6 +216,7 @@ describe("runDiscovery", () => {
       connectors: [keyed],
       http: recordedHttp({}),
       now: NOW,
+      clock,
       credentials: {},
     });
     assert.equal(run.coverage[0]?.status, "unavailable");
@@ -214,7 +231,13 @@ describe("runDiscovery", () => {
       }),
       1,
     );
-    const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
+    const run = await runDiscovery({
+      query,
+      connectors: [openalex(), crossref()],
+      http,
+      now: NOW,
+      clock,
+    });
     // Providers are asked at once now, so the one request goes to whichever asks first.
     assert.deepEqual(run.coverage.map((c) => c.status).sort(), ["budget_exhausted", "ok"]);
     assert.equal(run.payloads.length, 1);
@@ -223,7 +246,7 @@ describe("runDiscovery", () => {
 
   it("payloads go straight into the library's provider ingestion", async () => {
     const http = recordedHttp({ "api.openalex.org": ok(OPENALEX_PAGE) });
-    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW });
+    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW, clock });
     const payload = run.payloads[0];
     const ingested = ingestProviderJson(payload?.text ?? "", { provider: "openalex" });
     assert.equal(ingested.entries.length, 2);
@@ -247,7 +270,7 @@ describe("ADR-0008 acceptance 2: a provider failing is declared in coverage and 
       connectors: [openalex(), crossref()],
       http,
       now: NOW,
-      clock: { now: () => 0, sleep: async () => {} },
+      clock,
     });
     assert.deepEqual(
       run.coverage.map((c) => [c.provider, c.status]),
@@ -273,6 +296,7 @@ describe("live verification of a connector (ADR-0008 amendment, ADR-0047 decisio
       http: recordedHttp({}),
       credentials: {},
       now: NOW,
+      clock,
     });
     for (const entry of run.coverage) {
       assert.equal(entry.status, "unavailable");
@@ -290,6 +314,7 @@ describe("live verification of a connector (ADR-0008 amendment, ADR-0047 decisio
       }),
       credentials: KEYS,
       now: NOW,
+      clock,
     });
     for (const entry of run.coverage)
       assert.deepEqual(entry.liveCheck, { status: "verified_live", date: "2026-10-24" });

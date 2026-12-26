@@ -24,6 +24,8 @@ const url = (connector: Connector, text: string, options = {}) => {
 const unsupported = (connector: Connector, text: string) =>
   connector.translate(q(text), {}).status === "unsupported_query";
 const NOW = () => new Date("2026-10-24T12:00:00Z");
+/** No test waits for what a server, or a second try, asks to wait. */
+const clock = { now: () => NOW().getTime(), sleep: async () => {} };
 const SECRET = "key-0123456789abcdef";
 
 describe("arXiv", () => {
@@ -172,6 +174,7 @@ describe("runDiscovery with keys", () => {
       connectors: [scopus()],
       http,
       now: NOW,
+      clock,
       credentials: {},
     });
     assert.equal(run.coverage[0]?.status, "unavailable");
@@ -192,6 +195,7 @@ describe("runDiscovery with keys", () => {
       connectors: [ieee()],
       http,
       now: NOW,
+      clock,
       credentials: { IEEE_XPLORE_API_KEY: SECRET },
     });
     assert.ok(seen[0]?.includes(SECRET), "the key must reach the request");
@@ -212,6 +216,7 @@ describe("runDiscovery with keys", () => {
       connectors: [semanticScholar()],
       http,
       now: NOW,
+      clock,
       credentials: {},
     });
     assert.equal(none.coverage[0]?.status, "ok");
@@ -220,6 +225,7 @@ describe("runDiscovery with keys", () => {
       connectors: [semanticScholar()],
       http,
       now: NOW,
+      clock,
       credentials: { SEMANTIC_SCHOLAR_API_KEY: SECRET },
     });
     assert.equal(withKey[1]?.["x-api-key"], SECRET);
@@ -239,7 +245,13 @@ describe("runDiscovery with keys", () => {
         body: "<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>123</PMID><Article><ArticleTitle>A trial.</ArticleTitle></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>",
       },
     });
-    const run = await runDiscovery({ query: q("mesh"), connectors: [pubmed()], http, now: NOW });
+    const run = await runDiscovery({
+      query: q("mesh"),
+      connectors: [pubmed()],
+      http,
+      now: NOW,
+      clock,
+    });
     assert.equal(run.coverage[0]?.status, "ok");
     assert.equal(run.coverage[0]?.requests.length, 2);
     assert.equal(run.payloads.length, 1);
@@ -253,7 +265,13 @@ describe("runDiscovery with keys", () => {
     const atom =
       '<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/2101.00001v1</id><published>2021-01-01T00:00:00Z</published><title>Meshes</title><author><name>Ada Lovelace</name></author></entry></feed>';
     const http = recordedHttp({ "export.arxiv.org": { status: 200, headers: {}, body: atom } });
-    const run = await runDiscovery({ query: q("mesh"), connectors: [arxiv()], http, now: NOW });
+    const run = await runDiscovery({
+      query: q("mesh"),
+      connectors: [arxiv()],
+      http,
+      now: NOW,
+      clock,
+    });
     assert.equal(run.coverage[0]?.returned, 1);
     assert.equal(
       ingestProviderAtom(run.payloads[0]?.text ?? "").entries[0]?.fields.title,
