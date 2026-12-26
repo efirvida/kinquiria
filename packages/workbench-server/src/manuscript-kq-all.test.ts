@@ -7,7 +7,14 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -59,13 +66,7 @@ async function seed(h: Harness): Promise<void> {
   writeFileSync(join(dir(h), "main.tex"), PAPER(BODY));
 }
 
-async function checks(h: Harness, result: Awaited<ReturnType<typeof build>>) {
-  assert.equal(result.status, "built", JSON.stringify(result));
-  if (result.status !== "built") return;
-  assert.equal(result.unresolvedReferences, undefined, JSON.stringify(result));
-  assert.equal(result.unresolvedCitations, undefined);
-  assert.doesNotMatch(result.log, /Package kq Warning/);
-  const text = await textOf(join(dir(h), "main.pdf"));
+function printed(text: string) {
   assert.doesNotMatch(text, /\?\?/);
   assert.match(text, /The exponent is given by \[1, p\. 7\], with mean 4\.25 \(n = 12\)\./);
   assert.match(text, /Figure 1: Fatigue life of the coupons/);
@@ -73,6 +74,15 @@ async function checks(h: Harness, result: Awaited<ReturnType<typeof build>>) {
   assert.ok(text.includes("name") && text.includes("mean") && text.includes("note"), text);
   assert.match(text, /M(¨u|ü)ller/);
   assert.match(text, /\[1\] Ada Lovelace\. Adaptive mesh refinement for wave propagation/);
+}
+
+async function checks(h: Harness, result: Awaited<ReturnType<typeof build>>) {
+  assert.equal(result.status, "built", JSON.stringify(result));
+  if (result.status !== "built") return;
+  assert.equal(result.unresolvedReferences, undefined, JSON.stringify(result));
+  assert.equal(result.unresolvedCitations, undefined);
+  assert.doesNotMatch(result.log, /Package kq Warning/);
+  printed(await textOf(join(dir(h), "main.pdf")));
 }
 
 test(
@@ -99,6 +109,36 @@ test(
     withTools(async (h) => {
       await seed(h);
       await checks(h, await build(h, "xelatex"));
+    }),
+);
+
+test(
+  "as one .tex in a folder of its own it prints the same, with no macro of the application",
+  { skip },
+  () =>
+    withTools(async (h) => {
+      await seed(h);
+      const parent = mkdtempSync(join(tmpdir(), "wb-flat-"));
+      const made = await h.call("manuscript.flatten", {
+        path: h.fixture.manuscript,
+        folder: parent,
+        comments: false,
+        pdf: false,
+      });
+      assert.deepEqual(made, { folder: "main-journal", files: 3, missing: [] });
+      const at = join(parent, made.folder);
+      assert.deepEqual(readdirSync(at).sort(), ["R-1a2b3c4d.png", "main.tex", "refs.bib"]);
+      const tex = readFileSync(join(at, "main.tex"), "utf8");
+      assert.doesNotMatch(tex, /kq|Generated/);
+      assert.doesNotMatch(readFileSync(join(at, "refs.bib"), "utf8"), /Generated/);
+      for (const [tool, ...args] of [
+        ["pdflatex", "-interaction=batchmode", "-halt-on-error", "main.tex"],
+        ["bibtex", "main"],
+        ["pdflatex", "-interaction=batchmode", "-halt-on-error", "main.tex"],
+        ["pdflatex", "-interaction=batchmode", "-halt-on-error", "main.tex"],
+      ] as const)
+        execFileSync(tool, args, { cwd: at, stdio: "ignore" });
+      printed(await textOf(join(at, "main.pdf")));
     }),
 );
 

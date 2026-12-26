@@ -12,6 +12,7 @@ import {
   openCitation,
   openKqMacro,
   scanLatex,
+  withoutComments,
   writeInsertion,
   writeMacro,
 } from "./latex-macros.js";
@@ -28,6 +29,20 @@ describe("what LaTeX does not read", () => {
     assert.doesNotMatch(masked, /cite/);
     assert.ok(masked.startsWith("a "));
     assert.ok(masked.endsWith("b\\%c"));
+  });
+});
+
+describe("a text without its comments", () => {
+  it("drops a line that is only a comment and keeps the % that hides a line break", () => {
+    assert.equal(
+      withoutComments("one % secret\n  % a line\ntwo 5\\% more\n%last"),
+      "one %\ntwo 5\\% more\n",
+    );
+  });
+  it("leaves what is printed as it is, and the line that names the engine", () => {
+    const text =
+      "% !TEX program = xelatex\n\\verb|50% x|\n\\begin{verbatim}\n% shown\n\\end{verbatim}\n";
+    assert.equal(withoutComments(text), text);
   });
 });
 

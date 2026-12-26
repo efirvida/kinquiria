@@ -39,6 +39,7 @@ import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
+import { flatten, folderNameOf, pdfBeside, writeFolder } from "./flat-manuscript.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
@@ -60,6 +61,7 @@ import {
   errorLines,
   includeFolders,
   magicEngine,
+  type Route,
   runSequence,
   systemToolchain,
   TECTONIC_NETWORK,
@@ -480,6 +482,134 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       moveProposals(where, newPath);
     });
 
+  /** Where the build of a manuscript keeps its own files, relative to the project. */
+  const outOf = (rel: string): string => posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
+
+  /** The program that would build this manuscript, and what to say of the choice. */
+  async function routeFor(
+    bytes: Buffer,
+    params: Pick<Methods["manuscript.build"]["params"], "tool" | "engine">,
+  ) {
+    const text = bytes.subarray(0, 4096).toString("utf8");
+    // The request's engine, else the manuscript's magic comment, else the engine stored in the settings, else the default.
+    const magic = magicEngine(text);
+    const asked = params.engine ?? magic;
+    const engine = asked ?? options.storedEngine?.();
+    const wanted: Wanted = {
+      ...(params.tool === undefined ? {} : { tool: params.tool }),
+      ...(engine === undefined ? {} : { engine, explicit: true }),
+    };
+    // The managed Tectonic stands in for a `tectonic` on PATH when nothing else is found, or when the request names it.
+    const managedPath = await options.managed?.binary();
+    const onPath = (name: string) => toolchain.find(name);
+    const nothingFound = ["latexmk", "tectonic", ...ENGINES].every(
+      (name) => onPath(name) === undefined,
+    );
+    const useManaged = managedPath !== undefined && (nothingFound || params.tool === "tectonic");
+    const find: Toolchain["find"] = (name) =>
+      onPath(name) ?? (name === "tectonic" && useManaged ? managedPath : undefined);
+    // Tectonic runs XeTeX only. A stored setting that names another engine is not a request and is left alone (the Settings
+    // page says there is nothing to choose); one the request or the manuscript names is said in the result.
+    const found = chooseTool(find, wanted);
+    const managedRoute = found?.tool === "tectonic" && found.command === managedPath;
+    const engineNote =
+      found?.tool === "tectonic" && asked !== undefined && asked !== "xelatex"
+        ? [
+            `Tectonic compiles with XeTeX only, so ${asked} was not used: this build ran XeTeX. To build with ${asked}, set up a LaTeX environment that has it.`,
+          ]
+        : [];
+    return { wanted, found, managedRoute, engineNote };
+  }
+
+  /** Writes the generated files a manuscript needs beside it. A person's own refs.bib is never touched. */
+  async function prepare(target: string, outDir: string, route: Route | undefined) {
+    const known = readReferences(options.projectDir, options.libraries?.());
+    const { citable } = options;
+    const bibliography: BibliographyOutcome | undefined =
+      citable === undefined
+        ? undefined
+        : await writeBibliography({
+            projectDir: options.projectDir,
+            manuscript: target,
+            citable,
+            // The sources of the `\kqcite` passages are cited too, though the person never types their keys (M4f).
+            extraKeys: await passageNames({
+              projectDir: options.projectDir,
+              manuscript: target,
+              references: known,
+              citable,
+            }),
+          });
+    // After the bibliography and before the tool, for every route (ADR-0068 decision 1). It writes generated files only.
+    const prepared: PreprocessOutcome = await preprocessReferences({
+      projectDir: options.projectDir,
+      manuscript: target,
+      recordDir: outDir,
+      references: known,
+      // What the engine of the route cannot print (latex-printable.ts); absent for an engine that takes Unicode text.
+      ...(route === undefined ? {} : unprintableOf(route, toolchain, options.env ?? process.env)),
+      resolvers: {
+        ...figureResolvers(options.projectDir, dirname(target)),
+        ...tableResolvers(options.projectDir, dirname(target)),
+        ...valueResolvers(options.ledgerRoots ?? (() => [])),
+        ...(citable === undefined ? {} : citeResolvers(citable)),
+      },
+    }).catch((error: unknown) => ({
+      unresolved: [],
+      plain: new Map(),
+      notes: [`The references could not be prepared: ${(error as Error).message}`],
+    }));
+    return { bibliography, prepared };
+  }
+
+  /** One `.tex` that builds without this application, in a new folder where the person says (`flat-manuscript.ts`). */
+  const flattened = ({
+    path,
+    folder = options.projectDir,
+    comments: withComments,
+    pdf,
+  }: Methods["manuscript.flatten"]["params"]): Promise<Methods["manuscript.flatten"]["result"]> =>
+    domainAsync(async () => {
+      const { target, rel, root } = confine(path);
+      const bytes = await readTex(target);
+      if (!isAbsolute(folder) || !(await stat(folder).catch(() => undefined))?.isDirectory())
+        throw refusal("rejected", "the folder was not found");
+      if (building.has(rel)) throw refusal("conflict", "this manuscript is already being built");
+      building.add(rel);
+      try {
+        const outDir = join(root, outOf(rel));
+        await mkdir(outDir, { recursive: true });
+        const { found } = await routeFor(bytes, {});
+        const { prepared } = await prepare(target, outDir, found);
+        const [hole] = prepared.unresolved;
+        if (hole !== undefined)
+          throw refusal("rejected", "“{id}” has nothing to put in its place: {reason}", {
+            id: hole.id === "" ? `\\${hole.macro}` : hole.id,
+            reason: hole.reason,
+          });
+        const flat = await flatten({
+          projectDir: options.projectDir,
+          main: rel,
+          plain: prepared.plain,
+          comments: withComments,
+        });
+        const files = [{ name: basename(target), bytes: flat.tex }, ...flat.files];
+        if (pdf) {
+          const beside = pdfBeside(target);
+          const held = await readFile(beside).catch(() => undefined);
+          if (held === undefined) throw refusal("rejected", "this manuscript has no PDF yet");
+          files.push({ name: basename(beside), bytes: held });
+        }
+        return {
+          folder: await writeFolder(folder, folderNameOf(rel), files),
+          files: files.length,
+          missing: [...flat.missing],
+        };
+      } finally {
+        building.delete(rel);
+      }
+    });
+
   async function build(
     params: Methods["manuscript.build"]["params"],
   ): Promise<Methods["manuscript.build"]["result"]> {
@@ -492,79 +622,17 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         );
       const { target, rel, root } = confine(path);
       const bytes = await readTex(target);
-      const text = bytes.subarray(0, 4096).toString("utf8");
-      // The request's engine, else the manuscript's magic comment, else the engine stored in the settings, else the default.
-      const magic = magicEngine(text);
-      const asked = params.engine ?? magic;
-      const engine = asked ?? options.storedEngine?.();
-      const wanted: Wanted = {
-        ...(params.tool === undefined ? {} : { tool: params.tool }),
-        ...(engine === undefined ? {} : { engine, explicit: true }),
-      };
-      // The managed Tectonic stands in for a `tectonic` on PATH when nothing else is found, or when the request names it.
-      const managedPath = await options.managed?.binary();
-      const onPath = (name: string) => toolchain.find(name);
-      const nothingFound = ["latexmk", "tectonic", ...ENGINES].every(
-        (name) => onPath(name) === undefined,
-      );
-      const useManaged = managedPath !== undefined && (nothingFound || params.tool === "tectonic");
-      const find: Toolchain["find"] = (name) =>
-        onPath(name) ?? (name === "tectonic" && useManaged ? managedPath : undefined);
-      // Tectonic runs XeTeX only. A stored setting that names another engine is not a request and is left alone (the Settings
-      // page says there is nothing to choose); one the request or the manuscript names is said in the result.
-      const found = chooseTool(find, wanted);
+      const { wanted, found, managedRoute, engineNote } = await routeFor(bytes, params);
       if (found === undefined)
         return { status: "toolchain_unavailable", reason: unavailableReason(wanted) };
-      const managedRoute = found.tool === "tectonic" && found.command === managedPath;
-      const engineNote =
-        found.tool === "tectonic" && asked !== undefined && asked !== "xelatex"
-          ? [
-              `Tectonic compiles with XeTeX only, so ${asked} was not used: this build ran XeTeX. To build with ${asked}, set up a LaTeX environment that has it.`,
-            ]
-          : [];
       // One build of a manuscript at a time, as a second environment or kernel request is refused rather than queued.
       if (building.has(rel)) throw refusal("conflict", "this manuscript is already being built");
       building.add(rel);
       try {
-        // Before the tool starts, inside the one-build-at-a-time refusal above. A person's own refs.bib is never touched.
-        const known = readReferences(options.projectDir, options.libraries?.());
-        const { citable } = options;
-        const bibliography: BibliographyOutcome | undefined =
-          citable === undefined
-            ? undefined
-            : await writeBibliography({
-                projectDir: options.projectDir,
-                manuscript: target,
-                citable,
-                // The sources of the `\kqcite` passages are cited too, though the person never types their keys (M4f).
-                extraKeys: await passageNames({
-                  projectDir: options.projectDir,
-                  manuscript: target,
-                  references: known,
-                  citable,
-                }),
-              });
-        const outRel = posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
+        const outRel = outOf(rel);
         const outDir = join(root, outRel);
         await mkdir(outDir, { recursive: true });
-        // After the bibliography and before the tool, for every route (ADR-0068 decision 1). It writes generated files only.
-        const prepared: PreprocessOutcome = await preprocessReferences({
-          projectDir: options.projectDir,
-          manuscript: target,
-          recordDir: outDir,
-          references: known,
-          // What the engine of the route cannot print (latex-printable.ts); absent for an engine that takes Unicode text.
-          ...unprintableOf(found, toolchain, options.env ?? process.env),
-          resolvers: {
-            ...figureResolvers(options.projectDir, dirname(target)),
-            ...tableResolvers(options.projectDir, dirname(target)),
-            ...valueResolvers(options.ledgerRoots ?? (() => [])),
-            ...(citable === undefined ? {} : citeResolvers(citable)),
-          },
-        }).catch((error: unknown) => ({
-          unresolved: [],
-          notes: [`The references could not be prepared: ${(error as Error).message}`],
-        }));
+        const { bibliography, prepared } = await prepare(target, outDir, found);
         const notes = [...(bibliography?.notes ?? []), ...prepared.notes, ...engineNote];
         const said = {
           ...(bibliography === undefined || bibliography.unresolved.length === 0
@@ -926,6 +994,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     moved,
     structure,
     build,
+    flatten: flattened,
     references,
     definitions,
     syncForward,

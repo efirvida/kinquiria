@@ -3272,8 +3272,9 @@ export const METHODS = {
       bibliographies: int(),
       figures: int(),
       pdf: bool(),
-      /** The open ones. */
+      /** The open ones, of each. */
       comments: int(),
+      suggestions: int(),
     }),
   },
   /** Makes the copy and gives it back: nothing is written until `review.sent` says it was saved. */
@@ -3329,6 +3330,15 @@ export const METHODS = {
   "manuscript.comment.delete": {
     params: object({ commentId: nonEmpty() }, { answerId: nonEmpty() }),
     result: empty,
+  },
+  /**
+   * The manuscript as a folder that builds without the application: one `.tex`, its bibliography, its figures and the styles
+   * beside it. `folder`: where the new folder is made (absolute, chosen by the person), the project when it is left out; in the result, its name. `missing`:
+   * files the text names and the project does not have.
+   */
+  "manuscript.flatten": {
+    params: object({ path: nonEmpty(), comments: bool(), pdf: bool() }, { folder: nonEmpty() }),
+    result: object({ folder: nonEmpty(), files: int(), missing: array(str()) }),
   },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it

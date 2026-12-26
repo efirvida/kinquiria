@@ -271,6 +271,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "the file is too large": msg({ message: "the file is too large" }),
   "the folder is not empty": msg({ message: "the folder is not empty" }),
   "the folder must be in the project": msg({ message: "the folder must be in the project" }),
+  "the folder was not found": msg({ message: "the folder was not found" }),
   "the label already has this name": msg({ message: "the label already has this name" }),
   "the ledger is changed only through its own tools": msg({ message: "the ledger is changed only through its own tools" }),
   "the library did not take the document": msg({ message: "the library did not take the document" }),
@@ -377,6 +378,8 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "{scheme} {value} already belongs to {library} as {ref}": msg({ message: "{scheme} {value} already belongs to {library} as {ref}" }),
   "{sourceId} did not come back": msg({ message: "{sourceId} did not come back" }),
   "{to} is already a label, in {file}, line {line}": msg({ message: "{to} is already a label, in {file}, line {line}" }),
+  "“{id}” has nothing to put in its place: {reason}": msg({ message: "“{id}” has nothing to put in its place: {reason}" }),
   "“{main}” is not in the project any more": msg({ message: "“{main}” is not in the project any more" }),
   "“{odd}” cannot go in the file: other computers do not take its name or its kind": msg({ message: "“{odd}” cannot go in the file: other computers do not take its name or its kind" }),
+  "“{path}” brings itself in": msg({ message: "“{path}” brings itself in" }),
 };

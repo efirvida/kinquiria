@@ -53,6 +53,10 @@ msgid "\"{form}\" is not a keyword of library {id}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "“{id}” has nothing to put in its place: {reason}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "\"{keyword}\" already exists"
 msgstr ""
 
@@ -74,6 +78,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "“{odd}” cannot go in the file: other computers do not take its name or its kind"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "“{path}” brings itself in"
 msgstr ""
 
 #: src/renderer/views/notes/NoteDetails.tsx
@@ -2573,6 +2581,10 @@ msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{open, plural, one {{what} is open. It does not go into the folder.} other {{what} are open. They do not go into the folder.}}"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -6423,6 +6435,10 @@ msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Choose the folder…"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -10392,6 +10408,10 @@ msgstr ""
 msgid "Include"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Include the PDF"
+msgstr ""
+
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Include when"
 msgstr ""
@@ -11734,6 +11754,10 @@ msgstr ""
 msgid "Leave out"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Leave out the % comments"
+msgstr ""
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Leave out…"
 msgstr ""
@@ -12419,6 +12443,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "Make the PDF"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Makes a folder with one .tex, its bibliography and its figures. It builds without this application."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
@@ -15218,6 +15246,14 @@ msgstr ""
 msgid "Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "One .tex for the journal"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "One .tex for the journal…"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "One colour"
 msgstr ""
@@ -17517,6 +17553,10 @@ msgstr ""
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/UnderWay.tsx
 msgid "Reviewers"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Reviewers could read them"
 msgstr ""
 
 #: src/renderer/views/settings/models.tsx
@@ -20811,6 +20851,10 @@ msgstr ""
 msgid "The folder holds another library"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The folder is <0>{folder}</0>, with {files, plural, one {# file} other {# files}}."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the folder is not empty"
 msgstr ""
@@ -20821,6 +20865,14 @@ msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "The folder of your libraries"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the folder was not found"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The folder was not made"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -22074,6 +22126,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "These are not in the project, so they did not go: {gone}."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx

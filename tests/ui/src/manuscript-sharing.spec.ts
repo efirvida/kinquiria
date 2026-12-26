@@ -49,6 +49,20 @@ test("the manuscript goes out in one file, signed, and that version is kept", as
   await expect(page.getByText("The review copy is in")).toHaveCount(0);
 });
 
+test("one .tex for the journal is made in a folder of its own, without comments and without macros of the application", async ({ page, app }) => {
+  await open(page, app);
+  await button(page, "More for this manuscript").click();
+  await choose(page, "Export", "One .tex for the journal…");
+  await expect(dialog(page).getByRole("button", { name: "Choose the folder…" })).toBeFocused();
+  await dialog(page).getByRole("button", { name: "Choose the folder…" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "The folder is main-journal" })).toBeVisible();
+  const tex = readFileSync(join(app.fixture.projectDir, "main-journal", "main.tex"), "utf8");
+  expect(tex).not.toMatch(/\\(input|include)\b|\\kq|% \w/);
+  expect(tex).toContain("\\section{Results}");
+  await button(page, "OK").click();
+  await expect(page.getByText("The folder is")).toHaveCount(0);
+});
+
 test("a review that came back is added beside the text, what lost its words apart, and twice is once", async ({ page, app }) => {
   const before = saved(app);
   await open(page, app);

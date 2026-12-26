@@ -208,6 +208,9 @@ export function createReviewCopies(options: {
           figures: figures.length,
           pdf: pdf !== undefined,
           comments: options.comments.open(texts).length,
+          suggestions: options.suggestions
+            .rows((one) => texts.includes(one))
+            .filter(({ status }) => status === "pending").length,
         };
       }),
     make: ({

@@ -72,10 +72,15 @@ export function citeResolvers(citable: () => Citable): Resolvers {
       if (!found.ok) return found;
       const name = found.name;
       const page = pdfPage(reference);
+      const locator = page === undefined ? "" : `p.~${page}`;
       return {
         ok: true,
         comment: `${id}: ${reference.anchor.target.source}${page === undefined ? "" : `, PDF page ${page}`}`,
-        body: `\\kq@cite{#1}{${page === undefined ? "" : `p.~${page}`}}{${name}}`,
+        body: `\\kq@cite{#1}{${locator}}{${name}}`,
+        plain: (note) => {
+          const said = note?.trim() ? note : locator;
+          return said === "" ? `\\cite{${name}}` : `\\cite[${said}]{${name}}`;
+        },
       };
     },
   };

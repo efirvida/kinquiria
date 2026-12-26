@@ -1136,6 +1136,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("history.space", {});
         await exercise("history.clear", {});
         await exercise("review.prepare", { path });
+        await exercise("manuscript.flatten", { path, comments: false, pdf: false });
         await exercise("review.received", {});
         await exercise("settings.set", { scope: "user", key: "person.name", value: "M. Alvarez" });
         const copy = (await exercise("review.make", { path, comments: true })) as { id: string };

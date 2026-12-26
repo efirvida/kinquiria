@@ -125,10 +125,10 @@ describe("the definitions file", () => {
     const p = project();
     try {
       p.put("paper/main.tex", "\\cite{a}");
-      assert.deepEqual(await p.run(), { unresolved: [], notes: [] });
+      assert.deepEqual(await p.run(), { unresolved: [], notes: [], plain: new Map() });
       assert.equal(existsSync(join(p.folder, "kq-generated")), false);
       p.put("paper/main.tex", INPUT);
-      assert.deepEqual(await p.run(), { unresolved: [], notes: [] });
+      assert.deepEqual(await p.run(), { unresolved: [], notes: [], plain: new Map() });
       assert.match(readFileSync(DEF(p), "utf8"), /^% Generated/);
     } finally {
       p.done();

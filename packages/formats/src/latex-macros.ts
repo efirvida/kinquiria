@@ -48,28 +48,30 @@ const BIBLIOGRAPHY =
 const INPUT = /\\(input|include|subfile)\s*\{([^{}]*)\}/g;
 const KQ_NAME = new RegExp(`\\\\(${Object.keys(KQ_MACROS).join("|")})(?![A-Za-z@])`, "g");
 
-/**
- * The text with what LaTeX does not read turned into spaces. Offsets, line breaks and the length are kept, so a
- * position found in the result is a position in the original.
- */
-export function maskHidden(text: string): string {
-  const out: string[] = [];
-  const blank = (from: number, to: number) => {
-    for (let at = from; at < to; at++) out.push(text[at] === "\n" ? "\n" : " ");
-  };
+/** A stretch of the text that LaTeX does not read as text: a `%` comment up to its line break, or something printed as it is. */
+interface Hidden {
+  readonly kind: "comment" | "verbatim";
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The comments and the verbatim parts of a text, in order. */
+function hiddenIn(text: string): Hidden[] {
+  const found: Hidden[] = [];
   const n = text.length;
   let i = 0;
+  const hide = (kind: Hidden["kind"], to: number) => {
+    found.push({ kind, from: i, to });
+    i = to;
+  };
   while (i < n) {
     const c = text[i] as string;
     if (c === "%") {
       const end = text.indexOf("\n", i);
-      const stop = end === -1 ? n : end;
-      blank(i, stop);
-      i = stop;
+      hide("comment", end === -1 ? n : end);
       continue;
     }
     if (c !== "\\") {
-      out.push(c);
       i++;
       continue;
     }
@@ -85,8 +87,7 @@ export function maskHidden(text: string): string {
         const end = text.indexOf(close, at + 1);
         const lineEnd = text.indexOf("\n", at + 1);
         if (end !== -1 && (lineEnd === -1 || end < lineEnd)) {
-          blank(i, end + 1);
-          i = end + 1;
+          hide("verbatim", end + 1);
           continue;
         }
       }
@@ -95,16 +96,49 @@ export function maskHidden(text: string): string {
     if (begin && VERBATIM_ENVIRONMENTS.has(begin[1] as string)) {
       const closing = `\\end{${begin[1]}}`;
       const end = text.indexOf(closing, i + begin[0].length);
-      const stop = end === -1 ? n : end + closing.length;
-      blank(i, stop);
-      i = stop;
+      hide("verbatim", end === -1 ? n : end + closing.length);
       continue;
     }
     // Any other control sequence: the backslash and the character after it (so `\%` is not a comment).
-    out.push(text.slice(i, i + 2));
     i += 2;
   }
-  return out.join("");
+  return found;
+}
+
+/**
+ * The text with what LaTeX does not read turned into spaces. Offsets, line breaks and the length are kept, so a
+ * position found in the result is a position in the original.
+ */
+export function maskHidden(text: string): string {
+  const out: string[] = [];
+  let at = 0;
+  for (const { from, to } of hiddenIn(text)) {
+    out.push(text.slice(at, from), text.slice(from, to).replace(/[^\n]/g, " "));
+    at = to;
+  }
+  return out.join("") + text.slice(at);
+}
+
+/**
+ * The text with no comments, which prints the same: a line that is only a comment goes whole, and one after text leaves its
+ * `%`, because it also hides the line break. The line that names the engine (`% !TEX program`) stays: a build reads it.
+ */
+export function withoutComments(text: string): string {
+  const out: string[] = [];
+  let at = 0;
+  for (const { kind, from, to } of hiddenIn(text)) {
+    if (kind !== "comment" || /^%\s*!\s*TEX\s+(?:TS-)?program\b/i.test(text.slice(from, to)))
+      continue;
+    const line = text.lastIndexOf("\n", from - 1) + 1;
+    if (line >= at && text.slice(line, from).trim() === "") {
+      out.push(text.slice(at, line));
+      at = Math.min(to + 1, text.length);
+    } else {
+      out.push(text.slice(at, from + 1));
+      at = to;
+    }
+  }
+  return out.join("") + text.slice(at);
 }
 
 interface Where {

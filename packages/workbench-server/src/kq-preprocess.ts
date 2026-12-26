@@ -49,7 +49,12 @@ export interface PreprocessOutcome {
   readonly unresolved: UnresolvedReference[];
   /** In words, what else the person should know. */
   readonly notes: string[];
+  /** What stands for each macro that was resolved, by `useKey`, in a text that does not define them. */
+  readonly plain: ReadonlyMap<string, (optional: string | undefined) => string>;
 }
+
+export const useKey = (use: Pick<MacroUse, "macro" | "argument">): string =>
+  `${use.macro}:${use.argument}`;
 
 /**
  * What TeX acts on in text, each as the text that prints it. Beyond the ten special characters: `[` `]` and `*` are
@@ -94,6 +99,8 @@ export type Resolution =
       readonly comment?: string;
       /** Files written for it, project paths relative to the manuscript's folder. */
       readonly files?: readonly GeneratedFile[];
+      /** The TeX of one use where the macros are not defined (`flat-manuscript.ts`). Absent when it is the body. */
+      readonly plain?: (optional: string | undefined) => string;
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -326,7 +333,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
 
   const entries = new Map<string, Entry>();
   for (const use of found.macros) {
-    const key = `${use.macro}:${use.argument}`;
+    const key = useKey(use);
     if (!entries.has(key)) entries.set(key, { macro: use.macro, id: use.argument, first: use });
   }
   const needed = found.macros.length > 0 || inputsDefinitions;
@@ -476,5 +483,8 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
   } catch {
     /* the record is the application's: a failure only means the next build removes nothing */
   }
-  return { unresolved, notes };
+  const plain = new Map<string, (optional: string | undefined) => string>();
+  for (const [key, { resolution }] of entries)
+    if (resolution?.ok) plain.set(key, resolution.plain ?? (() => resolution.body));
+  return { unresolved, notes, plain };
 }

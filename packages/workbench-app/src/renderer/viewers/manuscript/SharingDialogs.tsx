@@ -1,6 +1,6 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { PRODUCT_NAME } from "../../product";
@@ -49,23 +49,10 @@ const Goes = ({ icon, children }: { icon: IconName; children: string }) => (
   </li>
 );
 
-/** What is sent, before the file is made (manuscript-history.html #send). */
-export function SendDialog({
-  host,
-  document,
-  sharing,
-}: {
-  host: HostApi;
-  document: DocumentHandle;
-  sharing: Sharing;
-}) {
+/** What goes out with this manuscript: its files as they are saved. */
+function useHolds(host: HostApi, path: string) {
   const { t } = useLingui();
-  const { path } = document;
   const [holds, setHolds] = useState<Methods["review.prepare"]["result"]>();
-  const [ask, setAsk] = useState("");
-  const [comments, setComments] = useState(true);
-  const [pdf, setPdf] = useState(false);
-  const { busy, failure, run } = useWork(sharing.close);
   const [unread, setUnread] = useState<string>();
   useEffect(() => {
     // What is sent is the file as it is saved.
@@ -77,6 +64,114 @@ export function SendDialog({
       })
       .then(setHolds, (error: unknown) => setUnread(messageOf(error)));
   }, [host, path, t]);
+  return { holds, unread };
+}
+
+/** One `.tex` for the journal, before the folder is made (files-manuscript.html #export-tex). */
+export function FlattenDialog({
+  host,
+  document,
+  sharing,
+}: {
+  host: HostApi;
+  document: DocumentHandle;
+  sharing: Sharing;
+}) {
+  const { t } = useLingui();
+  const { holds, unread } = useHolds(host, document.path);
+  const [clean, setClean] = useState(true);
+  const [withPdf, setWithPdf] = useState(true);
+  const { busy, failure, run } = useWork(sharing.close);
+  const wrong = failure ?? unread;
+  const pdf = withPdf && holds?.pdf !== false;
+  const open = holds === undefined ? 0 : holds.suggestions + holds.comments;
+  const what = holds === undefined ? "" : written(holds);
+  return (
+    <Ask
+      title={t`One .tex for the journal`}
+      wide
+      note={
+        <Trans>
+          Makes a folder with one .tex, its bibliography and its figures. It builds without this
+          application.
+        </Trans>
+      }
+      error={wrong === undefined ? undefined : [t`The folder was not made`, wrong]}
+      onCancel={sharing.close}
+      actions={[
+        { label: t`Cancel`, run: sharing.close },
+        {
+          label: t`Choose the folder…`,
+          look: "primary",
+          focus: true,
+          busy: busy || holds === undefined,
+          run: () => run(() => sharing.makeFlat({ comments: !clean, pdf })),
+        },
+      ]}
+    >
+      <div className="choices">
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={clean}
+            onChange={(event) => setClean(event.target.checked)}
+          />
+          <span>
+            <b>
+              <Trans>Leave out the % comments</Trans>
+            </b>
+            <span className="meta">
+              <Trans>Reviewers could read them</Trans>
+            </span>
+          </span>
+        </label>
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={pdf}
+            disabled={holds?.pdf === false}
+            onChange={(event) => setWithPdf(event.target.checked)}
+          />
+          <span>
+            <b>
+              <Trans>Include the PDF</Trans>
+            </b>
+            {holds?.pdf === false && (
+              <span className="meta">
+                <Trans>This manuscript has no PDF yet. Make it first.</Trans>
+              </span>
+            )}
+          </span>
+        </label>
+      </div>
+      {open > 0 && (
+        <p className="dialog-note">
+          {plural(open, {
+            one: `${what} is open. It does not go into the folder.`,
+            other: `${what} are open. They do not go into the folder.`,
+          })}
+        </p>
+      )}
+    </Ask>
+  );
+}
+
+/** What is sent, before the file is made (manuscript-history.html #send). */
+export function SendDialog({
+  host,
+  document,
+  sharing,
+}: {
+  host: HostApi;
+  document: DocumentHandle;
+  sharing: Sharing;
+}) {
+  const { t } = useLingui();
+  const { holds, unread } = useHolds(host, document.path);
+  const [ask, setAsk] = useState("");
+  const [comments, setComments] = useState(true);
+  const [pdf, setPdf] = useState(false);
+  const { busy, failure, run } = useWork(sharing.close);
   const wrong = failure ?? unread;
   const parts = holds && [
     ...(pdf ? [] : [t`the text`]),
@@ -271,6 +366,28 @@ export function SharingNotice({ sharing }: { sharing: Sharing }) {
         {ok}
       </div>
     );
+  if (note?.kind === "flat") {
+    const { folder, files, missing } = note;
+    const gone = listed(missing);
+    return (
+      <div className={`notice is-slim${missing.length > 0 ? " is-warn" : ""}`} role="status">
+        <Icon name={missing.length > 0 ? "alert" : "check-circle"} />
+        <p>
+          <Trans>
+            The folder is <b>{folder}</b>, with{" "}
+            <Plural value={files} one="# file" other="# files" />.
+          </Trans>
+          {missing.length > 0 && (
+            <>
+              {" "}
+              <Trans>These are not in the project, so they did not go: {gone}.</Trans>
+            </>
+          )}
+        </p>
+        {ok}
+      </div>
+    );
+  }
   if (note?.kind === "returned") {
     const { from, suggestions, comments } = note;
     const total = suggestions + comments;

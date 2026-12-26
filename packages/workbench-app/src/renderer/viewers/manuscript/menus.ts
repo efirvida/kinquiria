@@ -255,6 +255,7 @@ export const moreRows = (
     save(): void;
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
+    exportTex(): void;
     check(): void;
     suggesting: boolean;
     suggest(on: boolean): void;
@@ -269,20 +270,19 @@ export const moreRows = (
   },
 ): readonly MenuRow[] => {
   const pdf: MenuRow = {
-    label: i18n._(msg`Export`),
-    sub: [
-      {
-        label: i18n._(msg`The PDF…`),
-        ...(act.exportPdf ? { run: act.exportPdf } : { reason: i18n._(msg`There is no PDF yet.`) }),
-      },
-    ],
+    label: i18n._(msg`The PDF…`),
+    ...(act.exportPdf ? { run: act.exportPdf } : { reason: i18n._(msg`There is no PDF yet.`) }),
   };
+  const exports = (rows: readonly MenuRow[]): MenuRow => ({
+    label: i18n._(msg`Export`),
+    sub: rows,
+  });
   if (act.giveBack !== undefined)
     return [
       { label: i18n._(msg`Give it back…`), run: act.giveBack },
       "-",
       { label: i18n._(msg`Find`), keys: "Ctrl+F", run: () => act.editor?.run("find") },
-      pdf,
+      exports([pdf]),
       ...host.openAs,
     ];
   return [
@@ -307,7 +307,7 @@ export const moreRows = (
     { label: i18n._(msg`Open a review that came back…`), run: act.openReview },
     "-",
     { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
-    pdf,
+    exports([{ label: i18n._(msg`One .tex for the journal…`), run: act.exportTex }, pdf]),
     ...host.openAs,
     "-",
     {

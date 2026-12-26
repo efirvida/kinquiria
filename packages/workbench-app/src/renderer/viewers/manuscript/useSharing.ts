@@ -1,7 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useState } from "react";
 import { useBridge, useEvent } from "../../bridge/bridge";
-import { saveFile } from "../../bridge/native";
+import { desktop, isDesktop, saveFile } from "../../bridge/native";
 import { messageOf } from "../../bridge/refusal";
 import type { DocumentHandle, HostApi } from "../types";
 
@@ -10,6 +10,13 @@ export type ReceivedCopy = NonNullable<Methods["review.received"]["result"]["cop
 /** What was done with a file of a review, said above the text until the person has read it. */
 export type SharingNote =
   | { readonly kind: "sent"; readonly file: string }
+  /** One `.tex` in a folder of its own; `missing`: what the text names and could not go. */
+  | {
+      readonly kind: "flat";
+      readonly folder: string;
+      readonly files: number;
+      readonly missing: readonly string[];
+    }
   | {
       readonly kind: "returned";
       readonly from: string;
@@ -25,15 +32,18 @@ export interface Sharing {
   readonly copy: ReceivedCopy | undefined;
   readonly note: SharingNote | undefined;
   /** `sign`: the person says first how they sign. */
-  readonly asking: "sign" | "send" | "give" | undefined;
+  readonly asking: "sign" | "send" | "give" | "flatten" | undefined;
   send(): void;
   give(): void;
+  flatten(): void;
   signed(): void;
   close(): void;
   read(): void;
   /** Makes the copy and saves it where the person says. Whether it was saved. */
   makeCopy(what: { ask: string; comments: boolean; pdf: boolean }): Promise<boolean>;
   giveBack(name: string): Promise<boolean>;
+  /** One `.tex` for the journal, where the person says. Whether it was made. */
+  makeFlat(what: { comments: boolean; pdf: boolean }): Promise<boolean>;
   /** A review that came back: what it says is added. Whether it could be. */
   take(file: File): Promise<boolean>;
 }
@@ -84,6 +94,7 @@ export function useSharing(
         .catch(() => undefined)
         .then(() => setAsking("give"));
     },
+    flatten: () => setAsking("flatten"),
     signed: () => {
       reload();
       setAsking("send");
@@ -101,6 +112,20 @@ export function useSharing(
       if (file === null) return false;
       await host.request("review.sent", { id: made.id });
       setNote({ kind: "sent", file });
+      return true;
+    },
+    async makeFlat(what) {
+      // A browser cannot ask for a folder: there it is made in the project.
+      const folder = isDesktop()
+        ? await desktop(bridge).request("dialog.chooseFolder", {})
+        : undefined;
+      if (folder === null) return false;
+      const made = await host.request("manuscript.flatten", {
+        path,
+        ...what,
+        ...(folder === undefined ? {} : { folder }),
+      });
+      setNote({ kind: "flat", ...made });
       return true;
     },
     async giveBack(name) {

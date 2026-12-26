@@ -343,6 +343,11 @@ interface ManuscriptScreen {
   readonly noTool?: boolean;
   open(page: Page, app: LibraryApp): Promise<void>;
 }
+const exportTex = async (page: Page) => {
+  await button(page, "More for this manuscript").click();
+  await choose(page, "Export", "One .tex for the journal…");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Choose the folder…" })).toBeEnabled();
+};
 const state = (
   name: string,
   act: ManuscriptScreen["open"],
@@ -730,6 +735,12 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   }),
   state("menu-grammar", async (page) => menuOn(page, 16, "shows")),
   state("menu-more", async (page) => button(page, "More for this manuscript").click()),
+  state("export-tex", exportTex),
+  state("exported", async (page) => {
+    await exportTex(page);
+    await page.getByRole("dialog").getByRole("button", { name: "Choose the folder…" }).click();
+    await page.getByRole("status").filter({ hasText: "The folder is" }).waitFor();
+  }),
   state("menu-build", async (page) => buildState(page).click()),
   ...(
     [

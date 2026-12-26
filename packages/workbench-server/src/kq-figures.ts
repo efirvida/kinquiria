@@ -150,6 +150,8 @@ export function figureResolvers(
         ok: true,
         comment: `${id}: ${artifact}${fromWords(reference.anchor)}`,
         body: `\\@ifundefined{includegraphics}{\\kq@bad{${id}}{graphicx is not loaded: add the package to the preamble}}{\\includegraphics[#1]{${base}}}`,
+        plain: (options) =>
+          `\\includegraphics${options === undefined ? "" : `[${options}]`}{${base}}`,
         files,
       };
     },

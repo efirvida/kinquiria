@@ -185,6 +185,7 @@ export {
   openCitation,
   openKqMacro,
   scanLatex,
+  withoutComments,
   writeInsertion,
   writeMacro,
 } from "./latex-macros.js";

@@ -1563,6 +1563,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.comment.place": (params) => manuscript.place(params),
     "manuscript.comment.delete": (params) => manuscript.deleteComment(params),
     "manuscript.build": (params) => manuscript.build(params),
+    "manuscript.flatten": (params) => manuscript.flatten(params),
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.value.look": (params) =>
       domainAsync(async () => {

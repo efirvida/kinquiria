@@ -49,6 +49,12 @@ export function Ask({
   useEffect(() => {
     if (reason !== undefined) bar.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, [reason]);
+  // An answer that was not ready when the question opened gets its focus when it is, unless the person is writing.
+  const ready = actions.some((action) => action.focus && !action.busy);
+  useEffect(() => {
+    if (ready && !document.activeElement?.matches("input, textarea"))
+      bar.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+  }, [ready]);
   return createPortal(
     <Modal
       title=""
