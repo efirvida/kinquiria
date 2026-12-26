@@ -181,3 +181,19 @@ test("sourceText joins an array source and languageOf reads the kernelspec or la
   );
   assert.equal(languageOf({ ...notebook(), metadata: {} } as never), undefined);
 });
+
+test("a small number is written as Python writes it, so saving changes no line that was not edited", () => {
+  const text = serializeNotebook(
+    notebook(
+      code({
+        metadata: { tool: [1e-7, -2.5e-9, 1e-12, 0.001, 2, "1e-7"] },
+      }),
+    ),
+  );
+  for (const number of ["1e-07", "-2.5e-09", "1e-12", "0.001", '"1e-7"'])
+    assert.match(text, new RegExp(`^ +${number.replace(".", "\\.")},?$`, "m"));
+  assert.deepEqual(
+    (JSON.parse(text) as { cells: { metadata: { tool: unknown[] } }[] }).cells[0]?.metadata.tool,
+    [1e-7, -2.5e-9, 1e-12, 0.001, 2, "1e-7"],
+  );
+});

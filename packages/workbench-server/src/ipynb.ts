@@ -174,9 +174,19 @@ export function validateNotebook(value: unknown): string[] {
   return problems.map((problem) => problem.replace(/^\./, ""));
 }
 
-/** The bytes a notebook is stored as: one-space indent and a trailing newline, as Jupyter writes it. */
+/** A number as Python writes it: `1e-07`, where JavaScript writes `1e-7`. */
+function pythonNumber(_key: string, value: unknown): unknown {
+  if (typeof value !== "number" || !/e-\d$/.test(String(value))) return value;
+  const { rawJSON } = JSON as unknown as { rawJSON(text: string): unknown };
+  return rawJSON(String(value).replace(/e-(\d)$/, "e-0$1"));
+}
+
+/**
+ * The bytes a notebook is stored as: one-space indent and a trailing newline, as Jupyter writes it, so that a notebook saved
+ * here and there differs only in what was changed.
+ */
 export const serializeNotebook = (notebook: unknown): string =>
-  `${JSON.stringify(notebook, null, 1)}\n`;
+  `${JSON.stringify(notebook, pythonNumber, 1)}\n`;
 
 /** Parse and validate a notebook file's text. Throws an `Error` whose message is the first problem. */
 export function parseNotebook(text: string): Notebook {

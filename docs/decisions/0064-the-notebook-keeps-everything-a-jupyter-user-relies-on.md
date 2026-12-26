@@ -32,3 +32,11 @@ The inventory found two kinds of loss:
 - **Open in JupyterLab** (built 2026-12-24, ADR-0013 decision 10): *More* saves the notebook and opens it in the JupyterLab of its environment, which the application starts on 127.0.0.1 with a key made for that run, once for each environment, and ends when it closes. Without JupyterLab in the environment the row is unavailable and says what to add.
 - Pictures in JPEG, GIF and WebP, and data shown as data (`application/json`), are drawn (2026-12-24; K24 of the inventory).
 - Visual items (V list in the inventory) are proposed to the maintainer as mockup pages: restart confirmation, `input()` field, cell toolbar, context menu, notebook menus, a queue of cells, stale-output marking, diff between runs.
+
+## Implementation note of 2026-12-26: the same notebook saved here and in JupyterLab
+
+One notebook with every kind of cell and output, attachments, unknown metadata and non-Latin text was edited and saved in JupyterLab 4.7.0 and in the application, and the files were compared.
+
+- A notebook that JupyterLab saved is kept byte for byte when the application opens it and saves it.
+- An edit in the application changes the edited line and nothing else, with one exception that JupyterLab shares: a number written `2.0` becomes `2`. Very small numbers are written as Python does (`1e-07`), so a file that goes back and forth has no other differences.
+- JupyterLab adds the details of the kernel's language (`codemirror_mode`, `mimetype` and others) and `jupyter.outputs_hidden`. The application keeps them and does not add them.
