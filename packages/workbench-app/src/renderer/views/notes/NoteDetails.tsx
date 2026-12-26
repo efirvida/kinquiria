@@ -232,6 +232,9 @@ export function NoteDetails({
   const { t, i18n } = useLingui();
   const read = useRequest("notes.read", { path: note.path });
   useEvent("ledger.changed", read.reload);
+  // The agent may read this note while it is shown.
+  useEvent("agent.state", read.reload);
+  useEvent("agent.sessions.changed", read.reload);
   useEvent("files.changed", ({ paths }) => {
     if (paths.some((path) => /\.(?:md|canvas)$/i.test(path))) read.reload();
   });

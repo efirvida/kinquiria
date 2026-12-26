@@ -142,7 +142,7 @@ export function DeleteNoteDialog({
       onClose={onClose}
     >
       <p>
-        <Trans>“{title}” is not used anywhere. This cannot be undone.</Trans>
+        <Trans>Nothing rests on “{title}”. This cannot be undone.</Trans>
       </p>
     </AskDialog>
   );

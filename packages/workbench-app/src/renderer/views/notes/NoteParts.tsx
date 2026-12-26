@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { NoteUse } from "../../bridge/bridge";
-import { goClaim, goFile, mapHref, noteHref } from "../../route";
+import { goClaim, goFile, HREF, mapHref, noteHref } from "../../route";
+import { chooseSession } from "../../shell/useForYou";
 import { Icon } from "../../ui/Icon";
 import { standingOf, type TagSuggestions } from "./note-tags";
 
@@ -34,7 +35,7 @@ export function TagChips({
   });
 }
 
-/** The maps, the notes, the manuscripts and the claims that use a note, each a link to it. */
+/** The maps, the notes, the manuscripts, the claims and the conversations that use a note, each a link to it. */
 export function UsedList({ uses }: { uses: readonly NoteUse[] }) {
   const { t } = useLingui();
   const KIND = {
@@ -42,18 +43,23 @@ export function UsedList({ uses }: { uses: readonly NoteUse[] }) {
     note: { icon: "file-text", word: t`note`, href: noteHref },
     manuscript: { icon: "file-code", word: t`manuscript`, href: () => "#/files" },
     claim: { icon: "target", word: t`claim`, href: () => "#/ledger" },
+    conversation: { icon: "sparkle", word: t`conversation`, href: () => HREF.agent },
   } as const;
   return (
     <ul className="np-used">
       {uses.map(({ kind, path, title }) => (
         <li key={`${kind} ${path}`}>
-          <Icon name={KIND[kind].icon} />
+          <Icon
+            name={KIND[kind].icon}
+            {...(kind === "conversation" ? { className: "ico-agent" } : {})}
+          />
           <a
             className="trunc"
             href={KIND[kind].href(path)}
             onClick={() => {
               if (kind === "claim") goClaim(path);
               if (kind === "manuscript") goFile(path);
+              if (kind === "conversation") chooseSession(path);
             }}
           >
             {kind === "claim" ? `${path} · ${title}` : title}

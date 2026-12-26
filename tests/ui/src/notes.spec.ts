@@ -422,3 +422,38 @@ test("the lists of the side panel are walked with the arrow keys, with one stop 
   await page.keyboard.press("Home");
   await expect(rows.first()).toBeFocused();
 });
+
+test.describe("a note named in a conversation", () => {
+  test.use({
+    agent: {
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        { action: "event", event: { type: "text", text: "It asks for a run by blocks." } },
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    },
+  });
+
+  test("Details says in which conversation the agent read it, opens it there, and it can still be deleted", async ({ page, app }) => {
+    await open(page, app);
+    await row(page, INTERFACE).click();
+    await expect(dock(page)).toContainText("nothing yet");
+    const question = "What does this note leave open?";
+    const { sessionId } = (await app.call("agent.session.create", { kind: "research" })) as { sessionId: string };
+    const path = layoutRelative("notes", `${slug(INTERFACE)}.md`);
+    await app.call("agent.prompt", { sessionId, text: question, mentions: [{ name: INTERFACE, kind: "note", ref: path }] });
+    // It is told while the note is on screen.
+    await dock(page).getByText("Used in").click();
+    await expect(dock(page).locator(".np-used li")).toHaveText([`${question}conversation`]);
+
+    await dock(page).getByRole("button", { name: "Note actions" }).click();
+    await item(page, /^Delete/).click();
+    await expect(dialog(page, "Delete this note?")).toContainText(`Nothing rests on “${INTERFACE}”.`);
+    await dialog(page, "Delete this note?").getByRole("button", { name: "Cancel" }).click();
+
+    await dock(page).getByRole("link", { name: question }).click();
+    await expect(page.getByRole("region", { name: "Conversation" })).toContainText("It asks for a run by blocks.");
+  });
+});

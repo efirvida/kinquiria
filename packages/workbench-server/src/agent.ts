@@ -8,7 +8,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contentHash } from "@kinquiria/core/content-hash";
 import type {
@@ -619,6 +619,8 @@ export interface AgentService {
     params: Pick<Methods["agent.prompt"]["params"], "sessionId" | "text"> & {
       shown?: string;
       files?: readonly Attached[];
+      /** What the text gives the agent to read. */
+      read?: readonly ReadItem[];
     },
   ): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
@@ -626,6 +628,8 @@ export interface AgentService {
   remove(params: Methods["agent.session.delete"]["params"]): Promise<Record<string, never>>;
   setModel(params: Methods["agent.session.setModel"]["params"]): Promise<Record<string, never>>;
   about(params: Methods["agent.session.about"]["params"]): Methods["agent.session.about"]["result"];
+  /** The conversations in which the agent read each note, by the name of the note's file without its extension. */
+  sessionsByNote(): Map<string, { readonly id: string; readonly title: string }[]>;
   answer(params: Methods["agent.dialog.answer"]["params"]): Record<string, never>;
   setScope(
     params: Methods["agent.session.setScope"]["params"],
@@ -691,6 +695,10 @@ export function createAgentService(options: {
     } catch {
       // Keeping history is best effort: a full disk must not stop the conversation.
     }
+  };
+  const keepRead = (session: Session, one: ReadItem): void => {
+    if (!session.read.some(({ id, kind }) => id === one.id && kind === one.kind))
+      session.read.push(one);
   };
   /** Writes soon, once for a burst of streamed items. */
   const keep = (session: Session): void => {
@@ -1092,8 +1100,7 @@ export function createAgentService(options: {
           for (const one of readBy(event.name, input, event.result, (root, id) =>
             sources?.sourceName?.(root, id),
           ))
-            if (!session.read.some(({ id, kind }) => id === one.id && kind === one.kind))
-              session.read.push(one);
+            keepRead(session, one);
           session.calls.delete(event.id);
         }
         if (session.grounded) {
@@ -1402,7 +1409,7 @@ export function createAgentService(options: {
       sessions.set(session.id, session);
       return { sessionId: session.id };
     },
-    prompt({ sessionId, text, shown, files }) {
+    prompt({ sessionId, text, shown, files, read }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
@@ -1425,6 +1432,7 @@ export function createAgentService(options: {
         text: visible,
         ...(files === undefined ? {} : { files: [...files] }),
       });
+      for (const one of read ?? []) keepRead(session, one);
       session.busy = true;
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) =>
@@ -1531,6 +1539,25 @@ export function createAgentService(options: {
       keep(session);
       options.emit({ event: "agent.sessions.changed", data: {} });
       return {};
+    },
+    sessionsByNote() {
+      const found = new Map<string, { id: string; title: string }[]>();
+      for (const session of sessions.values()) {
+        const notes = new Set([
+          ...session.read.flatMap(({ id, kind }) =>
+            kind === "note" ? [id.replace(/^note:/, "")] : [],
+          ),
+          // A session that answers only from the person's sources keeps what its searches found.
+          ...session.registry
+            .all()
+            .flatMap(({ notePath }) =>
+              notePath === undefined ? [] : [basename(notePath).replace(/\.md$/i, "")],
+            ),
+        ]);
+        for (const note of notes)
+          found.set(note, [...(found.get(note) ?? []), { id: session.id, title: session.title }]);
+      }
+      return found;
     },
     about({ sessionId }) {
       const session = find(sessionId);

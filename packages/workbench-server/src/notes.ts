@@ -178,6 +178,8 @@ export function createNotesService(options: {
   manuscripts?: () => Promise<ReadonlyMap<string, readonly string[]>>;
   /** The claims that have evidence made from each note, by the id of the note (ADR-0056, amendment 1). */
   claims?: () => Promise<ReadonlyMap<string, readonly { id: string; text: string }[]>>;
+  /** The conversations in which the agent read each note, by the name of its file without the extension. */
+  conversations?: () => ReadonlyMap<string, readonly { id: string; title: string }[]>;
   /** What a person calls a library source ("Okonkwo 2019"); undefined when it has no record. */
   sourceName?: (qualifiedRef: string) => string | undefined;
   /** The libraries of the project: each can hold public notes (ADR-0063). */
@@ -412,7 +414,7 @@ export function createNotesService(options: {
 
   const mapTitle = (path: string): string => basename(path).replace(/\.canvas$/i, "");
 
-  /** What puts a note to use: the maps that have it on a canvas, the notes that link to it, the manuscripts that name it and the claims it is evidence of. */
+  /** What puts a note to use: the maps that have it on a canvas, the notes that link to it, the manuscripts that name it, the claims it is evidence of and the conversations in which the agent read it. */
   async function backlinksOf(notes: readonly Indexed[]): Promise<Map<string, NoteUse[]>> {
     const used = new Map<string, NoteUse[]>();
     const add = (path: string, link: NoteUse) => used.set(path, [...(used.get(path) ?? []), link]);
@@ -431,12 +433,22 @@ export function createNotesService(options: {
       for (const { path, id } of notes)
         for (const claim of (id === undefined ? undefined : claims.get(id)) ?? [])
           add(path, { kind: "claim", path: claim.id, title: claim.text });
+    const conversations = options.conversations?.();
+    if (conversations !== undefined && conversations.size > 0)
+      for (const { path } of notes)
+        for (const { id, title } of conversations.get(basename(path).replace(/\.md$/i, "")) ?? [])
+          add(path, { kind: "conversation", path: id, title });
     return used;
   }
 
-  /** Refuses with what still uses the note, so that nothing is left pointing at a file that is gone. */
+  /**
+   * Refuses with what still uses the note, so that nothing is left pointing at a file that is gone. A conversation is what
+   * was said on a day: it does not rest on the note, and nobody has to delete one to be able to delete the note.
+   */
   async function assertUnused(path: string): Promise<void> {
-    const uses = (await backlinksOf(await index())).get(path) ?? [];
+    const uses = ((await backlinksOf(await index())).get(path) ?? []).filter(
+      ({ kind }) => kind !== "conversation",
+    );
     if (uses.length > 0)
       throw refusal("rejected", "This note is in use. Remove it there first.", undefined, { uses });
   }

@@ -129,14 +129,16 @@
     dialog({ title: 'New map', body: '<div class="dialog-field"><label class="field-label" for="new-map">Name</label><input class="input" id="new-map" autocomplete="off" placeholder="For example, the question it answers"></div>', actions: [{ label: 'Cancel' }, { label: 'Make map', kind: 'primary' }] });
   }
 
+  /* A conversation is what was said on a day: it does not rest on the note. */
+  const restsOn = note => note.used.filter(u => u[2] !== 'conversation');
   const usedList = list => '<ul class="np-used">' + list.map(u => '<li>' + ic(u[0], u[0] === 'sparkle' ? 'ico-agent' : '') + '<a class="trunc" href="' + u[3] + '">' + esc(u[1]) + '</a><span class="kind">' + u[2] + '</span></li>').join('') + '</ul>';
 
   function remove(note) {
-    if (usedCount(note)) {
-      dialog({ title: 'This note is in use', body: '<p>“' + esc(note.title) + '” cannot be deleted while something rests on it. Remove it there first.</p>' + usedList(note.used), actions: [{ label: 'Close' }] });
+    if (restsOn(note).length) {
+      dialog({ title: 'This note is in use', body: '<p>“' + esc(note.title) + '” cannot be deleted while something rests on it. Remove it there first.</p>' + usedList(restsOn(note)), actions: [{ label: 'Close' }] });
       return;
     }
-    dialog({ title: 'Delete this note?', body: '<p>“' + esc(note.title) + '” is not used anywhere. This cannot be undone.</p>', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger' }] });
+    dialog({ title: 'Delete this note?', body: '<p>Nothing rests on “' + esc(note.title) + '”. This cannot be undone.</p>', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger' }] });
   }
   function rename(note) {
     const n = note.used.length;

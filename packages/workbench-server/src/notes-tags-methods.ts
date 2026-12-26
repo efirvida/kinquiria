@@ -41,8 +41,9 @@ const noteSharing = object({
 });
 const noteAuthor = oneOf(["person", "agent"]);
 /** What puts a note to use: a map that has it on its canvas, another note that links to it, or a claim (`path` is its id) it is evidence of. */
+/** `path`: of the file; of a claim and of a conversation, its id. */
 const noteUse = object({
-  kind: oneOf(["map", "note", "manuscript", "claim"]),
+  kind: oneOf(["map", "note", "manuscript", "claim", "conversation"]),
   path: nonEmpty(),
   title: nonEmpty(),
 });

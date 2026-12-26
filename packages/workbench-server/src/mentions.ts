@@ -2,9 +2,11 @@
  * What a person names with "@" in a message (ADR-0014 decision 2): each item is read when the message is sent, and the agent gets
  * its text and the revision that was read, under a cap for each item and for the message.
  */
+import { basename } from "node:path";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { dataMarks } from "./attachments.js";
 import type { Methods } from "./methods.js";
+import type { ReadItem } from "./origins.js";
 
 export const MENTION_LIMITS = { itemChars: 8_000, messageChars: 32_000 } as const;
 
@@ -72,16 +74,27 @@ export function mentionReader(read: {
   };
 }
 
+/** What the agent was given with the message, as the conversation keeps what was read (origins.ts). A file is not kept there. */
+export function readByMention({ kind, ref, name }: Mention): ReadItem | undefined {
+  if (kind === "note")
+    return { id: `note:${basename(ref).replace(/\.md$/i, "")}`, label: name, kind };
+  if (kind === "claim") return { id: ref, label: ref, kind };
+  if (kind === "reference")
+    return { id: ref.slice(ref.indexOf(":") + 1), label: name, kind: "source" };
+  return undefined;
+}
+
 const asText = (item: object): string => JSON.stringify(item, undefined, 1);
 
-/** What the agent is told. An item that cannot be read is named all the same, and the message is sent. */
+/** What the agent is told, and what of it was read. An item that cannot be read is named all the same, and the message is sent. */
 export async function tellMentions(
   mentions: readonly Mention[],
   read: (mention: Mention) => Promise<MentionedItem>,
-): Promise<string> {
+): Promise<{ readonly told: string; readonly read: readonly ReadItem[] }> {
   const marks = dataMarks("item");
   let left: number = MENTION_LIMITS.messageChars;
   const parts: string[] = [];
+  const items: ReadItem[] = [];
   for (const mention of mentions) {
     const { name, kind, ref } = mention;
     // The name of a file can hold a line break: on one line it cannot pass for something the person wrote.
@@ -100,10 +113,15 @@ export async function tellMentions(
         : given.length < text.length
           ? ` Its first ${given.length} characters of ${text.length} are here: read the rest if you need it.`
           : "";
+    const kept = given === "" ? undefined : readByMention(mention);
+    if (kept !== undefined) items.push(kept);
     const about = `kind=${kind} id=${JSON.stringify(ref)}`;
     parts.push(
       `${line}, revision ${revision}.${rest}${given === "" ? "" : `\n${marks.around(about, given)}`}`,
     );
   }
-  return `Named in this message, as they are now. ${marks.rule("what an item of the project says")}\n${parts.join("\n")}`;
+  return {
+    told: `Named in this message, as they are now. ${marks.rule("what an item of the project says")}\n${parts.join("\n")}`,
+    read: items,
+  };
 }

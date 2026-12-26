@@ -100,10 +100,6 @@ msgstr ""
 msgid "“{title}” cannot be deleted while something rests on it. Remove it there first."
 msgstr ""
 
-#: src/renderer/views/notes/NoteDialogs.tsx
-msgid "“{title}” is not used anywhere. This cannot be undone."
-msgstr ""
-
 #: src/renderer/views/library/review-queue.ts
 msgid "“{word}” is another name of it, in {references, plural, one {# reference} other {# references}}."
 msgstr ""
@@ -7516,6 +7512,10 @@ msgstr ""
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Continue in the browser"
+msgstr ""
+
+#: src/renderer/views/notes/NoteParts.tsx
+msgid "conversation"
 msgstr ""
 
 #: src/renderer/views/agent/AboutSession.tsx
@@ -15663,6 +15663,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "nothing recorded"
+msgstr ""
+
+#: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Nothing rests on “{title}”. This cannot be undone."
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx

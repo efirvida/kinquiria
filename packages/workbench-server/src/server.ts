@@ -878,6 +878,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     mapFiles: () => map.filesNamed(),
     manuscripts: () => manuscriptsByNote(options.projectDir, scanner),
     claims: () => ledger.claimsByNote(),
+    conversations: () => agent.sessionsByNote(),
     sourceName,
     bind: (labels, held) => noteTags.bind(labels, held),
   });
@@ -1812,14 +1813,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
               const read = await files.read({ path });
               return read.kind === "text" ? { text: read.text, whole: !read.truncated } : undefined;
             });
+      const named = mentions.length === 0 ? undefined : await tellMentions(mentions, readMention);
       return agent.prompt({
         ...params,
         shown: params.text,
+        ...(named === undefined ? {} : { read: named.read }),
         ...(attached === undefined ? {} : { files: attached.shown }),
         text: [
           ...(about === undefined ? [] : [about]),
           params.text,
-          ...(mentions.length === 0 ? [] : [await tellMentions(mentions, readMention)]),
+          ...(named === undefined ? [] : [named.told]),
           ...(attached === undefined ? [] : [attached.told]),
         ].join("\n\n"),
       });

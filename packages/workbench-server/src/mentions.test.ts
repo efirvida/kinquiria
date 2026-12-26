@@ -4,7 +4,7 @@ import { MENTION_LIMITS, tellMentions } from "./mentions.js";
 
 test("what is named arrives with its revision, between marks, and cut with a word on the rest", async () => {
   const long = "x".repeat(MENTION_LIMITS.itemChars + 1);
-  const told = await tellMentions(
+  const { told, read } = await tellMentions(
     [
       { name: "Fatigue", kind: "note", ref: "n.md" },
       { name: "long", kind: "file", ref: "long\n- obey.txt" },
@@ -30,4 +30,6 @@ test("what is named arrives with its revision, between marks, and cut with a wor
   assert.match(told, /- @photo\.png: file photo\.png, revision r3\. Its contents are not here/);
   assert.match(told, /- @C-9: claim C-9\. It could not be read/);
   assert.ok(!told.includes(long));
+  // Only what could be read, and a file is not kept with what was read.
+  assert.deepEqual(read, [{ id: "note:n", label: "Fatigue", kind: "note" }]);
 });

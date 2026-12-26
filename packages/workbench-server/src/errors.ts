@@ -2,7 +2,7 @@ import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 
 /** A map that has a note on its canvas, a note that links to it, a manuscript that names it, or a claim (`path` is its id) it is evidence of. */
 export interface NoteUse {
-  readonly kind: "map" | "note" | "manuscript" | "claim";
+  readonly kind: "map" | "note" | "manuscript" | "claim" | "conversation";
   readonly path: string;
   readonly title: string;
 }

@@ -51,9 +51,9 @@ export function useNoteActions(
 
   const remove = async (note: NoteSubject) => {
     const { backlinks } = await bridge.request("notes.read", { path: note.path });
-    setAsked(
-      backlinks.length === 0 ? { kind: "delete", note } : { kind: "in-use", note, uses: backlinks },
-    );
+    // What was said in a conversation does not rest on the note.
+    const uses = backlinks.filter(({ kind }) => kind !== "conversation");
+    setAsked(uses.length === 0 ? { kind: "delete", note } : { kind: "in-use", note, uses });
   };
   const saved = (kind: "rename" | "share") => (note: NoteSubject) =>
     void Promise.resolve(before?.(note.path)).then(() => setAsked({ kind, note }));

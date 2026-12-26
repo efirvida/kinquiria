@@ -492,6 +492,13 @@ test("what is named with @ is told to the agent and not shown", () => {
       assert.match(sent[0] ?? "", /@Okonkwo 2019: reference thesis:S-0001/);
       const [item] = (await rig.call("agent.transcript", { sessionId })).items;
       assert.equal(item?.kind === "user_text" ? item.text : "", text);
+      // What was given with the message was read, and the note says in which conversation.
+      const about = await rig.call("agent.session.about", { sessionId });
+      assert.deepEqual(about.read.map(({ label }) => label).sort(), ["Mesh", "Okonkwo 2019"]);
+      const { backlinks } = await rig.call("notes.read", { path: note.path });
+      assert.deepEqual(backlinks, [{ kind: "conversation", path: sessionId, title: text }]);
+      // A conversation does not keep a note from being deleted.
+      await rig.call("notes.delete", { path: note.path });
     },
   );
 });
