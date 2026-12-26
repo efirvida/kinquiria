@@ -46,6 +46,7 @@ export function useReferenceList<K extends PickerKind>(
     );
   }, [host, type, wanted, again]);
   // Another type is another list: nothing of the one before is shown for it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: leaving a type or a host is what the cleanup is for.
   useEffect(
     () => () => {
       shown.current = asked.current + 1;
