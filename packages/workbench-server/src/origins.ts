@@ -90,6 +90,10 @@ export function readBy(
       kind: "source",
     }));
   }
+  if (tool === "ledger_claims")
+    return typeof details.id === "string"
+      ? [{ id: details.id, label: details.id, kind: "claim" }]
+      : [];
   if (tool === "workspace_read") {
     const { id, kind, title } = details;
     if (typeof id !== "string") return [];

@@ -1374,6 +1374,7 @@ test("every method's real response and every emitted event pass the protocol val
           reason: "One laminate.",
         });
         await exercise("ledger.claim.look", { id: "C-004" });
+        await exercise("ledger.waiting", {});
         await exercise("ledger.claim.uses", { id: "C-004" });
         const damaged = join(fixture.thesisRoot, "claims", "C-012.json");
         writeFileSync(damaged, readFileSync(damaged, "utf8").replace("significant", "real"));

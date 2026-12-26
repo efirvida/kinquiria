@@ -159,10 +159,11 @@
     if (hash === '#share') state.selected = [state.anchor = 'okonkwo'];
     if (DIALOG[hash]) { if (!table.tBodies[0].rows.length) { draw(); drawDetails(); } DIALOG[hash](); return; }
     if (one) { if (one[1]) state.selected = [byId(one[1]).id]; else if (state.selected.length !== 1) state.selected = ['spectrum']; }
+    if (hash === '#retracted') state.selected = ['okonkwo'];
     if (hash === '#selected') state.selected = ['spectrum', 'rainflow', 'okonkwo'];
     if (edit && state.selected.length !== 1) state.selected = ['spectrum'];
     state.anchor = state.selected[0] || state.anchor;
-    const page = !!one || edit, empty = hash === '#empty', graph = hash === '#graph';
+    const page = !!one || edit || hash === '#retracted', empty = hash === '#empty', graph = hash === '#graph';
     $('notes-list').hidden = page || empty;
     $('note-page').hidden = !page;
     $('notes-empty').hidden = !empty;

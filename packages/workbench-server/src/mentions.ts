@@ -19,6 +19,34 @@ export interface MentionedItem {
   readonly text?: string;
 }
 
+/** A claim as the agent reads it: the sentence, what it rests on, and what speaks against it or was never looked for. */
+export function claimFacts(claim: Result<"ledger.claim">): Record<string, unknown> {
+  const { text, scope, status, states, evidence, findingList, falseIf, searches } = claim;
+  return {
+    text,
+    scope,
+    status,
+    wouldBeFalseIf: falseIf,
+    lookedForEvidenceAgainst: searches.length === 0 ? undefined : searches,
+    // A field with words in the place of a value is read as the value.
+    missing: [
+      ...(falseIf === undefined ? ["what would show that the claim is false"] : []),
+      ...(searches.length === 0 ? ["a search for evidence against the claim"] : []),
+    ],
+    checks: states,
+    evidence: evidence.map(({ relation, target, page, quote, validity }) => ({
+      relation,
+      on: target,
+      page,
+      quote,
+      located: validity.outcome,
+    })),
+    findings: findingList
+      .filter((finding) => finding.status !== "confirmed")
+      .map(({ dimension, reason, status }) => ({ dimension, reason, status })),
+  };
+}
+
 /** Reads the item a mention names, each kind as its own page does. */
 export function mentionReader(read: {
   readonly document: (path: string) => Promise<Result<"files.read2">>;
@@ -29,26 +57,8 @@ export function mentionReader(read: {
   return async ({ kind, ref }: Mention): Promise<MentionedItem> => {
     if (kind === "note") return read.note(ref);
     if (kind === "claim") {
-      const { text, scope, status, states, revision, evidence, findingList } =
-        await read.claim(ref);
-      const open = findingList.filter((finding) => finding.status !== "confirmed");
-      return {
-        revision: String(revision),
-        text: asText({
-          text,
-          scope,
-          status,
-          checks: states,
-          evidence: evidence.map(({ relation, target, page, quote, validity }) => ({
-            relation,
-            on: target,
-            page,
-            quote,
-            located: validity.outcome,
-          })),
-          findings: open.map(({ dimension, reason, status }) => ({ dimension, reason, status })),
-        }),
-      };
+      const claim = await read.claim(ref);
+      return { revision: String(claim.revision), text: asText(claimFacts(claim)) };
     }
     if (kind === "reference") {
       const { metadata, fullText } = await read.reference(ref);

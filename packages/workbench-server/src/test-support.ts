@@ -154,6 +154,8 @@ export async function withHarness(
     /** What reads the pages of a scan. */
     scanEngine?: NonNullable<WorkbenchServerOptions["scanEngine"]>;
     pythonKernel?: PythonKernelRequest;
+    /** The clock; it stands still at NOW by default. */
+    now?: () => Date;
     /** The server's environment; default none. `PATH` is where the build looks for latexmk and Tectonic. */
     env?: Record<string, string | undefined>;
   } = {},
@@ -175,7 +177,7 @@ export async function withHarness(
     ...(options.agent === undefined ? {} : { agent: options.agent }),
     ...(options.pythonKernel === undefined ? {} : { pythonKernel: options.pythonKernel }),
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
-    now: () => NOW,
+    now: options.now ?? (() => NOW),
     packages: fakePackages(),
     providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
     // No real browser sign-in server is ever started by a test.

@@ -1,7 +1,7 @@
 /* Systematic review (reviews.html, ADR-0019 to 0021). Mockup only: a sample review; the counts add up.
    Parts by hash: #protocol, #screening (the start), #extraction, #flow. States: #new (a first protocol), #edit-protocol (makes
    version 3), #conflict (two decisions that differ), #earlier (decided with an earlier version of the protocol, to look at again), #exclude (the reason an exclusion needs), #full-text (the second stage), #cell-invalid (a quote that is not
-   in the document), #measured (how well the agent does, once it was measured). */
+   in the document), #retracted and #flow-retracted (an included work was retracted), #measured (how well the agent does, once it was measured). */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id), { icon, esc, menu, contextMenu, dialog, agentTab, exportRows } = LibraryUI;
@@ -35,6 +35,8 @@
   const EARLIER = 38, earlier = w => location.hash === '#earlier' && w.d && !w.again;
   const inList = w => (w.stage || 'abstract') === stage && (show === 'earlier' ? earlier(w) : groupOf(w) === show);
   const groupOf = w => w.two ? 'conflict' : w.d || 'todo';
+  /* An included work that was retracted says so wherever it is listed, and the flow counts it. */
+  const retracted = w => location.hash.endsWith('retracted') && w.t.startsWith('Stiffness loss') ? '<span class="chip chip-refuted lb-mark" title="You marked it as retracted.">' + icon('x-circle') + 'Retracted</span>' : '';
   const body = $('rv-body'), tbody = $('rv-works').tBodies[0];
   let show = 'todo', part = 'screening', current, cell;
 
@@ -49,7 +51,7 @@
     $('rv-show').innerHTML = SHOW.map(([id, label]) => '<option value="' + id + '"' + (id === show ? ' selected' : '') + '>' + label + ' · ' + COUNT[id] + '</option>').join('') + (location.hash === '#earlier' ? '<option value="earlier"' + (show === 'earlier' ? ' selected' : '') + '>Decided with an earlier version · ' + COUNT.earlier + '</option>' : '');
     const list = WORKS.filter(inList);
     if (!list.includes(current)) current = list[0];
-    tbody.innerHTML = list.map(w => '<tr data-i="' + WORKS.indexOf(w) + '" aria-selected="' + (w === current) + '" tabindex="' + (w === current ? 0 : -1) + '"><td><span class="cell-title" title="' + esc(w.t) + '">' + esc(w.t) + '</span><span class="cell-meta">' + esc(w.m) + '</span></td><td>' + verdict(w) + '</td></tr>').join('');
+    tbody.innerHTML = list.map(w => '<tr data-i="' + WORKS.indexOf(w) + '" aria-selected="' + (w === current) + '" tabindex="' + (w === current ? 0 : -1) + '"><td><div class="cell-lead"><span class="cell-title" title="' + esc(w.t) + '">' + esc(w.t) + '</span>' + retracted(w) + '</div><span class="cell-meta">' + esc(w.m) + '</span></td><td>' + verdict(w) + '</td></tr>').join('');
     $('rv-shown').innerHTML = (list.length ? list.length < COUNT[show] ? list.length + ' of ' + COUNT[show] + ' works.' : '' : 'None here.') + (stage === 'full' ? ' The text of 5 of the 33 works could not be obtained. <a href="library.html#complete">Get full texts</a> 2 are not in your library. <a href="#full-text">Add them</a>' : '');
     $('rv-progress').textContent = 190 - COUNTS.abstract.todo - COUNTS.abstract.conflict + ' of 190 decided';
     drawWork();
@@ -62,7 +64,7 @@
     const conflict = w.two ? '<div class="rv-form"><div class="rv-side"><b>You: ' + w.two[0] + '</b>' + (w.two[0] === 'exclude' ? '<p class="meta">' + w.c + ' · ' + CRITERIA[w.c] + '</p>' : '<p class="meta">2026-12-18</p>') + '</div><div class="rv-side"><b>Agent: ' + w.two[1] + '</b>' + (w.two[1] === 'exclude' ? '<p class="meta">' + w.c + ' · ' + CRITERIA[w.c] + '</p>' : '') + '<blockquote class="rv-quote">' + esc(w.q) + '</blockquote></div><label class="field-label" for="rv-why">Why</label><input class="input" id="rv-why" placeholder="The reason stays with both decisions"><div class="card-actions"><button class="btn btn-sm" type="button" data-settle="include" disabled>Include</button><button class="btn btn-sm" type="button" data-settle="exclude" disabled>Exclude</button></div></div>' : '';
     const decide = w.two ? '' : '<div class="rv-decide" role="group" aria-label="Your decision">' + ['include', 'exclude', 'unclear'].map(d => '<button class="btn" type="button" data-decide="' + d + '" aria-pressed="' + (w.d === d) + '" title="' + WORD[d] + ' (' + d[0].toUpperCase() + ')">' + WORD[d] + '</button>').join('') + '</div>' +
       '<form class="rv-form" id="rv-reason" hidden><label class="field-label" for="rv-criterion">Why is it excluded?</label><select class="select" id="rv-criterion">' + '<option value="" disabled' + (w.d ? '' : ' selected') + '>Choose…</option>' + criteria(w.d && w.c) + '</select><label class="field-label" for="rv-text">Sentence that shows it</label><textarea class="textarea" id="rv-text" rows="2" placeholder="Select it in the abstract, or paste it">' + esc(w.d && w.q || '') + '</textarea><div class="card-actions"><button class="btn btn-sm btn-primary" type="submit">Exclude</button><button class="btn btn-sm" type="button" data-act="cancel">Cancel</button></div></form>';
-    fill('<section class="ref-sec"><h2 class="ref-title">' + esc(w.t) + '</h2><p class="ref-line">' + esc(w.m) + '</p>' + suggestion + conflict + decide + '</section><section class="ref-sec"><h3 class="ref-label">Abstract</h3><p class="abstract">' + mark(w.a, w.q) + '</p></section>' + (w.d === 'exclude' ? '<section class="ref-sec"><h3 class="ref-label">Excluded because</h3><p>' + w.c + ' · ' + CRITERIA[w.c] + '</p><blockquote class="rv-quote">' + esc(w.q) + '</blockquote><p class="meta">' + (w.p ? 'Page ' + w.p : 'Abstract') + '. You, 2026-12-18, with version 2 of the protocol</p></section>' : ''));
+    fill('<section class="ref-sec"><h2 class="ref-title">' + esc(w.t) + '</h2><p class="ref-line">' + esc(w.m) + '</p>' + (retracted(w) && '<p class="np-on">' + retracted(w) + '</p>') + suggestion + conflict + decide + '</section><section class="ref-sec"><h3 class="ref-label">Abstract</h3><p class="abstract">' + mark(w.a, w.q) + '</p></section>' + (w.d === 'exclude' ? '<section class="ref-sec"><h3 class="ref-label">Excluded because</h3><p>' + w.c + ' · ' + CRITERIA[w.c] + '</p><blockquote class="rv-quote">' + esc(w.q) + '</blockquote><p class="meta">' + (w.p ? 'Page ' + w.p : 'Abstract') + '. You, 2026-12-18, with version 2 of the protocol</p></section>' : ''));
     const why = $('rv-why');
     if (why) why.oninput = () => body.querySelectorAll('[data-settle]').forEach(button => { button.disabled = !why.value.trim(); });
     const reason = $('rv-reason');
@@ -147,15 +149,15 @@
       '<div class="rv-step">' + num(190 - A.todo, 'screened by title and abstract') + '</div><div class="rv-apart">' + num(A.exclude, 'excluded') + '<ul>' + [['71', 'E1'], ['44', 'E2'], [String(A.exclude - 115), 'E3']].map(([n, id]) => '<li>' + num(n, CRITERIA[id].toLowerCase()) + '</li>').join('') + '</ul><ul><li>' + num(A.unclear, 'unclear') + '</li><li>' + num(A.todo, 'not decided yet') + '</li><li>' + num(A.conflict, 'disagreements, not settled') + '</li></ul></div>' +
       '<div class="rv-step">' + num(A.include, 'full texts to read') + '</div><div class="rv-apart">' + num(5, 'could not be obtained') + '</div>' +
       '<div class="rv-step">' + num(A.include - 5, 'read in full') + '</div><div class="rv-apart">' + num(F.exclude, 'excluded') + '<ul><li>' + num(6, CRITERIA.E3.toLowerCase()) + '</li><li>' + num(F.exclude - 6, CRITERIA.E4.toLowerCase()) + '</li></ul><ul><li>' + num(A.include - 5 - F.exclude - F.include, 'not decided yet') + '</li></ul></div>' +
-      '<div class="rv-step is-last">' + num(F.include, 'included') + '</div></div>' +
+      '<div class="rv-step is-last">' + num(F.include, 'included') + '</div>' + (location.hash === '#flow-retracted' ? '<div class="rv-apart">' + num(1, 'retracted, or reported as retracted') + '</div>' : '') + '</div>' +
       '<p class="meta">The agent made 41 decisions as second reader, and you changed 6. Its accuracy on this question is <b>not measured</b>.</p>';
   }
   $('part-flow').addEventListener('click', event => {
     const button = event.target.closest('[data-records]');
     if (!button) return;
     $('part-flow').querySelectorAll('[data-records]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
-    const n = Number(button.dataset.n), list = WORKS.slice(0, Math.min(5, n));
-    fill('<section class="ref-sec"><h2 class="ref-title">' + n + ' ' + esc(button.dataset.records) + '</h2><ul class="lb-works">' + list.map(w => '<li><a href="library.html">' + esc(w.t) + '</a><p class="meta">' + esc(w.m) + '</p></li>').join('') + '</ul>' + (n > list.length ? '<p class="meta">' + list.length + ' of ' + n + ' works.</p>' : '') + '</section>');
+    const n = Number(button.dataset.n), list = /^retracted/.test(button.dataset.records) ? WORKS.filter(retracted) : WORKS.slice(0, Math.min(5, n));
+    fill('<section class="ref-sec"><h2 class="ref-title">' + n + ' ' + esc(button.dataset.records) + '</h2><ul class="lb-works">' + list.map(w => '<li><a href="library.html">' + esc(w.t) + '</a> ' + retracted(w) + '<p class="meta">' + esc(w.m) + '</p></li>').join('') + '</ul>' + (n > list.length ? '<p class="meta">' + list.length + ' of ' + n + ' works.</p>' : '') + '</section>');
   });
 
   /* ---------- protocol ---------- */
@@ -209,7 +211,7 @@
   parts.forEach(button => { button.onclick = () => { if (location.hash === '#' + button.dataset.part) show_(); else location.hash = button.dataset.part; }; });
   function show_() {
     const hash = location.hash.slice(1), fresh = hash === 'new';
-    part = { protocol: 'protocol', new: 'protocol', 'edit-protocol': 'protocol', measured: 'protocol', extraction: 'extraction', 'cell-invalid': 'extraction', flow: 'flow' }[hash] || 'screening';
+    part = { protocol: 'protocol', new: 'protocol', 'edit-protocol': 'protocol', measured: 'protocol', extraction: 'extraction', 'cell-invalid': 'extraction', flow: 'flow', 'flow-retracted': 'flow' }[hash] || 'screening';
     parts.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.part === part)); });
     ['protocol', 'screening', 'extraction', 'flow'].forEach(id => { $('part-' + id).hidden = id !== part; });
     $('rv-name').textContent = fresh ? 'New systematic review' : 'Cohesive zones in fatigue of bonded joints';
@@ -219,9 +221,10 @@
     $('rv-none').textContent = fresh ? 'Its works appear here once the review starts.' : { protocol: 'Select a work in Screening to see it here.', screening: 'Select a work to see it here.', extraction: 'Select a value to see where it comes from.', flow: 'Select a number to see its works.' }[part];
     fill('');
     if (part === 'protocol') drawProtocol(fresh ? 'new' : hash === 'edit-protocol' ? 'edit' : 'read', hash === 'measured');
-    if (part === 'screening') { show = hash === 'conflict' || hash === 'earlier' ? hash : 'todo'; COUNTS.abstract.earlier = EARLIER; COUNTS.full.earlier = 27; current = hash === 'exclude' ? WORKS[4] : undefined; setStage(hash === 'full-text' ? 'full' : 'abstract'); drawWorks(); if (hash === 'exclude') decide('exclude'); }
+    if (part === 'screening') { show = hash === 'conflict' || hash === 'earlier' ? hash : hash === 'retracted' ? 'include' : 'todo'; COUNTS.abstract.earlier = EARLIER; COUNTS.full.earlier = 27; current = hash === 'exclude' ? WORKS[4] : undefined; setStage(hash === 'full-text' || hash === 'retracted' ? 'full' : 'abstract'); drawWorks(); if (hash === 'exclude') decide('exclude'); }
     if (part === 'extraction') { cell = hash === 'cell-invalid' ? TABLE[3][2] : TABLE[0][3]; drawCells(); drawCell(); }
     if (part === 'flow') drawFlow();
+    if (hash === 'flow-retracted') $('part-flow').querySelector('[data-records^="retracted"]').click();
     if (hash === 'add-to-manuscript') toManuscript();
   }
   window.addEventListener('hashchange', show_);

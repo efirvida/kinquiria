@@ -81,6 +81,22 @@ export const LEDGER_METHODS = {
     }),
   },
   /**
+   * The accepted claims whose basis changed after a person last checked them: a source was `retracted`, the same cell or
+   * chart gave something `newer` and it was kept, or a passage or a file was `lost`. A check of the person takes it out.
+   */
+  "ledger.waiting": {
+    params: object({}),
+    result: object({
+      claims: array(
+        object({
+          id: nonEmpty(),
+          why: array(oneOf(["retracted", "newer", "lost"])),
+          since: nonEmpty(),
+        }),
+      ),
+    }),
+  },
+  /**
    * One claim with its evidence (source, page, quote and the locator's validity result), every check recorded on it and on
    * its evidence (a check of an earlier revision is kept, marked `current: false`) and its findings with their lifecycle.
    * `not_found` for an id no ledger of the project has. Long texts are cut at 2000 characters.

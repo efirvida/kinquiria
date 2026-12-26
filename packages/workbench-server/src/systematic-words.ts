@@ -26,6 +26,7 @@ const EN = {
   noText: many("# could not be obtained", "# could not be obtained"),
   read: many("# read in full", "# read in full"),
   included: many("# included", "# included"),
+  retracted: many("# retracted, or reported as retracted", "# retracted, or reported as retracted"),
   notRead: (provider: string, returned: number, total: number) =>
     `${provider} gave the first ${returned} of ${total} matches; the others were not read.`,
   silent: (provider: string) => `${provider} did not answer.`,
@@ -103,6 +104,10 @@ const ES: ReviewWords = {
   noText: many("# no se pudo obtener", "# no se pudieron obtener"),
   read: many("# leído completo", "# leídos completos"),
   included: many("# incluido", "# incluidos"),
+  retracted: many(
+    "# retractado, o señalado como retractado",
+    "# retractados, o señalados como retractados",
+  ),
   notRead: (provider, returned, total) =>
     `${provider} dio los primeros ${returned} de ${total} resultados; los demás no se leyeron.`,
   silent: (provider) => `${provider} no respondió.`,

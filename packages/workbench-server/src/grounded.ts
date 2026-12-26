@@ -441,6 +441,8 @@ export function plainWords(
       tool: "Looked through your libraries",
       summary: "Looked through the records of your libraries",
     };
+  if (tool === "ledger_claims")
+    return { tool: "Read your claims", summary: "Read the claims of the project" };
   return {
     tool: "Worked in the project",
     summary: finished ? "Worked in the project" : "Working in the project",

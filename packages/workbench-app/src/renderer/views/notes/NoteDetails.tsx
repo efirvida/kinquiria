@@ -6,6 +6,8 @@ import { AgentButton } from "../../ui/AgentModel";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { RetractionMark } from "../../ui/RetractionMark";
+import { useReferences } from "../../ui/useReferences";
 import { NoteBody } from "./NoteBody";
 import { ByAgent, TagChips, UsedList } from "./NoteParts";
 import { NoteTags } from "./NoteTags";
@@ -242,6 +244,8 @@ export function NoteDetails({
   const { data } = read;
   const href = placeHref(note, data?.quote);
   const { place } = note;
+  const mark = useReferences(place?.ref === undefined ? [] : [place.ref]).get(place?.ref ?? "")
+    ?.metadata.retraction?.mark;
   const notebook = note.origin === "cell" ? place?.file : undefined;
   const body = data === undefined ? note.text : proseOf(data.text, note.title);
   const uses = data?.backlinks ?? [];
@@ -292,6 +296,8 @@ export function NoteDetails({
                 {place.label}
               </a>
             )}
+            {mark !== undefined && " "}
+            <RetractionMark mark={mark} />
           </p>
         )}
         {data?.quote !== undefined && <blockquote className="quote">{data.quote}</blockquote>}

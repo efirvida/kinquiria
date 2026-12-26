@@ -34,6 +34,7 @@ import {
 } from "@kinquiria/harness";
 import { citedWho, familyName } from "./cite-name.js";
 import { refusal } from "./errors.js";
+import { retractionMarks } from "./library-rows.js";
 import type { Methods } from "./methods.js";
 
 type Params<M extends keyof Methods> = Methods[M]["params"];
@@ -81,11 +82,18 @@ export function createSystematicService(options: {
   };
   /** One look at the libraries for a request: where each work is, and whether its text can be read. */
   const looking = () => {
-    const places = workPlaces(options.scopes());
+    const scopes = options.scopes();
+    const places = workPlaces(scopes);
+    const marks = retractionMarks(scopes);
     const works = new Map<string, StoredWork | undefined>();
     const workOf = (key: string) => {
       if (!works.has(key)) works.set(key, readWork(workspace, key));
       return works.get(key);
+    };
+    const refOf = (key: string) => {
+      const work = workOf(key);
+      const found = work === undefined ? undefined : places.reference(work);
+      return found === undefined ? undefined : `${found.libraryId}:${found.sourceId}`;
     };
     return {
       workOf,
@@ -97,21 +105,27 @@ export function createSystematicService(options: {
         const work = workOf(key);
         return work === undefined ? undefined : places.text(work);
       },
-      refOf: (key: string) => {
-        const work = workOf(key);
-        const found = work === undefined ? undefined : places.reference(work);
-        return found === undefined ? undefined : `${found.libraryId}:${found.sourceId}`;
+      refOf,
+      markOf: (key: string) => {
+        const ref = refOf(key);
+        return ref === undefined ? undefined : marks(ref);
       },
     };
   };
-  const shown = (key: string, work: StoredWork | undefined, ref: string | undefined) => ({
-    key,
-    title: work?.title ?? key,
-    meta: [citedWho(work?.authors ?? []), work?.year, work?.venue]
-      .filter((part) => part !== undefined && part !== "")
-      .join(" · "),
-    ...(ref === undefined ? {} : { ref }),
-  });
+  const shown = (key: string, look: ReturnType<typeof looking>) => {
+    const work = look.workOf(key);
+    const ref = look.refOf(key);
+    const retraction = look.markOf(key);
+    return {
+      key,
+      title: work?.title ?? key,
+      meta: [citedWho(work?.authors ?? []), work?.year, work?.venue]
+        .filter((part) => part !== undefined && part !== "")
+        .join(" · "),
+      ...(ref === undefined ? {} : { ref }),
+      ...(retraction === undefined ? {} : { retraction }),
+    };
+  };
   const said = (one: Judgment | undefined): { person?: Said } | Record<string, never> =>
     one === undefined
       ? {}
@@ -156,6 +170,19 @@ export function createSystematicService(options: {
   };
   const counted = (found: SystematicReview, look: ReturnType<typeof looking>) =>
     flowOf(workspace, found, look.hasText);
+  /** The included works that were retracted, or that a source reports as retracted. */
+  const retracted = (found: SystematicReview, look: ReturnType<typeof looking>) => {
+    const read = decisions(workspace, found.id, "full");
+    return stageKeys(workspace, found, "full", look.hasText).keys.filter(
+      (key) =>
+        standing(read.get(key)) === "include" &&
+        ["retracted", "reported"].includes(look.markOf(key) ?? ""),
+    );
+  };
+  const wholeFlow = (found: SystematicReview, look: ReturnType<typeof looking>) => ({
+    ...counted(found, look),
+    retracted: retracted(found, look).length,
+  });
   const runSearch = async (id: string): Promise<Result<"systematic.search">> => {
     const found = review(id);
     const { search } = currentProtocol(workspace, id);
@@ -297,7 +324,7 @@ export function createSystematicService(options: {
           const mine = said(record?.person).person;
           const agent = said(record?.agent).person;
           return {
-            ...shown(key, work, look.refOf(key)),
+            ...shown(key, look),
             standing: standing(record),
             suggested: suggestion(record) !== undefined,
             ...(work?.abstract ? { abstract: work.abstract } : {}),
@@ -456,7 +483,7 @@ export function createSystematicService(options: {
     },
 
     flow({ id }: Params<"systematic.flow">): Result<"systematic.flow"> {
-      return counted(review(id), looking());
+      return wholeFlow(review(id), looking());
     },
     flowWorks({
       id,
@@ -488,10 +515,11 @@ export function createSystematicService(options: {
           (key) => !["include", "exclude"].includes(standing(second.get(key))),
         ),
         included: full.keys.filter(at(second, "include")),
+        retracted: retracted(found, look),
       }[part];
       return {
         total: keys.length,
-        works: keys.slice(0, FLOW_LIST).map((key) => shown(key, look.workOf(key), look.refOf(key))),
+        works: keys.slice(0, FLOW_LIST).map((key) => shown(key, look)),
       };
     },
 
@@ -535,7 +563,7 @@ export function createSystematicService(options: {
       return {
         review: found,
         protocol: currentProtocol(workspace, id),
-        flow: counted(found, look),
+        flow: wholeFlow(found, look),
         works,
         readInFull: stageKeys(workspace, found, "full", look.hasText).keys,
         abstract: decisions(workspace, id, "abstract"),

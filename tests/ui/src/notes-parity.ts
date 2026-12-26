@@ -8,7 +8,7 @@ import { buildAnchor } from "../../../packages/library/dist/annotations.js";
 import { NOTE_SUGGESTIONS_FILE, suggestNoteTags } from "../../../packages/harness/dist/index.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, openApp } from "./library-app.ts";
-import { ABSTRACT, SEEDED } from "./library-parity.ts";
+import { ABSTRACT, dismissToast, SEEDED } from "./library-parity.ts";
 import { pdfOf, place } from "./reader-app.ts";
 import { noteText, seedSuggestion } from "./suggestion-seed.ts";
 
@@ -228,6 +228,12 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
   "notes empty": { hash: "#empty", empty: true },
   "notes note": { hash: "#note=spectrum", drive: (page) => openNote(page, "Spectrum loading hypotheses") },
   "notes note on a source": { hash: "#note=okonkwo", drive: (page) => openNote(page, "Load ratio drifts between blocks") },
+  "notes retracted": { hash: "#retracted", drive: async (page, app) => {
+    await openNote(page, "Load ratio drifts between blocks");
+    await app.call("ledger.source.retract", { ref: REF, reason: "The journal withdrew it." });
+    await expect(page.getByRole("complementary", { name: "Dock" }).getByText("Retracted")).toBeVisible();
+    await dismissToast(page);
+  } },
   "notes edit": { hash: "#edit", drive: edit },
   "notes conflict": { hash: "#conflict", drive: async (page, app) => {
     await edit(page);
@@ -275,6 +281,7 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
   "map retracted": { hash: "#retracted", drive: async (page, app) => {
     await app.call("ledger.source.retract", { ref: REF, reason: "The journal withdrew it." });
     await expect(page.getByRole("article", { name: /^Reference: / }).getByText("Retracted")).toBeVisible();
+    await dismissToast(page);
     await pick("ref")(page);
   } },
   "map line": { hash: "#line", drive: async (page) => {

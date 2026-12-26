@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { placesCount } from "../../pdf/passages";
 import { Icon } from "../../ui/Icon";
+import { useReferences } from "../../ui/useReferences";
 
 /** What the reader says over the pages, and what to do about it (reader.html `#rd-notice`). */
 export function ReaderNotice({
@@ -38,6 +39,31 @@ export function ReaderNotice({
         </button>
       ))}
     </div>
+  );
+}
+
+/** The work that is read was retracted, or its journal warns of it: said over its pages, before somebody takes a passage. */
+export function RetractedNotice({
+  qualifiedRef,
+  onWhy,
+}: {
+  qualifiedRef: string | undefined;
+  onWhy(): void;
+}) {
+  const { t } = useLingui();
+  const facts = useReferences(qualifiedRef === undefined ? [] : [qualifiedRef]);
+  const mark = facts.get(qualifiedRef ?? "")?.metadata.retraction?.mark;
+  if (mark === undefined) return null;
+  return (
+    <ReaderNotice actions={[{ label: t`See why`, act: onWhy }]}>
+      {
+        {
+          retracted: t`You marked this work as retracted.`,
+          reported: t`A source reports that this work was retracted. You have not decided yet.`,
+          concern: t`The journal of this work warns that what it says may not hold.`,
+        }[mark]
+      }
+    </ReaderNotice>
   );
 }
 

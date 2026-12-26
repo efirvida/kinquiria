@@ -4,13 +4,16 @@ import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
 import {
+  goClaim,
   goFile,
   goNotebook,
   goReference,
   HREF,
+  PROPOSED_PROBLEMS,
   resultsHref,
   reviewHref,
   settingsAt,
+  systematicHref,
   useRoute,
 } from "../route";
 import { useAgentConnected, useAgentModel } from "../ui/AgentModel";
@@ -151,6 +154,14 @@ export function useForYou(): ForYou {
   const documents = useRequest("imports.list", {});
   const keywords = useRequest("vocabulary.proposals.list", {});
   const retractions = useRequest("library.retractions.list", {});
+  const claims = useRequest("ledger.waiting", {});
+  const problems = useRequest("problems.list", {});
+  useEvent("ledger.changed", () => {
+    claims.reload();
+    problems.reload();
+  });
+  const screening = useRequest("systematic.list", {});
+  useEvent("systematic.changed", screening.reload);
   const searches = useRequest("discover.saved.list", {});
   useEvent("discover.changed", searches.reload);
   const environments = useRequest("environments.status", {});
@@ -178,6 +189,8 @@ export function useForYou(): ForYou {
     documents.reload();
     keywords.reload();
     suggestions.reload();
+    // A figure or a table that is kept again sends none either.
+    claims.reload();
   };
   const first = useRef(true);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the route is the reason to ask.
@@ -299,6 +312,57 @@ export function useForYou(): ForYou {
       open: () => goReference(qualifiedRef, true),
       since: latest([asOf]),
     });
+
+  const shaken = claims.data?.claims ?? [];
+  if (shaken.length > 0) {
+    const of = (reason: (typeof shaken)[number]["why"][number]) =>
+      shaken.filter(({ why }) => why.includes(reason)).length;
+    const [retracted, newer, lost] = [of("retracted"), of("newer"), of("lost")];
+    const [only] = shaken;
+    decide.push({
+      key: "claims",
+      agent: false,
+      icon: "alert",
+      title: t`${plural(shaken.length, { one: "# claim to look at again", other: "# claims to look at again" })}`,
+      meta: [
+        retracted > 0 &&
+          t`${plural(retracted, { one: "# rests on a retracted source", other: "# rest on a retracted source" })}`,
+        newer > 0 &&
+          t`${plural(newer, { one: "# has a newer result", other: "# have a newer result" })}`,
+        lost > 0 &&
+          t`${plural(lost, { one: "# lost a passage or a file", other: "# lost a passage or a file" })}`,
+      ]
+        .filter((part) => part !== false)
+        .join(", "),
+      href: HREF.ledger,
+      ...(shaken.length === 1 && only !== undefined ? { open: () => goClaim(only.id) } : {}),
+      since: latest(shaken.map(({ since }) => since)),
+    });
+  }
+  const offered = (problems.data?.problems ?? []).filter(
+    ({ proposed, works }) => proposed || works.some((work) => work.proposed),
+  );
+  const [found] = offered;
+  if (found !== undefined)
+    decide.push({
+      key: "problems",
+      agent: true,
+      icon: "sparkle",
+      title: t`${plural(offered.length, { one: "# open problem to review", other: "# open problems to review" })}`,
+      href: HREF.ledger,
+      // A work it proposed for a problem that is kept is in the list of those.
+      open: () => goClaim(offered.some(({ proposed }) => proposed) ? PROPOSED_PROBLEMS : found.id),
+    });
+  for (const { id, name, waiting: works } of screening.data?.reviews ?? [])
+    if (works > 0)
+      decide.push({
+        key: `screening ${id}`,
+        agent: false,
+        icon: "list-checks",
+        title: t`${plural(works, { one: "# work to screen", other: "# works to screen" })}`,
+        meta: name,
+        href: systematicHref(id),
+      });
 
   // The searches that are looked for every week (ADR-0074 decision 7): what they found, and a look that was not complete.
   const watched = (searches.data?.saved ?? []).filter((search) => search.weekly === true);

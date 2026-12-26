@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { takePendingClaim } from "../../route";
+import { PROPOSED_PROBLEMS, takePendingClaim } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { AgentLink } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
@@ -31,6 +31,14 @@ import { EditProblem } from "./ProblemDialogs";
 import { Problems } from "./Problems";
 import type { Problem } from "./problems-model";
 import { RecordsTable } from "./RecordsTable";
+
+/** The list that what another view asks for is in: a claim, an open problem (`P-001`), or what the agent proposed. */
+const listOf = (opened: string | undefined): Shown =>
+  opened === PROPOSED_PROBLEMS
+    ? { problems: "proposed" }
+    : opened?.startsWith("P-") === true
+      ? { problems: "kept" }
+      : { part: "all" };
 
 type Asked =
   | { readonly kind: "edit"; readonly claim?: ClaimDetail }
@@ -71,9 +79,7 @@ export function LedgerShell() {
   const [kept, setKept] = useState<readonly SavedView[]>();
   const views = kept ?? (project === undefined ? [] : readViews(project));
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [shown, setShown] = useState<Shown>(
-    opened?.startsWith("P-") === true ? { problems: "kept" } : { part: "all" },
-  );
+  const [shown, setShown] = useState<Shown>(() => listOf(opened));
   const [sort, setSort] = useState<SortId>("id");
   const [columns, setColumns] = useState<Columns>({ last: false, version: false });
   const [dock, setDock] = useState<DockTab>("claim");
@@ -89,6 +95,20 @@ export function LedgerShell() {
   const claim = known && detail.data?.id === selected ? detail.data : undefined;
   useLooking(claim === undefined ? {} : { ids: [claim.id] });
   const close = () => setAsked(undefined);
+  // Claims may be the page that is open when something of it is asked for.
+  useEffect(() => {
+    const onClaim = () => {
+      const id = takePendingClaim();
+      if (id === undefined) return;
+      setSelected(id);
+      setProblem(id);
+      setFilters(NO_FILTERS);
+      setShown(listOf(id));
+      setDock("claim");
+    };
+    window.addEventListener("kinquiria-claim", onClaim);
+    return () => window.removeEventListener("kinquiria-claim", onClaim);
+  }, []);
   const show = (next: Shown) => {
     setShown(next);
     if ("part" in next) setFilters({ ...filters, view: next.part });

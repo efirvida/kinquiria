@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { attachRun, decide, type NewRun, recordRun, setCell } from "@kinquiria/harness";
-import { hashText } from "@kinquiria/library";
+import { hashText, recordRetractionCheck } from "@kinquiria/library";
 import type { Methods } from "./protocol.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
 
@@ -218,6 +218,36 @@ test("the person decides with a sentence that is there, takes or refuses what th
       (await call("systematic.flow.works", { id, part: "excluded", criterion: "E1" })).total,
       1,
     );
+  }));
+
+test("an included work that was retracted says so where it is listed, and the flow and its picture count it", () =>
+  withReview(async ({ call, fixture }, id, [first = ""]) => {
+    await call("systematic.decide", { id, stage: "abstract", key: first, outcome: "include" });
+    await call("systematic.decide", { id, stage: "full", key: first, outcome: "include" });
+    const included = async () =>
+      (await call("systematic.works", { id, stage: "full", show: "include" })).rows[0];
+    const lines = async () =>
+      (await call("systematic.flow.picture", { id, language: "en" })).rows.map((row) => row[1]);
+    assert.equal((await included())?.retraction, undefined);
+    assert.equal((await call("systematic.flow", { id })).retracted, 0);
+    assert.ok(!(await lines()).includes("retracted, or reported as retracted"));
+
+    await recordRetractionCheck(fixture.thesisRoot, {
+      answers: [{ sourceId: "S-0001", provider: "crossref", reported: true, on: "2026-05-12" }],
+      actor: { id: "app:test" },
+      ts: "2026-12-20T10:00:00.000Z",
+    });
+    assert.equal((await included())?.retraction, "reported");
+    assert.equal((await call("systematic.flow", { id })).retracted, 1);
+    await call("library.retractions.decide", {
+      qualifiedRef: "thesis:S-0001",
+      decision: "accepted",
+    });
+    assert.equal((await included())?.retraction, "retracted");
+    assert.equal((await call("systematic.flow", { id })).retracted, 1);
+    const { works, total } = await call("systematic.flow.works", { id, part: "retracted" });
+    assert.deepEqual([total, works[0]?.key, works[0]?.retraction], [1, first, "retracted"]);
+    assert.ok((await lines()).includes("retracted, or reported as retracted"));
   }));
 
 test("values are read from the included works, with the sentence found on its page, and all of it is exported", () =>

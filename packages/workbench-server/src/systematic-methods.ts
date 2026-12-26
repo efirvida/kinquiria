@@ -2,6 +2,8 @@
 import { array, bool, int, nonEmpty, object, oneOf, record, str } from "./schema.js";
 
 const id = nonEmpty();
+/** How a work in a library of the project is marked, as its row there is. */
+const retraction = oneOf(["reported", "retracted", "concern"]);
 const stage = oneOf(["abstract", "full"]);
 const outcome = oneOf(["include", "exclude", "unclear"]);
 /** Where a work stands in a stage. Only a person closes it; `conflict`: the two readers decided differently. */
@@ -41,6 +43,7 @@ const work = object(
   {
     /** The reference of the work in a library of the project. */
     ref: str(),
+    retraction,
   },
 );
 const onWork = { id, stage, key: nonEmpty() };
@@ -59,6 +62,7 @@ const PARTS = [
   "fullExcluded",
   "fullTodo",
   "included",
+  "retracted",
 ] as const;
 
 export const SYSTEMATIC_METHODS = {
@@ -117,6 +121,7 @@ export const SYSTEMATIC_METHODS = {
           {
             abstract: str(),
             ref: str(),
+            retraction,
             person: said,
             agent: said,
             settled: object({ outcome, reason: str(), ts: nonEmpty() }, { criterion: str() }),
@@ -189,6 +194,8 @@ export const SYSTEMATIC_METHODS = {
         abstract: counts,
         noText: int(),
         full: counts,
+        /** Of the included works, those that were retracted or are reported as retracted. */
+        retracted: int(),
         agent: object({ decisions: int(), changed: int() }),
       },
       /** When its search was last run. */

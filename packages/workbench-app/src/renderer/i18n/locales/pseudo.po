@@ -174,6 +174,11 @@ msgstr ""
 msgid "{0, plural, one {# citation} other {# citations}}"
 msgstr ""
 
+#. placeholder {0}: shaken.length
+#: src/renderer/shell/useForYou.ts
+msgid "{0, plural, one {# claim to look at again} other {# claims to look at again}}"
+msgstr ""
+
 #. placeholder {0}: counts.claims
 #: src/renderer/views/ledger/LedgerSummary.tsx
 msgid "{0, plural, one {# claim, by kind of check} other {# claims, by kind of check}}"
@@ -389,6 +394,11 @@ msgstr ""
 msgid "{0, plural, one {# on words that are no longer in the text} other {# on words that are no longer in the text}}"
 msgstr ""
 
+#. placeholder {0}: offered.length
+#: src/renderer/shell/useForYou.ts
+msgid "{0, plural, one {# open problem to review} other {# open problems to review}}"
+msgstr ""
+
 #. placeholder {0}: preview.nonPdf
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{0, plural, one {# other file is not a PDF and stays out.} other {# other files are not PDFs and stay out.}}"
@@ -523,6 +533,11 @@ msgstr ""
 #. placeholder {0}: review.resolved.length
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "{0, plural, one {# resolved} other {# resolved}}"
+msgstr ""
+
+#. placeholder {0}: data.retracted
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{0, plural, one {# retracted, or reported as retracted} other {# retracted, or reported as retracted}}"
 msgstr ""
 
 #. placeholder {0}: shape[0] ?? 0
@@ -2154,6 +2169,10 @@ msgstr ""
 msgid "{look} to look at"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
+msgid "{lost, plural, one {# lost a passage or a file} other {# lost a passage or a file}}"
+msgstr ""
+
 #: src/renderer/views/reader/ReaderNotice.tsx
 msgid "{lost, plural, one {# note lost its place} other {# notes lost their place}}"
 msgstr ""
@@ -2620,6 +2639,10 @@ msgstr ""
 msgid "{newCount, plural, one {# new work} other {# new works}}"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
+msgid "{newer, plural, one {# has a newer result} other {# have a newer result}}"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "{noDoi, plural, one {# of them has no DOI and cannot be looked up.} other {# of them have no DOI and cannot be looked up.}}"
 msgstr ""
@@ -2919,6 +2942,10 @@ msgstr ""
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "{retracted, plural, one {# rests on a retracted source} other {# rest on a retracted source}}"
 msgstr ""
 
 #. placeholder {0}: number(asked)
@@ -3383,6 +3410,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "{working} installed, {broken} with an error"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "{works, plural, one {# work to screen} other {# works to screen}}"
 msgstr ""
 
 #. placeholder {0}: data.byKind.missing
@@ -4219,6 +4250,10 @@ msgstr ""
 
 #: src/renderer/ui/RetractionMark.tsx
 msgid "A source reports a retraction. You have not decided yet."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "A source reports that this work was retracted. You have not decided yet."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -19508,6 +19543,10 @@ msgstr ""
 msgid "See what rests on it"
 msgstr ""
 
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "See why"
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Seen at least"
 msgstr ""
@@ -22120,6 +22159,10 @@ msgstr ""
 
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "The journal of the manuscript"
+msgstr ""
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "The journal of this work warns that what it says may not hold."
 msgstr ""
 
 #. placeholder {0}: v("wanted")
@@ -26420,6 +26463,10 @@ msgstr ""
 
 #: src/renderer/ui/RetractionMark.tsx
 msgid "You marked it as retracted."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderNotice.tsx
+msgid "You marked this work as retracted."
 msgstr ""
 
 #: src/renderer/views/library/library-import.ts

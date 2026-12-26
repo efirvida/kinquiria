@@ -8,6 +8,7 @@
 import type { LibraryCatalog } from "./catalog.js";
 import { qualifyRef } from "./libraries.js";
 import { ASSET_MEDIA_TYPE, type AssetRecord, type SourceRecord } from "./records.js";
+import { type RetractionStanding, retractionStandings } from "./retractions.js";
 
 /** The fields a query may name, with their types. Nothing else is queryable. */
 export const SOURCE_FIELDS = Object.freeze({
@@ -360,7 +361,13 @@ export function sourceView(
   libraryId: string,
   source: SourceRecord,
 ): SourceView {
-  return projectSource(catalog, libraryId, source, assetsOf(catalog));
+  return projectSource(
+    catalog,
+    libraryId,
+    source,
+    assetsOf(catalog),
+    retractionStandings(catalog.state),
+  );
 }
 
 const viewCache = new WeakMap<object, Map<string, readonly SourceView[]>>();
@@ -375,8 +382,9 @@ export function sourceViews(catalog: LibraryCatalog, libraryId: string): readonl
   const cached = byLibrary.get(libraryId);
   if (cached !== undefined) return cached;
   const assets = assetsOf(catalog);
+  const standings = retractionStandings(catalog.state);
   const views = catalog.state.sources.map((source) =>
-    projectSource(catalog, libraryId, source, assets),
+    projectSource(catalog, libraryId, source, assets, standings),
   );
   byLibrary.set(libraryId, views);
   return views;
@@ -406,6 +414,7 @@ function projectSource(
   libraryId: string,
   source: SourceRecord,
   assetsByVersion: ReadonlyMap<string, readonly AssetRecord[]>,
+  standings: ReadonlyMap<string, RetractionStanding>,
 ): SourceView {
   const state = catalog.state;
   const provenance = catalog.provenance(source.id);
@@ -445,7 +454,12 @@ function projectSource(
   const venue = versions.find((v) => v.container !== undefined)?.container;
   const importedAt = original?.retrievedAt ?? imported?.admittedAt;
   const openAccess = latest("openAccess");
-  const retracted = latest("retracted");
+  // The person's word comes before what a source of records says; with neither, nobody asked.
+  const standing = standings.get(source.id);
+  const retracted =
+    standing?.decision !== undefined && !standing.pending
+      ? standing.decision.decision === "accepted"
+      : (standing?.reported ?? latest("retracted"));
   const citations = latest("citations");
   return {
     qualifiedRef: qualifyRef(libraryId, source.id),

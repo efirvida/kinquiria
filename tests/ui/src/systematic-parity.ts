@@ -5,6 +5,7 @@ import { installWord } from "./manuscript-parity.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
 import { seedPanelCounts } from "./keyword-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
+import { acceptRetraction } from "./library-parity.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 export const REVIEW_NAME = "Cohesive zones in fatigue of bonded joints";
@@ -150,6 +151,8 @@ interface State {
   /** The part of the address after the review. */
   readonly part?: string;
   readonly empty?: boolean;
+  /** Okonkwo 2019, which the review includes, was retracted. */
+  readonly retracted?: boolean;
   drive?(page: Page): Promise<void>;
   mock?(mockup: Page): Promise<void>;
 }
@@ -175,6 +178,23 @@ const STATES: Record<string, State> = {
     },
   },
   "full-text": { drive: async (page) => { await page.locator("#rv-stage").selectOption("full"); } },
+  retracted: {
+    retracted: true,
+    async drive(page) {
+      await page.locator("#rv-stage").selectOption("full");
+      await page.locator("#rv-show").selectOption("include");
+      await workRow(page, WORKS.okonkwo.t).click();
+      await expect(dock(page).getByText("Retracted")).toBeVisible();
+    },
+  },
+  "flow-retracted": {
+    part: "/flow",
+    retracted: true,
+    async drive(page) {
+      await page.getByRole("button", { name: "1 retracted, or reported as retracted" }).click();
+      await expect(dock(page).getByRole("link", { name: WORKS.okonkwo.t })).toBeVisible();
+    },
+  },
   "cell-invalid": { part: "/extraction", drive: (page) => valueCell(page, "Okonkwo 2019", 2).click() },
   "menu-more": { drive: moreMenu, mock: moreMenu },
   "menu-report": { drive: exportMenu("Export the report"), mock: exportMenu("Export the report") },
@@ -203,6 +223,7 @@ export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
       const { id } = await seedReview(app);
       // One more version of the protocol: what was decided is of an earlier one.
       if (name === "earlier") await app.call("systematic.protocol.save", { id, protocol: { ...PROTOCOL, criteria: [...CRITERIA, E4], question: `${PROTOCOL.question} ` } });
+      if (state.retracted === true) await acceptRetraction(app, "S-0002");
     }
     // The report as Word is offered where Pandoc is.
     await installWord(app);

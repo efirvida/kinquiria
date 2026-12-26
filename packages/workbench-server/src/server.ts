@@ -26,6 +26,7 @@ import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
+import { createClaimPort } from "./claim-port.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
   askConstraints,
@@ -955,7 +956,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     passages: () => annotations.passages(),
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
-    newerResult: (file) => newerResult(options.projectDir, file)?.title,
+    newerResult: (file) => newerResult(options.projectDir, file),
     notebookOf: (file) => notebookOf(options.projectDir, file),
     sourceName: (ref) => nameOfSource(ref, true),
     shortName: sourceName,
@@ -1027,6 +1028,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
         scriptPort: createScriptPort(scripts, documents, sessions.info),
+        claimPort: createClaimPort(ledger),
         notebookPermissions,
       }),
   );
@@ -1582,6 +1584,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.tags.reopen": (params) => noteTags.reopen(params),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "ledger.claims": () => domainAsync(() => ledger.claims()),
+    "ledger.waiting": () => domainAsync(() => ledger.waiting()),
     "ledger.claim": (params) => domainAsync(() => ledger.claim(params.id)),
     "ledger.claim.uses": (params) =>
       domainAsync(() => claimUses(options.projectDir, scanner, params.id)),

@@ -93,6 +93,8 @@ export interface NewerResult {
   readonly title: string;
   readonly artifact: string;
   readonly hash: string;
+  /** When it was kept. */
+  readonly keptAt: string;
 }
 
 /** What the project keeps, read once by who asks about many. */
@@ -125,5 +127,6 @@ export function newerResult(
     title: named?.title ?? later.name,
     artifact: path,
     hash: later.hash,
+    keptAt: later.createdAt,
   };
 }

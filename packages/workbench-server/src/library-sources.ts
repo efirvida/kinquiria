@@ -26,6 +26,7 @@ import {
   plainText,
   qualifyRef,
   recordSourceEdit,
+  retractionMark,
   SOURCE_EDIT_FIELDS,
   type SourceEditField,
   type SourceFilter,
@@ -63,14 +64,7 @@ import {
 } from "./library-common.js";
 import { keywordsToAdd, planChanges, typedOfReference } from "./library-edit.js";
 import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
-import {
-  narrow,
-  ordered,
-  retractionMark,
-  retractionOf,
-  rowFacts,
-  themeRefs,
-} from "./library-rows.js";
+import { narrow, ordered, retractionOf, rowFacts, themeRefs } from "./library-rows.js";
 import type { LibraryShelves } from "./library-shelves.js";
 import type { Methods } from "./methods.js";
 import { findReference, readSought, sameTitle } from "./reference-find.js";

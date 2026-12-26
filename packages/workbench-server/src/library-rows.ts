@@ -1,8 +1,9 @@
 /** Which references the table shows and in which order: the filters and the sort of `library.sources`. */
 import { readTaxonomy } from "@kinquiria/harness";
 import {
-  type LibraryCatalog,
+  LibraryCatalog,
   type RetractionStanding,
+  retractionMark,
   retractionStandings,
   type SourceView,
 } from "@kinquiria/library";
@@ -45,17 +46,24 @@ export function rowFacts(
   };
 }
 
-/** How a reference is marked wherever it is shown: a retraction accepted, one that waits for the person, or a concern. */
-export const retractionMark = (
-  standing: RetractionStanding | undefined,
-): "reported" | "retracted" | "concern" | undefined =>
-  standing?.decision?.decision === "accepted"
-    ? "retracted"
-    : standing?.pending === true
-      ? "reported"
-      : standing?.notices.some(({ kind }) => kind !== "correction") === true
-        ? "concern"
-        : undefined;
+/** How a reference is marked, by the libraries it is in: each library is read once. */
+export function retractionMarks(
+  scopes: readonly { readonly id: string; readonly root: string }[],
+): (qualifiedRef: string) => ReturnType<typeof retractionMark> {
+  const known = new Map<string, ReadonlyMap<string, RetractionStanding>>();
+  return (qualifiedRef) => {
+    const at = qualifiedRef.lastIndexOf(":");
+    const id = qualifiedRef.slice(0, at);
+    const root = scopes.find((scope) => scope.id === id)?.root;
+    if (root === undefined) return undefined;
+    let standings = known.get(id);
+    if (standings === undefined) {
+      standings = retractionStandings(LibraryCatalog.open(root).state);
+      known.set(id, standings);
+    }
+    return retractionMark(standings.get(qualifiedRef.slice(at + 1)));
+  };
+}
 
 /** What is known of the retraction of one reference, for its details; absent when nobody was asked. */
 export function retractionOf(

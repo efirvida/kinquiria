@@ -100,7 +100,9 @@ export interface LedgerServiceOptions {
   /** The kept file, when it still has the bytes of that hash. */
   readonly kept: (file: string, hash: string) => Promise<KeptFile>;
   /** What the same cell or chart gave after this file. */
-  readonly newerResult: (file: string) => string | undefined;
+  readonly newerResult: (
+    file: string,
+  ) => { readonly title: string; readonly keptAt: string } | undefined;
   /** The notebook this file came out of. */
   readonly notebookOf?: (file: string) => string | undefined;
   /** What a person calls a reference ("Okonkwo 2019"); undefined when no library has it. */
@@ -247,7 +249,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
   };
 
   const newerOf = (file: string | undefined) => {
-    const newer = file === undefined ? undefined : options.newerResult(file);
+    const newer = file === undefined ? undefined : options.newerResult(file)?.title;
     return newer === undefined ? {} : { newer };
   };
 
@@ -530,6 +532,40 @@ export function createLedgerService(options: LedgerServiceOptions) {
         counts: countClaims(rows, kinds),
         damaged,
       };
+    },
+
+    async waiting(): Promise<Methods["ledger.waiting"]["result"]> {
+      const claims: Methods["ledger.waiting"]["result"]["claims"][number][] = [];
+      for (const { book, library } of await open()) {
+        // Nobody here can check a claim of a library that is only read.
+        if (library.readOnly) continue;
+        for (const {
+          id,
+          looked = "",
+          retractedAt = "",
+          lostAt = "",
+          files,
+        } of book.changesOfClaims()) {
+          const newerAt = files.map((file) => options.newerResult(file)?.keptAt ?? "");
+          const why = (
+            [
+              ["retracted", retractedAt],
+              ["newer", newerAt.sort().at(-1) ?? ""],
+              ["lost", lostAt],
+            ] as const
+          ).filter(([, at]) => at > looked);
+          if (why.length > 0 && !claims.some((one) => one.id === id))
+            claims.push({
+              id,
+              why: why.map(([reason]) => reason),
+              since: why
+                .map(([, at]) => at)
+                .sort()
+                .at(-1) as string,
+            });
+        }
+      }
+      return { claims };
     },
 
     async claim(id: string): Promise<Methods["ledger.claim"]["result"]> {

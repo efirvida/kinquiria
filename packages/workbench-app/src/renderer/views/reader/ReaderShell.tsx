@@ -58,7 +58,7 @@ import { usePassageHighlight } from "./passage-highlight";
 import { ReaderContents } from "./ReaderContents";
 import { type DockTab, ReaderDock } from "./ReaderDock";
 import { ReaderNotes, usePlaceName } from "./ReaderNotes";
-import { ReaderNotice, ReplacedNotice } from "./ReaderNotice";
+import { ReaderNotice, ReplacedNotice, RetractedNotice } from "./ReaderNotice";
 import { ReaderReference } from "./ReaderReference";
 import { FindBar, ReaderToolbar } from "./ReaderToolbar";
 import { placeAgain } from "./replace";
@@ -1136,6 +1136,14 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           />
         )}
         <div id="rd-notice">
+          <RetractedNotice
+            qualifiedRef={target !== undefined && "ref" in target ? target.ref : undefined}
+            onWhy={() => {
+              setClaim(undefined);
+              setDockTab("reference");
+              togglePanel("dock", false);
+            }}
+          />
           {moving !== undefined ? (
             <ReaderNotice
               actions={[

@@ -22,7 +22,9 @@ import type {
 } from "@kinquiria/driver";
 import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
+  type ClaimPort,
   citedExtension,
+  claimExtension,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -213,6 +215,8 @@ export function configuredAgent(options: {
     said: () => readonly string[],
     model: () => string | undefined,
   ) => ManuscriptPort;
+  /** The claims of the project, to read. */
+  claimPort?: ClaimPort;
   /** The door through which the agent offers a file or a note to accept, from the conversation of that id. */
   suggestionPort?: (session: () => string) => SuggestionPort;
 }): AgentOptions {
@@ -282,6 +286,7 @@ export function configuredAgent(options: {
         ...(options.notebookPort === undefined &&
         options.manuscriptPort === undefined &&
         options.suggestionPort === undefined &&
+        options.claimPort === undefined &&
         grounded === undefined &&
         tools === undefined
           ? {}
@@ -295,6 +300,7 @@ export function configuredAgent(options: {
                   ? {
                       manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
+                      claims: options.claimPort,
                       cites: conversation.cites,
                     }
                   : {}),
@@ -385,9 +391,20 @@ function piExtension(ports: {
   cites?: GroundedPort | undefined;
   manuscript?: ManuscriptPort | undefined;
   suggestions?: SuggestionPort | undefined;
+  claims?: ClaimPort | undefined;
   tools?: readonly string[] | undefined;
 }): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  const { notebook, scripts, permissions, grounded, cites, manuscript, suggestions, tools } = ports;
+  const {
+    notebook,
+    scripts,
+    permissions,
+    grounded,
+    cites,
+    manuscript,
+    suggestions,
+    claims,
+    tools,
+  } = ports;
   const parts = [
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
@@ -395,6 +412,7 @@ function piExtension(ports: {
     cites && citedExtension(cites),
     manuscript && manuscriptExtension(manuscript),
     suggestions && suggestionExtension(suggestions),
+    claims && claimExtension(claims),
     tools && readyTools(tools),
   ];
   return ((pi: never) => {

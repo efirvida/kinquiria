@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
+import { RetractionMark } from "../../ui/RetractionMark";
 import { providerName } from "../library/types";
 import {
   afterNumber,
@@ -45,6 +46,11 @@ export function useFlow({
   );
   useEvent("systematic.changed", (changed) => {
     if (changed.id !== id) return;
+    flow.reload();
+    works.reload();
+  });
+  // A work of the review was retracted, or its text arrived.
+  useEvent("library.changed", () => {
     flow.reload();
     works.reload();
   });
@@ -213,6 +219,17 @@ export function useFlow({
           <div className="rv-step is-last">
             {num(plural(full.include, { one: "# included", other: "# included" }), "included")}
           </div>
+          {data.retracted > 0 && (
+            <div className="rv-apart">
+              {num(
+                plural(data.retracted, {
+                  one: "# retracted, or reported as retracted",
+                  other: "# retracted, or reported as retracted",
+                }),
+                "retracted",
+              )}
+            </div>
+          )}
         </div>
         <p className="meta">
           {plural(agent.decisions, {
@@ -250,6 +267,8 @@ export function useFlow({
                   {work.title}
                 </a>
               )}
+              {work.retraction !== undefined && " "}
+              <RetractionMark mark={work.retraction} />
               <p className="meta">{work.meta}</p>
             </li>
           ))}

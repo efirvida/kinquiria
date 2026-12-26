@@ -378,8 +378,12 @@ export const takePendingReference = (): string | undefined => {
 let pendingClaim: string | undefined;
 export const goClaim = (id: string): void => {
   pendingClaim = id;
-  go("ledger");
+  if (parseRoute(window.location.hash) === "ledger")
+    window.dispatchEvent(new Event("kinquiria-claim"));
+  else go("ledger");
 };
+/** In the place of a claim: the open problems the agent proposed. */
+export const PROPOSED_PROBLEMS = "proposed";
 export const takePendingClaim = (): string | undefined => {
   const id = pendingClaim;
   pendingClaim = undefined;

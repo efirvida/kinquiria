@@ -91,3 +91,18 @@ test("accepting marks the reference where it is shown, and its claims need their
     await app.close();
   }
 });
+
+test("what a claim rests on is retracted: For you says it, and leads to Claims", async ({ page, app }) => {
+  await seedLedger(app.fixture.thesisRoot, new Date());
+  await openApp(page, app, "#/ledger");
+  await expect(page.getByRole("main").getByRole("row").nth(1)).toBeVisible();
+  const { evidence } = (await app.call("ledger.claim", { id: "C-011" })) as { evidence: { target: { ref?: string } }[] };
+  await app.call("ledger.source.retract", { ref: evidence[0]?.target.ref, reason: "The journal withdrew it." });
+  const { claims } = (await app.call("ledger.waiting", {})) as { claims: { id: string }[] };
+  expect(claims.map(({ id }) => id)).toContain("C-011");
+  await page.getByRole("button", { name: /^For you: \d+ waiting$/ }).click();
+  const row = page.getByRole("dialog", { name: "For you" }).getByRole("listitem").filter({ hasText: /to look at again/ });
+  await expect(row).toContainText(/on a retracted source/);
+  await row.getByRole("link").click();
+  await expect(page).toHaveURL(/#\/ledger$/);
+});

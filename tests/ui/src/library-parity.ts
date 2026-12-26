@@ -84,16 +84,16 @@ export async function lacksDoi(app: LibraryApp): Promise<void> {
 }
 
 /** What ended also arrives as a message, which the mockup draws on its own page. */
-async function dismissToast(page: Page): Promise<void> {
+/** What waits for the person is told in a message that stays until it is closed. */
+export async function dismissToast(page: Page): Promise<void> {
   const dismiss = page.getByRole("button", { name: "Dismiss toast" });
   await expect(dismiss.first()).toBeVisible();
   while ((await dismiss.count()) > 0) await dismiss.first().click();
 }
 
 /** What Crossref would say of a retracted work, invented: it reports it and OpenAlex does not. */
-export async function reportRetraction(app: LibraryApp, sourceId = "S-0003"): Promise<void> {
-  await seedLedger(app.fixture.thesisRoot, new Date());
-  await recordRetractionCheck(app.fixture.thesisRoot, {
+const recordReport = (app: LibraryApp, sourceId: string) =>
+  recordRetractionCheck(app.fixture.thesisRoot, {
     answers: [
       { sourceId, provider: "crossref", reported: true, on: "2026-12-12", notice: "10.5555/notice.1" },
       { sourceId, provider: "openalex", reported: false },
@@ -101,6 +101,14 @@ export async function reportRetraction(app: LibraryApp, sourceId = "S-0003"): Pr
     actor: { id: "app:test" },
     ts: "2026-12-20T09:00:00.000Z",
   });
+export async function reportRetraction(app: LibraryApp, sourceId = "S-0003"): Promise<void> {
+  await seedLedger(app.fixture.thesisRoot, new Date());
+  await recordReport(app, sourceId);
+}
+/** The person marked a work as retracted, after a source reported it. */
+export async function acceptRetraction(app: LibraryApp, sourceId: string): Promise<void> {
+  await recordReport(app, sourceId);
+  await app.call("library.retractions.decide", { qualifiedRef: `thesis:${sourceId}`, decision: "accepted" });
 }
 async function reviewRetraction(page: Page, app: LibraryApp): Promise<void> {
   await reportRetraction(app);
@@ -373,6 +381,7 @@ const LIBRARY: Record<string, State> = {
       await reviewRetraction(page, app);
       await dock(page).getByRole("button", { name: "Accept", exact: true }).click();
       await expect(dock(page).getByText(/Accepted by you on .* checks again/)).toBeVisible();
+      await dismissToast(page);
     },
   },
   history: { hash: "#history", drive: (page) => act(page, "History…") },

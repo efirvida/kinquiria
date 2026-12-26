@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 6 waiting"'
+  - 'button "For you: 9 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -51,6 +51,7 @@
       - button "To confirm 3"
       - button "Incomplete 3"
     - searchbox "Search these documents"
+    - button "Add the 7 ready to a library…"
     - button "More"
   - region "Documents to review":
     - grid "Documents waiting for a library":

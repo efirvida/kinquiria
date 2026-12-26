@@ -1,8 +1,10 @@
 /** The flow of a systematic review as a figure and as rows, counted from its records (ADR-0019 decisions 6 and 7). */
-import type { Flow, StageCounts } from "@kinquiria/harness";
+import type { Flow as CountedFlow, StageCounts } from "@kinquiria/harness";
 import { xmlText } from "./svg-part.js";
 import { listed, type ReviewWords, sourceName } from "./systematic-words.js";
 
+/** The counts of the records, and how many of the included works were retracted. */
+type Flow = CountedFlow & { readonly retracted: number };
 interface Count {
   readonly n: number;
   readonly words: string;
@@ -72,7 +74,7 @@ export function flowSteps(
         ...rest(read - full.exclude - full.include, words.undecided),
       ],
     },
-    { main: one(full.include, words.included), aside: [] },
+    { main: one(full.include, words.included), aside: rest(flow.retracted, words.retracted) },
   ];
 }
 

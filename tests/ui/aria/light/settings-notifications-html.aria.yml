@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 6 waiting"'
+  - 'button "For you: 9 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -29,6 +29,8 @@
   - navigation "Settings sections":
     - link "Agent and models":
       - /url: settings-models.html?theme=light
+    - link "About the project":
+      - /url: settings-project.html?theme=light
     - link "Library and sources":
       - /url: settings-sources.html?theme=light
     - link "Notebooks and environments":

@@ -10,9 +10,12 @@ import {
   admitImport,
   attachFullText,
   ingestBibtex,
+  LibraryCatalog,
   loadCatalogState,
   loadLibraryState,
   readAsset,
+  recordRetractionDecision,
+  sourceViews,
   storeAsset,
 } from "@kinquiria/library";
 import {
@@ -20,6 +23,7 @@ import {
   fullTextsFromLibrary,
   libraryIndexStatus,
   libraryLanguages,
+  readFromLibrary,
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,
@@ -151,6 +155,29 @@ describe("retrieveFromLibraryIndexed", () => {
       result.degraded.find((note) => note.reason === "no extracted text")?.sourceIds,
       ["S-0003"],
     );
+  });
+
+  it("says of each passage of a retracted source that it was retracted, found or read", async () => {
+    const standing = async () => (await ask("adaptive refinement")).hits[0]?.standing;
+    assert.equal(await standing(), undefined);
+    await recordRetractionDecision(library, {
+      sourceId: "S-0001",
+      decision: "accepted",
+      reason: "The journal withdrew it.",
+      reportedBy: [],
+      actor: { id: "a" },
+      ts: TS,
+    });
+    assert.match((await standing()) ?? "", /was retracted/);
+    const views = sourceViews(LibraryCatalog.open(library), "l");
+    assert.equal(views.find((view) => view.sourceId === "S-0001")?.retracted, true);
+    assert.equal((await ask("basis functions")).hits[0]?.standing, undefined);
+    const read = await readFromLibrary({
+      workspace: library,
+      libraryRoot: ".",
+      sourceId: "S-0001",
+    });
+    assert.match(read.hits[0]?.standing ?? "", /was retracted/);
   });
 
   it("merges the formulations: the question as asked finds nothing, its translation does", async () => {

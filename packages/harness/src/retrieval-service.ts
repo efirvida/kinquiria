@@ -39,18 +39,23 @@ import {
   type EmbedReport,
   embedMissing,
   extractTextWithAsync,
+  type IndexedHit,
   type IndexInput,
   type IndexRetrievalResult,
+  LibraryCatalog,
   languageCounts,
   loadCatalogState,
   openRetrievalIndex,
   type PersistedRetrievalIndex,
   type ReadRequest,
   type ReadResult,
+  type RetractionMark,
   readAsset,
   readFromIndex,
   readLibraryManifest,
   rebuildRetrievalIndex,
+  retractionMark,
+  retractionStandings,
   retrieveFromIndex,
   syncRetrievalIndex,
   type VectorStatus,
@@ -437,7 +442,7 @@ export async function retrieveFromLibraryIndexed(
       return {
         ...result,
         status,
-        hits: status === "ok" ? hits : [],
+        ...withStanding(root, status === "ok" ? hits : []),
         libraryLanguages: languageCounts(index),
         degraded: [...result.degraded, ...notes],
         ...(provider !== undefined && result.vectorEngine !== "none"
@@ -451,6 +456,26 @@ export async function retrieveFromLibraryIndexed(
 }
 
 /** The text of one source of a library, page by page: what a person does after a search finds the right paper. */
+/** What the library knows against a source, in words: who cites a passage of it has to say so. */
+const STANDING: Readonly<Record<RetractionMark, string>> = {
+  retracted:
+    "This source was retracted: it is not support for a statement, and whoever names it says that it was retracted.",
+  reported:
+    "A retraction of this source was reported and the person has not decided about it: say so when you name it.",
+  concern: "An expression of concern was published about this source: say so when you name it.",
+};
+
+function withStanding(root: string, hits: readonly IndexedHit[]): { hits: IndexedHit[] } {
+  if (hits.length === 0) return { hits: [] };
+  const standings = retractionStandings(LibraryCatalog.open(root).state);
+  return {
+    hits: hits.map((hit) => {
+      const mark = retractionMark(standings.get(hit.sourceId));
+      return mark === undefined ? hit : { ...hit, standing: STANDING[mark] };
+    }),
+  };
+}
+
 export async function readFromLibrary(
   request: { workspace: string; libraryRoot: string } & ReadRequest,
   options: RetrievalServiceOptions = {},
@@ -460,7 +485,8 @@ export async function readFromLibrary(
   return exclusive(path, async () => {
     const index = await openCurrent(options, path, root);
     try {
-      return readFromIndex(index, request);
+      const result = readFromIndex(index, request);
+      return { ...result, ...withStanding(root, result.hits) };
     } finally {
       index.close();
     }

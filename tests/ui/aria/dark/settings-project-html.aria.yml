@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 6 waiting"'
+  - 'button "For you: 9 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -66,6 +66,13 @@
     - paragraph: What it must always respect
     - paragraph: "One on each line: units, names of samples, what must not be mixed."
     - textbox "What it must always respect": "/Stress in MPa and life in cycles, never normalised Batch B2 was cured at \\d+ °C: do not pool it with B1 British spelling in the manuscript/"
+  - region "How the texts are written":
+    - heading "How the texts are written" [level=2]
+    - paragraph: "The agent follows it when it writes for you: the manner, never the sentences of anybody, and never what is claimed."
+    - paragraph: Nothing is written here yet
+    - paragraph: It can be learned by counting in your texts and in the articles of your library. Learning sends nothing out of this computer.
+    - button "Learn from texts…"
+    - button "Write it yourself"
   - region "What each library is for":
     - heading "What each library is for" [level=2]
     - paragraph: So that the agent looks first in the right one.

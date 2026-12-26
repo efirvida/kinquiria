@@ -7,7 +7,7 @@ import { publicNoteFile, publicNotesDir } from "../../../packages/harness/dist/i
 import { buildAnchor } from "../../../packages/library/dist/annotations.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { type LibraryApp, openApp } from "./library-app.ts";
-import { ABSTRACT, SEEDED } from "./library-parity.ts";
+import { ABSTRACT, acceptRetraction, SEEDED } from "./library-parity.ts";
 import { dock, dockTab, more, notes, pageText, pdfOf, place, type Seed, seedMap, seedNote, select, tool } from "./reader-app.ts";
 
 /**
@@ -110,6 +110,13 @@ async function editInline(page: Page): Promise<void> {
 export const READER_STATES: Record<string, ReaderState> = {
   reader: { hash: "" },
   "reader note": { hash: "#note", drive: openGain },
+  "reader retracted": {
+    hash: "#retracted",
+    async drive(page, app) {
+      await acceptRetraction(app, "S-0001");
+      await expect(page.getByText("You marked this work as retracted.")).toBeVisible();
+    },
+  },
   "reader edit note": {
     hash: "#edit-note",
     async drive(page) {

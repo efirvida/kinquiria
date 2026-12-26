@@ -524,6 +524,8 @@ export interface IndexRetrievalRequest {
 
 export interface IndexedHit {
   readonly sourceId: string;
+  /** What is known against the source, in words; said by who reads the catalogue as well as the index. */
+  readonly standing?: string;
   readonly chunkId: string;
   readonly textAssetId: string;
   readonly extractor: string;

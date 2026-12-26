@@ -184,7 +184,7 @@
       + '<div class="ref-kind"><span class="chip">' + ic(kind[0]) + kind[1] + '</span><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="Note actions" title="Note actions">' + ic('more') + '</button></div>'
       + '<h2 class="ref-title" id="np-note-title">' + esc(note.title) + '</h2>'
       + '<p class="ref-line">' + (note.by === 'agent' ? '<span class="np-agent">' + ic('sparkle', 'ico-agent') + 'Written by the agent</span>' : 'Written by you') + ' · ' + note.when + '</p>'
-      + (note.on ? '<p class="np-on"><a href="' + note.href + '">' + esc(note.on) + '</a></p>' : '')
+      + (note.on ? '<p class="np-on"><a href="' + note.href + '">' + esc(note.on) + '</a>' + (location.hash === '#retracted' ? ' <span class="chip chip-refuted lb-mark" title="You marked it as retracted.">' + ic('x-circle') + 'Retracted</span>' : '') + '</p>' : '')
       + (note.quote ? '<blockquote class="quote">' + esc(note.quote) + '</blockquote>' : '')
       + (note.answer ? '<p class="np-unchecked" data-unchecked><span>' + ic('circle-half') + 'Passage found. Support not checked.</span></p>' : '')
       + (text ? '<div class="np-text' + (note.source ? ' is-clamped' : '') + '">' + note.body + '</div>' : '')

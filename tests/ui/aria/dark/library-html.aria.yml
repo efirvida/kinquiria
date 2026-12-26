@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 6 waiting"'
+  - 'button "For you: 9 waiting"'
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -138,6 +138,7 @@
     - group: Notes 3
     - group: Keywords 5
     - group: Used in 2 claims, 1 map, 1 manuscript
+    - group: How it is cited not read yet
     - group: Details identifiers, file, checks
 - contentinfo "Status bar":
   - button "2 running"

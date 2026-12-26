@@ -260,3 +260,17 @@ export function recordRetractionDecision(
       `retraction of ${sourceId} ${decision} by a person (${id})`,
   });
 }
+
+export type RetractionMark = "reported" | "retracted" | "concern";
+
+/** How a reference is marked wherever it is shown: a retraction accepted, one that waits for the person, or a concern. */
+export const retractionMark = (
+  standing: RetractionStanding | undefined,
+): RetractionMark | undefined =>
+  standing?.decision?.decision === "accepted"
+    ? "retracted"
+    : standing?.pending === true
+      ? "reported"
+      : standing?.notices.some(({ kind }) => kind !== "correction") === true
+        ? "concern"
+        : undefined;

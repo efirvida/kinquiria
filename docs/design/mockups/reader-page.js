@@ -511,6 +511,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     drawNotes(); drawAgent('');
     const waiting = h.startsWith('#inbox-document') || h.startsWith('#edit-') && h !== '#edit-note' || h === '#edit' || ['#excluded', '#delete', '#delete-refused'].includes(h);
     showDock(waiting || h === '#details' ? 'panel-reference' : h === '#agent' ? 'panel-agent' : h === '#review' ? 'panel-review' : 'panel-notes');
+    if (h === '#retracted') notice('You marked this work as retracted.', [['See why', () => showDock('panel-reference')]]);
     if (replaced) notice('The file of this source was replaced, and 3 notes are not at their old place: 1 lost, 1 to review, 1 moved.', [['Look again', () => { delete PLACES['rainflow-p6']; notice('Found 1 more. 1 note needs review and 1 moved.', [['Done', () => { location.hash = '#annotations'; }]]); drawNotes(); }]]);
     if (one) openNote(byId(one[1]) || byId('gain'));
     const go = { '#note': () => openNote(byId('gain')), '#view-note': () => openNote(byId('gain')), '#edit-note': () => edit(byId('gain')), '#delete-note': () => NoteParts.remove(byId('conditions')), '#note-in-use': () => NoteParts.remove(byId('gain')), '#selection': selectText,

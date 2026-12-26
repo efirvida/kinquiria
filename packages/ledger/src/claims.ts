@@ -149,6 +149,19 @@ export interface ClaimDetail extends ClaimRow {
   readonly stagedAt?: string;
 }
 
+/** What happened under an accepted claim since it was accepted, and when a person last checked it. */
+export interface ClaimSince {
+  readonly id: string;
+  /** The last check of a person, on the claim or on its evidence. */
+  readonly looked?: string;
+  /** When a source it rests on, directly or through a result, was last marked as retracted. */
+  readonly retractedAt?: string;
+  /** When some of its evidence was looked for and was not where it was. */
+  readonly lostAt?: string;
+  /** The kept files its results are. */
+  readonly files: readonly string[];
+}
+
 export interface ClaimCounts {
   readonly claims: number;
   readonly byStatus: Readonly<Record<ClaimStatus, number>>;
@@ -228,6 +241,12 @@ function ledgerSignature(root: string): string {
 }
 
 /** A read of one ledger: its claims and drafts, checks, evidence links and findings, built once. */
+const latestOf = (times: readonly (string | undefined)[]): string | undefined =>
+  times
+    .filter((time) => time !== undefined)
+    .sort()
+    .at(-1);
+
 export class ClaimBook {
   private readonly contents = new Map<
     string,
@@ -242,7 +261,7 @@ export class ClaimBook {
     private readonly checks: readonly CheckRecord[],
     private readonly stamps: ReadonlyMap<string, string>,
     private readonly history: AdmittedHistory,
-    private readonly retractions: ReadonlyMap<string, { by: string; reason: string }>,
+    private readonly retractions: ReadonlyMap<string, { by: string; reason: string; at: string }>,
     private readonly joined: ReadonlyMap<string, string>,
   ) {}
 
@@ -278,11 +297,11 @@ export class ClaimBook {
     const stamps = new Map<string, string>();
     for (const event of ledger.indexedEvents())
       for (const ref of event.generated) stamps.set(`${ref.kind}:${ref.id}`, event.ts);
-    const retractions = new Map<string, { by: string; reason: string }>();
+    const retractions = new Map<string, { by: string; reason: string; at: string }>();
     for (const event of ledger.indexedEvents())
       if (event.type === "retraction")
         for (const ref of event.used)
-          retractions.set(ref.id, { by: event.agent.id, reason: event.note ?? "" });
+          retractions.set(ref.id, { by: event.agent.id, reason: event.note ?? "", at: event.ts });
     return new ClaimBook(
       ledger,
       await ledger.allChecks(),
@@ -518,16 +537,63 @@ export class ClaimBook {
 
   /** The target of a link was retracted, or was made from something that was. */
   private hasFallen(target: unknown): boolean {
-    if (!isRecord(target)) return false;
-    if (target.kind !== "artifact") return this.retractions.has(String(target.id));
+    return this.fellAt(target) !== undefined;
+  }
+  private fellAt(target: unknown): string | undefined {
+    if (!isRecord(target)) return undefined;
+    const behind =
+      target.kind !== "artifact"
+        ? [String(target.id)]
+        : this.ledger
+            .indexedEvents()
+            .filter(
+              (event) =>
+                event.type !== "retraction" &&
+                event.generated.some(({ kind, id }) => kind === "artifact" && id === target.id),
+            )
+            .flatMap(({ used }) => used.map(({ id }) => id));
+    return latestOf(behind.map((id) => this.retractions.get(id)?.at));
+  }
+
+  /** What happened under each accepted claim. A claim whose basis is as it was says only what files it rests on. */
+  changesOfClaims(): readonly ClaimSince[] {
     return this.ledger
-      .indexedEvents()
-      .some(
-        (event) =>
-          event.type !== "retraction" &&
-          event.generated.some(({ kind, id }) => kind === "artifact" && id === target.id) &&
-          event.used.some(({ id }) => this.retractions.has(id)),
-      );
+      .indexedEntities()
+      .filter(({ kind }) => kind === "claim")
+      .map(({ id }) => {
+        const links = this.links(id);
+        const subjects = new Set([id, ...links.map((link) => link.id)]);
+        const looked = latestOf(
+          this.checks
+            .filter(
+              ({ subject, performedBy }) =>
+                subjects.has(subject.id) &&
+                performedBy.model === undefined &&
+                performedBy.exposure !== "mechanical",
+            )
+            .map((check) => this.stamp(check)),
+        );
+        const retractedAt = latestOf(links.map(({ record }) => this.fellAt(record.target)));
+        const lostAt = latestOf(
+          links.map((link) => {
+            const check = this.latest({ kind: "evidence-link", id: link.id }, "locator-validity");
+            return check?.outcome === "fail" ? this.stamp(check) : undefined;
+          }),
+        );
+        return {
+          id,
+          ...(looked === undefined ? {} : { looked }),
+          ...(retractedAt === undefined ? {} : { retractedAt }),
+          ...(lostAt === undefined ? {} : { lostAt }),
+          files: links.flatMap(({ record: { target } }) => {
+            const file =
+              isRecord(target) && target.kind === "artifact"
+                ? this.resultOf(String(target.id)).file
+                : undefined;
+            return file === undefined ? [] : [file];
+          }),
+        };
+      });
   }
 
   private isEstimate(target: unknown): boolean {

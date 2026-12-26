@@ -6,6 +6,7 @@ import { readerHref } from "../../pdf/target";
 import { HREF } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { RetractionMark } from "../../ui/RetractionMark";
 import type { AgentContext } from "../library/LibraryAgent";
 import { isWritable, type Location, nameOf } from "../library/types";
 import { useSay } from "../library/vocabulary-ui";
@@ -192,6 +193,11 @@ function WorkPanel({
       <section className="ref-sec">
         <h2 className="ref-title">{row.title}</h2>
         <p className="ref-line">{row.meta}</p>
+        {row.retraction !== undefined && (
+          <p className="np-on">
+            <RetractionMark mark={row.retraction} />
+          </p>
+        )}
         {suggested !== undefined && suggested.outcome !== "unclear" && (
           <article className="proposal" aria-label={t`Agent suggestion`}>
             <div className="proposal-head">
@@ -602,9 +608,12 @@ export function useScreening({
                 onKeyDown={(event) => onKeyDown(event, at)}
               >
                 <td>
-                  <span className="cell-title" title={row.title}>
-                    {row.title}
-                  </span>
+                  <div className="cell-lead">
+                    <span className="cell-title" title={row.title}>
+                      {row.title}
+                    </span>
+                    <RetractionMark mark={row.retraction} />
+                  </div>
                   <span className="cell-meta">{row.meta}</span>
                 </td>
                 <td>

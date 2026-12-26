@@ -1958,7 +1958,7 @@ export class FileLedger {
    */
   async retractSource(
     sourceId: string,
-    input: { readonly reason: string; readonly agent: string },
+    input: { readonly reason: string; readonly agent: string; readonly now?: Date },
   ): Promise<AdmissionResult> {
     if (input.reason.trim() === "") {
       return { accepted: false, problems: ["reason: a retraction needs a non-empty reason"] };
@@ -1968,7 +1968,7 @@ export class FileLedger {
     const result = await this.append({
       schemaVersion: 1,
       id,
-      ts: new Date().toISOString(),
+      ts: (input.now ?? new Date()).toISOString(),
       type: "retraction",
       activity: {
         kind: "verification",

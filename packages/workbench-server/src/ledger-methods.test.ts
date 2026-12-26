@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { createClaimPort } from "./claim-port.js";
 import { writeReference } from "./kq-test-support.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import { listReferences } from "./reference-index.js";
@@ -375,7 +376,37 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
     assert.notEqual(later.reference, reference);
     assert.equal((await read())?.target.newer, "Lives, again");
     assert.equal((await read())?.target.id, reference);
+
+    // Both claims that rest on it wait for the person, until they check one again.
+    const waiting = async () =>
+      (await call("ledger.waiting", {})).claims.map((one) => [one.id, one.why]);
+    assert.deepEqual(await waiting(), [
+      ["C-007", ["newer"]],
+      [id, ["newer"]],
+    ]);
   }));
+
+test("a claim waits when its source is retracted after the person checked it, and a later check takes it out", () =>
+  withHarness(
+    async ({ call, fixture }) => {
+      await seedLedger(fixture.thesisRoot);
+      const mine = async () =>
+        (await call("ledger.waiting", {})).claims.find(({ id }) => id === "C-004")?.why;
+      assert.equal(await mine(), undefined);
+      const { evidence } = await call("ledger.claim", { id: "C-004" });
+      const ref = evidence.find(({ target }) => target.ref !== undefined)?.target.ref ?? "";
+      await call("ledger.source.retract", { ref, reason: "Withdrawn." });
+      assert.deepEqual(await mine(), ["retracted"]);
+      await call("ledger.claim.check", {
+        id: "C-004",
+        dimension: "semantic-support",
+        outcome: "pass",
+        reason: "Read again.",
+      });
+      assert.equal(await mine(), undefined);
+    },
+    { now: () => new Date() },
+  ));
 
 /** A table read from a figure of a paper, as `charts.keep` leaves it: the kept file, its record and its reference. */
 function keepEstimate(projectDir: string, ref: string): string {
@@ -441,4 +472,26 @@ test("a table read from a chart marks its claim as resting on estimated data, an
       (await call("ledger.claims", {})).claims.find((claim) => claim.id === "C-007")?.estimated,
       undefined,
     );
+  }));
+
+test("the agent reads the claims: which to look at again, and one whole with what stands against it", () =>
+  withHarness(async ({ call, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    const { evidence } = await call("ledger.claim", { id: "C-004" });
+    const ref = evidence.find(({ target }) => target.ref !== undefined)?.target.ref ?? "";
+    await call("ledger.source.retract", { ref, reason: "Withdrawn." });
+    const port = createClaimPort({
+      claims: () => call("ledger.claims", {}),
+      claim: (id) => call("ledger.claim", { id }),
+      waiting: () => call("ledger.waiting", {}),
+    });
+    const said = await port.list();
+    assert.equal(said.length, 24);
+    assert.match(said.find(({ id }) => id === "C-004")?.lookAgain?.[0] ?? "", /was retracted/);
+    const told = await port.read("C-004");
+    assert.deepEqual(told.missing, [
+      "what would show that the claim is false",
+      "a search for evidence against the claim",
+    ]);
+    await assert.rejects(port.read("C-999"));
   }));

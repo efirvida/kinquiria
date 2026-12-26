@@ -5,7 +5,7 @@
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything Ctrl K"
-  - 'button "For you: 6 waiting"'
+  - 'button "For you: 9 waiting"'
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -60,7 +60,13 @@
         - paragraph: "/LaTeX: TeX Live \\d+/"
         - paragraph: Your own copy, at /usr/bin. The application never changes it.
         - paragraph: Biber is missing, so documents that use biblatex cannot be built.
+        - code: sudo dnf install biber
+        - button "Copy"
         - button "Look again"
+      - listitem:
+        - paragraph: Tectonic
+        - paragraph: Making a PDF needs LaTeX. Tectonic is a small one.
+        - button "Download Tectonic…": Download…
     - paragraph: Engine
     - paragraph: The program that makes the PDF.
     - paragraph:
@@ -110,6 +116,11 @@
     - paragraph: Let the agent translate your text
     - paragraph: You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses.
     - switch "Let the agent translate your text" [checked]
+  - region "Working with others":
+    - heading "Working with others" [level=2]
+    - paragraph: Your name
+    - paragraph: Others see it on your comments, your suggestions and the review copies you send.
+    - textbox "Your name": M. Alvarez
   - group: Advanced Editor, keyboard, what LaTeX provides
 - contentinfo "Status bar":
   - button "2 running"

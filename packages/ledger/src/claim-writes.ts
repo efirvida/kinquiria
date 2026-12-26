@@ -588,9 +588,9 @@ export async function retractSource(
   root: string,
   sourceId: string,
   reason: string,
-  { actor }: ClaimActor,
+  { actor, now }: ClaimActor,
 ): Promise<void> {
   const ledger = await openLedger(root);
-  const result = await ledger.retractSource(sourceId, { reason, agent: actor });
+  const result = await ledger.retractSource(sourceId, { reason, agent: actor, now });
   if (!result.accepted) throw new ClaimRefusal(result.problems.join("; "));
 }
