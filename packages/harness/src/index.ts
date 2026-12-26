@@ -324,6 +324,7 @@ export {
   answerDraftTask,
   type Briefing,
   judgeTask,
+  material,
   panelProposalTask,
   type ReviewTask,
   refereeTask,

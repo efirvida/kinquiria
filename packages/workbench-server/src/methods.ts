@@ -1401,6 +1401,11 @@ const proposalExtras = {
       source: object({ id: nonEmpty(), title: str(), library: nonEmpty() }),
     }),
   ),
+  /** An answer to reviewers: how many points they made, and those it does not quote whole. */
+  quotes: object({
+    points: int(),
+    missing: array(object({ point: int() }, { by: nonEmpty() })),
+  }),
   /** The person's words that asked for that change. */
   asked: str(),
   /** The map a suggested note goes on too. */

@@ -154,6 +154,11 @@ export interface HostApi {
   publishCells(cells: string | undefined): void;
   /** Asks the agent in the dock about the open file, or about `selection` of it; without a task the person writes it. Whether it was asked. */
   ask(task: string | undefined, selection?: string): Promise<boolean>;
+  /**
+   * Asks the agent in the conversation of the open file with a request of its own, which gets the id of the conversation. The
+   * Agent tab is shown when the request was taken; when it was refused, this rejects.
+   */
+  askWith(send: (sessionId: string) => Promise<unknown>): Promise<void>;
   /** Shows a tab of the dock, also when the dock is hidden. */
   showDock(tab: "agent" | "details" | "review" | "versions" | "work"): void;
   /** Opens a file of the project at a line. */

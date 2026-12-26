@@ -55,6 +55,10 @@ async function withProject(
     documents: { announce: () => undefined },
     signer: createSigner(() => "human:test"),
     changed: () => undefined,
+    quotes: (session, path) =>
+      session === "s7" && path === "answer.md"
+        ? { points: 2, missing: [{ by: "Reviewer 1", point: 2 }] }
+        : undefined,
   }).portFor(() => "s7");
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
@@ -164,6 +168,19 @@ test("a note is offered as a note of the agent; the application's folder and fil
     const change = { type: "create" as const, content: "x" };
     for (const path of [".kinquiria/x.json", ".git/config", "a.ipynb", "a.tex", "../out.txt"])
       await assert.rejects(offers.file({ path, change, why: "w" }), path);
+  }));
+
+test("a new file says which points of the reviewers it does not quote, when it is asked to answer them", () =>
+  withProject(async ({ offers, call }) => {
+    const change = { type: "create", content: "> One." } as const;
+    const answer = await offers.file({ path: "answer.md", change, why: "w" });
+    const other = await offers.file({ path: "other.md", change, why: "w" });
+    const ids = [answer.proposalId, other.proposalId];
+    const { suggestions } = await call("agent.suggestions", { ids });
+    assert.deepEqual(
+      suggestions.map(({ quotes }) => quotes),
+      [{ points: 2, missing: [{ by: "Reviewer 1", point: 2 }] }, undefined],
+    );
   }));
 
 test("what a call offers takes its place in the conversation, once; a blocked one does not", () => {

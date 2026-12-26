@@ -1388,6 +1388,10 @@ msgstr "{batch, plural, one {# referencia} other {# referencias}}"
 msgid "{blockedCount, plural, one {# blocked suggestion} other {# blocked suggestions}}"
 msgstr "{blockedCount, plural, one {# sugerencia bloqueada} other {# sugerencias bloqueadas}}"
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "{by}, point {point}"
+msgstr "{by}, punto {point}"
+
 #: src/renderer/views/discover/found.ts
 msgid "{capped} more that cite them are not listed: only the most cited ones of each work were read."
 msgstr "Otras {capped} que las citan no están en la lista: solo se leyeron las más citadas de cada obra."
@@ -2707,6 +2711,10 @@ msgstr "{played, plural, =2 {Dos revisores} =3 {Tres revisores} =4 {Cuatro revis
 msgid "{points, plural, one {# point} other {# points}}"
 msgstr "{points, plural, one {# punto} other {# puntos}}"
 
+#: src/renderer/views/agent/Suggested.tsx
+msgid "{points, plural, one {Checked: the point of the reviewers is quoted whole.} other {Checked: the # points of the reviewers are quoted whole.}}"
+msgstr "{points, plural, one {Comprobado: el punto de los revisores está citado entero.} other {Comprobado: los # puntos de los revisores están citados enteros.}}"
+
 #. placeholder {0}: forms.length
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "{preferredLabel} is now {0, plural, one {# separate keyword} other {# separate keywords}}."
@@ -3468,6 +3476,11 @@ msgstr "<0>No se encontró en las fuentes elegidas:</0> {text}"
 #: src/renderer/views/agent/GroundedAnswer.tsx
 msgid "<0>Not from the selected sources:</0> the agent answered without looking in them, so nothing here rests on a passage."
 msgstr "<0>No viene de las fuentes elegidas:</0> el agente respondió sin buscar en ellas, así que nada de esto se apoya en un pasaje."
+
+#. placeholder {0}: names.join("; ")
+#: src/renderer/views/agent/Suggested.tsx
+msgid "<0>Not quoted whole:</0> {0}."
+msgstr "<0>No citados enteros:</0> {0}."
 
 #. placeholder {0}: refusal.message
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -5208,6 +5221,18 @@ msgstr "Acciones de la respuesta"
 msgid "Answer each one apart"
 msgstr "Responder a cada una por separado"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Answer the reviewers"
+msgstr "Responder a los revisores"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Answer the reviewers."
+msgstr "Responde a los revisores."
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Answer the reviewers…"
+msgstr "Responder a los revisores…"
+
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Answer with a result, a change in the text, or say that it is a limitation."
 msgstr "Responde con un resultado, un cambio en el texto, o di que es una limitación."
@@ -5406,6 +5431,7 @@ msgstr "Pregúntame por este problema: quién lo ha trabajado, en qué condicion
 msgid "Ask something else…"
 msgstr "Preguntar otra cosa…"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/viewers/shared/askRow.ts
 #: src/renderer/views/agent/AskBox.tsx
 #: src/renderer/views/agent/StartPage.tsx
@@ -5905,6 +5931,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/SignDialog.tsx
@@ -6219,6 +6246,10 @@ msgstr "Modificado desde la última instantánea"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Changed their mind"
 msgstr "Cambió de opinión"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Changes since"
+msgstr "Cambios desde"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Changes, newest first"
@@ -11283,6 +11314,7 @@ msgstr "Unido con {joined}. Cambiar"
 msgid "Joining a word to a concept of your vocabulary"
 msgstr "Unir una palabra a un concepto de tu vocabulario"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Journal"
 msgstr "Revista"
@@ -11794,6 +11826,10 @@ msgstr "Permitir que el agente traduzca tu texto"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Let the agent’s commands run isolated"
 msgstr "Permite que las órdenes del agente se ejecuten aisladas"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Letter to the editor"
+msgstr "Carta al editor"
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Letters of the interface"
@@ -14137,6 +14173,10 @@ msgstr "Sin publicación"
 msgid "no version {version} of the voice is kept"
 msgstr "no se conserva la versión {version} de la voz"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "No version has a name yet"
+msgstr "Ninguna versión tiene nombre todavía"
+
 #: src/renderer/viewers/index.ts
 msgid "No viewer"
 msgstr "Sin visor"
@@ -14200,6 +14240,7 @@ msgid "none"
 msgstr "ninguno"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -15782,6 +15823,7 @@ msgstr "Abriendo {name}"
 msgid "Opening the PDF…"
 msgstr "Abriendo el PDF…"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Optional"
 msgstr "Opcional"
@@ -16064,6 +16106,10 @@ msgstr "Superada"
 msgid "Paste"
 msgstr "Pegar"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Paste all their comments here"
+msgstr "Pega aquí todos sus comentarios"
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Paste below"
 msgstr "Pegar debajo"
@@ -16289,6 +16335,10 @@ msgstr "Complementos encontrados"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Point"
 msgstr "Punto"
+
+#: src/renderer/views/agent/Suggested.tsx
+msgid "point {point}"
+msgstr "punto {point}"
 
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Point at another passage…"
@@ -20164,6 +20214,10 @@ msgstr "El agente no lo supo. Te necesita."
 msgid "The agent did not read it"
 msgstr "El agente no la leyó"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The agent drafts an answer to each point. You decide whether to keep it."
+msgstr "El agente redacta una respuesta a cada punto. Tú decides si la conservas."
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent ended without a search. Its conversation says why."
 msgstr "El agente terminó sin hacer ninguna búsqueda. Su conversación dice por qué."
@@ -20341,9 +20395,17 @@ msgstr "El agente sugiere, en {into}"
 msgid "The agent was asked. Its answer comes here as a suggestion."
 msgstr "Se le preguntó al agente. Su respuesta llega aquí como una sugerencia."
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The agent was not asked"
+msgstr "No se le pidió al agente"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent was not sure"
 msgstr "El agente no estaba seguro"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The agent writes a draft from your manuscript. You decide whether to keep it."
+msgstr "El agente escribe un borrador a partir de tu manuscrito. Tú decides si lo conservas."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent writes the searches, runs them and suggests which works are relevant. You decide."
@@ -20586,6 +20648,10 @@ msgstr "La columna del color tiene más de {MOST_GROUPS} valores, así que no se
 msgid "The columns are in Chart, on the right."
 msgstr "Las columnas están en Gráfico, a la derecha."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The comments are too long to be answered at once. Give those of one reviewer at a time."
+msgstr "Los comentarios son demasiado largos para responderlos de una vez. Da los de un revisor cada vez."
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "The complete ones, installed with your system. Needed for minted and other special packages."
 msgstr "Las completas, instaladas con tu sistema. Hacen falta para minted y otros paquetes especiales."
@@ -20710,6 +20776,7 @@ msgstr "El archivo cambió en el disco después de abrirse."
 msgid "The file changed outside the application"
 msgstr "El archivo ha cambiado fuera de la aplicación"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "The file changed outside."
 msgstr "El archivo cambió fuera de la aplicación."
@@ -21979,6 +22046,10 @@ msgstr "Hay {0} figuras; la revista admite {1}"
 #: src/renderer/views/files/check/words.ts
 msgid "There are {0} tables; the journal takes {1}"
 msgstr "Hay {0} tablas; la revista admite {1}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There are no comments to answer."
+msgstr "No hay comentarios que responder."
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "There are no themes yet."
@@ -24015,6 +24086,10 @@ msgstr "Lo que nadie pudo juzgar"
 msgid "What rests on it"
 msgstr "Qué se apoya en ella"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "What should the editor know?"
+msgstr "¿Qué debe saber el editor?"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent finds waits until you accept it."
 msgstr "Lo que encuentra el agente espera hasta que lo aceptas."
@@ -24070,6 +24145,10 @@ msgstr "Lo que dice el gráfico y el número de filas se escriben siempre en el 
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "What the graph shows"
 msgstr "Lo que muestra el grafo"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "What the reviewers wrote"
+msgstr "Lo que escribieron los revisores"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "What this LaTeX provides"
@@ -24614,6 +24693,18 @@ msgstr "Escribe primero la dirección"
 #: src/renderer/views/settings/Library.tsx
 msgid "Write the key, or the name of the variable that has it."
 msgstr "Escribe la clave, o el nombre de la variable que la tiene."
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Write the letter to the editor of {journal}."
+msgstr "Escribe la carta al editor de {journal}."
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Write the letter to the editor."
+msgstr "Escribe la carta al editor."
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Write the letter to the editor…"
+msgstr "Escribir la carta al editor…"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write them yourself…"

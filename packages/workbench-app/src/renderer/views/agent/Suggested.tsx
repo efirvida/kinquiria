@@ -87,6 +87,30 @@ const Kind = ({ note, change, map }: Suggestion) =>
     <Trans>a change in a file</Trans>
   );
 
+/** Whether an answer to reviewers has every point they made, as the server compared them. */
+function Quotes({ points, missing }: NonNullable<Suggestion["quotes"]>) {
+  const { t } = useLingui();
+  if (missing.length === 0)
+    return (
+      <SuggestionCheck icon="check">
+        {plural(points, {
+          one: "Checked: the point of the reviewers is quoted whole.",
+          other: "Checked: the # points of the reviewers are quoted whole.",
+        })}
+      </SuggestionCheck>
+    );
+  const names = missing.map(({ by, point }) =>
+    by === undefined ? t`point ${point}` : t`${by}, point ${point}`,
+  );
+  return (
+    <SuggestionCheck icon="alert" warn>
+      <Trans>
+        <b>Not quoted whole:</b> {names.join("; ")}.
+      </Trans>
+    </SuggestionCheck>
+  );
+}
+
 /** The note, the file or the change itself. */
 function Content({ suggestion, title }: { suggestion: Suggestion; title: string }) {
   const { t } = useLingui();
@@ -244,6 +268,7 @@ export function Suggested({ proposalId }: { proposalId: string }) {
           </Trans>
         </SuggestionCheck>
       )}
+      {suggestion.quotes !== undefined && <Quotes {...suggestion.quotes} />}
       {failure !== undefined && (
         <SuggestionCheck icon="alert" warn>
           {failure}

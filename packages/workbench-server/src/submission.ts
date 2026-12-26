@@ -15,6 +15,7 @@ import {
   type LatexDocument,
   type Span,
   sectionsOf,
+  titleOf,
 } from "@kinquiria/formats";
 import { suggestChange, workspacePath } from "@kinquiria/harness";
 import {
@@ -124,6 +125,8 @@ const finding = (
   values,
   passages,
 });
+
+export type SubmissionService = ReturnType<typeof createSubmissionService>;
 
 export function createSubmissionService(options: SubmissionOptions) {
   const store = createSubmissionStore(options.projectDir);
@@ -270,21 +273,38 @@ export function createSubmissionService(options: SubmissionOptions) {
     return [...new Map(out.toReversed().map((one) => [one.id, one])).values()].toReversed();
   }
 
-  async function claims(text: Read): Promise<Finding[]> {
+  /** The claims whose values the text gives, in the order of their first place. */
+  async function boundClaims(text: Read) {
     const { claims: known } = await options.ledger.claims();
-    const byId = new Map(known.map((one) => [one.id, one]));
+    const ids = new Set(known.map((one) => one.id));
     const places = new Map<string, Passage>();
     for (const match of text.document.visible.matchAll(/\\kqvalue\s*\{([^}/]+)\/[^}]*\}/g)) {
       const id = (match[1] as string).trim();
       const line = lineSpan(text.document.text, match.index);
-      if (byId.has(id) && !places.has(id)) places.set(id, passageOf(text, line));
+      if (ids.has(id) && !places.has(id)) places.set(id, passageOf(text, line));
     }
+    return Promise.all(
+      [...places].map(async ([id, at]) => {
+        const claim = await options.ledger.claim(id);
+        const of = (relation: string) => claim.evidence.filter((one) => one.relation === relation);
+        return {
+          id,
+          at,
+          claim,
+          supports: of("supports"),
+          against: of("refutes"),
+          notRun: Object.entries(claim.states).flatMap(([dimension, outcome]) =>
+            outcome === "not_run" ? [dimension] : [],
+          ),
+        };
+      }),
+    );
+  }
+  async function claims(text: Read): Promise<Finding[]> {
+    const bound = await boundClaims(text);
     const out: Finding[] = [];
     let supported = 0;
-    for (const [id, at] of places) {
-      const claim = await options.ledger.claim(id);
-      const of = (relation: string) => claim.evidence.filter((one) => one.relation === relation);
-      const [supports, against] = [of("supports"), of("refutes")];
+    for (const { id, at, claim, supports, against, notRun } of bound) {
       const values = {
         id,
         text: claim.text,
@@ -304,14 +324,11 @@ export function createSubmissionService(options: SubmissionOptions) {
       else if (new Set(supports.map((one) => one.target.id)).size === 1)
         say("claim_one_source", "look", [at, ...quoted(supports)]);
       else supported++;
-      const missing = Object.entries(claim.states).flatMap(([dimension, outcome]) =>
-        outcome === "not_run" ? [dimension] : [],
-      );
-      if (missing.length > 0)
-        say("claim_unchecked", "unchecked", [at], { dimensions: missing.join(",") });
+      if (notRun.length > 0)
+        say("claim_unchecked", "unchecked", [at], { dimensions: notRun.join(",") });
     }
     if (supported > 0) out.push(finding("claims_supported", "there", { n: `${supported}` }));
-    if (places.size === 0) out.push(finding("claims_none", "unchecked"));
+    if (bound.length === 0) out.push(finding("claims_none", "unchecked"));
     for (const span of claimLikeSentences(text.document, MOST_SENTENCES)) {
       const passage = passageOf(text, span);
       out.push(finding("sentence_unlinked", "look", {}, [passage], passage.quote));
@@ -736,6 +753,50 @@ export function createSubmissionService(options: SubmissionOptions) {
           );
           options.reviewChanged(text.path);
           return { path: text.path, proposalId: id };
+        }),
+      ),
+
+    /** What the project knows of a manuscript, for the texts that go with it to the journal. */
+    about: (path: string) =>
+      serial(() =>
+        domainAsync(async () => {
+          const text = await read(path);
+          const record = store.manuscript(text.path);
+          const { visible } = text.document;
+          const abstract = abstractOf(visible);
+          const values = new Map<string, string>(
+            (await listValues(options.ledgerRoots)).flatMap(({ entity, field, value }) =>
+              value === undefined ? [] : [[`${entity}/${field}`, value] as const],
+            ),
+          );
+          return {
+            path: text.path,
+            texts: text.texts,
+            title: titleOf(text.document.text),
+            /** With the numbers that the project keeps in the place of their names. */
+            abstract:
+              abstract &&
+              visible
+                .slice(abstract.from, abstract.to)
+                .replace(
+                  /\\kqvalue\s*\{([^}]*)\}/g,
+                  (macro, name: string) => values.get(name.trim()) ?? macro,
+                )
+                .trim(),
+            sections: sectionsOf(visible).map(({ title }) => title),
+            /** Every set of rules, the one chosen for this manuscript first. */
+            rules: store.rules
+              .all()
+              .sort((a, b) => Number(b.id === record.rules) - Number(a.id === record.rules)),
+            statement: statement(text, record).text,
+            claims: (await boundClaims(text)).map(({ id, claim, supports, against, notRun }) => ({
+              id,
+              text: claim.text,
+              passagesFor: supports.length,
+              passagesAgainst: against.length,
+              checksNotRun: notRun,
+            })),
+          };
         }),
       ),
 

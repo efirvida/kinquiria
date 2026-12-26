@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **445 methods** in 43 families and **44 events**. To count them
+At the time of writing the tables declare **447 methods** in 43 families and **44 events**. To count them
 again after a build:
 
 ```sh
@@ -130,7 +130,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `files.*` | 13 | The project tree, reading and writing files, search | `files.read2` |
 | `environments.*` | 13 | Python environments made with pixi | `environments.create` |
 | `console.*` | 13 | The console of a script: run, input, variables | `console.run` |
-| `submission.*` | 9 | Checks before submitting a manuscript | `submission.check` |
+| `submission.*` | 11 | Checks before submitting a manuscript, its letter to the editor and the answer to its reviewers | `submission.check` |
 | `settings.*` | 9 | Settings of the person and of the project | `settings.set` |
 | `import.*` | 8 | Import of a folder of PDFs | `import.folder.pick` |
 | `imports.*` | 8 | Documents waiting for review before they enter a library | `imports.promote` |

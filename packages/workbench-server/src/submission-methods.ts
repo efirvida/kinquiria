@@ -182,6 +182,8 @@ const view = object(
 
 const onItem = { path, list: nonEmpty(), item: int() };
 
+const asked = { sessionId: nonEmpty(), path, text: nonEmpty() };
+
 export const SUBMISSION_METHODS = {
   /** The check of a manuscript, the last or the one named, with what can be checked against. */
   "submission.get": { params: object({ path }, { check: nonEmpty() }), result: view },
@@ -226,6 +228,19 @@ export const SUBMISSION_METHODS = {
   "submission.statement.put": {
     params: object({ path }),
     result: object({ path, proposalId: nonEmpty() }),
+  },
+  /**
+   * Asks the agent, in this conversation, for a draft of the letter to the editor. `text`: what the conversation shows. The
+   * draft comes as a suggestion of the new file `target`.
+   */
+  "submission.letter": {
+    params: object({ ...asked }, { journal: nonEmpty(), note: nonEmpty() }),
+    result: object({ target: path }),
+  },
+  /** The same for the answer to what the reviewers wrote. `since`: a version with a name; what changed after it goes along. */
+  "submission.answer": {
+    params: object({ ...asked, comments: nonEmpty() }, { since: nonEmpty() }),
+    result: object({ target: path }),
   },
 } as const;
 

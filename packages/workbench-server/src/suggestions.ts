@@ -7,7 +7,13 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { normalize, sep } from "node:path";
-import { formatNote, isInsideApplicationFolder, layoutRelative, parseNote } from "@kinquiria/core";
+import {
+  formatNote,
+  isInsideApplicationFolder,
+  layoutRelative,
+  type ProposalRecord,
+  parseNote,
+} from "@kinquiria/core";
 import { placeOfReplacement } from "@kinquiria/formats";
 import {
   decideProposal,
@@ -58,6 +64,12 @@ export interface SuggestionsOptions {
   readonly maps?: Pick<ReturnType<typeof createMapSuggestions>, "cardNamed" | "placeOf" | "put">;
   /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
   readonly locked?: (path: string) => boolean;
+  /** What a new file leaves out of the comments of reviewers that this conversation was asked to answer in it. */
+  readonly quotes?: (
+    session: string,
+    path: string,
+    content: string,
+  ) => ProposalRecord["quotes"] | undefined;
   /** A suggestion on this file was made or decided. */
   readonly changed: (path: string) => void;
 }
@@ -139,6 +151,14 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       ...(proposal.model === undefined ? {} : { model: proposal.model }),
       ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
       ...(proposal.repeats === undefined ? {} : { repeats: proposal.repeats }),
+      ...(proposal.quotes === undefined
+        ? {}
+        : {
+            quotes: {
+              points: proposal.quotes.points,
+              missing: proposal.quotes.missing.map((one) => ({ ...one })),
+            },
+          }),
       ...(isBlocked(view) ? { blocked: true as const } : {}),
       ...(decision?.reason === undefined ? {} : { reason: decision.reason }),
       ...(decision?.changed === undefined
@@ -326,7 +346,14 @@ export function createSuggestionsService(options: SuggestionsOptions) {
         );
       if (/\.(ipynb|canvas|tex)$/i.test(target))
         throw new Error("This kind of file has its own tool: use the one for it.");
-      return make({ target, change, rationale: why });
+      const quotes =
+        change.type === "create" ? options.quotes?.(session(), target, change.content) : undefined;
+      return make({
+        target,
+        change,
+        rationale: why,
+        ...(quotes === undefined ? {} : { quotes }),
+      });
     },
     note: (input) => makeNote(session(), input),
     card: async ({ map, to, label, reference, page, why, ...note }) => {

@@ -25,6 +25,7 @@ export function MarkdownText({
   plain = false,
   wikilink,
   image,
+  link,
   page = false,
 }: {
   text: string /** Draw `[[Target]]` as the mockup's chip (a note's link to a claim or a note). */;
@@ -42,6 +43,8 @@ export function MarkdownText({
   wikilink?(target: string): ReactNode;
   /** Draw an image of the text as the caller does (a file of the project is read through the bridge). */
   image?(src: string, alt: string): ReactNode;
+  /** Draw a link to a file of the project as the caller does; without it, only its words are drawn. */
+  link?(address: string, words: ReactNode): ReactNode;
   /** The text is a page under the page's own `h1`: its headings start one level lower. */
   page?: boolean;
 }) {
@@ -111,13 +114,13 @@ export function MarkdownText({
                   [[{target}]]
                 </span>
               );
-            return href !== undefined && SAFE_LINK.test(href) ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            ) : (
-              <span>{children}</span>
-            );
+            if (href !== undefined && SAFE_LINK.test(href))
+              return (
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  {children}
+                </a>
+              );
+            return <span>{href && link ? link(href, children) : children}</span>;
           },
         }}
       >

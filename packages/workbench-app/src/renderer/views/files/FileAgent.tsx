@@ -33,6 +33,28 @@ export function useFileAgent() {
   const known = useRef(sessions);
   known.current = sessions;
 
+  const inSession = useCallback(
+    async (
+      path: string,
+      request: (sessionId: string) => Promise<unknown>,
+      choice?: ModelChoice,
+    ): Promise<void> => {
+      let sessionId = known.current[path];
+      if (sessionId === undefined) {
+        const created = await bridge.request("agent.session.create", {
+          kind: "research",
+          ...choice,
+        });
+        sessionId = created.sessionId;
+        const mine = sessionId;
+        setSessions((current) => ({ ...current, [path]: mine }));
+      }
+      await request(sessionId);
+      setFailure(undefined);
+      setPart(undefined);
+    },
+    [bridge],
+  );
   const send = useCallback(
     async (
       path: string,
@@ -42,30 +64,23 @@ export function useFileAgent() {
       choice?: ModelChoice,
     ): Promise<boolean> => {
       try {
-        let sessionId = known.current[path];
-        if (sessionId === undefined) {
-          const created = await bridge.request("agent.session.create", {
-            kind: "research",
-            ...choice,
-          });
-          sessionId = created.sessionId;
-          const mine = sessionId;
-          setSessions((current) => ({ ...current, [path]: mine }));
-        }
-        await bridge.request("agent.prompt", {
-          sessionId,
-          text,
-          about: contextOf(path, selection, line),
-        });
-        setFailure(undefined);
-        setPart(undefined);
+        await inSession(
+          path,
+          (sessionId) =>
+            bridge.request("agent.prompt", {
+              sessionId,
+              text,
+              about: contextOf(path, selection, line),
+            }),
+          choice,
+        );
         return true;
       } catch (error) {
         setFailure(messageOf(error));
         return false;
       }
     },
-    [bridge],
+    [bridge, inSession],
   );
   const ask = useCallback(
     (path: string, task: string | undefined, selection?: string) => {
@@ -76,7 +91,7 @@ export function useFileAgent() {
     },
     [send],
   );
-  return { sessions, failure, part, focus, send, ask };
+  return { sessions, failure, part, focus, send, ask, inSession };
 }
 
 /** The Agent tab of the dock of Files. */

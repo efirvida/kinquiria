@@ -171,7 +171,7 @@ export function FilesShell({
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
   const [lives, setLives] = useState<Partial<Record<GroupId, LiveContributions>>>({});
   const live = lives[current];
-  const askAgent = agent.ask;
+  const { ask: askAgent, inSession } = agent;
   // The person asked the agent from a menu: its tab is shown, also when the dock is hidden.
   const askAbout = useCallback(
     (path: string, task: string | undefined, selection?: string) => {
@@ -210,6 +210,13 @@ export function FilesShell({
           const about = path();
           return about === undefined ? Promise.resolve(false) : askAbout(about, task, selection);
         },
+        askWith: async (send) => {
+          const about = path();
+          if (about === undefined) return;
+          await inSession(about, send);
+          setDockTab("agent");
+          togglePanel("dock", false);
+        },
         openInSystem:
           native === undefined
             ? undefined
@@ -232,7 +239,7 @@ export function FilesShell({
       };
     };
     return { one: hostOf("one"), two: hostOf("two") };
-  }, [bridge, documents, askAbout, now]);
+  }, [bridge, documents, askAbout, inSession, now]);
 
   const { refresh } = tree;
   useEvent("files.changed", ({ paths }) => refresh(paths));

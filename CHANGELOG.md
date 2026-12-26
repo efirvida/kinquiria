@@ -46,6 +46,7 @@ No version has been released yet: everything below is in the source and will be 
 - The manuscript as one `.tex` for the journal, in a folder with its bibliography, its figures and its styles, which builds
   without the application.
 - A check before submission, and a review by other people sent and received as a file.
+- Drafts of the letter to the editor and of the answer to the reviewers, point by point, that the person accepts or rejects.
 - The writing voice of the project, learned from texts that the person chooses.
 
 ### Agent

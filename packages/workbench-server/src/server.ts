@@ -63,6 +63,7 @@ import { createKeywordVariantsService } from "./keyword-variants.js";
 import { createKeywordsService } from "./keywords.js";
 import { readKept } from "./kq-artifacts.js";
 import { createLedgerService } from "./ledger-service.js";
+import { createLetters } from "./letters.js";
 import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
 import { createLooking } from "./looking.js";
@@ -513,6 +514,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
     takenNotes: () => notes.takenNames(),
     bind: (labels) => noteTags.bind(labels),
+    quotes: (session, path, content) => letters.quotes(session, path, content),
     changed: (path) => {
       emit({ event: "suggestions.changed", data: { path } });
       if (path.toLowerCase().endsWith(".tex"))
@@ -1053,6 +1055,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     spent: application.usage.spent,
     language: grammarLanguage,
     changed: (path) => emit({ event: "submission.changed", data: { path } }),
+  });
+  const letters = createLetters({
+    submission,
+    history,
+    documents,
+    language: grammarLanguage,
+    tell: (sessionId, text, shown) => agent.prompt({ sessionId, text, shown }),
   });
   const references = createReferencesService({
     takenNotes: () => notes.takenNames(),
@@ -1597,6 +1606,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "submission.look": (params) => submission.look(params),
     "submission.statement": (params) => submission.statement(params),
     "submission.statement.put": (params) => submission.putStatement(params),
+    "submission.letter": (params) => letters.letter(params),
+    "submission.answer": (params) => letters.answer(params),
     "manuscript.ltex.remove": async () => {
       await grammar.stop();
       return application.table["manuscript.ltex.remove"]();

@@ -257,6 +257,8 @@ export const moreRows = (
     exportPdf?: (() => void) | undefined;
     exportTex(): void;
     check(): void;
+    writeLetter(): void;
+    answerReviewers(): void;
     suggesting: boolean;
     suggest(on: boolean): void;
     bar: boolean;
@@ -307,6 +309,18 @@ export const moreRows = (
     { label: i18n._(msg`Open a review that came back…`), run: act.openReview },
     "-",
     { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
+    {
+      label: i18n._(msg`Write the letter to the editor…`),
+      icon: "sparkle",
+      agent: true,
+      run: act.writeLetter,
+    },
+    {
+      label: i18n._(msg`Answer the reviewers…`),
+      icon: "sparkle",
+      agent: true,
+      run: act.answerReviewers,
+    },
     exports([{ label: i18n._(msg`One .tex for the journal…`), run: act.exportTex }, pdf]),
     ...host.openAs,
     "-",

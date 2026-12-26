@@ -56,7 +56,9 @@ const evidenceNote =
   "The checks were made by programs, not by opinion. A check that failed is a fact to explain; `not_checked` means that nobody looked, not that it is right.";
 
 /** Sections of data between marks that carry the hash of what they hold, so that nothing inside can close them. */
-function material(sections: readonly (readonly [title: string, content: unknown])[]): string {
+export function material(
+  sections: readonly (readonly [title: string, content: unknown])[],
+): string {
   const body = sections
     .filter(([, content]) => content !== undefined)
     .map(

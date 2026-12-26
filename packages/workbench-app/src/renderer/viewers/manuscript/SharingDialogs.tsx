@@ -10,6 +10,7 @@ import { Icon, type IconName } from "../../ui/Icon";
 import type { DocumentHandle, HostApi } from "../types";
 import type { ReceivedCopy, Sharing } from "./useSharing";
 import { dateText } from "./useVersions";
+import { useWork } from "./useWork";
 
 const listed = (parts: readonly string[]) =>
   new Intl.ListFormat(document.documentElement.lang || "en").format(parts);
@@ -20,27 +21,6 @@ const written = ({ suggestions, comments }: { suggestions: number; comments: num
       : []),
     ...(comments > 0 ? [plural(comments, { one: "# comment", other: "# comments" })] : []),
   ]);
-
-/** One request of a dialog: under way, or what it said when it could not be done. */
-function useWork(onDone: () => void) {
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  return {
-    busy,
-    failure,
-    run(work: () => Promise<boolean>) {
-      setBusy(true);
-      setFailure(undefined);
-      work().then(
-        (done) => (done ? onDone() : setBusy(false)),
-        (error: unknown) => {
-          setFailure(messageOf(error));
-          setBusy(false);
-        },
-      );
-    },
-  };
-}
 
 const Goes = ({ icon, children }: { icon: IconName; children: string }) => (
   <li>

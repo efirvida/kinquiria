@@ -1,8 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
+import { Field } from "../../../ui/Field";
 import { ChooseDialog } from "../../notes/ChooseDialog";
 import { baseName } from "../types";
 import type { Asking } from "./CheckPage";
@@ -137,27 +138,6 @@ function ReasonAsk({
         )}
       </Field>
     </Ask>
-  );
-}
-
-function Field({
-  label,
-  help,
-  children,
-}: {
-  label: string;
-  help?: string;
-  children(id: string): ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className="dialog-field">
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      {children(id)}
-      {help !== undefined && <p className="meta">{help}</p>}
-    </div>
   );
 }
 

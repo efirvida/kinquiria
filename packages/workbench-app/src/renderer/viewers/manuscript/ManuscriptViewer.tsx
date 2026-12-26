@@ -48,6 +48,7 @@ import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
 import { InsertBar, useInsertBar } from "./InsertBar";
 import { InsertDialog, type InsertKind } from "./InsertDialog";
+import { AnswerDialog, LetterDialog } from "./LetterDialogs";
 import { moreRows, runMarkKey, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
 import { objectAt, objectsOf, type TextObject } from "./objects";
@@ -612,6 +613,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   );
   const versions = useVersions(host, document, text);
   const [asked, setAsked] = useState<VersionAsk>();
+  /** The text for the journal that the agent is being asked for. */
+  const [drafting, setDrafting] = useState<"letter" | "answer">();
   const { compared } = versions;
   const cites = useCitedNames(host, compared === undefined ? undefined : text + compared.was);
   const names = useMemo<Names>(
@@ -693,6 +696,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               exportPdf: save,
               exportTex: sharing.flatten,
               check: () => host.openCheck(root ?? path),
+              writeLetter: () => setDrafting("letter"),
+              answerReviewers: () => setDrafting("answer"),
               suggesting: suggesting.on,
               suggest,
               bar,
@@ -1177,6 +1182,17 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           path={path}
           onClose={() => setAsked(undefined)}
           say={setSaid}
+        />
+      )}
+      {drafting === "letter" && (
+        <LetterDialog host={host} path={path} onClose={() => setDrafting(undefined)} />
+      )}
+      {drafting === "answer" && (
+        <AnswerDialog
+          host={host}
+          path={path}
+          versions={versions}
+          onClose={() => setDrafting(undefined)}
         />
       )}
       {inserting !== undefined && (

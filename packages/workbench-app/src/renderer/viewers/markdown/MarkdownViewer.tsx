@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { MarkdownText } from "../../ui/Markdown";
 import { ProjectImage } from "../../ui/ProjectImage";
+import { ProjectLink } from "../../ui/ProjectLink";
 import { baseName } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
 import { useTextTools } from "../shared/text/useTextTools";
@@ -95,6 +96,11 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
                 page
                 math
                 text={text}
+                link={(address, words) => (
+                  <ProjectLink from={path} address={address} open={host.openAt}>
+                    {words}
+                  </ProjectLink>
+                )}
                 image={(src, alt) => <ProjectImage from={path} src={src} alt={alt} />}
               />
             </div>

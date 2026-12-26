@@ -131,3 +131,13 @@ Accepted here means the design intent is accepted (README of this folder). By th
 5. **The reference style** is compared by its name in LaTeX, not with a CSL file (decision 1).
 6. **The statement** is made from the work of the whole project, not of one manuscript, because a conversation is tied to no manuscript.
 7. **Not built:** the measurement of decision 10. The page says that how often it is wrong has not been measured.
+
+## Amendment: the letter to the editor and the answer to the reviewers (2026-12-26)
+
+1. **Both are ordinary files beside the manuscript**, `cover-letter.md` and `answer-to-reviewers.md`, or the next free name. They have no page, format or store of their own. The person asks for them in the menu of the manuscript (`files-manuscript.html` #letter, #answer).
+2. **The server writes the request to the agent from the records:** the title, the abstract, the rules of the journal, the claims that the text gives values of with their evidence, and the statement on the use of AI when the journal asks for one or the manuscript has it. The comments of the reviewers go whole, as data and not as instructions, split into points by fixed rules. Where the points cannot be told apart, what one reviewer wrote is one point.
+3. **What changed is compared, not remembered:** the list of changes comes from a version with a name, because only those have the whole manuscript. With no version the agent may not say that something changed.
+4. **The agent suggests a new file, and nothing is written until the person accepts it.** What only the authors know is left in sight as `[to complete: …]`.
+5. **The answer is checked without a model:** each point has to be in its quotations, word for word. The suggestion names the points that are not. This says nothing about whether the answer is good, or whether a link is on the right change.
+6. **A link in a Markdown file to a file of the project opens it**, at the line after `#L`.
+7. **Not built:** taking the comments from a file (they are pasted), and the check of the points after the application was closed between the request and the draft.

@@ -546,6 +546,26 @@ export const takeReview = async (page: Page, app: LibraryApp): Promise<void> => 
   await page.getByText("The review of Priya Nair is in.").waitFor();
 };
 
+/** What the reviewers of the mockup wrote. */
+export const REVIEWS = "Reviewer 1\n1. The number of coupons differs between the abstract and the methods.\n2. Please say why the spectrum was chosen.\n\nReviewer 2\nThe discussion does not mention the scatter of batch B2.";
+/** The rules of the journal of the mockup, chosen in the last check. */
+export async function chooseJournal(app: LibraryApp): Promise<void> {
+  const { id: rules } = (await app.call("submission.rules.save", {
+    name: "Composite Structures",
+    source: "Guide for authors",
+    takenOn: "2026-12-03",
+    sections: [],
+    statements: ["Use of generative AI"],
+    formats: [],
+  })) as { id: string };
+  await app.call("submission.check", { path: "main.tex", rules });
+}
+export async function askFor(page: Page, row: "Write the letter to the editor…" | "Answer the reviewers…"): Promise<Locator> {
+  await button(page, "More for this manuscript").click();
+  await choose(page, row);
+  return page.getByRole("dialog");
+}
+
 /** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
 export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   versions("versions", (page) => compareWith(page)),
@@ -741,6 +761,24 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await page.getByRole("dialog").getByRole("button", { name: "Choose the folder…" }).click();
     await page.getByRole("status").filter({ hasText: "The folder is" }).waitFor();
   }),
+  state("letter", async (page, app) => {
+    await chooseJournal(app);
+    const dialog = await askFor(page, "Write the letter to the editor…");
+    await expect(dialog.getByRole("textbox", { name: "Journal" })).toHaveValue("Composite Structures");
+  }),
+  state("letter-no-journal", async (page) => void (await askFor(page, "Write the letter to the editor…"))),
+  ...(["answer", "answer-empty", "answer-no-version"] as const).map((name) =>
+    state(name, async (page, app) => {
+      if (name !== "answer-no-version") {
+        await seedVersions(app);
+        // The list of versions is read when the paper is opened.
+        await page.reload();
+        await openPaper(page);
+      }
+      const dialog = await askFor(page, "Answer the reviewers…");
+      if (name !== "answer-empty") await dialog.getByRole("textbox", { name: "What the reviewers wrote" }).fill(REVIEWS);
+    }),
+  ),
   state("menu-build", async (page) => buildState(page).click()),
   ...(
     [

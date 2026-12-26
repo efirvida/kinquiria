@@ -201,6 +201,7 @@ export async function proposeChange(
     readonly promptVersion?: string;
     /** The words of a source that the change repeats: it is kept to be seen, and it cannot be accepted. */
     readonly repeats?: ProposalRecord["repeats"];
+    readonly quotes?: ProposalRecord["quotes"];
   },
   context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
@@ -237,6 +238,7 @@ export async function proposeChange(
     ...(request.repeats === undefined || request.repeats.length === 0
       ? {}
       : { repeats: request.repeats }),
+    ...(request.quotes === undefined ? {} : { quotes: request.quotes }),
   });
   writeOnce(fileOf(request, proposal.id), proposal);
   return viewOf(request, proposal);
@@ -579,6 +581,7 @@ export async function undoDecision(
       ...(proposal.model === undefined ? {} : { model: proposal.model }),
       ...(proposal.promptVersion === undefined ? {} : { promptVersion: proposal.promptVersion }),
       ...(proposal.repeats === undefined ? {} : { repeats: proposal.repeats }),
+      ...(proposal.quotes === undefined ? {} : { quotes: proposal.quotes }),
     },
     { author: proposal.author, ...(context.now === undefined ? {} : { now: context.now }) },
   );

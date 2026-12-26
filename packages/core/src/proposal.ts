@@ -62,6 +62,16 @@ export interface ProposalRepeat {
   readonly source: { readonly id: string; readonly title: string; readonly library: string };
 }
 
+/**
+ * An answer to reviewers beside what they wrote (ADR-0023, amendment of 2026-12-26): how many points they made, and those that
+ * the text does not quote whole.
+ */
+export interface ProposalQuotes {
+  readonly points: number;
+  /** `by`: the reviewer as the comments name them, when they do; `point`: its number among theirs. */
+  readonly missing: readonly { readonly by?: string; readonly point: number }[];
+}
+
 export interface ProposalRecord {
   readonly schemaVersion: 1;
   readonly kind: "proposal";
@@ -90,6 +100,7 @@ export interface ProposalRecord {
   readonly promptVersion?: string;
   /** What it repeats of a source: such a change is kept to be seen, and it cannot be accepted. */
   readonly repeats?: readonly ProposalRepeat[];
+  readonly quotes?: ProposalQuotes;
 }
 
 export interface ProposalDecisionRecord {
@@ -240,6 +251,20 @@ export function validateProposal(value: unknown): readonly ValidationProblem[] {
       for (const key of ["id", "title", "library"] as const)
         text(from[key], `$.repeats[${i}].source.${key}`, problems, key === "title");
     });
+  }
+  if (value.quotes !== undefined) {
+    const { points, missing } = isObject(value.quotes) ? value.quotes : {};
+    if (!Number.isInteger(points) || (points as number) < 1)
+      problems.push({ path: "$.quotes.points", message: "must be a number of points" });
+    if (!Array.isArray(missing))
+      problems.push({ path: "$.quotes.missing", message: "must list the points that are missing" });
+    else
+      missing.forEach((one: unknown, i: number) => {
+        const { by, point } = isObject(one) ? one : {};
+        if (by !== undefined) text(by, `$.quotes.missing[${i}].by`, problems, false);
+        if (!Number.isInteger(point) || (point as number) < 1)
+          problems.push({ path: `$.quotes.missing[${i}].point`, message: "must be a number" });
+      });
   }
   if (value.card !== undefined) {
     const card = isObject(value.card) ? value.card : {};
