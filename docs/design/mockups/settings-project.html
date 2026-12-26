@@ -15,7 +15,7 @@
 <script src="palette.js" defer></script>
 </head>
 <body data-state="rest">
-<!-- States: #rest (default), #conflict (the file was changed by hand while the person was writing), #long (more than the agent gets at once), #broken (the file cannot be read). -->
+<!-- States: #rest (default), #conflict (the file was changed by hand while the person was writing), #long (more than the agent gets at once), #broken (the file cannot be read), #voice-few (too few texts to learn how it is written), #voice (learned and written), #voice-texts (the dialog that chooses the texts). -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
@@ -83,7 +83,7 @@
 
           <div class="callout" role="alert" data-s="broken"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div class="grow"><p><strong>The file of the project cannot be read, so nothing here can be changed.</strong></p><p class="meta"><span class="mono">.kinquiria/project.yaml</span>: project.yaml: project.title is required</p></div><button class="btn btn-sm" type="button">Open the file</button></div>
           <div class="callout" role="status" data-s="long"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p class="grow">This is more than the agent gets at the start of a conversation. It looks for the rest when it needs it: write first what matters most, or make it shorter.</p></div>
-          <section class="set-section" id="about" aria-labelledby="about-title" data-s="rest conflict long">
+          <section class="set-section" id="about" aria-labelledby="about-title" data-s="rest conflict long voice-few voice">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="about-title">The project</h2></div></div>
             <div class="card rows">
               <div class="set-row"><div><p class="row-title"><label for="p-title">Title</label></p><p class="meta">Its folder keeps its own name.</p></div><div class="ctl"><input class="input" id="p-title" type="text" autocomplete="off" value="Fatigue of blades in glass fibre"></div></div>
@@ -93,7 +93,7 @@
                 <div class="ref-actions"><button class="btn btn-sm btn-primary" type="button">Keep mine</button><button class="btn btn-sm" type="button">Use the other one</button></div></div></section>
             </div>
           </section>
-          <section class="set-section" id="rules" aria-labelledby="rules-title" data-s="rest conflict long">
+          <section class="set-section" id="rules" aria-labelledby="rules-title" data-s="rest conflict long voice-few voice">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="rules-title">Rules for the agent</h2></div></div>
             <div class="card rows">
               <div class="set-row is-text"><div><p class="row-title"><label for="p-rules">What it must always respect</label></p><p class="meta">One on each line: units, names of samples, what must not be mixed.</p></div><textarea class="textarea" id="p-rules" rows="4">Stress in MPa and life in cycles, never normalised
@@ -101,14 +101,40 @@ Batch B2 was cured at 60 °C: do not pool it with B1
 British spelling in the manuscript</textarea></div>
             </div>
           </section>
-          <section class="set-section" id="libraries" aria-labelledby="libraries-title" data-s="rest conflict long">
+          <section class="set-section" id="written" aria-labelledby="written-title" data-s="rest conflict long voice-few voice">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="written-title">How the texts are written</h2><p class="meta">The agent follows it when it writes for you: the manner, never the sentences of anybody, and never what is claimed.</p></div></div>
+            <div class="card rows" data-s="rest conflict long">
+              <div class="set-row"><div><p class="row-title">Nothing is written here yet</p><p class="meta">It can be learned by counting in your texts and in the articles of your library. Learning sends nothing out of this computer.</p></div><div class="ctl"><button class="btn btn-sm" type="button" data-open="dlg-voice-texts">Learn from texts…</button><button class="btn btn-ghost btn-sm" type="button">Write it yourself</button></div></div>
+            </div>
+            <div class="card rows" data-s="voice-few">
+              <div class="set-row"><div><p class="row-title">Too few texts to say how it is written</p><p class="meta">There are 3 articles with their full text; at least 5 are needed, or one text of yours.</p></div><div class="ctl"><button class="btn btn-sm" type="button" data-open="dlg-voice-texts">Learn from texts…</button><button class="btn btn-ghost btn-sm" type="button">Write it yourself</button></div></div>
+            </div>
+            <div class="card rows" data-s="voice">
+              <div class="set-row is-text"><div><p class="row-title"><label for="p-voice">The whole text</label></p></div><textarea class="textarea" id="p-voice" rows="5">Sentences have about 22 words; most have between 15 and 30.
+Paragraphs have about 110 words.
+Authors are named in the sentence when their work is cited: the name is part of what is said.
+British spelling.</textarea></div>
+              <details class="adv-row is-folded" id="written-sections">
+                <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">By section</span><span class="meta hint">Introduction, methods, results, discussion</span></summary>
+                <div class="adv-body">
+              <div class="set-row is-text"><div><p class="row-title"><label for="p-voice-introduction">Introduction</label></p></div><textarea class="textarea" id="p-voice-introduction" rows="2">It is written in the present tense.</textarea></div>
+              <div class="set-row is-text"><div><p class="row-title"><label for="p-voice-methods">Methods</label></p></div><textarea class="textarea" id="p-voice-methods" rows="2">The passive is the usual form: about 71 of every hundred sentences.
+It is written in the past tense.</textarea></div>
+              <div class="set-row is-text"><div><p class="row-title"><label for="p-voice-results">Results</label></p></div><textarea class="textarea" id="p-voice-results" rows="2">It is written in the past tense.</textarea></div>
+              <div class="set-row is-text"><div><p class="row-title"><label for="p-voice-discussion">Discussion</label></p></div><textarea class="textarea" id="p-voice-discussion" rows="2">The first person is common: about 38 of every hundred sentences say we or our.</textarea></div>
+                </div>
+              </details>
+              <div class="set-row"><div><p class="row-title">Learned from 2 texts of yours</p><p class="meta">Dec 20. There are also 31 articles of your library, counted apart.</p></div><div class="ctl"><button class="btn btn-sm" type="button" data-open="dlg-voice-texts">Learn from texts…</button><div class="menu-anchor"><button class="btn btn-ghost btn-sm" type="button" data-menu="voice-versions">Earlier versions</button><div class="menu" id="voice-versions" role="menu" aria-label="Earlier versions" hidden><button class="menu-item" type="button" role="menuitem">Dec 20, 16:40</button><button class="menu-item" type="button" role="menuitem">Dec 18, 09:12</button></div></div></div></div>
+            </div>
+          </section>
+          <section class="set-section" id="libraries" aria-labelledby="libraries-title" data-s="rest conflict long voice-few voice">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="libraries-title">What each library is for</h2><p class="meta">So that the agent looks first in the right one.</p></div><a class="btn btn-sm" href="library-manager.html">Choose the libraries</a></div>
             <div class="card rows">
               <div class="set-row"><div><p class="row-title"><label for="p-lib0">Fatigue of composites</label></p></div><div class="ctl"><input class="input" id="p-lib0" type="text" autocomplete="off" value="Papers of this project"></div></div>
               <div class="set-row"><div><p class="row-title"><label for="p-lib1">Lab library</label></p></div><div class="ctl"><input class="input" id="p-lib1" type="text" autocomplete="off" value="Standards and test methods"></div></div>
             </div>
           </section>
-          <details class="adv is-folded" id="adv" data-s="rest conflict long">
+          <details class="adv is-folded" id="adv" data-s="rest conflict long voice-few voice">
             <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Field, languages, citation style</span></summary>
             <details class="adv-row is-folded" id="details">
               <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Field, languages, citation style</span><span class="meta hint"></span></summary>
@@ -130,6 +156,24 @@ British spelling in the manuscript</textarea></div>
   <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
+<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-voice-texts" role="dialog" aria-modal="true" aria-labelledby="dlg-voice-t">
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="dlg-voice-t">Learn how it is written</h2>
+  <p class="dlg-text">Yours count first. The text you have now is kept as an earlier version.</p>
+  <div class="field-label" id="voice-own">Your texts</div>
+  <div class="choices" role="group" aria-labelledby="voice-own">
+      <label class="choice"><input type="checkbox" checked><span><span class="row-title">main.tex</span><span class="meta">4,180 words</span></span></label>
+      <label class="choice"><input type="checkbox" checked><span><span class="row-title">thesis-chapter-3.tex</span><span class="meta">9,640 words</span></span></label>
+  </div>
+  <button class="btn btn-ghost btn-sm" type="button">Add a text of yours…</button>
+  <div class="field-label" id="voice-field">Articles of your library with their full text</div>
+  <div class="choices" role="group" aria-labelledby="voice-field" style="max-height: 40vh; overflow: auto">
+      <label class="choice"><input type="checkbox" checked><span><span class="row-title">Fatigue life prediction of composite joints under variable amplitude loading</span><span class="meta">Okonkwo 2019</span></span></label>
+      <label class="choice"><input type="checkbox" checked><span><span class="row-title">Size effects in the static strength of adhesive joints</span><span class="meta">Brandt 2021</span></span></label>
+      <label class="choice"><input type="checkbox"><span><span class="row-title">A handbook of test methods</span><span class="meta">Lab library</span></span></label>
+  </div>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Learn from 4 texts</button></div>
+</section></div>
 <script src="settings.js"></script>
 </body>
 </html>
