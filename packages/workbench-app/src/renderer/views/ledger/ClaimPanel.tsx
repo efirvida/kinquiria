@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
-import { goFile, HREF } from "../../route";
+import { goFile, goNotebook, HREF } from "../../route";
 import { Reason } from "../../ui/AgentModel";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
@@ -34,7 +34,17 @@ function EvidenceItem({ line }: { line: Evidence }) {
   return (
     <div className="lg-ev">
       {quote !== undefined && <blockquote className="quote">“{quote}”</blockquote>}
-      {target.file !== undefined ? (
+      {target.notebook !== undefined ? (
+        <a
+          href={HREF.notebook}
+          onClick={(event) => {
+            event.preventDefault();
+            goNotebook(target.notebook as string);
+          }}
+        >
+          {t`Your result: ${name}`}
+        </a>
+      ) : target.file !== undefined ? (
         <a href={HREF.files} onClick={() => goFile(target.file as string)}>
           {t`Your result: ${name}`}
         </a>

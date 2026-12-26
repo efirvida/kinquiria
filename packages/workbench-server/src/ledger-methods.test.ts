@@ -319,8 +319,10 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
       title: "Lives of the coupons",
       file: artifact.path,
       from: line?.target.from,
+      notebook: line?.target.notebook,
     });
     assert.match(line?.target.from ?? "", /, cell 2$/);
+    assert.match(line?.target.notebook ?? "", /\.ipynb$/);
     assert.equal(line?.validity.outcome, "pass");
     assert.deepEqual(JSON.parse(readFileSync(admitted, "utf8")).byteHash, artifact.hash);
     assert.match(

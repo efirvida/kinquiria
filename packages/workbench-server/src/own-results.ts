@@ -50,6 +50,12 @@ function madeIn(source: Provenance | undefined): string | undefined {
   return source.script === undefined ? undefined : basename(source.script);
 }
 
+/** The notebook a kept file came out of, to open it there; nothing for what a script or a chart made. */
+export function notebookOf(projectDir: string, file: string): string | undefined {
+  const made = recordOf(listArtifacts(projectDir), file)?.source;
+  return made !== undefined && "notebook" in made ? made.notebook : undefined;
+}
+
 /** A result by its reference. `source` is the qualified reference of the work it was read from. */
 export function ownResult(projectDir: string, id: string): OwnResult | undefined {
   const reference = listReferences(projectDir).find((one) => one.id === id);

@@ -99,6 +99,8 @@ export interface LedgerServiceOptions {
   readonly kept: (file: string, hash: string) => Promise<KeptFile>;
   /** What the same cell or chart gave after this file. */
   readonly newerResult: (file: string) => string | undefined;
+  /** The notebook this file came out of. */
+  readonly notebookOf?: (file: string) => string | undefined;
   /** What a person calls a reference ("Okonkwo 2019"); undefined when no library has it. */
   /** A reference as a sentence cites it ("Okonkwo et al. 2019"), and as a cell of a table names it ("Okonkwo 2019"). */
   readonly sourceName: (qualifiedRef: string) => string | undefined;
@@ -245,6 +247,11 @@ export function createLedgerService(options: LedgerServiceOptions) {
   const newerOf = (file: string | undefined) => {
     const newer = file === undefined ? undefined : options.newerResult(file);
     return newer === undefined ? {} : { newer };
+  };
+
+  const notebookOf = (file: string | undefined) => {
+    const notebook = file === undefined ? undefined : options.notebookOf?.(file);
+    return notebook === undefined ? {} : { notebook };
   };
 
   /** Looks for a passage in the text of its PDF, with no model; `undefined` when the library does not have the PDF. */
@@ -534,6 +541,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
               ...line.target,
               ...(line.target.kind === "source" ? referenceOf(library, line.target) : {}),
               ...newerOf(line.target.file),
+              ...notebookOf(line.target.file),
             },
             ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),
           })),

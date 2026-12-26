@@ -9,6 +9,9 @@ import { KIND } from "./note-kind";
 import { kindOfNote, NO_FILTER, type NoteEntry, shownNotes } from "./note-list";
 import { mapName } from "./note-text";
 
+/** What a dragged row of a note carries: its path, for the map that takes it. */
+export const DRAGGED_NOTE = "application/x-kinquiria-note";
+
 type MapFile = Methods["map.list"]["result"]["maps"][number];
 
 /**
@@ -146,6 +149,7 @@ export function NotesSide({
                         : noteHref(one.path)
                     }
                     title={one.place === undefined ? said : `${said}: ${one.place.label}`}
+                    onDragStart={(event) => event.dataTransfer.setData(DRAGGED_NOTE, one.path)}
                     onContextMenu={(event) => {
                       event.preventDefault();
                       setMenu({

@@ -12,6 +12,7 @@ import {
 import { type MouseEvent, type RefObject, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { DRAGGED_NOTE } from "../notes/NotesSide";
 import { facing, type MapEdge, type MapNode, spreadEnds } from "./canvas";
 import { EDGE_TYPES, NODE_TYPES, useActions } from "./nodes";
 import type { useMap } from "./useMap";
@@ -69,6 +70,7 @@ export function MapCanvas({
   canvasRows,
   onOpen,
   onNewText,
+  onDropNote,
   minimap,
   onMinimap,
   suggested,
@@ -88,6 +90,8 @@ export function MapCanvas({
   /** What Enter does on a card that has no words of its own to write. */
   onOpen(id: string): void;
   onNewText(at: Point): void;
+  /** A note was dragged from the side panel and left at this place. */
+  onDropNote(path: string, at: Point): void;
   minimap: boolean;
   onMinimap(open: boolean): void;
   /** The cards the agent suggests: drawn with the map's, and apart from them. */
@@ -391,6 +395,18 @@ export function MapCanvas({
         edges={edges}
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
+        onDragOver={(event) => {
+          if (!event.dataTransfer.types.includes(DRAGGED_NOTE)) return;
+          event.preventDefault();
+          // What a dragged link allows on every system; the note itself is not moved.
+          event.dataTransfer.dropEffect = "copy";
+        }}
+        onDrop={(event) => {
+          const path = event.dataTransfer.getData(DRAGGED_NOTE);
+          if (path === "") return;
+          event.preventDefault();
+          onDropNote(path, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+        }}
         onNodesChange={(changes) => {
           const own: NodeChange<MapNode>[] = [];
           for (const change of changes) {

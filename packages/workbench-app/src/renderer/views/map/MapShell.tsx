@@ -144,6 +144,13 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   /** Where a card goes that nobody gave a place: the middle of what is seen, or beside it when a card is there. */
   const free = () => freePlace(map.nodes, center.current());
   const newText = (at: Point) => write(add({ text: "" }, at));
+  /** A note left on the map: one that is already there is shown, not put twice. */
+  const dropNote = (path: string, at: Point) => {
+    const dropped = cards.notes.get(path);
+    if (dropped === undefined) return;
+    if (cardWith(path) === undefined) add(cardOfNote(dropped), at);
+    else if (map.path !== undefined) window.location.hash = mapHref(map.path, path);
+  };
   const askAbout = (words: string): MenuRow => ({
     label: words,
     icon: "sparkle",
@@ -625,6 +632,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                   canvasRows={canvasRows}
                   onOpen={openCard}
                   onNewText={newText}
+                  onDropNote={dropNote}
                   minimap={minimap}
                   onMinimap={setMinimap}
                   suggested={suggested}

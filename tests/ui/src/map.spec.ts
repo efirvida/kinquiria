@@ -158,6 +158,28 @@ test("a note is chosen in the side panel: its card is selected; one that has no 
   expect(disk(app).nodes.at(-1)).toMatchObject({ type: "file", file: layoutRelative("notes", "not-on-the-map.md") });
 });
 
+test("a note is dragged from the side panel to the place where it is left; a second time it is only shown", async ({ page, app }) => {
+  await app.call("notes.create", { title: "Not on the map" });
+  await openMap(page, app);
+  const row = page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /Not on the map/ });
+  const box = await canvasOf(page).boundingBox();
+  if (box === null) throw new Error("the canvas has no place on the screen");
+  const at = { x: Math.round(box.width * 0.7), y: Math.round(box.height * 0.85) };
+  await row.dragTo(canvasOf(page), { targetPosition: at });
+  await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  const card = await page.locator(".react-flow__node").last().boundingBox();
+  if (card === null) throw new Error("the card is not drawn");
+  // Its middle is where the pointer left it.
+  expect(Math.abs(card.x + card.width / 2 - box.x - at.x)).toBeLessThan(4);
+  expect(Math.abs(card.y + card.height / 2 - box.y - at.y)).toBeLessThan(4);
+  await row.dragTo(canvasOf(page), { targetPosition: { x: at.x - 60, y: at.y - 40 } });
+  await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  await expect(details(page).getByRole("heading", { level: 2, name: "Not on the map" })).toBeVisible();
+  await saveWithKeys(page);
+  await expect(unsaved(page)).toHaveCount(0);
+  expect(disk(app).nodes.at(-1)).toMatchObject({ type: "file", file: layoutRelative("notes", "not-on-the-map.md") });
+});
+
 test("a reference, a claim and a file are chosen from the project and become cards", async ({ page, app }) => {
   await seedLedger(app.fixture.thesisRoot);
   await openMap(page, app);
