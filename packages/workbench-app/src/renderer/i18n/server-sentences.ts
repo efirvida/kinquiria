@@ -337,6 +337,8 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "this review file is damaged: something in it is not valid": msg({ message: "this review file is damaged: something in it is not valid" }),
   "this review file was made by a later version of the application": msg({ message: "this review file was made by a later version of the application" }),
   "this review is of a manuscript that was not sent from this project": msg({ message: "this review is of a manuscript that was not sent from this project" }),
+  "this suggestion does not wait any more": msg({ message: "this suggestion does not wait any more" }),
+  "this suggestion is being installed": msg({ message: "this suggestion is being installed" }),
   "too many artifacts of that name": msg({ message: "too many artifacts of that name" }),
   "too many notes of that title": msg({ message: "too many notes of that title" }),
   "undoing a decision needs the person's confirmation": msg({ message: "undoing a decision needs the person's confirmation" }),

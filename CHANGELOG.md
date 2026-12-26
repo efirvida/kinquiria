@@ -33,6 +33,8 @@ No version has been released yet: everything below is in the source and will be 
 
 - Jupyter notebooks and scripts, run in Python environments made with pixi for the project. A kept figure or table
   remembers the run that made it.
+- The agent can suggest a package that the code needs. You see what would change in the environment, and it is installed
+  only if you accept.
 - What the agent runs is isolated from the rest of the computer. If the system does not allow that, it does not run, and
   Settings says why and what to do.
 

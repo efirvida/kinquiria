@@ -3768,6 +3768,40 @@ export const METHODS = {
     params: object({ name: nonEmpty(), packages: array(nonEmpty()) }),
     result: environmentsResult,
   },
+  // The packages the agent suggests for an environment, and that wait for the person (ADR-0061). `exists`: false when accepting
+  // would make the environment. `installing`: it was accepted and is on its way.
+  "environments.suggestions": {
+    params: empty,
+    result: object({
+      suggestions: array(
+        object(
+          {
+            id: nonEmpty(),
+            environment: nonEmpty(),
+            exists: bool(),
+            packages: array(nonEmpty()),
+            reason: nonEmpty(),
+            ts: nonEmpty(),
+          },
+          { language: oneOf(["python", "r"]), installing: lit(true) },
+        ),
+      ),
+    }),
+  },
+  // What would change if one were accepted, as pixi works it out: nothing is installed. `sizeBytes`: what is downloaded.
+  "environments.suggestion.preview": {
+    params: object({ id: nonEmpty() }),
+    result: object({
+      exists: bool(),
+      manifest: object({ before: str(), after: str() }),
+      added: array(object({ name: nonEmpty(), version: str() }, { sizeBytes: num() })),
+      changed: array(object({ name: nonEmpty(), from: str(), to: str() })),
+      removed: array(nonEmpty()),
+    }),
+  },
+  // The person's decision. An accepted one answers when it is installed; one that could not be installed waits again.
+  "environments.suggestion.accept": { params: object({ id: nonEmpty() }), result: empty },
+  "environments.suggestion.reject": { params: object({ id: nonEmpty() }), result: empty },
   // Asks an address, once, whether it has the packages of conda-forge. It saves nothing.
   "environments.mirror.test": {
     params: object({ address: nonEmpty() }),

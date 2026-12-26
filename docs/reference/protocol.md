@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **440 methods** in 43 families and **44 events**. To count them
+At the time of writing the tables declare **444 methods** in 43 families and **44 events**. To count them
 again after a build:
 
 ```sh

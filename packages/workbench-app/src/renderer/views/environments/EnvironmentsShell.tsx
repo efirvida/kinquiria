@@ -11,6 +11,7 @@ import { runtime, runtimeOf, shortVersion } from "../notebook/language";
 import { EnvironmentForm } from "./EnvironmentForm";
 import { EnvironmentPage } from "./EnvironmentPage";
 import { size } from "./format";
+import { PackageSuggestions, usePackageSuggestions } from "./PackageSuggestions";
 import { takeWanted } from "./wanted";
 
 /** The environments code runs in, inside Analysis (environments.html): the list in the side panel, and the chosen one in the middle. */
@@ -30,6 +31,11 @@ export function EnvironmentsShell() {
   const [wanted] = useState(takeWanted);
   const [picked, setPicked] = useState<string>();
   const list = useRef<HTMLUListElement>(null);
+  const suggested = usePackageSuggestions();
+  const reviews = suggested.cards.length > 0;
+  // What waits for the person is shown first, until they choose.
+  const [panel, setPanel] = useState<"agent" | "review">();
+  const shown = reviews ? (panel ?? "review") : "agent";
   const environments = status.data?.environments ?? [];
   const chosen =
     environments.find((env) => env.name === picked) ??
@@ -169,18 +175,42 @@ export function EnvironmentsShell() {
         )}
       </main>
       <aside className="dock an-dock" aria-label={t`Dock`}>
-        <Tabs
+        <Tabs<"agent" | "review">
           prefix="dock"
           label={t`Dock panels`}
-          tabs={[{ id: "agent", label: t`Agent`, icon: "sparkle" }]}
-          selected="agent"
-          onSelect={() => undefined}
+          tabs={[
+            { id: "agent", label: t`Agent`, icon: "sparkle" },
+            ...(reviews
+              ? [
+                  {
+                    id: "review" as const,
+                    label: t`Review`,
+                    icon: "list-checks" as const,
+                    ...(suggested.waiting > 0 ? { count: suggested.waiting } : {}),
+                  },
+                ]
+              : []),
+          ]}
+          selected={shown}
+          onSelect={setPanel}
         />
+        {reviews && (
+          <div
+            className="dock-body"
+            role="tabpanel"
+            id="panel-dock-review"
+            aria-labelledby="tab-dock-review"
+            hidden={shown !== "review"}
+          >
+            <PackageSuggestions {...suggested} />
+          </div>
+        )}
         <div
           className="dock-body"
           role="tabpanel"
           id="panel-dock-agent"
           aria-labelledby="tab-dock-agent"
+          hidden={shown !== "agent"}
         >
           {chosen !== undefined && (
             <PlaceAgent

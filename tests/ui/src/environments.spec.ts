@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { rmSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+import { proposePackages } from "../../../packages/harness/dist/index.js";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
 import { toolbar } from "./notebook-cells.ts";
 
@@ -257,5 +258,71 @@ test.describe("adding a package", () => {
     expect(after.environments[0]?.lockDigest).toBe(before?.lockDigest);
     expect(after.environments[0]?.ready).toBe(true);
     expect(after.creating).toBeUndefined();
+  });
+});
+
+/** What the agent suggests (environments.html, Review): it says what would change, and only the person installs. */
+test.describe("packages the agent suggests", () => {
+  test.use({ environments: true });
+  const suggest = (app: LibraryApp, packages: string[], more: object = {}) =>
+    proposePackages(app.fixture.projectDir, { packages, reason: "It reads the `.msh` files in `data/`.", ...more }, { model: "test-model" });
+  const review = (page: Page) => page.getByRole("region", { name: "Suggestions" });
+  const tab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name });
+
+  test("For you leads to it, the person reads what would change, accepts, and it is installed", async ({ page, app }) => {
+    const seen = await watch(page, app.origin);
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+    await openApp(page, app, "#/environments");
+    // Nothing waits: there is no Review to look at.
+    await expect(tab(page, /Agent/)).toBeVisible();
+    await expect(tab(page, /Review/)).toHaveCount(0);
+    suggest(app, ["meshio"]);
+    await openApp(page, app, "#/files");
+    await page.reload();
+    await page.getByRole("button", { name: /^For you/ }).click();
+    await page.getByRole("dialog", { name: "For you" }).getByRole("link", { name: /Add meshio to fatigue-fe/ }).click();
+    const card = review(page).getByRole("article", { name: "Suggestion: add meshio" });
+    await expect(card).toContainText("Add meshio to fatigue-fe. It reads the .msh files in data/.");
+    await expect(card).toContainText("1 package, 500 KB.");
+    await card.getByText("Details").click();
+    await expect(card.getByRole("group", { name: "The change to pixi.toml" })).toContainText('meshio = "*"');
+    const { violations } = await new AxeBuilder({ page }).include(".dock").analyze();
+    expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id)).toEqual([]);
+    // Looking changed nothing.
+    await expect(packages(page).filter({ hasText: "meshio" })).toHaveCount(0);
+    app.pixi.delayMs = 600;
+    await card.getByRole("button", { name: "Accept" }).click();
+    await expect(review(page)).toContainText("Accepted. It is being installed");
+    await expect(review(page)).toContainText("Accepted. It is installed.");
+    expect((await status(app)).environments[0]?.requested).toContain("meshio");
+    expect(((await app.call("environments.suggestions", {})) as { suggestions: unknown[] }).suggestions).toEqual([]);
+    expect(seen.errors, "console and uncaught errors").toEqual([]);
+  });
+
+  test("a rejected one changes nothing; one that fails says why and can be tried again", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+    suggest(app, ["pygmsh"]);
+    suggest(app, ["r-desolve"], { environment: "ode", language: "r" });
+    await openApp(page, app, "#/environments");
+    const add = review(page).getByRole("article", { name: "Suggestion: add pygmsh" });
+    const create = review(page).getByRole("article", { name: "Suggestion: create ode" });
+    await expect(create).toContainText("to download.");
+    await expect(tab(page, /Review/)).toContainText("2");
+    await add.getByRole("button", { name: "Reject" }).click();
+    await expect(review(page)).toContainText("Rejected.");
+    await expect(tab(page, /Review/)).toContainText("1");
+    app.pixi.failAdd = "The network cannot be reached.";
+    await create.getByRole("button", { name: "Accept" }).click();
+    await expect(create.getByRole("alert")).toContainText("The network cannot be reached.");
+    delete app.pixi.failAdd;
+    await create.getByRole("button", { name: "Accept" }).click();
+    await expect(review(page)).toContainText("Accepted. It is installed.");
+    const after = await status(app);
+    expect(after.environments.map(({ name, requested }) => [name, requested.includes("pygmsh")])).toEqual([["fatigue-fe", false], ["ode", false]]);
+    expect(after.default).toBe("fatigue-fe");
+    // The conversation with the agent is one tab away.
+    await tab(page, /Agent/).click();
+    await expect(page.getByRole("tabpanel", { name: /Agent/ })).toBeVisible();
+    await expect(review(page)).toBeHidden();
   });
 });

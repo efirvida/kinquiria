@@ -1,3 +1,4 @@
+import { proposePackages } from "../../../packages/harness/dist/index.js";
 import { rmSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -102,6 +103,9 @@ export async function withShortIdle(act: () => Promise<void>): Promise<void> {
 export async function seedAnalysis(app: LibraryApp, screen: string): Promise<void> {
   if (screen.startsWith("environments")) {
     await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+    const by = { model: "test-model", now: () => new Date(Date.now() - 6 * 60_000) };
+    proposePackages(app.fixture.projectDir, { packages: ["meshio"], reason: "It reads the `.msh` files in `data/`." }, by);
+    proposePackages(app.fixture.projectDir, { packages: ["r-desolve"], reason: "The notebook `ode-sweep` needs it.", environment: "ode", language: "r" }, by);
     if (screen === "environments no-pixi") rmSync(app.pixiPath);
     return;
   }

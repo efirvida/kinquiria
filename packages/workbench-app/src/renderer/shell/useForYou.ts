@@ -142,7 +142,13 @@ export function useForYou(): ForYou {
   const searches = useRequest("discover.saved.list", {});
   useEvent("discover.changed", searches.reload);
   const environments = useRequest("environments.status", {});
-  useEvent("environments.changed", environments.reload);
+  const packages = useRequest("environments.suggestions", {});
+  useEvent("environments.changed", () => {
+    environments.reload();
+    packages.reload();
+  });
+  // What the agent suggested while it worked is there when it stops or asks.
+  useEvent("agent.state", packages.reload);
   // An import and a decision reach these lists as a library or vocabulary change.
   useEvent("library.changed", () => {
     documents.reload();
@@ -229,6 +235,21 @@ export function useForYou(): ForYou {
       href: HREF.files,
       open: () => goFile(path),
       since: latest(times),
+    });
+  }
+  for (const one of packages.data?.suggestions ?? []) {
+    if (one.installing === true) continue;
+    const { environment } = one;
+    const what = one.packages.join(", ");
+    decide.push({
+      key: `packages ${one.id}`,
+      agent: true,
+      icon: "sparkle",
+      title: one.exists
+        ? t`Add ${what} to ${environment}`
+        : t`Create the environment ${environment}`,
+      href: HREF.environments,
+      since: latest([one.ts]),
     });
   }
   const inbox = (documents.data?.documents ?? []).filter((d) => d.state === "waiting");

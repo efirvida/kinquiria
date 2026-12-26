@@ -58,6 +58,8 @@ export interface LayoutTable {
   readonly endedWork: string;
   readonly scriptSettings: string;
   readonly environment: string;
+  /** The packages the agent suggested for an environment, and what the person decided. */
+  readonly packageProposals: string;
   readonly citationKeys: string;
   readonly projectIndex: string;
   /** Where a kept output (a figure, a table) is written: a file the person owns (ADR-0067 d.6). */
@@ -97,6 +99,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   endedWork: ".workbench/ended-work.json",
   scriptSettings: ".workbench/scripts.json",
   environment: ".workbench/environment.json",
+  packageProposals: ".workbench/package-proposals.jsonl",
   citationKeys: ".workbench/citation-keys.json",
   projectIndex: ".workbench/project-index.sqlite",
   keptOutputs: "artifacts",
@@ -137,6 +140,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   endedWork: ".kinquiria/ended-work.json",
   scriptSettings: ".kinquiria/scripts.json",
   environment: ".kinquiria/environment.json",
+  packageProposals: ".kinquiria/package-proposals.jsonl",
   citationKeys: ".kinquiria/citation-keys.json",
   projectIndex: ".kinquiria/project-index.sqlite",
   keptOutputs: "artifacts",

@@ -382,6 +382,11 @@ msgstr ""
 msgid "{0, plural, one {# output hidden} other {# outputs hidden}}"
 msgstr ""
 
+#. placeholder {0}: needed.length
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "{0, plural, one {# package they need} other {# packages they need}}"
+msgstr ""
+
 #. placeholder {0}: detail.fullText.pages
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0, plural, one {# page} other {# pages}}"
@@ -1505,6 +1510,14 @@ msgstr ""
 msgid "{count, plural, one {# package} other {# packages}}"
 msgstr ""
 
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "{count, plural, one {# package} other {# packages}}, {bytes} to download."
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "{count, plural, one {# package} other {# packages}}, {bytes}."
+msgstr ""
+
 #: src/renderer/views/library/taxonomy.ts
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr ""
@@ -2576,6 +2589,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{open} not checked"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "{others, plural, one {# of its packages changes.} other {# of its packages change.}}"
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
@@ -4148,6 +4165,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RetractionReview.tsx
@@ -4202,8 +4220,16 @@ msgstr ""
 msgid "Accepted, but these variants were not added: {forms}. {reason}"
 msgstr ""
 
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Accepted. It is being installed; the bell shows how far it is."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Accepted. It is in the text now."
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Accepted. It is installed."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -4315,6 +4341,10 @@ msgstr ""
 msgid "Add {relevant} relevant to library…"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
+msgid "Add {what} to {environment}"
+msgstr ""
+
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Add <0>{count} documents</0>? Each becomes one reference in the library you choose. The ones to confirm stay here."
 msgstr ""
@@ -4325,6 +4355,10 @@ msgstr ""
 
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Add <0>{title}</0>? It becomes one reference in the library you choose."
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Add <0>{what}</0> to {environment}."
 msgstr ""
 
 #: src/renderer/views/notebook/Toolbar.tsx
@@ -7399,6 +7433,14 @@ msgstr ""
 msgid "Create reference"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
+msgid "Create the environment {environment}"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Create the environment <0>{environment}</0>, with {what}."
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Created"
 msgstr ""
@@ -7675,6 +7717,7 @@ msgstr ""
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
+#: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/ledger/LedgerDock.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -14812,6 +14855,10 @@ msgstr ""
 msgid "Nothing changed since the last snapshot."
 msgstr ""
 
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Nothing changes: it has this already."
+msgstr ""
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Nothing connects it to another note."
 msgstr ""
@@ -16869,6 +16916,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/RetractionReview.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -16886,6 +16934,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Rejected"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Rejected."
 msgstr ""
 
 #: src/renderer/views/agent/Suggested.tsx
@@ -17043,6 +17095,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceDock.tsx
 msgid "Remove…"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "removed"
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
@@ -17399,6 +17455,7 @@ msgstr ""
 #: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
+#: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/VocabularyPages.tsx
@@ -17745,6 +17802,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Runs with"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Runs you already made keep the record of the versions they used."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -19603,8 +19664,17 @@ msgstr ""
 msgid "Suggestion"
 msgstr ""
 
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Suggestion: add {what}"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Suggestion: create {environment}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 msgid "Suggestions"
 msgstr ""
@@ -20188,6 +20258,7 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
+#: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The agent suggests"
 msgstr ""
@@ -20401,6 +20472,10 @@ msgstr ""
 
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "The change is added to the theme’s history."
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "The change to pixi.toml"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -22707,6 +22782,14 @@ msgid "This source has no PDF."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "this suggestion does not wait any more"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "this suggestion is being installed"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This suggestion is gone."
 msgstr ""
 
@@ -24284,6 +24367,10 @@ msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Working in the project"
+msgstr ""
+
+#: src/renderer/views/environments/PackageSuggestions.tsx
+msgid "Working out what would change…"
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx

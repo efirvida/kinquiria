@@ -19,7 +19,6 @@
 | Element | Why |
 | --- | --- |
 | *Check for updates*, *More actions*, the *Lockfile* and *Runs* tabs | No method yet |
-| *Needs your attention*: the agent's proposal and the create card of an environment asked for by a notebook | The agent cannot propose packages yet; each is a record, like a row of a table, and none is invented |
 | *Updated* and *Runs* of an environment (header) | Not recorded |
 
 The mockup draws the first-use proposal's controls unavailable (ADR-0049); they are built here, so each is listed in `tests/ui/parity-allowlist.json` as missing (the disabled one) and extra (the live one). The dock's count, the status bar's selected-cell and agent items, and the bar's *No kernel* placeholder on the Environments screen are data or composition of the bar and are listed too.
@@ -52,3 +51,11 @@ Built on 2026-12-23 in the server: pixi 0.87.0, one asset and checksum for each 
 - **Only conda-forge.** Environments are made with it alone, so the switches for julia-forge, PyPI, CRAN and Bioconductor, which nothing read, are removed with the one for conda-forge. A record that adds another source brings its setting.
 - **Downloads.** The pixi that the application downloaded keeps its packages in `downloads/packages` of the application's data folder (`PIXI_CACHE_DIR`), and *Settings › About* can delete them. The person's own pixi keeps them where it did, and the application neither counts nor deletes those files, because other programs may use them.
 - **What cleaning deletes.** That folder and the LaTeX packages that Tectonic downloaded: both are downloaded again when they are needed. Environments, tools and projects are not touched, and nothing is deleted while an environment is being installed.
+
+## Amendment of 2026-12-26: the agent suggests packages
+
+- **The agent suggests, a person installs.** `environment_suggest_packages` records the packages, the environment (the project's own when none is named) and one sentence that says why, in `.kinquiria/package-proposals.jsonl`. It downloads nothing. The tool takes only names of conda-forge with an optional version, so a suggestion can name no other source.
+- **What would change is worked out, not guessed.** pixi solves the change in a temporary copy of the manifest and the lock, with `--no-install`. The card says how many packages come and their size, which ones change version and which go, and the line of `pixi.toml`. The size on disk is not known before installing, so it is not said.
+- **Accepting is the only way to install.** It uses the same installation as *Add* and *Create*, one at a time. When it fails, the environment stays as it was, the card says why, and the suggestion waits again. An environment that does not exist is made, and does not become the default.
+- **A rejected set is not suggested again** for that environment: the tool answers that the person rejected it.
+- *Review* is a tab of the dock only while something waits (ADR-0075), and *For you* lists each suggestion.

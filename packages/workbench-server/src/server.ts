@@ -85,6 +85,7 @@ import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { newerResult, notebookOf, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
+import { createPackageSuggestions } from "./package-suggestions.js";
 import { createPeopleService } from "./people.js";
 import { createSigner, personActorId } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
@@ -492,6 +493,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const mapSuggestions = createMapSuggestions({
     map: { read: (params) => map.read(params), save: (params) => map.save(params) },
     waiting: (path) => suggestions.cardsFor(path),
+  });
+  const packageSuggestions = createPackageSuggestions({
+    projectDir: options.projectDir,
+    environments,
+    person: signer.person,
+    now,
+    changed: () => emit({ event: "environments.changed", data: {} }),
   });
   const suggestions = createSuggestionsService({
     projectDir: options.projectDir,
@@ -1730,6 +1738,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
+    "environments.suggestions": packageSuggestions.list,
+    "environments.suggestion.preview": packageSuggestions.preview,
+    "environments.suggestion.accept": packageSuggestions.accept,
+    "environments.suggestion.reject": packageSuggestions.reject,
     "agent.suggestions": (params) => suggestions.list(params),
     "agent.suggestion.decide": (params) => suggestions.decide(params),
     "agent.transcript": (params) => agent.transcript(params),

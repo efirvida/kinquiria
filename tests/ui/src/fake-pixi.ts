@@ -33,6 +33,8 @@ export function fakePixi(options: FakePixiOptions = {}) {
   const calls: string[][] = [];
   /** The packages added to an environment that already existed: `pixi list` shows them from then on. */
   const added: { name: string; version: string }[] = [];
+  /** What `add --no-install` added to a copy of a manifest: `pixi list` of that copy shows it. */
+  const solved = new Map<string, { name: string; version: string }[]>();
   const exec: Exec = async (_command, args, opts) => {
     calls.push([...args]);
     if (args[0] === "--version") return { code: 0, stdout: "pixi 0.84.0\n", stderr: "" };
@@ -66,6 +68,15 @@ export function fakePixi(options: FakePixiOptions = {}) {
           opts?.signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
         });
       if (options.failAdd !== undefined) return { code: 1, stdout: "", stderr: options.failAdd };
+      // A change that is only worked out: the manifest gains its lines, nothing is installed.
+      const names = (text: string) => args.slice(args.indexOf("--manifest-path") + 2).map((spec) => spec.split(/[<>=!~]/)[0]!).filter((name) => !text.includes(`\n${name} = `));
+      if (args.includes("--no-install")) {
+        const text = readFileSync(manifest, "utf8");
+        const more = names(text);
+        appendFileSync(manifest, `${text.includes("[dependencies]") ? "" : "\n[dependencies]\n"}${more.map((name) => `${name} = "*"\n`).join("")}`);
+        solved.set(manifest, more.map((name) => ({ name, version: CATALOG.find((pkg) => pkg.name === name)?.version ?? "1.0" })));
+        return { code: 0, stdout: "", stderr: "" };
+      }
       const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
       const prefix = join(root, ".pixi", "envs", "default");
       mkdirSync(join(prefix, "bin"), { recursive: true });
@@ -100,7 +111,7 @@ export function fakePixi(options: FakePixiOptions = {}) {
           { name: "numpy", version: "2.1.3", source: "conda-forge", kind: "conda", size_bytes: 31_000_000 },
           { name: "pyvista", version: "0.44.2", kind: "pypi", size_bytes: 8_900_000 },
           { name: "ipykernel", version: "6.29.5", source: "conda-forge", kind: "conda", size_bytes: 400_000 },
-          ...added.map((pkg) => ({ ...pkg, source: "conda-forge", kind: "conda", size_bytes: 500_000 })),
+          ...[...added, ...(solved.get(String(args[args.indexOf("--manifest-path") + 1])) ?? [])].map((pkg) => ({ ...pkg, source: "conda-forge", kind: "conda", size_bytes: 500_000 })),
           ...Array.from({ length: 12 }, (_, i) => ({ name: `pkg-${String(i).padStart(2, "0")}`, version: `1.${i}`, source: "conda-forge", kind: "conda", size_bytes: 1_000 * (i + 1) })),
         ]),
         stderr: "",

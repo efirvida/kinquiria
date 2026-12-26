@@ -747,6 +747,23 @@ const writeBase = {
 /** Manifests of the tools registered by `extensions/proposals.js` (ADR-0013 decision 4). */
 export const PROPOSAL_CAPABILITIES: readonly CapabilityEntry[] = [
   {
+    tool: "environment_suggest_packages",
+    manifest: {
+      ...writeBase,
+      emitsDerivation: "none",
+      capability: "compute.suggest_packages",
+      namespace: "compute",
+      version: "0.0.0",
+      description:
+        "Suggest packages of conda-forge that a notebook needs and its environment does not have. A person sees what would change and decides.",
+      consumes: [],
+      fallbackWhenUnavailable:
+        "Tell the person which package is missing; never install one in another way.",
+      limitations:
+        "Only suggests: nothing is installed until a person accepts. Only packages of conda-forge. Packages a person rejected for an environment are not suggested for it again.",
+    },
+  },
+  {
     tool: "propose_change",
     manifest: {
       ...writeBase,

@@ -3347,41 +3347,6 @@
   },
   {
     "screen": "environments",
-    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-list-checks\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "region \"Suggestions\" in complementary \"Dock\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Accept\" in complementary \"Dock\" > region \"Suggestions\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Reject\" in complementary \"Dock\" > region \"Suggestions\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
@@ -3410,45 +3375,10 @@
   },
   {
     "screen": "environments",
-    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-sparkle\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "region \"Conversation with the agent\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "textbox \"Ask the agent\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so there is nothing to review and the dock shows its conversation."
-  },
-  {
-    "screen": "environments",
-    "item": "button \"Send\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
-    "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
-  },
-  {
-    "screen": "environments",
     "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
-  },
-  {
-    "screen": "environments with no model",
-    "item": "link \"Set up a model\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: the agent cannot suggest packages yet, so the dock opens on Agent, and with no model that says what it needs (ADR-0075, amendment of 2026-12-24)."
   },
   {
     "screen": "environments failed",

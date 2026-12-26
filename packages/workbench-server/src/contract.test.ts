@@ -241,6 +241,10 @@ const needsKernel = (name: string) =>
     "environments.packages",
     "environments.cancel",
     "environments.manifest",
+    // package-suggestions.test.ts runs these with a pixi that needs no network.
+    "environments.suggestion.preview",
+    "environments.suggestion.accept",
+    "environments.suggestion.reject",
     "notebook.kernel",
     "notebook.shutdown",
     "notebook.openLab",
@@ -1489,6 +1493,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("voice.copied", { path: fixture.manuscript });
         await exercise("tasks.list", {});
         await exercise("work.ended", {});
+        await exercise("environments.suggestions", {});
         await call("tasks.list", {});
 
         assert.deepEqual(

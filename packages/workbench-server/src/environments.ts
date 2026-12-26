@@ -11,11 +11,22 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
+import { ENVIRONMENT_NAME as NAME, PACKAGE_SPEC as PACKAGE } from "@kinquiria/harness";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { type EnvironmentKernel, languageVersion, readKernels } from "./kernelspecs.js";
 import { safeEndpoint } from "./settings.js";
@@ -184,9 +195,6 @@ export interface EnvironmentsOptions {
   readonly changed?: () => void;
 }
 
-const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
-/** `numpy`, `numpy=2.1` or `numpy>=2,<3`: a name, then an optional version constraint. */
-const PACKAGE = /^[A-Za-z0-9][A-Za-z0-9._-]*([<>=!~][A-Za-z0-9.*<>=!~, _-]*)?$/;
 /** The languages an environment can be made for. Julia's kernel is not on conda-forge, the only place packages come from. */
 export type EnvironmentLanguage = "python" | "r";
 /**
@@ -198,10 +206,19 @@ export const REQUIRED_PACKAGES: Readonly<Record<EnvironmentLanguage, readonly st
   r: ["r-irkernel", "jupyter_client"],
 };
 
+/** The packages an environment is made with: what its cells need, and what was asked for. */
+const withRequired = (asked: readonly string[], language: EnvironmentLanguage = "python") => [
+  ...REQUIRED_PACKAGES[language].filter((req) => !asked.some((one) => packageName(one) === req)),
+  ...asked,
+];
+const packageName = (spec: string): string => spec.split(/[<>=!~]/)[0] ?? spec;
+
 /** What a person may type to search conda-forge: a name or part of one, with `*` as a wildcard. */
 const QUERY = /^[A-Za-z0-9*][A-Za-z0-9._*-]{0,59}$/;
 /** How long a summary is waited for: it is a label, and the search answers without it. */
 const SUMMARY_MS = 3000;
+/** How long pixi may take to work out a change that nobody has accepted. */
+const PREVIEW_MS = 90_000;
 /** How long a mirror may take to answer a test. */
 const MIRROR_MS = 10_000;
 
@@ -449,12 +466,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw pixi.reason === undefined
         ? refusal("rejected", "pixi was not found")
         : new MethodError("rejected", pixi.reason);
-    const packages = [
-      ...REQUIRED_PACKAGES[input.language ?? "python"].filter(
-        (req) => !asked.some((a) => a.split(/[<>=!~]/)[0] === req),
-      ),
-      ...asked,
-    ];
+    const packages = withRequired(asked, input.language);
     const lines: string[] = [];
     const advance = (phase: Creation["phase"], line?: string) => {
       if (line !== undefined) lines.push(line);
@@ -516,12 +528,16 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw refusal("not_found", "no such environment");
     const pixi = await locatePixi();
     if (!pixi.found || pixi.path === undefined) return [];
-    const answer = await pixiRun(pixi, [
-      "list",
-      "--manifest-path",
-      join(dirOf(name), "pixi.toml"),
-      "--json",
-    ]);
+    return await packagesOf(pixi, join(dirOf(name), "pixi.toml"));
+  }
+
+  /** What the lock of a manifest has, as pixi lists it. */
+  async function packagesOf(
+    pixi: PixiInfo,
+    manifest: string,
+    ...more: readonly string[]
+  ): Promise<EnvironmentPackage[]> {
+    const answer = await pixiRun(pixi, ["list", "--manifest-path", manifest, "--json", ...more]);
     if (answer.code !== 0) return [];
     try {
       const rows = JSON.parse(answer.stdout) as {
@@ -768,6 +784,77 @@ export function createEnvironments(options: EnvironmentsOptions) {
     }
   }
 
+  /**
+   * What adding packages would change, or what a new environment would have. pixi works it out in a temporary copy of the
+   * manifest and the lock: nothing is installed, and the environment is not touched.
+   */
+  async function preview(input: {
+    readonly name: string;
+    readonly packages: readonly string[];
+    readonly language?: EnvironmentLanguage;
+  }) {
+    const { name } = input;
+    if (!NAME.test(name)) throw refusal("not_found", "no such environment");
+    for (const pkg of input.packages)
+      if (!PACKAGE.test(pkg)) throw refusal("rejected", "not a package: {pkg}", { pkg });
+    const pixi = await locatePixi();
+    if (!pixi.found || pixi.path === undefined)
+      throw pixi.reason === undefined
+        ? refusal("rejected", "pixi was not found")
+        : new MethodError("rejected", pixi.reason);
+    const exists = existsSync(interpreterOf(name));
+    const copy = await mkdtemp(join(tmpdir(), "kinquiria-preview-"));
+    const manifest = join(copy, "pixi.toml");
+    try {
+      if (exists)
+        for (const file of ["pixi.toml", "pixi.lock"])
+          await copyFile(join(dirOf(name), file), join(copy, file));
+      else {
+        const init = await pixiRun(pixi, ["init", "--channel", "conda-forge", copy]);
+        if (init.code !== 0) throw new MethodError("rejected", tail(init));
+      }
+      await useMirror(copy);
+      const text = () => readFile(manifest, "utf8");
+      const before = {
+        manifest: await text(),
+        packages: exists ? await packagesOf(pixi, manifest, "--no-install") : [],
+      };
+      const solved = await pixiRun(
+        pixi,
+        [
+          "add",
+          "--no-install",
+          "--manifest-path",
+          manifest,
+          ...(exists ? input.packages : withRequired(input.packages, input.language)),
+        ],
+        { signal: AbortSignal.timeout(PREVIEW_MS) },
+      );
+      if (solved.code !== 0) throw new MethodError("rejected", tail(solved));
+      const had = new Map(before.packages.map((pkg) => [pkg.name, pkg]));
+      const after = await packagesOf(pixi, manifest, "--no-install");
+      const has = new Set(after.map((pkg) => pkg.name));
+      return {
+        exists,
+        manifest: { before: before.manifest, after: await text() },
+        added: after
+          .filter((pkg) => !had.has(pkg.name))
+          .map(({ name, version, sizeBytes }) => ({
+            name,
+            version,
+            ...(sizeBytes === undefined ? {} : { sizeBytes }),
+          })),
+        changed: after.flatMap(({ name, version }) => {
+          const from = had.get(name)?.version;
+          return from === undefined || from === version ? [] : [{ name, from, to: version }];
+        }),
+        removed: before.packages.filter((pkg) => !has.has(pkg.name)).map((pkg) => pkg.name),
+      };
+    } finally {
+      await rm(copy, { recursive: true, force: true });
+    }
+  }
+
   /** Stops the installation that is going on: what it began is undone, and whoever asked for it is told so. */
   function cancel(): boolean {
     if (stopping === undefined) return false;
@@ -817,6 +904,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
     create,
     search,
     add,
+    preview,
+    /** Whether it is there and can run. */
+    ready: (name: string) => NAME.test(name) && existsSync(interpreterOf(name)),
     packages,
     /** For tests: the folder an environment's pixi project is in. */
     directoryOf: dirOf,

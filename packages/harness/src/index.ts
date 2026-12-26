@@ -188,6 +188,7 @@ export type {
 export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./notebook-tools.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
 export { lookupOrcid } from "./orcid-tool.js";
+export * from "./package-proposals.js";
 export { checkPassage } from "./passage-check.js";
 export type { PdfLimits, PdfPage, PdfReaderId, PdfRequest, PdfText } from "./pdf.js";
 export {
