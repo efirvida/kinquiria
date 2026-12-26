@@ -12453,20 +12453,6 @@
     "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
-    "screen": "reviews menu-more",
-    "item": "menuitem \"Export the report\" in menu \"This review\" {\"expanded\":false} icons=[\"i-download\",\"i-chevron-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0019-systematic-review-as-ledger-records.md#amendment-how-it-was-built-2026-12-25",
-    "reason": "Not built: the report of a review (Word, LaTeX, into a manuscript) has no method yet (ADR-0019); the unit that builds the report draws it. The decisions and values are exported as CSV."
-  },
-  {
-    "screen": "reviews menu-more",
-    "item": "menuitem \"Export the flow\" in menu \"This review\" {\"expanded\":false} icons=[\"i-share\",\"i-chevron-right\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0019-systematic-review-as-ledger-records.md#amendment-how-it-was-built-2026-12-25",
-    "reason": "Not built: the flow has no export as a figure yet (ADR-0019); the unit that builds the report of a review draws it."
-  },
-  {
     "screen": "files new-manuscript",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",

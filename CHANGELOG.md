@@ -17,7 +17,8 @@ No version has been released yet: everything below is in the source and will be 
 - One search over OpenAlex, Crossref, arXiv, Semantic Scholar and PubMed, and over IEEE Xplore, Scopus and Web of Science
   with a key. Every search is kept.
 - Open full texts are fetched from the sources that offer them, with every attempt recorded.
-- Systematic reviews: protocol, screening, extraction and flow diagram.
+- Systematic reviews: protocol, screening, extraction and flow diagram. The report leaves as Word, as LaTeX or as a section of
+  a manuscript, and the flow as a figure; the report says what is not decided and what could not be obtained.
 - Keywords, preferred terms, themes, maps of the vocabulary and bibliometrics. A chart with nothing to draw says what the
   works lack.
 - Search by meaning, with a model that runs on this computer and is installed only if asked for.

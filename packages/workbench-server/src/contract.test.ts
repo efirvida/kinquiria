@@ -210,6 +210,8 @@ async function systematicReview(exercise: Asked, workspace: string): Promise<voi
   await exercise("systematic.flow.works", { id, part: "excluded", criterion: "E1" });
   await exercise("systematic.flow.works", { id, part: "included" });
   await exercise("systematic.export", { id });
+  await exercise("systematic.flow.picture", { id, language: "en" });
+  await exercise("systematic.report", { id, as: "latex", language: "en" });
 }
 
 const isAgent = (name: string) =>

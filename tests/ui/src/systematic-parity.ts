@@ -1,6 +1,7 @@
 import { attachRun, decide, recordRun, setCell } from "../../../packages/harness/dist/index.js";
 import { hashText } from "../../../packages/library/dist/index.js";
 import { expect, type Page } from "@playwright/test";
+import { installWord } from "./manuscript-parity.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
 import { seedPanelCounts } from "./keyword-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
@@ -138,6 +139,11 @@ export const dock = (page: Page) => page.getByRole("complementary", { name: "Doc
 export const worksTable = (page: Page) => main(page).getByRole("grid", { name: "Works to screen" });
 export const workRow = (page: Page, title: string) => worksTable(page).getByRole("row").filter({ hasText: title });
 export const valueCell = (page: Page, work: string, column: number) => main(page).getByRole("grid", { name: "Values of each included work" }).getByRole("row").filter({ hasText: work }).getByRole("gridcell").nth(column);
+const exportMenu = (what: string) => async (page: Page) => {
+  await page.getByRole("button", { name: "More for this review" }).click();
+  await page.getByRole("menuitem", { name: what }).hover();
+  await expect(page.getByRole("menuitem", { name: what === "Export the flow" ? "PNG" : "LaTeX" })).toBeVisible();
+};
 const moreMenu = (page: Page) => page.getByRole("button", { name: "More for this review" }).click();
 
 interface State {
@@ -165,6 +171,15 @@ const STATES: Record<string, State> = {
   "full-text": { drive: async (page) => { await page.locator("#rv-stage").selectOption("full"); } },
   "cell-invalid": { part: "/extraction", drive: (page) => valueCell(page, "Okonkwo 2019", 2).click() },
   "menu-more": { drive: moreMenu, mock: moreMenu },
+  "menu-report": { drive: exportMenu("Export the report"), mock: exportMenu("Export the report") },
+  "menu-flow": { drive: exportMenu("Export the flow"), mock: exportMenu("Export the flow") },
+  "add-to-manuscript": {
+    async drive(page) {
+      await exportMenu("Export the report")(page);
+      await page.getByRole("menuitem", { name: "Add to a manuscript…" }).click();
+      await expect(page.getByRole("dialog").getByRole("radio").first()).toBeChecked();
+    },
+  },
 };
 
 /** reviews.html (ADR-0019): the four parts of a systematic review and the states a person reaches. */
@@ -179,6 +194,8 @@ export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
     await seedInboxParity(app);
     await seedPanelCounts(app);
     if (state.empty !== true) await seedReview(app);
+    // The report as Word is offered where Pandoc is.
+    await installWord(app);
   },
   async open(page) {
     // The side panel is drawn whole: the libraries are counted after the review is.

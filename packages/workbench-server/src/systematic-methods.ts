@@ -175,17 +175,34 @@ export const SYSTEMATIC_METHODS = {
   /** The flow, counted from the records now. Nothing of it is stored. */
   "systematic.flow": {
     params: object({ id }),
+    result: object(
+      {
+        found: int(),
+        bySource: array(object({ provider: nonEmpty(), kept: int() })),
+        notRead: array(object({ provider: nonEmpty(), returned: int(), total: int() })),
+        silent: array(object({ provider: nonEmpty() }, { detail: str() })),
+        different: int(),
+        twice: int(),
+        abstract: counts,
+        noText: int(),
+        full: counts,
+        agent: object({ decisions: int(), changed: int() }),
+      },
+      /** When its search was last run. */
+      { searched: nonEmpty() },
+    ),
+  },
+  /** The flow as a figure in the language of the person, with its caption in it, and its numbers as rows. */
+  "systematic.flow.picture": {
+    params: object({ id, language: nonEmpty() }),
     result: object({
-      found: int(),
-      bySource: array(object({ provider: nonEmpty(), kept: int() })),
-      notRead: array(object({ provider: nonEmpty(), returned: int(), total: int() })),
-      silent: array(object({ provider: nonEmpty() }, { detail: str() })),
-      different: int(),
-      twice: int(),
-      abstract: counts,
-      noText: int(),
-      full: counts,
-      agent: object({ decisions: int(), changed: int() }),
+      title: nonEmpty(),
+      caption: nonEmpty(),
+      svg: nonEmpty(),
+      width: int(),
+      height: int(),
+      head: array(nonEmpty()),
+      rows: array(array(str())),
     }),
   },
   /** The works behind a number of the flow, the first ones. */
@@ -197,6 +214,19 @@ export const SYSTEMATIC_METHODS = {
   "systematic.read": {
     params: object({ id, stage }),
     result: object({ taskId: nonEmpty() }),
+  },
+  /**
+   * Writes the report of the review from its records, never over another: as LaTeX with its figure and its references, as a
+   * Word document, or as a section of a manuscript, which gets the line that puts it in (`into`: its `.tex`). It says what is
+   * not decided yet and what could not be obtained. `apart`: works it names with no entry in the list of references, because
+   * no library of the project has them.
+   */
+  "systematic.report": {
+    params: object(
+      { id, as: oneOf(["latex", "word", "manuscript"]), language: nonEmpty() },
+      { into: nonEmpty() },
+    ),
+    result: object({ files: array(nonEmpty()), apart: int() }),
   },
   /** Writes the decisions and the values as CSV files of the project, and says where. */
   "systematic.export": {

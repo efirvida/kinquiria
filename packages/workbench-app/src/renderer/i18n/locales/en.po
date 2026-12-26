@@ -1389,6 +1389,10 @@ msgstr "{answered} answered for DOI {shownDoi}. Nothing differs from what the re
 msgid "{answered} of {all} sources answered,"
 msgstr "{answered} of {all} sources answered,"
 
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "{apart, plural, one {# work it names is not in your library, so the references do not have it.} other {# works it names are not in your library, so the references do not have them.}}"
+msgstr "{apart, plural, one {# work it names is not in your library, so the references do not have it.} other {# works it names are not in your library, so the references do not have them.}}"
+
 #: src/renderer/views/settings/Voice.tsx
 msgid "{articles, plural, one {{day}. There is also # article of your library, counted apart.} other {{day}. There are also # articles of your library, counted apart.}}"
 msgstr "{articles, plural, one {{day}. There is also # article of your library, counted apart.} other {{day}. There are also # articles of your library, counted apart.}}"
@@ -4433,6 +4437,7 @@ msgstr "Activities"
 #: src/renderer/views/settings/VoiceTexts.tsx
 #: src/renderer/views/settings/Writing.tsx
 #: src/renderer/views/systematic/Protocol.tsx
+#: src/renderer/views/systematic/useReviewExport.tsx
 msgid "Add"
 msgstr "Add"
 
@@ -4717,6 +4722,10 @@ msgstr "Add text here"
 msgid "Add the line"
 msgstr "Add the line"
 
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "Add the report to a manuscript"
+msgstr "Add the report to a manuscript"
+
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Add the selected text to {0}"
@@ -4743,6 +4752,10 @@ msgstr "Add to"
 #: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to a library"
 msgstr "Add to a library"
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "Add to a manuscript…"
+msgstr "Add to a manuscript…"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "Add to a term…"
@@ -6587,6 +6600,10 @@ msgstr "Choose a file…"
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "Choose a journal…"
 msgstr "Choose a journal…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "choose a LaTeX manuscript"
+msgstr "choose a LaTeX manuscript"
 
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Choose a library to keep it."
@@ -9024,13 +9041,21 @@ msgstr "Export as SVG"
 msgid "Export cancelled."
 msgstr "Export cancelled."
 
-#: src/renderer/views/systematic/SystematicPage.tsx
+#: src/renderer/views/systematic/useReviewExport.tsx
 msgid "Export the decisions and values as CSV"
 msgstr "Export the decisions and values as CSV"
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "Export the flow"
+msgstr "Export the flow"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Export the list…"
 msgstr "Export the list…"
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "Export the report"
+msgstr "Export the report"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Export the works"
@@ -11246,6 +11271,10 @@ msgstr "It is a limitation"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "It is a suggestion in {0} now"
 msgstr "It is a suggestion in {0} now"
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "It is added as a section, before the references."
+msgstr "It is added as a section, before the references."
 
 #. placeholder {0}: known.libraryName
 #: src/renderer/views/library/AddReference.tsx
@@ -16123,6 +16152,10 @@ msgstr "Open in the reader"
 msgid "Open in Vocabulary"
 msgstr "Open in Vocabulary"
 
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "Open it"
+msgstr "Open it"
+
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "Open it there"
 msgstr "Open it there"
@@ -18967,6 +19000,10 @@ msgstr "Search the literature"
 msgid "Search the literature…"
 msgstr "Search the literature…"
 
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "Search the manuscripts"
+msgstr "Search the manuscripts"
+
 #: src/renderer/views/map/PickDialog.tsx
 msgid "Search the project"
 msgstr "Search the project"
@@ -20703,6 +20740,10 @@ msgid "That file cannot be read as text here."
 msgstr "That file cannot be read as text here."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "that file is a part of a manuscript: choose the one that begins it"
+msgstr "that file is a part of a manuscript: choose the one that begins it"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "That is not a keyword."
 msgstr "That is not a keyword."
 
@@ -21174,6 +21215,7 @@ msgid "the candidate was not imported"
 msgstr "the candidate was not imported"
 
 #: src/renderer/views/library/ChartBlock.tsx
+#: src/renderer/views/systematic/useReviewExport.tsx
 msgid "The caption and the number of works are always written in the file."
 msgstr "The caption and the number of works are always written in the file."
 
@@ -21322,7 +21364,7 @@ msgstr "The curve you drew"
 msgid "the data of this language are not here yet"
 msgstr "the data of this language are not here yet"
 
-#: src/renderer/views/systematic/SystematicPage.tsx
+#: src/renderer/views/systematic/useReviewExport.tsx
 msgid "The decisions and the values are in the project: {where}."
 msgstr "The decisions and the values are in the project: {where}."
 
@@ -21421,6 +21463,10 @@ msgstr "The export could not be made. Try again."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The figure has no panels yet."
 msgstr "The figure has no panels yet."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the figure of the flow could not be drawn"
+msgstr "the figure of the flow could not be drawn"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the figure: {problem}"
@@ -21786,6 +21832,10 @@ msgid "the manuscript and its figures are too large for one file"
 msgstr "the manuscript and its figures are too large for one file"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "the manuscript changed meanwhile: try again"
+msgstr "the manuscript changed meanwhile: try again"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the manuscript is too long to be read at once"
 msgstr "the manuscript is too long to be read at once"
 
@@ -22086,6 +22136,7 @@ msgid "The picture could not be made: {reason}"
 msgstr "The picture could not be made: {reason}"
 
 #: src/renderer/ui/ChartExport.tsx
+#: src/renderer/views/systematic/useReviewExport.tsx
 msgid "The picture could not be made."
 msgstr "The picture could not be made."
 
@@ -22262,6 +22313,18 @@ msgstr "The recorded text of {id} is back."
 #: src/renderer/views/library/library-remove.ts
 msgid "The reference leaves the library for good, and its PDF copy is removed."
 msgstr "The reference leaves the library for good, and its PDF copy is removed."
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "The report is a section of {file} now."
+msgstr "The report is a section of {file} now."
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "The report is in the project: {file}."
+msgstr "The report is in the project: {file}."
+
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "The report says what is not decided yet and what could not be obtained."
+msgstr "The report says what is not decided yet and what could not be obtained."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the restore was refused"
@@ -22832,6 +22895,10 @@ msgstr "there are too many folders with this name"
 #: src/renderer/i18n/server-sentences.ts
 msgid "there are too many pictures of that name"
 msgstr "there are too many pictures of that name"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "there are too many reports of this review already"
+msgstr "there are too many reports of this review already"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "there are too many tables of that name"
@@ -23418,6 +23485,10 @@ msgstr "This month"
 msgid "This name is too long, or has a sign that cannot be read. It was not saved."
 msgstr "This name is too long, or has a sign that cannot be read. It was not saved."
 
+#: src/renderer/views/systematic/useReviewExport.tsx
+msgid "This needs Pandoc. Get it in Settings, About."
+msgstr "This needs Pandoc. Get it in Settings, About."
+
 #: src/renderer/views/notes/NotePage.tsx
 msgid "This note changed outside the app"
 msgstr "This note changed outside the app"
@@ -23577,6 +23648,7 @@ msgstr "This project has no files yet."
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
+#: src/renderer/views/systematic/useReviewExport.tsx
 msgid "This project has no manuscript yet."
 msgstr "This project has no manuscript yet."
 

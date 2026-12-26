@@ -1,6 +1,4 @@
 /** Systematic reviews for their page (ADR-0019): what the store keeps, joined with the works and the libraries. */
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import {
   allCells,
   attachRun,
@@ -518,116 +516,25 @@ export function createSystematicService(options: {
       return { taskId };
     },
 
-    async export({ id }: Params<"systematic.export">): Promise<Result<"systematic.export">> {
+    /** All that a review holds, for what is written of it as files (`systematic-export.ts`). */
+    material(id: string) {
       const found = review(id);
       const look = looking();
-      const protocol = currentProtocol(workspace, id);
-      const first = decisions(workspace, id, "abstract");
-      const second = decisions(workspace, id, "full");
-      const cells = allCells(workspace, id);
-      const csv = (rows: readonly (readonly (string | number | undefined)[])[]) =>
-        `${rows.map((row) => row.map((cell) => (/[",\n]/.test(String(cell ?? "")) ? `"${String(cell ?? "").replaceAll('"', '""')}"` : String(cell ?? ""))).join(",")).join("\n")}\n`;
-      const keys = reviewKeys(workspace, found);
-      const line = (stage: Stage, record: JudgmentRecord | undefined) => {
-        const where = standing(record);
-        const final = record?.settled ?? record?.person;
-        return [
-          where === "todo" ? "not decided" : where === "conflict" ? "disagreement" : where,
-          where === "exclude" ? excludedFor(record) : "",
-          record?.person?.quote ?? "",
-          stage === "full" ? (record?.person?.page ?? "") : "",
-          record?.settled?.reason ?? "",
-          record?.agent === undefined ? "" : outcomeOf(record.agent.verdict),
-          final?.ts ?? "",
-          record?.person?.version ?? "",
-        ];
+      const works = reviewKeys(workspace, found);
+      return {
+        review: found,
+        protocol: currentProtocol(workspace, id),
+        flow: counted(found, look),
+        works,
+        readInFull: stageKeys(workspace, found, "full", look.hasText).keys,
+        abstract: decisions(workspace, id, "abstract"),
+        full: decisions(workspace, id, "full"),
+        cells: allCells(workspace, id),
+        workOf: look.workOf,
+        refOf: look.refOf,
       };
-      const decisionsCsv = csv([
-        [
-          "stage",
-          "title",
-          "authors",
-          "year",
-          "doi",
-          "decision",
-          "reason to exclude",
-          "sentence",
-          "page",
-          "why it was settled",
-          "agent",
-          "decided",
-          "protocol version",
-        ],
-        ...(["abstract", "full"] as const).flatMap((stage) =>
-          (stage === "abstract"
-            ? keys
-            : stageKeys(workspace, found, "full", look.hasText).keys
-          ).map((key) => {
-            const work = look.workOf(key);
-            return [
-              stage === "abstract" ? "title and abstract" : "full text",
-              work?.title,
-              (work?.authors ?? []).join("; "),
-              work?.year,
-              work?.doi,
-              ...line(stage, (stage === "abstract" ? first : second).get(key)),
-            ];
-          }),
-        ),
-      ]);
-      const included = keys.filter((key) => standing(second.get(key)) === "include");
-      const valuesCsv = csv([
-        [
-          "title",
-          "authors",
-          "year",
-          "doi",
-          ...protocol.fields.flatMap(({ name }) => [
-            name,
-            `${name}: state`,
-            `${name}: sentence`,
-            `${name}: page`,
-          ]),
-        ],
-        ...included.map((key) => {
-          const work = look.workOf(key);
-          return [
-            work?.title,
-            (work?.authors ?? []).join("; "),
-            work?.year,
-            work?.doi,
-            ...protocol.fields.flatMap(({ id: field }) => {
-              const cell = shownCell(cells.get(key)?.cells[field]);
-              return cell === undefined
-                ? ["", "not read", "", ""]
-                : [
-                    cell.value ?? "",
-                    {
-                      proposed: "suggested, not confirmed",
-                      confirmed: "confirmed",
-                      changed: "changed by a person",
-                      none: "not reported",
-                      invalid: "sentence not found",
-                    }[cell.shown],
-                    cell.quote ?? "",
-                    cell.page ?? "",
-                  ];
-            }),
-          ];
-        }),
-      ]);
-      const slug =
-        found.name
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}]+/gu, "-")
-          .replace(/^-|-$/g, "")
-          .slice(0, 60) || id;
-      const folder = join("reviews", slug);
-      await mkdir(join(workspace, folder), { recursive: true });
-      const files = [join(folder, "decisions.csv"), join(folder, "values.csv")];
-      await writeFile(join(workspace, files[0] as string), decisionsCsv);
-      await writeFile(join(workspace, files[1] as string), valuesCsv);
-      return { files };
     },
   };
 }
+
+export type ReviewMaterial = ReturnType<ReturnType<typeof createSystematicService>["material"]>;

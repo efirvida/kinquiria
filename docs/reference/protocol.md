@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **464 methods** in 44 families and **45 events**. To count them
+At the time of writing the tables declare **466 methods** in 44 families and **45 events**. To count them
 again after a build:
 
 ```sh
@@ -123,7 +123,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `project.*` | 16 | Open, create and migrate a project; project-wide views | `project.prepare` |
 | `keywords.*` | 16 | Keywords of the project and where each comes from | `keywords.provenance` |
 | `notes.*` | 16 | Notes: list, read, write, tags, sharing | `notes.write` |
-| `systematic.*` | 16 | Systematic reviews: protocol, screening, extraction, flow | `systematic.decide` |
+| `systematic.*` | 18 | Systematic reviews: protocol, screening, extraction, flow, report | `systematic.decide` |
 | `taxonomy.*` | 15 | Themes of a library and proposals for them | `taxonomy.get` |
 | `ledger.*` | 15 | Claims, evidence, checks, records | `ledger.claims` |
 | `vocabulary.*` | 14 | Concepts and the vocabulary of a library | `vocabulary.concepts.list` |

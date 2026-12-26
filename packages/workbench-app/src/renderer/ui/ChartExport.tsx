@@ -46,6 +46,25 @@ export function NumbersTable({ head, rows }: ChartData) {
   );
 }
 
+/** What a drawing with numbers leaves as: a picture of three kinds and its numbers (library-ui.js `exportRows`). */
+export function useFileRows(): (options: {
+  save(kind: PictureKind): void;
+  csv(): void;
+  more?: readonly MenuRow[];
+  /** What the files always have. */
+  note: string;
+}) => readonly MenuRow[] {
+  const { t } = useLingui();
+  return ({ save, csv, more = [], note }) => [
+    { label: "SVG", icon: "image", run: () => save("svg") },
+    { label: "PNG", icon: "image", run: () => save("png") },
+    { label: "PDF", icon: "file-text", run: () => save("pdf") },
+    { label: t`Data as CSV`, icon: "table", run: csv },
+    ...more,
+    { note },
+  ];
+}
+
 /** "Export" of the menu of a chart: its picture and its numbers as files, and what to say when a picture fails. */
 export function useChartExport({
   title,
@@ -72,6 +91,7 @@ export function useChartExport({
   more?: readonly MenuRow[];
 }): { row: MenuRow; failed: ReactNode } {
   const { t } = useLingui();
+  const fileRows = useFileRows();
   const [failed, setFailed] = useState(false);
   const save = (kind: PictureKind) => {
     setFailed(false);
@@ -84,18 +104,12 @@ export function useChartExport({
     row: {
       label: t`Export`,
       icon: "download",
-      sub: [
-        { label: "SVG", icon: "image", run: () => save("svg") },
-        { label: "PNG", icon: "image", run: () => save("png") },
-        { label: "PDF", icon: "file-text", run: () => save("pdf") },
-        {
-          label: t`Data as CSV`,
-          icon: "table",
-          run: () => saveFile(`${fileStem(title)}.csv`, csvOf(caption, data), "text/csv"),
-        },
-        ...more,
-        { note },
-      ],
+      sub: fileRows({
+        save,
+        csv: () => saveFile(`${fileStem(title)}.csv`, csvOf(caption, data), "text/csv"),
+        more,
+        note,
+      }),
     },
     failed: failed && (
       <p className="notice is-error" role="alert">

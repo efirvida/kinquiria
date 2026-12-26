@@ -456,6 +456,8 @@ export interface StageCounts {
   readonly excludedBy: readonly { readonly criterion: string; readonly count: number }[];
 }
 export interface Flow {
+  /** When its search was last run. */
+  readonly searched?: string;
   /** Records the sources sent, before the same work found twice was counted once. */
   readonly found: number;
   readonly bySource: readonly { readonly provider: string; readonly kept: number }[];
@@ -554,7 +556,12 @@ export function flowOf(
     0,
   );
   const pairs = [...abstract.values(), ...read.values()].filter((one) => one.agent !== undefined);
+  const last = runs
+    .map(({ ts }) => ts)
+    .sort()
+    .at(-1);
   return {
+    ...(last === undefined ? {} : { searched: last }),
     found,
     bySource: [...kept].map(([provider, n]) => ({ provider, kept: n })),
     notRead: coverage.flatMap(({ provider, returned, total }) =>

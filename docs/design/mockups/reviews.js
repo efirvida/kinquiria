@@ -178,13 +178,25 @@
     if ($('rv-save')) $('rv-save').onclick = () => { if (!fresh) $('rv-version').textContent = 'Protocol version 3'; location.hash = fresh ? 'screening' : 'protocol'; };
   }
 
+  /* ---------- the report as a section of a manuscript (#add-to-manuscript) ---------- */
+  function toManuscript() {
+    const list = [['A cohesive-zone model for adhesive joints under spectrum loading', 'manuscript/main.tex'], ['Cohesive zones in fatigue: a review', 'manuscript/review.tex']];
+    NoteParts.dialog({
+      title: 'Add the report to a manuscript',
+      body: '<div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" aria-label="Search the manuscripts" placeholder="Search the manuscripts"></div><div class="np-choices np-pick" role="radiogroup" aria-label="Add the report to a manuscript">'
+        + list.map(([name, where], i) => '<label class="np-choice"><input type="radio" name="np-pick"' + (i ? '' : ' checked') + '><span><b>' + esc(name) + '</b><span class="meta">' + where + '</span></span></label>').join('') + '</div><p class="meta">It is added as a section, before the references.</p>',
+      actions: [{ label: 'Cancel' }, { label: 'Add', kind: 'primary' }],
+      onOpen: root => root.querySelector('input[type="search"]').focus()
+    });
+  }
+
   /* ---------- the page ---------- */
   menu($('rv-more'), 'This review', () => [
     ...(part === 'protocol' ? [] : [{ label: 'Change the protocol…', icon: 'pencil', act: () => { location.hash = 'edit-protocol'; } }]),
     ...(COUNT.todo ? [{ label: 'Ask the agent to screen the rest', icon: 'sparkle', act: () => agentTab('Screening, ' + COUNT.todo + ' to decide') }] : []),
     { label: 'Search again', icon: 'refresh', act: () => { location.href = 'discover-search.html'; } },
     { sep: true },
-    { label: 'Export the report', icon: 'download', sub: [{ label: 'Word', icon: 'file-text' }, { label: 'LaTeX', icon: 'file-text' }, { label: 'Add to a manuscript…', icon: 'pencil' }, { note: 'The report says what is not decided yet and what could not be obtained.' }] },
+    { label: 'Export the report', icon: 'download', sub: [{ label: 'Word', icon: 'file-text' }, { label: 'LaTeX', icon: 'file-text' }, { label: 'Add to a manuscript…', icon: 'pencil', act: toManuscript }, { note: 'The report says what is not decided yet and what could not be obtained.' }] },
     { label: 'Export the flow', icon: 'share', sub: exportRows('flow') },
     { label: 'Export the decisions and values as CSV', icon: 'table' }
   ]);
@@ -204,6 +216,7 @@
     if (part === 'screening') { show = hash === 'conflict' ? 'conflict' : 'todo'; current = hash === 'exclude' ? WORKS[4] : undefined; setStage(hash === 'full-text' ? 'full' : 'abstract'); drawWorks(); if (hash === 'exclude') decide('exclude'); }
     if (part === 'extraction') { cell = hash === 'cell-invalid' ? TABLE[3][2] : TABLE[0][3]; drawCells(); drawCell(); }
     if (part === 'flow') drawFlow();
+    if (hash === 'add-to-manuscript') toManuscript();
   }
   window.addEventListener('hashchange', show_);
   show_();

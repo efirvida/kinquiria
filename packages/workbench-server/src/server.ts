@@ -119,6 +119,7 @@ import { consoleOf, createScriptsService } from "./scripts.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
 import { createSystematicService } from "./systematic.js";
+import { createReviewWriter } from "./systematic-report.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
@@ -126,6 +127,7 @@ import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
 import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 import { createVoice } from "./voice.js";
+import { pandocAt } from "./word-manuscript.js";
 import { createZotero } from "./zotero.js";
 
 export interface WorkbenchServerOptions extends ApplicationOptions {
@@ -1188,6 +1190,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     reading: (id) => [...systematicTasks.values()].includes(id),
   });
+  const reviewWriter = createReviewWriter({
+    workspace: resolve(options.projectDir),
+    now,
+    material: (id) => systematic.material(id),
+    citable: () => library.citable(),
+    pandoc: async () => {
+      const program = await pandoc.program();
+      return program === undefined ? undefined : pandocAt(program);
+    },
+  });
 
   const themeProposals = createThemeProposalsService({
     workspace: options.projectDir,
@@ -1585,7 +1597,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "systematic.flow": (params) => systematic.flow(params),
     "systematic.flow.works": (params) => systematic.flowWorks(params),
     "systematic.read": (params) => domainAsync(() => systematic.read(params)),
-    "systematic.export": (params) => domainAsync(() => systematic.export(params)),
+    "systematic.export": (params) => domainAsync(() => reviewWriter.csv(params)),
+    "systematic.flow.picture": (params) => reviewWriter.picture(params),
+    "systematic.report": (params) => domainAsync(() => reviewWriter.report(params)),
     "reviews.list": (params) => reviews.list(params),
     "reviews.get": (params) => domainAsync(() => reviews.get(params)),
     "reviews.text": (params) => reviews.text(params),

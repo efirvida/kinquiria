@@ -2,7 +2,6 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { listOf } from "../../i18n/list";
 import {
   go,
   HREF,
@@ -23,6 +22,7 @@ import { useFlow } from "./Flow";
 import { ProtocolPart } from "./Protocol";
 import { useScreening } from "./Screening";
 import { decided } from "./systematic-model";
+import { useReviewExport } from "./useReviewExport";
 
 type Part = Exclude<SystematicPart, "edit">;
 interface PageProps {
@@ -100,6 +100,7 @@ function Page({ path, onFullTexts }: PageProps) {
       `${plural(found, { one: "The search found # work.", other: "The search found # works." })} ${plural(added, { one: "# is new.", other: "# are new." })}`,
     );
   };
+  const exporting = useReviewExport(review?.id);
   const waiting = review?.[screening.stage].todo ?? 0;
   const more = (): readonly MenuRow[] => {
     if (review === undefined) return [];
@@ -150,15 +151,7 @@ function Page({ path, onFullTexts }: PageProps) {
             }),
       },
       "-",
-      {
-        label: t`Export the decisions and values as CSV`,
-        icon: "table",
-        run: () =>
-          void bridge.request("systematic.export", { id: of }).then(({ files }) => {
-            const where = listOf(files);
-            say(t`The decisions and the values are in the project: ${where}.`);
-          }, fail),
-      },
+      ...exporting.rows,
     ];
   };
   const done = review === undefined ? 0 : decided(review);
@@ -235,6 +228,7 @@ function Page({ path, onFullTexts }: PageProps) {
           onCancel={() => (fresh ? go("library") : to("protocol"))}
         />
         <SayLine />
+        {exporting.dialog}
       </main>
       <LibraryDock tab={dock} onTab={setDock} about={about}>
         {shown === undefined ? (

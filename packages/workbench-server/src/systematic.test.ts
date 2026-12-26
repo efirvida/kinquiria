@@ -1,6 +1,6 @@
 /** Systematic reviews on the wire (ADR-0019), over a project whose library has the text of one of the works. */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { attachRun, decide, type NewRun, recordRun, setCell } from "@kinquiria/harness";
@@ -315,6 +315,56 @@ test("values are read from the included works, with the sentence found on its pa
     );
     const made = await readFile(join(fixture.projectDir, files[0] ?? ""), "utf8");
     assert.equal(made.trim().split("\n").length, 1 + 3 + 1);
+
+    const picture = await call("systematic.flow.picture", { id, language: "es" });
+    assert.equal(picture.title, "Flujo de los trabajos");
+    assert.match(picture.svg, />3 encontrados<.*>1 incluido</);
+    assert.deepEqual(picture.rows.at(-1), ["incluido", "incluido", "1"]);
+
+    const report = await call("systematic.report", { id, as: "latex", language: "en" });
+    assert.deepEqual(report.files, [
+      "reviews/wave-solvers/report/report.tex",
+      "reviews/wave-solvers/report/flow.png",
+      "reviews/wave-solvers/report/refs.bib",
+    ]);
+    const inProject = (path = "") => join(fixture.projectDir, path);
+    const tex = await readFile(inProject(report.files[0]), "utf8");
+    assert.match(
+      tex,
+      /Lovelace et al\. \(2021\)~\\cite\{[^}]+\} & \\raggedright Adaptive refinement.* & \\raggedright 1200 \(p\. 1\)/,
+    );
+    // What waits is said, with its name.
+    assert.match(tex, /Works with no decision yet, by title and abstract \(2\)/);
+    assert.match(tex, /Waves in thin plates/);
+    assert.equal(report.apart, 2);
+    // Another report takes another name.
+    const again = await call("systematic.report", { id, as: "latex", language: "en" });
+    assert.equal(again.files[0], "reviews/wave-solvers/report-2/report.tex");
+
+    const head = "\\documentclass{article}\n\\usepackage[spanish]{babel}\n";
+    await writeFile(inProject("own.tex"), `${head}\\begin{document}\nHola.\n\\end{document}\n`);
+    const put = { id, as: "manuscript", language: "en" } as const;
+    const { files: written } = await call("systematic.report", { ...put, into: "own.tex" });
+    assert.deepEqual(written, [
+      "own.tex",
+      "review-wave-solvers.tex",
+      "review-wave-solvers-flow.png",
+    ]);
+    assert.equal(
+      await readFile(inProject("own.tex"), "utf8"),
+      `${head}\\usepackage{graphicx}\n\\usepackage{longtable}\n\\begin{document}\nHola.\n\\input{review-wave-solvers}\n\n\\bibliographystyle{plain}\n\\bibliography{refs}\n\n\\end{document}\n`,
+    );
+    // The section is in the language of the manuscript.
+    assert.match(await readFile(inProject(written[1]), "utf8"), /\\subsection\{Pregunta\}/);
+    await writeFile(inProject("part.tex"), "Only a part.\n");
+    assert.match(
+      errorOf(await raw("systematic.report", { ...put, into: "part.tex" })).message,
+      /a part of a manuscript/,
+    );
+    assert.match(
+      errorOf(await raw("systematic.report", { id, as: "word", language: "en" })).message,
+      /Pandoc is not on this computer/,
+    );
   }));
 
 test("a changed protocol is a new version, and the agent is asked only when there is one and something to read", () =>

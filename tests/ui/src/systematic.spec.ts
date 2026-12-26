@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { decide } from "../../../packages/harness/dist/index.js";
 import { expect, type Page } from "@playwright/test";
+import { installWord } from "./manuscript-parity.ts";
 import { openApp, test, watch } from "./library-app.ts";
 import { dock, recordWorks, REVIEW_NAME, seedReview, valueCell, workRow, WORKS, worksTable } from "./systematic-parity.ts";
 
@@ -224,5 +225,39 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   expect(files.length).toBe(2);
   for (const file of files) expect(existsSync(join(app.fixture.projectDir, file))).toBe(true);
   expect(readFileSync(join(app.fixture.projectDir, files[0]!), "utf8")).toContain("exclude");
+
+  // The flow leaves as a figure with its numbers.
+  const more = async (what: string, kind: string) => {
+    await main(page).getByRole("button", { name: "More for this review" }).click();
+    await page.getByRole("menuitem", { name: what }).hover();
+    await page.getByRole("menuitem", { name: kind }).click();
+  };
+  for (const [kind, name] of [["PNG", "flow-of-the-works.png"], ["Data as CSV", "flow-of-the-works.csv"]] as const) {
+    const saved = page.waitForEvent("download");
+    await more("Export the flow", kind);
+    expect((await saved).suggestedFilename()).toBe(name);
+  }
+
+  // The report goes into the manuscript, which is opened from here with it.
+  await more("Export the report", "LaTeX");
+  await expect(main(page).getByRole("status").filter({ hasText: "/report/report.tex" })).toBeVisible();
+  // Word needs Pandoc: the menu says it until it is here.
+  await main(page).getByRole("button", { name: "More for this review" }).click();
+  await page.getByRole("menuitem", { name: "Export the report" }).hover();
+  await expect(page.getByRole("menuitem", { name: "Word" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await installWord(app);
+  await page.reload();
+  await more("Export the report", "Word");
+  await expect(main(page).getByRole("status").filter({ hasText: "/report.docx" })).toBeVisible();
+  await more("Export the report", "Add to a manuscript…");
+  const into = page.getByRole("dialog", { name: "Add the report to a manuscript" });
+  await into.getByRole("textbox").or(into.getByRole("searchbox")).fill("main");
+  await into.getByRole("button", { name: "Add" }).click();
+  const put = main(page).getByRole("status").filter({ hasText: "The report is a section of" });
+  await expect(put).toBeVisible();
+  await put.getByRole("link", { name: "Open it" }).click();
+  await expect(page.locator(".monaco-editor").first()).toContainText("documentclass");
   clean(seen);
 });
