@@ -37,8 +37,10 @@ import {
   mediaTypeOf,
   missingIn,
   outlineOf,
+  panelsOf,
   parseChart,
   parseCsv,
+  parseFigure,
   SNIFF_BYTES,
   sniffDelimiter,
   type TextEncoding,
@@ -396,7 +398,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const readable =
         decoded !== undefined &&
         (decoded.encoding === "utf-8" ||
-          (format !== "ipynb" && format !== "canvas" && format !== "chart"));
+          (format !== "ipynb" && format !== "canvas" && format !== "chart" && format !== "figure"));
       const text = raw === undefined || !readable ? undefined : decoded.text;
       if (!readable) format = "binary";
       const revision = raw === undefined ? await sha256OfFile(target) : revisionOf(raw);
@@ -455,6 +457,14 @@ export function createDocumentService(options: DocumentServiceOptions) {
                 series: chart.series.length,
                 points: chart.series.reduce((sum, series) => sum + series.points.length, 0),
               };
+        return { format, ...base, ...asText, facts };
+      }
+      if (format === "figure") {
+        const figure = text === undefined ? undefined : parseFigure(text);
+        const facts =
+          figure === undefined || "problem" in figure
+            ? { panels: 0, problem: figure?.problem ?? "the file is too large to read" }
+            : { panels: panelsOf(figure).length };
         return { format, ...base, ...asText, facts };
       }
       if (format === "ipynb" || format === "canvas")

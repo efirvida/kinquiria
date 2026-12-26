@@ -2,7 +2,7 @@
  * The protocol of the check before submitting (ADR-0023). A check is a list of things to look at, by section, with the
  * passages and the arithmetic of each. There is no score, no pass and no fail in it. Browser-safe.
  */
-import { array, bool, int, lit, nonEmpty, object, oneOf, record, str } from "./schema.js";
+import { array, bool, int, lit, nonEmpty, num, object, oneOf, record, str } from "./schema.js";
 
 const path = nonEmpty();
 /** A day: `2026-12-03`. */
@@ -17,12 +17,18 @@ const rulesFields = {
   statements: array(nonEmpty()),
   formats: array(nonEmpty()),
 };
+/** The sizes it asks of a figure: columns in mm, resolution in dots per inch, letters in points. */
+const figureSizes = object(
+  {},
+  { one: num(), oneHalf: num(), two: num(), dpi: num(), smallest: num(), largest: num() },
+);
 const rulesOptional = {
   version: nonEmpty(),
   abstractWords: int(),
   textWords: int(),
   figures: int(),
   tables: int(),
+  figureSizes,
   style: nonEmpty(),
 };
 const listFields = { ...sourced, items: array(nonEmpty()) };

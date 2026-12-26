@@ -13,6 +13,7 @@ the renderer both import it, so they agree on what a file is.
 | `src/csv.ts`, `src/csv-document.ts` | Reading and editing delimited text without losing its dialect. |
 | `src/latex-*.ts` | LaTeX: outline, labels, bibliography, macros, a tolerant reader, and the checks that an automatic edit kept the document intact. |
 | `src/chart-*.ts` | The chart-data file, and reading values from the drawing of a chart (axes, ticks, traces). |
+| `src/figure-*.ts` | The file of a figure of several panels, where each panel goes, and what can be measured of it. |
 | `src/pdf-math.ts`, `src/pdf-equations.ts`, `src/pdf-matrix.ts`, `src/pdf-table.ts` | Turning the objects of a PDF page into an equation in LaTeX or a table. |
 | `src/text-anchor.ts`, `src/text-changes.ts` | Anchoring a passage in a text that changes; describing the difference between two texts. |
 | `src/search.ts` | Search in text with the options of an editor (case, whole word, regular expression). |

@@ -821,6 +821,20 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.value.look", number);
         await exercise("manuscript.value.keep", number);
         await exercise("manuscript.references", { type: "value" });
+        // A figure of several panels: its file, and the pictures that are written from it.
+        const drawing = "figures/panel.svg";
+        mkdirSync(join(fixture.projectDir, "figures"), { recursive: true });
+        await writeFile(
+          join(fixture.projectDir, drawing),
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><path d="M0 0h4"/></svg>',
+        );
+        await exercise("figures.panel", { path: drawing });
+        const composed = (await exercise("figures.create", {
+          name: "Life",
+          pictures: [drawing],
+        })) as { path: string };
+        await exercise("figures.make", { path: composed.path });
+        await exercise("figures.keep", { path: composed.path });
         await exercise("tables.create", {
           name: "Table 2",
           table: {
@@ -1544,6 +1558,8 @@ test("every method's real response and every emitted event pass the protocol val
                 !name.startsWith("reviews.") &&
                 // charts.test.ts asks a model that stands in for the person's.
                 name !== "charts.look" &&
+                // figures.test.ts does the same.
+                name !== "figures.words" &&
                 name !== "reader.transcribe" &&
                 // submission.test.ts calls each of them through the same validators.
                 !name.startsWith("submission.") &&

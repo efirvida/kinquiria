@@ -1,5 +1,5 @@
 /* The icon of a file by its kind, one table for every page that lists files. The drawings are of Material Icon Theme (MIT, file-icons/LICENSE).
-   The two kinds of file that only this application has keep its own icons: maps and the data of a chart. */
+   The kinds of file that only this application has keep its own icons: maps, the data of a chart and figures of several panels. */
 (() => {
   const KINDS = [
     [/\.(csv|tsv|xlsx?|ods)$/i, 'table'], [/\.svg$/i, 'svg'], [/\.(png|jpe?g|gif|webp|tiff?|bmp)$/i, 'image'], [/\.pdf$/i, 'pdf'],
@@ -11,7 +11,7 @@
     [/\.(zip|gz|tar|tgz|xz|7z)$/i, 'zip'], [/\.(h5|hdf5|nc|parquet|db|sqlite)$/i, 'database'],
   ];
   const FOLDERS = [[/^data$/i, 'folder-database'], [/^(figures|images|img)$/i, 'folder-images'], [/^(docs|notes)$/i, 'folder-docs'], [/^(scripts|src|analysis)$/i, 'folder-scripts'], [/^libs?$/i, 'folder-lib']];
-  const OWN = /\.(canvas|chart\.json)$/i;
+  const OWN = /\.(canvas|chart\.json|kqfigure)$/i;
   const find = (table, name, other) => (table.find(([names]) => names.test(name)) || [, other])[1];
   const img = (name) => `<img class="i file-ico" src="file-icons/${name}.svg" alt="">`;
   window.FileIcons = {

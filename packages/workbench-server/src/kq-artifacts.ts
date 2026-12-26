@@ -80,12 +80,14 @@ export function fromWords(anchor: {
   readonly cell?: string | undefined;
   readonly run?: number | undefined;
   readonly chart?: string | undefined;
+  readonly composed?: string | undefined;
 }): string {
   const parts = [
     anchor.notebook === undefined ? undefined : `notebook ${anchor.notebook}`,
     anchor.cell === undefined ? undefined : `cell ${anchor.cell}`,
     anchor.run === undefined ? undefined : `run ${anchor.run}`,
     anchor.chart === undefined ? undefined : `chart ${anchor.chart}, an estimate`,
+    anchor.composed === undefined ? undefined : `figure ${anchor.composed}`,
   ].filter((part) => part !== undefined);
   return parts.length === 0 ? "" : `, from ${parts.join(", ")}`;
 }

@@ -15,8 +15,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useMemo } from "react";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
+import { Line, Pick } from "../shared/parts";
 import { formOf, withTrace } from "./chart-edit";
-import { Line, Pick } from "./parts";
 import { shownAmount, shownValue, unitOf } from "./words";
 
 /** What was drawn over a series, and what it becomes (chart-data.html #draw-line, #draw-snap, #function). */

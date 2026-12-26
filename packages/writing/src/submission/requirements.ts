@@ -8,6 +8,7 @@ import {
   bodyOf,
   countWords,
   environmentsOf,
+  type FigureSizes,
   type LatexDocument,
   proseOf,
   type SectionSpan,
@@ -29,6 +30,8 @@ export interface JournalRules {
   readonly style?: string;
   /** The formats a figure may have: `pdf`, `tiff`. */
   readonly formats: readonly string[];
+  /** The sizes it asks of a figure. A figure of several panels is measured against them (ADR-0088); the text says none of them. */
+  readonly figureSizes?: FigureSizes;
 }
 export type RequirementKind =
   | "words_over"

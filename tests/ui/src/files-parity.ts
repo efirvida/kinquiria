@@ -325,7 +325,7 @@ const changedOutside = (page: Page) =>
 const openMedia = (path: string) => async (page: Page) => {
   await openFiles(page, path, "data/coupons.csv", path);
 };
-const more = (page: Page, name: string) => button(page, name).click();
+export const more = (page: Page, name: string) => button(page, name).click();
 const agentTab = (page: Page) => page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Agent" }).click();
 
 interface FilesScreen {
@@ -544,6 +544,11 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await choose(page, "New manuscript", "Article…");
     await nameField(page).waitFor();
   }),
+  shell("new-figure", async (page) => {
+    await more(page, "New");
+    await choose(page, "New figure of several panels…");
+    await nameField(page).waitFor();
+  }),
   shell("new-error", async (page) => {
     await more(page, "New");
     await choose(page, "New file…");
@@ -658,6 +663,10 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
   media("binary", openMedia("data/frame-log.bin")),
   media("menu-more", async (page) => {
     await openMedia("notebooks/fatigue-sn-fit.ipynb")(page);
+    await more(page, "More for this file");
+  }),
+  media("menu-image", async (page) => {
+    await openMedia("figures/sn-curve.svg")(page);
     await more(page, "More for this file");
   }),
   media("leave-notebook", async (page) => {

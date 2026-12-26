@@ -3,8 +3,8 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
+import { Line, Pick } from "../shared/parts";
 import { addSeries, changeSeries, removeSeries } from "./chart-edit";
-import { Line, Pick } from "./parts";
 
 export const css = ([r, g, b]: Colour): string => `rgb(${r} ${g} ${b})`;
 

@@ -140,6 +140,8 @@ const artifactChoiceOptional = {
   cell: nonEmpty(),
   cellNumber: int(),
   run: int(),
+  /** The figure of several panels it is the picture of (ADR-0088). */
+  composed: nonEmpty(),
   /** When it was kept, as an ISO date. */
   keptAt: nonEmpty(),
   reason: nonEmpty(),
@@ -860,6 +862,11 @@ const documentRead = variants("format", {
   /** The data read from a chart (ADR-0082): how much there is in it, or why it cannot be read. */
   chart: object(
     { ...documentBase, facts: object({ series: int(), points: int() }, { problem: str() }) },
+    documentOptional,
+  ),
+  /** A figure of several panels (ADR-0088): how many it has, or why it cannot be read. */
+  figure: object(
+    { ...documentBase, facts: object({ panels: int() }, { problem: str() }) },
     documentOptional,
   ),
   pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
@@ -2921,7 +2928,8 @@ export const METHODS = {
   },
   /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
   "files.find": {
-    params: object({ query: str() }, { limit: int() }),
+    /** `only`: the files to look among, as in `files.search`: "*.png, figures/". */
+    params: object({ query: str() }, { limit: int(), only: str() }),
     /** `truncated`: more files match, or the project has more files than the search looks at. */
     result: object({
       files: array(object({ path: nonEmpty(), name: nonEmpty() })),
@@ -3106,6 +3114,57 @@ export const METHODS = {
   "charts.keep": {
     params: object({ path: nonEmpty(), title: nonEmpty() }),
     result: object({ reference: nonEmpty() }),
+  },
+  /**
+   * A new `figures/<name>.kqfigure` (ADR-0088) with these pictures of the project in its first row; none makes it empty. A name
+   * that is taken gets a number.
+   */
+  "figures.create": {
+    params: object({ name: nonEmpty(), pictures: array(nonEmpty()) }),
+    result: object({ path: nonEmpty() }),
+  },
+  /**
+   * A picture as a panel: its hash now, its size in its own units, and what is drawn of it in the figure, made safe, as a data URL
+   * to look at. `text`: the smallest and the largest letter of a drawing. `leftOut`: some of the drawing cannot be printed.
+   * `recorded`: the run that made it is known, with its code. Refused in words when it cannot be a panel.
+   */
+  "figures.panel": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        hash: nonEmpty(),
+        width: num(),
+        height: num(),
+        kind: oneOf(["raster", "svg"]),
+        url: nonEmpty(),
+      },
+      {
+        text: object({ smallest: num(), largest: num() }),
+        leftOut: lit(true),
+        recorded: lit(true),
+      },
+    ),
+  },
+  /**
+   * Writes the pictures of a saved figure beside it, `<name>.svg` and `<name>.png`. `changed`, and nothing written, when one that is
+   * there is not the one the figure wrote last, unless `replace` says to. Refused while a panel changed or is missing.
+   */
+  "figures.make": {
+    params: object({ path: nonEmpty() }, { replace: lit(true) }),
+    result: object({ svg: nonEmpty(), png: nonEmpty() }, { changed: nonEmpty() }),
+  },
+  /** Keeps the picture of a saved figure for a manuscript, and makes the reference that names it, with its caption. */
+  "figures.keep": {
+    params: object({ path: nonEmpty() }),
+    result: object({ reference: nonEmpty() }),
+  },
+  /**
+   * Asks the person's model once for a caption and an alternative text, from the code and the output recorded for the panels of a
+   * saved figure. A sentence with a number that is not in them is left out, and counted. Nothing is written.
+   */
+  "figures.words": {
+    params: object({ path: nonEmpty() }),
+    result: object({ caption: str(), alt: str(), by: nonEmpty(), leftOut: int() }),
   },
   /**
    * Keeps a table that was read from a page: its CSV in `data/tables/`, and beside it (`.table.json`) the cells as they are printed,

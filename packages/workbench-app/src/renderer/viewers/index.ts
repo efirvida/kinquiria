@@ -66,7 +66,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // The text viewer also opens what has a better viewer, for a person who chooses it: any of them is text on disk.
     id: "text",
     label: () => i18n._(msg`Text`),
-    formats: ["text", "latex", "csv", "ipynb", "canvas", "chart", "image"],
+    formats: ["text", "latex", "csv", "ipynb", "canvas", "chart", "figure", "image"],
     priority: 1,
     scrolls: true,
     describe: (document) => ({
@@ -176,6 +176,24 @@ export const VIEWERS: readonly ViewerDefinition[] = [
           : formatBytes(read.bytes),
     }),
     load: () => import("./chart-data/ChartDataViewer"),
+  },
+  {
+    // A figure of several panels (ADR-0088).
+    id: "figure-panels",
+    label: () => i18n._(msg`Figure`),
+    formats: ["figure"],
+    priority: 10,
+    scrolls: false,
+    describe: ({ read }) => ({
+      kind: i18n._(msg`Figure`),
+      size:
+        read.format === "figure"
+          ? i18n._(
+              msg`${plural({ panels: read.facts.panels }, { one: "# panel", other: "# panels" })}`,
+            )
+          : formatBytes(read.bytes),
+    }),
+    load: () => import("./figure-panels/FigureViewer"),
   },
   {
     id: "image",

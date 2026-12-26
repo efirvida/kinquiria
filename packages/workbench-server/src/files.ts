@@ -254,6 +254,8 @@ export function createFilesService(options: FilesServiceOptions) {
   async function find(
     params: Methods["files.find"]["params"],
   ): Promise<Methods["files.find"]["result"]> {
+    const wanted = onlyIn(params.only ?? "");
+    if (wanted === undefined) throw new InvalidParams("only: not a list of files");
     return domainAsync(async () => {
       const { root } = confine(".");
       const limit = Math.max(1, Math.min(params.limit ?? 20, 100));
@@ -261,6 +263,7 @@ export function createFilesService(options: FilesServiceOptions) {
       const found: { path: string; name: string }[] = [];
       for await (const file of everyFile(root)) {
         if (file === undefined) return { files: found, truncated: true };
+        if (!wanted(file.path)) continue;
         if (!words.every((word) => file.path.toLowerCase().includes(word))) continue;
         if (found.length === limit) return { files: found, truncated: true };
         found.push(file);

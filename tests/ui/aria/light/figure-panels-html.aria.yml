@@ -1,0 +1,108 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 6 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Files side panel":
+  - heading "Files" [level=2]
+  - button "New"
+  - button "More for files"
+  - tree "Project files":
+    - treeitem "data has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "docs" [level=1]
+    - treeitem "figures" [expanded] [level=1]
+    - treeitem "setup.png" [level=2]
+    - treeitem "sn-curve.svg new" [level=2]:
+      - text: ""
+      - img "new"
+    - treeitem /fractograph-b2-\d+\.png/ [level=2]
+    - treeitem "life-and-fracture.kqfigure" [level=2] [selected]
+    - treeitem "notebooks has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "sections has changed files" [level=1]:
+      - text: ""
+      - img "has changed files"
+    - treeitem "main.tex" [level=1]
+- main "File viewer":
+  - heading "figures/life-and-fracture.kqfigure" [level=1]
+  - tablist "Open files":
+    - tab "life-and-fracture.kqfigure Close life-and-fracture.kqfigure" [selected]:
+      - text: ""
+      - img "Close life-and-fracture.kqfigure"
+  - button "More for this file"
+  - toolbar "Tools for the picture":
+    - button "Undo"
+    - button "Smaller"
+    - button "Fit"
+    - button "Larger"
+    - group "Look at the colours":
+      - button "As it is" [pressed]
+      - button "Without colour"
+      - button "Red-green colour blindness"
+    - text: /\d+ × \d+\.\d+ mm/
+  - group "Figure of 2 panels":
+    - button "Panel a, sn-curve.svg" [pressed]
+    - button /Panel b, fractograph-b2-\d+\.png/
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Figure" [selected]
+  - tabpanel "Figure":
+    - group "Steps":
+      - button "Panels" [pressed]
+      - button "Sizes"
+      - button "Caption"
+      - button "Picture"
+    - region "Row 1 Add a panel to row 1":
+      - heading "Row 1 Add a panel to row 1" [level=2]:
+        - text: ""
+        - button "Add a panel to row 1"
+      - button /a sn-curve\.svg \d+ %/ [pressed]
+      - button /b fractograph-b2-\d+\.png \d+ %/
+    - button "Add a row"
+    - region "Panel a":
+      - heading "Panel a" [level=2]
+      - paragraph: figures/sn-curve.svg
+      - text: Share of the row
+      - spinbutton "Share of the row": "1"
+      - button "Earlier" [disabled]
+      - button "Later"
+      - button "Remove"
+    - region "Letters and gap":
+      - heading "Letters and gap" [level=2]
+      - text: ""
+      - combobox "Letters":
+        - option "a, b, c" [selected]
+        - option "(a), (b), (c)"
+        - option "A, B, C"
+        - option "None"
+      - text: Letter size, pt
+      - spinbutton "Letter size, pt": /\d+/
+      - text: Gap between panels, mm
+      - spinbutton "Gap between panels, mm": "4"
+    - 'button "Next: sizes"'
+- contentinfo "Status bar":
+  - button "2 running"
+  - text: Figure, 2 panels

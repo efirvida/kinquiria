@@ -147,7 +147,12 @@ export interface ChartProvenance {
   /** The library's source. */
   readonly ref?: string;
 }
-export type Provenance = CellProvenance | ScriptProvenance | ChartProvenance;
+/** A figure of several panels (ADR-0088), and the pictures that were in it. */
+export interface ComposedProvenance {
+  readonly composed: string;
+  readonly panels: readonly { readonly path: string; readonly hash: string }[];
+}
+export type Provenance = CellProvenance | ScriptProvenance | ChartProvenance | ComposedProvenance;
 
 /** The kept outputs that came from a notebook's cells. */
 export const fromCell = (
@@ -212,7 +217,9 @@ export function stemFor(name: string | undefined, source: Provenance): string {
       ? `${of(source.notebook)}-cell-${source.cellIndex + 1}-output-${source.output + 1}`
       : "chart" in source
         ? of(source.chart.replace(/\.chart\.json$/i, ".json"))
-        : `${of(source.script ?? "console")}-plot`;
+        : "composed" in source
+          ? of(source.composed)
+          : `${of(source.script ?? "console")}-plot`;
   return slug(name ?? "", slug(made, "output"));
 }
 
@@ -322,17 +329,19 @@ export function keptReference(projectDir: string, record: ArtifactRecord): Refer
       hash: record.hash,
       ...("chart" in source
         ? { chart: source.chart }
-        : "notebook" in source
-          ? {
-              notebook: source.notebook,
-              cell: source.cellId ?? `index:${source.cellIndex + 1}`,
-              ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
-              output: source.output,
-            }
-          : {
-              ...(source.script === undefined ? {} : { script: source.script }),
-              ...(source.run === undefined ? {} : { run: source.run }),
-            }),
+        : "composed" in source
+          ? { composed: source.composed }
+          : "notebook" in source
+            ? {
+                notebook: source.notebook,
+                cell: source.cellId ?? `index:${source.cellIndex + 1}`,
+                ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
+                output: source.output,
+              }
+            : {
+                ...(source.script === undefined ? {} : { script: source.script }),
+                ...(source.run === undefined ? {} : { run: source.run }),
+              }),
     },
   };
 }
@@ -365,6 +374,8 @@ export interface NoteInput {
     readonly artifact: ArtifactRecord;
     readonly csv: string;
   };
+  /** The picture of a figure of several panels. */
+  readonly composed?: { readonly path: string; readonly artifact: ArtifactRecord };
   /** A file or a web page the note is about, when it is made from no workplace. */
   readonly about?: Pick<Extract<Reference, { type: "file" | "link" }>, "type" | "anchor">;
   readonly now: Date;
@@ -426,6 +437,16 @@ function referenceOf(input: NoteInput, id: string): Reference {
         chart: input.chart.path,
       },
     };
+  if (input.composed !== undefined)
+    return {
+      ...base,
+      type: "figure",
+      anchor: {
+        artifact: layoutRelative("keptOutputs", input.composed.artifact.file),
+        hash: input.composed.artifact.hash,
+        composed: input.composed.path,
+      },
+    };
   if (input.about !== undefined) return { ...base, ...input.about } as Reference;
   // No anchor: a free note, which points at nothing but its own words.
   if (anchor === undefined) return { ...base, type: "note", anchor: {} };
@@ -477,6 +498,7 @@ function bodyOf(input: NoteInput): string {
   const anchor = input.anchor;
   if (input.script !== undefined) lines.push(embedded(input.title, input.script.artifact), "");
   if (input.chart !== undefined) lines.push(...csvBlock(input.chart.csv));
+  if (input.composed !== undefined) lines.push(embedded(input.title, input.composed.artifact), "");
   if (anchor !== undefined) {
     if (anchor.output === undefined) {
       lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");

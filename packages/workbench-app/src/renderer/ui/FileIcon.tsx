@@ -55,6 +55,7 @@ const FOLDERS: Table = [
 const OWN: readonly (readonly [RegExp, IconName])[] = [
   [/\.chart\.json$/i, "scatter"],
   [/\.canvas$/i, "network"],
+  [/\.kqfigure$/i, "columns"],
 ];
 const find = (table: Table, name: string): string | undefined =>
   table.find(([names]) => names.test(name))?.[1];

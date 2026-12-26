@@ -1,3 +1,4 @@
+import { FIGURE_SUFFIX, isFigureFile } from "@kinquiria/formats";
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import { checkedBy, checkTab } from "./check/check-tab.ts";
@@ -5,7 +6,7 @@ import type { ManuscriptTemplate } from "./manuscriptTemplates.ts";
 
 /** The checks on a name typed for a new file or folder, or over an entry's own, before the server is asked. */
 
-export type NewKind = "file" | "folder" | ManuscriptTemplate;
+export type NewKind = "file" | "folder" | "figure" | ManuscriptTemplate;
 
 export type NameCheck = { path: string } | { error: string };
 
@@ -28,7 +29,9 @@ export function checkName(typed: string, kind: NewKind, dir: string): NameCheck 
     return { error: i18n._(msg`A name cannot contain “.” or “..”.`) };
   if (parts.some((part) => part === ".git"))
     return { error: i18n._(msg`The .git folder is not changed from here.`) };
-  return { path: dir === "" ? name : `${dir}/${name}` };
+  // A figure is known by its name.
+  const whole = kind === "figure" && !isFigureFile(name) ? `${name}${FIGURE_SUFFIX}` : name;
+  return { path: dir === "" ? whole : `${dir}/${whole}` };
 }
 
 /** The server's reason as a sentence; an existing name is said as the mockup says it. */

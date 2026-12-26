@@ -6,6 +6,7 @@ import { TabPanel } from "../../ui/Tabs";
 import { viewerFor } from "../../viewers";
 import { askRow } from "../../viewers/shared/askRow";
 import type { GoTo, HostApi, LiveContributions } from "../../viewers/types";
+import { PickFile } from "../notes/PickFile";
 import type { Against } from "./Compare";
 import { type Asking, CheckActions, CheckPage } from "./check/CheckPage";
 import { checkedBy } from "./check/check-tab";
@@ -24,7 +25,6 @@ import {
   tasksOf,
 } from "./menus";
 import { OpenFiles } from "./OpenFiles";
-import { PickFile } from "./PickFile";
 import { baseName } from "./types";
 import { useFile } from "./useFile";
 

@@ -1,0 +1,16 @@
+/* A figure of several panels (figure-panels.html, ADR-0088). Loaded after chart-data.css, whose tools, steps, groups and lines it uses. Tokens only. */
+/* The page is as wide as the figure; what is on it is placed in parts of it, and its letters in hundredths of its width. */
+.fp-page { position: relative; flex: none; width: min(100%, 900px); margin: auto; container-type: inline-size; border: 1px solid var(--border); background: var(--pdf-paper); color: var(--pdf-ink); }
+.fp-page.is-grey { filter: grayscale(1); } .fp-page.is-red-green { filter: url(#fp-red-green); }
+.fp-panel { position: absolute; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.fp-panel img { display: block; width: 100%; height: 100%; }
+.fp-panel:hover { outline: 1px solid var(--border-strong); } .fp-panel[aria-pressed="true"] { outline: 2px solid var(--primary); outline-offset: 1px; }
+.fp-panel.is-missing { display: grid; place-items: center; border: 1px dashed var(--pdf-muted); color: var(--pdf-muted); }
+.fp-letter { position: absolute; font-family: Arial, Helvetica, sans-serif; font-weight: 700; line-height: 1; pointer-events: none; }
+.fp-filter { position: absolute; width: 0; height: 0; }
+.fp-row-letter { flex: none; min-width: 22px; font-weight: 600; }
+.fp-row-mark { flex: none; color: var(--inconclusive); }
+.cd-group > .textarea, .cd-group > div > .textarea { width: 100%; }
+.fp-measured { display: flex; flex-direction: column; gap: var(--s-2); }
+.fp-words { white-space: pre-wrap; }
+.fx-empty .btn .i { width: 16px; height: 16px; margin: 0; }

@@ -43,9 +43,10 @@ export async function figureOf(
 const recordOf = (records: readonly ArtifactRecord[], file: string) =>
   records.find((record) => record.file === basename(file));
 
-function madeIn(source: Provenance | undefined): string | undefined {
+export function madeIn(source: Provenance | undefined): string | undefined {
   if (source === undefined) return undefined;
   if ("chart" in source) return [source.figure, source.work].filter(Boolean).join(", ");
+  if ("composed" in source) return basename(source.composed);
   if ("notebook" in source) return `${basename(source.notebook)}, cell ${source.cellIndex + 1}`;
   return source.script === undefined ? undefined : basename(source.script);
 }
@@ -80,6 +81,7 @@ export function ownResult(projectDir: string, id: string): OwnResult | undefined
 /** The same output of the same cell, or the same chart. What a script draws has no place that says it is the same. */
 function sameOrigin(a: Provenance, b: Provenance): boolean {
   if ("chart" in a) return "chart" in b && a.chart === b.chart;
+  if ("composed" in a) return "composed" in b && a.composed === b.composed;
   if (!("notebook" in a) || !("notebook" in b) || a.notebook !== b.notebook) return false;
   if (a.output !== b.output) return false;
   return a.cellId === undefined ? a.cellIndex === b.cellIndex : a.cellId === b.cellId;

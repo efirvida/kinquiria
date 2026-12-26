@@ -24,6 +24,7 @@ export function ChooseDialog<T extends Choice>({
   loading,
   failure,
   empty,
+  note,
   onPick,
   onClose,
 }: {
@@ -39,6 +40,8 @@ export function ChooseDialog<T extends Choice>({
   failure?: string | undefined;
   /** What is said when there is nothing to choose from, before anything is typed. */
   empty?: string;
+  /** What can be chosen and what cannot, under the list. */
+  note?: string | undefined;
   onPick(row: T): void;
   onClose(): void;
 }) {
@@ -83,6 +86,7 @@ export function ChooseDialog<T extends Choice>({
           </label>
         ))}
       </div>
+      {note !== undefined && <p className="meta">{note}</p>}
       {failure !== undefined ? (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />

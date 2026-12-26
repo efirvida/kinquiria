@@ -2,9 +2,9 @@ import type { ChartFile, ReadingAxis } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { AskPicture, pngOf } from "../../ui/AskPicture";
 import { Icon } from "../../ui/Icon";
+import { Line } from "../shared/parts";
 import type { TextHost } from "../types";
 import { takeReading } from "./chart-edit";
-import { Line } from "./parts";
 import type { ChartPicture } from "./useChartPicture";
 import { scales } from "./words";
 

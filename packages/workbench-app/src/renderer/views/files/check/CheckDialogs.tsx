@@ -1,3 +1,4 @@
+import { FIGURE_SIZES } from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
@@ -5,6 +6,7 @@ import { useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
 import { dayOf } from "../../../ui/day";
 import { Field } from "../../../ui/Field";
+import { sizeName, sizesAsText, sizesIn } from "../../../ui/figure-sizes";
 import { ChooseDialog } from "../../notes/ChooseDialog";
 import { baseName } from "../types";
 import type { Asking } from "./CheckPage";
@@ -403,6 +405,7 @@ function WriteRules({
     figures: String(before?.figures ?? ""),
     tables: String(before?.tables ?? ""),
     style: before?.style ?? "",
+    ...sizesAsText(before?.figureSizes),
     sections: sectionsAsText(before?.sections ?? []),
     statements: before?.statements.join("\n") ?? "",
     formats: before?.formats.join(", ") ?? "",
@@ -442,6 +445,7 @@ function WriteRules({
                     figures: amountOf(fields.figures),
                     tables: amountOf(fields.tables),
                     style: wordsIn(fields.style),
+                    figureSizes: sizesIn(fields),
                   }),
                 }),
               (id) =>
@@ -494,6 +498,13 @@ function WriteRules({
         <Field label={t`Formats of the figures`} help={t`As pdf, eps, tiff.`}>
           {(id) => <input id={id} {...text("formats")} />}
         </Field>
+        <div className="sc-most">
+          {FIGURE_SIZES.map((size) => (
+            <Field key={size} label={sizeName(size)}>
+              {(id) => <input id={id} {...text(size, { type: "number" })} step="any" />}
+            </Field>
+          ))}
+        </div>
       </div>
     </Ask>
   );

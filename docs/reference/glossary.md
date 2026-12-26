@@ -57,6 +57,7 @@ entry.
 | **Run** | One recorded execution: what was executed, with which inputs and environment, under which isolation, and what it produced. | `packages/compute/src/compute.ts` |
 | **Grant** | What a run is allowed to read, write and reach. | `Grant` in `compute.ts` |
 | **Chart data** | Values read from the drawing of a published chart, with the uncertainty of each and a statement that they were read from a figure. | `packages/formats/src/chart-data.ts`, ADR-0082 |
+| **Figure of several panels** | A figure made of pictures of the project in rows, with the letters, the caption and the alternative text. It holds which picture goes where, and its picture is made from it. | `packages/formats/src/figure-file.ts`, ADR-0088 |
 
 ## Claims
 

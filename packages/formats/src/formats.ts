@@ -6,6 +6,7 @@
 
 import { isChartFile, validateChart } from "./chart-file.js";
 import { decodeText } from "./encoding.js";
+import { isFigureFile, validateFigure } from "./figure-file.js";
 
 export const FORMAT_IDS = [
   "text",
@@ -15,6 +16,7 @@ export const FORMAT_IDS = [
   "ipynb",
   "canvas",
   "chart",
+  "figure",
   "image",
   "pdf",
   "media",
@@ -32,6 +34,7 @@ const TEXT_LIKE: ReadonlySet<FormatId> = new Set([
   "ipynb",
   "canvas",
   "chart",
+  "figure",
 ]);
 export const isTextFormat = (format: FormatId): boolean => TEXT_LIKE.has(format);
 
@@ -120,7 +123,11 @@ export function startsHdf5(head: Uint8Array): boolean {
  */
 export function formatOf(path: string, head?: Uint8Array): FormatId {
   const known = BY_EXTENSION.get(extensionOf(path));
-  const format: FormatId = isChartFile(path) ? "chart" : (known?.format ?? "text");
+  const format: FormatId = isChartFile(path)
+    ? "chart"
+    : isFigureFile(path)
+      ? "figure"
+      : (known?.format ?? "text");
   if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
   if (head !== undefined && format === "hdf5" && !startsHdf5(head)) return "binary";
   return format;
@@ -154,8 +161,10 @@ export function validateContent(
 ): string[] {
   if (!isTextFormat(format)) return [`a ${format} file cannot be written as text`];
   if (text.includes("\0")) return ["text must not contain a NUL byte"];
-  if (format !== "ipynb" && format !== "canvas" && format !== "chart") return [];
-  const validator = format === "chart" ? validateChart : validators[format];
+  if (format !== "ipynb" && format !== "canvas" && format !== "chart" && format !== "figure")
+    return [];
+  const validator =
+    format === "chart" ? validateChart : format === "figure" ? validateFigure : validators[format];
   if (validator === undefined) return [`no validator for ${format}`];
   let parsed: unknown;
   try {

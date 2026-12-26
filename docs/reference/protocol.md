@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **459 methods** in 43 families and **45 events**. To count them
+At the time of writing the tables declare **464 methods** in 44 families and **45 events**. To count them
 again after a build:
 
 ```sh
@@ -142,6 +142,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `voice.*` | 6 | The writing voice learned from the person's texts | `voice.learn` |
 | `plugins.*` | 6 | Plugins of the agent runtime | `plugins.install` |
 | `charts.*` | 6 | Data read from the drawing of a chart | `charts.create` |
+| `figures.*` | 5 | A figure of several panels: its file, its pictures and its words | `figures.make` |
 | `review.*` | 6 | Sending a manuscript for review and receiving it back | `review.prepare` |
 | `reader.*` | 9 | The PDF reader: open, read bytes, objects on a page, extract a table or an equation, read the text of a scan | `reader.open` |
 | `annotations.*` | 3 | Highlights and notes on a PDF | `annotations.list` |

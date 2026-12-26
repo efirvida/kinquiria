@@ -1,4 +1,10 @@
-import { formatOf } from "@kinquiria/formats";
+import {
+  FIGURE_FOLDER,
+  FIGURE_SUFFIX,
+  formatOf,
+  newFigure,
+  serializeFigure,
+} from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
@@ -200,7 +206,7 @@ export function FilesShell({
           togglePanel("dock", false);
         },
         openAt: (path, line) => page.current?.openAt(path, line),
-        insertInto: (path, table) => page.current?.insertInto(path, table),
+        insertInto: (path, kind, chosen) => page.current?.insertInto(path, kind, chosen),
         openCheck: (path) => page.current?.openCheck(path),
         leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
@@ -349,8 +355,7 @@ export function FilesShell({
     chosen === undefined ? "" : chosen.dir ? chosen.path : dirName(chosen.path);
 
   const startCreate = (kind: NewKind, dir = targetDir()) => {
-    if (dir !== "" && !tree.rows.some((row) => row.entry.path === dir && row.expanded))
-      tree.expand(dir);
+    if (tree.rows.some((row) => row.entry.path === dir && !row.expanded)) tree.expand(dir);
     setNaming(undefined);
     setCreating({ kind, dir });
   };
@@ -365,7 +370,11 @@ export function FilesShell({
       else
         await bridge.request("files.create", {
           path: checked.path,
-          ...(kind === "file" ? {} : { text: manuscriptText(kind) }),
+          ...(kind === "file"
+            ? {}
+            : {
+                text: kind === "figure" ? serializeFigure(newFigure()) : manuscriptText(kind),
+              }),
         });
     } catch (failure) {
       return reasonOf(messageOf(failure), name.trim().replace(/\/+$/, ""), dir);
@@ -575,9 +584,9 @@ export function FilesShell({
       openPath(path);
       goToLine(path, line);
     },
-    insertInto: (path, table) => {
+    insertInto: (path, kind, chosen) => {
       openPath(path);
-      setGoTo({ path, at: { table }, group: now().current });
+      setGoTo({ path, at: { insert: { kind, chosen } }, group: now().current });
     },
     openCheck: (path) => openPath(checkTab(path)),
     leaveTo: actions.leaveTo,
@@ -663,6 +672,11 @@ export function FilesShell({
       label: t`New notebook`,
       icon: "notebook",
       run: () => leave({ place: "analysis" }),
+    },
+    {
+      label: t`New figure of several panels…`,
+      icon: "columns",
+      run: () => startCreate("figure", FIGURE_FOLDER),
     },
   ];
   const filesRows = (): readonly MenuRow[] => [
@@ -753,12 +767,18 @@ export function FilesShell({
                       ? where === ""
                         ? t`New file in the project`
                         : t`New file in ${where}/`
-                      : where === ""
-                        ? t`New manuscript in the project`
-                        : t`New manuscript in ${where}/`
+                      : creating.kind === "figure"
+                        ? t`New figure in ${where}/`
+                        : where === ""
+                          ? t`New manuscript in the project`
+                          : t`New manuscript in ${where}/`
                 }
                 value={
-                  creating.kind === "file" || creating.kind === "folder" ? "" : MANUSCRIPT_NAME
+                  creating.kind === "file" || creating.kind === "folder"
+                    ? ""
+                    : creating.kind === "figure"
+                      ? `figure${FIGURE_SUFFIX}`
+                      : MANUSCRIPT_NAME
                 }
                 help={t`Enter to create, Esc to cancel`}
                 onSubmit={submitCreate}

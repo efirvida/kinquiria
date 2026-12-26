@@ -20,6 +20,7 @@ test("every format id of the MVP exists", () => {
       "ipynb",
       "canvas",
       "chart",
+      "figure",
       "image",
       "pdf",
       "media",

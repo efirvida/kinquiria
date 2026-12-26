@@ -31,6 +31,8 @@ No version has been released yet: everything below is in the source and will be 
   uncertainty.
 - Viewers for text, Markdown, CSV, images, video, HDF5, PDF, notebooks, manuscripts and maps.
 - A chart of a table, saved as a picture or as its numbers.
+- A figure of several panels for a journal, made of pictures of the project: rows, letters, the real size of everything
+  beside what the journal asks for, and a caption the agent can propose from the runs that made the panels.
 
 ### Analysis
 

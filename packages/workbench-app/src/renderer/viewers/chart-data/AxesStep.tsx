@@ -2,6 +2,7 @@ import type { AxisProblem, ChartFile, ChartScale, ReadAxis } from "@kinquiria/fo
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
+import { Line, Pick } from "../shared/parts";
 import { Suggestion } from "./AgentReading";
 import {
   type AxisName,
@@ -13,7 +14,6 @@ import {
   removeKnown,
   withoutSecondAxis,
 } from "./chart-edit";
-import { Line, Pick } from "./parts";
 import { kinds, scales } from "./words";
 
 /** A known value this far, in pixels, from where the others put it is said. */

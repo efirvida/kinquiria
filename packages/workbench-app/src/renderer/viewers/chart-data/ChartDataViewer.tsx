@@ -32,7 +32,9 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
 import { readerHref } from "../../views/reader/target";
+import { Line, LookTools, lookKey } from "../shared/parts";
 import { useContribution } from "../shared/useContribution";
+import { usePast } from "../shared/usePast";
 import type { ViewerProps } from "../types";
 import { AskReading } from "./AgentReading";
 import { AxesStep } from "./AxesStep";
@@ -64,7 +66,6 @@ import { DataStep } from "./DataStep";
 import { DrawnLine, MeasureGroup, useMeasured } from "./Drawn";
 import { MeasureNote } from "./MeasureNote";
 import { isPart, PartStep } from "./PartStep";
-import { Line } from "./parts";
 import { type Outcome, SeriesStep, type Tool } from "./SeriesStep";
 import { type Held, Stage, type StageMode, type Stroke } from "./Stage";
 import { type ChartPicture, useChartPicture } from "./useChartPicture";
@@ -73,8 +74,6 @@ import { shownValue } from "./words";
 type Step = "axes" | "series" | "data";
 type Corners = NonNullable<ChartFile["corners"]>;
 
-/** How many times larger each step of the zoom is. */
-const ZOOM = 1.25;
 /** A line gives a point for this part of the width of the chart. */
 const LINE_POINTS = 60;
 const DARK: Colour = [35, 35, 35];
@@ -195,31 +194,28 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const [traced, setTraced] = useState<ReadonlySet<AxisName>>(new Set());
 
   // ---- changes, and back ----
-  const past = useRef<string[]>([]);
-  const ahead = useRef<string[]>([]);
   const latest = useRef({ chart, document });
   latest.current = { chart, document };
+  const past = usePast(
+    () => serializeChart(latest.current.chart),
+    (text) => {
+      setSaved(undefined);
+      latest.current.document.setText(text);
+    },
+  );
+  const { change: write } = past;
   /** `joined`: it goes on with the change before (a drag), and is undone with it. */
-  const change = useCallback((next: ChartFile, joined = false) => {
-    const { chart: before, document: open } = latest.current;
-    if (!joined) {
-      past.current.push(serializeChart(before));
-      if (past.current.length > 200) past.current.shift();
-      ahead.current = [];
-    }
-    setSaved(undefined);
-    open.setText(serializeChart(next));
-  }, []);
-  const back = (from: typeof past, to: typeof past) => {
-    const one = from.current.pop();
-    if (one === undefined) return;
-    to.current.push(serializeChart(chart));
-    setCurrent(undefined);
-    setSaved(undefined);
-    document.setText(one);
+  const change = useCallback(
+    (next: ChartFile, joined = false) => write(serializeChart(next), joined),
+    [write],
+  );
+  const undo = () => {
+    if (first) setFirst(undefined);
+    else if (past.undo()) setCurrent(undefined);
   };
-  const undo = () => (first ? setFirst(undefined) : back(past, ahead));
-  const redo = () => back(ahead, past);
+  const redo = () => {
+    if (past.redo()) setCurrent(undefined);
+  };
 
   // ---- the table follows each save ----
   const writeTable = useCallback(
@@ -249,7 +245,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
         path: document.path,
         title: t`${y} against ${x}`,
       });
-      host.insertInto(manuscript, reference);
+      host.insertInto(manuscript, "table", reference);
     } catch (error) {
       setFailure(messageOf(error));
     }
@@ -544,27 +540,12 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const onKeyDown = (event: React.KeyboardEvent) => {
     const key = event.key.toLowerCase();
     const done = () => event.preventDefault();
-    if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
-      done();
-      return key === "y" || event.shiftKey ? redo() : undo();
-    }
+    if (lookKey(event, { undo, redo, zoom: larger })) return;
     if ((event.ctrlKey || event.metaKey) && key === "c" && values.length > 0) {
       done();
       return copyValues();
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (key === "+" || key === "=") {
-      done();
-      return larger(ZOOM);
-    }
-    if (key === "-") {
-      done();
-      return larger(1 / ZOOM);
-    }
-    if (key === "0") {
-      done();
-      return setZoom(undefined);
-    }
     if (step !== "series") return;
     if ((key === "enter" || key === "escape") && (first || open)) {
       done();
@@ -593,7 +574,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       setCurrent(undefined);
     }
   };
-  const larger = (by: number) => {
+  const larger = (by: number | undefined) => {
+    if (by === undefined) return setZoom(undefined);
     const now = zoom ?? (svg.current?.clientWidth ?? chart.picture.width) / chart.picture.width;
     setZoom(Math.min(8, Math.max(0.1, now * by)));
   };
@@ -1036,41 +1018,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             ))}
           </div>
         )}
-        <button
-          className="btn btn-sm btn-ghost btn-icon"
-          type="button"
-          aria-label={t`Undo`}
-          title={t`Undo (Ctrl+Z)`}
-          onClick={undo}
-        >
-          <Icon name="undo" />
-        </button>
-        <button
-          className="btn btn-sm btn-ghost btn-icon"
-          type="button"
-          aria-label={t`Smaller`}
-          title={t`Smaller (-)`}
-          onClick={() => larger(1 / ZOOM)}
-        >
-          <Icon name="minus-circle" />
-        </button>
-        <button
-          className="btn btn-sm btn-ghost"
-          type="button"
-          title={t`Fit the picture (0)`}
-          onClick={() => setZoom(undefined)}
-        >
-          <Trans>Fit</Trans>
-        </button>
-        <button
-          className="btn btn-sm btn-ghost btn-icon"
-          type="button"
-          aria-label={t`Larger`}
-          title={t`Larger (+)`}
-          onClick={() => larger(ZOOM)}
-        >
-          <Icon name="plus" />
-        </button>
+        <LookTools onUndo={undo} onZoom={larger} />
         <span className="cd-where">{where()}</span>
       </div>
       <div className="cd-stage">

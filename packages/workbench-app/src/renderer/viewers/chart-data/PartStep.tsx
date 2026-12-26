@@ -1,7 +1,7 @@
 import type { Area } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
-import { Line } from "./parts";
+import { Line } from "../shared/parts";
 
 export const isPart = (one: Area, other: Area): boolean => {
   const [x, y] = [(other.left + other.right) / 2, (other.top + other.bottom) / 2];

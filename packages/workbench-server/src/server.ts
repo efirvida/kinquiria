@@ -40,6 +40,7 @@ import { createDoiMatchService } from "./doi-matching.js";
 import { createEndedWork } from "./ended-work.js";
 import { createEnrichmentService } from "./enrichment.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
+import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
@@ -1073,6 +1074,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     takenNotes: () => notes.takenNames(),
   });
+  const figures = createFigures(documents, {
+    projectDir: options.projectDir,
+    now,
+    takenNotes: () => notes.takenNames(),
+    agent: agentOptions,
+    routing,
+    spent: application.usage.spent,
+    language: grammarLanguage,
+  });
   const printed = createPrinted(documents, pictures);
   const submission = createSubmissionService({
     projectDir: options.projectDir,
@@ -1472,6 +1482,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "charts.picture": (params) => charts.picture(params),
     "charts.parts": (params) => charts.parts(params),
     "charts.keep": (params) => charts.keep(params),
+    "figures.create": (params) => figures.create(params),
+    "figures.panel": (params) => figures.panel(params),
+    "figures.make": (params) => figures.make(params),
+    "figures.keep": (params) => figures.keep(params),
+    "figures.words": (params) => figures.words(params),
     "files.create": (params) => documents.create(params),
     "files.mkdir": (params) => documents.mkdir(params),
     "files.rename": async (params) => {

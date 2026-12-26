@@ -4,7 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { Line } from "./parts";
+import { Line } from "../shared/parts";
 import { shownUncertainty, shownValue } from "./words";
 
 /** The third step: the values, what is not known of them, and where they go (chart-data.html #data, #saved). */

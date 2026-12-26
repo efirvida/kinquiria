@@ -1,5 +1,6 @@
 /** A set of rules or a checklist as a file, to give to somebody else: what the person wrote, with where it is from. */
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { sizesAsText, sizesIn } from "../../../ui/figure-sizes.ts";
 import { isBare } from "../../../viewers/manuscript/suggestion.ts";
 
 export type Rules = Methods["submission.rules.save"]["params"];
@@ -8,6 +9,7 @@ export type Given =
   | { readonly kind: "rules"; readonly rules: Rules }
   | { readonly kind: "list"; readonly list: List };
 
+const NO_SIZES = sizesAsText(undefined);
 const KINDS = { rules: "journal-rules", list: "checklist" } as const;
 
 /** The file of a set of rules or of a checklist: the fields that say when the application got it are not in it. */
@@ -93,6 +95,7 @@ export function givenIn(text: string): Given | undefined {
         figures: amount("figures"),
         tables: amount("tables"),
         style: words("style"),
+        figureSizes: sizesIn({ ...NO_SIZES, ...(read.figureSizes as object | undefined) }),
       }),
     },
   };

@@ -1,3 +1,4 @@
+import { isPanelPicture } from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
@@ -40,6 +41,16 @@ export default function ImageViewer({ document, host }: ViewerProps) {
       setRefused(messageOf(failure));
     }
   };
+  /** A figure with this picture as its first panel (ADR-0088). */
+  const compose = async () => {
+    const name = `${baseName(document.path).replace(/\.[^.]+$/, "")}-panels`;
+    try {
+      const { path } = await host.request("figures.create", { name, pictures: [document.path] });
+      host.openAt(path, 1);
+    } catch (failure) {
+      setRefused(messageOf(failure));
+    }
+  };
   useContribution(
     host,
     {
@@ -54,6 +65,13 @@ export default function ImageViewer({ document, host }: ViewerProps) {
           ...(pixels === undefined
             ? { reason: t`The picture is not on screen yet.` }
             : { run: () => void extract(pixels) }),
+        },
+        {
+          label: t`New figure of several panels…`,
+          icon: "columns",
+          ...(isPanelPicture(document.path)
+            ? { run: () => void compose() }
+            : { reason: t`Only a PNG, a JPEG or an SVG can be a panel.` }),
         },
       ]),
     },

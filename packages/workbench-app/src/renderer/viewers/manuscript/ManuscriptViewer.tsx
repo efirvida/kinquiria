@@ -167,9 +167,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   }>();
   // Asked once: the same request is still there when the tab is shown again.
   useEffect(() => {
-    if (goTo?.table === undefined || answered.has(goTo)) return;
+    if (goTo?.insert === undefined || answered.has(goTo)) return;
     answered.add(goTo);
-    setInserting({ kind: "table", chosen: goTo.table });
+    setInserting(goTo.insert);
   }, [goTo]);
   const [menu, setMenu] = useState<{
     x: number;

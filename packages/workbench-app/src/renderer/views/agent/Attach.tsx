@@ -4,7 +4,7 @@ import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
-import { PickFile } from "../files/PickFile";
+import { PickFile } from "../notes/PickFile";
 import type { AttachedFile } from "./types";
 
 /** What is read of a file of the computer; the server gives the agent no more of it (`ATTACHED_LIMITS`). */

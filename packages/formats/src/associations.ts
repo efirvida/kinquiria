@@ -20,6 +20,7 @@ export const DEFAULT_VIEWERS: Readonly<Record<FormatId, string>> = {
   ipynb: "notebook-preview",
   canvas: "map-preview",
   chart: "chart-data",
+  figure: "figure-panels",
   image: "image",
   pdf: "pdf",
   media: "media",

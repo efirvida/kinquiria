@@ -26,7 +26,7 @@ const state = (hash: string, chart: Record<string, unknown>, act: (page: Page) =
   },
 });
 /** The person's model, which is never reached here. */
-const withModel = (screen: ChartScreen, before: (page: Page) => Promise<void> = async () => {}): ChartScreen => ({
+export const withModel = <T extends Pick<ChartScreen, "offline" | "prepare">>(screen: T, before: (page: Page) => Promise<void> = async () => {}): T => ({
   ...screen,
   offline: true,
   prepare: async (page, app) => {

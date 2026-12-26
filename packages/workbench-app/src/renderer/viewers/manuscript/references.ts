@@ -48,6 +48,7 @@ const estimateOf = (row: Kept) => ("estimate" in row ? row.estimate : undefined)
 export function madeBy(row: Kept): string {
   const estimate = estimateOf(row);
   if (estimate !== undefined) return estimate.from;
+  if ("composed" in row && row.composed !== undefined) return row.composed.split("/").at(-1) ?? "";
   const notebook = row.notebook?.split("/").at(-1);
   const cell = row.cellNumber;
   if (notebook === undefined) return "";

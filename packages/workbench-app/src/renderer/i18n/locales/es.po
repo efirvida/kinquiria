@@ -1207,6 +1207,11 @@ msgstr "{0}, {1, plural, one {# obra} other {# obras}}, grupo {group}"
 msgid "{0}, column {1}"
 msgstr "{0}, columna {1}"
 
+#. placeholder {0}: journal.name
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "{0}, for {file}"
+msgstr "{0}, para {file}"
+
 #. placeholder {0}: baseName(file)
 #. placeholder {0}: baseName(path)
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -1423,6 +1428,10 @@ msgstr "{blockedCount, plural, one {# sugerencia bloqueada} other {# sugerencias
 #: src/renderer/views/agent/Suggested.tsx
 msgid "{by}, point {point}"
 msgstr "{by}, punto {point}"
+
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
+msgid "{byHand} was changed by somebody after it was written, so it was left as it is."
+msgstr "Alguien cambió {byHand} después de que se escribiera, así que se ha dejado como está."
 
 #: src/renderer/views/discover/found.ts
 msgid "{capped} more that cite them are not listed: only the most cited ones of each work were read."
@@ -1653,6 +1662,14 @@ msgstr "{count, plural, one {Buscó en línea.} other {Buscó en línea # veces.
 #: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Suggested a change to the manuscript.} other {Suggested # changes to the manuscript.}}"
 msgstr "{count, plural, one {Sugirió un cambio en el manuscrito.} other {Sugirió # cambios en el manuscrito.}}"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "{count, plural, one {The column is {columns} mm.} other {The columns are {columns} mm.}}"
+msgstr "{count, plural, one {La columna es de {columns} mm.} other {Las columnas son de {columns} mm.}}"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "{count, plural, one {The letters inside panel {names} cannot be measured: they are dots of a picture.} other {The letters inside panels {names} cannot be measured: they are dots of a picture.}}"
+msgstr "{count, plural, one {Las letras de dentro del panel {names} no se pueden medir: son puntos de una imagen.} other {Las letras de dentro de los paneles {names} no se pueden medir: son puntos de una imagen.}}"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{count, plural, one {The other one does not hold it.} =2 {The other two do not hold it.} =3 {The other three do not hold it.} =4 {The other four do not hold it.} other {The other # do not hold it.}}"
@@ -2098,6 +2115,10 @@ msgstr "{left} de {shown} filas no se dibujan: falta un valor."
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr "{left} de {shown} filas no se dibujan: un valor no es un número."
+
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "{leftOut, plural, one {# sentence was left out: it had a number that is not in what was recorded.} other {# sentences were left out: they had numbers that are not in what was recorded.}}"
+msgstr "{leftOut, plural, one {Se ha quitado # frase: tenía un número que no está en lo que se guardó.} other {Se han quitado # frases: tenían números que no están en lo que se guardó.}}"
 
 #: src/renderer/views/agent/citation-words.ts
 msgid "{libraries} and your notes"
@@ -2670,6 +2691,10 @@ msgstr "{pages, plural, one {# página.} other {# páginas.}}"
 #: src/renderer/viewers/pdf/PdfViewer.tsx
 msgid "{pages, plural, one {# page} other {# pages}}"
 msgstr "{pages, plural, one {# página} other {# páginas}}"
+
+#: src/renderer/viewers/index.ts
+msgid "{panels, plural, one {# panel} other {# panels}}"
+msgstr "{panels, plural, one {# panel} other {# paneles}}"
 
 #: src/renderer/views/files/check/words.ts
 msgid "{partial} partial"
@@ -3274,6 +3299,18 @@ msgstr "{who} dice que esta obra se retractó el {on}."
 msgid "{who} says this work was retracted."
 msgstr "{who} dice que esta obra se retractó."
 
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
+msgid "{width} × {height} pixels"
+msgstr "{width} × {height} píxeles"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "{width} mm wide and {height} mm high."
+msgstr "{width} mm de ancho y {height} mm de alto."
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "{width} mm wide."
+msgstr "{width} mm de ancho."
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{without, plural, one {# reference without keywords} other {# references without keywords}}"
 msgstr "{without, plural, one {# referencia sin palabras clave} other {# referencias sin palabras clave}}"
@@ -3758,6 +3795,10 @@ msgstr "Hay una descarga de {label} en curso: cancélala primero"
 msgid "A draft, an independent review, your decision."
 msgstr "Un borrador, una revisión independiente, tu decisión."
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "A figure has {MAX_PANELS} panels at most."
+msgstr "Una figura tiene {MAX_PANELS} paneles como mucho."
+
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "A file"
 msgstr "Un archivo"
@@ -3953,6 +3994,10 @@ msgstr "Una parte de la ruta no es una carpeta"
 #: src/renderer/views/files/check/words.ts
 msgid "A part of {0} was retracted"
 msgstr "Una parte de {0} fue retractada"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A PDF cannot be a panel. Save it as SVG or PNG, and add that."
+msgstr "Un PDF no puede ser un panel. Guárdalo como SVG o PNG y añade eso."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A PDF needs LaTeX, and none is set up on this computer."
@@ -4371,6 +4416,8 @@ msgid "Activities"
 msgstr "Actividades"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -4506,6 +4553,10 @@ msgstr "Añadir una nota"
 msgid "Add a package"
 msgstr "Añadir un paquete"
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Add a panel to row {number}"
+msgstr "Añadir un panel a la fila {number}"
+
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Add a passage"
 msgstr "Añadir un pasaje"
@@ -4513,6 +4564,18 @@ msgstr "Añadir un pasaje"
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Add a passage…"
 msgstr "Añadir un pasaje…"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Add a picture"
+msgstr "Añadir una imagen"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Add a picture of the project: PNG, JPEG or SVG."
+msgstr "Añade una imagen del proyecto: PNG, JPEG o SVG."
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Add a picture…"
+msgstr "Añadir una imagen…"
 
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -4529,6 +4592,10 @@ msgstr "Añadir una referencia…"
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Add a result"
 msgstr "Añadir un resultado"
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Add a row"
+msgstr "Añadir una fila"
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "Add a speciality"
@@ -5136,6 +5203,10 @@ msgstr "Alt ↑"
 msgid "Alt ↓"
 msgstr "Alt ↓"
 
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "Alternative text"
+msgstr "Texto alternativo"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Always"
 msgstr "Siempre"
@@ -5421,6 +5492,10 @@ msgstr "como variante de {term}"
 msgid "As BibTeX"
 msgstr "Como BibTeX"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "As it is"
+msgstr "Como es"
+
 #: src/renderer/views/files/questions.tsx
 msgid "as now"
 msgstr "como ahora"
@@ -5547,6 +5622,10 @@ msgstr "Pedir al agente que lo arregle"
 msgid "Ask the agent to look for the passages"
 msgstr "Pedir al agente que busque los pasajes"
 
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "Ask the agent to propose both"
+msgstr "Pedir al agente que proponga los dos"
+
 #: src/renderer/views/reader/Printed.tsx
 msgid "Ask the agent to read it"
 msgstr "Pedir al agente que la lea"
@@ -5616,6 +5695,10 @@ msgstr "Preguntando…"
 msgid "Assess again with the abstract"
 msgstr "Valorar de nuevo con el resumen"
 
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "At least {least} is asked for."
+msgstr "Se piden al menos {least}."
+
 #. placeholder {0}: place.line
 #: src/renderer/views/scripts/Console.tsx
 msgid "at line {0} of {name}"
@@ -5636,6 +5719,10 @@ msgstr "Como máximo {max} asociaciones"
 #: src/renderer/i18n/server-sentences.ts
 msgid "At most {max} sources at a time."
 msgstr "Como máximo {max} fuentes a la vez."
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "At most {most} is asked for."
+msgstr "Se piden como mucho {most}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "at most {most} manuscripts have a voice of their own"
@@ -6130,6 +6217,8 @@ msgstr "No se sabe"
 msgid "canvas too large"
 msgstr "El mapa es demasiado grande"
 
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Caption"
 msgstr "Pie"
@@ -6300,6 +6389,7 @@ msgstr "Cambiar…"
 msgid "changed"
 msgstr "modificado"
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/views/agent/Suggested.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FileDetails.tsx
@@ -6494,6 +6584,10 @@ msgstr "Elige una columna para {what}"
 msgid "Choose a file…"
 msgstr "Elegir un archivo…"
 
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "Choose a journal…"
+msgstr "Elegir una revista…"
+
 #: src/renderer/views/reader/ReaderReference.tsx
 msgid "Choose a library to keep it."
 msgstr "Elige una biblioteca para conservarlo."
@@ -6531,6 +6625,10 @@ msgstr "Elegir otra figura…"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Choose another value…"
 msgstr "Elegir otro valor…"
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Choose another…"
+msgstr "Elegir otra…"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Choose at least one source."
@@ -7122,6 +7220,7 @@ msgstr "Comentarios"
 msgid "Compare"
 msgstr "Comparar"
 
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Compare with"
 msgstr "Comparar con"
@@ -8379,6 +8478,7 @@ msgid "earlier"
 msgstr "antes"
 
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Earlier"
 msgstr "Antes"
 
@@ -9025,6 +9125,8 @@ msgstr "Campos que difieren"
 msgid "Fifth"
 msgstr "Quinto"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+#: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/notebook/PlotList.tsx
@@ -9041,13 +9143,25 @@ msgstr "Figura {name}"
 msgid "Figure {number}"
 msgstr "Figura {number}"
 
+#: src/renderer/viewers/figure-panels/FigurePage.tsx
+msgid "Figure of {count, plural, one {# panel} other {# panels}}"
+msgstr "Figura de {count, plural, one {# panel} other {# paneles}}"
+
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Figure of cell {cell}"
 msgstr "Figura de la celda {cell}"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Figure, {count, plural, one {# panel} other {# panels}}"
+msgstr "Figura, {count, plural, one {# panel} other {# paneles}}"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Figure, {place}line {line}"
 msgstr "Figura, {place}línea {line}"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Figure, no panels"
+msgstr "Figura, sin paneles"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Figure…"
@@ -9384,7 +9498,7 @@ msgstr "Primeras filas de {name}"
 msgid "First word"
 msgstr "Primera palabra"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fit"
 msgstr "Ajustar"
@@ -9401,7 +9515,7 @@ msgstr "Ajusta una tendencia a data/sst_monthly.csv y da el resultado con su inc
 msgid "Fit page"
 msgstr "Ajustar a la página"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 msgid "Fit the picture (0)"
 msgstr "Ajustar la imagen (0)"
 
@@ -9533,6 +9647,10 @@ msgstr "Para una combinación que no está en la lista de arriba."
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "For a network that blocks conda-forge. The packages of your environments then come from the address you write, in all your projects."
 msgstr "Para una red que bloquea conda-forge. Los paquetes de tus entornos vienen entonces de la dirección que escribas, en todos tus proyectos."
+
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "For a person who cannot see it."
+msgstr "Para quien no puede verla."
 
 #: src/renderer/views/files/questions.tsx
 msgid "For every file of this kind in this project."
@@ -9857,6 +9975,10 @@ msgstr "Función"
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Funders"
 msgstr "Financiadores"
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Gap between panels, mm"
+msgstr "Espacio entre paneles, mm"
 
 #: src/renderer/views/agent/OwnText.tsx
 msgid "General knowledge, not from a source"
@@ -11263,6 +11385,10 @@ msgstr "Leyó los títulos."
 msgid "It reads {read}."
 msgstr "Lee {read}."
 
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "It reads the code and the output recorded for these panels, and nothing else."
+msgstr "Lee el código y la salida que se guardaron de estos paneles, y nada más."
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "It reads the whole text and suggests a passage for each item. You confirm each one."
 msgstr "Lee todo el texto y sugiere un pasaje para cada punto. Tú confirmas cada uno."
@@ -11896,18 +12022,22 @@ msgstr "Idiomas"
 msgid "Languages of the project"
 msgstr "Idiomas del proyecto"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Larger"
 msgstr "Más grande"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 msgid "Larger (+)"
 msgstr "Más grande (+)"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Largest first"
 msgstr "De mayor a menor"
+
+#: src/renderer/ui/figure-sizes.ts
+msgid "Largest letter, pt"
+msgstr "Letra más grande, pt"
 
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
@@ -11921,6 +12051,10 @@ msgstr "Última comprobación: {lastChecked}"
 #: src/renderer/views/discover/Results.tsx
 msgid "Last looked: {looked}."
 msgstr "Última búsqueda: {looked}."
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Later"
+msgstr "Después"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Later work"
@@ -12013,13 +12147,29 @@ msgstr "Permitir que el agente traduzca tu texto"
 msgid "Let the agent’s commands run isolated"
 msgstr "Permite que las órdenes del agente se ejecuten aisladas"
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Letter size, pt"
+msgstr "Tamaño de letra, pt"
+
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "Letter to the editor"
 msgstr "Carta al editor"
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Letters"
+msgstr "Letras"
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Letters and gap"
+msgstr "Letras y espacio"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Letters of the interface"
 msgstr "Letra de la interfaz"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "Letters of the panels: {size} pt."
+msgstr "Letras de los paneles: {size} pt."
 
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -12405,6 +12555,10 @@ msgstr "Buscar"
 msgid "Look again"
 msgstr "Buscar otra vez"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Look at the colours"
+msgstr "Mirar los colores"
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Look at the figure"
 msgstr "Ver la figura"
@@ -12666,6 +12820,10 @@ msgstr "Hacer mapa"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Make the PDF"
 msgstr "Crean el PDF"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Make the picture"
+msgstr "Hacer la imagen"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Makes a folder with one .tex, its bibliography and its figures. It builds without this application."
@@ -13552,6 +13710,15 @@ msgstr "Nuevo entorno"
 msgid "New environment…"
 msgstr "Nuevo entorno…"
 
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New figure in {where}/"
+msgstr "Nueva figura en {where}/"
+
+#: src/renderer/viewers/image/ImageViewer.tsx
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New figure of several panels…"
+msgstr "Nueva figura de varios paneles…"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "New file"
 msgstr "Archivo nuevo"
@@ -13749,13 +13916,25 @@ msgstr "La próxima vez"
 msgid "Next: axes"
 msgstr "Siguiente: ejes"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Next: caption"
+msgstr "Siguiente: pie"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Next: data"
 msgstr "Siguiente: datos"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Next: picture"
+msgstr "Siguiente: imagen"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Next: series"
 msgstr "Siguiente: series"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Next: sizes"
+msgstr "Siguiente: tamaños"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "NLM terms"
@@ -13901,6 +14080,10 @@ msgstr "No hay ningún archivo abierto a su derecha."
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "No folder chosen"
 msgstr "Ninguna carpeta elegida"
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "No journal with sizes for figures is chosen for {file}."
+msgstr "No hay elegida para {file} ninguna revista con tamaños para las figuras."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "no judgment"
@@ -14127,6 +14310,10 @@ msgstr "No hay ninguna propuesta de tema pendiente {id}."
 msgid "No pending theme proposal {proposalId}."
 msgstr "No hay ninguna propuesta de tema pendiente {proposalId}."
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "No picture"
+msgstr "Sin imagen"
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "No plugins"
 msgstr "Ningún complemento"
@@ -14217,6 +14404,11 @@ msgstr "Sin reglas elegidas"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "No rules of a journal were chosen. You write them, or somebody gives them to you."
 msgstr "No se eligieron las reglas de una revista. Las escribes tú, o alguien te las da."
+
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "No run that made these pictures is recorded, so there is nothing to read."
+msgstr "No hay guardada ninguna ejecución que hiciera estas imágenes, así que no hay nada que leer."
 
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
@@ -14463,6 +14655,7 @@ msgid "none"
 msgstr "ninguno"
 
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -14823,6 +15016,7 @@ msgid "Not marked. Your reason is kept in its history."
 msgstr "No se ha marcado. Tu motivo queda en su historial."
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 #: src/renderer/views/setup/SetupItem.tsx
 msgid "Not now"
@@ -15305,6 +15499,10 @@ msgstr "Nada empieza hasta que tú lo digas."
 msgid "Nothing that this library can tell."
 msgstr "Nada que esta biblioteca pueda decir."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Nothing the agent wrote is in what the runs say, so nothing is proposed."
+msgstr "Nada de lo que escribió el agente está en lo que dicen las ejecuciones, así que no se propone nada."
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing ticked"
 msgstr "Nada marcado"
@@ -15527,9 +15725,25 @@ msgstr "Un solo .tex para la revista"
 msgid "One .tex for the journal…"
 msgstr "Un solo .tex para la revista…"
 
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "One and a half, {mm} mm"
+msgstr "Una y media, {mm} mm"
+
+#: src/renderer/ui/figure-sizes.ts
+msgid "One and a half, mm"
+msgstr "Una y media, mm"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "One colour"
 msgstr "Un color"
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "One column, {mm} mm"
+msgstr "Una columna, {mm} mm"
+
+#: src/renderer/ui/figure-sizes.ts
+msgid "One column, mm"
+msgstr "Una columna, mm"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "One concept each (and)"
@@ -15602,6 +15816,11 @@ msgstr "Solo se puede compartir una nota sobre una fuente de una biblioteca."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Only a passage of a library source can be a note's anchor."
 msgstr "Solo un pasaje de una fuente de la biblioteca puede ser el ancla de una nota."
+
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/viewers/image/ImageViewer.tsx
+msgid "Only a PNG, a JPEG or an SVG can be a panel."
+msgstr "Solo un PNG, un JPEG o un SVG puede ser un panel."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Only a search made of words can be saved. This one is kept in Your last searches."
@@ -15988,6 +16207,10 @@ msgstr "Abrir el PDF"
 msgid "Open the PDF at this figure"
 msgstr "Abrir el PDF en esta figura"
 
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
+msgid "Open the picture"
+msgstr "Abrir la imagen"
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Open the result"
 msgstr "Abrir el resultado"
@@ -16271,6 +16494,34 @@ msgid "Panel"
 msgstr "Panel"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Panel {letter} is the picture this figure writes."
+msgstr "El panel {letter} es la imagen que escribe esta figura."
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Panel {name}"
+msgstr "Panel {name}"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "Panel {name} has no picture, so nothing of it is measured."
+msgstr "El panel {name} no tiene imagen, así que no se mide nada de él."
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "Panel {name} has no text that can be measured. It may be drawn as shapes."
+msgstr "El panel {name} no tiene texto que se pueda medir. Puede que esté dibujado como formas."
+
+#: src/renderer/viewers/figure-panels/FigurePage.tsx
+msgid "Panel {name}, {file}"
+msgstr "Panel {name}, {file}"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "Panel {name}: {dpi} dpi as printed."
+msgstr "Panel {name}: {dpi} ppp una vez impreso."
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Panels"
+msgstr "Paneles"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Paragraphs have about {words} words."
 msgstr "Los párrafos tienen unas {words} palabras."
 
@@ -16462,6 +16713,11 @@ msgstr "Elige las referencias que quieres añadir."
 msgid "Picked: {label}"
 msgstr "Elegidas: {label}"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
+msgid "Picture"
+msgstr "Imagen"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Picture of {name}"
 msgstr "Imagen de {name}"
@@ -16571,6 +16827,10 @@ msgstr "Gráficas"
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Plugins found"
 msgstr "Complementos encontrados"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "PNG, JPEG or SVG. A PDF cannot be a panel: save it as SVG or PNG first."
+msgstr "PNG, JPEG o SVG. Un PDF no puede ser un panel: guárdalo antes como SVG o PNG."
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Point"
@@ -16825,6 +17085,7 @@ msgid "Put in {into}, and changed after that"
 msgstr "Puesta en {into} y cambiada después"
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
 msgid "Put in the manuscript…"
 msgstr "Poner en el manuscrito…"
 
@@ -17161,6 +17422,10 @@ msgstr "Registros"
 msgid "Records of kept outputs"
 msgstr "Registros de resultados guardados"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Red-green colour blindness"
+msgstr "Daltonismo rojo-verde"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -17357,6 +17622,7 @@ msgid "Reminder"
 msgstr "Recordatorio"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/discover/Builder.tsx
@@ -17638,6 +17904,10 @@ msgstr "Sesiones de investigación"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Reset"
 msgstr "Restablecer"
+
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
+msgid "Resolution"
+msgstr "Resolución"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -17923,6 +18193,10 @@ msgstr "Se tuvo en cuenta el redondeo del estadístico. Una prueba de una cola s
 #: src/renderer/views/notebook/Outputs.tsx
 msgid "Row"
 msgstr "Fila"
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Row {number}"
+msgstr "Fila {number}"
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "row {row}"
@@ -18402,6 +18676,10 @@ msgstr "Guardada como {name}. Está en el panel lateral, con tus otras búsqueda
 msgid "Saved as <0>{saved}</0>. You can go on correcting it."
 msgstr "Guardado como <0>{saved}</0>. Puedes seguir corrigiéndolo."
 
+#: src/renderer/viewers/figure-panels/PictureStep.tsx
+msgid "Saved as <0>{svg}</0> and <1>{png}</1>."
+msgstr "Guardada como <0>{svg}</0> y <1>{png}</1>."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "saved search not found"
 msgstr "No se encontró la búsqueda guardada"
@@ -18650,7 +18928,7 @@ msgstr "Servicios de búsqueda y sus claves"
 msgid "Search settings"
 msgstr "Buscar en los ajustes"
 
-#: src/renderer/views/files/PickFile.tsx
+#: src/renderer/views/notes/PickFile.tsx
 msgid "Search the files of the project"
 msgstr "Buscar en los archivos del proyecto"
 
@@ -19179,6 +19457,10 @@ msgstr "Comparten una palabra clave"
 msgid "Share a tag of yours"
 msgstr "Comparten una etiqueta tuya"
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Share of the row"
+msgstr "Parte de la fila"
+
 #: src/renderer/views/settings/Usage.tsx
 msgid "Share of tokens"
 msgstr "Parte de los tokens"
@@ -19516,6 +19798,18 @@ msgstr "Tamaño: referencias"
 msgid "Size: references with the keyword. Line width: shared references. Colour: top-level theme; grey: no theme."
 msgstr "Tamaño: referencias con la palabra clave. Grosor de la línea: referencias en común. Color: tema de primer nivel; gris: sin tema."
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Sizes"
+msgstr "Tamaños"
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "Sizes I type"
+msgstr "Los tamaños que escribo"
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "Sizes of the figure"
+msgstr "Tamaños de la figura"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Skip this site"
 msgstr "Saltar este sitio"
@@ -19532,12 +19826,12 @@ msgstr "Mapa pequeño"
 msgid "Small map of the whole canvas"
 msgstr "Mapa pequeño de todo el lienzo"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Smaller"
 msgstr "Más pequeño"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 msgid "Smaller (-)"
 msgstr "Más pequeño (-)"
 
@@ -19548,6 +19842,14 @@ msgstr "Grupos más pequeños"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Smallest first"
 msgstr "De menor a mayor"
+
+#: src/renderer/ui/figure-sizes.ts
+msgid "Smallest letter, pt"
+msgstr "Letra más pequeña, pt"
+
+#: src/renderer/ui/figure-sizes.ts
+msgid "Smallest resolution, dpi"
+msgstr "Resolución mínima, ppp"
 
 #: src/renderer/views/settings/Project.tsx
 msgid "So that the agent looks first in the right one."
@@ -19564,6 +19866,10 @@ msgstr "Ciencias sociales"
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Software"
 msgstr "Software"
+
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Some of this drawing cannot be printed, and is left out."
+msgstr "Una parte de este dibujo no se puede imprimir y se queda fuera."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Some sources did not answer: {failed}."
@@ -19796,6 +20102,7 @@ msgid "Step"
 msgstr "Paso"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Steps"
@@ -20211,6 +20518,10 @@ msgstr "Quitar de esta lista. La carpeta se queda."
 msgid "Take out {name}"
 msgstr "Quitar {name}"
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "Take the new one"
+msgstr "Usar la nueva"
+
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Take this answer back"
 msgstr "Retirar esta respuesta"
@@ -20327,6 +20638,14 @@ msgstr "Texto junto a su fuente"
 #: src/renderer/views/notebook/words.ts
 msgid "Text cell"
 msgstr "Celda de texto"
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "Text inside panel {name}: {size} pt."
+msgstr "Texto de dentro del panel {name}: {size} pt."
+
+#: src/renderer/viewers/figure-panels/facts.ts
+msgid "Text inside panel {name}: from {from} to {to} pt."
+msgstr "Texto de dentro del panel {name}: de {from} a {to} pt."
 
 #: src/renderer/views/map/nodes.tsx
 msgid "Text of the card"
@@ -20493,6 +20812,10 @@ msgstr "No se pudo iniciar el agente."
 msgid "The agent could not tell. It needs you."
 msgstr "El agente no lo supo. Te necesita."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The agent did not answer with a caption and an alternative text."
+msgstr "El agente no respondió con un pie y un texto alternativo."
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "The agent did not read it"
@@ -20592,6 +20915,10 @@ msgstr "El agente necesita un modelo y no hay red. Todo lo demás funciona."
 #: src/renderer/ui/AgentModel.tsx
 msgid "The agent needs a model."
 msgstr "El agente necesita un modelo."
+
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "The agent needs a model. You can write both yourself, or <0>set up a model</0>."
+msgstr "El agente necesita un modelo. Puedes escribir los dos tú, o <0>configurar un modelo</0>."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The agent needs a question to judge by: search with one first"
@@ -21021,6 +21348,18 @@ msgid "The DOI registry did not answer about {unverified} of them."
 msgstr "El registro de DOI no respondió sobre {unverified} de ellas."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The drawing cannot be read."
+msgstr "El dibujo no se puede leer."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The drawing does not say its size."
+msgstr "El dibujo no dice su tamaño."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The drawing is too large."
+msgstr "El dibujo es demasiado grande."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the edit was refused"
 msgstr "Se rechazó la edición"
 
@@ -21051,6 +21390,18 @@ msgstr "Se rechazó la exclusión"
 #: src/renderer/views/library/bibliometrics.ts
 msgid "The export could not be made. Try again."
 msgstr "No se pudo exportar. Inténtalo otra vez."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The figure has no panels yet."
+msgstr "La figura todavía no tiene paneles."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the figure: {problem}"
+msgstr "la figura: {problem}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the figure: it cannot be read"
+msgstr "la figura: no se puede leer"
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "The file"
@@ -21269,6 +21620,10 @@ msgstr "La imagen no se pudo mostrar: {error}"
 #: src/renderer/views/files/check/words.ts
 msgid "The journal asks for one."
 msgstr "La revista pide una."
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "The journal of the manuscript"
+msgstr "La revista del manuscrito"
 
 #. placeholder {0}: v("wanted")
 #: src/renderer/views/files/check/words.ts
@@ -21691,13 +22046,29 @@ msgstr "Se cambió el PDF y este pasaje no se encontró en el nuevo."
 msgid "The PDF…"
 msgstr "El PDF…"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture cannot be read."
+msgstr "La imagen no se puede leer."
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "The picture could not be copied."
 msgstr "No se pudo copiar la imagen."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture could not be made: {reason}"
+msgstr "No se ha podido hacer la imagen: {reason}"
+
 #: src/renderer/ui/ChartExport.tsx
 msgid "The picture could not be made."
 msgstr "No se pudo hacer la imagen."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture has more than {most} million pixels."
+msgstr "La imagen tiene más de {most} millones de píxeles."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture is larger than {most} MB."
+msgstr "La imagen ocupa más de {most} MB."
 
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "The picture is not on screen yet."
@@ -21707,6 +22078,18 @@ msgstr "La imagen aún no está en pantalla."
 msgid "the picture is too large"
 msgstr "La imagen es demasiado grande"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture is too large to be written."
+msgstr "La imagen es demasiado grande para escribirla."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture of panel {letter} changed after you put it there. Take the new one, or put back the one it was."
+msgstr "La imagen del panel {letter} cambió después de que la pusieras. Usa la nueva o vuelve a poner la que era."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture of panel {letter} is not in the project any more."
+msgstr "La imagen del panel {letter} ya no está en el proyecto."
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "The picture of this chart is not there"
 msgstr "Falta la imagen de este gráfico"
@@ -21714,6 +22097,14 @@ msgstr "Falta la imagen de este gráfico"
 #: src/renderer/ui/AskPicture.tsx
 msgid "The picture that would be sent"
 msgstr "La imagen que se enviaría"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture would have {width} × {height} pixels, which is too many. Choose a smaller resolution."
+msgstr "La imagen tendría {width} × {height} píxeles, que son demasiados. Elige una resolución menor."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The pictures of the figure are larger than {most} MB together."
+msgstr "Las imágenes de la figura ocupan más de {most} MB entre todas."
 
 #: src/renderer/views/settings/Disk.tsx
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
@@ -22404,6 +22795,10 @@ msgid "there are too many copies of this file"
 msgstr "Hay demasiadas copias de este archivo"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "there are too many figures of that name"
+msgstr "hay demasiadas figuras con ese nombre"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "there are too many folders with this name"
 msgstr "Hay demasiadas carpetas con este nombre"
 
@@ -22790,6 +23185,14 @@ msgstr "Este documento"
 msgid "this document has no PDF attached"
 msgstr "Este documento no tiene ningún PDF adjunto"
 
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "This figure cannot be shown"
+msgstr "Esta figura no se puede mostrar"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "This figure has no panels yet"
+msgstr "Esta figura todavía no tiene paneles"
+
 #: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This file"
@@ -23088,6 +23491,14 @@ msgstr "Este PDF es anterior al texto."
 msgid "This PDF is password-protected, and the reader cannot open it."
 msgstr "Este PDF está protegido con contraseña y el lector no puede abrirlo."
 
+#: src/renderer/viewers/figure-panels/PanelsStep.tsx
+msgid "This picture changed after you put it here."
+msgstr "Esta imagen cambió después de que la pusieras aquí."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This picture is not in the project any more."
+msgstr "Esta imagen ya no está en el proyecto."
+
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "This place comes from a file that is not in the project"
 msgstr "Este lugar viene de un archivo que no está en el proyecto"
@@ -23128,11 +23539,13 @@ msgid "This project has no environment"
 msgstr "Este proyecto no tiene entorno"
 
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/files/PickFile.tsx
+#: src/renderer/views/notes/PickFile.tsx
 msgid "This project has no files yet."
 msgstr "Este proyecto aún no tiene archivos."
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "This project has no manuscript yet."
 msgstr "Este proyecto todavía no tiene ningún manuscrito."
 
@@ -23494,6 +23907,7 @@ msgid "Tools"
 msgstr "Herramientas"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Tools for the picture"
 msgstr "Herramientas de la imagen"
 
@@ -23537,6 +23951,14 @@ msgstr "Mar"
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Turn it into"
 msgstr "Convertir en"
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "Two columns, {mm} mm"
+msgstr "Dos columnas, {mm} mm"
+
+#: src/renderer/ui/figure-sizes.ts
+msgid "Two columns, mm"
+msgstr "Dos columnas, mm"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Two known values are the same, or on the same place."
@@ -23612,9 +24034,9 @@ msgstr "bajo {0}"
 msgid "under a theme that no longer exists"
 msgstr "bajo un tema que ya no existe"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
+#: src/renderer/viewers/shared/parts.tsx
 #: src/renderer/views/files/SearchFiles.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/RemoveReference.tsx
@@ -23626,7 +24048,7 @@ msgstr "bajo un tema que ya no existe"
 msgid "Undo"
 msgstr "Deshacer"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/shared/parts.tsx
 msgid "Undo (Ctrl+Z)"
 msgstr "Deshacer (Ctrl+Z)"
 
@@ -23852,6 +24274,7 @@ msgid "Use in a notebook"
 msgstr "Usar en un cuaderno"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
 msgid "Use it"
 msgstr "Usarlo"
 
@@ -24332,6 +24755,10 @@ msgstr "Lo que se conoce"
 msgid "What is known of these works"
 msgstr "Lo que se conoce de estas obras"
 
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "What is measured"
+msgstr "Lo que se mide"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/ThemePage.tsx
@@ -24473,6 +24900,10 @@ msgstr "Qué busca el agente…"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent may do on its own. What you run yourself is not limited here."
 msgstr "Lo que el agente puede hacer por su cuenta. Lo que ejecutas tú no se limita aquí."
+
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "What the agent proposes"
+msgstr "Lo que propone el agente"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "What the agent reads"
@@ -24737,6 +25168,14 @@ msgstr "¿Por qué no?"
 msgid "Why, and from where"
 msgstr "Por qué y de dónde"
 
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "Width"
+msgstr "Ancho"
+
+#: src/renderer/viewers/figure-panels/SizesStep.tsx
+msgid "Width, mm"
+msgstr "Ancho, mm"
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
 msgstr "Grosor: en común"
@@ -24776,6 +25215,10 @@ msgstr "Con el tamaño de la interfaz, {effective} px en pantalla."
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Without asking"
 msgstr "Sin preguntar"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Without colour"
+msgstr "Sin color"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "Without latexmk, the application runs the engine and BibTeX in turn."
@@ -24836,6 +25279,10 @@ msgstr "Palabras que busca"
 #: src/renderer/views/files/check/words.ts
 msgid "Words of the abstract: not checked"
 msgstr "Palabras del resumen: sin comprobar"
+
+#: src/renderer/viewers/figure-panels/CaptionStep.tsx
+msgid "Words of the figure"
+msgstr "Palabras de la figura"
 
 #: src/renderer/views/map/nodes.tsx
 msgid "Words of the line"
@@ -25045,6 +25492,10 @@ msgstr "Escribe con tus palabras. [[ enlaza con otra nota."
 #: src/renderer/views/discover/Builder.tsx
 msgid "Write it as text"
 msgstr "Escribirla como texto"
+
+#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+msgid "Write it over the changed picture"
+msgstr "Escribirla sobre la imagen cambiada"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Write it over the changed table"

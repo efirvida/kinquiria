@@ -39,6 +39,8 @@ export interface FigureChoice {
   /** When it was kept, as an ISO date. */
   readonly keptAt?: string;
   readonly run?: number;
+  /** The figure of several panels it is the picture of (ADR-0088). */
+  readonly composed?: string;
   readonly reason?: string;
 }
 
@@ -94,6 +96,7 @@ const where = async (
     ...(typeof sidecar?.createdAt === "string" ? { keptAt: sidecar.createdAt } : {}),
     ...(Number.isInteger(at) ? { cellNumber: (at as number) + 1 } : {}),
     ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
+    ...(reference.anchor.composed === undefined ? {} : { composed: reference.anchor.composed }),
   };
 };
 

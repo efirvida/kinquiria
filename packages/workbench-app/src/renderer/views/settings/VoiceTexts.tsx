@@ -3,7 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
-import { PickFile } from "../files/PickFile";
+import { PickFile } from "../notes/PickFile";
 import { shortName } from "../reader/anchor";
 import { Say, SetDialog } from "./page";
 import { useWork } from "./useWork";
@@ -28,7 +28,7 @@ export interface Learning {
 const MOST_OWN = 50;
 const PAGE = 500;
 /** What is read as prose: the server refuses any other file. */
-const PROSE = /\.(?:tex|md|markdown|txt)$/i;
+const PROSE = "*.{tex,TEX,md,MD,markdown,MARKDOWN,txt,TXT}";
 
 /**
  * The texts there are: the manuscripts of the project and what was learned from the last time, and the articles whose full

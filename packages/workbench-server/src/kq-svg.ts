@@ -41,16 +41,24 @@ export interface SvgConversion {
 
 export async function convertSvg(
   svg: Buffer,
-  options: { readonly timeoutMs?: number } = {},
+  options: {
+    readonly timeoutMs?: number;
+    readonly ppi?: number;
+    readonly maxPixels?: number;
+    /** The SVG was made here, with pictures in it: it may be larger than a drawing is, and the PNG says its resolution. */
+    readonly ours?: true;
+  } = {},
 ): Promise<SvgConversion | { readonly ok: false; readonly reason: string }> {
+  const { ppi, maxPixels } = { ...SVG_SETTINGS, ...options };
   const timeoutMs = options.timeoutMs ?? SVG_TIMEOUT_MS;
   const child = spawn(
     process.execPath,
     [
       WORKER,
-      String(SVG_SETTINGS.ppi),
-      String(SVG_SETTINGS.maxPixels),
+      String(ppi),
+      String(maxPixels),
       String(SVG_SETTINGS.maxSide),
+      options.ours === true ? "1" : "0",
     ],
     {
       // Nothing of the application's environment goes in; `ELECTRON_RUN_AS_NODE` makes an Electron binary behave as Node.
@@ -108,7 +116,7 @@ export async function convertSvg(
       const shown = million >= 10 ? Math.round(million) : Math.round(million * 10) / 10;
       return {
         ok: false,
-        reason: `the SVG is too large to convert: it would be ${width}x${height} pixels, ${shown} million pixels at ${SVG_SETTINGS.ppi} ppi; the limit is ${SVG_SETTINGS.maxPixels / 1_000_000} million pixels and ${SVG_SETTINGS.maxSide} on a side`,
+        reason: `the SVG is too large to convert: it would be ${width}x${height} pixels, ${shown} million pixels at ${ppi} ppi; the limit is ${maxPixels / 1_000_000} million pixels and ${SVG_SETTINGS.maxSide} on a side`,
       };
     }
     return { ok: false, reason: `the SVG could not be converted: ${String(head.reason ?? "")}` };
