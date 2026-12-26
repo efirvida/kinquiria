@@ -394,9 +394,13 @@ async function start(): Promise<void> {
   });
   // Closing the window, or quitting, with unsaved text asks the page first (ADR-0066 settlement 4): the page reports how many
   // files hold unsaved text, a close with some is held, and the window closes when the page answers `window.close`.
+  let page: Electron.MessagePortMain | undefined;
+  const tellPage = (message: unknown) => {
+    if (!window.isDestroyed()) page?.postMessage(message);
+  };
   const closeGate = createCloseGate({
     ask: () => {
-      if (!window.isDestroyed()) port1.postMessage({ event: "window.closing", data: {} });
+      tellPage({ event: "window.closing", data: {} });
     },
     allow: () => {
       if (!window.isDestroyed()) window.close();
@@ -447,36 +451,42 @@ async function start(): Promise<void> {
       });
   });
 
-  // Keep the renderer port stable; main owns the replaceable server connection.
-  const { port1, port2 } = new MessageChannelMain();
+  // The page keeps one port; main owns the replaceable server connection.
   projects.subscribe((event) => {
     if (event.event === "project.changed") {
       dialogProjectDir = (event.data as { active: { path: string } | null }).active?.path;
     }
-    if (!window.isDestroyed()) port1.postMessage(event);
+    tellPage(event);
   });
   // An explicit project starts opening once the window has asked for the session: it is subscribed by then,
   // so every step of the preparation reaches it.
   let explicitOpened = false;
-  port1.on("message", (event) => {
-    void projects.handle(event.data).then((response) => {
-      if (!window.isDestroyed()) port1.postMessage(response);
-      if (
-        projectDir &&
-        !explicitOpened &&
-        (event.data as { method?: unknown } | null)?.method === "project.session"
-      ) {
-        explicitOpened = true;
-        void projects.restore(projectDir).catch((error: unknown) => {
-          console.error(`Could not open ${projectDir}:`, error);
-        });
-      }
+  const connectPage = () => {
+    const { port1, port2 } = new MessageChannelMain();
+    page?.close();
+    page = port1;
+    port1.on("message", (event) => {
+      void projects.handle(event.data).then((response) => {
+        if (page === port1) tellPage(response);
+        if (
+          projectDir &&
+          !explicitOpened &&
+          (event.data as { method?: unknown } | null)?.method === "project.session"
+        ) {
+          explicitOpened = true;
+          void projects.restore(projectDir).catch((error: unknown) => {
+            console.error(`Could not open ${projectDir}:`, error);
+          });
+        }
+      });
     });
-  });
-  port1.start();
+    port1.start();
+    window.webContents.postMessage("workbench:port", null, [port2]);
+  };
+  // A page that is loaded again (Reload in the menu of macOS) has lost its port with everything else: it gets another.
+  window.webContents.on("did-finish-load", connectPage);
+  window.on("closed", () => page?.close());
   await window.loadFile(rendererIndex);
-  window.webContents.postMessage("workbench:port", null, [port2]);
-  window.on("closed", () => port1.close());
 }
 
 /** A server in its own process, on its own port; `connected` gives it what else it needs before it is used. */

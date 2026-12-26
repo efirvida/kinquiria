@@ -31,6 +31,26 @@ async function clickOpenFolder(page: import("@playwright/test").Page): Promise<v
   await scope.getByRole("button", { name: "Open project…", exact: true }).click();
 }
 
+test("startup Electron: a page that is loaded again still answers, with the project that was open", { tag: "@real" }, async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-reload-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    const fixture = await createFixtureProject(join(dir, "populated"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+    app = await launchStartup(dir, fixture.registry);
+    const page = await startupPage(app, info.project.name);
+    await chooseNativeFolder(app, fixture.projectDir);
+    await clickOpenFolder(page);
+    const project = page.getByTitle("Switch project", { exact: true });
+    await expect(project).toBeVisible();
+    const name = await project.innerText();
+    await page.reload();
+    await expect(project).toHaveText(name);
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("startup Electron: create, real preparation, populated open, relaunch selector and A/B/A sessions", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-startup-"));
   let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
