@@ -70,6 +70,10 @@ A rename changes the **title** of a note and nothing else that names it: the fro
 
 `note` prints its own words, without its title, its pictures and the marks of Markdown. `answer` prints the quoted words set apart, followed by "An answer of the agent. It is not evidence." In LaTeX both are `\kqnote{R-…}` ([ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md)); in a Markdown manuscript, `{{cite:R-…}}` renders `source-passage` (a citation with its page), `figure`, `table`, `note` and `answer`. A reference that is unknown, changed or of a type with no rendering is a problem by name and stays visible in the text.
 
+## Amendment (2026-12-26): a kept figure or table is a reference before any note
+
+*Keep* on an output saved the file, and the windows that ask for a figure or a table listed only those with a note: what was kept could not be chosen. A kept figure or table is now a reference by itself. Its id is made from the file's name and hash (`keptId`), nothing is written for it, and it is not in Notes. The first note made about the file takes that id, so a manuscript or a claim that names it goes on naming the same thing. `reference-index.ts` is the one reader of both.
+
 ## Architecture (the maintainer confirmed, 2026-11-04; storage amended above)
 
 Checked before: three producers already write anchored notes, each with its own anchor format. PDF annotations put theirs in `@kinquiria/library` (`annotations.ts`, `PdfAnchor`). Notebook notes put theirs in `workbench-server/notebook-notes.ts`. `notes.create` takes a notebook-only anchor. The library owning a note format is the coupling this ADR removes.

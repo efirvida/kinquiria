@@ -16,7 +16,7 @@ import { mkdir, open, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
-import { projectIdOf } from "@kinquiria/harness";
+import { listNotes, projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
 import { refusal } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
@@ -303,6 +303,40 @@ export async function keepFile(
   throw refusal("rejected", "too many artifacts of that name");
 }
 
+/** The id a kept figure or table has while no note is about it; the first note made about it takes it. */
+export const keptId = ({ file, hash }: Pick<ArtifactRecord, "file" | "hash">): string =>
+  `R-${contentHash(`${file}\n${hash}`).slice("sha256:".length, "sha256:".length + 8)}`;
+
+/** A kept figure or table as the reference it is before any note: what the pickers list and the text can name. */
+export function keptReference(projectDir: string, record: ArtifactRecord): Reference | undefined {
+  const { source, kind } = record;
+  if (kind === "text") return undefined;
+  return {
+    id: keptId(record),
+    type: kind,
+    created: record.createdAt,
+    title: record.name,
+    origin: { by: "person", ...noteOrigin(projectDir), from: "analysis" },
+    anchor: {
+      artifact: layoutRelative("keptOutputs", record.file),
+      hash: record.hash,
+      ...("chart" in source
+        ? { chart: source.chart }
+        : "notebook" in source
+          ? {
+              notebook: source.notebook,
+              cell: source.cellId ?? `index:${source.cellIndex + 1}`,
+              ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
+              output: source.output,
+            }
+          : {
+              ...(source.script === undefined ? {} : { script: source.script }),
+              ...(source.run === undefined ? {} : { run: source.run }),
+            }),
+    },
+  };
+}
+
 /** The figure of a script's run a note is about, kept as a file. */
 export interface ScriptNoteAnchor {
   readonly script?: string;
@@ -476,7 +510,13 @@ export async function writeNote(
   const dir = layoutPath(projectDir, "notes");
   await mkdir(dir, { recursive: true });
   const base = slug(input.title, "note");
-  const markdown = noteMarkdown(input);
+  // The first note about a kept file is the reference that file was already: a text that names it goes on naming it.
+  const about =
+    input.id === undefined ? (input.anchor?.artifact ?? input.script?.artifact) : undefined;
+  const id = about === undefined || about.kind === "text" ? undefined : keptId(about);
+  const isNew =
+    id !== undefined && !listNotes(projectDir, []).some(({ reference }) => reference.id === id);
+  const markdown = noteMarkdown(isNew ? { ...input, id } : input);
   for (let attempt = 1; attempt < 1000; attempt++) {
     const name = `${attempt === 1 ? base : `${base}-${attempt}`}.md`;
     if (taken.has(name) || existsSync(join(dir, name))) continue;
