@@ -146,6 +146,13 @@ const STATES: Record<string, State> = {
   grounded,
   meaning: { ...grounded, drive: (page) => expect(page.getByRole("button", { name: "Download the search model…" })).toBeVisible() },
   unsourced: { ...grounded, answer: unsourced },
+  retracted: {
+    ...grounded,
+    async drive(page, app) {
+      await app.call("ledger.source.retract", { ref: "thesis:S-0001", reason: "The journal withdrew it." });
+      await expect(page.getByRole("region", { name: "Sources cited in this answer" }).getByText("Retracted")).toBeVisible();
+    },
+  },
   "make-note": {
     ...grounded,
     async drive(page, app) {

@@ -341,6 +341,21 @@ const LIBRARY: Record<string, State> = {
     },
   },
   retraction: { hash: "#retraction", drive: reviewRetraction },
+  concern: {
+    hash: "#concern",
+    async drive(page, app) {
+      await recordRetractionCheck(app.fixture.thesisRoot, {
+        answers: [
+          { sourceId: "S-0003", provider: "crossref", reported: false, notices: [{ kind: "correction", on: "2025-03-04", doi: "10.5555/notice.1" }, { kind: "concern", on: "2026-12-12", doi: "10.5555/notice.2" }] },
+        ],
+        actor: { id: "app:test" },
+        ts: "2026-12-20T09:00:00.000Z",
+      });
+      await app.call("library.source.edit", { qualifiedRef: "thesis:S-0003", fields: { container: "Int. J. Fatigue" } });
+      await grid(page).getByRole("row", { name: /Expression of concern/ }).click();
+      await expect(dock(page).getByRole("link", { name: "Read the notice" })).toBeVisible();
+    },
+  },
   doi: {
     hash: "#doi",
     async drive(page, app) {

@@ -235,6 +235,8 @@ export function CompleteLibrary({
         : `${list([
             t`${checks.checked} checked`,
             t`${checks.reported} reported`,
+            checks.noticed > 0 &&
+              t`${plural(checks.noticed, { one: "# with a correction or a concern", other: "# with a correction or a concern" })}`,
             checks.failed > 0 && t`${checks.failed} failed`,
           ])}${unknown === 0 ? "" : `; ${t`${plural(unknown, { one: "# cannot be looked up and stays not checked", other: "# cannot be looked up and stay not checked" })}`}`}`,
   };

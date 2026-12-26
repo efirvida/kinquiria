@@ -209,7 +209,12 @@ const dependants = object({
   notes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
 });
 /** How a reference is marked wherever it is shown (ADR-0020): a report waits for the person, or they accepted it. */
-const retractionMark = oneOf(["reported", "retracted"]);
+/** `concern`: its journal published an expression of concern, or retracted a part of it. */
+const retractionMark = oneOf(["reported", "retracted", "concern"]);
+const workNotice = object(
+  { kind: oneOf(["correction", "concern", "partial_retraction"]) },
+  { doi: nonEmpty(), on: nonEmpty() },
+);
 const inboxDocument = object(
   {
     id: nonEmpty(),
@@ -314,7 +319,7 @@ const sourceRow = object(
     citedBy: int(),
     /** The day the reference entered its library. */
     added: str(),
-    /** A database says the work is retracted and the person has not decided, or they accepted it (ADR-0020). */
+    /** A database says the work is retracted and the person has not decided, they accepted it, or there is a concern (ADR-0020). */
     retraction: retractionMark,
     /** How many claims rest on the reference; present when it was asked for (`includeClaims`) and there are some. */
     claims: int(),
@@ -427,6 +432,8 @@ const sourceDetail = object({
           silent: array(nonEmpty()),
           on: str(),
           notice: nonEmpty(),
+          /** Its corrections and the expressions of concern about it, oldest first; absent when there are none. */
+          notices: array(workNotice),
           /** How it is marked where it is shown: a report waits for the person, or they accepted it. */
           mark: retractionMark,
           decision: object(
@@ -598,11 +605,12 @@ const passTask = <K extends string, C extends Record<string, Schema<number>>>(ki
   );
 /**
  * Asking the databases whether the references of a library were retracted (ADR-0020). `not_found`: no database knows the
- * DOI. `no_doi`: never looked up. Both stay not checked.
+ * DOI. `no_doi`: never looked up. Both stay not checked. `noticed`: with a correction or an expression of concern.
  */
 const retractionTask = passTask("retraction_check", {
   checked: int(),
   reported: int(),
+  noticed: int(),
   not_found: int(),
   failed: int(),
   no_doi: int(),

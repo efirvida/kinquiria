@@ -3,6 +3,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import type { IconName } from "../../ui/Icon";
+import type { Retraction } from "../../ui/RetractionMark.tsx";
 
 /**
  * What the Insert window and the completion offer of the things the project keeps (files-manuscript.html #insert-value and the
@@ -37,7 +38,7 @@ export interface RowView {
   readonly name: string;
   readonly reason?: string;
   /** A reference that was retracted, or is reported to be. */
-  readonly retraction?: "reported" | "retracted" | undefined;
+  readonly retraction?: Retraction | undefined;
 }
 
 /** The figure of a paper that a table was read from, when it was. */

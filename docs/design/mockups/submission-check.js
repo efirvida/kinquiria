@@ -34,8 +34,9 @@
       [THERE, '12 values are the same as in their claims', '', p('Values written with the claims cannot differ.')],
       [THERE, '3 typed numbers are the same as values of the claims', ''],
       [NOT, 'Table 4 is an image: its numbers were not checked', 'results.tex, line 40', q('\\includegraphics{table-4.png}', 'sections/results.tex, line 40') + p('The check reads text only.'), [], true]], 'A finding is a question, not an error. How often this check is wrong has not been measured yet.'],
-    ['references', 'References', '4 to look at, 1 not checked', [
+    ['references', 'References', '5 to look at, 1 not checked', [
       [LOOK, 'marin2017 was reported as retracted', 'methods.tex, line 31', q('Pores start most cracks~\\cite{marin2017}.', 'sections/methods.tex, line 31') + p('Porosity and crack initiation', 'Notice of retraction: Crossref, 12 May 2024. Last looked up on 20 December 2026.'), [], true],
+      [LOOK, 'petrov2015 was corrected', 'methods.tex, line 9', q('The spectrum is that of~\\cite{petrov2015}.', 'sections/methods.tex, line 9') + p('A block spectrum for wind blades', 'Read the notice before you rest on it. 4 March 2025. https://doi.org/10.5555/notice.1'), [], true],
       [LOOK, 'lindqvist2011 was not found in any source', 'line 44', q('The first tests are older~\\cite{lindqvist2011}.', 'main.tex, line 44') + p('Block loading of lap joints', 'It may still exist: old reports and theses are often not listed.'), [], true],
       [THERE, 'No retraction was reported for 37 references', '', p('Looked up on 20 December 2026. What happened after that day is not known.')],
       [NOT, 'Retractions of 2 references: not checked', '', p('They have no DOI, so they could not be looked up.')],

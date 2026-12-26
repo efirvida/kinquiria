@@ -87,6 +87,7 @@ export const SUBMISSION_KINDS = [
   // References.
   "key_unknown",
   "retracted",
+  "noticed",
   "retractions_none",
   "retractions_unasked",
   "source_not_found",

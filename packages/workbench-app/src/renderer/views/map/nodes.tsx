@@ -15,6 +15,7 @@ import { goReference, HREF, noteHref } from "../../route";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
+import { RetractionMark } from "../../ui/RetractionMark";
 import { placeHref } from "../notes/note-kind";
 import {
   cardOf,
@@ -346,6 +347,9 @@ function CardNode({ id, data, selected }: NodeProps<MapNode>) {
               <Icon name="sparkle" />
               <Trans>agent</Trans>
             </span>
+          )}
+          {card.kind === "reference" && (
+            <RetractionMark mark={cards.references.get(card.ref)?.metadata.retraction?.mark} />
           )}
           {colour !== undefined && (
             <span className="nd-tag">

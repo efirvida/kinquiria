@@ -120,6 +120,10 @@ export function checkReferences(
           { key },
         ),
       );
+  // A result that rests on a number that was corrected, or that is in doubt, has to be read again.
+  for (const { key, at, title, retraction } of held)
+    for (const { kind, on = "", doi = "" } of retraction?.notices ?? [])
+      out.push(one("noticed", "look", { key, title, kind, on, doi }, [at], { key }));
   for (const { key, at, title } of held.filter((it) => it.unknown && it.retraction === undefined))
     out.push(one("source_not_found", "look", { key, title }, [at], { key }));
 

@@ -58,6 +58,7 @@ const SECTIONS: Check["sections"] = [
   ] },
   { id: "references", findings: [
     finding("retracted", "look", { key: "marin2017", title: "Porosity and crack initiation", by: "crossref", asked: ASKED, on: "2024-05-12", notice: "", decision: "" }, [at("Pores start most cracks~\\cite{marin2017}.", METHODS, 31)]),
+    finding("noticed", "look", { key: "petrov2015", title: "A block spectrum for wind blades", kind: "correction", on: "2025-03-04", doi: "10.5555/notice.1" }, [at("The spectrum is that of~\\cite{petrov2015}.", METHODS, 9)]),
     finding("source_not_found", "look", { key: "lindqvist2011", title: "Block loading of lap joints" }, [at("The first tests are older~\\cite{lindqvist2011}.", "main.tex", 44)]),
     finding("retractions_none", "there", { n: "37", since: ASKED }),
     finding("retractions_unasked", "unchecked", { n: "2", noDoi: "2" }),

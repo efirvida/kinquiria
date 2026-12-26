@@ -91,6 +91,7 @@ test("a check says when each reference was asked about, and a report waits for t
           asOf: "",
           on: "2026-11-30",
           notice: "10.5555/notice.1",
+          notices: [{ kind: "correction", doi: "10.5555/correction.1", on: "2026-03-06" }],
           mark: "reported",
         },
       );
@@ -119,6 +120,47 @@ test("a check says when each reference was asked about, and a report waits for t
     },
     { http: net.client },
   );
+});
+
+test("a concern marks the reference with nothing to decide, and a correction is only said", async () => {
+  // As publishers write them in Crossref: the case, the hyphens and the words are theirs.
+  const updates = [
+    { type: "expression-of-concern", DOI: "10.5555/concern.1", updated: NOTICE.updated },
+    { type: "Erratum", DOI: "10.5555/erratum.1", updated: CORRECTION.updated },
+    { type: "new_version", DOI: "10.5555/version.2", updated: CORRECTION.updated },
+  ];
+  const says = (concern: boolean): HttpClient => ({
+    get: async (url) => ({
+      status: 200,
+      headers: {},
+      body: JSON.stringify(
+        url.startsWith("https://api.crossref.org/")
+          ? { message: { "updated-by": concern ? updates : updates.slice(1) } }
+          : { results: [{ is_retracted: false }] },
+      ),
+    }),
+  });
+  for (const concern of [true, false])
+    await withHarness(
+      async ({ call }) => {
+        const task = await check(call);
+        assert.equal(task.progress?.counts.reported, 0);
+        assert.equal(task.progress?.counts.noticed, task.progress?.counts.checked);
+        assert.deepEqual((await call("library.retractions.list", {})).pending, []);
+        const seen = (await call("library.source", { qualifiedRef: REF })).metadata.retraction;
+        assert.equal(seen?.mark, concern ? "concern" : undefined);
+        assert.deepEqual(
+          seen?.notices?.map(({ kind, doi }) => [kind, doi]),
+          [
+            ["correction", "10.5555/erratum.1"],
+            ...(concern ? [["concern", "10.5555/concern.1"]] : []),
+          ],
+        );
+        const { rows } = await call("library.sources", { retracted: true });
+        assert.equal(rows.length, 0, "a work in doubt is not a retracted one");
+      },
+      { http: says(concern) },
+    );
 });
 
 test("accepting a report marks the reference and the claims that rest on it", async () => {

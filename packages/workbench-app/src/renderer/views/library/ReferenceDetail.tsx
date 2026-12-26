@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
 import { goClaim, goFile, goReference } from "../../route";
@@ -261,6 +261,35 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
         >
           <Trans>See what rests on it</Trans>
         </button>
+      </div>
+    );
+  }
+  if (retraction?.mark === "concern") {
+    const notice = retraction.notices?.findLast(({ kind }) => kind !== "correction");
+    const on = notice?.on;
+    return (
+      <div className="lb-state is-warn">
+        <p>
+          <Icon name="alert" />
+          <span>
+            <b>
+              {notice?.kind === "partial_retraction"
+                ? t`Its journal retracted a part of it.`
+                : t`Its journal published an expression of concern.`}
+            </b>
+            {on !== undefined && ` ${on}.`}
+          </span>
+        </p>
+        {notice?.doi !== undefined && (
+          <a
+            className="btn btn-sm"
+            href={`https://doi.org/${notice.doi}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Trans>Read the notice</Trans>
+          </a>
+        )}
       </div>
     );
   }
@@ -571,6 +600,7 @@ function Facts({
   const openAlex = identifier(metadata, "openalex");
   const arxiv = identifier(metadata, "arxiv");
   const { retraction, enrichment, citedBy, typed, joined } = metadata;
+  const corrections = (retraction?.notices ?? []).filter(({ kind }) => kind === "correction");
   const native = isDesktop();
   const copyButton = (label: string, value: string) => (
     <button
@@ -674,6 +704,25 @@ function Facts({
             </>
           )}
         </dd>
+        {corrections.length > 0 && (
+          <>
+            <dt>{t`Corrections`}</dt>
+            <dd>
+              {corrections.map(({ doi, on }, at) => (
+                <Fragment key={doi ?? on ?? at}>
+                  {at > 0 && ", "}
+                  {doi === undefined ? (
+                    (on ?? t`No date`)
+                  ) : (
+                    <a href={`https://doi.org/${doi}`} target="_blank" rel="noreferrer">
+                      {on ?? doi}
+                    </a>
+                  )}
+                </Fragment>
+              ))}
+            </dd>
+          </>
+        )}
         <dt>{t`Enriched`}</dt>
         <dd>
           <span id="ref-enriched">

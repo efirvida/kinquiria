@@ -45,15 +45,17 @@ export function rowFacts(
   };
 }
 
-/** How a reference is marked wherever it is shown: reported and waiting for the person, or accepted by them. */
+/** How a reference is marked wherever it is shown: a retraction accepted, one that waits for the person, or a concern. */
 export const retractionMark = (
   standing: RetractionStanding | undefined,
-): "reported" | "retracted" | undefined =>
+): "reported" | "retracted" | "concern" | undefined =>
   standing?.decision?.decision === "accepted"
     ? "retracted"
     : standing?.pending === true
       ? "reported"
-      : undefined;
+      : standing?.notices.some(({ kind }) => kind !== "correction") === true
+        ? "concern"
+        : undefined;
 
 /** What is known of the retraction of one reference, for its details; absent when nobody was asked. */
 export function retractionOf(
@@ -63,7 +65,7 @@ export function retractionOf(
 ): Methods["library.source"]["result"]["metadata"]["retraction"] {
   const standing = retractionStandings(catalog.state).get(sourceId);
   if (standing === undefined) return undefined;
-  const { reported, by, silent, asOf, on, notice, decision } = standing;
+  const { reported, by, silent, asOf, on, notice, notices, decision } = standing;
   const mark = retractionMark(standing);
   return {
     reported,
@@ -72,6 +74,7 @@ export function retractionOf(
     ...(silent.length === 0 ? {} : { silent: [...silent] }),
     ...(on === undefined ? {} : { on }),
     ...(notice === undefined ? {} : { notice }),
+    ...(notices.length === 0 ? {} : { notices: [...notices] }),
     ...(mark === undefined ? {} : { mark }),
     ...(decision === undefined
       ? {}
@@ -131,7 +134,7 @@ export function narrow(
     if (params.usedInClaim === true && !claims.has(view.qualifiedRef)) return false;
     if (
       params.retracted === true &&
-      retractionMark(own?.retractions.get(view.sourceId)) === undefined
+      !["reported", "retracted"].includes(retractionMark(own?.retractions.get(view.sourceId)) ?? "")
     )
       return false;
     return !(params.notEnriched === true && own?.enriched.has(view.sourceId) === true);

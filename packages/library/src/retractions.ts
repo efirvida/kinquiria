@@ -15,6 +15,15 @@ import type { DescriptorRecord } from "./records.js";
 export const RETRACTION_CHECK_DIRECTORY = "library/retraction-checks";
 export const RETRACTION_DECISION_DIRECTORY = "library/retraction-decisions";
 
+/** What a journal published about a work after it, short of taking it back. */
+export const NOTICE_KINDS = ["correction", "concern", "partial_retraction"] as const;
+export interface WorkNotice {
+  readonly kind: (typeof NOTICE_KINDS)[number];
+  /** The DOI of the notice, and its day, when the source states them. */
+  readonly doi?: string;
+  readonly on?: string;
+}
+
 /** What one source answered about one reference. A source that could not be reached leaves no answer. */
 export interface RetractionAnswer {
   readonly sourceId: string;
@@ -25,6 +34,8 @@ export interface RetractionAnswer {
   readonly on?: string;
   /** The DOI of the notice, when the source states it. */
   readonly notice?: string;
+  /** Corrections and expressions of concern; absent when the source names none, or does not say. */
+  readonly notices?: readonly WorkNotice[];
 }
 
 export interface RetractionCheckRecord {
@@ -63,6 +74,14 @@ export function validateRetractionCheckRecord(value: unknown): readonly RecordPr
         problems.push({ path: `answers[${index}]`, message: "must name a source and a provider" });
       if (typeof answer?.reported !== "boolean")
         problems.push({ path: `answers[${index}].reported`, message: "must be true or false" });
+      if (
+        answer?.notices !== undefined &&
+        !(
+          Array.isArray(answer.notices) &&
+          answer.notices.every((notice) => NOTICE_KINDS.includes(notice?.kind))
+        )
+      )
+        problems.push({ path: `answers[${index}].notices`, message: "must be a list of notices" });
     });
   return problems;
 }
@@ -92,6 +111,8 @@ export interface RetractionStanding {
   readonly asOf: string;
   readonly on?: string;
   readonly notice?: string;
+  /** The corrections and the expressions of concern that a source names, oldest first. */
+  readonly notices: readonly WorkNotice[];
   /** The person's last decision. */
   readonly decision?: RetractionDecisionRecord;
   /** A report the person has not decided about. */
@@ -127,6 +148,14 @@ export function retractionStandings(
       for (const [provider, { reported }] of stated.get(sourceId) ?? [])
         if (!reported) stated.get(sourceId)?.delete(provider);
   }
+  // A notice stays published: one that a source named once is kept.
+  const noticed = new Map<string, Map<string, WorkNotice>>();
+  for (const { answers } of state.retractionChecks ?? [])
+    for (const { sourceId, notices = [] } of answers)
+      for (const notice of notices) {
+        const of = noticed.get(sourceId) ?? new Map<string, WorkNotice>();
+        noticed.set(sourceId, of.set(`${notice.kind} ${notice.doi ?? notice.on ?? ""}`, notice));
+      }
   const decided = new Map((state.retractionDecisions ?? []).map((one) => [one.sourceId, one]));
 
   const standings = new Map<string, RetractionStanding>();
@@ -151,6 +180,9 @@ export function retractionStandings(
           .at(-1) ?? "",
       ...(on === undefined ? {} : { on }),
       ...(notice === undefined ? {} : { notice }),
+      notices: [...(noticed.get(sourceId)?.values() ?? [])].sort((a, b) =>
+        (a.on ?? "").localeCompare(b.on ?? ""),
+      ),
       ...(decision === undefined ? {} : { decision }),
       pending:
         reported &&

@@ -272,6 +272,11 @@ export const NOTES_STATES: Readonly<Record<string, State>> = {
   } },
   "map claim": { hash: "#claim", drive: pick("claim") },
   "map reference": { hash: "#reference", drive: pick("ref") },
+  "map retracted": { hash: "#retracted", drive: async (page, app) => {
+    await app.call("ledger.source.retract", { ref: REF, reason: "The journal withdrew it." });
+    await expect(page.getByRole("article", { name: /^Reference: / }).getByText("Retracted")).toBeVisible();
+    await pick("ref")(page);
+  } },
   "map line": { hash: "#line", drive: async (page) => {
     await page.locator(".edge-label").first().click();
     await expect(page.getByRole("button", { name: "Delete line" })).toBeVisible();

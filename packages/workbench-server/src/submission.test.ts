@@ -127,7 +127,12 @@ test("the references: a key the library has not, what the own bibliography says,
     const kept = await recordRetractionCheck(h.fixture.thesisRoot, {
       answers: [
         { sourceId: "S-0001", provider: "crossref", reported: true, on: "2024-05-12" },
-        { sourceId: "S-0002", provider: "crossref", reported: false },
+        {
+          sourceId: "S-0002",
+          provider: "crossref",
+          reported: false,
+          notices: [{ kind: "correction", doi: "10.5555/e.1" }],
+        },
       ],
       actor: { id: "app:retraction-check" },
       ts: "2026-12-24T09:00:00.000Z",
@@ -137,6 +142,9 @@ test("the references: a key the library has not, what the own bibliography says,
     const [retracted] = of(after, "references").filter(({ kind }) => kind === "retracted");
     assert.equal(retracted?.values.by, "crossref");
     assert.equal(retracted?.values.asked, "2026-12-24T09:00:00.000Z");
+    const noticed = of(after, "references").find(({ kind }) => kind === "noticed");
+    assert.equal(noticed?.values.kind, "correction");
+    assert.equal(noticed?.values.doi, "10.5555/e.1");
     const none = of(after, "references").find(({ kind }) => kind === "retractions_none");
     assert.deepEqual(none?.values, { n: "1", since: "2026-12-24T09:00:00.000Z" });
     assert.ok(!kinds(after, "references").includes("retractions_unasked"));

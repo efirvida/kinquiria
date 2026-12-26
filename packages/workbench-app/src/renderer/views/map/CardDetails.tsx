@@ -6,11 +6,12 @@ import { ProposalHead, SuggestionCheck } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
+import { useReferences } from "../../ui/useReferences";
 import { shortName } from "../reader/anchor";
 import { passageHash, readerHref } from "../reader/target";
 import type { Card, MapEdge, MapNode } from "./canvas";
 import { Decide } from "./nodes";
-import { type MapCards, useReferenceLine, useReferences } from "./useCards";
+import { type MapCards, useReferenceLine } from "./useCards";
 import type { SuggestedCard } from "./useSuggested";
 
 /** The selected line: what it joins and the words on it (map-page.js `draw`). */

@@ -58,6 +58,7 @@ export function mentionReader(read: {
         venue,
         doi,
         retraction: retraction?.mark,
+        notices: retraction?.notices,
         fullText: fullText === null ? "not in the library" : "in the library",
         abstract,
       });

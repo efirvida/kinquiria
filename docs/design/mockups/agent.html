@@ -28,6 +28,7 @@
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
     <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
@@ -350,13 +351,13 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
 <script>
 /* Mockup only. One page, one session at a time: #analysis (the default), #research, #literature, #grounded, #review, #start.
    States: #command, #file and #note (analysis); #question, #import, #change, #permission (research); #repeat (literature);
-   #unsourced, #make-note and #meaning (grounded; #meaning=confirm, #meaning=downloading, #meaning=failed, #meaning=ready…); #checks (review); #empty (a project with no sessions); #about, #mention, #attached (files that go with the message). */
+   #unsourced, #make-note, #retracted (a source it cites) and #meaning (grounded; #meaning=confirm, #meaning=downloading, #meaning=failed, #meaning=ready…); #checks (review); #empty (a project with no sessions); #about, #mention, #attached (files that go with the message). */
 (function () {
   var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
   var STATES = {
     analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'],
     research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'],
-    literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], 'make-note': ['grounded'], meaning: ['grounded'],
+    literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], retracted: ['grounded'], 'make-note': ['grounded'], meaning: ['grounded'],
     review: ['review', 'checks'], checks: ['review', 'checks'], start: ['start'], empty: ['start'], about: ['analysis', 'file'], mention: ['grounded'], attached: ['analysis', 'file']
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -384,6 +385,7 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
     if (flows[view]) flows[view](state[1]);
     answer(name === 'unsourced' ? 'unsourced' : 'sourced');
     noteForm(name === 'make-note');
+    if (name === 'retracted') document.querySelector('.source-list .src-main').insertAdjacentHTML('afterend', '<span class="chip chip-refuted lb-mark" title="You marked it as retracted."><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Retracted</span>');
     $('offer').hidden = name !== 'meaning';
     if (name === 'meaning') $('offer').scrollIntoView({ block: 'end' });
     if (state[1] && name && name !== view) document.querySelector('[data-flow="' + view + '"]').scrollIntoView({ block: 'end' });

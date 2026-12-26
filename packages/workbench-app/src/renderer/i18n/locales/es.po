@@ -579,6 +579,11 @@ msgstr "{0, plural, one {# variante} other {# variantes}}"
 msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 msgstr "{0, plural, one {# versión} other {# versiones}} de {1, plural, one {# archivo} other {# archivos}} ocupan {2} en este proyecto."
 
+#. placeholder {0}: checks.noticed
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# with a correction or a concern} other {# with a correction or a concern}}"
+msgstr "{0, plural, one {# con una corrección o en duda} other {# con una corrección o en duda}}"
+
 #. placeholder {0}: sent.length
 #: src/renderer/views/discover/Builder.tsx
 msgid "{0, plural, one {# word} other {# words}}"
@@ -854,6 +859,11 @@ msgstr "{0} de lo que dibujaste"
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has {1} words; the journal takes {2}"
 msgstr "{0} tiene {1} palabras; la revista admite {2}"
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} has an expression of concern"
+msgstr "{0} tiene una expresión de preocupación"
 
 #. placeholder {0}: v("id")
 #: src/renderer/views/files/check/words.ts
@@ -1135,6 +1145,11 @@ msgstr "{0} por decidir"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} to open yourself"
 msgstr "{0} por abrir tú"
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} was corrected"
+msgstr "{0} fue corregido"
 
 #. placeholder {0}: v("key")
 #: src/renderer/views/files/check/words.ts
@@ -3929,6 +3944,11 @@ msgstr "Un panel tiene cinco revisores como máximo."
 #: src/renderer/i18n/server-sentences.ts
 msgid "a parent of the path is not a folder"
 msgstr "Una parte de la ruta no es una carpeta"
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "A part of {0} was retracted"
+msgstr "Una parte de {0} fue retractada"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A PDF needs LaTeX, and none is set up on this computer."
@@ -7457,6 +7477,10 @@ msgstr "Corregir el idioma"
 msgid "Correct…"
 msgstr "Corregir…"
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Corrections"
+msgstr "Correcciones"
+
 #: src/renderer/views/settings/Usage.tsx
 msgid "Cost"
 msgstr "Coste"
@@ -8897,6 +8921,10 @@ msgstr "Exportar la lista…"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Export the works"
 msgstr "Exportar las obras"
+
+#: src/renderer/ui/RetractionMark.tsx
+msgid "Expression of concern"
+msgstr "Expresión de preocupación"
 
 #: src/renderer/views/settings/models.tsx
 msgid "Extra high"
@@ -11352,6 +11380,18 @@ msgstr "Falta su archivo"
 msgid "Its folder keeps its own name."
 msgstr "Su carpeta conserva su propio nombre."
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Its journal published an expression of concern."
+msgstr "Su revista publicó una expresión de preocupación."
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Its journal retracted a part of it."
+msgstr "Su revista retractó una parte."
+
+#: src/renderer/ui/RetractionMark.tsx
+msgid "Its journal warns that what it says may not hold."
+msgstr "Su revista avisa de que lo que dice puede no sostenerse."
+
 #: src/renderer/views/reader/Printed.tsx
 msgid "Its LaTeX could not be read here: a part of it seems to be outside the box."
 msgstr "No se pudo leer su LaTeX aquí: una parte parece estar fuera del recuadro."
@@ -13768,6 +13808,10 @@ msgstr "Ningún comando coincide."
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "No connection"
 msgstr "Sin conexión"
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No date"
+msgstr "Sin fecha"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "No decided proposal for “{keyword}”."
@@ -16892,9 +16936,14 @@ msgstr "Leyó fuentes"
 msgid "Read the folder again"
 msgstr "Volver a leer la carpeta"
 
+#: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "Read the notice"
 msgstr "Leer el aviso"
+
+#: src/renderer/views/files/check/words.ts
+msgid "Read the notice before you rest on it."
+msgstr "Lee el aviso antes de apoyarte en él."
 
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Read the text of this scan"

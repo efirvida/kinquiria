@@ -10,6 +10,7 @@ import {
   INBOX_FIELDS,
   ingestProviderJson,
   normalizeIdentifier,
+  type WorkNotice,
 } from "@kinquiria/library";
 import { type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -275,6 +276,7 @@ export type RetractionLookup =
         readonly reported: boolean;
         readonly on?: string;
         readonly notice?: string;
+        readonly notices?: readonly WorkNotice[];
       }[];
     }
   /** Neither knows the DOI. */
@@ -283,10 +285,25 @@ export type RetractionLookup =
   | { readonly status: "failed"; readonly reason: string }
   | { readonly status: "no_grant" };
 
+/** What each type of update of Crossref says about the work. */
+const NOTICES: Readonly<Record<string, WorkNotice["kind"] | "retraction">> = {
+  retraction: "retraction",
+  withdrawal: "retraction",
+  removal: "retraction",
+  partial_retraction: "partial_retraction",
+  expression_of_concern: "concern",
+  correction: "correction",
+  corrigendum: "correction",
+  erratum: "correction",
+  addendum: "correction",
+  clarification: "correction",
+};
+
 /**
  * What Crossref and OpenAlex say about the retraction of one DOI (ADR-0020). Both are asked, since they can disagree and
  * the person sees who says what. Crossref names the notice in `updated-by`, with its type and its day, beside the
- * corrections of the same work (seen in a live answer on 2026-12-24).
+ * corrections of the same work (seen in live answers of 2026-12-24 and 2026-12-26). A work its journal withdrew or removed is
+ * reported like a retracted one; new versions and editions are not notices about it.
  */
 export async function checkRetraction(doi: string, http: HttpClient): Promise<RetractionLookup> {
   const answers: Extract<RetractionLookup, { status: "answered" }>["answers"][number][] = [];
@@ -294,15 +311,27 @@ export async function checkRetraction(doi: string, http: HttpClient): Promise<Re
   const crossref = await lookupCrossrefWork(doi, http);
   if (crossref.status === "found") {
     const updates = crossref.work["updated-by"];
-    const notice = (Array.isArray(updates) ? (updates as Record<string, unknown>[]) : []).find(
-      (update) => update?.type === "retraction",
+    const all = (Array.isArray(updates) ? (updates as Record<string, unknown>[]) : []).map(
+      (update) => ({
+        // Publishers write the type by hand: "Erratum", "expression-of-concern".
+        kind: NOTICES[`${update?.type}`.toLowerCase().replaceAll("-", "_")],
+        ...(typeof update?.DOI === "string" ? { doi: update.DOI } : {}),
+        on: dayOf(update?.updated),
+      }),
     );
-    const on = dayOf(notice?.updated);
+    const notice = all.find(({ kind }) => kind === "retraction");
+    const on = notice?.on;
+    const notices = all.flatMap(({ kind, on: day, ...rest }) =>
+      kind === undefined || kind === "retraction"
+        ? []
+        : [{ kind, ...rest, ...(day === undefined ? {} : { on: day }) }],
+    );
     answers.push({
       provider: "crossref",
       reported: notice !== undefined,
       ...(on === undefined ? {} : { on }),
-      ...(typeof notice?.DOI === "string" ? { notice: notice.DOI } : {}),
+      ...(notice?.doi === undefined ? {} : { notice: notice.doi }),
+      ...(notices.length === 0 ? {} : { notices }),
     });
   } else if (crossref.status === "failed") {
     if (NO_NETWORK.test(crossref.detail)) return { status: "no_grant" };

@@ -354,6 +354,19 @@ export function wordsOf(finding: Finding): Words {
             : []),
         ],
       };
+    case "noticed": {
+      const on = v("on") === "" ? "" : ` ${dayOf(v("on"))}.`;
+      const doi = v("doi") === "" ? "" : ` https://doi.org/${v("doi")}`;
+      return {
+        title:
+          v("kind") === "correction"
+            ? say(msg`${v("key")} was corrected`)
+            : v("kind") === "concern"
+              ? say(msg`${v("key")} has an expression of concern`)
+              : say(msg`A part of ${v("key")} was retracted`),
+        body: [v("title"), `${say(msg`Read the notice before you rest on it.`)}${on}${doi}`],
+      };
+    }
     case "retractions_none":
       return {
         title: plural(n, {

@@ -61,6 +61,7 @@ export function createRetractionService(options: {
       const counts: Counts = {
         checked: 0,
         reported: 0,
+        noticed: 0,
         not_found: 0,
         failed: 0,
         no_doi: work.reduce((sum, one) => sum + one.sources.length - one.lookable.length, 0),
@@ -97,6 +98,7 @@ export function createRetractionService(options: {
             if (answer.status === "answered") {
               counts.checked++;
               if (answer.answers.some((one) => one.reported)) counts.reported++;
+              if (answer.answers.some((one) => one.notices !== undefined)) counts.noticed++;
               answers.push(...answer.answers.map((one) => ({ sourceId: source.id, ...one })));
             } else {
               counts[answer.status]++;

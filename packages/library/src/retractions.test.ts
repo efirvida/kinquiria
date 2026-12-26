@@ -46,6 +46,20 @@ test("a source that stops reporting has not taken its report back", () => {
   );
 });
 
+test("a notice about the work stays published, each one once", () => {
+  const concern = { kind: "concern", doi: "10.5555/c", on: "2026-11-01" } as const;
+  const correction = { kind: "correction", doi: "10.5555/e", on: "2026-03-01" } as const;
+  const standing = retractionStandings({
+    retractionChecks: [
+      check("2026-12-01", { ...no("crossref"), notices: [concern] }),
+      check("2026-12-08", { ...no("crossref"), notices: [concern, correction] }),
+      check("2026-12-15", no("crossref")),
+    ],
+  }).get("S-0001");
+  assert.deepEqual(standing?.notices, [correction, concern]);
+  assert.equal(standing?.pending, false);
+});
+
 test("a reference no source knows any more is not checked, and a report of it stays", () => {
   const gone = { ...check("2026-12-08"), unknown: ["S-0001"] };
   const after = (first: ReturnType<typeof check>) =>

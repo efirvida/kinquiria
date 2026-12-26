@@ -4,6 +4,7 @@
      #empty                       a library with nothing in it          #none        no reference is selected
      #filters                     the Filters panel open                #ref-menu, #remove-menu   the reference's "…" open
      #retraction                  a reference reported as retracted, with the suggestion in Review
+     #concern                     its journal published an expression of concern, and a correction before it
      #doi                         a reference with no DOI, and the work found by its title, in Review
      #not-enriched                a reference no database has answered for (also #failed, #offline: why not)
      #no-fulltext, #two-files     no PDF; a PDF and the publisher's XML
@@ -161,6 +162,7 @@
       : row.dataset.lacks
       ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Not enriched.</b> ' + (why || 'Only what the file says is known: no source had answered yet.') + '</span></p><button class="btn btn-sm" type="button" data-act="enrich">' + icon('refresh') + 'Try again</button></div>'
       : row.dataset.retraction === 'reported' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Crossref reports a retraction.</b> You have not decided yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See what rests on it</button></div>'
+      : row.dataset.retraction === 'concern' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Its journal published an expression of concern.</b> 2026-12-12.</span></p><a class="btn btn-sm" href="https://doi.org/10.5555/notice.2">Read the notice</a></div>'
       : row.dataset.retraction === 'yes' ? '<div class="lb-state is-bad"><p>' + icon('x-circle') + '<span><b>Retracted.</b> Accepted by you today. 2 claims need their checks again.</span></p></div>' : '';
     return '<section class="ref-sec" aria-labelledby="other-title"><h2 class="ref-title" id="other-title">' + esc(cell(row, 'title')) + '</h2><div class="authors" role="list" aria-label="Authors">' + ref.full.split(/, (?=[A-Z][a-z])/).map(name => '<span class="author" role="listitem">' + esc(name) + '</span>').join('') + '</div>' +
       '<p class="ref-line">' + esc(row.querySelector('[data-col="venue"]').title) + ' · ' + cell(row, 'year') + ' · ' + (ref.cited === null ? 'citations unknown' : 'cited by ' + ref.cited) + '</p>' + state +
@@ -172,7 +174,7 @@
       fold('Used in', ref.used || 'nothing yet', ref.used ? '<p class="ref-line">' + ref.used + '. <a href="ledger.html">Open the claims</a></p>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
       fold('How it is cited', ...citing(ref.doi ? 'ask' : 'no-doi')).replace('<details', '<details data-citing') +
       fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span>' : 'None known') + '</dd>' +
-        '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd><dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
+        '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction && row.dataset.retraction !== 'concern' ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd>' + (row.dataset.retraction === 'concern' ? '<dt>Corrections</dt><dd><a href="https://doi.org/10.5555/notice.1">2025-03-04</a></dd>' : '') + '<dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
         (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (hasText || readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button">' + icon('upload') + 'Attach a file…</button></div>'));
   }
   /* How other works cite the reference: a sentence of theirs, and what the source says the citation is for. */
@@ -455,7 +457,12 @@
     const empty = hash === 'empty';
     document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
     if (empty || hash === 'none') return select(null);
-    const start = { retraction: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', 'citing-no-doi': 'lindqvist', split: 'moreau' }[hash];
+    const start = { retraction: 'haverkamp', concern: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', 'citing-no-doi': 'lindqvist', split: 'moreau' }[hash];
+    if (hash === 'concern') {
+      const row = byRef('haverkamp'), chip = row.querySelector('.lb-mark');
+      row.dataset.retraction = 'concern';
+      if (chip) { chip.title = 'Its journal warns that what it says may not hold.'; chip.lastChild.textContent = 'Expression of concern'; }
+    }
     if (hash === 'doi') { byRef('lindqvist').dataset.doiMatch = 'yes'; document.querySelector('dialog[open]')?.close(); }
     select(start ? byRef(start) : selected || byRef('okonkwo'));
     if (hash === 'retraction' || hash === 'doi') showTab('panel-review');

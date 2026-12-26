@@ -100,7 +100,9 @@
       document.querySelectorAll('.sidepanel [data-note]').forEach(row => row.setAttribute('aria-selected', String(row.dataset.note === one.id)));
       return;
     }
-    const pick = { '#suggestion': 'n-agent', '#claim': 'claim', '#reference': 'ref' }[hash];
+    /* What a card stands for was retracted: the card says it as the Library does. */
+    if (hash === '#retracted') MapCanvas.find(el => el.dataset.id === 'ref').el.querySelector('.nd-head').insertAdjacentHTML('beforeend', '<span class="chip chip-refuted lb-mark" title="You marked it as retracted.">' + ic('x-circle') + 'Retracted</span>');
+    const pick = { '#suggestion': 'n-agent', '#claim': 'claim', '#reference': 'ref', '#retracted': 'ref' }[hash];
     if (pick) MapCanvas.select(pick);
     else if (hash === '#line') document.querySelector('.edge-label').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
     else if (hash === '#nothing') draw(null);

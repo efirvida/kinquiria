@@ -113,3 +113,13 @@ Not built, or not decided here:
 - A correction or an expression of concern (decision 3) makes no proposal yet: only a retraction does.
 - Records whose descriptors changed (decision 2) are not part of what is new.
 - No answer with a retraction was ever recorded from the live services: the tests use invented ones, and the shape of Crossref's `updated-by` is to be checked live.
+
+## Note 2026-12-26: corrections, expressions of concern, and where a mark is seen
+
+- **What a journal publishes about a work, short of taking it back, is kept with the same check**: corrections (also errata, corrigenda, addenda and clarifications), expressions of concern, and the retraction of a part. Only Crossref says it. The types are written by hand by publishers ("Erratum", "expression-of-concern"), and are read whatever their case and hyphens. A work its journal *withdrew* or *removed* is reported as a retraction, and waits for the person.
+- **None of them asks for a decision.** An expression of concern, or a partial retraction, marks the reference wherever a retraction would. A correction makes no mark, since many good works have one: it stands in the details of the reference, with its date and a link to the notice.
+- **The check before submitting lists both** for each work the manuscript cites, so that a number that was corrected is read again.
+- **The mark is seen where the work is used**: in the library, in the manuscript, on the card of a map, and in the list of what an answer cites. An old answer shows the mark of today.
+- **Checked live on 2026-12-26** with four works: a retraction with an earlier correction, a work with two expressions of concern, a corrected one and a withdrawn one. The shape of `updated-by` is the one the code expects; OpenAlex did not report the withdrawn work.
+
+Of the list above, the schedule and the records whose descriptors changed are still not built.

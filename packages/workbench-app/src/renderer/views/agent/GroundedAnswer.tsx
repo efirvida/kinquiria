@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { CitationMark, UnresolvedCitation } from "../../ui/Citation";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import { RetractionMark } from "../../ui/RetractionMark";
+import { useReferences } from "../../ui/useReferences";
 import {
   type AnswerSelection,
   answerPlain,
@@ -113,6 +115,12 @@ export function CitedList({
   grounded: GroundedContext;
 }) {
   const { t } = useLingui();
+  // What was cited may have been retracted since: the mark is of now, not of when it was answered.
+  const references = useReferences(
+    turn.citations.flatMap(({ qualifiedRef }) =>
+      qualifiedRef === undefined ? [] : [qualifiedRef],
+    ),
+  );
   if (turn.citations.length === 0) return null;
   const Heading = grounded.inDock === true ? "h3" : "h2";
   return (
@@ -137,6 +145,9 @@ export function CitedList({
                 </a>
                 <span className="src-loc">{where}</span>
               </span>
+              <RetractionMark
+                mark={references.get(citation.qualifiedRef ?? "")?.metadata.retraction?.mark}
+              />
               {citation.stale && (
                 <span className="st st-sm ag-lost">
                   <Icon name="alert" />

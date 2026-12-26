@@ -1,5 +1,6 @@
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
+import type { Retraction } from "../../ui/RetractionMark.tsx";
 
 /** What a library row says of a reference, as the server gives it (`library.sources`). */
 export interface CitedRow {
@@ -9,7 +10,7 @@ export interface CitedRow {
   readonly authorCount?: number | undefined;
   readonly year?: number | undefined;
   readonly title: string;
-  readonly retraction?: "reported" | "retracted" | undefined;
+  readonly retraction?: Retraction | undefined;
 }
 
 /** The surname of "Okonkwo, A." or "Ana Gómez": before the comma, or the last word. */

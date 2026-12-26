@@ -579,6 +579,11 @@ msgstr ""
 msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 msgstr ""
 
+#. placeholder {0}: checks.noticed
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "{0, plural, one {# with a correction or a concern} other {# with a correction or a concern}}"
+msgstr ""
+
 #. placeholder {0}: sent.length
 #: src/renderer/views/discover/Builder.tsx
 msgid "{0, plural, one {# word} other {# words}}"
@@ -853,6 +858,11 @@ msgstr ""
 #. placeholder {2}: v("limit")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has {1} words; the journal takes {2}"
+msgstr ""
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} has an expression of concern"
 msgstr ""
 
 #. placeholder {0}: v("id")
@@ -1134,6 +1144,11 @@ msgstr ""
 #. placeholder {0}: textCounts.open_it_yourself
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} to open yourself"
+msgstr ""
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} was corrected"
 msgstr ""
 
 #. placeholder {0}: v("key")
@@ -3928,6 +3943,11 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "a parent of the path is not a folder"
+msgstr ""
+
+#. placeholder {0}: v("key")
+#: src/renderer/views/files/check/words.ts
+msgid "A part of {0} was retracted"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -7457,6 +7477,10 @@ msgstr ""
 msgid "Correct…"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Corrections"
+msgstr ""
+
 #: src/renderer/views/settings/Usage.tsx
 msgid "Cost"
 msgstr ""
@@ -8896,6 +8920,10 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Export the works"
+msgstr ""
+
+#: src/renderer/ui/RetractionMark.tsx
+msgid "Expression of concern"
 msgstr ""
 
 #: src/renderer/views/settings/models.tsx
@@ -11352,6 +11380,18 @@ msgstr ""
 msgid "Its folder keeps its own name."
 msgstr ""
 
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Its journal published an expression of concern."
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "Its journal retracted a part of it."
+msgstr ""
+
+#: src/renderer/ui/RetractionMark.tsx
+msgid "Its journal warns that what it says may not hold."
+msgstr ""
+
 #: src/renderer/views/reader/Printed.tsx
 msgid "Its LaTeX could not be read here: a part of it seems to be outside the box."
 msgstr ""
@@ -13767,6 +13807,10 @@ msgstr ""
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "No connection"
+msgstr ""
+
+#: src/renderer/views/library/ReferenceDetail.tsx
+msgid "No date"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -16892,8 +16936,13 @@ msgstr ""
 msgid "Read the folder again"
 msgstr ""
 
+#: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "Read the notice"
+msgstr ""
+
+#: src/renderer/views/files/check/words.ts
+msgid "Read the notice before you rest on it."
 msgstr ""
 
 #: src/renderer/views/reader/ScanNotice.tsx

@@ -1,41 +1,14 @@
-import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useBridge, useEvent } from "../../bridge/bridge";
+import { useCallback, useMemo } from "react";
 import type { IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
+import { type ReferenceFacts, useReferences } from "../../ui/useReferences";
 import { KIND } from "../notes/note-kind";
 import { kindOfNote, type NoteEntry } from "../notes/note-list";
 import { normalForm } from "../notes/note-tags";
 import type { ClaimRow } from "../notes/useClaims";
 import { shortName } from "../reader/anchor";
 import { type Card, cardOf, firstWords, type MapNode } from "./canvas";
-
-export type ReferenceFacts = Methods["library.source"]["result"];
-
-/** What each reference on the map is, by its qualified id; one the libraries do not have is null. */
-export function useReferences(refs: readonly string[]): ReadonlyMap<string, ReferenceFacts | null> {
-  const bridge = useBridge();
-  const [known, setKnown] = useState<ReadonlyMap<string, ReferenceFacts | null>>(new Map());
-  const [round, setRound] = useState(0);
-  useEvent("library.changed", () => setRound((now) => now + 1));
-  const wanted = [...new Set(refs)].sort().join("\n");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` asks again after the library changed
-  useEffect(() => {
-    let live = true;
-    for (const qualifiedRef of wanted === "" ? [] : wanted.split("\n"))
-      void bridge
-        .request("library.source", { qualifiedRef })
-        .catch(() => null)
-        .then((facts) => {
-          if (live) setKnown((now) => new Map([...now, [qualifiedRef, facts]]));
-        });
-    return () => {
-      live = false;
-    };
-  }, [bridge, wanted, round]);
-  return known;
-}
 
 /** What the cards of a map stand for: the notes, the claims and the references they name, and how each card is called. */
 export function useCards(
