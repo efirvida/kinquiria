@@ -5,8 +5,6 @@ export interface TabSpec<Id extends string> {
   id: Id;
   label: string;
   icon?: IconName;
-  /** Under the label, in the larger "modes" look. */
-  hint?: string;
   closeLabel?: string;
   /** A count after the label (the Agent tab's cells waiting), left out when it is zero. */
   count?: number;
@@ -35,8 +33,8 @@ export function Tabs<Id extends string>({
   selected: Id;
   onSelect(id: Id): void;
   onClose?(id: Id): void;
-  /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. `flat` is a tablist inside a row that holds more. */
-  look?: "tabs" | "modes" | "flat";
+  /** `flat` is a tablist inside a row that holds more. */
+  look?: "tabs" | "flat";
 }) {
   const list = useRef<HTMLDivElement>(null);
 
@@ -64,7 +62,7 @@ export function Tabs<Id extends string>({
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
     <div
-      className={{ tabs: "tabbar", modes: "modes", flat: "tablist-flat" }[look]}
+      className={{ tabs: "tabbar", flat: "tablist-flat" }[look]}
       role="tablist"
       aria-label={label}
       ref={list}
@@ -73,9 +71,8 @@ export function Tabs<Id extends string>({
       {tabs.map((tab) => (
         <button
           key={tab.id}
-          className={look === "modes" ? "mode" : "tab"}
+          className="tab"
           data-kind={tab.id === "agent" ? "agent" : undefined}
-          data-mode={look === "modes" ? tab.id : undefined}
           role="tab"
           data-icon={tab.icon}
           data-label={tab.label}
@@ -87,14 +84,7 @@ export function Tabs<Id extends string>({
           onClick={() => onSelect(tab.id)}
         >
           {tab.icon !== undefined && <Icon name={tab.icon} />}
-          {look === "modes" ? (
-            <span className="mode-text">
-              <span className="mode-name">{tab.label}</span>
-              <span className="mode-sub">{tab.hint}</span>
-            </span>
-          ) : (
-            tab.label
-          )}
+          {tab.label}
           {tab.plainCount === true ? (
             <span className="meta tnum">{tab.count}</span>
           ) : (

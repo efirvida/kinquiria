@@ -48,7 +48,7 @@ export function Recents({
 }) {
   const { t } = useLingui();
   return (
-    <ul className="recent card" aria-label={t`Recent projects`}>
+    <ul className="recents card" aria-label={t`Recent projects`}>
       {projects.map((project) => {
         const holds = holdsText(project.holds);
         return (

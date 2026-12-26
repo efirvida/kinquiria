@@ -175,7 +175,7 @@ function Page({ path, onFullTexts }: PageProps) {
   return (
     <>
       <main className="main literature-main reviews" aria-label={t`Systematic review`}>
-        <header className="lb-head rv-head">
+        <header className="lb-head rv-top">
           <h1 id="rv-name">{fresh ? t`New systematic review` : review?.name}</h1>
           {review !== undefined && (
             <>

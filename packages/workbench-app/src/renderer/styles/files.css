@@ -7,8 +7,6 @@
 .tab-fill > .grid-wrap, .tab-fill > .ed-scroll { margin: 0; border-top: 0; flex: 1; min-height: 0; }
 .tab-fill > .grid-wrap { scroll-padding: 40px 0 0 56px; }
 .tab-fill .notice { flex: none; }
-/* workbench.css gives every notice the page's colour after the mockup sheets. */
-.notice.is-slim:not(.is-warn) { background: var(--sunken); }
 
 /* The text editor (Monaco) fills the mockup's .ed-scroll and scrolls itself; the page around it does not scroll. */
 .ed-scroll { overflow: hidden; }
@@ -18,10 +16,6 @@
 /* The bold of the bundled font is its 600, which is taller than its 400: it does not move the line it is in. */
 .ed-monaco .monaco-editor .mtkb { font-weight: 600; line-height: 0; }
 .ed-monaco .monaco-editor .active-line-number { font-weight: 500; }
-
-/* The conflict card has the page's margins, in Files as in Notes. */
-.tab-fill > #notices > .notice.conflict,
-.map-split .pane > .notice.conflict { margin: var(--s-3) var(--s-3) 0; border-radius: var(--radius-card); }
 
 /* Rows are drawn as they come into view, so every row has the same height whatever its cells hold. */
 .data-table tbody tr { height: 30px; }

@@ -37,7 +37,7 @@ export function MarkdownText({
    * usually money); off, a dollar sign is only a dollar sign.
    */
   math?: boolean | "displayed";
-  /** Draw no `.md` wrapper: the caller's own stylesheet styles the elements (a note's `.note` in Maps and notes). */
+  /** Draw no `.md` wrapper: the caller's own stylesheet styles the elements (a note's `.note-doc` in Maps and notes). */
   plain?: boolean;
   /** Draw a `[[Target]]` as the caller's element in place of the chip (implies `wikilinks`). */
   wikilink?(target: string): ReactNode;

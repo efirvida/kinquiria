@@ -105,7 +105,7 @@ export function useFlow({
             )}
           </div>
           {data.notRead.length + data.silent.length > 0 ? (
-            <div className="rv-out">
+            <div className="rv-apart">
               {data.notRead.map(({ provider, returned, total }) => {
                 const name = providerName(provider);
                 const first = i18n.number(returned);
@@ -141,7 +141,7 @@ export function useFlow({
               "different",
             )}
           </div>
-          <div className="rv-out">
+          <div className="rv-apart">
             {num(plural(data.twice, { one: "# found twice", other: "# found twice" }), "twice")}
           </div>
           <div className="rv-step">
@@ -153,7 +153,7 @@ export function useFlow({
               "screened",
             )}
           </div>
-          <div className="rv-out">
+          <div className="rv-apart">
             {num(plural(abstract.exclude, { one: "# excluded", other: "# excluded" }), "excluded")}
             {reasons(abstract, "excluded")}
             <ul>
@@ -186,7 +186,7 @@ export function useFlow({
               "toRead",
             )}
           </div>
-          <div className="rv-out">
+          <div className="rv-apart">
             {num(
               plural(data.noText, {
                 one: "# could not be obtained",
@@ -198,7 +198,7 @@ export function useFlow({
           <div className="rv-step">
             {num(plural(read, { one: "# read in full", other: "# read in full" }), "read")}
           </div>
-          <div className="rv-out">
+          <div className="rv-apart">
             {num(plural(full.exclude, { one: "# excluded", other: "# excluded" }), "fullExcluded")}
             {reasons(full, "fullExcluded")}
             <ul>

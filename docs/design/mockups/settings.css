@@ -3,9 +3,9 @@
 /* Side panel */
 .panel-tools { padding: 0 var(--s-2) var(--s-2); }
 a.tree-row { height: 30px; }
+nav.tree a.tree-row[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+nav.tree a.tree-row[aria-current="page"] .i { color: var(--primary); }
 a.tree-row:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
-a.tree-row[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
-a.tree-row[aria-current="page"] .i { color: var(--primary); }
 
 /* Main column */
 .set-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--s-6) var(--s-8) var(--s-8); }

@@ -214,7 +214,7 @@ function GettingReady() {
           <Trans>Optional: add these when you want them.</Trans>
         )}
       </p>
-      <ul className="steps" id="missing" hidden={none}>
+      <ul className="setup-steps" id="missing" hidden={none}>
         {!agent && (
           <Row
             title={t`The agent`}
@@ -259,7 +259,7 @@ function GettingReady() {
           label={t`Optional`}
           end={<span className="meta">{later.length}</span>}
         >
-          <ul className="steps">{items(later)}</ul>
+          <ul className="setup-steps">{items(later)}</ul>
         </Fold>
       )}
       {ready > 0 && (
@@ -269,7 +269,7 @@ function GettingReady() {
           label={t`Ready`}
           end={<span className="meta">{ready}</span>}
         >
-          <ul className="steps">
+          <ul className="setup-steps">
             {agent && (
               <Row title={t`The agent`}>
                 <AgentReady provider={on.provider} />

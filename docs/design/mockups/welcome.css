@@ -19,8 +19,8 @@
 .welcome-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-6); align-items: start; }
 .block-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: var(--s-2); }
 
-.recent { padding: 0; overflow: hidden; }
-.recent li + li { border-top: 1px solid var(--border); }
+.recents { padding: 0; overflow: hidden; }
+.recents li + li { border-top: 1px solid var(--border); }
 .recent-row {
   display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3);
   width: 100%; min-height: 60px; padding: var(--s-2) var(--s-4);
@@ -40,7 +40,7 @@ a.recent-row { text-decoration: none; }
 
 /* First-run checklist. Done and progress use teal: they are the app's own tasks, not check states. */
 .setup { padding: var(--s-4); }
-.steps { margin-top: var(--s-3); border-top: 1px solid var(--border); }
+.setup-steps { margin-top: var(--s-3); border-top: 1px solid var(--border); }
 .step {
   display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--s-3); align-items: start;
   padding: var(--s-3) 0; border-bottom: 1px solid var(--border);
@@ -88,9 +88,9 @@ a.recent-row { text-decoration: none; }
 .setup > details { border-top: 1px solid var(--border); }
 .setup > details > summary .label { font-weight: 500; }
 .setup > details > summary .twisty { width: 14px; height: 14px; color: var(--ink-muted); }
-.setup > details .steps { margin-top: 0; }
-.setup > details .steps { border-top: 0; }
+.setup > details .setup-steps { margin-top: 0; }
+.setup > details .setup-steps { border-top: 0; }
 .setup-foot { padding-top: var(--s-3); border-top: 1px solid var(--border); }
 a.sb-item { text-decoration: none; }
 .sb-item[hidden] { display: none; }
-.setup .steps[hidden] + details { margin-top: var(--s-3); }
+.setup .setup-steps[hidden] + details { margin-top: var(--s-3); }

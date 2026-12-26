@@ -137,11 +137,11 @@
   const num = (n, text) => '<button class="rv-num" type="button" data-records="' + esc(text) + '" data-n="' + n + '" aria-pressed="false">' + n + ' ' + text + '</button>';
   function drawFlow() {
     const A = COUNTS.abstract, F = COUNTS.full;
-    $('part-flow').innerHTML = '<div class="rv-flow"><div class="rv-step">' + num(238, 'found') + '<p class="meta">OpenAlex 142, Semantic Scholar 96</p></div><div class="rv-out"><p class="meta">Semantic Scholar gave the first 96 of 1,204 matches. The other 1,108 were not read.</p></div>' +
-      '<div class="rv-step">' + num(190, 'different works') + '</div><div class="rv-out">' + num(48, 'found twice') + '</div>' +
-      '<div class="rv-step">' + num(190 - A.todo, 'screened by title and abstract') + '</div><div class="rv-out">' + num(A.exclude, 'excluded') + '<ul>' + [['71', 'E1'], ['44', 'E2'], [String(A.exclude - 115), 'E3']].map(([n, id]) => '<li>' + num(n, CRITERIA[id].toLowerCase()) + '</li>').join('') + '</ul><ul><li>' + num(A.unclear, 'unclear') + '</li><li>' + num(A.todo, 'not decided yet') + '</li><li>' + num(A.conflict, 'disagreements, not settled') + '</li></ul></div>' +
-      '<div class="rv-step">' + num(A.include, 'full texts to read') + '</div><div class="rv-out">' + num(5, 'could not be obtained') + '</div>' +
-      '<div class="rv-step">' + num(A.include - 5, 'read in full') + '</div><div class="rv-out">' + num(F.exclude, 'excluded') + '<ul><li>' + num(6, CRITERIA.E3.toLowerCase()) + '</li><li>' + num(F.exclude - 6, CRITERIA.E4.toLowerCase()) + '</li></ul><ul><li>' + num(A.include - 5 - F.exclude - F.include, 'not decided yet') + '</li></ul></div>' +
+    $('part-flow').innerHTML = '<div class="rv-flow"><div class="rv-step">' + num(238, 'found') + '<p class="meta">OpenAlex 142, Semantic Scholar 96</p></div><div class="rv-apart"><p class="meta">Semantic Scholar gave the first 96 of 1,204 matches. The other 1,108 were not read.</p></div>' +
+      '<div class="rv-step">' + num(190, 'different works') + '</div><div class="rv-apart">' + num(48, 'found twice') + '</div>' +
+      '<div class="rv-step">' + num(190 - A.todo, 'screened by title and abstract') + '</div><div class="rv-apart">' + num(A.exclude, 'excluded') + '<ul>' + [['71', 'E1'], ['44', 'E2'], [String(A.exclude - 115), 'E3']].map(([n, id]) => '<li>' + num(n, CRITERIA[id].toLowerCase()) + '</li>').join('') + '</ul><ul><li>' + num(A.unclear, 'unclear') + '</li><li>' + num(A.todo, 'not decided yet') + '</li><li>' + num(A.conflict, 'disagreements, not settled') + '</li></ul></div>' +
+      '<div class="rv-step">' + num(A.include, 'full texts to read') + '</div><div class="rv-apart">' + num(5, 'could not be obtained') + '</div>' +
+      '<div class="rv-step">' + num(A.include - 5, 'read in full') + '</div><div class="rv-apart">' + num(F.exclude, 'excluded') + '<ul><li>' + num(6, CRITERIA.E3.toLowerCase()) + '</li><li>' + num(F.exclude - 6, CRITERIA.E4.toLowerCase()) + '</li></ul><ul><li>' + num(A.include - 5 - F.exclude - F.include, 'not decided yet') + '</li></ul></div>' +
       '<div class="rv-step is-last">' + num(F.include, 'included') + '</div></div>' +
       '<p class="meta">The agent made 41 decisions as second reader, and you changed 6. Its accuracy on this question is <b>not measured</b>.</p>';
   }

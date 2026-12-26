@@ -84,7 +84,7 @@ export function NotePage({
           role="region"
           aria-label={t`Note text`}
         >
-          <article className="note">
+          <article className="note-doc">
             <h1>{disk.title}</h1>
             <div data-body="">
               <NoteBody

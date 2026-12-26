@@ -1,6 +1,5 @@
 /* Discover, proposal of 2026-12-23: one box to search, one list to decide. */
 .dock[hidden] { display: none; }
-.workbench.no-dock { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr); }
 .lit-main { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
 /* The page scrolls at its edge; the text keeps its measure through the padding. */
 .lit-start { flex: 1; min-height: 0; padding: 64px max(24px, (100% - 720px) / 2) var(--s-6); overflow: auto; }

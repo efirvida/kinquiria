@@ -36,7 +36,7 @@ dialog.startup-dialog.is-loading { width: min(340px, calc(100vw - 48px)); border
 .startup-dialog .folder-line { display: flex; gap: var(--s-2); }
 .startup-dialog .form-view { padding-top: var(--s-4); max-width: none; }
 .startup-dialog .form-view > .field-label:first-child { margin-top: 0; }
-.startup-dialog .form-view .recent + .card-actions { justify-content: flex-start; }
+.startup-dialog .form-view .recents + .card-actions { justify-content: flex-start; }
 .startup-dialog .load-failed { margin: 0; text-align: center; font-weight: 600; color: var(--refuted); }
 .startup-dialog .load-reason { margin: 0; text-align: center; overflow-wrap: anywhere; }
 .startup-dialog .migrate-view { display: grid; gap: var(--s-4); padding: var(--s-4) var(--s-6) var(--s-6); }

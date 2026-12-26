@@ -74,7 +74,7 @@
 
         <section aria-labelledby="recent-title" id="recent">
           <div class="block-head"><h2 class="block-title" id="recent-title">Recent projects</h2><button class="btn btn-ghost btn-sm" type="button" id="clear-list">Clear list</button></div>
-          <ul class="recent card" aria-label="Recent projects">
+          <ul class="recents card" aria-label="Recent projects">
             <li><button class="recent-row" type="button" data-project="Blade fatigue study|~/research/blade-fatigue-study"><svg class="i i-lg recent-ico" aria-hidden="true"><use href="#i-folder"/></svg><span class="recent-main"><span class="recent-name">Blade fatigue study</span><span class="recent-path mono">~/research/blade-fatigue-study</span></span><span class="recent-meta"><span class="recent-sum">214 references · 3 manuscripts</span><span class="recent-when">Today, 09:12</span></span></button></li>
             <li><button class="recent-row" type="button" data-project="Sepsis biomarkers review|~/research/sepsis-biomarkers"><svg class="i i-lg recent-ico" aria-hidden="true"><use href="#i-folder"/></svg><span class="recent-main"><span class="recent-name">Sepsis biomarkers review</span><span class="recent-path mono">~/research/sepsis-biomarkers</span></span><span class="recent-meta"><span class="recent-sum">86 references · 1 manuscript</span><span class="recent-when">Yesterday</span></span></button></li>
             <li><button class="recent-row" type="button" data-project="Sulfide electrolytes|~/research/sulfide-electrolytes"><svg class="i i-lg recent-ico" aria-hidden="true"><use href="#i-folder"/></svg><span class="recent-main"><span class="recent-name">Sulfide electrolytes</span><span class="recent-path mono">~/research/sulfide-electrolytes</span></span><span class="recent-meta"><span class="recent-sum">41 references · 2 notebooks</span><span class="recent-when">Dec 21</span></span></button></li>
@@ -86,7 +86,7 @@
         <section class="card setup" aria-labelledby="setup-title" id="setup">
           <h2 class="block-title" id="setup-title">Getting ready</h2>
           <p class="meta" id="setup-note"></p>
-          <ul class="steps" id="missing">
+          <ul class="setup-steps" id="missing">
             <li class="step-row" id="step-provider"><div class="grow"><p class="row-title">The agent</p><p class="meta">Connect a model provider, with a key or your account.</p></div><div class="acts"><a class="btn btn-sm" href="settings-models.html?project=none#none&amp;connect">Connect…</a></div></li>
             <li class="step-row" id="step-isolation" hidden><div class="grow"><p class="row-title">Isolation</p><p class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not available</p><p class="meta">The agent's commands cannot run isolated here, so the agent does not run them. Everything else works.</p></div><div class="acts"><a class="btn btn-sm" href="settings.html?project=none#not-isolated&amp;isolate">Show how…</a></div></li>
             <li class="step-row" data-setup="pixi" data-state="own" data-title="Notebooks and scripts"></li>
@@ -95,9 +95,9 @@
             <li class="step-row" data-setup="meaning" data-state="missing"></li>
           </ul>
           <details class="is-folded" id="later"><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Optional</span><span class="meta" id="later-n"></span></summary>
-            <ul class="steps" id="later-list"></ul></details>
+            <ul class="setup-steps" id="later-list"></ul></details>
           <details class="is-folded" id="done"><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Ready</span><span class="meta" id="done-n"></span></summary>
-            <ul class="steps" id="done-list">
+            <ul class="setup-steps" id="done-list">
               <li class="step-row" id="done-provider"><div class="grow"><p class="row-title">The agent</p><p class="meta">Anthropic, signed in with your account.</p></div></li>
               <li class="step-row" id="done-isolation"><div class="grow"><p class="row-title">Isolation</p><p class="meta">The agent's commands run isolated. Notebook cells run with your own rights.</p></div></li>
             </ul></details>

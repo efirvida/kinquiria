@@ -8,18 +8,14 @@
 .dock:where(:not(.an-dock)) .ref-scroll { gap: 0; }
 .dock:where(:not(.an-dock)) .ref-fold { border-top: 1px solid var(--border); padding: var(--s-2) 0; }
 .dock:where(:not(.an-dock)) .dock-sec-head { margin-bottom: 6px; }
-.menu:where(:not(.an-menu)) > .menu-note { max-width: none; padding: 4px var(--s-2) 2px; }
 .an-menu > .menu-note { white-space: normal; }
 /* workbench.css gives every dialog 440 px; this place's are the mockup's 460 and 760. */
 .an-dialog.modal { width: min(460px, calc(100vw - 2 * var(--s-6))); }
 .an-dialog.modal.is-wide { width: min(760px, calc(100vw - 2 * var(--s-6))); }
-/* The line above the content as this place draws it; the sheet of the text editor draws it its own way. */
-:where(.an-main, .an-dock, .an-dialog, .first-env) .notice { margin: 0; border-color: var(--border); border-radius: var(--radius-control); background: var(--surface); }
-:where(.an-main, .an-dock, .an-dialog, .first-env) .notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
-:where(.an-main, .an-dock, .an-dialog, .first-env) .notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+/* The line above the content touches what is around it. */
+:where(.an-main, .an-dock, .an-dialog, .first-env) .notice { margin: 0; }
 
 /* ---------- The code being written: the shared editor (Monaco, ADR-0060 Q1), as tall as its text ---------- */
-.src-wrap { position: relative; }
 .src-host { display: flex; flex-direction: column; min-width: 0; min-height: 43px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); }
 .src-host:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
 /* The host's colour shows through (an agent's cell is tinted), and the editor draws no focus ring of its own. */
@@ -41,8 +37,6 @@
 
 /* ---------- Cells ---------- */
 .nb { max-width: none; }
-/* discover.css names its source list `.src` too and lays it out as a flex column; a cell's source is a plain block. */
-pre.src { display: block; }
 /* A long line wraps, as it does in the editor: the mockup's lines never overflow, a cell's can. */
 .an-main .src .line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* workbench.css sets the headings of every `.md` (agent replies, notes); a text cell keeps the mockup's 24 px for a second level, and steps from it. */

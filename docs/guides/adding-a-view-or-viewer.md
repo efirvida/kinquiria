@@ -45,6 +45,7 @@ Paths are under `packages/workbench-app/src/renderer/`. The example is Claims (`
 6. **Shared pieces.** Menus, dialogs, tabs, splitters, the text editor and the icons are in `ui/`. Use them.
    `ui/` never imports from `views/`.
 7. **Styles.** Use the mockup's stylesheet. If the view's mockup has a new CSS file, import it in `app.css`.
+   A selector has its rules in one of the mockups' stylesheets only: `test/mockup-styles.test.ts` fails when two of them name it.
    Colours come only from the custom properties of `docs/design/tokens.css`; a test rejects a literal colour.
 
 ## Adding a viewer

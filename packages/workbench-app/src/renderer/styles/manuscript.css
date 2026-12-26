@@ -4,7 +4,7 @@
  */
 
 /* The page of the mockup is .main; here the open file is a tab panel inside it. */
-.tab-fill > .split { flex: 1; min-height: 0; }
+.tab-fill > .split { position: relative; flex: 1; min-height: 0; }
 .split.is-single { grid-template-columns: minmax(0, 1fr); }
 .pane-body.ed-pane { display: flex; flex-direction: column; overflow: hidden; }
 .pane-body.ed-pane > .ed-scroll { flex: 1; }
@@ -31,8 +31,6 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .pdf-sync { position: absolute; z-index: 3; border-radius: 2px; background: color-mix(in srgb, var(--primary) 26%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent); pointer-events: none; animation: pdf-sync 2.6s ease-out forwards; }
 @keyframes pdf-sync { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pdf-sync { animation-duration: 6s; animation-timing-function: step-end; } }
-/* The PDF is the Reader's page column. folder-import.css gives every `.stage` in the app a padded flex column; a PDF page's stage is plain. */
-.pdf-gutter .stage { display: block; gap: 0; padding: 0; }
 
 /* What is drawn at a line of the editor without being text (ui/editor-places.tsx). */
 .ed-place { z-index: 4; }
@@ -96,7 +94,6 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 .ed-monaco .monaco-editor .ms-del { text-decoration-line: line-through; }
 .gm { cursor: pointer; }
 .comment-head { flex-wrap: wrap; }
-.ms-compose .note { padding: 0; max-width: none; font-family: inherit; line-height: inherit; }
 
 /* The versions (ComparedText.tsx) are drawn by manuscript-history.css. `.split` is a grid: hidden under a comparison, it must not show.
    What the mockup's sample text does not have: the items of a list, and what is shown as it is written. */

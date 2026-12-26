@@ -129,8 +129,6 @@ a.nt-title:hover { text-decoration: underline; }
 .kind-ico { color: var(--primary); }
 .kind-ico.is-agent { color: var(--agent); }
 .kind-ico.is-failed { color: var(--refuted); }
-.cell-kind { display: flex; align-items: flex-start; gap: var(--s-2); }
-.cell-kind > .i { margin-top: 2px; }
 .set-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
 .set-grid .set-section { margin-top: var(--s-5); }
 .set-grid .set-row { padding-top: var(--s-2); padding-bottom: var(--s-2); }

@@ -1,11 +1,11 @@
 /* Systematic reviews (reviews.html). Loaded after mockup.css and library.css. Tokens only. */
-.rv-head { align-items: center; padding-right: var(--s-3); }
-.rv-head .grow { flex: 1; }
-/* files-shell.css has a .rv-head of its own (the review of a file) and agent.css a .rv-out (what a review of the agent's work
+.rv-top { align-items: center; padding-right: var(--s-3); }
+.rv-top .grow { flex: 1; }
+/* files-shell.css has a .rv-top of its own (the review of a file) and agent.css a .rv-apart (what a review of the agent's work
    gave); where they are loaded together with this sheet, the head and the flow keep their look. */
-.reviews .rv-head { gap: 2px var(--s-3); }
-.reviews .rv-head .meta { flex: none; }
-.rv-flow .rv-out { display: block; font-weight: 400; }
+.reviews .rv-top { gap: 2px var(--s-3); }
+.reviews .rv-top .meta { flex: none; }
+.rv-flow .rv-apart { display: block; font-weight: 400; }
 .rv-part { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .rv-part[hidden] { display: none; }
 .rv-part > .toolbar .select { max-width: 240px; }
@@ -47,14 +47,14 @@
 .rv-flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--s-6); max-width: 680px; }
 .rv-step { position: relative; margin-bottom: var(--s-5); padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); }
 .rv-step:not(.is-last)::after { content: ""; position: absolute; left: 24px; top: 100%; height: var(--s-5); border-left: 1px solid var(--border-strong); }
-.rv-out { position: relative; align-self: start; margin-bottom: var(--s-5); padding: var(--s-2) var(--s-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-control); }
-.rv-out::before { content: ""; position: absolute; right: 100%; top: 18px; width: var(--s-6); border-top: 1px dashed var(--border-strong); }
+.rv-apart { position: relative; align-self: start; margin-bottom: var(--s-5); padding: var(--s-2) var(--s-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-control); }
+.rv-apart::before { content: ""; position: absolute; right: 100%; top: 18px; width: var(--s-6); border-top: 1px dashed var(--border-strong); }
 .rv-num { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; }
 .rv-num:hover { color: var(--primary); text-decoration: underline; }
 .rv-num[aria-pressed="true"] { color: var(--primary); }
-.rv-out ul { margin-top: 2px; }
-.rv-out li { font-size: var(--text-sm); }
-.rv-out li .rv-num { font-weight: 400; color: var(--ink-muted); }
+.rv-apart ul { margin-top: 2px; }
+.rv-apart li { font-size: var(--text-sm); }
+.rv-apart li .rv-num { font-weight: 400; color: var(--ink-muted); }
 /* Protocol: read as text, changed as a form. */
 .rv-protocol { display: flex; flex-direction: column; gap: var(--s-4); max-width: 680px; }
 .rv-protocol h2 { font-size: var(--text-md); font-weight: 600; }
@@ -69,6 +69,6 @@
 .rv-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .rv-scores { margin-top: var(--s-2); }
 .rv-scores .table { min-width: 0; }
-.toolbar.rv-steps[hidden], .rv-head [hidden], #lib-reviews[hidden] { display: none; }
+.toolbar.rv-steps[hidden], .rv-top [hidden], #lib-reviews[hidden] { display: none; }
 #rv-body .ref-actions { flex-wrap: wrap; }
-.rv-head:has(+ .rv-steps[hidden]) { padding-bottom: var(--s-3); }
+.rv-top:has(+ .rv-steps[hidden]) { padding-bottom: var(--s-3); }

@@ -11,23 +11,9 @@
   --syn-note: var(--ink-muted);
 }
 
-/* The dock is collapsed to a rail; the notebook keeps the width */
-.workbench.has-rail { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr) 44px; }
-.dock-rail {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s-2) 0;
-  background: var(--paper); border-left: 1px solid var(--border);
-}
-.rail-btn {
-  position: relative; display: grid; place-items: center; width: 36px; height: 36px;
-  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink-muted);
-}
-.rail-btn:hover { background: var(--sunken); color: var(--ink); }
-.rail-badge {
-  position: absolute; top: 2px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: var(--radius-full);
-  background: var(--agent); color: var(--on-agent); font-size: 10px; font-weight: 600; line-height: 14px; text-align: center;
-}
 
 /* ---------- Side panel ---------- */
+.sidepanel .tree-row[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
 .sidepanel .kernel-card { flex: none; margin: 0 var(--s-2) var(--s-2); background: var(--surface); }
 .kernel-head { display: flex; align-items: center; gap: var(--s-2); }
 .kernel-head .i { color: var(--ink-muted); }
@@ -53,7 +39,6 @@
 
 .cell { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-2); }
 .cell-gutter { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 6px; font-size: var(--text-sm); color: var(--ink-muted); }
-.cell-kind { font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); padding-top: 6px; }
 .cell-gutter .count { font: 400 12.5px / 1.2 var(--font-mono); color: var(--ink-muted); }
 .cell-run {
   display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
@@ -174,14 +159,7 @@
 .jobs-head { display: flex; align-items: center; gap: var(--s-2); }
 .jobs-head .i { color: var(--ink-muted); }
 .jobs-head .card-title { flex: 1; }
-.job { display: flex; flex-direction: column; gap: 6px; margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--border); }
-.job-head { display: flex; align-items: center; gap: var(--s-2); }
-.job-name { flex: 1; min-width: 0; font-weight: 500; }
-.job-state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); color: var(--ink-muted); white-space: nowrap; }
-.job-state.is-ok { color: var(--supported); }
-.job-state .i { width: 11px; height: 11px; }
 .job .kernel-list { margin-top: 0; }
-.job .card-actions { margin-top: var(--s-1); }
 
 /* First use: the environment proposal above the cells (notebook-first-use.html only). */
 .first-env .dialog-list label { display: flex; align-items: center; gap: var(--s-2); width: 100%; cursor: pointer; }

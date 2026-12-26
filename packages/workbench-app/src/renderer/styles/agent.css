@@ -1,2 +1,4 @@
 /* The major concerns are a real group of fields; reviewer-panel.html draws them in a plain box. */
 .rp-concerns { min-width: 0; margin: 0; padding: 0; }
+/* The names that @ offers stand over the box, in a dock too. */
+.composer .composer-box { position: relative; }

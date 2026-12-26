@@ -6,9 +6,6 @@
  * typeset HTML. Tokens only.
  */
 
-/* reader-page.css gives the agent's conversation of its own dock more air; the other docks keep theirs. */
-.dock:where(:not(.np-dock)) #panel-agent .dock-scroll { gap: var(--s-3); }
-
 /* vocabulary.css makes the pictures of every segmented control smaller; the reader's tools keep theirs. */
 .rd-toolbar .seg button .i { width: 16px; height: 16px; }
 

@@ -77,8 +77,6 @@
 .close-ask .ask-discard { margin-right: auto; }
 .close-ask .dialog-actions { margin-top: var(--s-5); }
 .close-ask .notice { margin: var(--s-3) 0 0; }
-.notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
-.notice.is-error > .i { color: var(--refuted); }
 .fx-ask { z-index: 65; }
 
 /* ---------- Dock ---------- */

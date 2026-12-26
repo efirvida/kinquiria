@@ -5,8 +5,8 @@
  */
 
 /* ---------- Source gutter: room for comment markers ---------- */
-.code-line { grid-template-columns: 72px minmax(0, 1fr); }
-.code-line .ln { position: relative; padding-right: 10px; }
+:where(.split) .code-line { grid-template-columns: 72px minmax(0, 1fr); }
+:where(.split) .code-line .ln { position: relative; padding-right: 10px; }
 
 /* Gutter marker. One author: the pill takes that author's colour. Several authors: neutral pill, one dot per author.
    A draft is dashed and has no count, so it never reads as a posted comment. */
@@ -35,7 +35,6 @@
 /* The synced-line tint would hide a selection; the selection wins */
 .code-line.has-sel .lc { background: transparent; }
 
-.split { position: relative; }
 .selbar {
   position: absolute; z-index: 20; top: 510px; left: 56px;
   display: flex; align-items: center; gap: 2px; padding: 3px;
@@ -78,7 +77,6 @@
 .show-resolved { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; }
 
 .tag.is-new { gap: 4px; color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
-.tag .i { width: 10px; height: 10px; }
 .comment-head .tag { flex: none; }
 
 /* The draft: teal edge because it is the thing being edited; the person's colour stays on name, avatar and quote */
@@ -102,10 +100,9 @@
 .menu-item.is-agent .i { margin-top: 1px; color: var(--agent); }
 .menu-item.is-agent:hover { background: var(--agent-soft); }
 
-.visibility, .origin { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--s-2); font-size: var(--text-sm); line-height: 1.4; color: var(--ink-muted); }
-.visibility .i, .origin .i { margin-top: 2px; }
-.visibility code, .origin code { font-size: 11.5px; color: var(--ink); }
-.origin { padding-top: var(--s-2); border-top: 1px dashed var(--border); }
+.visibility { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--s-2); font-size: var(--text-sm); line-height: 1.4; color: var(--ink-muted); }
+.visibility .i { margin-top: 2px; }
+.visibility code { font-size: 11.5px; color: var(--ink); }
 
 /* ---------- PDF: comment bubble and an unmappable selection ---------- */
 .pdf-page p.has-bubble { position: relative; }

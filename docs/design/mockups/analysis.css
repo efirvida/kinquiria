@@ -1,19 +1,11 @@
 /* Analysis, proposal of 2026-12-23: scripts beside notebooks, with a console, plots and variables. */
-.kdot { width: 7px; height: 7px; flex: none; border-radius: 50%; border: 1.5px solid var(--ink-muted); }
-.plot .grid { stroke: var(--border); stroke-width: 1; }
-.plot .frame { stroke: var(--border-strong); stroke-width: 1; }
-.plot .axis { fill: var(--ink-muted); font: 400 10.5px var(--font-sans); }
-.plot .axis-title { fill: var(--ink-muted); font: 500 11px var(--font-sans); }
-.plot .fit { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
-.plot .pt { fill: color-mix(in srgb, var(--ink-muted) 70%, var(--surface)); stroke: var(--surface); stroke-width: 0.75; }
 .an-main { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
 .btn-split { display: inline-flex; gap: 1px; }
 .btn-split > .btn { border-start-end-radius: 0; border-end-end-radius: 0; }
 .btn-split .menu-anchor > .btn { border-start-start-radius: 0; border-end-start-radius: 0; }
 .menu-left { left: 0; right: auto; min-width: 270px; }
 .menu-item kbd { color: var(--ink-muted); font-size: 11px; }
-.menu-note { max-width: 270px; padding: var(--s-2); font-size: var(--text-sm); }
-.sidepanel .tree-row[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+.an-menu .menu-note { max-width: 270px; padding: var(--s-2); }
 .an-editor { flex: 1 1 60%; min-height: 0; overflow: auto; }
 .code-line.cell-start { border-top: 1px solid var(--border); }
 .code-line.is-cell { --bar: var(--primary); }
@@ -51,8 +43,7 @@
 .dock .var-detail { margin-top: var(--s-3); }
 .dock .dock-sec-head { margin: 0; }
 .dock .ref-fold { border-top: 0; padding: 0; }
-.job { display: flex; flex-direction: column; gap: 4px; padding: var(--s-2) 0; }
-.job + .job { border-top: 1px solid var(--border); }
+.job { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--border); }
 .job-head { display: flex; align-items: center; gap: var(--s-2); }
 .job-name { flex: 1; min-width: 0; font-weight: 500; }
 .job-state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; }
@@ -78,20 +69,7 @@
 .an-keys dl > div[hidden] { display: none; }
 .an-keys dt { flex: 1; }
 .an-keys dd { margin: 0; color: var(--ink-muted); white-space: nowrap; }
-.saved-line { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--text-sm); }
-.saved-line .i { color: var(--supported); }
-
-/* The conflict card and the other lines above the content: .notice, as files-text.css draws it */
-.notice { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
-.notice[hidden] { display: none; }
-.notice > .i { flex: none; margin-top: 2px; color: var(--ink-muted); }
-.notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
-.notice.is-warn > .i { color: var(--inconclusive); }
-.notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
-.notice.is-error > .i { color: var(--refuted); }
-.conflict-body { min-width: 0; }
-.conflict-title { font-size: var(--text-md); font-weight: 600; }
-.notice .card-actions { margin-top: var(--s-2); }
+.an-main .saved-line { align-items: center; }
 
 /* ---------- The notebook, simpler: actions on the selected cell only, the record of a run folded ---------- */
 .an-main .nb-scroll { padding: var(--s-4) var(--s-5) var(--s-6) var(--s-2); }
@@ -101,7 +79,6 @@
 .an-main .cell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .an-main .cell.is-also .cell-main { border-left-color: var(--primary); }
 .an-main .cell.is-also .src, .an-main .cell.is-also .md { background: var(--primary-soft); }
-.an-main .cell-kind { color: var(--ink-muted); }
 .an-main .cell:not(.is-selected):not(:hover):not(:focus-within) .cell-run { opacity: 0; }
 .an-main .cell-tools { top: 4px; right: 4px; padding: 0; border: 0; background: var(--sunken); }
 .an-main .cell-md .cell-tools { background: var(--surface); }
@@ -148,6 +125,6 @@
 .an-main .kept-used { display: inline; }
 .an-main .heading-hidden[hidden] { display: none; }
 .statusbar a.sb-item { text-decoration: none; }
-.saved-line[hidden], .an-main .agent-actions[hidden], .tab-count[hidden], .side-panel .trail[hidden] { display: none; }
+.an-main .agent-actions[hidden], .tab-count[hidden], .side-panel .trail[hidden] { display: none; }
 .an-main .is-agent .agent-bar ~ .src { padding-right: var(--s-6); }
 .an-main .is-agent .cell-tools { top: 38px; background: var(--agent-soft); }

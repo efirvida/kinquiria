@@ -1,19 +1,8 @@
-/* Discover is drawn by discover-search.css. These undo what the shared sheets add to its class names. */
-.lit-main .lnk { height: auto; }
-.lit-main .lnk:hover { color: var(--primary); }
-.lit-main .qb { display: block; }
-.lit-main .qb-join { display: block; height: auto; margin: 0; padding: 2px 6px; color: var(--ink-muted); }
-.lit-main button.qb-join { color: var(--primary); }
-.lit-main .qb-join.is-not { border: 0; color: var(--ink); cursor: default; }
-.lit-main span.qb-join { border: 0; background: none; cursor: default; }
+/* Discover is drawn by discover-search.css. Here is what its page does not draw. */
 /* How deep a line of the vocabulary is; the page says it for each one. */
 .vd-row { --d: 0; }
 /* The line keeps its place until the server has said what each source can run. */
 #qb-say { min-height: 1lh; }
-/* The list of recent projects has the same class name as a row of "Your last searches". */
-.lit-recent .recent { padding: var(--s-3) var(--s-2); }
-ul.recent { display: block; border: 1px solid var(--border); }
-ul.recent:hover { background: var(--surface); }
 /* What the mockup has no drawing of: the steps of a search that is running, and a list of what is added. */
 .lit-main .srun-slot { margin: 0 var(--s-4); }
 .lit-start .srun-slot { margin: 0 0 var(--s-6); }
@@ -23,3 +12,37 @@ ul.recent:hover { background: var(--surface); }
 .authors-detail { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 /* "Works that are not listed" is under the note of what each source gave. */
 .lit-cov .ref-fold { margin-top: var(--s-2); }
+
+/* ---------- A search in progress: one row per provider, then Cancel (T13) ---------- */
+.srun-slot { flex: none; display: flex; flex-direction: column; }
+.srun-slot > [hidden] { display: none; }
+.srun-slot .cit-note { margin: var(--s-2) var(--s-3); }
+.srun { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); padding: var(--s-3); border-top: 1px solid var(--border); border-left: 3px solid var(--primary); background: var(--surface); }
+.srun.is-over { border-left-color: var(--border-strong); }
+.srun-head { display: flex; align-items: center; gap: var(--s-2); min-height: 28px; }
+.srun-head > .i { width: 14px; height: 14px; flex: none; color: var(--primary); }
+.srun-head h2 { flex: none; font-size: var(--text-lg); font-weight: 600; white-space: nowrap; }
+.srun-head .grow { flex: 1; }
+.srun-head .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.srun-head .meta b { font-weight: 600; color: var(--ink); }
+.srun.is-over .srun-head > .i { color: var(--ink-muted); }
+.srun[aria-busy="true"] .srun-head > .i { animation: spin 1s linear infinite; }
+.srun-list { width: 100%; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.srun-list > li { display: grid; grid-template-columns: 148px minmax(80px, 1fr) 96px 168px; align-items: center; gap: var(--s-3); min-height: 28px; border-top: 1px solid var(--border); }
+.srun-list > li:first-child { border-top: 0; }
+.srun-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
+.srun-list .progress { height: 6px; }
+.srun-n { text-align: right; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.srun-n b { font-weight: 600; color: var(--ink); }
+.srun-list .st { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.srun-list .st.is-wait { color: var(--inconclusive); }
+.srun-list .st[data-state="asking"] .i { animation: spin 1s linear infinite; }
+
+/* Works that cite an article, and a word about them */
+.cit-note { flex: none; display: flex; align-items: flex-start; gap: var(--s-2); margin: 4px 0 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); font-size: var(--text-sm); color: var(--ink); }
+.cit-note > .i { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--ink-muted); }
+.cit-note.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
+.cit-note.is-warn > .i { color: var(--inconclusive); }
+.cit-cites { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cit-cites li { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cit-article { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }

@@ -1,6 +1,5 @@
 /* reader.html only, after reader.css: a quieter page and what a passage opens. Tokens only. */
-body { overflow: hidden; }
-.main [hidden], .dock [hidden] { display: none !important; }
+.dock [hidden] { display: none !important; }
 .dock-foot#ref-foot:not(.is-document) { display: none; }
 .rd-zoom { gap: 4px; }
 .rd-toolbar { overflow: visible; }
@@ -128,7 +127,6 @@ body { overflow: hidden; }
 /* Details and the agent */
 #ref-notice:empty { display: none; }
 #ref-view #ref-summary, #ref-view #doc-summary { padding-top: 0; border-top: 0; }
-#panel-agent .dock-scroll { gap: var(--s-4); }
 .rd-state.is-doubt { color: var(--inconclusive); }
 #rd-tools [aria-disabled="true"] { color: var(--ink-faint); cursor: not-allowed; }
 .rd-sel { bottom: auto; white-space: nowrap; }

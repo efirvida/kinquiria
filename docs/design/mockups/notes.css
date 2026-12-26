@@ -1,6 +1,4 @@
 /* Notes: the list, its graph and one open note. The parts of a note itself are note-parts.css. */
-body { overflow: hidden; }
-.main [hidden] { display: none !important; }
 .notes-list, .note-page { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
 .notes-bar .field { width: 220px; flex: 0 1 220px; }
 .notes-view { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
@@ -37,19 +35,16 @@ body { overflow: hidden; }
 /* The graph */
 .notes-canvas-pane { flex: 1; }
 #notes-graph .ln.ng-free { stroke-dasharray: 1 5; }
-.workbench.is-chart-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
-.workbench.is-chart-max > .sidepanel, .workbench.is-chart-max > .dock { display: none; }
 #ng-max[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
 .notes-reasons { padding-bottom: var(--s-1); }
 .notes-reasons li { padding: 5px 0; line-height: 1.4; overflow-wrap: anywhere; }
 .notes-reasons li + li { border-top: 1px solid var(--border); }
 
 /* One note */
-.note-page .note { margin: 0 auto; }
-.note-page .note [data-body] > :first-child { margin-top: var(--s-3); }
+.note-page .note-doc { margin: 0 auto; }
+.note-page .note-doc [data-body] > :first-child { margin-top: var(--s-3); }
 .note-editor { background: var(--surface); }
 .note-editor .ed.code { min-height: 100%; }
 .note-editor .code-line { grid-template-columns: 48px minmax(0, 1fr); }
 .note-editor .code-line .lc { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-editor .code-line.is-cur .lc { background: color-mix(in srgb, var(--ink) 4%, transparent); }
-#panel-agent .dock-scroll { gap: var(--s-4); }

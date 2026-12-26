@@ -6,7 +6,7 @@
 
 /* The page's own colours, kept: a figure resets the page tokens to these, so what is inside a figure is never recoloured (decision 10). */
 :root { --own-paper: var(--pdf-paper); --own-ink: var(--pdf-ink); --own-muted: var(--pdf-muted); --own-rule: var(--pdf-rule); --own-fill: var(--pdf-fill); }
-.pdf-fig, .rd-fig { --pdf-paper: var(--own-paper); --pdf-ink: var(--own-ink); --pdf-muted: var(--own-muted); --pdf-rule: var(--own-rule); --pdf-fill: var(--own-fill); }
+.rd-fig { --pdf-paper: var(--own-paper); --pdf-ink: var(--own-ink); --pdf-muted: var(--own-muted); --pdf-rule: var(--own-rule); --pdf-fill: var(--own-fill); }
 
 /* The control in the head of a PDF: pressed shows the document's colours (the pressed look of #net-max in library.css). */
 .pg-toggle[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }

@@ -1,5 +1,8 @@
 /* The parts of a note shared by the notes list, the map and the reader (note-parts.js, row-menu.js). Loaded after mockup.css. Tokens only. */
 
+/* What a state hides stays hidden, whatever its class says */
+.main [hidden] { display: none !important; }
+
 /* The rows menu: placed at a point, with submenus at its side */
 .row-menu { position: fixed; right: auto; top: auto; z-index: 100; min-width: 208px; max-width: 340px; }
 .row-menu .menu { min-width: 180px; }
@@ -93,3 +96,4 @@
 .np-context .chip { max-width: 100%; }
 .np-ask { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); }
 .np-body > .dialog-field + .dialog-note { margin-top: var(--s-2); }
+.np-dock #panel-agent .dock-scroll { gap: var(--s-4); }
