@@ -105,6 +105,13 @@ export function useTextTools({
     checked: view.wrap,
     run: () => change({ wrap: !view.wrap }),
   };
+  /** Without it the keyboard alone cannot leave the text. */
+  const tabRow = (): MenuRow => ({
+    label: t`Tab leaves the text`,
+    keys: "Ctrl+M",
+    checked: editor.current?.tabLeaves() ?? false,
+    run: () => editor.current?.run("tabLeaves"),
+  });
   const findRow: MenuRow = {
     label: t`Find and replace`,
     keys: "Ctrl+F",
@@ -176,7 +183,7 @@ export function useTextTools({
     menu: {
       name: menuName ?? t`More for this file`,
       rows: (own) => [
-        ...(shown ? [findRow, wrapRow, "-" as const] : []),
+        ...(shown ? [findRow, wrapRow, tabRow(), "-" as const] : []),
         own.openIn,
         ...own.openAs,
         "-",

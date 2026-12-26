@@ -7922,6 +7922,7 @@ msgid "done"
 msgstr "hecha"
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/discover/Progress.tsx
@@ -11976,6 +11977,10 @@ msgstr "Enlace de al menos"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Link keywords that share at least"
 msgstr "Unir las que comparten al menos"
+
+#: src/renderer/ui/Markdown.tsx
+msgid "Link to {target}"
+msgstr "Enlace a {target}"
 
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Link to each other"
@@ -19666,6 +19671,10 @@ msgstr "tabulador"
 msgid "Tab"
 msgstr "Tabulador"
 
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Tab leaves the text"
+msgstr "Tab sale del texto"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -22859,6 +22868,7 @@ msgstr "Por confirmar"
 msgid "To decide"
 msgstr "Por decidir"
 
+#: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/commentKinds.ts
 msgid "To do"
 msgstr "Por hacer"

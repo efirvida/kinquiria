@@ -36,6 +36,7 @@ import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
 import "monaco-editor/editor/contrib/snippet/browser/snippetController2";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController";
+import "monaco-editor/editor/contrib/toggleTabFocusMode/browser/toggleTabFocusMode";
 import "monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQuickAccess";
@@ -293,6 +294,7 @@ const ACTIONS = {
   find: "actions.find",
   changeAll: "editor.action.changeAll",
   goToLine: "editor.action.gotoLine",
+  tabLeaves: "editor.action.toggleTabFocusMode",
   commands: "editor.action.quickCommand",
 } as const;
 
@@ -344,6 +346,8 @@ export interface TextEditorHandle {
   run(command: "paste" | keyof typeof ACTIONS): void;
   /** The selected text; "" when nothing is selected. */
   selected(): string;
+  /** Tab goes to the next control instead of writing in the text. It is so in every editor at once. */
+  tabLeaves(): boolean;
   /** Writes `text` at the start of every selected line, as ONE undoable edit. */
   prefixLines(text: string): void;
   /** Ends every line with this from now on, as ONE undoable edit. */
@@ -968,7 +972,10 @@ export function TextEditor(props: TextEditorProps) {
                 .catch(() => undefined);
               return;
             }
-            void made.getAction(ACTIONS[command])?.run();
+            const action = made.getAction(ACTIONS[command]);
+            // A command that belongs to every editor at once is not an action of this one.
+            if (action === null) made.trigger("menu", ACTIONS[command], null);
+            else void action.run();
           },
           range() {
             const selection = made.getSelection();
@@ -987,6 +994,7 @@ export function TextEditor(props: TextEditorProps) {
               to: { line: selection.endLineNumber, column: selection.endColumn },
             };
           },
+          tabLeaves: () => made.getOption(monaco.editor.EditorOption.tabFocusMode),
           selected() {
             const selection = made.getSelection();
             return selection ? model.getValueInRange(selection) : "";

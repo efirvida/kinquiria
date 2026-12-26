@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { BATCH_NOTES, choose, fileTab, openFiles, rawLog } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -195,4 +196,43 @@ test("the agent hears which file is open and which lines are selected, and no lo
   });
   await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Library" }).click();
   await expect.poll(looking).toEqual({ workspace: app.fixture.projectDir, activeView: "library" });
+});
+
+test("text and Markdown can be read and left with the keyboard alone, and axe finds nothing serious in them", async ({ page, app }) => {
+  seed(app);
+  writeFileSync(
+    join(app.fixture.projectDir, "plan.md"),
+    "# Plan\n\nA [link](https://example.test) and `code`.\n\n## Steps\n\n1. One\n2. Two\n\n- [ ] To do\n\n| Load | Cycles |\n| --- | --- |\n| 10 | 1000 |\n\n> A quote.\n",
+  );
+  const check = async (what: string) => {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const bad = violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+    expect(bad.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(" | ")}`), what).toEqual([]);
+  };
+  await openApp(page, app, "#/files");
+  await openNotes(page);
+  await check("text");
+  await openFiles(page, "plan.md");
+  const modes = page.getByRole("group", { name: "Show as" });
+  await expect(page.getByRole("textbox", { name: "plan.md as a page" })).toBeVisible();
+  await check("Markdown as a page");
+  await modes.getByRole("button", { name: "Both" }).press("Enter");
+  await expect(editor(page, "plan.md")).toBeAttached();
+  await check("Markdown, page and source");
+  // Tab writes in the editor until Ctrl+M: then it goes on to the next control, and the text is as it was.
+  await modes.getByRole("button", { name: "Source" }).press("Enter");
+  await editor(page, "plan.md").focus();
+  await page.keyboard.press("Control+m");
+  await page.keyboard.press("Tab");
+  await expect(editor(page, "plan.md")).not.toBeFocused();
+  // The menu says that it is so, and changes it back.
+  await page.getByRole("button", { name: "More for this file" }).press("Enter");
+  const row = page.getByRole("menuitemcheckbox", { name: /Tab leaves the text/ });
+  await expect(row).toBeChecked();
+  await row.press("Enter");
+  await editor(page, "plan.md").focus();
+  await page.keyboard.press("Tab");
+  await expect(editor(page, "plan.md")).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await expect(tab(page, "plan.md").locator(".mod-dot")).toHaveCount(0);
 });

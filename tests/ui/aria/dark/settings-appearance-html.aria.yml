@@ -29,6 +29,8 @@
   - navigation "Settings sections":
     - link "Agent and models":
       - /url: settings-models.html?theme=dark
+    - link "About the project":
+      - /url: settings-project.html?theme=dark
     - link "Library and sources":
       - /url: settings-sources.html?theme=dark
     - link "Notebooks and environments":
@@ -83,6 +85,12 @@
       - button /\d+ %/
       - button /\d+ %/
       - button /\d+ %/
+    - paragraph: Letters of the interface
+    - paragraph: Menus, lists and panels. What you read and write keeps its own.
+    - group "Letters of the interface":
+      - button "IBM Plex Sans" [pressed]
+      - button "IBM Plex Serif"
+      - button "System"
     - group "Sample of the interface at the chosen size": Blade fatigue study 3 files manuscript.tex
   - region "Editor font size":
     - heading "Editor font size" [level=2]

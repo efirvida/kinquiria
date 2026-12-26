@@ -26,9 +26,23 @@ const alive = (pid: number): boolean => {
   }
 };
 
+/** The Java processes of LTeX+ on the computer (a pgrep that finds none exits with 1). */
+const running = (): string[] => {
+  try {
+    return execFileSync("pgrep", ["-f", "org.bsplines.ltexls.LtexLanguageServerLauncher"], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
+  } catch {
+    return [];
+  }
+};
+
 describe("the real LTeX+", {
   skip: launcher === undefined ? "LTeX+ is not installed here" : false,
 }, () => {
+  const others = running();
   let project: string;
   let language = "en-US";
   let checker: ReturnType<typeof createLtexChecker>;
@@ -156,20 +170,9 @@ describe("the real LTeX+", {
     assert.ok(pid !== undefined && alive(pid));
     await checker.close();
     assert.equal(alive(pid), false, "the Java process is gone when close() returns");
-    // No Java process of LTeX+ is left on the computer (a pgrep that finds none exits with 1).
-    let left = "";
-    try {
-      left = execFileSync("pgrep", ["-f", "org.bsplines.ltexls.LtexLanguageServerLauncher"], {
-        encoding: "utf8",
-      });
-    } catch {}
-    if (left.trim() !== "")
-      console.log(
-        execFileSync("ps", ["-o", "pid,ppid,etime,cmd", "-p", left.trim().split("\n").join(",")], {
-          encoding: "utf8",
-        }),
-      );
-    assert.equal(left.trim(), "", "no LTeX+ process is left");
+    // The computer may have an LTeX+ of another program (an editor's extension): those were there before.
+    const left = running().filter((one) => !others.includes(one));
+    assert.deepEqual(left, [], "no LTeX+ process of this test is left");
     console.log(`ltex real times (ms): ${JSON.stringify(times)}`);
     if (process.env.KINQUIRIA_LTEX_TIMES)
       writeFileSync(process.env.KINQUIRIA_LTEX_TIMES, JSON.stringify(times, null, 2));

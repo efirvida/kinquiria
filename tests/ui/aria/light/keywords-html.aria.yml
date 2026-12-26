@@ -114,6 +114,7 @@
         - listitem: /finite element method Printed as finite element method, Finite Element Method, finite-element method \d+/
         - listitem: /fem Printed as FEM, fem \d+/
         - listitem: metodo de elementos finitos Printed as método de elementos finitos 4
+    - group: Words a search uses 3
     - group: /References \d+/
     - group: Notes 2
     - group: Used in 0

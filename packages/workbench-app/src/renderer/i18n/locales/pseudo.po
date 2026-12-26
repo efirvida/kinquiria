@@ -7922,6 +7922,7 @@ msgid "done"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+#: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/discover/Progress.tsx
@@ -11975,6 +11976,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Link keywords that share at least"
+msgstr ""
+
+#: src/renderer/ui/Markdown.tsx
+msgid "Link to {target}"
 msgstr ""
 
 #: src/renderer/views/notes/NotesGraph.tsx
@@ -19666,6 +19671,10 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+msgid "Tab leaves the text"
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -22859,6 +22868,7 @@ msgstr ""
 msgid "To decide"
 msgstr ""
 
+#: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/commentKinds.ts
 msgid "To do"
 msgstr ""

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -44,6 +45,7 @@ export function MarkdownText({
   /** The text is a page under the page's own `h1`: its headings start one level lower. */
   page?: boolean;
 }) {
+  const { t } = useLingui();
   const body = (
     <>
       <Markdown
@@ -87,6 +89,15 @@ export function MarkdownText({
                 h5: ({ children }) => <h6>{children}</h6>,
               }
             : {}),
+          // The box of a task: its state is its name, because the words after it are not its label.
+          input: ({ checked }) => (
+            <input
+              type="checkbox"
+              checked={checked === true}
+              disabled
+              aria-label={checked ? t`Done` : t`To do`}
+            />
+          ),
           a: ({ href, children }) => {
             if (cite !== undefined && href?.startsWith(CITE_PREFIX)) {
               const n = Number(href.slice(CITE_PREFIX.length));
@@ -96,7 +107,7 @@ export function MarkdownText({
             if (target !== undefined && wikilink) return <>{wikilink(target)}</>;
             if (target !== undefined)
               return (
-                <span className="wikilink" title={`Link to ${target}`}>
+                <span className="wikilink" title={t`Link to ${target}`}>
                   [[{target}]]
                 </span>
               );
