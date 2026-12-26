@@ -10,6 +10,7 @@ import { permissionWords } from "../views/agent/permission-words";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { NoticeKind } from "./announce";
 
+type Ended = Methods["work.ended"]["result"]["ended"][number];
 type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
 
 /** One row of the list. A row leads to its place; it answers here only when the question is small. */
@@ -37,7 +38,7 @@ export interface ForYou {
   run: ForYouItem[];
   /** What ended and is listed, as Settings › Notifications asks. */
   earlier: ForYouItem[];
-  /** Everything that ended since the project was opened. */
+  /** Everything that ended lately, also before this window was opened. */
   ended: ForYouItem[];
   /** Whether everything has been read once: what is there then is no news. */
   ready: boolean;
@@ -118,7 +119,7 @@ const latest = (times: readonly string[]): number | undefined => {
 };
 const live = (task: Task) => task.state === "running" || task.state === "queued";
 
-/** Everything that waits for the person, everything that runs, and what ended since the project was opened. */
+/** Everything that waits for the person, everything that runs, and what ended lately. */
 export function useForYou(): ForYou {
   const { t } = useLingui();
   const bridge = useBridge();
@@ -130,6 +131,9 @@ export function useForYou(): ForYou {
   useEvent("agent.sessions.changed", sessions.reload);
   const tasks = useRequest("tasks.list", {});
   useEvent("task.updated", tasks.reload);
+  const work = useRequest("work.ended", {});
+  useEvent("work.ended.changed", work.reload);
+  const began = (id: string) => work.data?.began[id];
   const suggestions = useRequest("manuscript.proposals", {});
   useEvent("manuscript.changed", suggestions.reload);
   const documents = useRequest("imports.list", {});
@@ -353,6 +357,7 @@ export function useForYou(): ForYou {
       title: session.title,
       href: HREF.agent,
       open: () => chooseSession(session.id),
+      since: began(session.id),
       progress: { label: session.title },
       cancel: () => act(bridge.request("agent.abort", { sessionId: session.id })),
     }));
@@ -365,6 +370,7 @@ export function useForYou(): ForYou {
       icon: "check-circle",
       title: t`Review of ${what}`,
       href: reviewHref(id),
+      since: began(id),
       progress: { label: t`Review of ${what}` },
       cancel: () => act(bridge.request("reviews.cancel", { id })),
     });
@@ -376,6 +382,7 @@ export function useForYou(): ForYou {
       key: task.id,
       agent: false,
       ...name,
+      since: began(task.id),
       progress: {
         label: name.title,
         percent: total > 0 ? Math.round(((task.progress?.done ?? 0) / total) * 100) : undefined,
@@ -394,71 +401,51 @@ export function useForYou(): ForYou {
       progress: { label: t`Installing environment ${creating}` },
     });
 
-  // Only what ended while this window was open: the server keeps older ones, and they are no news.
-  const seenRunning = useRef(new Set<string>());
-  for (const task of all) if (live(task)) seenRunning.current.add(task.id);
-  const endedTasks = all
-    .filter((task) => !live(task) && seenRunning.current.has(task.id))
-    .reverse()
-    .map((task): ForYouItem => {
+  const endedOf = (one: Ended): ForYouItem[] => {
+    if (one.kind === "task") {
+      const { task } = one;
       const name = nameOf(task);
       const failed = task.state === "failed";
-      const how =
-        task.state === "failed" ? t`Failed` : task.state === "cancelled" ? t`Cancelled` : t`Done`;
+      const how = failed ? t`Failed` : task.state === "cancelled" ? t`Cancelled` : t`Done`;
       const error = "error" in task ? task.error : undefined;
-      return {
-        key: task.id,
-        agent: false,
-        ...name,
-        icon: failed ? "alert" : name.icon,
-        failed,
-        kind: failed ? "failed" : task.state === "done" ? "app_done" : undefined,
-        meta: failed && error !== undefined ? `${how}: ${error}` : how,
-      };
-    });
-
-  // A session that worked and is quiet again has finished; one that asks has not.
-  const working = useRef(new Set<string>());
-  const [finished, setFinished] = useState<readonly { id: string; at: number; failed: boolean }[]>(
-    [],
-  );
-  const states = list.map(({ id, state }) => `${id} ${state}`).join("\n");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the states are the reason; `list` is new at every draw.
-  useEffect(() => {
-    const over: { id: string; at: number; failed: boolean }[] = [];
-    for (const { id, state } of list)
-      if (state === "working") working.current.add(id);
-      else if (state !== "needs_you" && working.current.delete(id))
-        over.push({ id, at: Date.now(), failed: state === "error" });
-    if (over.length > 0) setFinished((known) => [...over, ...known]);
-  }, [states]);
-  const endedWork = finished.flatMap(({ id, at, failed }): ForYouItem[] => {
-    const session = list.find((one) => one.id === id);
-    if (session === undefined) return [];
+      return [
+        {
+          key: one.key,
+          agent: false,
+          ...name,
+          icon: failed ? "alert" : name.icon,
+          failed,
+          since: one.at,
+          kind: failed ? "failed" : task.state === "done" ? "app_done" : undefined,
+          meta: failed && error !== undefined ? `${how}: ${error}` : how,
+        },
+      ];
+    }
+    if (one.kind === "session") {
+      const session = list.find(({ id }) => id === one.id);
+      if (session === undefined) return [];
+      return [
+        {
+          key: one.key,
+          agent: true,
+          icon: one.failed ? "alert" : "sparkle",
+          title: session.title,
+          meta: one.failed ? (one.message ?? t`Failed`) : t`The agent finished`,
+          href: HREF.agent,
+          open: () => chooseSession(session.id),
+          failed: one.failed,
+          since: one.at,
+          kind: one.failed ? "failed" : "agent_done",
+        },
+      ];
+    }
+    const review = panel.find(({ id }) => id === one.id);
+    if (review === undefined) return [];
+    const what = shortOf(review.subject);
+    const open = review.open ?? 0;
     return [
       {
-        key: `${id} ${at}`,
-        agent: true,
-        icon: failed ? "alert" : "sparkle",
-        title: session.title,
-        meta: failed ? (session.message ?? t`Failed`) : t`The agent finished`,
-        href: HREF.agent,
-        open: () => chooseSession(id),
-        failed,
-        since: at,
-        kind: failed ? "failed" : "agent_done",
-      },
-    ];
-  });
-  const wasUnderWay = useRef(new Set<string>());
-  for (const { id, step } of panel) if (isUnderWay(step)) wasUnderWay.current.add(id);
-  const endedReviews = panel
-    .filter(({ id, step }) => step === "finished" && wasUnderWay.current.has(id))
-    .map((review): ForYouItem => {
-      const what = shortOf(review.subject);
-      const open = review.open ?? 0;
-      return {
-        key: `review ${review.id} ${review.updatedAt}`,
+        key: one.key,
         agent: true,
         icon: "check-circle",
         title: t`Review of ${what} finished`,
@@ -467,11 +454,12 @@ export function useForYou(): ForYou {
             ? t`Nothing open`
             : t`${plural(open, { one: "# concern open", other: "# concerns open" })}`,
         href: reviewHref(review.id),
-        since: latest([review.updatedAt]),
+        since: one.at,
         kind: "agent_done",
-      };
-    });
-  const ended = [...unanswered, ...endedReviews, ...endedWork, ...endedTasks];
+      },
+    ];
+  };
+  const ended = [...unanswered, ...(work.data?.ended ?? []).flatMap(endedOf)];
   const settings = useRequest("settings.get", { scope: "project" });
   // biome-ignore lint/correctness/useExhaustiveDependencies: the page of the settings is left by a change of route.
   useEffect(settings.reload, [route]);
@@ -481,7 +469,7 @@ export function useForYou(): ForYou {
   const waiting = ask.length + decide.length;
   const ready =
     agent.state !== "unknown" &&
-    [tasks, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
+    [tasks, work, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
     (!connected || sessions.data !== undefined);
   return {
     ask,

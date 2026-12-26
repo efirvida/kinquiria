@@ -36,6 +36,7 @@ import { validateKeys, validateYears } from "./discover-state.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
 import { createDocumentService } from "./documents.js";
 import { createDoiMatchService } from "./doi-matching.js";
+import { createEndedWork } from "./ended-work.js";
 import { createEnrichmentService } from "./enrichment.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFilesService } from "./files.js";
@@ -179,9 +180,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   /** Those that read the works of a systematic review, with the review each reads. */
   const systematicTasks = new Map<string, string>();
 
+  const endedWork = createEndedWork({
+    file: layoutPath(options.projectDir, "endedWork"),
+    now,
+    changed: () => emit({ event: "work.ended.changed", data: {} }),
+    stepOf: (id) => reviews.stepOf(id),
+  });
   const emit = (event: WorkbenchEvent): void => {
     if (
-      event.event.endsWith(".changed") ||
+      (event.event.endsWith(".changed") && event.event !== "work.ended.changed") ||
       event.event === "agent.state" ||
       event.event === "agent.item"
     ) {
@@ -189,6 +196,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       descriptor.sync();
     }
     listeners.emit(event);
+    endedWork.observe(event);
     if (event.event === "agent.state") {
       const { sessionId, state } = event.data as { sessionId: string; state: string };
       if (variantTasks.has(sessionId) && (state === "idle" || state === "error")) {
@@ -1646,6 +1654,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.permissions.grant": () => ({
       granted: notebookPermissions.grant("restart", "everywhere", ""),
     }),
+    "work.ended": () => endedWork.list(),
     "tasks.list": () => ({
       tasks: [
         ...imports.list().tasks,

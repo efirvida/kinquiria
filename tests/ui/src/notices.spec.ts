@@ -54,6 +54,41 @@ test.describe("a download that ends", () => {
     await expect(page.getByRole("dialog", { name: "For you" })).toContainText("Installing LTeX+");
   });
 
+  test("what ended is still in For you when the window is opened again, as read and with no message", async ({ page, app }) => {
+    await working(page, app, NOON);
+    // The time of what runs is the server's: a window that is loaded again shows it too.
+    await page.reload();
+    await expect(page.getByRole("contentinfo", { name: "Status bar" })).toContainText("1 running");
+    app.ltex?.release();
+    await expect(message(page)).toContainText("Done");
+    const row = page.getByRole("dialog", { name: "For you" }).getByRole("listitem").filter({ hasText: "Installing LTeX+" });
+    await bell(page).click();
+    await expect(row).toHaveClass(/item-bar/);
+    await expect(row).not.toHaveClass(/is-read/);
+    await page.reload();
+    await bell(page).click();
+    await expect(row).toContainText("Done");
+    await expect(row).toHaveClass(/is-read/);
+    await expect(message(page)).toHaveCount(0);
+  });
+
+  test("a message never takes the keyboard from where the person writes", async ({ page, app }) => {
+    await working(page, app, NOON);
+    await page.keyboard.press("Control+k");
+    const box = page.getByRole("combobox").first();
+    await expect(box).toBeFocused();
+    await page.keyboard.type("fati");
+    app.ltex?.release();
+    await expect(message(page)).toContainText("Done");
+    await page.keyboard.type("gue");
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue("fatigue");
+    // Closing it by its own time leaves the keyboard there too.
+    await page.clock.fastForward(9_000);
+    await expect(message(page)).toHaveCount(0);
+    await expect(box).toBeFocused();
+  });
+
   test("Open leads to where it was asked for, and closes the message", async ({ page, app }) => {
     await working(page, app, NOON);
     app.ltex?.release();

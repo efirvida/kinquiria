@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **439 methods** in 42 families and **43 events**. To count them
+At the time of writing the tables declare **440 methods** in 43 families and **44 events**. To count them
 again after a build:
 
 ```sh
@@ -148,7 +148,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `sources.*` | 3 | Keys of literature providers (names and state, never values) | `sources.credentials.set` |
 | `hdf5.*` | 3 | What an HDF5 file holds, a page of one of its tables, and the attributes of a table | `hdf5.window` |
 | `disk.*`, `routing.*`, `app.*` | 2 each | Disk use; which model does which kind of work; information about the server | `app.info` |
-| `usage.*`, `startup.*`, `pictures.*`, `tables.*`, `references.*`, `tasks.*` | 1 each | Model usage; readiness at start; pictures; tables; references; background tasks | `tasks.list` |
+| `usage.*`, `startup.*`, `pictures.*`, `tables.*`, `references.*`, `tasks.*`, `work.*` | 1 each | Model usage; readiness at start; pictures; tables; references; background tasks; what ended lately | `tasks.list` |
 
 ## Events
 

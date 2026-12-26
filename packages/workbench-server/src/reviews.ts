@@ -670,6 +670,14 @@ export function createReviewsService(options: ReviewServiceOptions) {
   };
 
   return {
+    /** Where a review is, for who only wants to know whether it still works. */
+    stepOf(id: string): "under-way" | "finished" | "other" | undefined {
+      const step = store.read(id)?.step;
+      if (step === undefined || step === "finished") return step;
+      return ["evidence", "reports", "second_reports", "judges"].includes(step)
+        ? "under-way"
+        : "other";
+    },
     list({ subject }: Params<"reviews.list">): Methods["reviews.list"]["result"] {
       const { reviews, unreadable } = store.list();
       return {

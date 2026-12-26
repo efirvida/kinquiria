@@ -54,6 +54,8 @@ export interface LayoutTable {
   readonly notebookPermissions: string;
   /** The runs of the project's scripts, one JSON line each, and what is kept for each script: its arguments and folder (ADR-0073). */
   readonly scriptRuns: string;
+  /** What ended lately (a task, a session of the agent, a review), for "For you". */
+  readonly endedWork: string;
   readonly scriptSettings: string;
   readonly environment: string;
   readonly citationKeys: string;
@@ -92,6 +94,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   settings: ".workbench/settings.json",
   notebookPermissions: ".workbench/notebook-permissions.json",
   scriptRuns: ".workbench/script-runs.jsonl",
+  endedWork: ".workbench/ended-work.json",
   scriptSettings: ".workbench/scripts.json",
   environment: ".workbench/environment.json",
   citationKeys: ".workbench/citation-keys.json",
@@ -131,6 +134,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   settings: ".kinquiria/settings.json",
   notebookPermissions: ".kinquiria/notebook-permissions.json",
   scriptRuns: ".kinquiria/script-runs.jsonl",
+  endedWork: ".kinquiria/ended-work.json",
   scriptSettings: ".kinquiria/scripts.json",
   environment: ".kinquiria/environment.json",
   citationKeys: ".kinquiria/citation-keys.json",

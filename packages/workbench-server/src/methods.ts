@@ -757,6 +757,17 @@ const task = tagged("kind", {
   managed_tool: managedToolTask,
 });
 
+/** Work that ended: a task as it was at its end, a session of the agent that went quiet, or a review that finished. */
+const endedWork = tagged("kind", {
+  task: object({ kind: lit("task"), key: nonEmpty(), at: int(), task }),
+  session: object(
+    { kind: lit("session"), key: nonEmpty(), at: int(), id: nonEmpty(), failed: bool() },
+    { message: str() },
+  ),
+  review: object({ kind: lit("review"), key: nonEmpty(), at: int(), id: nonEmpty() }),
+});
+export type EndedWork = Infer<typeof endedWork>;
+
 /** A stretch of a text: its start and its end, as offsets. */
 const span: Schema<readonly [number, number]> = {
   check: (value, path, problems) => {
@@ -4002,6 +4013,14 @@ export const METHODS = {
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   /**
+   * What ended in this project, newest first, also before the window was opened (ADR-0013 d.16); and since when what runs
+   * now runs, by the id of the task, the session or the review. Times are milliseconds.
+   */
+  "work.ended": {
+    params: empty,
+    result: object({ ended: array(endedWork), began: record(int()) }),
+  },
+  /**
    * `available`: the agent can be asked now. `setUp`: a model was set up, so one that is not available is told with its `reason`
    * and why it waits (`cause`); without it nobody connected one. `local`: a model runs on this computer, so it needs no network.
    */
@@ -4141,6 +4160,8 @@ export const EVENTS = {
   "taxonomy.changed": object({}),
   "app.pinged": object({ at: str() }),
   "task.updated": object({ task }),
+  /** Something ended: read `work.ended` again. */
+  "work.ended.changed": object({}),
   "library.changed": object({ libraryId }),
   "discover.changed": object({}, { runId: nonEmpty(), expansionId: nonEmpty() }),
   /** One step of a `discover.search` or `discover.expand` that was given a `searchId`. */

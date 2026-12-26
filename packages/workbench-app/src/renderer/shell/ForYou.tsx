@@ -31,8 +31,17 @@ function Progress({ item }: { item: ForYouItem }) {
   );
 }
 
-/** What ended and was already on screen in an open list: it is no news the next time. */
-const seen = new Set<string>();
+/** What ended and was already on screen in an open list: it is no news the next time, also in another window. */
+const SEEN = "workbench.for-you.seen";
+const SEEN_KEPT = 100;
+function seenBefore(): readonly string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(SEEN) ?? "[]");
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+}
 
 function Row({ item, read, onClose }: { item: ForYouItem; read: boolean; onClose(): void }) {
   const { t } = useLingui();
@@ -161,9 +170,11 @@ export function ForYouList({ list, onClose }: { list: ForYou; onClose(focus?: bo
       document.removeEventListener("keydown", key);
     };
   }, []);
-  const [read] = useState(() => new Set(seen));
+  const [read] = useState(() => new Set(seenBefore()));
   useEffect(() => {
-    for (const { key } of list.earlier) seen.add(key);
+    if (list.earlier.length === 0) return;
+    const seen = new Set([...seenBefore(), ...list.earlier.map(({ key }) => key)]);
+    localStorage.setItem(SEEN, JSON.stringify([...seen].slice(-SEEN_KEPT)));
   }, [list.earlier]);
   const waiting = list.waiting;
   const running = list.running;

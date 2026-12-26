@@ -1488,6 +1488,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("voice.restore", { version: 1 });
         await exercise("voice.copied", { path: fixture.manuscript });
         await exercise("tasks.list", {});
+        await exercise("work.ended", {});
         await call("tasks.list", {});
 
         assert.deepEqual(
@@ -1712,6 +1713,7 @@ test("every agent method's real response and every agent event pass the protocol
         "systematic.changed",
         "manuscript.review.changed",
         "suggestions.changed",
+        "work.ended.changed",
       ].sort(),
       "every agent event is emitted",
     );
