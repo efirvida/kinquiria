@@ -57,6 +57,20 @@ The tests of the interface itself are in [`tests/ui`](../../tests/ui/README.md).
 
 Packaging is set up for Linux only (an AppImage). No release has been published.
 
+### Size and memory
+
+Measured on 2026-12-26 on Fedora 44, x86-64:
+
+| What | Figure |
+| --- | --- |
+| The AppImage | 196 MB |
+| Memory at rest on *Welcome* | about 400 MB |
+| Memory at rest with an empty project, also after visiting six of its places | about 390 MB |
+
+The memory is the sum of what the application's seven processes hold (PSS), read when nothing had happened for twelve seconds. Measure it
+again with `node scripts/idle-memory.mjs <pid of the application>`. A notebook's kernel, the grammar checker and the model of the search by
+meaning are programs of their own, and take their memory only while they run.
+
 ## Read next
 
 - [Adding a view or a viewer](../../docs/guides/adding-a-view-or-viewer.md)
