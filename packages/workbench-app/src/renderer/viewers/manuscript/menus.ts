@@ -256,6 +256,7 @@ export const moreRows = (
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
     exportTex(): void;
+    exportWord(): void;
     check(): void;
     writeLetter(): void;
     answerReviewers(): void;
@@ -321,7 +322,11 @@ export const moreRows = (
       agent: true,
       run: act.answerReviewers,
     },
-    exports([{ label: i18n._(msg`One .tex for the journal…`), run: act.exportTex }, pdf]),
+    exports([
+      { label: i18n._(msg`One .tex for the journal…`), run: act.exportTex },
+      { label: i18n._(msg`Word document…`), run: act.exportWord },
+      pdf,
+    ]),
     ...host.openAs,
     "-",
     {

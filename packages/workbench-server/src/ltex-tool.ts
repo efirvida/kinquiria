@@ -14,24 +14,20 @@
  * - Licences: LTeX+ is MPL-2.0, LanguageTool LGPL-2.1+, the bundled OpenJDK GPL-2.0 with the Classpath exception (ADR-0069).
  * - The files live per computer in `<app data>/tools/ltex-plus/`, never inside a project.
  */
-import { readdir, rename, rm, rmdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { LTEX_LANGUAGES, type LtexLanguage, languagesIn } from "./ltex-languages.js";
 import {
   assetOf,
-  createDownloads,
-  type InstallContext,
   overrideFrom as overrideEntry,
   type PinnedRelease,
-  Refused,
   type ReleaseAsset,
   type ReleaseFacts,
   releaseFacts,
   sizeOfTree,
-  sweepPartials,
   type ToolTask,
 } from "./managed-tool.js";
-import { extractTree, TREE_LIMITS, type TreeLimits } from "./managed-tool-archive.js";
+import type { TreeLimits } from "./managed-tool-archive.js";
+import { createManagedTree } from "./managed-tree.js";
 
 export type { ReleaseAsset, ToolTask };
 export type LtexRelease = PinnedRelease;
@@ -134,8 +130,6 @@ export interface LtexToolOptions {
   readonly emit?: (task: ToolTask) => void;
 }
 
-const FOLDER = /^ltex-ls-plus-(\d[\w.+-]*)$/;
-
 export function createLtexTool(options: LtexToolOptions) {
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;
@@ -143,61 +137,7 @@ export function createLtexTool(options: LtexToolOptions) {
   const wanted = options.asset ?? overrideFrom(env) ?? assetFor(platform, arch);
   const version = options.version ?? LTEX_RELEASE.version;
   const { home } = options;
-  const top = `ltex-ls-plus-${version}`;
-  const launcherName = platform === "win32" ? "ltex-ls-plus.bat" : "ltex-ls-plus";
-  const launcherOf = (folder: string) => join(home, folder, "bin", launcherName);
-  const isFile = (path: string) =>
-    stat(path).then(
-      (info) => info.isFile(),
-      () => false,
-    );
-
-  /** The folders of this tool that hold a launcher: what is installed, by the version in the folder's name. */
-  async function installed(): Promise<{ folder: string; version: string }[]> {
-    const found: { folder: string; version: string }[] = [];
-    for (const name of await readdir(home).catch(() => [] as string[])) {
-      const match = FOLDER.exec(name);
-      if (match?.[1] !== undefined && (await isFile(launcherOf(name))))
-        found.push({ folder: name, version: match[1] });
-    }
-    return found;
-  }
-
-  /** Unpacks the tree into the partial folder, checks it is the one folder with its launcher, and renames it into place. */
-  async function install({
-    archivePath,
-    partial,
-    asset: got,
-    signal,
-  }: InstallContext): Promise<void> {
-    const tree = join(partial, "tree");
-    await extractTree(got.archive, archivePath, tree, options.limits ?? TREE_LIMITS, signal);
-    const names = await readdir(tree);
-    if (
-      names.length !== 1 ||
-      names[0] !== top ||
-      !(await isFile(join(tree, top, "bin", launcherName)))
-    )
-      throw new Refused(
-        `The archive does not hold ${top} with its launcher. Nothing was installed.`,
-      );
-    // What was installed before goes aside first, so a failed move gives it back.
-    const aside: { from: string; to: string }[] = [];
-    try {
-      let n = 0;
-      for (const old of await installed()) {
-        const to = join(partial, `old-${n++}`);
-        await rename(join(home, old.folder), to);
-        aside.push({ from: to, to: join(home, old.folder) });
-      }
-      await rename(join(tree, top), join(home, top));
-    } catch (error) {
-      for (const { from, to } of aside) await rename(from, to).catch(() => undefined);
-      throw error;
-    }
-  }
-
-  const downloads = createDownloads({
+  const { present, ...tree } = createManagedTree({
     tool: "ltex-plus",
     label: "LTeX+",
     idPrefix: options.idPrefix ?? "L",
@@ -205,49 +145,35 @@ export function createLtexTool(options: LtexToolOptions) {
     platform,
     arch,
     asset: wanted,
-    install,
+    folder: `ltex-ls-plus-${version}`,
+    folders: /^ltex-ls-plus-(\d[\w.+-]*)$/,
+    program: ["bin", platform === "win32" ? "ltex-ls-plus.bat" : "ltex-ls-plus"],
+    programName: "its launcher",
+    ...(options.limits === undefined ? {} : { limits: options.limits }),
     ...(options.emit === undefined ? {} : { emit: options.emit }),
   });
 
   return {
+    ...tree,
     home,
     /** The launcher, when it is in place; `undefined` otherwise. */
-    launcher: async (): Promise<string | undefined> => {
-      const [first] = await installed();
-      return first === undefined ? undefined : launcherOf(first.folder);
-    },
-    hosts: downloads.hosts,
+    launcher: async (): Promise<string | undefined> => (await present())?.program,
 
     async status(): Promise<LtexStatus> {
       const named = (languages: readonly LtexLanguage[]) =>
         languages.map(({ code, name }) => ({ code, name }));
       const base = { keptIn: home, ...releaseFacts(version, wanted) };
-      const [present] = await installed();
-      if (present === undefined)
+      const found = await present();
+      if (found === undefined)
         return { installed: false, languages: named(LTEX_LANGUAGES), ...base };
       return {
         installed: true,
-        version: present.version,
-        path: launcherOf(present.folder),
-        diskBytes: await sizeOfTree(join(home, present.folder)),
-        languages: named(await languagesIn(join(home, present.folder, "lib"))),
+        version: found.version,
+        path: found.program,
+        diskBytes: await sizeOfTree(found.folder),
+        languages: named(await languagesIn(join(found.folder, "lib"))),
         ...base,
       };
-    },
-
-    download: downloads.download,
-    cancel: downloads.cancel,
-    list: downloads.list,
-    wait: downloads.wait,
-    close: downloads.close,
-
-    /** Deletes the tree and any partial download, then the folder if nothing else is in it. */
-    async remove(): Promise<void> {
-      downloads.assertIdle();
-      for (const old of await installed())
-        await rm(join(home, old.folder), { recursive: true, force: true });
-      await sweepPartials(home);
-      await rmdir(home).catch(() => undefined);
     },
   };
 }

@@ -47,6 +47,14 @@ function useTools(): readonly Tool[] {
       source: "github.com",
     },
     {
+      id: "word",
+      name: "Pandoc",
+      what: t`Makes Word documents`,
+      offer: t`Makes Word documents from a manuscript`,
+      licence: "GPL-2.0",
+      source: "github.com",
+    },
+    {
       id: "meaning",
       name: t`Search model`,
       what: t`Search by meaning`,
@@ -66,6 +74,8 @@ const kept = (id: SetupId, on: Readiness): { here: boolean; version?: string | u
       return { here: on.pixi.found && on.pixi.managed === true, version: on.pixi.version };
     case "tectonic":
       return { here: on.tex.found && on.tex.managed === true, version: on.tex.version };
+    case "word":
+      return { here: on.word.installed, version: on.word.version };
     case "meaning":
       return { here: on.model.installed };
   }
@@ -77,7 +87,9 @@ const bytesOf = (id: SetupId, on: Readiness): number | undefined =>
       ? on.pixi.release?.bytes
       : id === "tectonic"
         ? on.tex.release?.bytes
-        : on.grammar.release?.bytes;
+        : id === "word"
+          ? on.word.release?.bytes
+          : on.grammar.release?.bytes;
 
 /** Settings › About (settings-about.html). */
 export function About() {
@@ -105,7 +117,9 @@ export function About() {
         ? latex.data?.managed?.programBytes
         : id === "meaning"
           ? on?.model.bytes
-          : undefined;
+          : id === "word"
+            ? on?.word.release?.programBytes
+            : undefined;
   return (
     <>
       <PageHead title={t`About`}>
@@ -219,6 +233,11 @@ export function About() {
               </tbody>
             </table>
           </div>
+          <p className="meta">
+            <Trans>
+              Tools with a GPL licence are separate programs. They are not part of the application.
+            </Trans>
+          </p>
         </Subject>
       </Advanced>
     </>

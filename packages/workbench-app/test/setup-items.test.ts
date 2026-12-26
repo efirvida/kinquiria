@@ -17,6 +17,7 @@ const nothing: Readiness = {
   pixi: { found: false, release },
   tex: { found: false, release },
   grammar: { installed: false, release },
+  word: { installed: false, release },
   model: { name: "m", installed: false, host: "huggingface.co", bytes: 118_000_000 },
 };
 const task = (change: Partial<SetupTask> = {}) =>

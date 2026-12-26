@@ -189,6 +189,7 @@ export {
   writeInsertion,
   writeMacro,
 } from "./latex-macros.js";
+export { withNumbers, withPlainColumns } from "./latex-numbered.js";
 export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
 export {
   citedIn,

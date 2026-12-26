@@ -4,6 +4,7 @@ import type { Environments } from "./environments.js";
 import type { createToolchainReport } from "./latex-environment.js";
 import type { LtexTool } from "./ltex-tool.js";
 import type { Methods } from "./methods.js";
+import type { PandocTool } from "./pandoc-tool.js";
 import type { PixiTool } from "./pixi-tool.js";
 import type { createProvidersService } from "./providers.js";
 
@@ -31,6 +32,7 @@ export async function readReadiness(services: {
   readonly pixi: Pick<PixiTool, "release">;
   readonly toolchain: ReturnType<typeof createToolchainReport>;
   readonly ltex: Pick<LtexTool, "status">;
+  readonly pandoc: Pick<PandocTool, "status">;
   readonly embedding: Pick<EmbeddingSupport, "model" | "installed">;
 }): Promise<StartupReadiness> {
   let timer: NodeJS.Timeout | undefined;
@@ -40,10 +42,11 @@ export async function readReadiness(services: {
       timer = setTimeout(resolve, PLUGINS_MS);
     }),
   ]).finally(() => clearTimeout(timer));
-  const [pixi, latex, ltex, sandbox] = await Promise.all([
+  const [pixi, latex, ltex, word, sandbox] = await Promise.all([
     services.environments.locatePixi(),
     services.toolchain({ refresh: true }),
     services.ltex.status(),
+    services.pandoc.status(),
     new RuntimeSandbox().problem().catch(() => "missing" as const),
     pluginsKnown,
   ]);
@@ -86,6 +89,8 @@ export async function readReadiness(services: {
       ...given("version", ltex.version),
       ...given("release", ltex.release),
     },
+    /** What writes Word documents. */
+    word,
     model: {
       name: services.embedding.model,
       installed: services.embedding.installed(),

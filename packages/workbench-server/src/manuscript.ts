@@ -39,7 +39,13 @@ import { type Collected, collectCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
-import { flatten, folderNameOf, pdfBeside, writeFolder } from "./flat-manuscript.js";
+import {
+  type FlatManuscript,
+  flatten,
+  folderNameOf,
+  pdfBeside,
+  writeFolder,
+} from "./flat-manuscript.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
@@ -83,6 +89,7 @@ import {
 import { forward, inverse, parseSyncTex, type SyncTex } from "./synctex.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
+import { makeWord, pandocAt, wordNameOf } from "./word-manuscript.js";
 
 const MAX_TEX_BYTES = 8 * 1024 * 1024;
 /** A part of a document looks for its manuscript among this many documents at most. */
@@ -151,6 +158,8 @@ export interface ManuscriptServiceOptions {
    * request names `tectonic`. Its package cache is the application's own folder. Without it the build looks at `PATH` only.
    */
   readonly managed?: Pick<TectonicTool, "binary" | "cacheDir">;
+  /** The Pandoc of the application, when it is on this computer. */
+  readonly pandoc?: () => Promise<string | undefined>;
   readonly env?: Readonly<Record<string, string | undefined>>;
   /**
    * The engine the person stored in the settings (project, else user), or `undefined` when none was stored. A build with
@@ -562,18 +571,15 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return { bibliography, prepared };
   }
 
-  /** One `.tex` that builds without this application, in a new folder where the person says (`flat-manuscript.ts`). */
-  const flattened = ({
-    path,
-    folder = options.projectDir,
-    comments: withComments,
-    pdf,
-  }: Methods["manuscript.flatten"]["params"]): Promise<Methods["manuscript.flatten"]["result"]> =>
+  /** The manuscript as one `.tex` with its files (`flat-manuscript.ts`), for what `use` makes of it. */
+  const inOneFile = <T>(
+    path: string,
+    withComments: boolean,
+    use: (flat: FlatManuscript, target: string, rel: string) => Promise<T>,
+  ): Promise<T> =>
     domainAsync(async () => {
       const { target, rel, root } = confine(path);
       const bytes = await readTex(target);
-      if (!isAbsolute(folder) || !(await stat(folder).catch(() => undefined))?.isDirectory())
-        throw refusal("rejected", "the folder was not found");
       if (building.has(rel)) throw refusal("conflict", "this manuscript is already being built");
       building.add(rel);
       try {
@@ -593,6 +599,23 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           plain: prepared.plain,
           comments: withComments,
         });
+        return await use(flat, target, rel);
+      } finally {
+        building.delete(rel);
+      }
+    });
+
+  /** One `.tex` that builds without this application, in a new folder where the person says. */
+  const flattened = ({
+    path,
+    folder = options.projectDir,
+    comments: withComments,
+    pdf,
+  }: Methods["manuscript.flatten"]["params"]): Promise<Methods["manuscript.flatten"]["result"]> =>
+    domainAsync(async () => {
+      if (!isAbsolute(folder) || !(await stat(folder).catch(() => undefined))?.isDirectory())
+        throw refusal("rejected", "the folder was not found");
+      return inOneFile(path, withComments, async (flat, target, rel) => {
         const files = [{ name: basename(target), bytes: flat.tex }, ...flat.files];
         if (pdf) {
           const beside = pdfBeside(target);
@@ -605,10 +628,27 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           files: files.length,
           missing: [...flat.missing],
         };
-      } finally {
-        building.delete(rel);
-      }
+      });
     });
+
+  /** The manuscript as a Word document, whole, for the person to keep where they say (`word-manuscript.ts`). */
+  const asWord = async ({
+    path,
+    model,
+  }: Methods["manuscript.word"]["params"]): Promise<Methods["manuscript.word"]["result"]> => {
+    const program = await options.pandoc?.();
+    if (program === undefined)
+      throw refusal("rejected", "Pandoc is not on this computer yet: download it first");
+    return inOneFile(path, false, async (flat, target, rel) => {
+      const { file, missing } = await makeWord({
+        flat,
+        name: basename(target),
+        run: pandocAt(program),
+        ...(model === undefined ? {} : { model: Buffer.from(model, "base64") }),
+      });
+      return { name: wordNameOf(rel), file: file.toString("base64"), missing: [...missing] };
+    });
+  };
 
   async function build(
     params: Methods["manuscript.build"]["params"],
@@ -995,6 +1035,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     structure,
     build,
     flatten: flattened,
+    word: asWord,
     references,
     definitions,
     syncForward,

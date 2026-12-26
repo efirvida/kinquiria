@@ -1,7 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { PRODUCT_NAME } from "../../product";
 import { Reason } from "../../ui/AgentModel";
@@ -9,6 +9,8 @@ import { Ask } from "../../ui/Ask";
 import { Choice } from "../../ui/Choice";
 import { dateText } from "../../ui/day";
 import { Icon, type IconName } from "../../ui/Icon";
+import { SetupItem } from "../../views/setup/SetupItem";
+import { useSetup } from "../../views/setup/useSetup";
 import type { DocumentHandle, HostApi } from "../types";
 import type { ReceivedCopy, Sharing } from "./useSharing";
 import { useWork } from "./useWork";
@@ -108,6 +110,96 @@ export function FlattenDialog({
           {plural(open, {
             one: `${what} is open. It does not go into the folder.`,
             other: `${what} are open. They do not go into the folder.`,
+          })}
+        </p>
+      )}
+    </Ask>
+  );
+}
+
+const WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+/** A Word document of the manuscript, before it is made (files-manuscript.html #export-word). */
+export function WordDialog({
+  host,
+  document,
+  sharing,
+}: {
+  host: HostApi;
+  document: DocumentHandle;
+  sharing: Sharing;
+}) {
+  const { t } = useLingui();
+  const { holds, unread } = useHolds(host, document.path);
+  const setup = useSetup();
+  const on = setup.found.data;
+  const [model, setModel] = useState<File>();
+  const picker = useRef<HTMLInputElement>(null);
+  const { busy, failure, run } = useWork(sharing.close);
+  const wrong = failure ?? unread ?? setup.found.error;
+  const open = holds === undefined ? 0 : holds.suggestions + holds.comments;
+  const what = holds === undefined ? "" : written(holds);
+  return (
+    <Ask
+      title={t`Export to Word`}
+      wide
+      note={
+        <Trans>
+          For a coauthor who writes in Word. The manuscript stays in LaTeX: changes made in Word do
+          not come back.
+        </Trans>
+      }
+      error={wrong === undefined ? undefined : [t`The document was not made`, wrong]}
+      onCancel={sharing.close}
+      actions={[
+        { label: t`Cancel`, run: sharing.close },
+        {
+          label: t`Export…`,
+          look: "primary",
+          focus: true,
+          busy: busy || holds === undefined || on?.word.installed !== true,
+          run: () => run(() => sharing.makeWord(model)),
+        },
+      ]}
+    >
+      {on !== undefined && !on.word.installed && (
+        <ul className="rows card">
+          <SetupItem id="word" on={on} setup={setup} />
+        </ul>
+      )}
+      <div className="choices" role="radiogroup" aria-label={t`How it looks`}>
+        <Choice
+          among="word-as"
+          checked={model === undefined}
+          onChange={() => setModel(undefined)}
+          label={<Trans>The styles of Word</Trans>}
+        >
+          <Trans>Headings, captions and text have their style, so you change them there</Trans>
+        </Choice>
+        <Choice
+          among="word-as"
+          checked={model !== undefined}
+          onChange={() => picker.current?.click()}
+          label={<Trans>A Word file as the model…</Trans>}
+        >
+          {model === undefined ? <Trans>The template of a journal, for example</Trans> : model.name}
+        </Choice>
+      </div>
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        accept={`.docx,${WORD_TYPE}`}
+        aria-label={t`Word file to take the styles from`}
+        onChange={(event) => {
+          setModel(event.target.files?.[0] ?? model);
+          event.target.value = "";
+        }}
+      />
+      {open > 0 && (
+        <p className="dialog-note">
+          {plural(open, {
+            one: `${what} is open. It does not go into the document.`,
+            other: `${what} are open. They do not go into the document.`,
           })}
         </p>
       )}
@@ -329,6 +421,27 @@ export function SharingNotice({ sharing }: { sharing: Sharing }) {
             <>
               {" "}
               <Trans>These are not in the project, so they did not go: {gone}.</Trans>
+            </>
+          )}
+        </p>
+        {ok}
+      </div>
+    );
+  }
+  if (note?.kind === "word") {
+    const { file, missing } = note;
+    const gone = listed(missing);
+    return (
+      <div className={`notice is-slim${missing.length > 0 ? " is-warn" : ""}`} role="status">
+        <Icon name={missing.length > 0 ? "alert" : "check-circle"} />
+        <p>
+          <Trans>
+            The Word document is <b>{file}</b>.
+          </Trans>
+          {missing.length > 0 && (
+            <>
+              {" "}
+              <Trans>These are not in it: {gone}.</Trans>
             </>
           )}
         </p>

@@ -57,7 +57,7 @@ import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
 import { grouped, type RowView } from "./references";
 import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
-import { FlattenDialog, GiveDialog, SendDialog, SharingNotice } from "./SharingDialogs";
+import { FlattenDialog, GiveDialog, SendDialog, SharingNotice, WordDialog } from "./SharingDialogs";
 import { SignDialog } from "./SignDialog";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
 import type { Comment } from "./types";
@@ -695,6 +695,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               editor: editor.current,
               exportPdf: save,
               exportTex: sharing.flatten,
+              exportWord: sharing.word,
               check: () => host.openCheck(root ?? path),
               writeLetter: () => setDrafting("letter"),
               answerReviewers: () => setDrafting("answer"),
@@ -1153,6 +1154,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       )}
       {sharing.asking === "flatten" && (
         <FlattenDialog host={host} document={document} sharing={sharing} />
+      )}
+      {sharing.asking === "word" && (
+        <WordDialog host={host} document={document} sharing={sharing} />
       )}
       {sharing.asking === "give" && sharing.copy !== undefined && (
         <GiveDialog

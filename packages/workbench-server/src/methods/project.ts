@@ -54,6 +54,8 @@ export const startupReadiness = object({
   ),
   /** Grammar and spelling (LTeX+), which only the application's own copy gives. */
   grammar: object({ installed: bool() }, { version: nonEmpty(), release }),
+  /** What writes a manuscript as a Word document (Pandoc), which only the application's own copy gives. */
+  word: object({ installed: bool() }, { version: nonEmpty(), release }),
   /** The search model (embedding): installed means its files are on this computer. */
   model: object({ name: nonEmpty(), installed: bool(), host: nonEmpty(), bytes: int() }),
 });

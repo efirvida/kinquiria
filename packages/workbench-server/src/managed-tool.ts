@@ -33,7 +33,7 @@ export interface PinnedRelease {
   readonly assets: Readonly<Record<string, ReleaseAsset>>;
 }
 
-export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi";
+export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi" | "pandoc";
 
 export interface ToolTask<Tool extends string = ManagedToolName> {
   readonly id: string;

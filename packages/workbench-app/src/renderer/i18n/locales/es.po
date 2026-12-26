@@ -2624,6 +2624,10 @@ msgid "{omitted, plural, one {# library is unavailable; the totals may be incomp
 msgstr "{omitted, plural, one {# biblioteca no está disponible; los totales pueden estar incompletos} other {# bibliotecas no están disponibles; los totales pueden estar incompletos}}"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{open, plural, one {{what} is open. It does not go into the document.} other {{what} are open. They do not go into the document.}}"
+msgstr "{open, plural, one {{what} sigue sin resolver. No va en el documento.} other {{what} siguen sin resolver. No van en el documento.}}"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "{open, plural, one {{what} is open. It does not go into the folder.} other {{what} are open. They do not go into the folder.}}"
 msgstr "{open, plural, one {{what} sin resolver. No va en la carpeta.} other {{what} sin resolver. No van en la carpeta.}}"
 
@@ -4131,6 +4135,10 @@ msgstr "Un valor necesita la frase que lo muestra."
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "A web page"
 msgstr "Una página web"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "A Word file as the model…"
+msgstr "Un archivo de Word como modelo…"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "A work with any of them is found."
@@ -8922,6 +8930,14 @@ msgstr "Exportar la lista…"
 msgid "Export the works"
 msgstr "Exportar las obras"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Export to Word"
+msgstr "Exportar a Word"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Export…"
+msgstr "Exportar…"
+
 #: src/renderer/ui/RetractionMark.tsx
 msgid "Expression of concern"
 msgstr "Expresión de preocupación"
@@ -9505,6 +9521,10 @@ msgstr "A favor"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "for <0/>"
 msgstr "para <0/>"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "For a coauthor who writes in Word. The manuscript stays in LaTeX: changes made in Word do not come back."
+msgstr "Para un coautor que escribe en Word. El manuscrito sigue en LaTeX: los cambios hechos en Word no vuelven."
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "For a combination the list above does not have."
@@ -10132,6 +10152,10 @@ msgstr "Título debajo"
 msgid "Heading, level 1 to 6"
 msgstr "Título, nivel 1 a 6"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Headings, captions and text have their style, so you change them there"
+msgstr "Los títulos, los pies y el texto tienen su estilo, así que los cambias allí"
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Heat map"
 msgstr "Mapa de calor"
@@ -10286,6 +10310,10 @@ msgstr "Qué dice sobre la afirmación"
 #: src/renderer/views/library/HowCited.tsx
 msgid "How it is cited"
 msgstr "Cómo se cita"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "How it looks"
+msgstr "Qué aspecto tiene"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "How it was made"
@@ -10729,6 +10757,10 @@ msgstr "Instalando el entorno {creating}"
 #: src/renderer/shell/useForYou.ts
 msgid "Installing LTeX+"
 msgstr "Instalando LTeX+"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing Pandoc"
+msgstr "Instalando Pandoc"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing pixi"
@@ -12667,6 +12699,14 @@ msgstr "Crea la bibliografía"
 msgid "Makes the bibliography of biblatex documents"
 msgstr "Crea la bibliografía de los documentos con biblatex"
 
+#: src/renderer/views/settings/About.tsx
+msgid "Makes Word documents"
+msgstr "Hace documentos de Word"
+
+#: src/renderer/views/settings/About.tsx
+msgid "Makes Word documents from a manuscript"
+msgstr "Hace documentos de Word a partir de un manuscrito"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Making a claim final"
 msgstr "Dar por definitiva una afirmación"
@@ -12674,6 +12714,10 @@ msgstr "Dar por definitiva una afirmación"
 #: src/renderer/views/setup/setup-items.ts
 msgid "Making a PDF needs LaTeX. Tectonic is a small one."
 msgstr "Para hacer un PDF hace falta LaTeX. Tectonic es uno pequeño."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Making a Word document needs Pandoc, a free program."
+msgstr "Para hacer un documento de Word hace falta Pandoc, un programa gratuito."
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -16213,6 +16257,14 @@ msgstr "Página de la celda {cell}"
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Pages"
 msgstr "Páginas"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Pandoc is not on this computer yet: download it first"
+msgstr "Pandoc todavía no está en este ordenador: descárgalo antes"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere."
+msgstr "Pandoc convierte un manuscrito en un documento de Word. Funciona en este ordenador; tu texto no se envía a ningún sitio."
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Panel"
@@ -20952,6 +21004,10 @@ msgstr "El documento sale de Documentos por revisar, y se borra la copia del PDF
 msgid "The document leaves Documents to review. The .bib file is not changed."
 msgstr "El documento sale de Documentos por revisar. El archivo .bib no cambia."
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The document was not made"
+msgstr "No se hizo el documento"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 msgstr "Los documentos esperan en Documentos por revisar, donde eliges una biblioteca para cada uno. Los PDF de tu carpeta no se mueven ni cambian."
@@ -21394,6 +21450,10 @@ msgstr "El modelo no terminó su respuesta."
 #: src/renderer/views/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
 msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este equipo; ningún texto sale de él."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the model is not a Word document (.docx)"
+msgstr "el modelo no es un documento de Word (.docx)"
 
 #: src/renderer/ui/AgentModel.tsx
 msgid "The model is still being loaded."
@@ -21969,6 +22029,10 @@ msgstr "Las fuentes que respondieron no tienen nada con esta búsqueda."
 msgid "the stored PDF no longer matches its hash"
 msgstr "El PDF guardado ya no coincide con su hash"
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The styles of Word"
+msgstr "Los estilos de Word"
+
 #. placeholder {0}: listOf(others)
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "The subject, and {0}."
@@ -21989,6 +22053,10 @@ msgstr "La tabla tiene {rows} filas y en una página caben {most} como máximo: 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the target is the same library; a copy goes into another library"
 msgstr "El destino es la misma biblioteca; una copia va a otra biblioteca"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The template of a journal, for example"
+msgstr "La plantilla de una revista, por ejemplo"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the text"
@@ -22163,6 +22231,18 @@ msgstr "Todo el texto"
 #: src/renderer/viewers/manuscript/useVersions.ts
 msgid "the whole text, its figures and its bibliography"
 msgstr "todo el texto, sus figuras y su bibliografía"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The Word document is <0>{file}</0>."
+msgstr "El documento de Word es <0>{file}</0>."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the Word document was not made: {what}"
+msgstr "no se hizo el documento de Word: {what}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the Word document was not made: the program stopped"
+msgstr "no se hizo el documento de Word: el programa se detuvo"
 
 #: src/renderer/views/library/TermEditor.tsx
 msgid "The word you want to see in the list: one of the variants or a new one."
@@ -22443,6 +22523,10 @@ msgstr "Aquí no hay nada todavía. Puedes escribir igualmente en la búsqueda."
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
 msgstr "No hay nada que conservar, o ya está conservado"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "These are not in it: {gone}."
+msgstr "Esto no está en él: {gone}."
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "These are not in the project, so they did not go: {gone}."
@@ -23413,6 +23497,10 @@ msgstr "Herramientas"
 msgid "Tools for the picture"
 msgstr "Herramientas de la imagen"
 
+#: src/renderer/views/settings/About.tsx
+msgid "Tools with a GPL licence are separate programs. They are not part of the application."
+msgstr "Las herramientas con licencia GPL son programas aparte. No forman parte de la aplicación."
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Top level"
 msgstr "Primer nivel"
@@ -23646,6 +23734,10 @@ msgstr "hasta {to}"
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Until {yearTo}."
 msgstr "Hasta {yearTo}."
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, a manuscript cannot be exported to Word."
+msgstr "Hasta entonces, un manuscrito no se puede exportar a Word."
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "Until then, manuscripts are not checked."
@@ -24692,6 +24784,18 @@ msgstr "Sin latexmk, la aplicación ejecuta el motor y BibTeX por turnos."
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Without the second axis"
 msgstr "Sin el segundo eje"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Word document…"
+msgstr "Documento de Word…"
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Word documents"
+msgstr "Documentos de Word"
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Word file to take the styles from"
+msgstr "Archivo de Word del que tomar los estilos"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Word to keep in the list"

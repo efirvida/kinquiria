@@ -35,6 +35,7 @@ import { seedLedger } from "./ledger-test-fixture.js";
 import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
 import type { Kernel } from "./notebook.js";
+import { servePandoc } from "./pandoc-fake.js";
 import {
   type MethodName,
   type Methods,
@@ -339,6 +340,7 @@ test("every method's real response and every emitted event pass the protocol val
   const fakeRelease = await serveFakeRelease("good");
   const fakeLtex = await serveFakeLtexRelease("good");
   const fakePixi = await serveFakePixiRelease("good");
+  const pandoc = await servePandoc();
   try {
     await withHarness(
       async ({ raw, call, finished, events, fixture }) => {
@@ -1155,6 +1157,16 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("history.clear", {});
         await exercise("review.prepare", { path });
         await exercise("manuscript.flatten", { path, comments: false, pdf: false });
+        // The Word document: refused until its program is here, which is fetched with consent.
+        await assert.rejects(call("manuscript.word", { path }), /download it first/);
+        const word = (await exercise("manuscript.pandoc.download", { consent: true })) as {
+          taskId: string;
+        };
+        assert.equal((await finished(word.taskId, "managed_tool")).state, "done");
+        assert.equal((await call("startup.readiness", {})).word.installed, true);
+        await exercise("manuscript.word", { path });
+        await exercise("manuscript.pandoc.cancel", { taskId: word.taskId });
+        await exercise("manuscript.pandoc.remove", {});
         await exercise("review.received", {});
         await exercise("settings.set", { scope: "user", key: "person.name", value: "M. Alvarez" });
         const copy = (await exercise("review.make", { path, comments: true })) as { id: string };
@@ -1579,6 +1591,7 @@ test("every method's real response and every emitted event pass the protocol val
           ...fakeRelease.env,
           ...fakeLtex.env,
           ...fakePixi.env,
+          ...pandoc.env,
           KINQUIRIA_ZOTERO: zotero.origin,
         },
       },
@@ -1589,6 +1602,7 @@ test("every method's real response and every emitted event pass the protocol val
     await fakeRelease.close();
     await fakeLtex.close();
     await fakePixi.close();
+    await pandoc.close();
   }
 });
 

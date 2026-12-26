@@ -2624,6 +2624,10 @@ msgid "{omitted, plural, one {# library is unavailable; the totals may be incomp
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "{open, plural, one {{what} is open. It does not go into the document.} other {{what} are open. They do not go into the document.}}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "{open, plural, one {{what} is open. It does not go into the folder.} other {{what} are open. They do not go into the folder.}}"
 msgstr ""
 
@@ -4130,6 +4134,10 @@ msgstr ""
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "A web page"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "A Word file as the model…"
 msgstr ""
 
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -8922,6 +8930,14 @@ msgstr ""
 msgid "Export the works"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Export to Word"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Export…"
+msgstr ""
+
 #: src/renderer/ui/RetractionMark.tsx
 msgid "Expression of concern"
 msgstr ""
@@ -9504,6 +9520,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "for <0/>"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "For a coauthor who writes in Word. The manuscript stays in LaTeX: changes made in Word do not come back."
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -10132,6 +10152,10 @@ msgstr ""
 msgid "Heading, level 1 to 6"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Headings, captions and text have their style, so you change them there"
+msgstr ""
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Heat map"
 msgstr ""
@@ -10285,6 +10309,10 @@ msgstr ""
 
 #: src/renderer/views/library/HowCited.tsx
 msgid "How it is cited"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "How it looks"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -10728,6 +10756,10 @@ msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing LTeX+"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing Pandoc"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -12667,12 +12699,24 @@ msgstr ""
 msgid "Makes the bibliography of biblatex documents"
 msgstr ""
 
+#: src/renderer/views/settings/About.tsx
+msgid "Makes Word documents"
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "Makes Word documents from a manuscript"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Making a claim final"
 msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "Making a PDF needs LaTeX. Tectonic is a small one."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Making a Word document needs Pandoc, a free program."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -16212,6 +16256,14 @@ msgstr ""
 #: src/renderer/views/library/useFieldLabels.ts
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Pages"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Pandoc is not on this computer yet: download it first"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere."
 msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
@@ -20952,6 +21004,10 @@ msgstr ""
 msgid "The document leaves Documents to review. The .bib file is not changed."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The document was not made"
+msgstr ""
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 msgstr ""
@@ -21393,6 +21449,10 @@ msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the model is not a Word document (.docx)"
 msgstr ""
 
 #: src/renderer/ui/AgentModel.tsx
@@ -21969,6 +22029,10 @@ msgstr ""
 msgid "the stored PDF no longer matches its hash"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The styles of Word"
+msgstr ""
+
 #. placeholder {0}: listOf(others)
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "The subject, and {0}."
@@ -21988,6 +22052,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the target is the same library; a copy goes into another library"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The template of a journal, for example"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
@@ -22162,6 +22230,18 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/useVersions.ts
 msgid "the whole text, its figures and its bibliography"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The Word document is <0>{file}</0>."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the Word document was not made: {what}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the Word document was not made: the program stopped"
 msgstr ""
 
 #: src/renderer/views/library/TermEditor.tsx
@@ -22442,6 +22522,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "These are not in it: {gone}."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
@@ -23413,6 +23497,10 @@ msgstr ""
 msgid "Tools for the picture"
 msgstr ""
 
+#: src/renderer/views/settings/About.tsx
+msgid "Tools with a GPL licence are separate programs. They are not part of the application."
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Top level"
 msgstr ""
@@ -23645,6 +23733,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Until {yearTo}."
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Until then, a manuscript cannot be exported to Word."
 msgstr ""
 
 #: src/renderer/views/setup/setup-items.ts
@@ -24691,6 +24783,18 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Without the second axis"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Word document…"
+msgstr ""
+
+#: src/renderer/views/setup/setup-items.ts
+msgid "Word documents"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "Word file to take the styles from"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx

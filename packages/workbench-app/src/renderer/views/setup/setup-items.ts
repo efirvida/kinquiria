@@ -5,7 +5,7 @@ import { size as formatSize } from "../environments/format.ts";
 
 /** What the application can download for a person (setup-items.js of the mockups): its state on this computer, in words. */
 export type Readiness = Methods["startup.readiness"]["result"];
-export type SetupId = "pixi" | "tectonic" | "ltex" | "meaning";
+export type SetupId = "pixi" | "tectonic" | "ltex" | "word" | "meaning";
 export type SetupState =
   "missing" | "downloading" | "failed" | "mismatch" | "offline" | "ready" | "own";
 type Release = NonNullable<Readiness["pixi"]["release"]>;
@@ -27,13 +27,18 @@ export const METHODS_OF = {
     cancel: "manuscript.ltex.cancel",
     remove: "manuscript.ltex.remove",
   },
+  word: {
+    download: "manuscript.pandoc.download",
+    cancel: "manuscript.pandoc.cancel",
+    remove: "manuscript.pandoc.remove",
+  },
   meaning: {
     download: "settings.index.model.download",
     cancel: "settings.index.embed.cancel",
     remove: "settings.index.model.remove",
   },
 } as const;
-const TOOL = { pixi: "pixi", tectonic: "tectonic", ltex: "ltex-plus" } as const;
+const TOOL = { pixi: "pixi", tectonic: "tectonic", ltex: "ltex-plus", word: "pandoc" } as const;
 
 export type SetupTask = Extract<Task, { kind: "managed_tool" | "embedding" }>;
 export const isTaskOf = (id: SetupId, task: Task): task is SetupTask =>
@@ -50,6 +55,8 @@ function found(id: SetupId, on: Readiness): "ready" | "own" | undefined {
       return on.tex.found ? (on.tex.managed === true ? "ready" : "own") : undefined;
     case "ltex":
       return on.grammar.installed ? "ready" : undefined;
+    case "word":
+      return on.word.installed ? "ready" : undefined;
     case "meaning":
       return on.model.installed ? "ready" : undefined;
   }
@@ -78,7 +85,9 @@ const releaseOf = (id: SetupId, on: Readiness): Release | undefined =>
       ? on.tex.release
       : id === "ltex"
         ? on.grammar.release
-        : undefined;
+        : id === "word"
+          ? on.word.release
+          : undefined;
 
 export interface SetupWords {
   readonly title: string;
@@ -166,6 +175,20 @@ export function setupWords(id: SetupId, on: Readiness): SetupWords {
         ...given,
       };
     }
+    case "word": {
+      const what = ["Pandoc", on.word.version].filter(Boolean).join(" ");
+      return {
+        title: i18n._(msg`Word documents`),
+        name: "Pandoc",
+        need: i18n._(msg`Making a Word document needs Pandoc, a free program.`),
+        what: i18n._(
+          msg`Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere.`,
+        ),
+        without: i18n._(msg`Until then, a manuscript cannot be exported to Word.`),
+        here: keptText(what),
+        ...given,
+      };
+    }
     case "meaning":
       return {
         title: i18n._(msg`Search by meaning`),
@@ -216,7 +239,9 @@ export function setupText(
 
 /** What is needed to begin; the rest is optional and waits folded while something needed is missing. */
 export const NEEDED: readonly SetupId[] = ["pixi", "tectonic"];
-export const SETUP_IDS: readonly SetupId[] = ["pixi", "tectonic", "ltex", "meaning"];
+/** What Welcome shows. The rest is offered where it is needed. */
+export const START_IDS: readonly SetupId[] = ["pixi", "tectonic", "ltex", "meaning"];
+export const SETUP_IDS: readonly SetupId[] = [...START_IDS, "word"];
 
 /** Where each row of "Getting ready" goes: in view, folded as optional, or folded as ready (welcome.js, `sort`). */
 export function sortSetup(
@@ -226,11 +251,11 @@ export function sortSetup(
 ) {
   const ready = (id: SetupId) => states[id] === "ready" || states[id] === "own";
   const needs = !agent || !isolated || NEEDED.some((id) => !ready(id));
-  const later = SETUP_IDS.filter((id) => needs && !NEEDED.includes(id) && states[id] === "missing");
+  const later = START_IDS.filter((id) => needs && !NEEDED.includes(id) && states[id] === "missing");
   return {
     needs,
-    missing: SETUP_IDS.filter((id) => !ready(id) && !later.includes(id)),
+    missing: START_IDS.filter((id) => !ready(id) && !later.includes(id)),
     later,
-    done: SETUP_IDS.filter(ready),
+    done: START_IDS.filter(ready),
   };
 }

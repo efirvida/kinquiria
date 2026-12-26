@@ -7,6 +7,7 @@ const DOWNLOADS: Readonly<Record<string, (task: Task) => boolean>> = {
   "manuscript.tectonic.download": (task) =>
     task.kind === "managed_tool" && task.tool === "tectonic",
   "manuscript.ltex.download": (task) => task.kind === "managed_tool" && task.tool === "ltex-plus",
+  "manuscript.pandoc.download": (task) => task.kind === "managed_tool" && task.tool === "pandoc",
   "settings.index.model.download": (task) =>
     task.kind === "embedding" && task.phase === "downloading_model",
 };

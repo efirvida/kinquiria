@@ -732,7 +732,7 @@ const managedToolTask = object(
     kind: lit("managed_tool"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
-    tool: oneOf(["tectonic", "ltex-plus", "pixi"]),
+    tool: oneOf(["tectonic", "ltex-plus", "pixi", "pandoc"]),
   },
   {
     progress: object({ done: int(), total: int() }),
@@ -3344,6 +3344,15 @@ export const METHODS = {
     params: object({ path: nonEmpty(), comments: bool(), pdf: bool() }, { folder: nonEmpty() }),
     result: object({ folder: nonEmpty(), files: int(), missing: array(str()) }),
   },
+  /**
+   * The manuscript as a Word document (`file`, in base64), with its figures, its numbers and its list of works. `model`: a Word
+   * document, in base64, whose styles it takes. `missing`: figures and files that are not in it, and keys of works nobody has.
+   * It needs the Pandoc of the application (`manuscript.pandoc.download`).
+   */
+  "manuscript.word": {
+    params: object({ path: nonEmpty() }, { model: nonEmpty() }),
+    result: object({ name: nonEmpty(), file: nonEmpty(), missing: array(str()) }),
+  },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
     // cites. `unresolvedCitations` names the keys that matched no source of the project's libraries (the build still ran);
@@ -3605,6 +3614,16 @@ export const METHODS = {
   "manuscript.tectonic.clearCache": { params: empty, result: object({ freedBytes: int() }) },
   // Deletes Tectonic, its cache and any partial download from the application's folder; refused while a download runs.
   "manuscript.tectonic.remove": { params: empty, result: empty },
+  // The Pandoc that writes Word documents: the same three as for Tectonic. What is installed is in `startup.readiness`.
+  "manuscript.pandoc.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "manuscript.pandoc.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  "manuscript.pandoc.remove": { params: empty, result: empty },
   // The LTeX+ the application manages (M8a, grammar and spelling): what is installed, measured on the disk, and what a download
   // would fetch (`release`, absent when the release has no build for this computer). `path` is the launcher the next unit starts.
   "manuscript.ltex.status": {

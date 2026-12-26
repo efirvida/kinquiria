@@ -108,6 +108,7 @@ const CANCEL_TOOL = {
   tectonic: "manuscript.tectonic.cancel",
   "ltex-plus": "manuscript.ltex.cancel",
   pixi: "environments.pixi.cancel",
+  pandoc: "manuscript.pandoc.cancel",
 } as const;
 const cancelOf = (task: Task) =>
   task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
@@ -362,7 +363,9 @@ export function useForYou(): ForYou {
               ? t`Installing Tectonic`
               : task.tool === "pixi"
                 ? t`Installing pixi`
-                : t`Installing LTeX+`,
+                : task.tool === "pandoc"
+                  ? t`Installing Pandoc`
+                  : t`Installing LTeX+`,
           icon: "download",
           href: task.tool === "pixi" ? HREF["settings-notebooks"] : HREF["settings-latex"],
         };

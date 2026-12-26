@@ -48,6 +48,8 @@ No version has been released yet: everything below is in the source and will be 
   comments, tracked changes and versions. A new manuscript begins from an article, a report or a thesis.
 - The manuscript as one `.tex` for the journal, in a folder with its bibliography, its figures and its styles, which builds
   without the application.
+- The manuscript as a Word document for a coauthor who writes in Word, with its figures, equations, numbers and list of works,
+  in the styles of a Word file when one is given.
 - A check before submission, and a review by other people sent and received as a file.
 - Drafts of the letter to the editor and of the answer to the reviewers, point by point, that the person accepts or rejects.
 - The writing voice of the project, learned from texts that the person chooses.

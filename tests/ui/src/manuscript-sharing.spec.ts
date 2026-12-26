@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { button, choose, openFiles } from "./files-parity.ts";
 import { samplePdf } from "./manuscript-build-fake.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
-import { annotatedPaper, caret, dock, saved, seedManuscript, seedReceived, selectWords, source, takeReview } from "./manuscript-parity.ts";
+import { annotatedPaper, caret, dock, installWord, saved, seedManuscript, seedReceived, selectWords, source, takeReview } from "./manuscript-parity.ts";
 
 /** A manuscript shared as a file: it goes out, somebody reviews it, and it comes back (manuscript-history.html; ADR-0086). */
 test.beforeEach(({ app }) => seedManuscript(app, { grammar: "missing", proposals: false }));
@@ -61,6 +61,30 @@ test("one .tex for the journal is made in a folder of its own, without comments 
   expect(tex).toContain("\\section{Results}");
   await button(page, "OK").click();
   await expect(page.getByText("The folder is")).toHaveCount(0);
+});
+
+test("a Word document is made once its program is here, with the styles of a file when one is given", async ({ page, app }) => {
+  await open(page, app);
+  const ask = async () => {
+    await button(page, "More for this manuscript").click();
+    await choose(page, "Export", "Word document…");
+  };
+  const make = dialog(page).getByRole("button", { name: "Export…" });
+  await ask();
+  await expect(button(page, "Download Pandoc…")).toBeVisible();
+  await expect(make).toBeDisabled();
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+  installWord(app);
+  await ask();
+  await page.getByLabel("Word file to take the styles from").setInputFiles({ name: "not.docx", mimeType: "application/octet-stream", buffer: Buffer.from("plain") });
+  await expect(dialog(page).getByRole("radio", { name: /A Word file as the model/ })).toBeChecked();
+  await make.click();
+  await expect(dialog(page).getByRole("alert")).toContainText("the model is not a Word document");
+  await dialog(page).getByRole("radio", { name: /The styles of Word/ }).click();
+  const made = page.waitForEvent("download");
+  await make.click();
+  expect((await made).suggestedFilename()).toBe("main.docx");
+  await expect(page.getByRole("status").filter({ hasText: "The Word document is main.docx" })).toBeVisible();
 });
 
 test("a review that came back is added beside the text, what lost its words apart, and twice is once", async ({ page, app }) => {

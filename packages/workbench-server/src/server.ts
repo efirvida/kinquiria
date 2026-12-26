@@ -257,7 +257,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
   const { settings, routing, credentials, credentialsPath, plugins, providers } = application;
-  const { embeddings, embeddingSupport, tectonic, ltex, environments } = application;
+  const { embeddings, embeddingSupport, tectonic, ltex, pandoc, environments } = application;
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: registryPath,
@@ -552,6 +552,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     suggestions,
     signer,
     managed: tectonic,
+    pandoc: pandoc.program,
     documents,
     projectDir: options.projectDir,
     scanner,
@@ -1618,6 +1619,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.comment.delete": (params) => manuscript.deleteComment(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.flatten": (params) => manuscript.flatten(params),
+    "manuscript.word": (params) => manuscript.word(params),
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.value.look": (params) =>
       domainAsync(async () => {

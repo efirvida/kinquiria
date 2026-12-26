@@ -17,6 +17,8 @@ export type SharingNote =
       readonly files: number;
       readonly missing: readonly string[];
     }
+  /** A Word document; `missing`: what is not in it. */
+  | { readonly kind: "word"; readonly file: string; readonly missing: readonly string[] }
   | {
       readonly kind: "returned";
       readonly from: string;
@@ -32,10 +34,11 @@ export interface Sharing {
   readonly copy: ReceivedCopy | undefined;
   readonly note: SharingNote | undefined;
   /** `sign`: the person says first how they sign. */
-  readonly asking: "sign" | "send" | "give" | "flatten" | undefined;
+  readonly asking: "sign" | "send" | "give" | "flatten" | "word" | undefined;
   send(): void;
   give(): void;
   flatten(): void;
+  word(): void;
   signed(): void;
   close(): void;
   read(): void;
@@ -44,6 +47,8 @@ export interface Sharing {
   giveBack(name: string): Promise<boolean>;
   /** One `.tex` for the journal, where the person says. Whether it was made. */
   makeFlat(what: { comments: boolean; pdf: boolean }): Promise<boolean>;
+  /** The manuscript as a Word document, with the styles of `model` when there is one. Whether it was saved. */
+  makeWord(model: File | undefined): Promise<boolean>;
   /** A review that came back: what it says is added. Whether it could be. */
   take(file: File): Promise<boolean>;
 }
@@ -95,6 +100,7 @@ export function useSharing(
         .then(() => setAsking("give"));
     },
     flatten: () => setAsking("flatten"),
+    word: () => setAsking("word"),
     signed: () => {
       reload();
       setAsking("send");
@@ -126,6 +132,16 @@ export function useSharing(
         ...(folder === undefined ? {} : { folder }),
       });
       setNote({ kind: "flat", ...made });
+      return true;
+    },
+    async makeWord(model) {
+      const made = await host.request("manuscript.word", {
+        path,
+        ...(model === undefined ? {} : { model: await base64(model) }),
+      });
+      const file = await saveFile(bridge, made.name, made.file);
+      if (file === null) return false;
+      setNote({ kind: "word", file, missing: made.missing });
       return true;
     },
     async giveBack(name) {

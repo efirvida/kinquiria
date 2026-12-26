@@ -14,6 +14,8 @@
       what: 'TinyTeX is a small TeX Live with latexmk and the packages most documents need.', from: 'github.com', size: '90 MB', disk: '250 MB', without: 'Until then, you can write but not make a PDF.' },
     ltex: { name: 'LTeX+', title: 'Grammar and spelling', need: 'LTeX+ checks your manuscripts as you write. It works without the network.', ready: 'LTeX+ 19 · works without the network',
       what: 'LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs.', from: 'github.com', size: '190 MB', disk: '280 MB', without: 'Until then, manuscripts are not checked.' },
+    word: { name: 'Pandoc', title: 'Word documents', need: 'Making a Word document needs Pandoc, a free program.', ready: 'Pandoc 3.15 · in the application’s folder',
+      what: 'Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere.', from: 'github.com', size: '19 MB', disk: '64 MB', without: 'Until then, a manuscript cannot be exported to Word.' },
     meaning: { name: 'the search model', title: 'Search by meaning', need: 'Finds passages that say the same in other words, or in another language. Without it, search matches words only.', ready: 'All 2,351 passages are prepared',
       what: 'The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Preparing the 214 references takes about 10 minutes, while you work.', from: 'huggingface.co', size: '118 MB', disk: '118 MB', without: 'Until then, search matches words only.' },
     grobid: { name: 'GROBID', title: 'GROBID', need: 'Reads the reference list of a PDF best. Runs on this computer.', ready: 'Runs on this computer',

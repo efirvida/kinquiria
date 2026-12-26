@@ -23,6 +23,7 @@ import { createLtexTool } from "./ltex-tool.js";
 import { systemToolchain } from "./manuscript-build.js";
 import { ENDPOINT_PROVIDERS, METHODS, type Methods, type Task } from "./methods.js";
 import { driverPackagePort } from "./package-port.js";
+import { createPandocTool } from "./pandoc-tool.js";
 import { createPixiTool } from "./pixi-tool.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
 import type { WorkbenchEvent } from "./protocol.js";
@@ -165,6 +166,13 @@ export function createApplicationServices(
     ...ids("L"),
     emit: updated,
   });
+  // The Pandoc that writes a manuscript as a Word document.
+  const pandoc = createPandocTool({
+    home: join(dataDir, "tools", "pandoc"),
+    env,
+    ...ids("PD"),
+    emit: updated,
+  });
   const toolchain = createToolchainReport({ toolchain: systemToolchain(env), managed: tectonic });
 
   // The environments notebooks run in (ADR-0048): created by the person with pixi, in the app's data folder.
@@ -220,6 +228,7 @@ export function createApplicationServices(
         pixi,
         toolchain,
         ltex,
+        pandoc,
         embedding: embeddingSupport,
       }),
     "settings.get": (params: P<"settings.get">) => settings.get(params),
@@ -268,6 +277,13 @@ export function createApplicationServices(
     "manuscript.tectonic.clearCache": () => tectonic.clearCache(),
     "manuscript.tectonic.remove": async () => {
       await tectonic.remove();
+      return {};
+    },
+    "manuscript.pandoc.download": (params: P<"manuscript.pandoc.download">) =>
+      pandoc.download(params),
+    "manuscript.pandoc.cancel": (params: P<"manuscript.pandoc.cancel">) => pandoc.cancel(params),
+    "manuscript.pandoc.remove": async () => {
+      await pandoc.remove();
       return {};
     },
     "manuscript.ltex.status": () => ltex.status(),
@@ -337,7 +353,13 @@ export function createApplicationServices(
   return {
     table,
     /** The downloads and the embedding runs, for `tasks.list`. */
-    tasks: (): Task[] => [...embeddings.list(), ...tectonic.list(), ...ltex.list(), ...pixi.list()],
+    tasks: (): Task[] => [
+      ...embeddings.list(),
+      ...tectonic.list(),
+      ...ltex.list(),
+      ...pandoc.list(),
+      ...pixi.list(),
+    ],
     settings,
     routing,
     credentials,
@@ -351,6 +373,7 @@ export function createApplicationServices(
     embeddingSupport,
     tectonic,
     ltex,
+    pandoc,
     environments,
     usage,
     async close(): Promise<void> {
@@ -358,6 +381,7 @@ export function createApplicationServices(
       await tectonic.close();
       await pixi.close();
       await ltex.close();
+      await pandoc.close();
     },
   };
 }

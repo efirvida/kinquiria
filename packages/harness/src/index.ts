@@ -207,6 +207,7 @@ export {
 } from "./pdf.js";
 export { type PdfNote, readPdfNotes } from "./pdf-notes.js";
 export * from "./pdf-ocr.js";
+export * from "./pdf-picture.js";
 export { type PageBox, type Printed, printedInBox } from "./pdf-printed.js";
 export type {
   PdfReferencesContext,

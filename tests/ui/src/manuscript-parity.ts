@@ -16,6 +16,7 @@ import { importBibliography } from "./bibliography-seed.ts";
 import { button, choose, fileTab, openFiles, seedFilesProject } from "./files-parity.ts";
 import { type LibraryApp, openApp } from "./library-app.ts";
 import { type BuildParityState, driveBuild, fakeLatexmk, samplePdf, UNRESOLVED_LINES } from "./manuscript-build-fake.ts";
+import { installFakePandoc } from "../../../packages/workbench-server/dist/pandoc-fake.js";
 import { installFakeLtex } from "../../../packages/workbench-server/test-fixtures/install-fake-ltex.mjs";
 
 /** main.tex of files-manuscript.html: its lines 7 to 33 are the page's, and the six before them are what such a file starts with. */
@@ -347,6 +348,17 @@ const exportTex = async (page: Page) => {
   await button(page, "More for this manuscript").click();
   await choose(page, "Export", "One .tex for the journal…");
   await expect(page.getByRole("dialog").getByRole("button", { name: "Choose the folder…" })).toBeEnabled();
+};
+/** The program that writes Word documents, where the application keeps its own. */
+export const installWord = (app: LibraryApp) => installFakePandoc(join(dirname(app.fixture.registry), "tools", "pandoc"));
+const exportWord = async (page: Page, app?: LibraryApp) => {
+  if (app !== undefined) installWord(app);
+  await button(page, "More for this manuscript").click();
+  await choose(page, "Export", "Word document…");
+  const make = page.getByRole("dialog").getByRole("button", { name: "Export…" });
+  if (app === undefined) await button(page, "Download Pandoc…").waitFor();
+  else await expect(make).toBeEnabled();
+  return make;
 };
 const state = (
   name: string,
@@ -760,6 +772,12 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await exportTex(page);
     await page.getByRole("dialog").getByRole("button", { name: "Choose the folder…" }).click();
     await page.getByRole("status").filter({ hasText: "The folder is" }).waitFor();
+  }),
+  state("export-word", async (page, app) => void (await exportWord(page, app))),
+  state("export-word-get", async (page) => void (await exportWord(page))),
+  state("exported-word", async (page, app) => {
+    await (await exportWord(page, app)).click();
+    await page.getByRole("status").filter({ hasText: "The Word document is" }).waitFor();
   }),
   state("letter", async (page, app) => {
     await chooseJournal(app);

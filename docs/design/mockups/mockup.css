@@ -747,6 +747,10 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); 
 .keybox .field-label { margin-top: var(--s-3); }
 .keybox .input { width: 100%; font-family: var(--font-mono); letter-spacing: 0.08em; }
 .keybox .card-actions { margin-top: var(--s-3); }
+/* What a question needs first, offered in it (setup-items.js). */
+.dialog > .rows { margin-top: var(--s-3); }
+.dialog > .rows > li { display: flex; align-items: center; gap: var(--s-3); padding: 0; }
+.dialog > .rows > li > .grow { flex: 1; min-width: 0; }
 .choices { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); }
 .choice { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; }
 .choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }

@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **455 methods** in 43 families and **45 events**. To count them
+At the time of writing the tables declare **459 methods** in 43 families and **45 events**. To count them
 again after a build:
 
 ```sh
@@ -115,7 +115,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | Family | Methods | What it is for | One example |
 | --- | --- | --- | --- |
 | `library.*` | 59 | Libraries, references, merges, full texts, retrieval, bibliometrics | `library.sources` |
-| `manuscript.*` | 37 | LaTeX files: read and save, outline, build, SyncTeX, grammar, comments and suggestions | `manuscript.build` |
+| `manuscript.*` | 41 | LaTeX files: read and save, outline, build, SyncTeX, grammar, comments and suggestions | `manuscript.build` |
 | `discover.*` | 25 | Literature search: parse a query, providers, runs, results, citations | `discover.run` |
 | `agent.*` | 19 | Sessions, prompts, dialogs, transcript, memory | `agent.prompt` |
 | `notebook.*` | 19 | Notebooks: read, save, run cells, kernel, variables, kept outputs | `notebook.run` |
