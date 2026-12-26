@@ -131,14 +131,14 @@ Electron tests do this.
 
 **The agent cannot run commands on Ubuntu 24.04 or later.** Commands run inside a sandbox made with
 bubblewrap, and these systems forbid unprivileged user namespaces by default. Everything else in the
-application works. To allow it until the next restart:
+application works. *Settings › Permissions › Show how to fix it…* gives the two commands that allow bubblewrap
+and no other program (an AppArmor profile). To allow every program instead, until the next restart:
 
 ```sh
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 ```
 
-This relaxes a protection of the system for every program, not only for Kinquiria; decide with that in
-mind.
+This relaxes a protection of the system for every program, not only for Kinquiria: prefer the profile.
 
 **Search by meaning is not offered.** No embedding model is installed. Retrieval then works by words and
 says so.

@@ -33,6 +33,9 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings project conflict", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#conflict" },
   { screen: "Settings project long", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#long" },
   { screen: "Settings project broken", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#broken" },
+  { screen: "Settings project voice", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice&written-sections", folds: ["written-sections"] },
+  { screen: "Settings project voice few", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-few" },
+  { screen: "Settings project voice texts", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-texts", press: "Learn from texts…" },
   { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
   { screen: "Settings sources key", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#dlg-key", press: "Add a key for Scopus" },
   { screen: "Settings sources advanced", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#terms&publishers", folds: ["adv", "terms", "publishers"] },
@@ -50,6 +53,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings notifications advanced", mockup: "settings-notifications.html", route: "#/settings/notifications", mockupHash: "#channels&days&long-tasks", folds: ["adv", "channels", "days", "long-tasks"] },
   { screen: "Settings permissions", mockup: "settings.html", route: "#/settings/permissions" },
   { screen: "Settings permissions open", mockup: "settings.html", route: "#/settings/permissions", mockupHash: "#not-isolated&dlg-isolate", press: "Show how to fix it…" },
+  { screen: "Settings permissions forbidden", mockup: "settings.html", route: "#/settings/permissions", mockupHash: "#forbidden&dlg-allow", press: "Show how to fix it…" },
   { screen: "Settings about", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#more-tools&licences", folds: ["adv", "more-tools", "licences"] },
   { screen: "Settings about clean", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#dlg-clean", press: /^Clean up/ },
 ];
@@ -75,6 +79,57 @@ export const projectFile = (app: LibraryApp): string => layoutPath(app.fixture.p
 /** Another program changes a word of the file. */
 export const changeByHand = async (app: LibraryApp, from: string, to: string): Promise<void> =>
   writeFile(projectFile(app), (await readFile(projectFile(app), "utf8")).replace(from, to));
+
+/** The voice of the project as settings-project.html draws it: written, with too few texts, or with the texts to choose from. */
+async function seedVoice(app: LibraryApp, state: "written" | "few" | "texts"): Promise<void> {
+  const at = (day: number, hour: number, minute: number) => new Date(new Date().getFullYear(), 11, day, hour, minute).toISOString();
+  const left = { id: "lab:S-0003", kind: "source", title: "A handbook of test methods", words: 0, used: false, leftOut: true, library: "lab", sourceId: "S-0003" };
+  const learned = {
+    at: at(20, 16, 40),
+    own: { texts: state === "written" ? 2 : 0, least: 1, enough: state === "written", parts: {} },
+    field: { texts: state === "few" ? 3 : 31, least: 5, enough: state !== "few", parts: {} },
+    texts: state === "texts" ? [...["main.tex", "thesis-chapter-3.tex"].map((id) => ({ id, kind: "own", title: id, words: 1, used: true, leftOut: false })), left] : [],
+    truncated: false,
+  };
+  const written = {
+    text: "Sentences have about 22 words; most have between 15 and 30.\nParagraphs have about 110 words.\nAuthors are named in the sentence when their work is cited: the name is part of what is said.\nBritish spelling.",
+    sections: {
+      introduction: "It is written in the present tense.",
+      methods: "The passive is the usual form: about 71 of every hundred sentences.\nIt is written in the past tense.",
+      results: "It is written in the past tense.",
+      discussion: "The first person is common: about 38 of every hundred sentences say we or our.",
+    },
+  };
+  const nothing = { text: "", sections: {} };
+  const record = {
+    schemaVersion: 1, kind: "voice", manuscripts: {}, own: [], leftOut: [], learned,
+    ...(state === "written"
+      ? { version: 3, savedAt: at(21, 9, 0), ...written, earlier: [[1, at(18, 9, 12)], [2, at(20, 16, 40)]].map(([version, when]) => ({ version, at: when, ...written, manuscripts: {} })) }
+      : { version: 0, ...nothing, earlier: [] }),
+  };
+  const file = layoutPath(app.fixture.projectDir, "applicationFolder", "voice.json");
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify(record));
+  if (state !== "texts") return;
+  // The texts the dialog lists are those of the mockup; which ones the fixture has decides nothing here.
+  const words: Record<string, number> = { "main.tex": 4180, "thesis-chapter-3.tex": 9640 };
+  const row = { libraryId: "main", libraryName: "Fatigue of composites", sourceId: "S-0001", citeKey: "key", pdf: "attached", searchable: "full_text", workKind: "article", attachments: [] };
+  const rows = [
+    { ...row, qualifiedRef: "main:S-0001", title: "Fatigue life prediction of composite joints under variable amplitude loading", firstAuthor: "Okonkwo, A.", year: 2019 },
+    { ...row, qualifiedRef: "main:S-0002", title: "Size effects in the static strength of adhesive joints", firstAuthor: "Brandt, L.", year: 2021 },
+    { ...row, qualifiedRef: left.id, title: left.title, libraryName: "Lab library" },
+  ];
+  const handle = app.server.handle.bind(app.server);
+  app.server.handle = async (request, ...rest) => {
+    const { method, params } = request as { method: string; params: { path?: string; searchable?: string } };
+    const answer = await handle(method === "voice.words" ? { ...(request as object), params: { path: app.fixture.manuscript } } : request, ...rest);
+    if (!answer.ok) return answer;
+    if (method === "manuscript.list") (answer.result as { files: object[] }).files = [];
+    if (method === "voice.words") answer.result = { path: params.path, words: words[params.path ?? ""] };
+    if (method === "library.sources" && params.searchable === "full_text") answer.result = { total: rows.length, rows };
+    return answer;
+  };
+}
 
 /** What the models used this month, as settings-models.html draws it: [kind of work, tokens, cost in dollars]. */
 export async function seedUsage(app: LibraryApp, used: readonly (readonly [string, number, number?])[] = USED): Promise<void> {
@@ -126,6 +181,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     for (const word of ["Basquin", "delamination", "GFRP", "spectrum-loaded", "strain-gauge"]) await app.call("manuscript.grammar.addWord", { word });
   }
   if (screen.startsWith("Settings project")) await seedProject(app, screen);
+  if (screen.startsWith("Settings project voice")) await seedVoice(app, screen.endsWith("few") ? "few" : screen.endsWith("texts") ? "texts" : "written");
   if (screen.startsWith("Settings about")) {
     await seedGrammarParity(app);
     await seedDisk(app);
@@ -147,7 +203,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     const handle = app.server.handle.bind(app.server);
     app.server.handle = async (request, ...rest) => {
       const answer = await handle(request, ...rest);
-      if ((request as { method: string }).method === "startup.readiness" && answer.ok) (answer.result as { sandbox: { available: boolean } }).sandbox.available = !screen.endsWith("open");
+      if ((request as { method: string }).method === "startup.readiness" && answer.ok) (answer.result as { sandbox: object }).sandbox = screen.endsWith("open") ? { available: false, problem: "missing" } : screen.endsWith("forbidden") ? { available: false, problem: "forbidden" } : { available: true };
       return answer;
     };
     const grant = (answers: readonly object[]) => JSON.stringify({ grants: answers.map((answer) => ({ ...answer, grantedAt: "2026-10-22T10:00:00.000Z" })) });
@@ -179,6 +235,8 @@ export async function driveSettings(page: Page, screen: string, byHand?: () => P
     await expect(page.getByRole("alert")).toContainText("This text was changed in the file");
   }
   if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
+  // The texts are counted before the dialog opens.
+  if (screen === "Settings project voice texts") await expect(page.getByRole("dialog", { name: "Learn how it is written" })).toBeVisible();
   if (state?.item !== undefined) await page.getByRole("menuitem", { name: state.item }).click();
   if (screen === "Settings models find") {
     // The mockup shows what a search found.

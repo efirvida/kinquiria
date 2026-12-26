@@ -246,6 +246,11 @@ export class RuntimeSandbox implements Sandbox {
     }
     return this.works;
   }
+  /** Why nothing runs isolated here: the programs are missing, or they are here and the system does not let them work. */
+  async problem(): Promise<"missing" | "forbidden" | undefined> {
+    if (await this.available()) return undefined;
+    return (await this.installed()) ? "forbidden" : "missing";
+  }
   private async installed(): Promise<boolean> {
     if (process.platform !== "linux") return false;
     const check = await SandboxManager.checkDependenciesAsync();

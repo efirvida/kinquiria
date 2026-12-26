@@ -10,7 +10,11 @@ import { Block, PageHead, Say, SetDialog } from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
 
-function IsolateSteps({ onClose }: { onClose(): void }) {
+/** The profile that lets bubblewrap, and nothing else, make what Ubuntu forbids to every program (its release notes show the form). */
+const ALLOW =
+  "printf 'abi <abi/4.0>,\\ninclude <tunables/global>\\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\\n  userns,\\n}\\n' | sudo tee /etc/apparmor.d/bwrap";
+
+function IsolateSteps({ forbidden, onClose }: { forbidden: boolean; onClose(): void }) {
   return (
     <SetDialog
       id="dlg-isolate"
@@ -18,17 +22,32 @@ function IsolateSteps({ onClose }: { onClose(): void }) {
       onClose={onClose}
     >
       <p className="dlg-text">
-        <Trans>
-          The application needs bubblewrap, a small program your system installs. In a terminal, for
-          example:
-        </Trans>
+        {forbidden ? (
+          <Trans>
+            The application needs bubblewrap. It is installed, and the system does not let it work:
+            Ubuntu 24.04 and later forbid it. In a terminal:
+          </Trans>
+        ) : (
+          <Trans>
+            The application needs bubblewrap, a small program your system installs. In a terminal,
+            for example:
+          </Trans>
+        )}
       </p>
       <ol className="set-steps">
-        <li>
-          <Trans>Install it:</Trans>
-          <code className="mono">sudo dnf install bubblewrap</code>
-          <code className="mono">sudo apt install bubblewrap</code>
-        </li>
+        {forbidden ? (
+          <li>
+            <Trans>Allow bubblewrap, and no other program:</Trans>
+            <code className="mono">{ALLOW}</code>
+            <code className="mono">sudo systemctl reload apparmor</code>
+          </li>
+        ) : (
+          <li>
+            <Trans>Install it:</Trans>
+            <code className="mono">sudo dnf install bubblewrap</code>
+            <code className="mono">sudo apt install bubblewrap</code>
+          </li>
+        )}
         <li>
           <Trans>Come back here. The application checks again by itself.</Trans>
         </li>
@@ -55,6 +74,7 @@ function Isolation() {
     return () => window.removeEventListener("focus", reload);
   }, [reload]);
   const isolated = found.data?.sandbox.available;
+  const forbidden = found.data?.sandbox.problem === "forbidden";
   return (
     <Block id="isolation" title={t`Isolation`}>
       <ul className="rows card" aria-label={t`Isolation`}>
@@ -96,7 +116,11 @@ function Isolation() {
               </p>
               {asked && !loading && (
                 <p className="say" role="status">
-                  <Trans>Checked now: bubblewrap is still not installed.</Trans>
+                  {forbidden ? (
+                    <Trans>Checked now: the system still does not let bubblewrap work.</Trans>
+                  ) : (
+                    <Trans>Checked now: bubblewrap is still not installed.</Trans>
+                  )}
                 </p>
               )}
             </div>
@@ -127,6 +151,7 @@ function Isolation() {
       </ul>
       {steps && isolated !== true && (
         <IsolateSteps
+          forbidden={forbidden}
           onClose={() => {
             setSteps(false);
             if (place === "isolate")

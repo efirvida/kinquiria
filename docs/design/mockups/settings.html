@@ -86,6 +86,7 @@
             <ul class="rows card" aria-label="Isolation">
               <li data-s="isolated"><div class="grow"><p class="row-title">The agent’s commands run isolated</p><p class="meta">They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them.</p></div><div class="acts"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>On</span></div></li>
               <li data-s="not-isolated"><div class="grow"><p class="row-title">The agent’s commands cannot run isolated here</p><p class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>So the agent does not run commands. Everything else works. Notebook cells run with your own rights.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-open=dlg-isolate>Show how to fix it…</button><button class="btn btn-sm btn-ghost" type="button" data-say="Checked now: bubblewrap is still not installed.">Check again</button></div></li>
+              <li data-s="forbidden"><div class="grow"><p class="row-title">The agent’s commands cannot run isolated here</p><p class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>So the agent does not run commands. Everything else works. Notebook cells run with your own rights.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-open=dlg-allow>Show how to fix it…</button><button class="btn btn-sm btn-ghost" type="button" data-say="Checked now: the system still does not let bubblewrap work.">Check again</button></div></li>
               <li data-s="windows"><div class="grow"><p class="row-title">The agent’s commands run partly isolated</p><p class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>On Windows they run under an account of their own. Hosts are limited for all of them together, not one by one. Notebook cells run with your own rights.</span></p></div><div class="acts"><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-lock-open"/></svg>Partly</span></div></li>
             </ul>
           </section>
@@ -168,9 +169,16 @@
   <ol class="set-steps"><li>Install it:<code class="mono">sudo dnf install bubblewrap</code><code class="mono">sudo apt install bubblewrap</code></li><li>Come back here. The application checks again by itself.</li></ol>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Done</button></div>
 </section></div>
+<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-allow" role="dialog" aria-modal="true" aria-labelledby="dlg-allow-t">
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="dlg-allow-t">Let the agent’s commands run isolated</h2>
+  <p class="dlg-text">The application needs bubblewrap. It is installed, and the system does not let it work: Ubuntu 24.04 and later forbid it. In a terminal:</p>
+  <ol class="set-steps"><li>Allow bubblewrap, and no other program:<code class="mono">printf 'abi &lt;abi/4.0>,\ninclude &lt;tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' | sudo tee /etc/apparmor.d/bwrap</code><code class="mono">sudo systemctl reload apparmor</code></li><li>Come back here. The application checks again by itself.</li></ol>
+  <div class="dialog-actions"><button class="btn" type="button" data-close>Done</button></div>
+</section></div>
 <script src="setup-items.js"></script>
 <script>
-/* #not-isolated and #windows show the other two states of isolation. */
+/* #not-isolated, #forbidden and #windows show the other states of isolation. */
 document.getElementById('forget-all').addEventListener('click', (e) => { document.querySelectorAll('#remembered [data-drop]').forEach((b) => b.click()); e.currentTarget.hidden = true; });
 </script>
 <script src="settings.js"></script>

@@ -44,8 +44,8 @@ export const startupReadiness = object({
       object({ name: nonEmpty(), how: oneOf(["account", "key", "address"] as const) }),
     ),
   }),
-  /** The isolation the agent's commands run in (bubblewrap on Linux). */
-  sandbox: object({ available: bool() }),
+  /** The isolation the agent's commands run in (bubblewrap on Linux); `forbidden`: it is installed and the system stops it. */
+  sandbox: object({ available: bool() }, { problem: oneOf(["missing", "forbidden"] as const) }),
   pixi: object({ found: bool() }, { version: nonEmpty(), managed: bool(), release }),
   /** The way a build would take: LaTeX on the PATH, else the Tectonic the app manages. */
   tex: object(

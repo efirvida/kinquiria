@@ -331,10 +331,11 @@ test("Notifications: a step of the list, the table of channels and quiet hours a
 
 test("Permissions says when commands cannot run isolated, how to fix it, and checks again", async ({ page, app }) => {
   let available = false;
+  let problem = "missing";
   const real = app.server.handle.bind(app.server);
   app.server.handle = async (request) => {
     const answer = await real(request);
-    if ((request as { method: string }).method === "startup.readiness" && answer.ok) (answer.result as { sandbox: object }).sandbox = { available };
+    if ((request as { method: string }).method === "startup.readiness" && answer.ok) (answer.result as { sandbox: object }).sandbox = available ? { available } : { available, problem };
     return answer;
   };
   await openApp(page, app, "#/settings/permissions");
@@ -345,6 +346,13 @@ test("Permissions says when commands cannot run isolated, how to fix it, and che
   await page.getByRole("button", { name: "Done" }).click();
   await isolation.getByRole("button", { name: "Check again" }).click();
   await expect(isolation).toContainText("Checked now: bubblewrap is still not installed.");
+  // Installed, and stopped by the system: another way out, which allows this program and no other.
+  problem = "forbidden";
+  await isolation.getByRole("button", { name: "Check again" }).click();
+  await expect(isolation).toContainText("Checked now: the system still does not let bubblewrap work.");
+  await isolation.getByRole("button", { name: "Show how to fix it…" }).click();
+  await expect(page.getByRole("dialog", { name: "Let the agent’s commands run isolated" })).toContainText("sudo tee /etc/apparmor.d/bwrap");
+  await page.getByRole("button", { name: "Done" }).click();
   available = true;
   await isolation.getByRole("button", { name: "Check again" }).click();
   await expect(isolation).toContainText("The agent’s commands run isolated");

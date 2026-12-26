@@ -64,6 +64,7 @@ test("an empty computer reports nothing found, and the look writes and fetches n
     assert.equal(found.grammar.installed, false);
     assert.equal(found.grammar.release?.host, "github.com");
     assert.equal(typeof found.sandbox.available, "boolean");
+    assert.equal(found.sandbox.problem === undefined, found.sandbox.available);
     // Read-only: no folder was created for the look.
     assert.deepEqual(readdirSync(root).sort(), ["bin"]);
   });

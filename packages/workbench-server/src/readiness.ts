@@ -44,7 +44,7 @@ export async function readReadiness(services: {
     services.environments.locatePixi(),
     services.toolchain({ refresh: true }),
     services.ltex.status(),
-    new RuntimeSandbox().available().catch(() => false),
+    new RuntimeSandbox().problem().catch(() => "missing" as const),
     pluginsKnown,
   ]);
   const { route, managed } = latex;
@@ -61,7 +61,7 @@ export async function readReadiness(services: {
         .providers.filter((provider) => provider.status === "Connected")
         .map((provider) => ({ name: provider.name, how: HOW[provider.authMethod] })),
     },
-    sandbox: { available: sandbox },
+    sandbox: { available: sandbox === undefined, ...given("problem", sandbox) },
     pixi: {
       found: pixi.found,
       ...given("version", pixi.version),
