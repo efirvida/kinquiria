@@ -402,3 +402,52 @@ test("a histogram says between which values each bar counts; bars of names or of
   assert.match(chartPaperCsv(counted, axes), /^Life \(h\),±,From,To,Specimens,±\n/);
   assert.ok(!chartCsv({ ...counted, kind: "bars" }, axes, "Figure 2").includes("x_low"));
 });
+
+test("a box plot gives the median with its quartiles and whiskers, and no median where none was seen", () => {
+  const box = {
+    quartiles: [180, 280],
+    low: 330,
+    high: 130,
+    made: "tightened",
+    sides: [100, 200],
+  } as const;
+  const plot: Chart = {
+    kind: "boxes",
+    x: {
+      label: "Batch",
+      scale: "category",
+      known: [
+        { at: [150, 380], value: "A" },
+        { at: [350, 380], value: "B" },
+      ],
+    },
+    y: {
+      label: "Life (h)",
+      scale: "linear",
+      known: [
+        { at: [90, 380], value: "0" },
+        { at: [90, 80], value: "30" },
+      ],
+    },
+    series: [
+      {
+        name: "All",
+        axis: "y",
+        points: [
+          { ...box, at: [150, 230] },
+          { ...box, at: [350, 230], unseen: true },
+        ],
+      },
+    ],
+  };
+  const axes = readChart(plot);
+  assert.ok("straight" in axes);
+  const rows = chartCsv(plot, axes, "Figure 3").trim().split("\n");
+  assert.equal(
+    rows[0],
+    "series,x,y,x_uncertainty,y_uncertainty,y_q1,y_q3,y_low,y_high,estimated_from",
+  );
+  assert.match(rows[1] ?? "", /^All,A,15,,[\d.]+,10,20,5,25,/);
+  assert.match(rows[2] ?? "", /^All,B,,,,10,20,5,25,/);
+  assert.match(chartPaperCsv(plot, axes), /^Batch,Life \(h\),±,Q1,Q3,From,To\n/);
+});

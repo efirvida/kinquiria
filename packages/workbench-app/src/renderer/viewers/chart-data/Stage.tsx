@@ -1,4 +1,10 @@
-import { type Area, type ChartFile, curveOf, type Place } from "@kinquiria/formats";
+import {
+  type Area,
+  type ChartFile,
+  type ChartPoint,
+  curveOf,
+  type Place,
+} from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
 import { type PointerEvent as Pointer, type RefObject, useEffect, useMemo, useState } from "react";
 import { type AxisName, knownName, type PointAt } from "./chart-edit";
@@ -381,13 +387,15 @@ export function Stage(props: StageProps) {
                   trace.knots.map((at, i) => knot(at, i))}
                 {mode !== "look" &&
                   one.points.map(
-                    ({ at, bar }, point) =>
-                      bar && (
+                    ({ at, bar, sides, quartiles }, point) =>
+                      (bar || (sides && quartiles)) && (
                         // biome-ignore lint/suspicious/noArrayIndexKey: a point has no name but its order in its series
                         <g key={point}>
-                          {box([at[0] - bar[0], bar[1]], [at[0] + bar[0], at[1]], "bar")}
+                          {bar
+                            ? box([at[0] - bar[0], bar[1]], [at[0] + bar[0], at[1]], "bar")
+                            : box([sides![0], quartiles![0]], [sides![1], quartiles![1]], "bar")}
                           {size(
-                            [at[0] + bar[0] + 6 * unit, at[1] + 4 * unit],
+                            [(bar ? at[0] + bar[0] : sides![1]) + 6 * unit, at[1] + 4 * unit],
                             props.valueOf({ series, point }),
                             "value",
                           )}
@@ -401,13 +409,13 @@ export function Stage(props: StageProps) {
           <g className="cd-over">
             {chart.series.flatMap((one, series) =>
               one.points.flatMap((point, i) => [
-                ...(point.low !== undefined && point.high !== undefined
+                ...(point.low !== undefined || point.high !== undefined
                   ? [
                       <path
                         // biome-ignore lint/suspicious/noArrayIndexKey: a point has no name but its order in its series
                         key={`${series}-${i}-bar`}
                         className="cd-whisker"
-                        d={`M${point.at[0]} ${point.high}V${point.low}`}
+                        d={whiskers(point)}
                         vectorEffect="non-scaling-stroke"
                       />,
                     ]
@@ -463,6 +471,12 @@ export function Stage(props: StageProps) {
     </>
   );
 }
+
+/** From one end to the other; a box that has only one whisker begins at itself. */
+const whiskers = ({ at, high, low, quartiles }: ChartPoint): string =>
+  quartiles
+    ? `M${at[0]} ${high ?? quartiles[0]}V${quartiles[0]}M${at[0]} ${quartiles[1]}V${low ?? quartiles[1]}`
+    : `M${at[0]} ${high ?? at[1]}V${low ?? at[1]}`;
 
 /** Straight across, or straight up. */
 const squared = (from: Place, to: Place): Place =>

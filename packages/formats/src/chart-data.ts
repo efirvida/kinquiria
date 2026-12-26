@@ -22,7 +22,7 @@ export interface ChartAxis {
   readonly known: readonly KnownValue[];
 }
 
-export type ChartKind = "points" | "lines" | "bars" | "histogram";
+export type ChartKind = "points" | "lines" | "bars" | "histogram" | "boxes";
 /** A histogram is drawn as bars; what is read of it is also where each one begins and ends. */
 export const hasBars = (kind: ChartKind): boolean => kind === "bars" || kind === "histogram";
 
@@ -35,6 +35,10 @@ export interface ChartPoint {
   readonly bar?: Place;
   /** The two sides of the bar whose end it is, across the picture, when they are seen. */
   readonly sides?: readonly [left: number, right: number];
+  /** It is the median of a box: the heights of the two ends of the box. */
+  readonly quartiles?: readonly [upper: number, lower: number];
+  /** The median is not seen in the box: until a person puts it, the point is only the middle of the box and has no value. */
+  readonly unseen?: true;
   /** It is on the line that a person drew over the series, and changes with it (`chart-trace.ts`). */
   readonly traced?: true;
   /** A person said that it is hard to read. */
@@ -323,6 +327,9 @@ export interface ChartValue {
   readonly yHigh: number | undefined;
   /** The interval that a bar of a histogram counts. */
   readonly xLow?: number;
+  /** The quartiles of a box; its whiskers are `yLow` and `yHigh`. */
+  readonly q1?: number;
+  readonly q3?: number;
   readonly xHigh?: number;
   readonly hard: boolean;
 }
@@ -365,13 +372,22 @@ export function pointValue(read: ReadChart, series: ChartSeries, point: ChartPoi
   return {
     series: series.name,
     x: read.x.value(across),
-    y: axis.value(down),
+    y: point.unseen ? "" : axis.value(down),
     xUncertainty: read.x.uncertainty(across, pixels(read.x)),
-    yUncertainty: axis.uncertainty(down, pixels(axis, point.spread)),
+    yUncertainty: point.unseen ? undefined : axis.uncertainty(down, pixels(axis, point.spread)),
+    ...quartilesOf(point.quartiles?.map(end)),
     yLow: end(point.low),
     yHigh: end(point.high),
     hard: point.hard === true,
   };
+}
+
+/** The lower and the upper one, whichever way the axis goes. */
+function quartilesOf(ends: readonly (number | undefined)[] = []): Pick<ChartValue, "q1" | "q3"> {
+  const [one, other] = ends;
+  return one === undefined || other === undefined
+    ? {}
+    : { q1: Math.min(one, other), q3: Math.max(one, other) };
 }
 
 /** Between which values a bar of a histogram counts, from its sides, or from the box that a person drew over it. */
@@ -433,6 +449,7 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
   const values = valuesOf(chart, read);
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
   const intervals = values.some((value) => value.xLow !== undefined);
+  const boxes = values.some((value) => value.q1 !== undefined);
   const hard = values.some((value) => value.hard);
   const axes = new Map(chart.series.map((series) => [series.name, series.axis]));
   const head = [
@@ -442,6 +459,7 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
     "x_uncertainty",
     "y_uncertainty",
     ...(intervals ? ["x_low", "x_high"] : []),
+    ...(boxes ? ["y_q1", "y_q3"] : []),
     ...(bars ? ["y_low", "y_high"] : []),
     ...(hard ? ["hard_to_read"] : []),
     "estimated_from",
@@ -458,6 +476,7 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
       unsure(value.xUncertainty, chart.x.scale),
       unsure(value.yUncertainty, y),
       ...(intervals ? [side(value.xLow), side(value.xHigh)] : []),
+      ...(boxes ? [end(value.q1), end(value.q3)] : []),
       ...(bars ? [end(value.yLow), end(value.yHigh)] : []),
       ...(hard ? [value.hard ? "yes" : ""] : []),
       csvCell(from),
@@ -493,7 +512,8 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
   ].flatMap((side) => {
     const own = values.filter(side.has);
     const bars = own.some(({ yLow, yHigh }) => yLow !== undefined || yHigh !== undefined);
-    return own.length === 0 ? [] : [{ ...side, bars }];
+    const boxes = own.some(({ q1 }) => q1 !== undefined);
+    return own.length === 0 ? [] : [{ ...side, bars, boxes }];
   });
   const unsureX = values.some(({ x }) => typeof x !== "string");
   const intervals = values.some(({ xLow }) => xLow !== undefined);
@@ -502,9 +522,10 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
     chart.x.label || "x",
     ...(unsureX ? ["±"] : []),
     ...(intervals ? ["From", "To"] : []),
-    ...sides.flatMap(({ axis, name, bars }) => [
+    ...sides.flatMap(({ axis, name, bars, boxes }) => [
       axis.label || name,
       "±",
+      ...(boxes ? ["Q1", "Q3"] : []),
       ...(bars ? ["From", "To"] : []),
     ]),
   ];
@@ -517,13 +538,15 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
           side === undefined ? "" : printed(side, value.xUncertainty, chart.x.scale),
         )
       : []),
-    ...sides.flatMap(({ axis: { scale }, has, bars }) => {
-      if (!has(value)) return Array.from({ length: bars ? 4 : 2 }, () => "");
+    ...sides.flatMap(({ axis: { scale }, has, bars, boxes }) => {
+      if (!has(value))
+        return Array.from({ length: 2 + (boxes ? 2 : 0) + (bars ? 2 : 0) }, () => "");
       const end = (one: number | undefined) =>
         one === undefined ? "" : printed(one, value.yUncertainty, scale);
       return [
         printed(value.y, value.yUncertainty, scale),
         plusMinus(value.y, value.yUncertainty, scale),
+        ...(boxes ? [end(value.q1), end(value.q3)] : []),
         ...(bars ? [end(value.yLow), end(value.yHigh)] : []),
       ];
     }),

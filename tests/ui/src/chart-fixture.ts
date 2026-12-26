@@ -85,6 +85,51 @@ export const barsPicture = (): Buffer =>
     });
     for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
   });
+/** Three batches (chart-data.html #data-boxes): lower whisker, quartile, median, quartile and upper whisker. */
+export const BOXES = [["A", 40, 72, 96, 118, 160], ["B", 58, 90, 112, 141, 178], ["C", 22, 48, 63, 88, 120]] as const;
+export const boxTop = (value: number) => 380 - value * 1.6;
+export const boxMiddle = (i: number) => 188 + i * 160;
+/** `blind`: the batch whose median is not drawn. */
+export const boxesPicture = (blind?: number): Buffer =>
+  png((dot) => {
+    const across = (y: number, x: number, half: number) => {
+      for (let i = x - half; i <= x + half; i++) dot(i, Math.round(y), BLACK);
+    };
+    const up = (x: number, a: number, b: number) => {
+      for (let y = Math.round(boxTop(b)); y <= Math.round(boxTop(a)); y++) dot(x, y, BLACK);
+    };
+    BOXES.forEach(([, low, q1, median, q3, high], i) => {
+      const x = boxMiddle(i);
+      for (const value of [low, high]) across(boxTop(value), x, 18);
+      for (const value of i === blind ? [q1, q3] : [q1, median, q3]) across(boxTop(value), x, 36);
+      up(x, low, q1);
+      up(x, q3, high);
+      for (const side of [x - 36, x + 36]) up(side, q1, q3);
+    });
+    for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
+  });
+export const BOX_AXES = {
+  kind: "boxes",
+  x: { label: "Batch", scale: "category", known: BOXES.map(([value], i) => ({ at: [boxMiddle(i), 380], value })) },
+  y: { label: "Life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "200" }] },
+  series: [{ name: "Life", axis: "y", points: [] }],
+};
+/** The same, with its boxes read. */
+export const BOX_PLOT = {
+  ...BOX_AXES,
+  series: [{
+    name: "Life",
+    axis: "y",
+    points: BOXES.map(([, low, q1, median, q3, high], i) => ({
+      at: [boxMiddle(i), boxTop(median)],
+      made: "tightened",
+      sides: [boxMiddle(i) - 36, boxMiddle(i) + 36],
+      quartiles: [boxTop(q3), boxTop(q1)],
+      low: boxTop(low),
+      high: boxTop(high),
+    })),
+  }],
+};
 /** Specimens by their life, in intervals of 25 kcycles (chart-data.html #data-histogram): two neighbours have one height. */
 export const COUNTS = [2, 5, 11, 17, 17, 9, 4, 1] as const;
 const countTop = (count: number) => 380 - count * 17;

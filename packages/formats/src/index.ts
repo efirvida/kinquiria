@@ -8,6 +8,7 @@ export {
   viewerFormat,
 } from "./associations.js";
 export { type PrintedWord, proposeAxes } from "./chart-axes.js";
+export { type FoundBox, findBox } from "./chart-box.js";
 export {
   type AxisProblem,
   type Chart,

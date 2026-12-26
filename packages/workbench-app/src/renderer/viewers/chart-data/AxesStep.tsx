@@ -90,14 +90,16 @@ export function AxesStep(props: AxesProps) {
       )}
       {!waiting && (
         <>
-          <label className="fx-remember">
-            <input
-              type="checkbox"
-              checked={chart.errorBars === true}
-              onChange={({ target }) => change({ ...chart, errorBars: target.checked })}
-            />{" "}
-            {hasBars(chart.kind) ? t`The bars have error bars` : t`The points have error bars`}
-          </label>
+          {chart.kind !== "boxes" && (
+            <label className="fx-remember">
+              <input
+                type="checkbox"
+                checked={chart.errorBars === true}
+                onChange={({ target }) => change({ ...chart, errorBars: target.checked })}
+              />{" "}
+              {hasBars(chart.kind) ? t`The bars have error bars` : t`The points have error bars`}
+            </label>
+          )}
           <div className="cd-actions">
             <button
               className="btn btn-sm btn-ghost"

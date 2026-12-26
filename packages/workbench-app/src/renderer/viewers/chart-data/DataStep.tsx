@@ -37,6 +37,7 @@ export function DataStep({
     ]),
   );
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
+  const boxes = values.some((value) => value.q1 !== undefined);
   const intervals = values.some((value) => value.xLow !== undefined);
   return (
     <section className="cd-group" aria-labelledby={id}>
@@ -57,6 +58,12 @@ export function DataStep({
               {intervals && <Ends />}
               <th scope="col">{chart.y.label || "y"}</th>
               <th scope="col">±</th>
+              {boxes && (
+                <>
+                  <th scope="col">Q1</th>
+                  <th scope="col">Q3</th>
+                </>
+              )}
               {bars && <Ends />}
             </tr>
           </thead>
@@ -86,6 +93,12 @@ export function DataStep({
                   )}
                   <td>{shownValue(value.y, value.yUncertainty, scale)}</td>
                   <td className="unc">{shownUncertainty(value.y, value.yUncertainty, scale)}</td>
+                  {boxes && (
+                    <>
+                      <td>{end(value.q1)}</td>
+                      <td>{end(value.q3)}</td>
+                    </>
+                  )}
                   {bars && (
                     <>
                       <td>{end(value.yLow)}</td>

@@ -9,6 +9,7 @@ import type {
   Colour,
   FitForm,
   Found,
+  FoundBox,
   KnownValue,
   Pixels,
   Place,
@@ -115,7 +116,7 @@ export const movePoint = (chart: ChartFile, { series, point }: PointAt, at: Plac
   changeSeries(chart, series, {
     points: points(chart, series).map((one, i) => {
       if (i !== point) return one;
-      const { spread: _, sides, ...rest } = one;
+      const { spread: _, unseen: __, sides, ...rest } = one;
       const by = at[0] - one.at[0];
       return {
         ...rest,
@@ -211,14 +212,44 @@ export const addBar = (chart: ChartFile, series: number, base: Place, end: Place
     ],
   });
 
-/** An error bar dragged from its point: the same to both sides at first, and then each side by itself. */
+/** A box of a box plot, on the lines that were found where it was drawn, or as it was drawn when there are none. */
+export function addBox(
+  chart: ChartFile,
+  series: number,
+  from: Place,
+  to: Place,
+  found: FoundBox | undefined,
+): ChartFile {
+  const order = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)] as const;
+  const { median, ...box } = found ?? {
+    sides: order(from[0], to[0]),
+    quartiles: order(from[1], to[1]),
+  };
+  return changeSeries(chart, series, {
+    points: [
+      ...points(chart, series),
+      {
+        ...box,
+        at: [
+          (box.sides[0] + box.sides[1]) / 2,
+          median ?? (box.quartiles[0] + box.quartiles[1]) / 2,
+        ],
+        made: found ? "tightened" : "hand",
+        ...(median === undefined && { unseen: true as const }),
+      },
+    ],
+  });
+}
+
+/** An error bar dragged from its point: the same to both sides at first, and then each side by itself. The two whiskers
+ * of a box are never the same by themselves. */
 export const withErrorBar = (chart: ChartFile, { series, point }: PointAt, to: number): ChartFile =>
   changeSeries(chart, series, {
     points: points(chart, series).map((one, i) => {
       if (i !== point) return one;
       const y = one.at[1];
-      const { low, high } = one;
-      if (low !== undefined && high !== undefined)
+      const { low, high, quartiles } = one;
+      if (quartiles || (low !== undefined && high !== undefined))
         return to < y ? { ...one, high: to } : { ...one, low: to };
       const by = Math.abs(to - y);
       return { ...one, high: y - by, low: y + by };

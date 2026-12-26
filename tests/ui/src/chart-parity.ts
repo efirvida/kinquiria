@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { BAR_AXES, barsPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
 import { button, openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -53,6 +53,11 @@ export async function press(page: Page, x: number, y: number): Promise<void> {
   const box = (await page.locator(".cd-pic").boundingBox())!;
   await page.mouse.click(box.x + (x * box.width) / 660, box.y + (y * box.height) / 440);
 }
+/** A box as a hand draws over it: some pixels from its corners. */
+export const overBox = (i: number): [[number, number], [number, number]] => {
+  const [, , q1, , q3] = BOXES[i]!;
+  return [[boxMiddle(i) - 39, boxTop(q3) + 3], [boxMiddle(i) + 34, boxTop(q1) - 2]];
+};
 /** Five places along the line of the authors, each some pixels away from it, as a hand puts them. */
 export const HAND = [9, -8, 8, -8, 9].map((off, i): [number, number] => {
   const cycles = 10 ** (3.4 + i * 0.82);
@@ -158,6 +163,11 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
   }),
   state("data", {}),
   state("data-histogram", HISTOGRAM, async () => {}, histogramPicture()),
+  state("data-boxes", BOX_PLOT, async () => {}, boxesPicture()),
+  state("draw-box", BOX_AXES, async (page) => {
+    await step(page, "Series");
+    for (const i of [0, 1]) await drag(page, ...overBox(i));
+  }, boxesPicture()),
   state("saved", {}, async (page) => {
     await button(page, "Save as CSV").click();
     await button(page, "Open the table").waitFor();

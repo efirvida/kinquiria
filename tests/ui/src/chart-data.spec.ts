@@ -2,8 +2,8 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { COUNTS, HISTOGRAM_AXES, histogramPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
-import { drag, HAND } from "./chart-parity.ts";
+import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
@@ -453,6 +453,36 @@ test("the bars of a histogram are found with the values each one counts between,
     expect(Math.abs(Number(row[at("x_low")]) - i * 25)).toBeLessThanOrEqual(Number(row[at("x_uncertainty")]));
     expect(Math.abs(Number(row[at("x_high")]) - (i + 1) * 25)).toBeLessThanOrEqual(Number(row[at("x_uncertainty")]));
   });
+});
+
+test("a box plot is read by drawing over its boxes, and a median that is not seen is left empty until it is put", async ({ page, app }) => {
+  writeChart(app, { ...BOX_AXES, kind: "points" }, boxesPicture(1));
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByLabel("Kind of chart", { exact: true }).last().selectOption({ label: "Box plot" });
+  await button(page, "Next: series").click();
+  for (const i of [0, 1, 2]) await drag(page, ...overBox(i));
+  const missing = page.getByText("The median of one box is not seen");
+  await expect(missing).toBeVisible();
+  await expect(page.locator(".cd-unsure")).toHaveCount(1);
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows.map((row) => row[at("x")])).toEqual(["A", "B", "C"]);
+  BOXES.forEach(([, low, q1, median, q3, high], i) => {
+    const row = rows[i]!;
+    for (const [name, value] of [["y_low", low], ["y_q1", q1], ["y_q3", q3], ["y_high", high]] as const)
+      expect(Math.abs(Number(row[at(name)]) - value), `${name} of ${i}`).toBeLessThan(1);
+    if (i === 1) expect(row[at("y")]).toBe("");
+    else expect(Math.abs(Number(row[at("y")]) - median)).toBeLessThan(1);
+  });
+  // The person puts it: the mark goes from the middle of the box to where the median is.
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series", exact: true }).click();
+  await button(page, "Move points and lines").click();
+  const [, , q1, median, q3] = BOXES[1];
+  await drag(page, [boxMiddle(1), boxTop((q1 + q3) / 2)], [boxMiddle(1), boxTop(median)]);
+  await expect(missing).toHaveCount(0);
+  await expect(page.locator(".cd-unsure")).toHaveCount(0);
 });
 
 test("two places are measured in the values of the axes, and kept as a note without touching the data", async ({ page, app }) => {

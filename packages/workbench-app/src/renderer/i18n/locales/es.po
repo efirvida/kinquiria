@@ -3170,6 +3170,10 @@ msgstr "{unlisted} más: búscalas por su nombre."
 msgid "{unlooked} not checked"
 msgstr "{unlooked} sin comprobar"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{unseen, plural, one {The median of one box is not seen: move its mark to it. Until then the table leaves it empty.} other {The medians of # boxes are not seen: move their marks to them. Until then the table leaves them empty.}}"
+msgstr "{unseen, plural, one {No se ve la mediana de una caja: mueve su marca hasta ella. Mientras tanto la tabla la deja vacía.} other {No se ven las medianas de # cajas: mueve sus marcas hasta ellas. Mientras tanto la tabla las deja vacías.}}"
+
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "{unsure, plural, one {# inconclusive} other {# inconclusive}}"
 msgstr "{unsure, plural, one {# no concluyente} other {# no concluyentes}}"
@@ -5999,6 +6003,14 @@ msgstr "Ambos"
 msgid "Both records"
 msgstr "Los dos registros"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Box"
+msgstr "Caja"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Box plot"
+msgstr "Diagrama de cajas"
+
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Bring back"
 msgstr "Recuperar"
@@ -7011,6 +7023,10 @@ msgstr "Haz clic en un valor conocido del eje vertical"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click along the curve of {name}, from one end to the other, where it bends. Enter ends it. It is tightened to the drawing after, if you want."
 msgstr "Haz clic a lo largo de la curva de {name}, de un extremo al otro, donde se dobla. Intro la termina. Después, si quieres, se ajusta al dibujo."
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Click each point of {name} that is outside the whiskers. The boxes are drawn with their own tool."
+msgstr "Haz clic en cada punto de {name} que quede fuera de los bigotes. Las cajas se dibujan con su propia herramienta."
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click each point of {name}. The arrow keys move the last one by a pixel."
@@ -8405,6 +8421,10 @@ msgstr "Arrastra de un lugar a otro. Dice cuánto los separa en los valores de l
 msgid "Drag from the base of a bar to its end. The end is what counts; drag from the end to draw its error bar."
 msgstr "Arrastra de la base de una barra a su extremo. Lo que cuenta es el extremo; arrastra desde él para dibujar su barra de error."
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag over a box, from one corner to the other. Its median and its whiskers are read on the drawing; drag from the median to draw a whisker again."
+msgstr "Arrastra sobre una caja, de una esquina a la otra. La mediana y los bigotes se leen en el dibujo; arrastra desde la mediana para volver a dibujar un bigote."
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Drag over one chart"
 msgstr "Arrastra sobre un gráfico"
@@ -8432,6 +8452,10 @@ msgstr "Arrastra para cambiar el orden"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Draw a bar"
 msgstr "Dibujar una barra"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Draw a box"
+msgstr "Dibujar una caja"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Draw a curve"

@@ -8,6 +8,7 @@ import {
   chartTablePath,
   figureOf,
   findBars,
+  findBox,
   findErrorBar,
   findIntervals,
   findLine,
@@ -43,6 +44,7 @@ import { AxesStep } from "./AxesStep";
 import {
   type AxisName,
   addBar,
+  addBox,
   addPoint,
   asFound,
   changeKnown,
@@ -345,13 +347,20 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       setNoted(undefined);
     } else if (series < 0) return;
     else if (mode === "bar")
-      change(point ? withErrorBar(chart, point, to[1]) : addBar(chart, series, from, to));
+      change(
+        point
+          ? withErrorBar(chart, point, to[1])
+          : boxes
+            ? addBox(chart, series, from, to, picture && findBox(picture.pixels, area, from, to))
+            : addBar(chart, series, from, to),
+      );
     else if (open || first) drawTo(to);
     else {
       setMissed(false);
       change(withTrace(chart, series, newLine([from, to])));
     }
   };
+  const boxes = chart.kind === "boxes";
   const lookForBars = chart.kind === "histogram" ? findIntervals : findBars;
   const likeThese = () => {
     const own = chart.series[series]?.points.filter(({ bar }) => bar) ?? [];
@@ -635,6 +644,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   ];
   const go = (to: Step) => {
     setStep(to);
+    // What there is to do first with a box plot is to draw over its boxes.
+    if (to === "series" && boxes && tool === "add" && count === 0) setTool("bar");
     setPicking(false);
     setCorners(undefined);
     setChoosing(undefined);
@@ -993,7 +1004,9 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     ["add", t`Point`, "target", "P", t`Add points`],
     ["line", t`Line`, "line", "L", t`Draw a straight line`],
     ["curve", t`Curve`, "curve", "C", t`Draw a curve`],
-    ["bar", t`Bar`, "bar-chart", "B", t`Draw a bar`],
+    boxes
+      ? ["bar", t`Box`, "bar-chart", "B", t`Draw a box`]
+      : ["bar", t`Bar`, "bar-chart", "B", t`Draw a bar`],
     ["measure", t`Measure`, "ruler", "M", t`Measure`],
     ["delete", t`Delete`, "trash", "D", t`Delete points and lines`],
   ];
@@ -1035,7 +1048,12 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             zoom={zoom}
             marks={marks}
             current={current}
-            unsure={unsure}
+            unsure={[
+              ...unsure,
+              ...chart.series.flatMap(({ points }) =>
+                points.flatMap(({ at, unseen }) => (unseen ? [at] : [])),
+              ),
+            ]}
             area={choosing ? choosing.part : picking ? area : undefined}
             corners={corners}
             svg={svg}

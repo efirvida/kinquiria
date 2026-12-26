@@ -67,6 +67,8 @@ export function SeriesStep({
   const { t } = useLingui();
   const id = useId();
   const series: ChartFileSeries | undefined = chart.series[selected];
+  const boxes = chart.kind === "boxes";
+  const unseen = series?.points.filter((point) => point.unseen).length ?? 0;
   const count = ({ points, trace }: ChartFileSeries, open: boolean) =>
     points.length === 0
       ? t`none yet`
@@ -153,7 +155,24 @@ export function SeriesStep({
         )}
       </section>
       {tool === "measure" && measured}
-      {series && tool === "bar" && (
+      {series && boxes && tool === "bar" && (
+        <Line icon="info">
+          <Trans>
+            Drag over a box, from one corner to the other. Its median and its whiskers are read on
+            the drawing; drag from the median to draw a whisker again.
+          </Trans>
+        </Line>
+      )}
+      {unseen > 0 && (
+        <Line icon="alert" look="warn">
+          {plural(unseen, {
+            one: "The median of one box is not seen: move its mark to it. Until then the table leaves it empty.",
+            other:
+              "The medians of # boxes are not seen: move their marks to them. Until then the table leaves them empty.",
+          })}
+        </Line>
+      )}
+      {series && !boxes && tool === "bar" && (
         <>
           <Line icon="info">
             <Trans>
@@ -208,7 +227,12 @@ export function SeriesStep({
             outcome?.series !== selected &&
             !wasDrawn && (
               <Line icon="info">
-                {hasBars(chart.kind) ? (
+                {boxes ? (
+                  <Trans>
+                    Click each point of {{ name: series.name }} that is outside the whiskers. The
+                    boxes are drawn with their own tool.
+                  </Trans>
+                ) : hasBars(chart.kind) ? (
                   <Trans>
                     Click the top of each bar of {{ name: series.name }}. The arrow keys move the
                     last one by a pixel.
@@ -221,78 +245,80 @@ export function SeriesStep({
                 )}
               </Line>
             )}
-          <section className="cd-group" aria-labelledby={`${id}-find`}>
-            <h2 id={`${id}-find`}>
-              <Trans>Find the points</Trans>
-            </h2>
-            <div className="cd-two">
-              {hasBars(chart.kind) ? (
-                <div>
-                  <span className="field-label">
-                    <Trans>Look for</Trans>
-                  </span>
-                  <Trans>Bars of one colour</Trans>
-                </div>
-              ) : (
-                <Pick
-                  label={t`Look for`}
-                  value={look}
-                  options={[
-                    ["marks", t`Marks of one colour`],
-                    ["line", t`A line of one colour`],
-                  ]}
-                  onPick={onLook}
-                />
-              )}
-              <div>
-                <span className="field-label" id={`${id}-colour`}>
-                  <Trans>Colour</Trans>
-                </span>
-                <button
-                  className="btn"
-                  type="button"
-                  aria-describedby={`${id}-colour`}
-                  aria-pressed={picking}
-                  title={t`Click its colour on the picture, or drag over the part to look in`}
-                  onClick={onPick}
-                >
-                  <span
-                    className="cd-swatch"
-                    style={colour ? { background: css(colour) } : undefined}
+          {!boxes && (
+            <section className="cd-group" aria-labelledby={`${id}-find`}>
+              <h2 id={`${id}-find`}>
+                <Trans>Find the points</Trans>
+              </h2>
+              <div className="cd-two">
+                {hasBars(chart.kind) ? (
+                  <div>
+                    <span className="field-label">
+                      <Trans>Look for</Trans>
+                    </span>
+                    <Trans>Bars of one colour</Trans>
+                  </div>
+                ) : (
+                  <Pick
+                    label={t`Look for`}
+                    value={look}
+                    options={[
+                      ["marks", t`Marks of one colour`],
+                      ["line", t`A line of one colour`],
+                    ]}
+                    onPick={onLook}
                   />
-                  <Trans>Pick on the picture</Trans>
+                )}
+                <div>
+                  <span className="field-label" id={`${id}-colour`}>
+                    <Trans>Colour</Trans>
+                  </span>
+                  <button
+                    className="btn"
+                    type="button"
+                    aria-describedby={`${id}-colour`}
+                    aria-pressed={picking}
+                    title={t`Click its colour on the picture, or drag over the part to look in`}
+                    onClick={onPick}
+                  >
+                    <span
+                      className="cd-swatch"
+                      style={colour ? { background: css(colour) } : undefined}
+                    />
+                    <Trans>Pick on the picture</Trans>
+                  </button>
+                </div>
+              </div>
+              {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons of one kind, as the other groups of the page */}
+              <div className="cd-colours" role="group" aria-label={t`Colours of the picture`}>
+                {colours.map((one) => (
+                  <button
+                    key={one.join()}
+                    type="button"
+                    className="cd-colour"
+                    aria-pressed={colour?.join() === one.join()}
+                    aria-label={css(one)}
+                    title={t`This colour`}
+                    style={{ background: css(one) }}
+                    onClick={() => onColour(one)}
+                  />
+                ))}
+              </div>
+              <div className="cd-actions">
+                <button
+                  className="btn btn-sm"
+                  type="button"
+                  disabled={colour === undefined}
+                  title={colour === undefined ? t`Pick a colour first` : undefined}
+                  onClick={onFind}
+                >
+                  <Icon name="search" />
+                  <Trans>Find</Trans>
                 </button>
               </div>
-            </div>
-            {/* biome-ignore lint/a11y/useSemanticElements: a row of buttons of one kind, as the other groups of the page */}
-            <div className="cd-colours" role="group" aria-label={t`Colours of the picture`}>
-              {colours.map((one) => (
-                <button
-                  key={one.join()}
-                  type="button"
-                  className="cd-colour"
-                  aria-pressed={colour?.join() === one.join()}
-                  aria-label={css(one)}
-                  title={t`This colour`}
-                  style={{ background: css(one) }}
-                  onClick={() => onColour(one)}
-                />
-              ))}
-            </div>
-            <div className="cd-actions">
-              <button
-                className="btn btn-sm"
-                type="button"
-                disabled={colour === undefined}
-                title={colour === undefined ? t`Pick a colour first` : undefined}
-                onClick={onFind}
-              >
-                <Icon name="search" />
-                <Trans>Find</Trans>
-              </button>
-            </div>
-            {outcome?.series === selected && <Said outcome={outcome} />}
-          </section>
+              {outcome?.series === selected && <Said outcome={outcome} />}
+            </section>
+          )}
         </>
       )}
       {tool !== "measure" && tool !== "bar" && ask}

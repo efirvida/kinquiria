@@ -8,6 +8,7 @@ export const kinds = (): readonly (readonly [ChartKind, string])[] => [
   ["lines", i18n._(msg`Lines`)],
   ["bars", i18n._(msg`Bars`)],
   ["histogram", i18n._(msg`Histogram`)],
+  ["boxes", i18n._(msg`Box plot`)],
 ];
 export const scales = (): readonly (readonly [ChartScale, string])[] => [
   ["linear", i18n._(msg`Linear`)],

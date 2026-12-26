@@ -115,6 +115,8 @@ function seriesProblem(value: unknown, at: string): string | undefined {
       ![point.spread, point.low, point.high].every((one) => maybe(one, isNumber)) ||
       !maybe(point.bar, (bar) => numbers(bar, 2)) ||
       !maybe(point.sides, (sides) => numbers(sides, 2)) ||
+      !maybe(point.quartiles, (ends) => numbers(ends, 2)) ||
+      !maybe(point.unseen, (unseen) => unseen === true) ||
       !maybe(point.traced, (traced) => traced === true) ||
       !maybe(point.hard, (hard) => typeof hard === "boolean"),
   );
@@ -224,6 +226,7 @@ export function serializeChart(chart: ChartFile): string {
         ...point,
         at: short(point.at),
         ...(point.sides && { sides: short(point.sides) }),
+        ...(point.quartiles && { quartiles: short(point.quartiles) }),
       })),
       ...(series.trace === undefined
         ? {}
