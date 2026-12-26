@@ -75,4 +75,4 @@ The design that decision "To build" of 2026-12-10 asked for before any code; it 
 9. **The agent does not write a `.tex`.** Its own file tools refuse one and name the tool that suggests.
 10. **A file renamed or moved in the application** takes its comments and waiting suggestions with it. For one renamed outside, its comments follow when the old file is gone and the same words are in the new one.
 
-**Not here:** the claim chips of the text, the preview of the PDF (E5), the language pair (E4), private notes on the text (J11: *Only me* is not drawn).
+**Not here:** the claim chips of the text, the preview of the PDF (E5), the language pair (E4), private notes on the text (built 2026-12-26: [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md), amendment of that day).

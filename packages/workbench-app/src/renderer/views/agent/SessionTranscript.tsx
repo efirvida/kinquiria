@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { useOnScreen } from "../../shell/on-screen";
 import { chooseSession } from "../../shell/useForYou";
 import { Reason, useAgentConnected } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
@@ -137,6 +138,7 @@ export function SessionTranscript({
     return () => onAsked?.(undefined);
   }, [offerKey, onAsked]);
   const scroller = useRef<HTMLElement>(null);
+  useOnScreen(sessionId, scroller);
   useFollowEnd(scroller, [conversation.items, conversation.dialogs]);
   const attempt = async (request: () => Promise<unknown>) => {
     try {

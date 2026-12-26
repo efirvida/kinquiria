@@ -7872,6 +7872,10 @@ msgstr ""
 msgid "Delete map…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Delete note…"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Delete points and lines"
 msgstr ""
@@ -7896,6 +7900,7 @@ msgstr ""
 msgid "Delete this map?"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Delete this note?"
 msgstr ""
@@ -8822,6 +8827,7 @@ msgstr ""
 msgid "every work, {used} until now"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Everyone"
 msgstr ""
@@ -11731,6 +11737,10 @@ msgstr ""
 msgid "Keep mine (overwrite)"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Keep note"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Keep previous"
 msgstr ""
@@ -11801,6 +11811,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Compose.tsx
 msgid "Kept with the project, not in the .tex. It does not go along if you send only the folder of the paper."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Kept with your notes. You can use it in a map, and the agent can read it."
 msgstr ""
 
 #: src/renderer/views/settings/page.tsx
@@ -15181,6 +15195,10 @@ msgstr ""
 msgid "Note created:"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Note kept"
+msgstr ""
+
 #: src/renderer/views/notes/NotePage.tsx
 msgid "Note mode"
 msgstr ""
@@ -15870,6 +15888,7 @@ msgstr ""
 msgid "Only its heading was looked for. What it says was not checked."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Only me"
 msgstr ""
@@ -15950,6 +15969,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "only who wrote it deletes it"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Only you"
 msgstr ""
 
 #: src/renderer/views/settings/SettingsShell.tsx
@@ -16073,6 +16096,10 @@ msgstr ""
 
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Open in map"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CommentCard.tsx
+msgid "Open in Notes"
 msgstr ""
 
 #: src/renderer/views/map/MapShell.tsx
@@ -23411,6 +23438,10 @@ msgstr ""
 msgid "This note is no longer shared."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This note is not there any more."
+msgstr ""
+
 #: src/renderer/views/notes/NotePage.tsx
 msgid "This note was deleted outside the app"
 msgstr ""
@@ -25140,6 +25171,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Who reads it"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Compose.tsx
+msgid "Who sees it"
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx

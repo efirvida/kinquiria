@@ -16,6 +16,7 @@ import {
   parseNote,
   type Reference,
   referenceIdentity,
+  type Selector,
   validateReference,
 } from "@kinquiria/core";
 import {
@@ -41,7 +42,7 @@ import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError, type NoteUse, refusal } from "./errors.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
-import { noteOrigin, writeNote } from "./notebook-notes.js";
+import { noteOrigin, writeNote, writeNoteFile } from "./notebook-notes.js";
 import { confineToProject } from "./project-path.js";
 
 /** The most a note is, read or written: a note is words, and a view holds all of it. */
@@ -102,6 +103,11 @@ interface Indexed {
 const flat = (text: string): string => text.replace(/\s+/g, " ").trim();
 const cut = (text: string, most: number): string =>
   text.length <= most ? text : `${text.slice(0, most - 1).trimEnd()}…`;
+const quoteIn = (selectors: readonly Selector[] = []): { quote?: string } => {
+  const quote = selectors.find((one) => one.type === "TextQuoteSelector");
+  const words = quote?.type === "TextQuoteSelector" ? flat(quote.exact) : "";
+  return words === "" ? {} : { quote: words };
+};
 const pageIn = (value: string): number | undefined => {
   const page = /(?:^|&)page=([1-9]\d*)(?:&|$)/.exec(value)?.[1];
   return page === undefined ? undefined : Number(page);
@@ -228,7 +234,6 @@ export function createNotesService(options: {
       case "source-passage": {
         const { target, locator, rects } = reference.anchor;
         const fragment = locator.selectors.find((s) => s.type === "FragmentSelector");
-        const quote = locator.selectors.find((s) => s.type === "TextQuoteSelector");
         // A passage has its rectangles; without any the note is on the source as a whole.
         const page =
           (rects ?? []).length > 0 && fragment?.type === "FragmentSelector"
@@ -245,9 +250,7 @@ export function createNotesService(options: {
             ...(target.file === undefined ? {} : { file: target.file }),
             ...(page === undefined ? {} : { page }),
           },
-          ...(quote?.type === "TextQuoteSelector" && flat(quote.exact) !== ""
-            ? { quote: flat(quote.exact) }
-            : {}),
+          ...quoteIn(locator.selectors),
         };
       }
       case "cell":
@@ -274,6 +277,7 @@ export function createNotesService(options: {
             label: `${reference.anchor.path}${lines === "" ? "" : `, ${lines}`}`,
             file: reference.anchor.path,
           },
+          ...quoteIn(reference.anchor.selectors),
         };
       }
       case "link":
@@ -556,7 +560,6 @@ export function createNotesService(options: {
       (note) => note.reference.id === params.id && note.libraryId === params.libraryId,
     );
     if (found === undefined) throw refusal("not_found", "This note is no longer shared.");
-    const taken = takenNames();
     const [, stem = "note"] = /^(.*)\.md$/i.exec(found.name) ?? [];
     const now = options.now().toISOString();
     const { updated: _, ...reference } = found.reference;
@@ -569,21 +572,9 @@ export function createNotesService(options: {
       } as Reference,
       body: found.body,
     });
-    await mkdir(folder(), { recursive: true });
-    for (let number = 1; number < 1000; number++) {
-      const name = `${number === 1 ? stem : `${stem}-${number}`}.md`;
-      if (taken.has(name)) continue;
-      const path = layoutRelative("notes", name);
-      try {
-        await writeFile(workspacePath(options.projectDir, path), text, { flag: "wx" });
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
-        throw error;
-      }
-      options.documents.announce(path, revisionOf(Buffer.from(text, "utf8")));
-      return { path };
-    }
-    throw refusal("rejected", "too many notes of that title");
+    const path = await writeNoteFile(options.projectDir, stem, text, takenNames());
+    options.documents.announce(path, revisionOf(Buffer.from(text, "utf8")));
+    return { path };
   }
 
   return {

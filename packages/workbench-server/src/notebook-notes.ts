@@ -522,23 +522,17 @@ export function noteMarkdown(input: NoteInput): string {
   return formatNote({ reference: referenceOf(input, id), body: bodyOf(input) });
 }
 
-/** Writes the note in the notes folder as `<slug>.md`, never over another note. */
-export async function writeNote(
+/** Writes the text of a note in the notes folder as `<slug of what it is called>.md`, never over another note. */
+export async function writeNoteFile(
   projectDir: string,
-  input: NoteInput,
+  called: string,
+  markdown: string,
   /** The names the notes of the project that are public have there: they are taken too. */
   taken: ReadonlySet<string> = new Set(),
 ): Promise<string> {
   const dir = layoutPath(projectDir, "notes");
   await mkdir(dir, { recursive: true });
-  const base = slug(input.title, "note");
-  // The first note about a kept file is the reference that file was already: a text that names it goes on naming it.
-  const about =
-    input.id === undefined ? (input.anchor?.artifact ?? input.script?.artifact) : undefined;
-  const id = about === undefined || about.kind === "text" ? undefined : keptId(about);
-  const isNew =
-    id !== undefined && !listNotes(projectDir, []).some(({ reference }) => reference.id === id);
-  const markdown = noteMarkdown(isNew ? { ...input, id } : input);
+  const base = slug(called, "note");
   for (let attempt = 1; attempt < 1000; attempt++) {
     const name = `${attempt === 1 ? base : `${base}-${attempt}`}.md`;
     if (taken.has(name) || existsSync(join(dir, name))) continue;
@@ -557,4 +551,20 @@ export async function writeNote(
     return layoutRelative("notes", name);
   }
   throw refusal("rejected", "too many notes of that title");
+}
+
+/** Writes a note made in a workplace. */
+export async function writeNote(
+  projectDir: string,
+  input: NoteInput,
+  taken: ReadonlySet<string> = new Set(),
+): Promise<string> {
+  // The first note about a kept file is the reference that file was already: a text that names it goes on naming it.
+  const about =
+    input.id === undefined ? (input.anchor?.artifact ?? input.script?.artifact) : undefined;
+  const id = about === undefined || about.kind === "text" ? undefined : keptId(about);
+  const isNew =
+    id !== undefined && !listNotes(projectDir, []).some(({ reference }) => reference.id === id);
+  const markdown = noteMarkdown(isNew ? { ...input, id } : input);
+  return writeNoteFile(projectDir, input.title, markdown, taken);
 }

@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useImperativeHandle, useState } from "react";
+import { noteHref } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { relativeTime } from "../../ui/relativeTime";
@@ -39,8 +40,7 @@ export function CommentCard({
   const { id, comment, at } = item;
   const { people } = review;
   const hasModel = useHasModel();
-  const { resolved } = comment;
-  const { printed } = comment;
+  const { resolved, printed, note } = comment;
   const noPlace = at === undefined;
   /** A note of a PDF whose words were not found has lost nothing: it has a page and no place yet. */
   const lost = noPlace && comment.anchor.exact !== "";
@@ -70,7 +70,7 @@ export function CommentCard({
       current={review.current === id}
       label={lost ? t`Comment by ${name}, its place was lost` : t`Comment by ${name}`}
       onKey={(event) => {
-        if (resolved !== undefined) return false;
+        if (resolved !== undefined || note !== undefined) return false;
         if (event.key === "Enter" && event.ctrlKey && !review.copy) void resolve();
         else if (event.key.toLowerCase() === "r" && !event.ctrlKey && !event.altKey) reply();
         else return false;
@@ -89,6 +89,12 @@ export function CommentCard({
           <span className="orphan-flag">
             <Icon name="link-off" />
             <Trans>Lost its place</Trans>
+          </span>
+        )}
+        {note !== undefined && (
+          <span className="chip">
+            <Icon name="lock" />
+            <Trans>Only you</Trans>
           </span>
         )}
         {at !== undefined ? (
@@ -166,7 +172,7 @@ export function CommentCard({
               <button className="btn btn-sm" type="button" onClick={() => onPlace(item)}>
                 <Trans>Choose its place…</Trans>
               </button>
-            ) : (
+            ) : note !== undefined ? null : (
               <button
                 className="btn btn-sm"
                 type="button"
@@ -176,7 +182,12 @@ export function CommentCard({
                 <Trans>Reply</Trans>
               </button>
             )}
-            {!review.copy && (
+            {note !== undefined && (
+              <a className="btn btn-sm btn-ghost" href={noteHref(note)}>
+                <Trans>Open in Notes</Trans>
+              </a>
+            )}
+            {!review.copy && note === undefined && (
               <button
                 className="btn btn-sm btn-ghost"
                 type="button"

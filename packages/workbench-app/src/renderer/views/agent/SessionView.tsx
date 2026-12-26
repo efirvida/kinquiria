@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { useOnScreen } from "../../shell/on-screen";
 import { chooseSession } from "../../shell/useForYou";
 import { Reason } from "../../ui/AgentModel";
 import { Ask } from "../../ui/Ask";
@@ -25,6 +26,7 @@ export function SessionView({ session }: { session: Session }) {
   const bridge = useBridge();
   const sessionId = session.id;
   const conversation = useConversation(sessionId);
+  useOnScreen(sessionId);
   const [problem, setProblem] = useState<string>();
   const [said, setSaid] = useState<readonly Said[]>([]);
   const [asking, setAsking] = useState<"rename" | "delete" | "again">();

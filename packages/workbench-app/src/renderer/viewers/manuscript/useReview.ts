@@ -98,7 +98,7 @@ export interface Review {
   readonly people: People;
   /** The passages put in another language, with what the person wrote. */
   readonly translations: readonly Translation[];
-  /** What waits for the person: every open card. */
+  /** What waits for the person: every open card that is not a note of their own. */
   readonly waiting: number;
   readonly current: string | undefined;
   /** They wrote for others to read, and have not said how they sign: it is asked once. */
@@ -121,7 +121,7 @@ export interface Review {
   resolve(id: string, resolved: boolean): Promise<boolean>;
   place(id: string, anchor: TextAnchor): Promise<boolean>;
   /** The comment, or one answer of it. */
-  remove(id: string, answerId?: string): Promise<boolean>;
+  remove(item: CommentItem, answerId?: string): Promise<boolean>;
 }
 
 /** What waits for the person in the open file, where it is on screen, and what they do with it. */
@@ -270,12 +270,14 @@ export function useReview(
         act(id, () => host.request("manuscript.comment.resolve", { commentId: id, resolved })),
       place: (id: string, anchor: TextAnchor) =>
         act(id, () => host.request("manuscript.comment.place", { commentId: id, anchor })),
-      remove: (id: string, answerId?: string) =>
+      remove: ({ id, comment: { note } }: CommentItem, answerId?: string) =>
         act(id, () =>
-          host.request("manuscript.comment.delete", {
-            commentId: id,
-            ...(answerId === undefined ? {} : { answerId }),
-          }),
+          note === undefined
+            ? host.request("manuscript.comment.delete", {
+                commentId: id,
+                ...(answerId === undefined ? {} : { answerId }),
+              })
+            : host.request("notes.delete", { path: note }),
         ),
     }),
     [act, host, wrote],
@@ -301,7 +303,10 @@ export function useReview(
         reload();
       },
       translations,
-      waiting: undecided.length + blocked.length + open.length,
+      waiting:
+        undecided.length +
+        blocked.length +
+        open.filter(({ comment: { note } }) => note === undefined).length,
       current: chosen ?? undecided[0]?.id ?? open[0]?.id,
       busy,
       error: notKept ?? data.error,

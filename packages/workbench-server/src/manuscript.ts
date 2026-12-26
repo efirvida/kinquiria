@@ -12,7 +12,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { layoutRelative, type ProposalRepeat } from "@kinquiria/core";
+import { isReferenceId, layoutRelative, type ProposalRepeat } from "@kinquiria/core";
 import {
   declaredLanguage,
   decodeText,
@@ -21,6 +21,7 @@ import {
   outlineOf,
   sameLanguage,
   scanLabels,
+  type TextAnchor,
   titleOf,
 } from "@kinquiria/formats";
 import {
@@ -76,6 +77,7 @@ import {
   type Wanted,
 } from "./manuscript-build.js";
 import { createManuscriptComments } from "./manuscript-comments.js";
+import { createManuscriptNotes } from "./manuscript-notes.js";
 import type { Methods } from "./methods.js";
 import { createSigner, personActorId, type Signer } from "./person.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
@@ -172,6 +174,8 @@ export interface ManuscriptServiceOptions {
   readonly timeoutMs?: number;
   /** The most log bytes kept (the last ones). Default 256 KiB. */
   readonly maxLogBytes?: number;
+  /** The names of the project's notes that are in a library: a new note takes none of them. */
+  readonly takenNotes?: () => ReadonlySet<string>;
   /** Ends running builds, as when the server closes. */
   readonly signal?: AbortSignal;
 }
@@ -235,18 +239,24 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       signer,
       changed: reviewChanged,
     });
-  const comments = createManuscriptComments({
+  const reviewed = {
     projectDir: options.projectDir,
     signer,
     now: options.now,
     changed: reviewChanged,
-    textOf: (path) => {
+    textOf: (path: string) => {
       try {
         return readFileSync(confine(path).target, "utf8");
       } catch {
         return undefined;
       }
     },
+  };
+  const comments = createManuscriptComments(reviewed);
+  const notes = createManuscriptNotes({
+    ...reviewed,
+    taken: () => options.takenNotes?.() ?? new Set(),
+    wrote: documents.announce,
   });
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
@@ -385,7 +395,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   });
   /** Comments are read and written one at a time with the saves they follow. */
   const commenting =
-    <P, R>(run: (params: P) => R) =>
+    <P, R>(run: (params: P) => R | Promise<R>) =>
     (params: P) =>
       serial(() => domainAsync(async () => run(params)));
   const done = <P>(run: (params: P) => void) =>
@@ -481,13 +491,17 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
 
   /** These manuscripts changed, here or outside. */
   const followed = (paths: readonly string[]): Promise<void> =>
-    serial(async () => comments.follow(paths));
+    serial(async () => {
+      comments.follow(paths);
+      notes.follow(paths);
+    });
 
   /** `files.rename` moved a file or a folder: what is on a manuscript goes with it. */
   const moved = ({ from, to }: Methods["files.rename"]["params"]): Promise<void> =>
     serial(async () => {
       const newPath = pathAfter({ from, to });
       comments.moved(newPath);
+      notes.moved(newPath);
       moveProposals(where, newPath);
     });
 
@@ -1015,17 +1029,29 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     undoDecision: (params: Methods["manuscript.undoDecision"]["params"]) =>
       suggestions.undo(params, isTex),
     suggest,
-    comments: commenting((params: Methods["manuscript.comments"]["params"]) => ({
-      you: signer.nameOf(signer.person()),
-      ...(signer.signed() === undefined ? { unsigned: true as const } : {}),
-      comments: comments.list(confine(params.path).rel),
-    })),
+    comments: commenting((params: Methods["manuscript.comments"]["params"]) => {
+      const { rel } = confine(params.path);
+      return {
+        you: signer.nameOf(signer.person()),
+        ...(signer.signed() === undefined ? { unsigned: true as const } : {}),
+        comments: [...comments.list(rel), ...notes.list(rel)],
+      };
+    }),
+    /** A note of the person's own on some words. */
+    note: commenting(
+      (params: { readonly path: string; readonly anchor: TextAnchor; readonly text: string }) =>
+        notes.add(onManuscript(params)),
+    ),
     comment: commenting((params: Methods["manuscript.comment"]["params"]) =>
       comments.add(onManuscript(params)),
     ),
     reply: commenting(comments.reply),
     resolve: done(comments.resolve),
-    place: done(comments.place),
+    place: done((params: Methods["manuscript.comment.place"]["params"]) =>
+      isReferenceId(params.commentId)
+        ? notes.place(params.commentId, params.anchor)
+        : comments.place(params),
+    ),
     deleteComment: done(comments.remove),
     /** For the copies that are sent and come back (ADR-0086). */
     commentStore: comments,

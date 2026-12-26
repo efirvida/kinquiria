@@ -211,9 +211,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     const range = editor.current?.range();
     return range && commentedAt(range.from, range.to);
   };
-  const comment = (words = chosenWords()) => {
+  const comment = (words = chosenWords(), onlyMe = false) => {
     if (words === undefined) return;
-    setComposing(words);
+    setComposing({ ...words, onlyMe });
     host.showDock("review");
   };
   const stopComposing = () => {
@@ -558,14 +558,22 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         : undefined,
     );
   const reviewActs = {
-    async post(words: string, kind: Comment["kind"]) {
+    async post(words: string, kind: Comment["kind"] | "note") {
       if (composing === undefined) return;
       const { anchor } = composing;
-      const { id } = await host.request("manuscript.comment", { path, anchor, kind, text: words });
+      const { id } =
+        kind === "note"
+          ? await host.request("references.create", {
+              from: "manuscript",
+              path,
+              anchor,
+              text: words,
+            })
+          : await host.request("manuscript.comment", { path, anchor, kind, text: words });
       stopComposing();
       review.select(id);
-      setSaid(t`Comment added`);
-      review.wrote();
+      setSaid(kind === "note" ? t`Note kept` : t`Comment added`);
+      if (kind !== "note") review.wrote();
       if (asksAgent(words)) askFromReview(words, anchor.exact);
     },
     discuss: (item: SuggestionItem, words: string) => askAbout(words, item),
@@ -579,7 +587,11 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   latestActs.current = reviewActs;
   const reviewed = useMemo(
     () =>
-      review.waiting + review.resolved.length + review.suggestions.length === 0 &&
+      review.waiting +
+        review.comments.length +
+        review.resolved.length +
+        review.suggestions.length ===
+        0 &&
       review.error === undefined &&
       composing === undefined
         ? undefined
@@ -756,7 +768,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     [host, root, goToPlace, noSync],
   );
 
-  // Ctrl+Alt+B builds, Ctrl+Alt+M comments and Ctrl+Alt+J shows the line in the PDF, from wherever the focus is.
+  // Ctrl+Alt+B builds, M comments, N keeps a note of the person's own and J shows the line in the PDF, wherever the focus is.
   const commentKey = useRef(comment);
   commentKey.current = comment;
   const pdfKey = useRef(showInPdf);
@@ -767,6 +779,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       const key = event.key.toLowerCase();
       if (key === "b") session.build();
       else if (key === "m") commentKey.current();
+      else if (key === "n") commentKey.current(undefined, true);
       else if (key === "j") pdfKey.current();
       else return;
       event.preventDefault();

@@ -74,6 +74,15 @@ A rename changes the **title** of a note and nothing else that names it: the fro
 
 *Keep* on an output saved the file, and the windows that ask for a figure or a table listed only those with a note: what was kept could not be chosen. A kept figure or table is now a reference by itself. Its id is made from the file's name and hash (`keptId`), nothing is written for it, and it is not in Notes. The first note made about the file takes that id, so a manuscript or a claim that names it goes on naming the same thing. `reference-index.ts` is the one reader of both.
 
+## Amendment (2026-12-26): a note on the words of a manuscript
+
+*Only me* on a comment of a manuscript keeps a note, not a comment that is hidden from the others. It is a reference of type `file` on the `.tex`, with the quote, what is around it and its position, and it is written by `references.create` (`from: "manuscript"`) in the project's notes. So it can be put in a map, linked from another note and read by the agent, as any note.
+
+- The review of the manuscript lists it beside the comments, marked *Only you*. It has no answers and is not resolved, and the number on the tab does not count it.
+- A copy that is sent takes comments and never notes, so it cannot go out by mistake.
+- The anchor goes with the text when it changes and with the file when it is renamed. That is not a change of the note: its date stays.
+- It is deleted as a note is: not while something uses it.
+
 ## Architecture (the maintainer confirmed, 2026-11-04; storage amended above)
 
 Checked before: three producers already write anchored notes, each with its own anchor format. PDF annotations put theirs in `@kinquiria/library` (`annotations.ts`, `PdfAnchor`). Notebook notes put theirs in `workbench-server/notebook-notes.ts`. `notes.create` takes a notebook-only anchor. The library owning a note format is the coupling this ADR removes.

@@ -16,6 +16,8 @@ type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
 /** One row of the list. A row leads to its place; it answers here only when the question is small. */
 export interface ForYouItem {
   key: string;
+  /** What it is about, when the key says more than that. */
+  id?: string;
   agent: boolean;
   icon: IconName;
   title: string;
@@ -451,6 +453,7 @@ export function useForYou(): ForYou {
       return [
         {
           key: one.key,
+          id: session.id,
           agent: true,
           icon: one.failed ? "alert" : "sparkle",
           title: session.title,

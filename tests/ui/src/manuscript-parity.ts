@@ -406,9 +406,9 @@ export async function selectWords(page: Page, line: number, what: string): Promi
   await page.keyboard.up("Shift");
 }
 /** A new comment on the sentence that the page comments on. */
-async function composeOn(page: Page): Promise<void> {
+async function composeOn(page: Page, key = "m"): Promise<void> {
   await selectWords(page, 16, "These results shows that the layup is robust");
-  await page.keyboard.press("Control+Alt+m");
+  await page.keyboard.press(`Control+Alt+${key}`);
   await expect(dock(page).getByRole("textbox", { name: "Comment" })).toBeFocused();
 }
 export async function suggestInstead(page: Page): Promise<void> {
@@ -661,6 +661,13 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await page.getByRole("menuitemradio", { name: "Resolved" }).click();
   }),
   state("comment", async (page) => composeOn(page)),
+  state("comment-me", async (page) => composeOn(page, "n")),
+  state("noted", async (page) => {
+    await composeOn(page, "n");
+    await page.keyboard.type("Ask Tomás which load level the 60 % is of.");
+    await page.keyboard.press("Control+Enter");
+    await dock(page).getByRole("article", { name: "Comment by You" }).waitFor();
+  }),
   state("comment-empty", async (page) => {
     await composeOn(page);
     await dock(page).getByRole("article", { name: /^New comment/ }).getByRole("button", { name: "Comment" }).click();

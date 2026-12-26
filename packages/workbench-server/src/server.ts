@@ -554,6 +554,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     signer,
     managed: tectonic,
     pandoc: pandoc.program,
+    takenNotes: () => notes.takenNames(),
     documents,
     projectDir: options.projectDir,
     scanner,
@@ -1119,6 +1120,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     notebook: (params) => notebook.makeNote(params),
     console: (params) => scripts.makeNote(params),
     pdf: async (params) => (await annotations.create(params)).annotation,
+    manuscript: (params) => manuscript.note(params),
   });
 
   const keywordVariants = createKeywordVariantsService({
@@ -1708,7 +1710,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "references.create": (params) =>
       references.create(
-        params.tags === undefined ? params : { ...params, tags: noteTags.bind(params.tags) },
+        "tags" in params && params.tags !== undefined
+          ? { ...params, tags: noteTags.bind(params.tags) }
+          : params,
       ),
     "scripts.list": () => scripts.list(),
     "scripts.create": (params) => scripts.create(params),

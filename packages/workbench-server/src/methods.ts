@@ -1367,6 +1367,8 @@ const manuscriptComment = object(
     resolved: object(saidBy, byYou),
     /** It was written on a PDF. `on`: the figure or the table; `struck`: its words were struck out. */
     printed: object({ page: int() }, { on: nonEmpty(), struck: lit(true) }),
+    /** It is a note of the person's own, for nobody else: the path of the note. It has no answers and is not resolved. */
+    note: nonEmpty(),
   },
 );
 const proposalShape = {
@@ -4000,6 +4002,8 @@ export const METHODS = {
           tags: annotationTags,
         },
       ),
+      // A note of the person's own on some words of a manuscript: listed beside its comments, and in no copy that is sent.
+      manuscript: object({ path: nonEmpty(), anchor: textAnchor, text: nonEmpty() }),
     }),
     result: object(
       { id: nonEmpty(), path: nonEmpty(), title: str(), existing: bool() },

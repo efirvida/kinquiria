@@ -42,6 +42,18 @@ test.describe("a download that ends", () => {
     await expect(message(page)).toHaveCount(0);
   });
 
+  test("who is looking at the page of the work is not told that it ended; For you keeps it", async ({ page, app }) => {
+    await working(page, app, NOON);
+    await page.evaluate(() => {
+      window.location.hash = "#/settings/latex";
+    });
+    app.ltex?.release();
+    await expect(page.getByRole("contentinfo", { name: "Status bar" })).not.toContainText("running");
+    await bell(page).click();
+    await expect(page.getByRole("dialog", { name: "For you" })).toContainText("Installing LTeX+");
+    await expect(message(page)).toHaveCount(0);
+  });
+
   test("a failure is an alert, stays until it is dismissed, and stays in For you", async ({ page, app }) => {
     await working(page, app, NOON);
     await app.ltex?.close();

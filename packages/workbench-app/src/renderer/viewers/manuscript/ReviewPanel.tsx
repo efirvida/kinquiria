@@ -22,7 +22,7 @@ const AGENT = "";
 export interface ReviewActs {
   /** Words chosen for a new comment; absent while none is being written. */
   readonly composing: Commented | undefined;
-  post(text: string, kind: Comment["kind"]): Promise<void>;
+  post(text: string, kind: Comment["kind"] | "note"): Promise<void>;
   cancel(): void;
   go(at: Place): void;
   /** What was just done, for the status bar. */
@@ -153,6 +153,13 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
     const { id, comment, at } = item;
     const mine = comment.answers.findLast(({ byYou }) => byYou === true);
     const others = comment.answers.some(({ byYou }) => byYou !== true);
+    if (comment.note !== undefined)
+      return [
+        goRow(at),
+        { label: t`Copy the text`, run: () => void copyText(comment.text) },
+        "-",
+        { label: t`Delete note…`, danger: true, run: () => setDeleting({ item }) },
+      ];
     return [
       ...(comment.resolved === undefined
         ? [
@@ -345,7 +352,11 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
       {deleting && (
         <Ask
           title={
-            deleting.answerId === undefined ? t`Delete this comment?` : t`Delete your last answer?`
+            deleting.answerId !== undefined
+              ? t`Delete your last answer?`
+              : deleting.item.comment.note !== undefined
+                ? t`Delete this note?`
+                : t`Delete this comment?`
           }
           note={t`It is taken out of the project. This cannot be undone.`}
           onCancel={() => setDeleting(undefined)}
@@ -356,7 +367,7 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
               look: "danger",
               run: () => {
                 setDeleting(undefined);
-                void review.remove(deleting.item.id, deleting.answerId);
+                void review.remove(deleting.item, deleting.answerId);
               },
             },
           ]}

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import { useAskedHere } from "../../shell/asked";
+import { useOnScreen } from "../../shell/on-screen";
 import { Icon } from "../../ui/Icon";
 import { DialogRemember } from "./DialogRemember";
 import { permissionWords } from "./permission-words";
@@ -12,7 +12,7 @@ export function DialogCard(props: {
   busy: boolean;
   onAnswer(answer: Answer): void;
 }) {
-  useAskedHere(props.dialog.dialogId);
+  useOnScreen(props.dialog.dialogId);
   const request = props.dialog.request;
   if (request.kind === "confirm")
     return request.remember !== undefined ? (

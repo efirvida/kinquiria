@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { useHasModel } from "../../ui/AgentModel";
+import { Icon } from "../../ui/Icon";
 import { KIND_NAMES, KINDS } from "./commentKinds";
 import { initialsOf, type People } from "./people";
 import { Failure } from "./ReviewCard";
@@ -14,9 +15,11 @@ import { Writing } from "./Writing";
 export interface Commented {
   readonly anchor: TextAnchor;
   readonly line: number;
+  /** It begins as a note of the person's own. */
+  readonly onlyMe?: boolean;
 }
 
-/** A new comment on the chosen words (files-manuscript.html #comment). */
+/** A new comment on the chosen words, for everyone or as a note of the person's own (files-manuscript.html #comment, #comment-me). */
 export function Compose({
   on,
   people,
@@ -25,7 +28,7 @@ export function Compose({
 }: {
   on: Commented;
   people: People;
-  onPost(text: string, kind: Comment["kind"]): Promise<void>;
+  onPost(text: string, kind: Comment["kind"] | "note"): Promise<void>;
   onCancel(): void;
 }) {
   const { t, i18n } = useLingui();
@@ -33,6 +36,7 @@ export function Compose({
   const id = useId();
   const [text, setText] = useState("");
   const [kind, setKind] = useState<Comment["kind"]>("comment");
+  const [onlyMe, setOnlyMe] = useState(on.onlyMe === true);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -42,7 +46,7 @@ export function Compose({
     if (busy) return;
     setBusy(true);
     try {
-      await onPost(text.trim(), kind);
+      await onPost(text.trim(), onlyMe ? "note" : kind);
     } catch (error) {
       setFailure(messageOf(error));
       setBusy(false);
@@ -77,27 +81,46 @@ export function Compose({
         onCancel={onCancel}
       />
       <div className="ms-who">
-        <label className="sr-only" htmlFor={id}>
-          <Trans>Kind</Trans>
-        </label>
-        <select
-          className="select"
-          id={id}
-          value={kind}
-          onChange={(event) => setKind(event.target.value as Comment["kind"])}
-        >
-          {KINDS.map((one) => (
-            <option key={one} value={one}>
-              {i18n._(KIND_NAMES[one])}
-            </option>
-          ))}
-        </select>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the two as a group of buttons. */}
+        <div className="seg" role="group" aria-label={t`Who sees it`}>
+          <button type="button" aria-pressed={!onlyMe} onClick={() => setOnlyMe(false)}>
+            <Icon name="users" size="sm" />
+            <Trans>Everyone</Trans>
+          </button>
+          <button type="button" aria-pressed={onlyMe} onClick={() => setOnlyMe(true)}>
+            <Icon name="lock" size="sm" />
+            <Trans>Only me</Trans>
+          </button>
+        </div>
+        {!onlyMe && (
+          <>
+            <label className="sr-only" htmlFor={id}>
+              <Trans>Kind</Trans>
+            </label>
+            <select
+              className="select"
+              id={id}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as Comment["kind"])}
+            >
+              {KINDS.map((one) => (
+                <option key={one} value={one}>
+                  {i18n._(KIND_NAMES[one])}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
       <p className="note">
-        <Trans>
-          Kept with the project, not in the .tex. It does not go along if you send only the folder
-          of the paper.
-        </Trans>
+        {onlyMe ? (
+          <Trans>Kept with your notes. You can use it in a map, and the agent can read it.</Trans>
+        ) : (
+          <Trans>
+            Kept with the project, not in the .tex. It does not go along if you send only the folder
+            of the paper.
+          </Trans>
+        )}
       </p>
       {failure !== undefined && <Failure text={failure} />}
       <div className="card-actions" style={{ display: "flex" }}>
@@ -107,7 +130,7 @@ export function Compose({
           disabled={busy}
           onClick={() => void post()}
         >
-          <Trans context="to write one">Comment</Trans>
+          {onlyMe ? <Trans>Keep note</Trans> : <Trans context="to write one">Comment</Trans>}
         </button>
         <button className="btn btn-sm" type="button" onClick={onCancel}>
           <Trans>Cancel</Trans>

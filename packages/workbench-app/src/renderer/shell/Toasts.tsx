@@ -6,16 +6,23 @@ import { desktop, isDesktop } from "../bridge/native";
 import { PRODUCT_NAME } from "../product";
 import { Icon } from "../ui/Icon";
 import { channelsOf, type NoticeKind } from "./announce";
-import { isAskedHere } from "./asked";
+import { isOnScreen } from "./on-screen";
 import type { ForYou, ForYouItem } from "./useForYou";
 
 /** How long a message stays when nothing went wrong and nothing waits. */
 const STAYS_MS = 8000;
 
-interface Notice extends Pick<ForYouItem, "title" | "meta" | "href" | "open" | "agent" | "icon"> {
+interface Notice
+  extends Pick<ForYouItem, "id" | "title" | "meta" | "href" | "open" | "agent" | "icon"> {
   key: string;
   kind: NoticeKind;
 }
+
+/** The person is looking at it: the question, the conversation that ended, or the page where the work that ended is seen. */
+const isSeen = ({ key, id = key, kind, href }: Notice): boolean =>
+  document.hasFocus() &&
+  (isOnScreen(id) ||
+    (kind === "app_done" && href !== undefined && window.location.hash.startsWith(href)));
 
 function Toast({ notice, onClose }: { notice: Notice; onClose(): void }) {
   const { t } = useLingui();
@@ -86,7 +93,7 @@ export function Toasts({ list }: { list: ForYou }) {
       const now = new Date();
       for (const notice of notices) {
         const to = channelsOf(notice.kind, values, now, document.hasFocus());
-        if (to.toast && !isAskedHere(notice.key)) setShown((all) => [...all.slice(-2), notice]);
+        if (to.toast && !isSeen(notice)) setShown((all) => [...all.slice(-2), notice]);
         if ((to.native || to.sound) && isDesktop())
           void desktop(bridge).request("shell.notify", {
             ...(to.native ? { title: notice.title, body: notice.meta ?? PRODUCT_NAME } : {}),

@@ -405,7 +405,7 @@ interactive guards, not a new storage constraint or background network-computati
     - **One task list.** The server keeps the tasks and their history, so they survive a window reload. A Tasks panel shows running tasks with progress and lets a person cancel one.
     - **Notifications by urgency.**
       - *Needs you* (a confirmation, a proposal waiting, a key to enter) stays in a notification center until it is handled, and raises a badge.
-      - *Done* shows a short toast and stays in the center.
+      - *Done* shows a short toast and stays in the center. There is no toast for what the person is looking at: the page of the work that ended, or the conversation that finished (2026-12-26).
       - *Failed* shows a toast with the reason and a link to the log.
       - When the window is not focused, *needs you* and *failed* also raise a native OS notification. *Done* does so only when a person asked to be told.
       - A notification never steals focus and never runs anything by itself. Opening it goes to the result.

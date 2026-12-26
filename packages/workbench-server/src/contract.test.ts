@@ -314,6 +314,15 @@ const readCalls: Calls = [
       anchor: { notebook: "analysis/coupons.ipynb", cellIndex: 1, output: 0 },
     },
   ],
+  [
+    "references.create",
+    {
+      from: "manuscript",
+      path: "manuscript/main.tex",
+      anchor: { exact: "coupons", prefix: "", suffix: "", start: 0 },
+      text: "Which ones?",
+    },
+  ],
   ["notebook.variables", { path: "analysis/coupons.ipynb" }],
   ["notebook.variable", { path: "analysis/coupons.ipynb", name: "x" }],
   ["environments.status", {}],

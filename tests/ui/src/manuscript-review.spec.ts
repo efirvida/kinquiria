@@ -423,3 +423,33 @@ test("a suggestion that repeats words of a source is blocked, and says of which 
     expect(saved(app)).toBe(before);
   });
 });
+
+test("a note of the person's own is kept with their notes, beside the comments and not one of them", async ({ page, app }) => {
+  const text = saved(app);
+  await open(page, app);
+  await selectWords(page, 15, "48 coupons");
+  await page.keyboard.press("Control+Alt+m");
+  const draft = dock(page).getByRole("article", { name: "New comment on line 15" });
+  await draft.getByRole("button", { name: "Only me" }).click();
+  await expect(draft.getByRole("combobox", { name: "Kind" })).toHaveCount(0);
+  await draft.getByRole("textbox", { name: "Comment" }).fill("Ask Ana which ones");
+  await draft.getByRole("button", { name: "Keep note" }).click();
+  await said(page, "Note kept");
+  const note = card(page, "Comment by You");
+  await expect(note).toContainText("Only you");
+  await expect(page.getByRole("dialog", { name: "How do you sign?" })).toHaveCount(0);
+  await expect(note.getByRole("button", { name: "Resolve" })).toHaveCount(0);
+  expect(kept(app, "comments")).toEqual([]);
+  expect(saved(app)).toBe(text);
+
+  await note.getByRole("link", { name: "Open in Notes" }).click();
+  await expect(page.getByRole("heading", { name: "Ask Ana which ones" }).first()).toBeVisible();
+  await expect(page.getByText("48 coupons").first()).toBeVisible();
+
+  await page.goBack();
+  await dock(page).getByRole("tab", { name: /^Review/ }).click();
+  await note.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete note…" }).click();
+  await page.getByRole("alertdialog", { name: "Delete this note?" }).getByRole("button", { name: "Delete" }).click();
+  await expect(note).toHaveCount(0);
+});

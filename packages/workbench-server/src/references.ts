@@ -10,7 +10,6 @@
 
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { mkdir, open } from "node:fs/promises";
 import { join } from "node:path";
 import {
   formatNote,
@@ -25,7 +24,7 @@ import {
 import { WRITE_ACTOR } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { AgentItem, GroundedCitation, Methods } from "./methods.js";
-import { noteOrigin, slug } from "./notebook-notes.js";
+import { noteOrigin, writeNoteFile } from "./notebook-notes.js";
 
 type AllParams = Methods["references.create"]["params"];
 type Params = Extract<AllParams, { from: "answer" }>;
@@ -49,6 +48,10 @@ export function createReferencesService(options: {
   console(params: Extract<AllParams, { from: "console" }>): Promise<{ path: string }>;
   /** An annotation of a PDF, written as a core note. */
   pdf(params: Extract<AllParams, { from: "pdf" }>): Promise<NonNullable<Result["annotation"]>>;
+  /** A note of the person's own on some words of a manuscript. */
+  manuscript(
+    params: Extract<AllParams, { from: "manuscript" }>,
+  ): Promise<{ id: string; path: string }>;
 }) {
   const notesDir = layoutPath(options.projectDir, "notes");
 
@@ -151,29 +154,6 @@ export function createReferencesService(options: {
     return undefined;
   }
 
-  async function write(markdown: string, title: string): Promise<string> {
-    await mkdir(notesDir, { recursive: true });
-    const base = slug(title, "note");
-    for (let attempt = 1; attempt < 1000; attempt++) {
-      const name = `${attempt === 1 ? base : `${base}-${attempt}`}.md`;
-      if (options.takenNotes?.().has(name) || existsSync(join(notesDir, name))) continue;
-      let handle: Awaited<ReturnType<typeof open>> | undefined;
-      try {
-        handle = await open(join(notesDir, name), "wx");
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
-        throw error;
-      }
-      try {
-        await handle.writeFile(markdown, "utf8");
-      } finally {
-        await handle.close();
-      }
-      return layoutRelative("notes", name);
-    }
-    throw refusal("rejected", "too many notes of that title");
-  }
-
   /** The note a workplace wrote, read back: what it is and where. */
   async function written(title: string, note: Promise<{ path: string }>): Promise<Result> {
     const { path } = await note;
@@ -199,11 +179,19 @@ export function createReferencesService(options: {
     };
   }
 
+  async function fromManuscript(
+    params: Extract<AllParams, { from: "manuscript" }>,
+  ): Promise<Result> {
+    const made = await options.manuscript(params);
+    return { ...made, title: params.text.trim(), existing: false };
+  }
+
   return {
     create(all: AllParams): Promise<Result> {
       if (all.from === "notebook") return written(all.title, options.notebook(all));
       if (all.from === "console") return written(all.title, options.console(all));
       if (all.from === "pdf") return fromPdf(all);
+      if (all.from === "manuscript") return fromManuscript(all);
       const params = all;
       return domainAsync(async () => {
         if (params.title.trim() === "") throw refusal("rejected", "a note needs a title");
@@ -227,12 +215,14 @@ export function createReferencesService(options: {
         const found = existing(reference, body, params);
         if (found !== undefined) return { ...found, existing: true };
         const title = params.title.trim();
-        const path = await write(
+        const path = await writeNoteFile(
+          options.projectDir,
+          title,
           formatNote({
             reference,
             body: [`# ${title}`, "", ...(body === "" ? [] : [body])].join("\n"),
           }),
-          title,
+          options.takenNotes?.(),
         );
         return { id: reference.id, path, title, existing: false };
       });

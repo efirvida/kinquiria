@@ -132,6 +132,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "This library has no keywords to build themes from.": msg({ message: "This library has no keywords to build themes from." }),
   "This note is in use. Remove it there first.": msg({ message: "This note is in use. Remove it there first." }),
   "This note is no longer shared.": msg({ message: "This note is no longer shared." }),
+  "This note is not there any more.": msg({ message: "This note is not there any more." }),
   "This picture is not in the project any more.": msg({ message: "This picture is not in the project any more." }),
   "This provider has no subscription sign-in.": msg({ message: "This provider has no subscription sign-in." }),
   "This review has no works yet: run its search first.": msg({ message: "This review has no works yet: run its search first." }),
