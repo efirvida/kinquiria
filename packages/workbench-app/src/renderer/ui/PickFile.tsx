@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
-import { useRequest } from "../../bridge/bridge";
-import { baseName, dirName } from "../../ui/paths";
+import { useRequest } from "../bridge/bridge";
 import { ChooseDialog } from "./ChooseDialog";
+import { baseName, dirName } from "./paths";
 
 /** Chooses one file of the project, by the words of its path. */
 export function PickFile({

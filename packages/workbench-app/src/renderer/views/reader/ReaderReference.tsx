@@ -1,6 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import type { OpenedPdf } from "../../pdf/pdf";
+import { inboxIdOf, type ReaderTarget } from "../../pdf/target";
 import { goReference } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { AddToLibrary, DiscardDialog, type ResultLine, ResultText } from "../library/AddToLibrary";
@@ -13,8 +15,6 @@ import type { InboxRow, Location } from "../library/types";
 import { useReferenceActions } from "../library/useReferenceActions";
 import { ClaimDetails } from "../notes/ClaimDetails";
 import { closePdf } from "./openPdfs";
-import type { OpenedPdf } from "./pdf";
-import { inboxIdOf, type ReaderTarget } from "./target";
 
 /** What is known of a document that waits for a library. */
 function WaitingDocument({ row, path }: { row: InboxRow; path: readonly Location[] }) {

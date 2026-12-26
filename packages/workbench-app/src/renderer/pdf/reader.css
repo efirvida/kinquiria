@@ -1,6 +1,6 @@
-@import url("../../../../../../docs/design/mockups/reader.css");
-@import url("../../../../../../docs/design/mockups/reader-dark-pages.css");
-@import url("../../../../../../docs/design/mockups/reader-page.css");
+@import url("../../../../../docs/design/mockups/reader.css");
+@import url("../../../../../docs/design/mockups/reader-dark-pages.css");
+@import url("../../../../../docs/design/mockups/reader-page.css");
 /*
  * The reader's page chrome that the static mockup did not need: a real page is a canvas with a text layer over it, not
  * typeset HTML. Tokens only.

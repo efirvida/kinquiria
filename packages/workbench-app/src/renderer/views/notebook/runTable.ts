@@ -1,4 +1,4 @@
-import type { CellRef, Phase, RunInfo } from "./types";
+import type { CellRef, Phase, RunInfo } from "../../outputs/types";
 
 /** A run this view started: which notebook and row it belongs to, and what the server calls its cell. */
 export interface RunEntry extends RunInfo {

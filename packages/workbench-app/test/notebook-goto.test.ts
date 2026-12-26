@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cellLine, gotoBlocked, traceBody } from "../src/renderer/views/notebook/cellchrome.ts";
+import { cellLine, gotoBlocked, traceBody } from "../src/renderer/outputs/cellchrome.ts";
 
 describe("the line an error names", () => {
   it("reads a single frame of the cell", () => {

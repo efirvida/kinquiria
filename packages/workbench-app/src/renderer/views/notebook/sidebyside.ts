@@ -1,5 +1,5 @@
+import type { Row } from "../../outputs/types";
 import type { Sel } from "./cellops.ts";
-import type { Row } from "./types";
 
 /**
  * Shift+R (JupyterLab's `toggle-render-side-by-side-current`, ADR-0064): a Markdown cell drawn beside its source. It is how the cell

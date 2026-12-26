@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parsePage, parseTarget, readerHref } from "../src/renderer/views/reader/target.ts";
+import { parsePage, parseTarget, readerHref } from "../src/renderer/pdf/target.ts";
 
 describe("the page a reader address asks for", () => {
   it("is the number after page=", () => {

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { excerpt } from "../../pdf/anchor";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { excerpt } from "./anchor";
 
 /** What other projects of the library noted on this source and shared (reader.html, "From other projects"): to read, and to copy. */
 export function SharedNotes({ qualifiedRef }: { qualifiedRef: string }) {

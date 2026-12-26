@@ -28,8 +28,8 @@ export async function chartOfPart(
   if (box !== undefined && page !== undefined && target !== undefined)
     try {
       const [{ openPdf, releasePdf }, { chartOfFigure }] = await Promise.all([
-        import("../../views/reader/pdf"),
-        import("../../views/reader/chart-of-figure"),
+        import("../../pdf/pdf"),
+        import("../../pdf/chart-of-figure"),
       ]);
       const pdf = await openPdf(host, target);
       try {

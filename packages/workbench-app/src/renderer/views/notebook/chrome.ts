@@ -1,4 +1,4 @@
-import type { NbCell, Row } from "./types";
+import type { NbCell, Row } from "../../outputs/types";
 
 /** A cell the agent wrote, as its metadata says (ADR-0033, decision 2). */
 export function isAgentCell(cell: NbCell): boolean {

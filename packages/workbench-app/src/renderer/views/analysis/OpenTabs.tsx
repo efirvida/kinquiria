@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent } from "react";
+import { baseName } from "../../outputs/types";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { panelId, tabId } from "../../ui/Tabs";
-import { baseName } from "../notebook/types";
 
 const PREFIX = "analysis";
 /** The main region of the shown document, which its tab controls. */

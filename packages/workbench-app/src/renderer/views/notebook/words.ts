@@ -1,7 +1,7 @@
 import { plural, t } from "@lingui/core/macro";
-import type { Outcome } from "./cellchrome";
+import type { Outcome } from "../../outputs/cellchrome";
+import type { KernelInfo } from "../../outputs/types";
 import { duration } from "./runrecord";
-import type { KernelInfo } from "./types";
 
 /** The words of a notebook, in one place: the names of cells for a screen reader, how a run ended, where the code runs. */
 

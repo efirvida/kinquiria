@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { inboxIdOf } from "../src/renderer/pdf/target.ts";
 import {
   addedKeywords,
   applySelection,
@@ -10,7 +11,6 @@ import {
   selectionLabel,
 } from "../src/renderer/views/library/library-edit.ts";
 import { editsFrom } from "../src/renderer/views/library/library-import.ts";
-import { inboxIdOf } from "../src/renderer/views/reader/target.ts";
 
 /*
  * The metadata editor inline in the reader's Reference tab (T87, docs/design/mockups/reader.html): the passage of the PDF

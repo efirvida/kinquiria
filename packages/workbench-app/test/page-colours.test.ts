@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pageColour } from "../src/renderer/views/reader/page-colours.ts";
+import { pageColour } from "../src/renderer/pdf/page-colours.ts";
 
 const change = pageColour({ ink: "#e5e7e9", paper: "#1b1f22" });
 

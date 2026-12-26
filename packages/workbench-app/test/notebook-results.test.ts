@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { longText } from "../src/renderer/outputs/longtext.ts";
+import type { NbCell, Row } from "../src/renderer/outputs/types.ts";
 import { helpText } from "../src/renderer/views/notebook/helptext.ts";
-import { longText } from "../src/renderer/views/notebook/longtext.ts";
 import { plotsOf } from "../src/renderer/views/notebook/plots.ts";
 import { textMark } from "../src/renderer/views/notebook/textmark.ts";
-import type { NbCell, Row } from "../src/renderer/views/notebook/types.ts";
 
 describe("the mark of a text", () => {
   it("is the same for the same text and another for another", () => {

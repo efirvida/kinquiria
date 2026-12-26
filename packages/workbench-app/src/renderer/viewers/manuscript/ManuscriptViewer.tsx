@@ -14,6 +14,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import type { OpenedPdf } from "../../pdf/pdf";
 import { HREF } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
@@ -25,7 +26,6 @@ import {
   TextEditor,
   type TextEditorHandle,
 } from "../../ui/TextEditor";
-import type { OpenedPdf } from "../../views/reader/pdf";
 import type { Shown } from "../shared/PdfGutter";
 import { TextBody } from "../shared/text/TextBody";
 import { useTextTools } from "../shared/text/useTextTools";

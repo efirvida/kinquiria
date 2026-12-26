@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { SetupItem } from "../setup/SetupItem";
-import { setupState } from "../setup/setup-items";
-import { useSetup } from "../setup/useSetup";
+import { SetupItem } from "../../setup/SetupItem";
+import { setupState } from "../../setup/setup-items";
+import { useSetup } from "../../setup/useSetup";
 import type { Item } from "./types";
 
 const KEY = "kinquiria.meaning-offer";

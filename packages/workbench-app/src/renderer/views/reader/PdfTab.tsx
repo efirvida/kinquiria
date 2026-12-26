@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
+import { type ReaderTarget, readerHref } from "../../pdf/target";
 import { Icon } from "../../ui/Icon";
 import { closePdf } from "./openPdfs";
-import { type ReaderTarget, readerHref } from "./target";
 import { useShortName } from "./useShortName";
 
 /**

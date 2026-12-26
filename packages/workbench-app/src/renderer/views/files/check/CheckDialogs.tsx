@@ -4,10 +4,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
+import { ChooseDialog } from "../../../ui/ChooseDialog";
 import { dayOf } from "../../../ui/day";
 import { Field } from "../../../ui/Field";
 import { sizeName, sizesAsText, sizesIn } from "../../../ui/figure-sizes";
-import { ChooseDialog } from "../../notes/ChooseDialog";
 import { baseName } from "../types";
 import type { Asking } from "./CheckPage";
 import {

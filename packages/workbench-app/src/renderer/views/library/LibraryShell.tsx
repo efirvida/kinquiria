@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { readerHref } from "../../pdf/target";
 import {
   go,
   goReference,
@@ -18,7 +19,6 @@ import { TabPanel, type TabSpec } from "../../ui/Tabs";
 import { DiscoverPage } from "../discover/DiscoverPage";
 import { sameTarget, useOpenPdfs } from "../reader/openPdfs";
 import { PdfTab } from "../reader/PdfTab";
-import { readerHref } from "../reader/target";
 import { SystematicPage } from "../systematic/SystematicPage";
 import { AddReference } from "./AddReference";
 import { Bibliometrics } from "./Bibliometrics";

@@ -1,10 +1,10 @@
 import type { AnnotationColor } from "@kinquiria/library/annotations";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { ColourControl } from "../../pdf/HighlightColours";
+import type { Tool } from "../../pdf/types";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
-import { ColourControl } from "./HighlightColours";
-import type { Tool } from "./types";
 
 export const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
 

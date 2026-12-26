@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
+import { traceBody } from "../../outputs/cellchrome";
+import { Bundle } from "../../outputs/Outputs";
+import type { NbCell, NbOutput, Notebook } from "../../outputs/types";
 import { MarkdownText } from "../../ui/Markdown";
 import { baseName } from "../../ui/paths";
-import { traceBody } from "../../views/notebook/cellchrome";
-import { Bundle } from "../../views/notebook/Outputs";
-import type { NbCell, NbOutput, Notebook } from "../../views/notebook/types";
 import { lookMenu } from "../shared/fileMenu";
 import { useContribution } from "../shared/useContribution";
 import type { ViewerProps } from "../types";

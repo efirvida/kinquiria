@@ -8,6 +8,33 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { changeAppearance, getAppearance } from "../../appearance/appearance";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { excerpt, findPassage } from "../../pdf/anchor";
+import { chartOfFigure } from "../../pdf/chart-of-figure";
+import { drawFigure } from "../../pdf/figure-picture";
+import { objectUnder, regionOf } from "../../pdf/figures";
+import { colourRows, useColourNames } from "../../pdf/HighlightColours";
+import { URGENCY, workOf } from "../../pdf/page-work";
+import { byPage, isRegion, isWhole, passagesOf, quoteIn } from "../../pdf/passages";
+import type { OpenedPdf } from "../../pdf/pdf";
+import { FALLBACK_SIZE, ReaderPages, type Size } from "../../pdf/ReaderPages";
+import { inboxIdOf, useReaderPage, useReaderTarget } from "../../pdf/target";
+import {
+  type Annotation,
+  type DetectedObject,
+  type Found,
+  NO_MATCHES,
+  type PageActions,
+  type Pending,
+  type Tool,
+} from "../../pdf/types";
+import { useFigureName } from "../../pdf/useFigureName";
+import {
+  SCAN_ALL_UP_TO,
+  useAnnotations,
+  useOpenPdf,
+  usePageTexts,
+  usePlacements,
+} from "../../pdf/useReader";
 import { useLooking } from "../../shell/looking";
 import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
@@ -21,26 +48,17 @@ import { labelsOf, type NoteFields } from "../notes/NoteForm";
 import { ownTag, tagsOf } from "../notes/note-tags";
 import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
 import { useTagSuggestions } from "../notes/useTagSuggestions";
-import { excerpt, findPassage } from "./anchor";
 import type { Under } from "./Beside";
-import { chartOfFigure } from "./chart-of-figure";
 import { EvidenceCard } from "./EvidenceCard";
 import { FigureBar } from "./FigureBar";
 import { FigurePicture } from "./FigurePicture";
-import { drawFigure } from "./figure-picture";
-import { objectUnder, regionOf } from "./figures";
-import { colourRows, useColourNames } from "./HighlightColours";
 import { NoteCard, NoteEditor } from "./NoteCard";
 import { EquationDialog, EquationOfNote, type PrintedBox, TableDialog } from "./Printed";
-import { URGENCY, workOf } from "./page-work";
 import { usePassageHighlight } from "./passage-highlight";
-import { byPage, isRegion, isWhole, passagesOf, quoteIn } from "./passages";
-import type { OpenedPdf } from "./pdf";
 import { ReaderContents } from "./ReaderContents";
 import { type DockTab, ReaderDock } from "./ReaderDock";
 import { ReaderNotes, usePlaceName } from "./ReaderNotes";
 import { ReaderNotice, ReplacedNotice } from "./ReaderNotice";
-import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
 import { FindBar, ReaderToolbar } from "./ReaderToolbar";
 import { placeAgain } from "./replace";
@@ -48,28 +66,10 @@ import { ScanNotice } from "./ScanNotice";
 import { SelectionBar } from "./SelectionBar";
 import { SharedNotes } from "./SharedNotes";
 import { useBlankStart, useScan } from "./scan";
-import { inboxIdOf, useReaderPage, useReaderTarget } from "./target";
-import {
-  type Annotation,
-  type DetectedObject,
-  type Found,
-  NO_MATCHES,
-  type PageActions,
-  type Pending,
-  type Tool,
-} from "./types";
 import { useContents } from "./useContents";
 import { useEquations } from "./useEquations";
-import { useFigureName } from "./useFigureName";
 import { useFind } from "./useFind";
 import { useHighlightColour } from "./useHighlightColour";
-import {
-  SCAN_ALL_UP_TO,
-  useAnnotations,
-  useOpenPdf,
-  usePageTexts,
-  usePlacements,
-} from "./useReader";
 import { useShortName } from "./useShortName";
 import { useZoom } from "./useZoom";
 

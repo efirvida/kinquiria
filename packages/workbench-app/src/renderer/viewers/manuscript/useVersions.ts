@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { messageOf, useEvent, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
 import { dateText } from "../../ui/day";
-import { clock } from "../../views/notebook/when";
+import { clock } from "../../ui/when";
 import type { DocumentHandle, HostApi } from "../types";
 import { authorOf } from "./citations";
 import { sourceOf } from "./Details";

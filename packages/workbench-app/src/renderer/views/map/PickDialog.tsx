@@ -1,14 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
+import { shortName } from "../../pdf/anchor";
+import { type Choice, ChooseDialog } from "../../ui/ChooseDialog";
+import { claimText, type NewCard, referenceText } from "../../ui/canvas";
 import { baseName } from "../../ui/paths";
-import { type Choice, ChooseDialog } from "../notes/ChooseDialog";
 import { NO_FILTER, type NoteEntry, shownNotes } from "../notes/note-list";
 import { normalForm } from "../notes/note-tags";
 import { wordsOf } from "../notes/note-text";
 import type { ClaimRow } from "../notes/useClaims";
-import { shortName } from "../reader/anchor";
-import { claimText, type NewCard, referenceText } from "./canvas";
 
 export type PickKind = "note" | "reference" | "claim" | "file";
 interface Row extends Choice {

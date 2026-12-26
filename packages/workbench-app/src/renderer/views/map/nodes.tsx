@@ -13,10 +13,6 @@ import { type CSSProperties, createContext, type ReactNode, useContext } from "r
 import { useRequest } from "../../bridge/bridge";
 import { goReference, HREF, noteHref } from "../../route";
 import { ClaimChip } from "../../ui/ClaimChip";
-import { Icon } from "../../ui/Icon";
-import { baseName } from "../../ui/paths";
-import { RetractionMark } from "../../ui/RetractionMark";
-import { placeHref } from "../notes/note-kind";
 import {
   cardOf,
   colourCss,
@@ -25,7 +21,11 @@ import {
   type MapNode,
   plain,
   splitWikilinks,
-} from "./canvas";
+} from "../../ui/canvas";
+import { Icon } from "../../ui/Icon";
+import { baseName } from "../../ui/paths";
+import { RetractionMark } from "../../ui/RetractionMark";
+import { placeHref } from "../notes/note-kind";
 import { type MapCards, useReferenceLine } from "./useCards";
 import type { SuggestedNode, Suggestions } from "./useSuggested";
 

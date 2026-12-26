@@ -1,6 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
+import { passageHash, readerHref } from "../../pdf/target";
 import { goClaim, goReference } from "../../route";
 import { DIMENSIONS, type Outcome, progressOf } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
@@ -8,7 +9,6 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { languageName } from "../../ui/language";
 import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
-import { passageHash, readerHref } from "../../views/reader/target";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
 import { grouped, ownFacts, ownNumber, placeOf, type ValueChoice } from "./references";

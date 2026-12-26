@@ -1,8 +1,8 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FALLBACK_SIZE, ReaderPages, type Size } from "../../pdf/ReaderPages";
+import { NO_MATCHES, READS_ONLY } from "../../pdf/types";
+import type { useOpenPdf } from "../../pdf/useReader";
 import { Icon } from "../../ui/Icon";
-import { FALLBACK_SIZE, ReaderPages, type Size } from "../../views/reader/ReaderPages";
-import { NO_MATCHES, READS_ONLY } from "../../views/reader/types";
-import type { useOpenPdf } from "../../views/reader/useReader";
 
 /** What the Reader's page column asks of its owner, answered for a preview that only reads. */
 const NOTHING: readonly never[] = [];

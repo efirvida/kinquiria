@@ -1,4 +1,4 @@
-import type { NbOutput, Row } from "./types";
+import type { NbOutput, Row } from "../../outputs/types";
 
 /** A figure among the outputs of the notebook, for the list of plots in the dock. */
 export interface Plot {

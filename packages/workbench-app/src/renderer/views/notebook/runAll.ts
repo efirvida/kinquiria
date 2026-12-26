@@ -1,5 +1,5 @@
-import { textOf } from "./cells.ts";
-import type { Phase, Row } from "./types";
+import { textOf } from "../../outputs/cells.ts";
+import type { Phase, Row } from "../../outputs/types";
 
 // Local rather than imported: this module is tested by node, which resolves no extensionless import.
 /** Why a Run all ended. */

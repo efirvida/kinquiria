@@ -125,6 +125,14 @@ const chunk = await bridge.request("reader.read", { handle, offset, length });
 
 Passing `null` as the parameters asks nothing. `error` is already a sentence in the person's language.
 
+There is one way to read and one way to act:
+
+- **To read what a page shows**, use `useRequest`; when the answer takes several methods, `useReading(key, read)`
+  with a function that calls them. Both drop a late answer, ask again when the project changes, and keep the
+  previous answer on screen meanwhile. Do not write that by hand with `useEffect` and `useState`.
+- **To do something** (a click, a save, a check that starts), call `bridge.request` and say its failure with
+  `messageOf`.
+
 ## 7. Translate the refusals
 
 If you added or changed a `refusal(...)` sentence:

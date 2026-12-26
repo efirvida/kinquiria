@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
+import { readerHref } from "../../pdf/target";
 import type { Outcome } from "../../ui/claim-words";
 import { Icon } from "../../ui/Icon";
-import { readerHref } from "../reader/target";
 import type { RecordKind, Records, SourceRecord } from "./ledger-model";
 
 /** The sources, the runs or the results that claims rest on, each with its claims. */

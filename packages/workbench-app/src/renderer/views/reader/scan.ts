@@ -7,8 +7,8 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { TextContent } from "pdfjs-dist/types/src/display/api";
 import { useCallback, useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
-import { readFromScan, readPage } from "./page-work";
-import type { OpenedPdf } from "./pdf";
+import { readFromScan, readPage } from "../../pdf/page-work";
+import type { OpenedPdf } from "../../pdf/pdf";
 
 type ScanPage = Methods["reader.scan.page"]["result"];
 export type ScanStatus = Methods["reader.scan"]["result"];

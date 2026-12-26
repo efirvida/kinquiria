@@ -1,7 +1,7 @@
 import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
-import { i18n } from "../../i18n/language.ts";
-import { size as formatSize } from "../environments/format.ts";
+import { i18n } from "../i18n/language.ts";
+import { size as formatSize } from "../ui/file-size.ts";
 
 /** What the application can download for a person (setup-items.js of the mockups): its state on this computer, in words. */
 export type Readiness = Methods["startup.readiness"]["result"];

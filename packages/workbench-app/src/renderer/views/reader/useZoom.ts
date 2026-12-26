@@ -1,5 +1,5 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { Size } from "./ReaderPages";
+import type { Size } from "../../pdf/ReaderPages";
 import { ZOOMS } from "./ReaderToolbar";
 
 const clamp = (value: number) => Math.max(0.25, Math.min(4, Math.round(value * 100) / 100));

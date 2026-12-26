@@ -1,14 +1,14 @@
 import { settleText } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { imageOf } from "../../outputs/Figure";
+import { longText } from "../../outputs/longtext";
+import { Ansi, Bundle, ErrorOutput } from "../../outputs/Outputs";
+import { baseName } from "../../outputs/types";
 import { Icon } from "../../ui/Icon";
+import { clock } from "../../ui/when";
 import { StdinField } from "../analysis/StdinField";
-import { imageOf } from "../notebook/Figure";
-import { longText } from "../notebook/longtext";
-import { Ansi, Bundle, ErrorOutput } from "../notebook/Outputs";
 import { duration } from "../notebook/runrecord";
-import { baseName } from "../notebook/types";
-import { clock } from "../notebook/when";
 import type { Entry, Output } from "./consoles";
 import { failingLine } from "./failure";
 

@@ -26,12 +26,12 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import { readerHref } from "../../pdf/target";
 import { mainManuscript } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
-import { readerHref } from "../../views/reader/target";
 import { Line, LookTools, lookKey } from "../shared/parts";
 import { useContribution } from "../shared/useContribution";
 import { usePast } from "../shared/usePast";

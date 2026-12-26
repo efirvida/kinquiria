@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Notebook } from "../src/renderer/outputs/types.ts";
 import { notebookLanguage, runtime, runtimeOf } from "../src/renderer/views/notebook/language.ts";
-import type { Notebook } from "../src/renderer/views/notebook/types.ts";
 
 test("a notebook says its language, in one of the ways files do", () => {
   const of = (metadata: object) => notebookLanguage({ metadata } as unknown as Notebook);

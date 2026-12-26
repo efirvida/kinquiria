@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { Phase, Row } from "../src/renderer/outputs/types.ts";
 import { cellsToRun, runAll } from "../src/renderer/views/notebook/runAll.ts";
-import type { Phase, Row } from "../src/renderer/views/notebook/types.ts";
 
 const code = (key: string, source: string): Row =>
   ({ key, ran: false, cell: { cell_type: "code", source, metadata: {}, outputs: [] } }) as Row;

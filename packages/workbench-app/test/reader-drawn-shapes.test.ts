@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drawnShapes } from "../src/renderer/views/reader/drawn-shapes.ts";
+import { drawnShapes } from "../src/renderer/pdf/drawn-shapes.ts";
 
 const OPS = {
   save: 1,

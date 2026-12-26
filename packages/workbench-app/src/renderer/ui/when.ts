@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { i18n } from "../../i18n/language";
+import { i18n } from "../i18n/language";
 
 const dayOf = (date: Date): number =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();

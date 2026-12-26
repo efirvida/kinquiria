@@ -4,23 +4,26 @@ import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useS
 import { createPortal } from "react-dom";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { browserPage } from "../../bridge/native";
+import { agentWaiting, hasErrorOutput, richKind } from "../../outputs/cellchrome";
+import { outputsOf } from "../../outputs/cells";
+import { keptState } from "../../outputs/keeping";
+import { notebookName, type Row, type RunInfo } from "../../outputs/types";
 import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPlace } from "../../ui/Menu";
+import { NoteDialog } from "../../ui/NoteDialog";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
 import { Dock, type DockTab } from "../analysis/Dock";
-import { NoteDialog } from "../analysis/NoteDialog";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
 import { whereMenu, whereNote } from "../analysis/placeMenus";
 import { useKernel } from "../analysis/useKernel";
 import { Results, Variables } from "../analysis/Variables";
 import { CellView, type FocusRequest, type Made } from "./CellView";
-import { agentWaiting, hasErrorOutput, richKind } from "./cellchrome";
 import {
   changeType,
   copyOf,
@@ -45,7 +48,6 @@ import {
   splitAt,
   valid,
 } from "./cellops";
-import { outputsOf } from "./cells";
 import { agentCount, isAgentCell } from "./chrome";
 import { clipboard } from "./clipboard";
 import {
@@ -62,7 +64,6 @@ import {
 } from "./collapse";
 import { copyImage, isImage, outputData } from "./copyout";
 import { KeysDialog } from "./KeysDialog";
-import { keptState } from "./keeping";
 import { type Command, commandFor, type Pending } from "./keys";
 import { notebookLanguage } from "./language";
 import {
@@ -84,7 +85,6 @@ import { cellsToRun, runAll } from "./runAll";
 import { runOf } from "./runrecord";
 import { sideBySideKeys, toggleSideBySide } from "./sidebyside";
 import { Toolbar } from "./Toolbar";
-import { notebookName, type Row, type RunInfo } from "./types";
 import { useArtifacts } from "./useArtifacts";
 import type { NotebookSession } from "./useNotebookSession";
 import { idleTime, whereabouts, whereText } from "./words";

@@ -6,8 +6,8 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { LineDiff, ProposalHead } from "../../ui/Diff";
 import { changeRows } from "../../ui/diff-rows";
 import { Fold } from "../../ui/Fold";
+import { size } from "../../ui/file-size";
 import { relativeTime } from "../../ui/relativeTime";
-import { size } from "./format";
 
 type Suggestion = Methods["environments.suggestions"]["result"]["suggestions"][number];
 type Preview = Methods["environments.suggestion.preview"]["result"];

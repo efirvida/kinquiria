@@ -2,20 +2,20 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useRef } from "react";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
 import { HREF, settingsAt } from "../../route";
-import { Fold } from "../../ui/Fold";
-import { Icon } from "../../ui/Icon";
-import { Mark } from "../../ui/Mark";
-import { ThemeMenu } from "../../ui/ThemeMenu";
-import { useSettingsSheet } from "../settings/sheet";
-import { SetupItem } from "../setup/SetupItem";
+import { SetupItem } from "../../setup/SetupItem";
 import {
   type Readiness,
   SETUP_IDS,
   type SetupId,
   setupState,
   sortSetup,
-} from "../setup/setup-items";
-import { useSetup } from "../setup/useSetup";
+} from "../../setup/setup-items";
+import { useSetup } from "../../setup/useSetup";
+import { Fold } from "../../ui/Fold";
+import { Icon } from "../../ui/Icon";
+import { Mark } from "../../ui/Mark";
+import { ThemeMenu } from "../../ui/ThemeMenu";
+import { useSettingsSheet } from "../settings/sheet";
 import type { StartupState } from "./controller";
 import { Recents, type StartupController, useOpenFolder, useOpenReview } from "./StartupDialog";
 

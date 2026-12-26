@@ -2,7 +2,7 @@ import { type Placement, reanchor } from "@kinquiria/library/annotations";
 import { useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent } from "../bridge/bridge";
 import type { PageText } from "./anchor";
 import { readPage, URGENCY, workOf } from "./page-work";
 import { isWhole } from "./passages";

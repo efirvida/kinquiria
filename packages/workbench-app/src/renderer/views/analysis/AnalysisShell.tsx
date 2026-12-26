@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
+import type { NotebookFile } from "../../outputs/types";
 import { useDockDefault } from "../../ui/panels";
 import { unsavedGuard } from "../../unsaved";
 import { filesUnsaved } from "../files/unsaved";
@@ -8,7 +9,6 @@ import { useCloseAsk } from "../files/useCloseAsk";
 import { agentCount } from "../notebook/chrome";
 import { createNotebook } from "../notebook/create";
 import { NotebookShell } from "../notebook/NotebookShell";
-import type { NotebookFile } from "../notebook/types";
 import { notebookUnsaved } from "../notebook/unsaved";
 import { Dock, type DockTab } from "./Dock";
 import { FirstEnvironment } from "./FirstEnvironment";

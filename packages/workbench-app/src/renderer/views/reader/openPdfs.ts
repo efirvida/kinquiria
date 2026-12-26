@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { parseTarget, type ReaderTarget, readerHref, useReaderTarget } from "../../pdf/target";
 import { previousLibraryHash } from "../../route";
-import { parseTarget, type ReaderTarget, readerHref, useReaderTarget } from "./target";
 
 /**
  * The PDFs open as tabs of the Library (reader.html), in the order they were opened. The address names the one

@@ -21,7 +21,7 @@ import {
   splitWikilinks,
   spreadEnds,
   toFlow,
-} from "../src/renderer/views/map/canvas.ts";
+} from "../src/renderer/ui/canvas.ts";
 
 /** A canvas with every kind of node, edges with and without sides and ends, and keys nobody here knows. */
 const FILE: Canvas = {

@@ -8,10 +8,10 @@ import {
   missingModule,
   outcomeOf,
   richKind,
-} from "../src/renderer/views/notebook/cellchrome.ts";
+} from "../src/renderer/outputs/cellchrome.ts";
+import type { NbCell, NbOutput, Notebook } from "../src/renderer/outputs/types.ts";
 import { Docs } from "../src/renderer/views/notebook/docs.ts";
 import type { DocIO } from "../src/renderer/views/notebook/document.ts";
-import type { NbCell, NbOutput, Notebook } from "../src/renderer/views/notebook/types.ts";
 
 const code = (count: number | null, extra: Record<string, unknown> = {}): NbCell =>
   ({

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ansiSpans, stripAnsi } from "../src/renderer/views/notebook/ansi.ts";
+import { ansiSpans, stripAnsi } from "../src/renderer/outputs/ansi.ts";
 
 const E = "\u001b";
 

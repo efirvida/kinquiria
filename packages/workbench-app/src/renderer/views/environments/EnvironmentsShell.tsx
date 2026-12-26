@@ -3,16 +3,16 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { Tabs } from "../../ui/Tabs";
+import { takeWanted } from "../../ui/wanted-package";
 import { PlaceAgent } from "../agent/PlaceAgent";
 import { runtime, runtimeOf, shortVersion } from "../notebook/language";
 import { EnvironmentForm } from "./EnvironmentForm";
 import { EnvironmentPage } from "./EnvironmentPage";
-import { size } from "./format";
 import { PackageSuggestions, usePackageSuggestions } from "./PackageSuggestions";
-import { takeWanted } from "./wanted";
 
 /** The environments code runs in, inside Analysis (environments.html): the list in the side panel, and the chosen one in the middle. */
 export function EnvironmentsShell() {

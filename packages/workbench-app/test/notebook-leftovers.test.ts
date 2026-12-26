@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { NbCell, Notebook, Row } from "../src/renderer/outputs/types.ts";
 import { restartRemembered } from "../src/renderer/views/analysis/restart.ts";
 import { type Env, single } from "../src/renderer/views/notebook/cellops.ts";
 import {
@@ -11,7 +12,6 @@ import type { DocIO } from "../src/renderer/views/notebook/document.ts";
 import { OpenDoc } from "../src/renderer/views/notebook/document.ts";
 import { commandFor, type Stroke } from "../src/renderer/views/notebook/keys.ts";
 import { sideBySideKeys, toggleSideBySide } from "../src/renderer/views/notebook/sidebyside.ts";
-import type { NbCell, Notebook, Row } from "../src/renderer/views/notebook/types.ts";
 
 /**
  * The leftovers of ADR-0064: Ctrl+Shift+←/→ (collapse / expand all headings, JupyterLab's `notebook:collapse-all-headings` and

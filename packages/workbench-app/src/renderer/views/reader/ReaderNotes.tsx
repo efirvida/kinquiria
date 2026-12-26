@@ -1,13 +1,13 @@
 import { type Placement, withoutEquations } from "@kinquiria/library/annotations";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import { excerpt } from "../../pdf/anchor";
+import { ColourDot, colourOf } from "../../pdf/HighlightColours";
+import { isWhole, type Passage, quoteIn } from "../../pdf/passages";
+import type { Annotation } from "../../pdf/types";
 import { Icon, type IconName } from "../../ui/Icon";
 import type { MenuPlace } from "../../ui/Menu";
 import { ByAgent } from "../notes/NoteParts";
-import { excerpt } from "./anchor";
-import { ColourDot, colourOf } from "./HighlightColours";
-import { isWhole, type Passage, quoteIn } from "./passages";
-import type { Annotation } from "./types";
 
 /** Where a note is, in words: "p. 3", "Figure 5 · p. 3", or the whole source. */
 export function usePlaceName(

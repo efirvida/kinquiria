@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type Keeping, keptState } from "../src/renderer/views/notebook/keeping.ts";
+import { type Keeping, keptState } from "../src/renderer/outputs/keeping.ts";
 
 const keeping = (kept: number[], candidates: number[]) =>
   ({

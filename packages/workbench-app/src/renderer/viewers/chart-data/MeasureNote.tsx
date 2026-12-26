@@ -2,7 +2,7 @@ import type { ChartFile } from "@kinquiria/formats";
 import { buildAnchor } from "@kinquiria/library/annotations";
 import { useLingui } from "@lingui/react/macro";
 import { createPortal } from "react-dom";
-import { NoteDialog } from "../../views/analysis/NoteDialog";
+import { NoteDialog } from "../../ui/NoteDialog";
 import type { HostApi } from "../types";
 
 /** A note with what was measured. It is on the figure of its page when the chart is of a PDF, and else a note by itself. */

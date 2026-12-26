@@ -1,7 +1,7 @@
 import type { AnnotationColor } from "@kinquiria/library/annotations";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import { Swatches } from "../reader/HighlightColours";
+import { Swatches } from "../../pdf/HighlightColours";
 import { NoteTags } from "./NoteTags";
 import { aboutFrom, type NoteAbout } from "./note-about";
 import type { NoteTag, TagSuggestions } from "./note-tags";

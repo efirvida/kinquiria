@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { size } from "../src/renderer/views/environments/format.ts";
+import { size } from "../src/renderer/ui/file-size.ts";
 import { suggestedName } from "../src/renderer/views/notebook/envname.ts";
 
 describe("sizes", () => {

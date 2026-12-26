@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Placement } from "@kinquiria/library/annotations";
-import {
-  isWhole,
-  objectGroups,
-  passagesOf,
-  placesCount,
-} from "../src/renderer/views/reader/passages.ts";
-import type { Annotation, DetectedObject } from "../src/renderer/views/reader/types.ts";
+import { isWhole, objectGroups, passagesOf, placesCount } from "../src/renderer/pdf/passages.ts";
+import type { Annotation, DetectedObject } from "../src/renderer/pdf/types.ts";
 
 const made = (
   id: string,

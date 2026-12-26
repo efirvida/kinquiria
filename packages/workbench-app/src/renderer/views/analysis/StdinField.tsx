@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
-import type { RunInfo } from "../notebook/types";
+import type { RunInfo } from "../../outputs/types";
 
 type Asked = NonNullable<RunInfo["input"]>;
 

@@ -4,12 +4,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
+import { day } from "../../ui/when";
 import { runtime, runtimeOf } from "../notebook/language";
-import { day } from "../notebook/when";
 import { AddPackage } from "./AddPackage";
-import { size } from "./format";
 import type { Environment } from "./types";
 import { usePackageSearch } from "./usePackageSearch";
 

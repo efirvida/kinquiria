@@ -5,9 +5,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
+import { SetupItem } from "../../setup/SetupItem";
+import { useSetup } from "../../setup/useSetup";
 import { Icon } from "../../ui/Icon";
-import { SetupItem } from "../setup/SetupItem";
-import { useSetup } from "../setup/useSetup";
 import {
   Advanced,
   Block,

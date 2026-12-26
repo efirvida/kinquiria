@@ -1,6 +1,6 @@
 import { useRequest } from "../../bridge/bridge";
-import { shortName } from "./anchor";
-import { inboxIdOf, type ReaderTarget } from "./target";
+import { shortName } from "../../pdf/anchor";
+import { inboxIdOf, type ReaderTarget } from "../../pdf/target";
 
 /**
  * What the reader calls a PDF ("Okonkwo 2019"): by its reference, or by what is known of the document that waits for a

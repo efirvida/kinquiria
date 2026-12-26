@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { NbCell, Notebook, Row } from "../src/renderer/outputs/types.ts";
 import {
   deleteCells,
   type Env,
@@ -29,7 +30,6 @@ import {
 } from "../src/renderer/views/notebook/collapse.ts";
 import type { DocIO } from "../src/renderer/views/notebook/document.ts";
 import { OpenDoc } from "../src/renderer/views/notebook/document.ts";
-import type { NbCell, Notebook, Row } from "../src/renderer/views/notebook/types.ts";
 
 /**
  * Hidden outputs (`O`) and collapsed headings (←/→), ADR-0064 decision 1. The behaviours are those of JupyterLab 4.6.5

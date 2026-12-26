@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { OpenedPdf } from "../../pdf/pdf";
+import { useOpenPdf } from "../../pdf/useReader";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import type { OpenedPdf } from "../../views/reader/pdf";
-import { useOpenPdf } from "../../views/reader/useReader";
 import { PdfGutter, type Shown } from "../shared/PdfGutter";
 import type { BuildState } from "./build";
 

@@ -1,14 +1,14 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { useBridge, useEvent, useReading, useRequest } from "../../bridge/bridge";
 import { discoverHref, goBuild, takePendingKeyword } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails";
 import { type KeywordFilter, type KeywordListRow, rowMatches } from "./keyword-group-list";
-import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword";
+import { checkKeyword, checkLine, createKeyword } from "./manual-keyword";
 import { ProjectBulk, ProjectCell } from "./ProjectToggle";
 import type { ProjectItem } from "./project-selection";
 import { EMPTY_SELECTION, move, pick, reconcile, type Selection } from "./selection";
@@ -514,20 +514,13 @@ function NewKeyword({
   const { t } = useLingui();
   const bridge = useBridge();
   const [label, setLabel] = useState(word);
-  const [check, setCheck] = useState<{ readonly typed: string; readonly result: KeywordCheck }>();
-  const [failure, setFailure] = useState<string>();
   const typed = label.trim();
-  useEffect(() => {
-    if (typed === "") return;
-    let current = true;
-    checkKeyword((method, params) => bridge.request(method, params), typed, libraryId).then(
-      (result) => current && setCheck({ typed, result }),
-      (reason: unknown) => current && setFailure(messageOf(reason)),
-    );
-    return () => {
-      current = false;
-    };
-  }, [bridge, typed, libraryId]);
+  const { data: check, error: failure } = useReading(
+    JSON.stringify([typed, libraryId]),
+    typed === ""
+      ? null
+      : async (request) => ({ typed, result: await checkKeyword(request, typed, libraryId) }),
+  );
   const line = check !== undefined && check.typed === typed ? checkLine(check.result) : undefined;
   return (
     <VocabularyDialog
@@ -553,10 +546,7 @@ function NewKeyword({
           aria-invalid={line?.tone === "error"}
           aria-describedby="keyword-check"
           value={label}
-          onChange={(event) => {
-            setLabel(event.currentTarget.value);
-            setFailure(undefined);
-          }}
+          onChange={(event) => setLabel(event.currentTarget.value)}
         />
         <p
           className={line === undefined ? "kt-check" : `kt-check is-${line.tone}`}

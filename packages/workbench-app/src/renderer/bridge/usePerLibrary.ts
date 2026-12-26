@@ -1,8 +1,8 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useEffect, useState } from "react";
-import type { Location } from "../views/library/types";
 import { messageOf, useBridge, useEvent } from "./bridge";
 
+type Location = Methods["library.libraries"]["result"]["path"][number];
 type PerLibrary = {
   [M in keyof Methods]: { libraryId: string } extends Methods[M]["params"] ? M : never;
 }[keyof Methods];

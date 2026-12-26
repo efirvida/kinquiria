@@ -2,13 +2,13 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { readerHref } from "../../pdf/target";
 import { HREF } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import type { AgentContext } from "../library/LibraryAgent";
 import { isWritable, type Location, nameOf } from "../library/types";
 import { useSay } from "../library/vocabulary-ui";
-import { readerHref } from "../reader/target";
 import {
   exclusionOf,
   marked,

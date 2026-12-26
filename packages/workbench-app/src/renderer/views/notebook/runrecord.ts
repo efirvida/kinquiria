@@ -1,4 +1,4 @@
-import type { NbCell } from "./types";
+import type { NbCell } from "../../outputs/types";
 
 /** One project file a run opened (ADR-0043); `bytes` and `mtime` are absent for a file that was not there. */
 export interface RunFile {

@@ -1,4 +1,4 @@
-import type { Notebook } from "./types";
+import type { Notebook } from "../../outputs/types";
 
 /** The languages of kernels, by the names a person gives them. One that is not here says its own name. */
 const NAMES: Readonly<Record<string, string>> = { python: "Python", r: "R", julia: "Julia" };

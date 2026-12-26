@@ -1,14 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
+import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 import type { Entry } from "./types";
 import { isGenerated, type Row } from "./useFileTree";
 
@@ -94,11 +88,6 @@ export function FileTree({
 }) {
   const { t } = useLingui();
   const items = useRef(new Map<string, HTMLLIElement>());
-  const [focused, setFocused] = useState<string>();
-  const here = (path: string | undefined) => rows.some((row) => row.entry.path === path);
-  const tabStop = here(focused) ? focused : here(selected) ? selected : rows[0]?.entry.path;
-
-  const focusRow = (row: Row | undefined) => row && items.current.get(row.entry.path)?.focus();
   useEffect(() => {
     if (focusTo === undefined) return;
     // The row may not be listed yet (a renamed entry arrives with the server's next listing): look for it a few times.
@@ -111,38 +100,18 @@ export function FileTree({
     return () => clearInterval(timer);
   }, [focusTo]);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
-    const row = rows[index];
-    if (!row) return;
-    const { entry } = row;
-    const isDir = entry.kind === "dir";
-    const next = rows[index + 1];
-    let handled = true;
-    if (event.key === "ArrowDown") focusRow(next);
-    else if (event.key === "ArrowUp") focusRow(rows[index - 1]);
-    else if (event.key === "Home") focusRow(rows[0]);
-    else if (event.key === "End") focusRow(rows[rows.length - 1]);
-    else if (event.key === "ArrowRight") {
-      if (isDir && !row.expanded) onToggle(entry);
-      else if (isDir && next && next.level > row.level) focusRow(next);
-    } else if (event.key === "ArrowLeft") {
-      if (isDir && row.expanded) onToggle(entry);
-      else {
-        const parent = entry.path.slice(0, Math.max(0, entry.path.lastIndexOf("/")));
-        focusRow(rows.find((candidate) => candidate.entry.path === parent));
-      }
-    } else if (event.key === "Enter" || event.key === " ") {
-      if (isDir) onToggle(entry);
-      else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) onOpenAside(entry);
-      else onOpen(entry);
-    } else if (event.key === "F2") onRename(entry);
-    else if (event.key === "Delete") onDelete(entry);
-    else if (event.key.toLowerCase() === "c" && event.ctrlKey && event.altKey) onCopyPath(entry);
-    else if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+  /** The keys of a file, beside those of every tree. */
+  const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, entry: Entry) => {
+    const { key, ctrlKey } = event;
+    if (key === "Enter" && (ctrlKey || event.metaKey) && entry.kind !== "dir") onOpenAside(entry);
+    else if (key === "F2") onRename(entry);
+    else if (key === "Delete") onDelete(entry);
+    else if (key.toLowerCase() === "c" && ctrlKey && event.altKey) onCopyPath(entry);
+    else if (key === "ContextMenu" || (key === "F10" && event.shiftKey)) {
       const box = event.currentTarget.getBoundingClientRect();
       onMenu({ entry, x: box.left + 24, y: box.bottom - 4, opener: event.currentTarget });
-    } else handled = false;
-    if (handled) event.preventDefault();
+    } else return;
+    event.preventDefault();
   };
 
   const onContextMenu = (event: MouseEvent<HTMLLIElement>, entry: Entry) => {
@@ -152,47 +121,37 @@ export function FileTree({
   };
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
-    <ul className="tree" role="tree" aria-label={t`Project files`}>
-      {rows.map((row, index) => {
+    <Tree label={t`Project files`}>
+      {rows.map((row) => {
         const { entry } = row;
         const isDir = entry.kind === "dir";
+        const open = isDir ? row.expanded : undefined;
         return (
-          <li
+          <TreeRow
             key={entry.path}
             ref={(element) => {
               if (element) items.current.set(entry.path, element);
               else items.current.delete(entry.path);
             }}
-            className="tree-row"
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the rows as list items
-            role="treeitem"
-            aria-level={row.level}
+            level={row.level}
+            indent
             aria-setsize={row.siblings}
             aria-posinset={row.position}
-            aria-expanded={isDir ? row.expanded : undefined}
-            aria-selected={entry.path === selected}
-            tabIndex={entry.path === tabStop ? 0 : -1}
-            style={{ "--lvl": row.level - 1 } as CSSProperties}
-            onFocus={() => {
-              setFocused(entry.path);
-              onFocusRow(entry);
-            }}
-            onClick={() => (isDir ? onToggle(entry) : onOpen(entry))}
+            open={open}
+            selected={entry.path === selected}
+            onFocus={() => onFocusRow(entry)}
+            onPick={() => (isDir ? onToggle(entry) : onOpen(entry))}
+            onTurn={() => onToggle(entry)}
             onContextMenu={(event) => onContextMenu(event, entry)}
-            onKeyDown={(event) => onKeyDown(event, index)}
+            onKeyDown={(event) => onKeyDown(event, entry)}
           >
-            {isDir ? (
-              <Icon name={row.expanded ? "chevron-down" : "chevron-right"} className="twisty" />
-            ) : (
-              <span className="twisty-gap" />
-            )}
+            <Twisty open={open} />
             <FileIcon name={entry.name} folder={isDir} open={row.expanded} />
             <span className="label">{entry.name}</span>
             <Trail entry={entry} folded={!row.expanded} />
-          </li>
+          </TreeRow>
         );
       })}
-    </ul>
+    </Tree>
   );
 }

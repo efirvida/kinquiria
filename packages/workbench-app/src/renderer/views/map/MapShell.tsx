@@ -12,14 +12,22 @@ import {
   useAddressValue,
 } from "../../route";
 import { useLooking } from "../../shell/looking";
+import { AskDialog, NameDialog } from "../../ui/AskDialog";
 import { ChangedOutside, NotSaved } from "../../ui/ChangedOutside";
+import {
+  type Card,
+  firstWords,
+  freePlace,
+  linksOfCard,
+  mapInWords,
+  type NewCard,
+} from "../../ui/canvas";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { type MenuAction, MenuButton, type MenuRow } from "../../ui/Menu";
 import { useDockDefault } from "../../ui/panels";
 import { ClaimDetails } from "../notes/ClaimDetails";
 import { NoteDetails } from "../notes/NoteDetails";
-import { AskDialog, NameDialog } from "../notes/NoteDialogs";
 import { NotesDock } from "../notes/NotesDock";
 import { NotesSide } from "../notes/NotesSide";
 import { placeHref } from "../notes/note-kind";
@@ -28,7 +36,6 @@ import { mapName, wordsOf } from "../notes/note-text";
 import type { NoteSession } from "../notes/useNotes";
 import { useFollow, useNotesDesk } from "../notes/useNotesDesk";
 import { CardDetails, LineDetails, SuggestedDetails } from "./CardDetails";
-import { type Card, firstWords, freePlace, linksOfCard, mapInWords, type NewCard } from "./canvas";
 import { MapCanvas, type Point, type Tool } from "./MapCanvas";
 import { MapActionsContext } from "./nodes";
 import { PickDialog, type PickKind } from "./PickDialog";

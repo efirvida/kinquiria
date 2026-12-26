@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { type Request, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import type { KernelInfo, Notebook, NotebookFile, Row } from "../../outputs/types";
 import { unsavedGuard } from "../../unsaved";
 import type { Done, Op, Sel } from "./cellops";
 import { Docs } from "./docs";
 import type { DocIO, OpenDoc, SavedCell } from "./document";
-import type { KernelInfo, Notebook, NotebookFile, Row } from "./types";
 import { notebookUnsaved } from "./unsaved";
 
 export type { SavedCell };

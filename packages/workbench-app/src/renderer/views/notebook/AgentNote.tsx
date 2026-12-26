@@ -3,7 +3,7 @@ import { useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
 import { useAgentConnected } from "../../ui/AgentModel";
-import { when } from "./when";
+import { when } from "../../ui/when";
 
 /** Where and when the agent wrote a cell: the session, which opens, and the time. A session that was deleted leaves the time. */
 export function AgentNote({

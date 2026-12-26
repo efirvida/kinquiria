@@ -2,9 +2,9 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { passageHref, readerHref } from "../../pdf/target";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSay } from "../library/vocabulary-ui";
-import { passageHref, readerHref } from "../reader/target";
 import {
   CELL_FILTERS,
   type Cell,

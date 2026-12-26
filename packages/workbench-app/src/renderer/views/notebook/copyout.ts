@@ -1,8 +1,8 @@
 import { settleText } from "@kinquiria/formats";
+import { tableOf } from "../../outputs/table";
+import type { NbOutput } from "../../outputs/types";
 import { copyCanvas, type ImageClipboard } from "../../ui/clipboard";
 import { latexSource } from "../../ui/math-tree";
-import { tableOf } from "./table";
-import type { NbOutput } from "./types";
 
 const joined = (value: unknown): string | undefined =>
   typeof value === "string" ? value : Array.isArray(value) ? value.join("") : undefined;

@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { mainManuscript } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { PickFile } from "../../views/notes/PickFile";
+import { PickFile } from "../../ui/PickFile";
 import { lookMenu } from "../shared/fileMenu";
 import { Line, LookTools, lookKey } from "../shared/parts";
 import { useContribution } from "../shared/useContribution";

@@ -10,10 +10,10 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import { type MouseEvent, type RefObject, useMemo, useRef, useState } from "react";
+import { facing, type MapEdge, type MapNode, spreadEnds } from "../../ui/canvas";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { DRAGGED_NOTE } from "../notes/NotesSide";
-import { facing, type MapEdge, type MapNode, spreadEnds } from "./canvas";
 import { EDGE_TYPES, NODE_TYPES, useActions } from "./nodes";
 import type { useMap } from "./useMap";
 import { isSuggested, proposalOf, type SuggestedNode, type Suggestions } from "./useSuggested";

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import type { Keeping } from "./keeping";
+import type { Keeping } from "../../outputs/keeping";
 
 /**
  * What the shown notebook has kept as files and what it could (figures and tables), and the act of keeping one.

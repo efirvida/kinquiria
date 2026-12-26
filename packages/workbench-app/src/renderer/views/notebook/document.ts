@@ -1,6 +1,5 @@
 import { placeOutput } from "@kinquiria/formats";
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
-import { type Done, type Env, type Op, type Sel, single } from "./cellops.ts";
 import {
   blankCell,
   draftOf,
@@ -11,10 +10,7 @@ import {
   textOf,
   withOutputs,
   withText,
-} from "./cells.ts";
-import { hiding, withHeadingCollapsed, withOutputsHidden } from "./collapse.ts";
-import { History } from "./history.ts";
-import { type RunRecord, withRun } from "./runrecord.ts";
+} from "../../outputs/cells.ts";
 import {
   type CellRef,
   type KernelInfo,
@@ -22,7 +18,11 @@ import {
   type Notebook,
   type Row,
   refersTo,
-} from "./types.ts";
+} from "../../outputs/types.ts";
+import { type Done, type Env, type Op, type Sel, single } from "./cellops.ts";
+import { hiding, withHeadingCollapsed, withOutputsHidden } from "./collapse.ts";
+import { History } from "./history.ts";
+import { type RunRecord, withRun } from "./runrecord.ts";
 
 /** Where a cell is in the file that was just saved: its place, and its id if it has one. */
 export interface SavedCell {

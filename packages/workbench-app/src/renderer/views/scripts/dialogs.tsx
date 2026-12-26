@@ -1,11 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { baseName } from "../../outputs/types";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import { when } from "../../ui/when";
 import { duration } from "../notebook/runrecord";
-import { baseName } from "../notebook/types";
-import { when } from "../notebook/when";
 
 /** The arguments a script is run with and the folder it runs in, kept for the file (analysis.html#arguments). */
 export function ArgumentsDialog({

@@ -7,8 +7,8 @@ import {
   objectAt,
   objectUnder,
   withCorner,
-} from "../src/renderer/views/reader/figures.ts";
-import type { DetectedObject } from "../src/renderer/views/reader/types.ts";
+} from "../src/renderer/pdf/figures.ts";
+import type { DetectedObject } from "../src/renderer/pdf/types.ts";
 
 test("a figure is named by the number its caption gives it", () => {
   const cases: readonly (readonly [string | undefined, string | undefined])[] = [

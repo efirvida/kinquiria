@@ -1,38 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useReading, useRequest } from "../../bridge/bridge";
 import type { DiscoverShown } from "../../route";
 import { foundByCitations, foundByExpansion, foundByRuns, type Verdict } from "./found";
-import type { Found, RunResult } from "./types";
+import type { Found } from "./types";
 import { useSearchProgress } from "./useSearchProgress";
 
 /** The runs of the search on the page, with their works; they grow while the agent works. */
 function useRuns(ids: readonly string[]) {
-  const bridge = useBridge();
   const key = ids.join("\n");
-  const [read, setRead] = useState<{ readonly key: string; readonly runs: readonly RunResult[] }>();
-  const [error, setError] = useState<string>();
-  const [version, setVersion] = useState(0);
-  const reload = () => setVersion((n) => n + 1);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` reads again
-  useEffect(() => {
-    if (key === "") return;
-    let current = true;
-    Promise.all(key.split("\n").map((runId) => bridge.request("discover.run", { runId }))).then(
-      (runs) => {
-        if (!current) return;
-        setRead({ key, runs });
-        setError(undefined);
-      },
-      (failure: unknown) => current && setError(messageOf(failure)),
-    );
-    return () => {
-      current = false;
-    };
-  }, [bridge, key, version]);
+  const {
+    data: read,
+    error,
+    reload,
+  } = useReading(
+    key,
+    key === ""
+      ? null
+      : async (request) => ({
+          key,
+          runs: await Promise.all(ids.map((runId) => request("discover.run", { runId }))),
+        }),
+  );
   // A second run of the same search is added to what is on screen, not put in its place.
   const first = ids[0];
   const mine = read !== undefined && first !== undefined && read.key.split("\n")[0] === first;
-  return { runs: mine ? read.runs : undefined, error: key === "" ? undefined : error, reload };
+  return { runs: mine ? read.runs : undefined, error, reload };
 }
 
 /** The person's decision over what was read, until it is read again with it. */

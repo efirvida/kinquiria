@@ -5,8 +5,8 @@ import {
 } from "@kinquiria/library/annotations";
 import { useLingui } from "@lingui/react/macro";
 import { type CSSProperties, type KeyboardEvent, useRef } from "react";
-import { Icon } from "../../ui/Icon";
-import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { Icon } from "../ui/Icon";
+import { MenuButton, type MenuRow } from "../ui/Menu";
 
 /** The five colours of a person's highlight (reader.html, ADR-0056 decision 15), named as people say them. */
 export function useColourNames(): Record<AnnotationColor, string> {

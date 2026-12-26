@@ -50,7 +50,7 @@ describe("the lines of a read cell", () => {
 
 describe("the HTML of a table output", () => {
   it("loses its styles before it is read, and keeps everything else", async () => {
-    const { withoutStyles } = await import("../src/renderer/views/notebook/table.ts");
+    const { withoutStyles } = await import("../src/renderer/outputs/table.ts");
     const html =
       '<style>.x{color:red}</style><table style="a:b"><tr style=\'text-align: right;\'><th class="c">k</th></tr></table>';
     assert.equal(withoutStyles(html), '<table><tr><th class="c">k</th></tr></table>');

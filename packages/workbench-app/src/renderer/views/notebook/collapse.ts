@@ -1,6 +1,6 @@
+import { outputsOf, textOf } from "../../outputs/cells.ts";
+import type { NbCell, Row } from "../../outputs/types";
 import type { Op, Sel } from "./cellops.ts";
-import { outputsOf, textOf } from "./cells.ts";
-import type { NbCell, Row } from "./types";
 
 /**
  * What a cell can hide, pure (ADR-0064): the outputs of a code cell (`O`) and the cells under a Markdown heading (←/→).

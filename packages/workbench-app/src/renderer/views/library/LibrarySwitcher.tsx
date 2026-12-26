@@ -14,6 +14,7 @@ import {
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 import { kindLabel } from "./bibliometrics";
 import { isReadOnly, type Location, nameOf } from "./types";
 
@@ -25,31 +26,6 @@ const REFERENCE_ROUTES: ReadonlySet<string> = new Set([
   "import",
   "reader",
 ]);
-
-/** Arrow keys, Home and End move the roving focus inside a tree; Enter and Space activate the row. */
-function treeKeys(event: React.KeyboardEvent<HTMLElement>, activate: () => void) {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    activate();
-    return;
-  }
-  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-  event.preventDefault();
-  const items = Array.from(
-    event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [],
-  );
-  const index = items.indexOf(event.currentTarget);
-  const next =
-    event.key === "Home"
-      ? 0
-      : event.key === "End"
-        ? items.length - 1
-        : Math.max(0, Math.min(items.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
-  items.forEach((item, i) => {
-    item.tabIndex = i === next ? 0 : -1;
-  });
-  items[next]?.focus();
-}
 
 /** What waits for a person, as the teal chip of the side panel. */
 const Waiting = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -123,7 +99,6 @@ export function LibrarySwitcher({
     ? read.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
     : undefined;
   const showSelection = REFERENCE_ROUTES.has(route);
-  const rovingKey = !showSelection || selected === null ? "all" : `${selected}/${workKind ?? ""}`;
   const stateOf: Record<Location["status"], string> = {
     ok: t`Ready`,
     missing: t`Folder not found`,
@@ -216,18 +191,9 @@ export function LibrarySwitcher({
           <div className="section-label">
             <Trans>Libraries</Trans>
           </div>
-          {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this list as role=tree (docs/design/mockups/library-sidepanel.js) */}
-          <ul className="tree" role="tree" aria-label={t`Libraries and collections`}>
-            <li
-              className="tree-row"
-              role="treeitem"
-              aria-level={1}
-              aria-selected={showSelection && selected === null}
-              tabIndex={rovingKey === "all" ? 0 : -1}
-              onClick={() => onSelect(null)}
-              onKeyDown={(event) => treeKeys(event, () => onSelect(null))}
-            >
-              <span className="twisty-gap" />
+          <Tree label={t`Libraries and collections`}>
+            <TreeRow selected={showSelection && selected === null} onPick={() => onSelect(null)}>
+              <Twisty open={undefined} />
               <Icon name="library" />
               <span className="label">
                 <Trans>All libraries</Trans>
@@ -235,83 +201,70 @@ export function LibrarySwitcher({
               <span className="trail">
                 <span className="badge-count">{number(aggregateCount)}</span>
               </span>
-            </li>
+            </TreeRow>
             {path.map((location) => {
               const open = location.id === selected;
-              const activate = () => {
-                if (location.status === "ok") onSelect(location.id);
-              };
               return (
                 <Fragment key={location.id}>
-                  <li
-                    className="tree-row"
-                    role="treeitem"
-                    aria-level={1}
-                    aria-expanded={open}
-                    aria-selected={showSelection && open && workKind === undefined}
-                    tabIndex={rovingKey === `${location.id}/` ? 0 : -1}
+                  <TreeRow
+                    open={open}
+                    selected={showSelection && open && workKind === undefined}
                     {...(location.status === "ok"
                       ? isReadOnly(location)
                         ? { title: t`Read-only` }
                         : {}
                       : { "aria-disabled": true, title: stateOf[location.status] })}
-                    onClick={activate}
-                    onKeyDown={(event) => treeKeys(event, activate)}
+                    onPick={() => {
+                      if (location.status === "ok") onSelect(location.id);
+                    }}
                   >
-                    <Icon name={open ? "chevron-down" : "chevron-right"} className="twisty" />
+                    <Twisty open={open} />
                     <Icon name="library" />
                     <span className="label">{nameOf(location)}</span>
                     <span className="trail">
                       {isReadOnly(location) && <Icon name="lock" />}
                       <span className="badge-count">{number(location.sourceCount)}</span>
                     </span>
-                  </li>
+                  </TreeRow>
                   {open && location.status === "ok" && kindRows === undefined && (
-                    <li
-                      className="tree-row literature-collection"
-                      role="treeitem"
-                      aria-level={2}
-                      tabIndex={-1}
-                      aria-selected={false}
+                    <TreeRow
+                      className="literature-collection"
+                      level={2}
+                      selected={false}
                       aria-disabled="true"
                       title={kinds.error}
+                      onPick={() => undefined}
                     >
-                      <span className="twisty-gap" />
+                      <Twisty open={undefined} />
                       <Icon name="folder" />
                       <span className="label">
                         {kinds.error === undefined
                           ? t`Loading document types…`
                           : t`Document types unavailable`}
                       </span>
-                    </li>
+                    </TreeRow>
                   )}
                   {open &&
-                    kindRows?.map((row) => {
-                      const choose = () => onSelect(location.id, row.key);
-                      return (
-                        <li
-                          key={row.key}
-                          className="tree-row literature-collection"
-                          role="treeitem"
-                          aria-level={2}
-                          aria-selected={showSelection && workKind === row.key}
-                          tabIndex={rovingKey === `${location.id}/${row.key}` ? 0 : -1}
-                          onClick={choose}
-                          onKeyDown={(event) => treeKeys(event, choose)}
-                        >
-                          <span className="twisty-gap" />
-                          <Icon name="folder" />
-                          <span className="label">{kindLabel(row.key)}</span>
-                          <span className="trail">
-                            <span className="badge-count">{number(row.count)}</span>
-                          </span>
-                        </li>
-                      );
-                    })}
+                    kindRows?.map((row) => (
+                      <TreeRow
+                        key={row.key}
+                        className="literature-collection"
+                        level={2}
+                        selected={showSelection && workKind === row.key}
+                        onPick={() => onSelect(location.id, row.key)}
+                      >
+                        <Twisty open={undefined} />
+                        <Icon name="folder" />
+                        <span className="label">{kindLabel(row.key)}</span>
+                        <span className="trail">
+                          <span className="badge-count">{number(row.count)}</span>
+                        </span>
+                      </TreeRow>
+                    ))}
                 </Fragment>
               );
             })}
-          </ul>
+          </Tree>
         </div>
         <Fold
           {...section}

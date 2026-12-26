@@ -3,10 +3,10 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { SetupItem } from "../../setup/SetupItem";
+import { useSetup } from "../../setup/useSetup";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { size } from "../environments/format";
-import { SetupItem } from "../setup/SetupItem";
-import { useSetup } from "../setup/useSetup";
 import { ENGINES, latexOf, type OwnLatex } from "./latex-model";
 import {
   Advanced,

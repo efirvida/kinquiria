@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { baseName, notebookName } from "./types";
-import { clock } from "./when";
+import { baseName, notebookName } from "../../outputs/types";
+import { clock } from "../../ui/when";
 
 /** What a note is made from: a cell, or one output of a cell. */
 export type NoteSubject =

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { size } from "../environments/format";
+import { when } from "../../ui/when";
 import { runtime } from "./language";
 import { duration, memory, type RunFile, type StoredRun } from "./runrecord";
-import { when } from "./when";
 
 /**
  * The record of a cell's last run (notebook.html#details, ADR-0043), folded under the cell until its time is pressed: when and by whom,

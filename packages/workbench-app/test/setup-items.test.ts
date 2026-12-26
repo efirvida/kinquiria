@@ -8,7 +8,7 @@ import {
   setupText,
   setupWords,
   sortSetup,
-} from "../src/renderer/views/setup/setup-items.ts";
+} from "../src/renderer/setup/setup-items.ts";
 
 const release = { version: "0.87.0", host: "github.com", bytes: 30_000_000, programBytes: 75e6 };
 const nothing: Readiness = {

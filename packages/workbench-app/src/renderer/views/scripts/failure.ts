@@ -1,4 +1,4 @@
-import { cellLine } from "../notebook/cellchrome.ts";
+import { cellLine } from "../../outputs/cellchrome.ts";
 import type { Entry } from "./consoles.ts";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");

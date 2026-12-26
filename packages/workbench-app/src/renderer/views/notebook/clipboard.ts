@@ -1,4 +1,4 @@
-import type { NbCell } from "./types";
+import type { NbCell } from "../../outputs/types";
 
 /**
  * The cells of the last X or C, kept for the whole app: a cell copied in one open notebook is pasted in

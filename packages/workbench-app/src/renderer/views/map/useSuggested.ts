@@ -2,7 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import type { Edge, Node } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import type { EdgeData } from "./canvas";
+import type { EdgeData } from "../../ui/canvas";
 import type { MapSession } from "./useMapSession";
 
 export type SuggestedCard = Methods["map.suggestions"]["result"]["cards"][number];

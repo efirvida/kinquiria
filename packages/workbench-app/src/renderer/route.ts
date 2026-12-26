@@ -156,7 +156,7 @@ export const resultsHref = ({ kind, id }: DiscoverShown): string =>
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
 export function parseRoute(hash: string): Route {
-  // The reader's target travels in the hash (views/reader/target.ts), so a reload reopens the same PDF.
+  // The reader's target travels in the hash (pdf/target.ts), so a reload reopens the same PDF.
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
   // So do the note and the map that are open.
   if (/^#\/notes(\?.*)?$/.test(hash)) return "notes";

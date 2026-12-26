@@ -1,14 +1,8 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import { type Canvas, type CanvasNode, cardOf, facingSides, firstWords } from "../../ui/canvas";
 import { Icon, type IconName } from "../../ui/Icon";
-import {
-  type Canvas,
-  type CanvasNode,
-  cardOf,
-  facingSides,
-  firstWords,
-} from "../../views/map/canvas";
 import { lookMenu } from "../shared/fileMenu";
 import { useContribution } from "../shared/useContribution";
 import type { ViewerProps } from "../types";

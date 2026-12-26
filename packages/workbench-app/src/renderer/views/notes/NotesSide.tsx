@@ -5,6 +5,7 @@ import { HREF, mapHref, noteHref } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { Tree } from "../../ui/Tree";
 import { KIND } from "./note-kind";
 import { kindOfNote, NO_FILTER, type NoteEntry, shownNotes } from "./note-list";
 import { mapName } from "./note-text";
@@ -71,12 +72,7 @@ export function NotesSide({
             {failure}
           </p>
         )}
-        <ul
-          className="tree"
-          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
-          role="tree"
-          aria-label={t`All project notes`}
-        >
+        <Tree label={t`All project notes`}>
           <li role="none">
             <a
               className="tree-row"
@@ -92,17 +88,12 @@ export function NotesSide({
               <span className="trail">{count}</span>
             </a>
           </li>
-        </ul>
+        </Tree>
         <div className="panel-section">
           <div className="section-label">
             <Trans>Maps</Trans>
           </div>
-          <ul
-            className="tree"
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
-            role="tree"
-            aria-label={t`Maps`}
-          >
+          <Tree label={t`Maps`}>
             {maps.map(({ path, problem }) => (
               <li role="none" key={path}>
                 <a
@@ -118,7 +109,7 @@ export function NotesSide({
                 </a>
               </li>
             ))}
-          </ul>
+          </Tree>
         </div>
         <Fold
           className="panel-section is-folded"
@@ -127,12 +118,7 @@ export function NotesSide({
           end={count}
           opened={page !== "list"}
         >
-          <ul
-            className="tree"
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the tree as a list
-            role="tree"
-            aria-label={t`Notes`}
-          >
+          <Tree label={t`Notes`}>
             {latest.map((one) => {
               const kind = KIND[kindOfNote(one)];
               const said = i18n._(kind.name);
@@ -165,7 +151,7 @@ export function NotesSide({
                 </li>
               );
             })}
-          </ul>
+          </Tree>
         </Fold>
       </div>
       {menu !== undefined && (

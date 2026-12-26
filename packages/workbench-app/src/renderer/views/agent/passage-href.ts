@@ -1,5 +1,5 @@
+import { passageHash, readerHref } from "../../pdf/target";
 import { HREF } from "../../route";
-import { passageHash, readerHref } from "../reader/target";
 import type { Citation } from "./types";
 
 /**

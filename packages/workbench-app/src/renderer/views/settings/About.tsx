@@ -2,10 +2,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useRequest } from "../../bridge/bridge";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
 import { HREF } from "../../route";
-import { size } from "../environments/format";
-import { SetupItem } from "../setup/SetupItem";
-import type { Readiness, SetupId } from "../setup/setup-items";
-import { useSetup } from "../setup/useSetup";
+import { SetupItem } from "../../setup/SetupItem";
+import type { Readiness, SetupId } from "../../setup/setup-items";
+import { useSetup } from "../../setup/useSetup";
+import { size } from "../../ui/file-size";
 import { Disk } from "./Disk";
 import { Advanced, Block, More, PageHead, Say, Subject } from "./page";
 

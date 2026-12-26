@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { getAppearance, resolvedMode } from "../../appearance/appearance";
+import { getAppearance, resolvedMode } from "../appearance/appearance";
 import { HEX, type PageColours } from "./page-colours";
 
 const subscribe = (listener: () => void) => {

@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { Icon } from "../../ui/Icon";
-import { AskDialog } from "./NoteDialogs";
+import { AskDialog } from "./AskDialog";
+import { Icon } from "./Icon";
 
 /** One thing that can be chosen: its name and where it is from. */
 export interface Choice {

@@ -1,5 +1,5 @@
 import type { Events, Methods } from "@kinquiria/workbench-server/protocol";
-import { baseName } from "../../ui/paths.ts";
+import { baseName } from "../ui/paths.ts";
 
 export { baseName };
 

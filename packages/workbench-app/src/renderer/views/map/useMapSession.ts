@@ -1,8 +1,15 @@
 import { t } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import {
+  type Canvas,
+  fromFlow,
+  type MapEdge,
+  type MapNode,
+  type Read,
+  toFlow,
+} from "../../ui/canvas";
 import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
-import { type Canvas, fromFlow, type MapEdge, type MapNode, type Read, toFlow } from "./canvas";
 
 /** What the file holds on disk right now, as far as this view knows. */
 interface Disk {

@@ -2,11 +2,11 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { readerHref } from "../../pdf/target";
 import { goImport, goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { StatusLabel } from "../../ui/StatusLabel";
-import { readerHref } from "../reader/target";
 import {
   AddToLibrary,
   DiscardDialog,

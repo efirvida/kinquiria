@@ -119,7 +119,11 @@ test("Results: a library that goes while the work is added gives a readable reas
   await openApp(page, app, resultsOf(run));
   await dock(page).getByRole("button", { name: "Add to library…" }).click();
   await page.route("**/rpc", async (route) => {
-    if (route.request().postDataJSON().method === "discover.import") await app.call("library.unregister", { id: "thesis" });
+    // It leaves the project and then the list of this computer: a library of the project alone is still found in its folder.
+    if (route.request().postDataJSON().method === "discover.import") {
+      await app.call("library.path.save", { resolution: ["lab-shared"], policies: {} });
+      await app.call("library.unregister", { id: "thesis" });
+    }
     await route.continue();
   });
   await addDialog(page).getByRole("button", { name: "Add to library" }).click();

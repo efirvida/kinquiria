@@ -13,7 +13,7 @@ import { startServer } from "./server.ts";
 const NOT_BUILT = [
   "Look at it here", "Claims that rest on it", "Take the newest value", "Ignore it here",
   "Note, cell or link…", "Link to a claim…", "Tidy the LaTeX", "Visual editor",
-  "Word document…", "Original page colours",
+  "Original page colours",
 ];
 
 /** The rows of the open menu and of its submenus: `label | keys`, a line for each separator. */

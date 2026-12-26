@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-01
 **Status:** Accepted (2026-12-10, acceptance review; the rule is in force; several rows are built). History: Proposed (mockup only; nothing in the app builds these elements yet)
-**Implementation (2026-12-10):** built since this record: `Go to line` (`views/notebook/Outputs.tsx`), Keep as artifact per output (ADR-0062), the environment chip with `unpinned` and `host toolchain only` (`KernelCard.tsx`), Make a reference (ADR-0063). Drawn unavailable: the Jobs card (`JobsCard.tsx`). Not checked: files a run touched, and wall, CPU and peak memory.
+**Implementation (2026-12-10):** built since this record: `Go to line` (`outputs/Outputs.tsx`), Keep as artifact per output (ADR-0062), the environment chip with `unpinned` and `host toolchain only` (`KernelCard.tsx`), Make a reference (ADR-0063). Drawn unavailable: the Jobs card (`JobsCard.tsx`). Not checked: files a run touched, and wall, CPU and peak memory.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [`docs/design/identity.md`](../design/identity.md) (run badge, notebook cell context menu)
 

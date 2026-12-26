@@ -20,7 +20,7 @@ import {
   newCard,
   newId,
   reverseEdge,
-} from "./canvas";
+} from "../../ui/canvas";
 import type { MapSession } from "./useMapSession";
 
 /** The open map and the edits of it (xyflow's changes, nodes added and removed, labels). The map itself is the session's. */

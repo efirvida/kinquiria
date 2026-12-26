@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
-import { AskDialog } from "./NoteDialogs";
+import { AskDialog } from "../../ui/AskDialog";
 
 /** A claim made where its first evidence is: a passage in the reader (reader-page.js `newClaim`) or a note (note-parts.js `claimFrom`). */
 export function ClaimFromDialog({

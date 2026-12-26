@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Ask } from "../../ui/Ask";
 import { dateText } from "../../ui/day";
 import { Field } from "../../ui/Field";
-import { clock } from "../../views/notebook/when";
+import { clock } from "../../ui/when";
 import type { HostApi } from "../types";
 import type { Versions } from "./useVersions";
 import { useWork } from "./useWork";

@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
+import { AskDialog } from "../../ui/AskDialog";
 import { languageName } from "../../ui/language";
 import { formatBytes } from "../../ui/paths";
-import { AskDialog } from "../notes/NoteDialogs";
 import { ReaderNotice } from "./ReaderNotice";
 import type { ScanLanguage, ScanStatus, useScan } from "./scan";
 

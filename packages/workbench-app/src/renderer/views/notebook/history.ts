@@ -1,5 +1,5 @@
+import type { Row } from "../../outputs/types";
 import type { Sel } from "./cellops";
-import type { Row } from "./types";
 
 /** One cell operation: the cells before and after it, and where the selection was. */
 export interface Entry {

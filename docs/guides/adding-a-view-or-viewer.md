@@ -43,7 +43,9 @@ Paths are under `packages/workbench-app/src/renderer/`. The example is Claims (`
 5. **Text.** Every visible string goes through the Lingui macros; then run `i18n:extract` and write the
    Spanish ([Translations](translations.md)).
 6. **Shared pieces.** Menus, dialogs, tabs, splitters, the text editor and the icons are in `ui/`. Use them.
-   `ui/` never imports from `views/`.
+   What views and viewers both need has its own folder: `outputs/` (what a cell gave), `pdf/` (the pages of a PDF and its
+   passages) and `setup/` (what is installed when it is needed). A view can use a viewer; a viewer never uses a view, and
+   the shared folders use neither: `test/renderer-folders.test.ts` keeps it so.
 7. **Styles.** Use the mockup's stylesheet. If the view's mockup has a new CSS file, import it in `app.css`.
    A selector has its rules in one of the mockups' stylesheets only: `test/mockup-styles.test.ts` fails when two of them name it.
    Colours come only from the custom properties of `docs/design/tokens.css`; a test rejects a literal colour.

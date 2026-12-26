@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { NbOutput, Notebook } from "../src/renderer/outputs/types.ts";
 import { Docs } from "../src/renderer/views/notebook/docs.ts";
 import type { DocIO } from "../src/renderer/views/notebook/document.ts";
 import { begin, dropPath, entryOf, newTable } from "../src/renderer/views/notebook/runTable.ts";
-import type { NbOutput, Notebook } from "../src/renderer/views/notebook/types.ts";
 
 const A = "analysis/a.ipynb";
 const B = "analysis/b.ipynb";

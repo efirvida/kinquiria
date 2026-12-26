@@ -1,9 +1,9 @@
 import { buildAnchor, type PdfAnchor, quoteOf } from "@kinquiria/library/annotations";
-import { findPassage, pageRects } from "./anchor";
-import { rectsOfTextRange } from "./dom";
-import { readPage } from "./page-work";
-import { loadPdfjs, type OpenedPdf } from "./pdf";
-import type { Annotation } from "./types";
+import { findPassage, pageRects } from "../../pdf/anchor";
+import { rectsOfTextRange } from "../../pdf/dom";
+import { readPage } from "../../pdf/page-work";
+import { loadPdfjs, type OpenedPdf } from "../../pdf/pdf";
+import type { Annotation } from "../../pdf/types";
 
 /**
  * The place of a note's words on a page of the open PDF, for a note made on another file of the same source (ADR-0056

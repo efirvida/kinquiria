@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
+import { type Choice, ChooseDialog } from "../../ui/ChooseDialog";
 import { type KeptChoice, madeBy } from "../../viewers/manuscript/references";
-import { type Choice, ChooseDialog } from "../notes/ChooseDialog";
 import { normalForm } from "../notes/note-tags";
 
 /** A passage by its words, a passage by what was noted on it, or a figure or a table the person kept (ADR-0084). */

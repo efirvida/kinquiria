@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { KernelInfo } from "../../outputs/types";
 import type { DocumentStore } from "../files/documents";
-import type { KernelInfo } from "../notebook/types";
 import { type NotebookSession, useNotebooks } from "../notebook/useNotebookSession";
 import { type ScriptSession, useScripts } from "../scripts/useScripts";
 import { type DocumentKind, kindOf } from "./kinds";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { findPassage } from "../src/renderer/views/reader/anchor.ts";
+import { findPassage } from "../src/renderer/pdf/anchor.ts";
 import {
   parsePage,
   parseQuote,
@@ -8,7 +8,7 @@ import {
   passageHash,
   passageQuote,
   readerHref,
-} from "../src/renderer/views/reader/target.ts";
+} from "../src/renderer/pdf/target.ts";
 
 const link = (page: number, quote: string) =>
   passageHash(readerHref({ ref: "lib:R-1" }), page, quote);

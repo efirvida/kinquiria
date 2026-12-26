@@ -1,24 +1,24 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { agentWaiting, countOf, type Outcome, outcomeOf } from "../../outputs/cellchrome";
+import { outputsOf, textOf } from "../../outputs/cells";
+import type { Keeping } from "../../outputs/keeping";
+import { Outputs } from "../../outputs/Outputs";
+import type { Row, RunInfo } from "../../outputs/types";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import type { MenuPlace } from "../../ui/Menu";
 import { StdinField } from "../analysis/StdinField";
 import { AgentNote } from "./AgentNote";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
-import { agentWaiting, countOf, type Outcome, outcomeOf } from "./cellchrome";
-import { outputsOf, textOf } from "./cells";
 import { agentWroteAt, agentWroteIn, isAgentCell } from "./chrome";
 import { headingLevel, outputsHidden } from "./collapse";
 import { highlightCode, linesOf } from "./highlight";
-import type { Keeping } from "./keeping";
 import { languageName } from "./language";
-import { Outputs } from "./Outputs";
 import type { Completions, HelpAnswer, RunHow } from "./python";
 import { RunDetails } from "./RunDetails";
 import { duration, runOf, type StoredRun } from "./runrecord";
 import { textMark } from "./textmark";
-import type { Row, RunInfo } from "./types";
 import { cellName, endedIn } from "./words";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */

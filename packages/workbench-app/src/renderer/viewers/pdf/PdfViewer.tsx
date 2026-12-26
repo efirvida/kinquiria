@@ -1,8 +1,8 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
+import { useOpenPdf } from "../../pdf/useReader";
 import { baseName, formatBytes } from "../../ui/paths";
-import { useOpenPdf } from "../../views/reader/useReader";
 import { lookMenu } from "../shared/fileMenu";
 import { PdfGutter } from "../shared/PdfGutter";
 import { useContribution } from "../shared/useContribution";

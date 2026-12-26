@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { NbCell, Row } from "../src/renderer/outputs/types.ts";
 import { agentCount, agentWroteAt, isAgentCell } from "../src/renderer/views/notebook/chrome.ts";
-import type { NbCell, Row } from "../src/renderer/views/notebook/types.ts";
 
 const code = (id: string, extra: Record<string, unknown> = {}): NbCell =>
   ({

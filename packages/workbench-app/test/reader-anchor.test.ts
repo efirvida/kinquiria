@@ -9,7 +9,7 @@ import {
   pageRects,
   selectionRange,
   shortName,
-} from "../src/renderer/views/reader/anchor.ts";
+} from "../src/renderer/pdf/anchor.ts";
 
 const items = [
   { str: "Under spectrum B the " },

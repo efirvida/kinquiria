@@ -1,8 +1,8 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { passageHash, readerHref } from "../../pdf/target";
 import { HREF } from "../../route";
 import type { IconName } from "../../ui/Icon";
-import { passageHash, readerHref } from "../reader/target";
 import type { NoteEntry, NoteKind } from "./note-list";
 
 /** How each kind of note is drawn and called, wherever one is listed (note-parts.js `KIND`). */

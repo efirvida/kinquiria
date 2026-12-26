@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MouseEvent } from "react";
+import { baseName, type NotebookFile, notebookName } from "../../outputs/types";
 import { HREF } from "../../route";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
-import { baseName, type NotebookFile, notebookName } from "../notebook/types";
 import { newMenu } from "./placeMenus";
 
 /**

@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Icon } from "../../ui/Icon";
+import { Icon } from "../ui/Icon";
 import { type Match, type PageText, pageRects, selectionRange } from "./anchor";
 import { ChosenFigure } from "./ChosenFigure";
 import { boxesOfRange, pointOfBoundary, rectsOfTextRange } from "./dom";

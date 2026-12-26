@@ -1,16 +1,16 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useReading, useRequest } from "../../bridge/bridge";
 import { isDesktop } from "../../bridge/native";
+import { excerpt, pageLabel } from "../../pdf/anchor";
+import { readerHref } from "../../pdf/target";
+import type { Annotation } from "../../pdf/types";
 import { goClaim, goFile, goReference } from "../../route";
 import { AgentButton } from "../../ui/AgentModel";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { excerpt, pageLabel } from "../reader/anchor";
-import { readerHref } from "../reader/target";
-import type { Annotation } from "../reader/types";
 import { kindLabel } from "./bibliometrics";
 import { HowCited } from "./HowCited";
 import { KeywordPicker } from "./KeywordPicker";
@@ -396,37 +396,23 @@ function Abstract({ text }: { text: string | undefined }) {
 }
 
 /** The notes and highlights made on the files of the reference, whoever wrote them. */
-export function useNotes(detail: Detail): readonly Annotation[] {
-  const bridge = useBridge();
-  const [notes, setNotes] = useState<readonly Annotation[]>([]);
-  const [revision, setRevision] = useState(0);
-  useEvent("project.changed", () => setRevision((value) => value + 1));
-  const hashes = detail.files.map((file) => file.byteHash).join(" ");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` asks again after a change
-  useEffect(() => {
-    let current = true;
-    setNotes([]);
-    void Promise.all(
-      hashes
-        .split(" ")
-        .filter(Boolean)
-        .map((byteHash) =>
-          bridge.request("annotations.list", { byteHash, qualifiedRef: detail.qualifiedRef }).then(
-            (result) => result.annotations,
-            () => [],
-          ),
+export function useNotes({ files, qualifiedRef }: Detail): readonly Annotation[] {
+  const key = JSON.stringify([qualifiedRef, files.map((file) => file.byteHash)]);
+  const { data } = useReading(key, async (request) => {
+    const lists = await Promise.all(
+      files.map(({ byteHash }) =>
+        request("annotations.list", { byteHash, qualifiedRef }).then(
+          (result) => result.annotations,
+          () => [],
         ),
-    ).then((lists) => {
-      if (!current) return;
-      const byId = new Map(lists.flat().map((note) => [note.id, note]));
-      setNotes([...byId.values()].sort((a, b) => a.anchor.page - b.anchor.page));
-    });
-    return () => {
-      current = false;
-    };
-  }, [bridge, hashes, detail.qualifiedRef, revision]);
-  return notes;
+      ),
+    );
+    const byId = new Map(lists.flat().map((note) => [note.id, note]));
+    return { key, notes: [...byId.values()].sort((a, b) => a.anchor.page - b.anchor.page) };
+  });
+  return data?.key === key ? data.notes : NO_NOTES;
 }
+const NO_NOTES: readonly Annotation[] = [];
 
 /** A person writes a note on the PDF itself; a work without one gets a note of its own in Notes. */
 function Notes({ detail }: { detail: Detail }) {

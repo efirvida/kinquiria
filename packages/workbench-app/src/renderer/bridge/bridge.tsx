@@ -55,37 +55,38 @@ export interface Request<T> {
 }
 
 /**
- * Ask the server once per distinct `params` and again on `reload()`. Pass `null` to ask nothing.
- * The previous answer stays on screen while the next one loads, and a late answer is dropped.
+ * What `read` answers, asked once per distinct `key` and again on `reload()` or when the project changes; `null` asks
+ * nothing. The previous answer stays on screen while the next one loads, and a late answer is dropped. For what takes
+ * several methods; one method alone is `useRequest`.
  */
-export function useRequest<M extends MethodName>(
-  method: M,
-  params: Methods[M]["params"] | null,
-): Request<Methods[M]["result"]> {
+export function useReading<T>(
+  key: string,
+  read: ((request: WorkbenchBridge["request"]) => Promise<T>) | null,
+): Request<T> {
   const bridge = useBridge();
-  const key = JSON.stringify(params);
-  const [data, setData] = useState<Methods[M]["result"]>();
+  const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(params !== null);
+  const [loading, setLoading] = useState(read !== null);
   const [version, setVersion] = useState(0);
   const retries = useRef(0);
 
   // A different question starts with a fresh allowance of retries.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the question
   useEffect(() => {
     retries.current = 0;
-  }, [method, key]);
+  }, [key]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`; `version` is the reload trigger
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `read`; `version` is the reload trigger
   useEffect(() => {
-    if (params === null) {
+    if (read === null) {
       setData(undefined);
+      setError(undefined);
       setLoading(false);
       return;
     }
     let current = true;
     setLoading(true);
-    bridge.request(method, params).then(
+    read((method, params) => bridge.request(method, params)).then(
       (result) => {
         if (!current) return;
         retries.current = 0;
@@ -96,10 +97,7 @@ export function useRequest<M extends MethodName>(
       (failure: unknown) => {
         if (!current) return;
         // The data changed while this read was in flight (the cache drops such an answer): ask again.
-        if (
-          (failure as { code?: unknown } | null)?.code === "project_changed" &&
-          retries.current < 3
-        ) {
+        if (refusalOf(failure).code === "project_changed" && retries.current < 3) {
           retries.current++;
           setVersion((value) => value + 1);
           return;
@@ -112,9 +110,9 @@ export function useRequest<M extends MethodName>(
     return () => {
       current = false;
     };
-  }, [bridge, method, key, version]);
+  }, [bridge, key, read === null, version]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`
+  const asks = read !== null;
   useEffect(
     () =>
       bridge.subscribe((event) => {
@@ -122,18 +120,34 @@ export function useRequest<M extends MethodName>(
         retries.current = 0;
         setData(undefined);
         setError(undefined);
-        setLoading(params !== null);
+        setLoading(asks);
         setVersion((value) => value + 1);
       }),
-    [bridge, key],
+    [bridge, asks],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
+  return { data, error, loading, reload };
+}
+
+/** The answer of one method to `params`, as `useReading` keeps it; `null` asks nothing. */
+export function useRequest<M extends MethodName>(
+  method: M,
+  params: Methods[M]["params"] | null,
+): Request<Methods[M]["result"]> {
+  const bridge = useBridge();
+  const key = JSON.stringify([method, params]);
+  const reading = useReading<Methods[M]["result"]>(
+    key,
+    params === null ? null : (request) => request(method, params),
+  );
+  const again = reading.reload;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `method` and `params`
   const reload = useCallback(() => {
     projectCache(bridge).invalidate(method, params);
-    setVersion((value) => value + 1);
-  }, [bridge, method, key]);
-  return { data, error, loading, reload };
+    again();
+  }, [bridge, key, again]);
+  return { ...reading, reload };
 }
 
 /** Run `handler` for every `name` event while the component is mounted. */

@@ -1,11 +1,11 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import type { KernelInfo } from "../../outputs/types";
 import { HREF } from "../../route";
 import type { MenuRow } from "../../ui/Menu";
+import { clock } from "../../ui/when";
 import { runtime, shortVersion } from "../notebook/language";
-import type { KernelInfo } from "../notebook/types";
-import { clock } from "../notebook/when";
 import { idleTime } from "../notebook/words";
 
 /** The menus that a script and a notebook share (analysis.html, notebook.html): New, and where the code runs. */

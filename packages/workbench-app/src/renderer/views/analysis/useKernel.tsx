@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import type { KernelInfo } from "../../outputs/types";
 import { languageName, runtime, runtimeOf, shortVersion } from "../notebook/language";
-import type { KernelInfo } from "../notebook/types";
 
 import { type KernelAsk, KernelDialog } from "./KernelDialog";
 import type { KernelSource } from "./kernelSource";

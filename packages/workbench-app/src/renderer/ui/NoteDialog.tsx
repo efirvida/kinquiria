@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import { messageOf, useRequest } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
+import { messageOf, useRequest } from "../bridge/bridge";
+import { Icon } from "./Icon";
+import { Modal } from "./Modal";
 
 /**
  * Making a note from a cell, an output or a plot (analysis.html#note, notebook.html#note): its title, the person's words and its tags (from

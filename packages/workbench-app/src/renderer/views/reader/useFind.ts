@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { findMatches, type Match, type PageText } from "./anchor";
-import { NO_MATCHES, type PageMatches } from "./types";
+import { findMatches, type Match, type PageText } from "../../pdf/anchor";
+import { NO_MATCHES, type PageMatches } from "../../pdf/types";
 
 /** Find in this document: what is asked, the matches on the pages read so far, and the one that is shown. */
 export function useFind(

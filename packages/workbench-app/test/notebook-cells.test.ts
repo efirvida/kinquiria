@@ -9,8 +9,8 @@ import {
   sameCells,
   textOf,
   withText,
-} from "../src/renderer/views/notebook/cells.ts";
-import type { NbCell, Notebook, Row } from "../src/renderer/views/notebook/types.ts";
+} from "../src/renderer/outputs/cells.ts";
+import type { NbCell, Notebook, Row } from "../src/renderer/outputs/types.ts";
 
 const code = (id: string, source: string[], extra: Record<string, unknown> = {}): NbCell =>
   ({

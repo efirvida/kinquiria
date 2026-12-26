@@ -2,8 +2,8 @@ import type { Placement } from "@kinquiria/library/annotations";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { placesCount } from "../../pdf/passages";
 import { Icon } from "../../ui/Icon";
-import { placesCount } from "./passages";
 
 /** What the reader says over the pages, and what to do about it (reader.html `#rd-notice`). */
 export function ReaderNotice({

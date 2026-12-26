@@ -404,3 +404,21 @@ test("a note that is too large is refused with the reason", async ({ page, app }
   await row(page, "Huge|huge").dblclick();
   await expect(page.getByRole("alert").filter({ hasText: "too large to open" })).toBeVisible();
 });
+
+test("the lists of the side panel are walked with the arrow keys, with one stop of Tab each", async ({ page, app }) => {
+  for (const title of ["One", "Two"]) await app.call("notes.create", { title });
+  await openApp(page, app, "#/notes");
+  const tree = page.getByRole("tree", { name: "Notes", exact: true });
+  const rows = tree.getByRole("treeitem");
+  await page.locator("summary", { hasText: "Notes" }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(tree.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
+  await rows.first().focus();
+  await page.keyboard.press("End");
+  await expect(rows.last()).toBeFocused();
+  await expect(tree.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(rows.first()).toBeFocused();
+});

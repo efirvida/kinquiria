@@ -13,6 +13,7 @@ import {
 import { AppearanceSync } from "./appearance/sync";
 import { BridgeProvider, type Request, useBridge, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
+import { readerHref } from "./pdf/target";
 import {
   discoverPlace,
   go,
@@ -50,7 +51,6 @@ import { useMapSession } from "./views/map/useMapSession";
 import { NotesShell } from "./views/notes/NotesShell";
 import { useNotes } from "./views/notes/useNotes";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
-import { readerHref } from "./views/reader/target";
 import { SettingsShell } from "./views/settings/SettingsShell";
 import { createStartup, type Project } from "./views/startup/controller";
 import { Start } from "./views/startup/Start";

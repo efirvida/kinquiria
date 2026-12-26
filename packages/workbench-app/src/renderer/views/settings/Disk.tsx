@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { listOf } from "../../i18n/list";
-import { size } from "../environments/format";
+import { size } from "../../ui/file-size";
 import { Block, Say, SetDialog } from "./page";
 import { useWork } from "./useWork";
 

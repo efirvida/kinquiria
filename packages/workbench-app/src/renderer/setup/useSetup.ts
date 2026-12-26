@@ -1,6 +1,6 @@
 import type { Task } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
 import { isTaskOf, METHODS_OF, SETUP_IDS, type SetupId, type SetupTask } from "./setup-items";
 
 export interface Setup {

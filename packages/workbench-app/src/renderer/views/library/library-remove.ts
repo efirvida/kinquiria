@@ -1,7 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
-import type { ReaderTarget } from "../reader/target";
+import type { ReaderTarget } from "../../pdf/target";
 import type { InboxRow } from "./types";
 
 /*

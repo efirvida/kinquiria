@@ -1,10 +1,10 @@
 import { equationsOfPage, type PrintedText } from "@kinquiria/formats";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useMemo, useState } from "react";
-import { objectAt } from "./figures";
-import { readPage } from "./page-work";
-import { loadPdfjs } from "./pdf";
-import type { DetectedObject } from "./types";
+import { objectAt } from "../../pdf/figures";
+import { readPage } from "../../pdf/page-work";
+import { loadPdfjs } from "../../pdf/pdf";
+import type { DetectedObject } from "../../pdf/types";
 
 /** The words of a page and where they stand, in points at scale 1. */
 async function wordsOf(doc: PDFDocumentProxy, number: number): Promise<PrintedText[]> {

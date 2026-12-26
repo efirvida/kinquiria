@@ -1691,7 +1691,7 @@ msgstr "{count} about this project"
 msgid "{count} in spelling and grammar"
 msgstr "{count} in spelling and grammar"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "{count} more lines."
 msgstr "{count} more lines."
 
@@ -3263,7 +3263,7 @@ msgstr "{what} · Finished {day}, {time}"
 msgid "{what} · Finished today, {time}"
 msgstr "{what} · Finished today, {time}"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "{what} · in the application’s folder"
 msgstr "{what} · in the application’s folder"
 
@@ -3275,11 +3275,11 @@ msgstr "{what} · Making the checks that need no opinion"
 msgid "{what} · Waiting for your answers"
 msgstr "{what} · Waiting for your answers"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "{what} · works without the network"
 msgstr "{what} · works without the network"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "{what} · your own copy, never changed by the application"
 msgstr "{what} · your own copy, never changed by the application"
 
@@ -3654,7 +3654,7 @@ msgstr "0 is every work"
 msgid "1 cell holds more than one row; the number in brackets says how many."
 msgstr "1 cell holds more than one row; the number in brackets says how many."
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "1 more line."
 msgstr "1 more line."
 
@@ -4215,7 +4215,7 @@ msgstr "About"
 
 #. placeholder {0}: facts.disk
 #. placeholder {0}: facts.size
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "about {0}"
 msgstr "about {0}"
 
@@ -4411,15 +4411,15 @@ msgstr "Action: Ignore this rule in the project."
 msgid "Actions"
 msgstr "Actions"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Actions for this figure"
 msgstr "Actions for this figure"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Actions for this output"
 msgstr "Actions for this output"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Actions for this table"
 msgstr "Actions for this table"
 
@@ -4483,7 +4483,7 @@ msgstr "Add {0}"
 msgid "Add {0} to {environment}?"
 msgstr "Add {0} to {environment}?"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Add {missing} to {environment}…"
 msgstr "Add {missing} to {environment}…"
 
@@ -4622,8 +4622,8 @@ msgstr "Add a speciality"
 msgid "Add a speciality…"
 msgstr "Add a speciality…"
 
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
-#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Add a tag"
 msgstr "Add a tag"
@@ -5643,7 +5643,7 @@ msgstr "Ask the agent to assess them…"
 msgid "Ask the agent to draft some"
 msgstr "Ask the agent to draft some"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Ask the agent to fix it"
 msgstr "Ask the agent to fix it"
 
@@ -5733,7 +5733,7 @@ msgstr "At least {least} is asked for."
 msgid "at line {0} of {name}"
 msgstr "at line {0} of {name}"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "at line {line} of this cell"
 msgstr "at line {line} of this cell"
 
@@ -5971,7 +5971,7 @@ msgstr "Black"
 msgid "Blade fatigue study"
 msgstr "Blade fatigue study"
 
-#: src/renderer/views/reader/HighlightColours.tsx
+#: src/renderer/pdf/HighlightColours.tsx
 msgid "Blue"
 msgstr "Blue"
 
@@ -6129,8 +6129,11 @@ msgstr "Calls to models: {least}. About {from} tokens."
 msgid "Can the design answer it?"
 msgstr "Can the design answer it?"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/shell/ForYou.tsx
+#: src/renderer/ui/AskDialog.tsx
 #: src/renderer/ui/Asking.tsx
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -6145,7 +6148,6 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
-#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -6166,7 +6168,6 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 #: src/renderer/views/notebook/ReferenceDialog.tsx
-#: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
@@ -6177,7 +6178,6 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 #: src/renderer/views/settings/VoiceTexts.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/systematic/Protocol.tsx
@@ -6198,7 +6198,7 @@ msgstr "Cancel {what}"
 msgid "Cancel run"
 msgstr "Cancel run"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Cancel the download of {name}"
 msgstr "Cancel the download of {name}"
 
@@ -7024,6 +7024,7 @@ msgstr "Click its colour on the picture, or drag over the part to look in"
 msgid "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
 msgstr "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
 
+#: src/renderer/ui/AskDialog.tsx
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
@@ -7033,7 +7034,6 @@ msgstr "Click the top of each bar of {name}. The arrow keys move the last one by
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/theme-parts.tsx
-#: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -7703,8 +7703,8 @@ msgstr "Create an environment to run code"
 msgid "Create an environment…"
 msgstr "Create an environment…"
 
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
-#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Create note"
 msgstr "Create note"
 
@@ -8004,6 +8004,7 @@ msgstr "Description of the project"
 msgid "Detail"
 msgstr "Detail"
 
+#: src/renderer/outputs/Outputs.tsx
 #: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
@@ -8015,7 +8016,6 @@ msgstr "Detail"
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/LibraryDock.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
-#: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Details"
@@ -8291,23 +8291,23 @@ msgstr "Dots: {0} of {1}"
 msgid "Down"
 msgstr "Down"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Download"
 msgstr "Download"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Download {name}?"
 msgstr "Download {name}?"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Download {name}…"
 msgstr "Download {name}…"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Download of {name}"
 msgstr "Download of {name}"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Download…"
 msgstr "Download…"
 
@@ -8319,7 +8319,7 @@ msgstr "downloading {label} needs the person's confirmation"
 msgid "Downloading and installing the packages"
 msgstr "Downloading and installing the packages"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Downloading from {from}. You can go on working."
 msgstr "Downloading from {from}. You can go on working."
 
@@ -8748,11 +8748,11 @@ msgstr "Environment"
 msgid "Environment {name}"
 msgstr "Environment {name}"
 
+#: src/renderer/setup/setup-items.ts
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/settings/Disk.tsx
 #: src/renderer/views/settings/Notebooks.tsx
 #: src/renderer/views/settings/sections.ts
-#: src/renderer/views/setup/setup-items.ts
 msgid "Environments"
 msgstr "Environments"
 
@@ -8772,11 +8772,11 @@ msgstr "Environments of notebooks and scripts"
 msgid "Environments side panel"
 msgstr "Environments side panel"
 
-#: src/renderer/views/reader/useFigureName.ts
+#: src/renderer/pdf/useFigureName.ts
 msgid "Equation"
 msgstr "Equation"
 
-#: src/renderer/views/reader/useFigureName.ts
+#: src/renderer/pdf/useFigureName.ts
 msgid "Equation {printed}"
 msgstr "Equation {printed}"
 
@@ -9176,13 +9176,13 @@ msgstr "Fields that differ"
 msgid "Fifth"
 msgstr "Fifth"
 
+#: src/renderer/pdf/useFigureName.ts
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/notebook/PlotList.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
-#: src/renderer/views/reader/useFigureName.ts
 msgid "Figure"
 msgstr "Figure"
 
@@ -9190,7 +9190,7 @@ msgstr "Figure"
 msgid "Figure {name}"
 msgstr "Figure {name}"
 
-#: src/renderer/views/reader/useFigureName.ts
+#: src/renderer/pdf/useFigureName.ts
 msgid "Figure {number}"
 msgstr "Figure {number}"
 
@@ -9198,7 +9198,7 @@ msgstr "Figure {number}"
 msgid "Figure of {count, plural, one {# panel} other {# panels}}"
 msgstr "Figure of {count, plural, one {# panel} other {# panels}}"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Figure of cell {cell}"
 msgstr "Figure of cell {cell}"
 
@@ -9505,7 +9505,7 @@ msgstr "Find works and decide which matter"
 msgid "Findings set aside"
 msgstr "Findings set aside"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
 msgstr "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
 
@@ -9864,6 +9864,7 @@ msgstr "Fri"
 msgid "from"
 msgstr "from"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/FilterBox.tsx
@@ -9874,7 +9875,6 @@ msgstr "from"
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
 #: src/renderer/views/settings/Notifications.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 msgid "From"
 msgstr "From"
 
@@ -10147,7 +10147,7 @@ msgstr "Go to Library"
 msgid "Go to Library from a manuscript"
 msgstr "Go to Library from a manuscript"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Go to line {line}"
 msgstr "Go to line {line}"
 
@@ -10187,10 +10187,10 @@ msgstr "Goes to Notes, and on the map <0>{mapTitle}</0>"
 msgid "Goes to Notes, in this project"
 msgstr "Goes to Notes, in this project"
 
+#: src/renderer/setup/setup-items.ts
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/settings/Writing.tsx
-#: src/renderer/views/setup/setup-items.ts
 msgid "Grammar and spelling"
 msgstr "Grammar and spelling"
 
@@ -10206,7 +10206,7 @@ msgstr "Graph"
 msgid "Graph controls"
 msgstr "Graph controls"
 
-#: src/renderer/views/reader/HighlightColours.tsx
+#: src/renderer/pdf/HighlightColours.tsx
 msgid "Green"
 msgstr "Green"
 
@@ -10420,7 +10420,7 @@ msgid "Highlight colour"
 msgstr "Highlight colour"
 
 #. placeholder {0}: names[color]
-#: src/renderer/views/reader/HighlightColours.tsx
+#: src/renderer/pdf/HighlightColours.tsx
 msgid "Highlight colour: {0}"
 msgstr "Highlight colour: {0}"
 
@@ -10556,7 +10556,7 @@ msgstr "identifiers, file, checks"
 msgid "idle"
 msgstr "idle"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "If you install your own pixi later, the application uses yours."
 msgstr "If you install your own pixi later, the application uses yours."
 
@@ -10689,7 +10689,7 @@ msgstr "In no theme"
 msgid "In project"
 msgstr "In project"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "In the application’s folder"
 msgstr "In the application’s folder"
 
@@ -10888,7 +10888,7 @@ msgstr "Insert from the project"
 msgid "Install"
 msgstr "Install"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Install {label}"
 msgstr "Install {label}"
 
@@ -10905,7 +10905,7 @@ msgstr "Install it:"
 msgid "Install TeX Live or MiKTeX"
 msgstr "Install TeX Live or MiKTeX"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Install…"
 msgstr "Install…"
 
@@ -10951,7 +10951,7 @@ msgstr "Institution"
 msgid "Institutions"
 msgstr "Institutions"
 
-#: src/renderer/views/notebook/HtmlOutput.tsx
+#: src/renderer/outputs/HtmlOutput.tsx
 msgid "Interactive output of cell {cell}"
 msgstr "Interactive output of cell {cell}"
 
@@ -11309,7 +11309,7 @@ msgstr "It is built when you change the text, or with Build now."
 msgid "It is in an environment variable"
 msgstr "It is in an environment variable"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 msgstr "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 
@@ -11363,7 +11363,7 @@ msgstr "It is one of the keywords of this theme."
 msgid "It is read on this computer. Numbers, formulas and tables can come out wrong."
 msgstr "It is read on this computer. Numbers, formulas and tables can come out wrong."
 
-#: src/renderer/views/notebook/HtmlOutput.tsx
+#: src/renderer/outputs/HtmlOutput.tsx
 msgid "It is shown on its own, without access to your files or to the network."
 msgstr "It is shown on its own, without access to your files or to the network."
 
@@ -11740,10 +11740,10 @@ msgstr "JupyterLab is starting"
 msgid "just now"
 msgstr "just now"
 
+#: src/renderer/outputs/Outputs.tsx
 #: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/notebook/menus.ts
-#: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Keep"
 msgstr "Keep"
@@ -11811,14 +11811,14 @@ msgstr "Keep the previous {0}"
 msgid "Keep the problem first."
 msgstr "Keep the problem first."
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Keep this one too"
 msgstr "Keep this one too"
 
+#: src/renderer/outputs/Outputs.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
-#: src/renderer/views/notebook/Outputs.tsx
 msgid "Kept"
 msgstr "Kept"
 
@@ -12597,7 +12597,7 @@ msgstr "Logarithmic, base 2"
 msgid "Logarithmic, base e"
 msgstr "Logarithmic, base e"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Long output of cell {cell}"
 msgstr "Long output of cell {cell}"
 
@@ -12760,11 +12760,11 @@ msgstr "Low"
 msgid "Lowest colour {0}:1"
 msgstr "Lowest colour {0}:1"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs."
 msgstr "LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
 msgstr "LTeX+ checks your manuscripts as you write. It works without the network."
 
@@ -12825,12 +12825,12 @@ msgstr "Make a map from these notes…"
 msgid "Make a map to start thinking on a canvas."
 msgstr "Make a map to start thinking on a canvas."
 
+#: src/renderer/outputs/Outputs.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/Remembers.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
-#: src/renderer/views/notebook/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Make a note"
 msgstr "Make a note"
@@ -12936,11 +12936,11 @@ msgstr "Makes Word documents from a manuscript"
 msgid "Making a claim final"
 msgstr "Making a claim final"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Making a PDF needs LaTeX. Tectonic is a small one."
 msgstr "Making a PDF needs LaTeX. Tectonic is a small one."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Making a Word document needs Pandoc, a free program."
 msgstr "Making a Word document needs Pandoc, a free program."
 
@@ -13043,8 +13043,8 @@ msgstr "Mark as retracted?"
 msgid "Mark as retracted…"
 msgstr "Mark as retracted…"
 
+#: src/renderer/pdf/useFigureName.ts
 #: src/renderer/views/reader/ReaderShell.tsx
-#: src/renderer/views/reader/useFigureName.ts
 msgid "Marked area"
 msgstr "Marked area"
 
@@ -13860,7 +13860,7 @@ msgstr "New map"
 msgid "New map…"
 msgstr "New map…"
 
-#: src/renderer/views/analysis/NoteDialog.tsx
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/notes/NotesShell.tsx
 #: src/renderer/views/notes/useNotesDesk.tsx
@@ -14272,7 +14272,7 @@ msgstr "No match"
 msgid "No model chosen"
 msgstr "No model chosen"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "No network"
 msgstr "No network"
 
@@ -14356,7 +14356,7 @@ msgstr "No PDF attached"
 msgid "No PDF in your library."
 msgstr "No PDF in your library."
 
-#: src/renderer/views/reader/useReader.ts
+#: src/renderer/pdf/useReader.ts
 msgid "No PDF was named. Open one from a reference or from Files."
 msgstr "No PDF was named. Open one from a reference or from Files."
 
@@ -14986,7 +14986,7 @@ msgstr "Not deleted."
 msgid "Not discarded."
 msgstr "Not discarded."
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "Not downloaded"
 msgstr "Not downloaded"
 
@@ -15052,8 +15052,8 @@ msgstr "Not in the vocabulary yet."
 msgid "Not in this project"
 msgstr "Not in this project"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/environments/AddPackage.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 msgid "Not installed"
 msgstr "Not installed"
 
@@ -15082,10 +15082,10 @@ msgstr "Not marked: {reason}"
 msgid "Not marked. Your reason is kept in its history."
 msgstr "Not marked. Your reason is kept in its history."
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 #: src/renderer/views/analysis/FirstEnvironment.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 msgid "Not now"
 msgstr "Not now"
 
@@ -15213,11 +15213,11 @@ msgstr "Not yet"
 msgid "note"
 msgstr "note"
 
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/useMentions.ts
-#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/map/PickDialog.tsx
 #: src/renderer/views/map/useCards.ts
@@ -15343,7 +15343,7 @@ msgstr "Notebooks and environments"
 msgid "Notebooks and scripts"
 msgstr "Notebooks and scripts"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Notebooks and scripts need pixi, a free program that makes their environments."
 msgstr "Notebooks and scripts need pixi, a free program that makes their environments."
 
@@ -15528,8 +15528,8 @@ msgstr "Nothing links these works in this way."
 msgid "Nothing matches these filters."
 msgstr "Nothing matches these filters."
 
+#: src/renderer/ui/ChooseDialog.tsx
 #: src/renderer/views/library/MergeReference.tsx
-#: src/renderer/views/notes/ChooseDialog.tsx
 msgid "Nothing matches."
 msgstr "Nothing matches."
 
@@ -15610,7 +15610,7 @@ msgstr "Nothing was checked yet."
 msgid "Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not either. Nothing was changed."
 msgstr "Nothing was found for DOI {shownDoi}: Crossref does not know it and OpenAlex does not either. Nothing was changed."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Nothing was installed."
 msgstr "Nothing was installed."
 
@@ -15763,7 +15763,7 @@ msgstr "on"
 msgid "On"
 msgstr "On"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "On disk"
 msgstr "On disk"
 
@@ -16403,7 +16403,7 @@ msgstr "Or try one of these"
 msgid "or…"
 msgstr "or…"
 
-#: src/renderer/views/reader/HighlightColours.tsx
+#: src/renderer/pdf/HighlightColours.tsx
 msgid "Orange"
 msgstr "Orange"
 
@@ -16473,7 +16473,7 @@ msgstr "Outline"
 msgid "Output"
 msgstr "Output"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Output of cell {cell}"
 msgstr "Output of cell {cell}"
 
@@ -16531,7 +16531,7 @@ msgstr "Page"
 msgid "Page {0}"
 msgstr "Page {0}"
 
-#: src/renderer/views/reader/PdfPage.tsx
+#: src/renderer/pdf/PdfPage.tsx
 msgid "Page {number} of {name}"
 msgstr "Page {number} of {name}"
 
@@ -16554,7 +16554,7 @@ msgstr "page {page}, on {on}"
 msgid "Page number"
 msgstr "Page number"
 
-#: src/renderer/views/notebook/HtmlOutput.tsx
+#: src/renderer/outputs/HtmlOutput.tsx
 msgid "Page of cell {cell}"
 msgstr "Page of cell {cell}"
 
@@ -16569,7 +16569,7 @@ msgstr "Pages"
 msgid "Pandoc is not on this computer yet: download it first"
 msgstr "Pandoc is not on this computer yet: download it first"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere."
 msgstr "Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere."
 
@@ -16617,7 +16617,7 @@ msgstr "Parent theme"
 msgid "Part"
 msgstr "Part"
 
-#: src/renderer/views/notebook/HtmlOutput.tsx
+#: src/renderer/outputs/HtmlOutput.tsx
 msgid "Part of it is on the network, which it has no access to here. JupyterLab shows it whole."
 msgstr "Part of it is on the network, which it has no access to here. JupyterLab shows it whole."
 
@@ -16727,8 +16727,8 @@ msgstr "PDF"
 msgid "PDF {0}"
 msgstr "PDF {0}"
 
+#: src/renderer/setup/setup-items.ts
 #: src/renderer/views/settings/Writing.tsx
-#: src/renderer/views/setup/setup-items.ts
 msgid "PDF of your manuscripts"
 msgstr "PDF of your manuscripts"
 
@@ -16806,7 +16806,7 @@ msgstr "Picture"
 msgid "Picture of {name}"
 msgstr "Picture of {name}"
 
-#: src/renderer/views/reader/HighlightColours.tsx
+#: src/renderer/pdf/HighlightColours.tsx
 msgid "Pink"
 msgstr "Pink"
 
@@ -16822,7 +16822,7 @@ msgstr "pixi answered a search in a form this app cannot read"
 msgid "pixi is not on this computer"
 msgstr "pixi is not on this computer"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
 msgstr "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
 
@@ -17431,11 +17431,11 @@ msgstr "Reading…"
 msgid "Reads claims, data or a manuscript as a specialist"
 msgstr "Reads claims, data or a manuscript as a specialist"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/library-import.ts
 #: src/renderer/views/library/LibrarySwitcher.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Ready"
@@ -17705,6 +17705,7 @@ msgstr "Remembered answers"
 msgid "Reminder"
 msgstr "Reminder"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
@@ -17719,7 +17720,6 @@ msgstr "Reminder"
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Writing.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 msgid "Remove"
 msgstr "Remove"
 
@@ -17736,9 +17736,9 @@ msgstr "Remove {0}"
 msgid "Remove {label}"
 msgstr "Remove {label}"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 msgid "Remove {name}"
 msgstr "Remove {name}"
 
@@ -17784,8 +17784,8 @@ msgstr "Remove spaces around values"
 msgid "Remove tag {0}"
 msgstr "Remove tag {0}"
 
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
-#: src/renderer/views/analysis/NoteDialog.tsx
 msgid "Remove tag {tag}"
 msgstr "Remove tag {tag}"
 
@@ -18270,11 +18270,11 @@ msgstr "Rounding explains at most {0}."
 msgid "Rounding of the statistic was allowed for. A test of one side is recognised only when the text says it."
 msgstr "Rounding of the statistic was allowed for. A test of one side is recognised only when the text says it."
 
+#: src/renderer/outputs/Outputs.tsx
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/views/analysis/Variables.tsx
-#: src/renderer/views/notebook/Outputs.tsx
 msgid "Row"
 msgstr "Row"
 
@@ -18887,10 +18887,10 @@ msgstr "Search and commands: open a project first"
 msgid "Search and preview…"
 msgstr "Search and preview…"
 
+#: src/renderer/setup/setup-items.ts
 #: src/renderer/views/agent/MeaningOffer.tsx
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
-#: src/renderer/views/setup/setup-items.ts
 msgid "Search by meaning"
 msgstr "Search by meaning"
 
@@ -19012,7 +19012,7 @@ msgstr "Search services and their keys"
 msgid "Search settings"
 msgstr "Search settings"
 
-#: src/renderer/views/notes/PickFile.tsx
+#: src/renderer/ui/PickFile.tsx
 msgid "Search the files of the project"
 msgstr "Search the files of the project"
 
@@ -20514,6 +20514,7 @@ msgstr "Tab"
 msgid "Tab leaves the text"
 msgstr "Tab leaves the text"
 
+#: src/renderer/pdf/useFigureName.ts
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -20522,7 +20523,6 @@ msgstr "Tab leaves the text"
 #: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/viewers/shared/text/format.ts
 #: src/renderer/views/map/PickDialog.tsx
-#: src/renderer/views/reader/useFigureName.ts
 msgid "Table"
 msgstr "Table"
 
@@ -20531,11 +20531,11 @@ msgstr "Table"
 msgid "Table {0} is an image: its numbers were not checked"
 msgstr "Table {0} is an image: its numbers were not checked"
 
-#: src/renderer/views/reader/useFigureName.ts
+#: src/renderer/pdf/useFigureName.ts
 msgid "Table {number}"
 msgstr "Table {number}"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Table of cell {cell}"
 msgstr "Table of cell {cell}"
 
@@ -20579,8 +20579,8 @@ msgstr "Tabs"
 msgid "Tag"
 msgstr "Tag"
 
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
-#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -20628,7 +20628,7 @@ msgstr "Takes data out of papers and files; runs nothing"
 msgid "Taxonomy"
 msgstr "Taxonomy"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network."
 msgstr "Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network."
 
@@ -21251,7 +21251,7 @@ msgstr "The cards that only hold text go with it. Your notes, references and cla
 msgid "The cell changed after it ran, so this output is from an earlier text"
 msgstr "The cell changed after it ran, so this output is from an earlier text"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "The cell changed since this run"
 msgstr "The cell changed since this run"
 
@@ -21364,7 +21364,7 @@ msgstr "The complete ones, installed with your system. Needed for minted and oth
 msgid "The concern stands"
 msgstr "The concern stands"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "The connection to {from} closed. Nothing was installed."
 msgstr "The connection to {from} closed. Nothing was installed."
 
@@ -21557,7 +21557,7 @@ msgstr "The file holds more than is named here."
 msgid "The file is attached."
 msgstr "The file is attached."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "The file is not the one expected, so it was deleted."
 msgstr "The file is not the one expected, so it was deleted."
 
@@ -21617,7 +21617,7 @@ msgstr "The first {0} of {1} rows."
 msgid "The first {matches} matches, in {files} files"
 msgstr "The first {matches} matches, in {files} files"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "The first {MAX_ROWS} of {total} rows are shown."
 msgstr "The first {MAX_ROWS} of {total} rows are shown."
 
@@ -21731,7 +21731,7 @@ msgstr "The journal takes: {0}."
 msgid "The kept file becomes a reference in Notes, which a manuscript can cite. It records the run and its environment."
 msgstr "The kept file becomes a reference in Notes, which a manuscript can cite. It records the run and its environment."
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "The kept file is not what it was."
 msgstr "The kept file is not what it was."
 
@@ -21903,7 +21903,7 @@ msgstr "The model did not answer in a way that could be read."
 msgid "The model did not finish its answer."
 msgstr "The model did not finish its answer."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
 msgstr "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
 
@@ -22053,7 +22053,7 @@ msgstr "the other text"
 msgid "the other version"
 msgstr "the other version"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "The output changed since you kept it."
 msgstr "The output changed since you kept it."
 
@@ -22061,7 +22061,7 @@ msgstr "The output changed since you kept it."
 msgid "The output could not be kept."
 msgstr "The output could not be kept."
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "The output reached {limit}, so {lost} at its end were not kept."
 msgstr "The output reached {limit}, so {lost} at its end were not kept."
 
@@ -22470,7 +22470,7 @@ msgstr "The search asks the npm registry. Installing never runs a plugin’s ins
 msgid "The search is running."
 msgstr "The search is running."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "the search model"
 msgstr "the search model"
 
@@ -22490,7 +22490,7 @@ msgstr "The selected text is not in this answer."
 msgid "The selected variable"
 msgstr "The selected variable"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "the server"
 msgstr "the server"
 
@@ -22960,7 +22960,7 @@ msgstr "There is no accepted claim {id} in this project."
 msgid "there is no checklist to look for"
 msgstr "there is no checklist to look for"
 
-#: src/renderer/views/setup/SetupItem.tsx
+#: src/renderer/setup/SetupItem.tsx
 msgid "There is no download for this computer"
 msgstr "There is no download for this computer"
 
@@ -22997,7 +22997,7 @@ msgstr "There is no network"
 msgid "There is no network access here."
 msgstr "There is no network access here."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "There is no network, so {name} cannot be downloaded now."
 msgstr "There is no network, so {name} cannot be downloaded now."
 
@@ -23558,7 +23558,7 @@ msgstr "this one"
 msgid "this output has nothing to keep as a file"
 msgstr "this output has nothing to keep as a file"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "This output is empty."
 msgstr "This output is empty."
 
@@ -23566,15 +23566,15 @@ msgstr "This output is empty."
 msgid "This output is not an image"
 msgstr "This output is not an image"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "This output is of a kind that is not shown here ({kinds})."
 msgstr "This output is of a kind that is not shown here ({kinds})."
 
-#: src/renderer/views/reader/PdfPage.tsx
+#: src/renderer/pdf/PdfPage.tsx
 msgid "This page could not be drawn"
 msgstr "This page could not be drawn"
 
-#: src/renderer/views/reader/PdfPage.tsx
+#: src/renderer/pdf/PdfPage.tsx
 msgid "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
 msgstr "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
 
@@ -23582,7 +23582,7 @@ msgstr "This page has no text, so nothing on it can be selected or searched. You
 msgid "This passage"
 msgstr "This passage"
 
-#: src/renderer/views/reader/useReader.ts
+#: src/renderer/pdf/useReader.ts
 msgid "This PDF could not be read: it is damaged or not a PDF."
 msgstr "This PDF could not be read: it is damaged or not a PDF."
 
@@ -23614,7 +23614,7 @@ msgstr "This PDF is a scan: it has no text to select"
 msgid "This PDF is older than the text."
 msgstr "This PDF is older than the text."
 
-#: src/renderer/views/reader/useReader.ts
+#: src/renderer/pdf/useReader.ts
 msgid "This PDF is password-protected, and the reader cannot open it."
 msgstr "This PDF is password-protected, and the reader cannot open it."
 
@@ -23665,8 +23665,8 @@ msgstr "This project has a vocabulary of its own from an earlier version"
 msgid "This project has no environment"
 msgstr "This project has no environment"
 
+#: src/renderer/ui/PickFile.tsx
 #: src/renderer/views/files/FilesShell.tsx
-#: src/renderer/views/notes/PickFile.tsx
 msgid "This project has no files yet."
 msgstr "This project has no files yet."
 
@@ -23880,8 +23880,8 @@ msgstr "Times"
 msgid "title"
 msgstr "title"
 
+#: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
-#: src/renderer/views/analysis/NoteDialog.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryTable.tsx
@@ -23984,7 +23984,7 @@ msgstr "To year"
 msgid "Today"
 msgstr "Today"
 
-#: src/renderer/views/notebook/when.ts
+#: src/renderer/ui/when.ts
 msgid "today {time}"
 msgstr "today {time}"
 
@@ -24051,6 +24051,7 @@ msgstr "Top level"
 msgid "Tried now: it is still not available."
 msgstr "Tried now: it is still not available."
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -24058,7 +24059,6 @@ msgstr "Tried now: it is still not available."
 #: src/renderer/views/library/ZoteroImport.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Memory.tsx
-#: src/renderer/views/setup/SetupItem.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
@@ -24285,23 +24285,23 @@ msgstr "until {to}"
 msgid "Until {yearTo}."
 msgstr "Until {yearTo}."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Until then, a manuscript cannot be exported to Word."
 msgstr "Until then, a manuscript cannot be exported to Word."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Until then, manuscripts are not checked."
 msgstr "Until then, manuscripts are not checked."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Until then, notebooks open but cannot run."
 msgstr "Until then, notebooks open but cannot run."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Until then, search matches words only."
 msgstr "Until then, search matches words only."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Until then, you can write but not make a PDF."
 msgstr "Until then, you can write but not make a PDF."
 
@@ -24318,7 +24318,7 @@ msgstr "up to"
 msgid "Up to {0} works from each source"
 msgstr "Up to {0} works from each source"
 
-#. placeholder {0}: import type { Methods, Task } from "@kinquiria/workbench-server/protocol"; import type { MessageDescriptor } from "@lingui/core"; import { msg, plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { Icon } from "../../ui/Icon"; import { SetupItem } from "../setup/SetupItem"; import { useSetup } from "../setup/useSetup"; import { Advanced, Block, KeyFields, keyFrom, More, PageHead, Say, SetDialog, Subject, TextSetting, } from "./page"; import { useSettings } from "./shared"; import { useWork } from "./useWork"; type Credential = Methods["sources.credentials.list"]["result"]["credentials"][number]; interface Service { readonly name: string; readonly covers: MessageDescriptor; /** Which key it takes, if any. */ readonly key?: Credential["name"]; /** It answers without its key, more slowly. */ readonly open?: true; /** What a service with no key saved says, when it is not the usual. */ readonly needs?: MessageDescriptor; /** The connector its test asks; full texts have none. */ readonly connector?: string; readonly licence: MessageDescriptor; readonly wait: string; } const YOURS = msg`Licence of your institution`; const SERVICES: readonly Service[] = [ { name: "OpenAlex", covers: msg`All fields`, key: "OPENALEX_API_KEY", open: true, connector: "openalex", licence: msg({ message: "CC0" }), wait: "150 ms", }, { name: "Crossref", covers: msg`DOIs and publishers’ records`, connector: "crossref", licence: msg`Facts, free to reuse`, wait: "100 ms", }, { name: "arXiv", covers: msg`Preprints in physics, mathematics and computing`, connector: "arxiv", licence: msg`CC0 for the records`, wait: "3 s", }, { name: "Semantic Scholar", covers: msg`All fields, with citations`, key: "SEMANTIC_SCHOLAR_API_KEY", open: true, connector: "semanticscholar", licence: msg({ message: "ODC-BY" }), wait: "1.1 s", }, { name: "PubMed", covers: msg`Medicine and life sciences`, key: "NCBI_API_KEY", open: true, connector: "pubmed", licence: msg`NLM terms`, wait: "340 ms", }, { name: "IEEE Xplore", covers: msg`Engineering and computing`, key: "IEEE_XPLORE_API_KEY", connector: "ieee", licence: msg`Licence of your key`, wait: "500 ms", }, { name: "Web of Science", covers: msg`All fields`, key: "WOS_API_KEY", needs: msg`needs a key from your institution`, connector: "wos", licence: YOURS, wait: "1 s", }, { name: "Scopus", covers: msg`All fields`, key: "SCOPUS_API_KEY", needs: msg`needs a key from your institution`, connector: "scopus", licence: YOURS, wait: "500 ms", }, { name: "Springer Open Access", covers: msg`Open full texts`, key: "SPRINGER_OA_API_KEY", licence: msg`CC BY, by article`, wait: "—", }, ]; type Tested = { good: true } | { good: false; reason: string; refused: boolean }; /** One request to the service, only when the person asks for it. */ function useTest() { const { t } = useLingui(); const bridge = useBridge(); return async ({ connector, name }: Service): Promise<Tested> => { if (connector === undefined) return { good: true }; const answer = await bridge.request("discover.search", { query: "test", providers: [connector], limit: 1, }); const entry = answer.perProvider[0]; if (entry?.status === "ok") return { good: true }; const reason = entry?.reason ?? ""; // The service itself said no to the key; anything else says nothing about the key. const refused = /\b40[13]\b/.test(reason); return { good: false, refused, reason: refused ? t`${name} refused the key.` : entry?.status === "offline" ? t`There is no network, so nothing was sent.` : entry?.status === "inactive_no_key" ? t`It needs a key.` : reason || t`${name} did not answer.`, }; }; } function KeyDialog({ service, onClose, onChanged, }: { service: Service & { key: Credential["name"] }; onClose(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); // The test is a search, which needs a project. const { closed } = useSettings(); const tests = service.connector !== undefined && !closed; const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string>(); const save = async (form: HTMLFormElement) => { const credential = keyFrom(form); if (credential === undefined) return setProblem(t`Write the key, or the name of the variable that has it.`); setBusy(true); setProblem(undefined); try { await bridge.request("sources.credentials.set", { name: service.key, credential }); const answer = tests ? await test(service) : undefined; if (answer === undefined || answer.good || !answer.refused) return onClose(); await bridge.request("sources.credentials.clear", { name: service.key }); setProblem(t`${answer.reason} The key was not kept.`); } catch (error) { setProblem(messageOf(error)); } finally { setBusy(false); onChanged(); } }; return ( <SetDialog id="dlg-key" title={<Trans>Key for {service.name}</Trans>} onClose={onClose}> <form onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget); }} > <KeyFields first describedBy="src-key-note" /> <p className="meta result-line" id="src-key-note"> <Trans> Kept in a file only you can read. The agent can see that a key exists, never the key. </Trans> </p> <Say bad>{problem}</Say> <div className="dialog-actions"> <button className="btn" type="button" onClick={onClose}> <Trans>Cancel</Trans> </button> <button className="btn btn-primary" type="submit" disabled={busy}> {tests ? <Trans>Test and save</Trans> : <Trans>Save</Trans>} </button> </div> </form> </SetDialog> ); } function ServiceRow({ service, credential, onKey, onChanged, }: { service: Service; credential: Credential | undefined; onKey(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); const { closed } = useSettings(); const [said, setSaid] = useState<{ text: string; bad: boolean }>(); const { name, key, open } = service; const has = credential?.set === true; // A variable was named and it is not there now. const lost = !has && credential?.environment ? credential.environment : undefined; const access = key === undefined ? t`no key needed` : has ? credential?.environment ? t`key in ${credential.environment}` : t`key saved` : open ? t`works without a key, with lower limits` : service.needs ? t(service.needs) : t`needs a key`; const act = (work: () => Promise<{ text: string; bad: boolean }>) => { setSaid(undefined); work().then(setSaid, (error: unknown) => setSaid({ text: messageOf(error), bad: true })); }; const usable = open || key === undefined || has; return ( <li> <div className="grow"> <p className="row-title">{name}</p> <p className="meta"> {lost === undefined ? ( `${t(service.covers)} · ${access}` ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>The variable {lost} is empty, so its key is not used.</Trans> </span> )} </p> <Say bad={said?.bad ?? false}>{said?.text}</Say> </div> <div className="acts"> {!usable && ( <button className="btn btn-sm" type="button" aria-label={lost ? t`Replace the key for ${name}` : t`Add a key for ${name}`} onClick={onKey} > {lost ? <Trans>Replace the key…</Trans> : <Trans>Add a key…</Trans>} </button> )} {(usable || lost !== undefined) && ( <More name={name} rows={() => [ ...(usable && service.connector !== undefined && !closed ? [ { label: t`Test`, icon: "plug" as const, run: () => act(async () => { const answer = await test(service); return answer.good ? { text: t`Tested now: it works.`, bad: false } : { text: answer.reason, bad: true }; }), }, ] : []), ...(usable && key !== undefined ? [ { label: has ? t`Replace the key…` : t`Add a key…`, icon: "key" as const, run: onKey, }, ] : []), ...(key !== undefined && (has || lost !== undefined) ? [ { label: t`Remove the key`, icon: "trash" as const, run: () => act(async () => { await bridge.request("sources.credentials.clear", { name: key }); onChanged(); return { text: open ? t`Key removed.` : t`Key removed. This service is not used until you add one.`, bad: false, }; }), }, ] : []), ]} /> )} </div> </li> ); } function Services() { const { t } = useLingui(); const saved = useRequest("sources.credentials.list", {}); const [asked, setAsked] = useState<Service>(); return ( <Block id="services" title={t`Search services`} shared note={ <Trans> The agent and Discover search these. Nothing enters your library until you accept it. </Trans> } > <Say bad>{saved.error}</Say> <ul className="rows card" aria-label={t`Search services`}> {SERVICES.map((service) => ( <ServiceRow key={service.name} service={service} credential={saved.data?.credentials.find(({ name }) => name === service.key)} onKey={() => setAsked(service)} onChanged={saved.reload} /> ))} </ul> {asked?.key !== undefined && ( <KeyDialog service={{ ...asked, key: asked.key }} onClose={() => setAsked(undefined)} onChanged={saved.reload} /> )} </Block> ); } function Contact() { const { t } = useLingui(); return ( <Block id="contact" title={t`Contact email`} shared> <div className="card rows"> <TextSetting name="sources.contactEmail" id="contact-mail" type="email" label={t`Your email`} note={ <Trans> OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them. </Trans> } refusal={t`This is not an email address. It was not saved.`} /> </div> </Block> ); } const isPreparing = (task: Task) => task.kind === "embedding" && task.phase === "embedding" && (task.state === "queued" || task.state === "running"); function SearchIndex() { const { t, i18n } = useLingui(); const bridge = useBridge(); const setup = useSetup(); const index = useRequest("settings.index", {}); const tasks = useRequest("tasks.list", {}); const { busy, problem, run } = useWork(); useEvent("task.updated", ({ task }) => { if (task.kind !== "embedding") return; tasks.reload(); if (task.state !== "queued" && task.state !== "running") index.reload(); }); const { data } = index; const missing = data?.outOfDate ?? 0; const full = data?.fullText ?? 0; const abstract = data?.abstractOnly ?? 0; const preparing = tasks.data?.tasks.find(isPreparing); const embedding = data?.embedding; const done = i18n.number(preparing?.progress?.done ?? embedding?.embedded ?? 0); const total = i18n.number(preparing?.progress?.total ?? embedding?.chunks ?? 0); const on = setup.found.data; return ( <Block id="index" title={t`Search in your library`}> <ul className="rows card" aria-label={t`Search in your library`}> <li> <div className="grow"> <p className="row-title"> <Trans>Search index</Trans> </p> <p className="meta"> {busy ? ( <Trans>Rebuilding. Search goes on working meanwhile.</Trans> ) : data === undefined ? ( (index.error ?? <Trans>Reading the search index…</Trans>) ) : data.status !== "available" || data.state === undefined ? ( data.reason ) : data.state === "not_built" ? ( <Trans>Not made yet.</Trans> ) : missing > 0 ? ( <span className="warn-line"> <Icon name="alert" /> <span> {plural(missing, { one: "Out of date: # reference is not in it yet, so a search can miss it.", other: "Out of date: # references are not in it yet, so a search can miss them.", })} </span> </span> ) : ( <Trans> Up to date. {plural(full, { one: "# reference", other: "# references" })} with full text, {abstract} with the abstract only. </Trans> )} </p> <Say bad>{problem}</Say> </div> <div className="acts"> {data?.state !== undefined && ( <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void run(() => bridge.request("settings.index.rebuild", {})).then(index.reload) } > <Trans>Rebuild</Trans> </button> )} </div> </li> {on !== undefined && ( <SetupItem id="meaning" on={on} setup={setup} ready={ preparing && ( <> <Trans> Preparing {done} of {total} passages. Those not ready yet are found by their words only. </Trans>{" "} <button className="btn btn-ghost btn-sm" type="button" onClick={() => void run(() => bridge.request("settings.index.embed.cancel", { taskId: preparing.id }), ).then(tasks.reload) } > <Trans>Stop</Trans> </button> </> ) } /> )} </ul> </Block> ); } function Terms() { const { t } = useLingui(); return ( <Subject id="terms" label={t`Terms and limits of each service`}> <div className="tbl"> <table className="table is-wrap" aria-label={t`Terms and limits`}> <colgroup> <col style={{ width: "190px" }} /> <col /> <col style={{ width: "110px" }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Service</Trans> </th> <th scope="col"> <Trans>Licence of its data</Trans> </th> <th scope="col"> <Trans>Wait between</Trans> </th> </tr> </thead> <tbody> {SERVICES.map(({ name, licence, wait }) => ( <tr key={name}> <td>{name}</td> <td>{t(licence)}</td> <td>{wait}</td> </tr> ))} </tbody> </table> </div> </Subject> ); } function PublisherRules() { const { t } = useLingui(); const bridge = useBridge(); const { data, error } = useRequest("library.fullTexts.rules", {}); const { problem, run } = useWork(); const own = data?.own ?? []; const bad = own.filter((rule) => rule.problem !== undefined).length; const included = data?.included ?? 0; const good = own.length - bad; const hint = [ t`${included} included`, ...(good > 0 ? [t`${good} yours`] : []), ...(bad > 0 ? [t`${bad} with an error`] : []), ].join(", "); const open = (path?: string) => void run(() => desktop(bridge).request("shell.openRules", path === undefined ? {} : { path })); return ( <Subject id="publishers" label={t`Publisher rules`} hint={data && hint}> <p className="meta"> <Trans> They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files. </Trans> </p> <Say bad>{problem ?? error}</Say> {own.length > 0 && ( <ul className="rows card" aria-label={t`Your publisher rules`}> {own.map((rule) => { const file = rule.path.replace(/^.*[\\/]/, ""); const where = rule.scope === "project" ? t`Only for this project` : t`For every project`; return ( <li key={rule.path}> <div className="grow"> <p className="row-title">{file}</p> <p className="meta"> {rule.problem === undefined ? ( [where, rule.name].filter(Boolean).join(" · ") ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>Not used: {rule.problem}</Trans> </span> )} </p> </div> {isDesktop() && ( <div className="acts"> <button className="btn btn-sm btn-ghost" type="button" aria-label={t`Open file ${file}`} onClick={() => open(rule.path)} > <Trans>Open file</Trans> </button> </div> )} </li> ); })} </ul> )} {isDesktop() ? ( <div className="adv-foot"> <button className="btn btn-sm" type="button" onClick={() => open()}> <Icon name="folder-open" /> <Trans>Open the folder</Trans> </button> </div> ) : ( data && <p className="meta mono">{data.folder}</p> )} </Subject> ); } /** Settings › Library and sources (settings-sources.html). */ export function Library() { const { t } = useLingui(); const { closed } = useSettings(); return ( <> <PageHead title={t`Library and sources`}> <Trans>Where papers are searched, and how your library is read and searched.</Trans> </PageHead> <Services /> <Contact /> {!closed && <SearchIndex />} <Advanced page="sources" hint={t`Terms, publisher rules`}> <Terms /> {!closed && <PublisherRules />} </Advanced> </> ); } 
+#. placeholder {0}: import type { Methods, Task } from "@kinquiria/workbench-server/protocol"; import type { MessageDescriptor } from "@lingui/core"; import { msg, plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { SetupItem } from "../../setup/SetupItem"; import { useSetup } from "../../setup/useSetup"; import { Icon } from "../../ui/Icon"; import { Advanced, Block, KeyFields, keyFrom, More, PageHead, Say, SetDialog, Subject, TextSetting, } from "./page"; import { useSettings } from "./shared"; import { useWork } from "./useWork"; type Credential = Methods["sources.credentials.list"]["result"]["credentials"][number]; interface Service { readonly name: string; readonly covers: MessageDescriptor; /** Which key it takes, if any. */ readonly key?: Credential["name"]; /** It answers without its key, more slowly. */ readonly open?: true; /** What a service with no key saved says, when it is not the usual. */ readonly needs?: MessageDescriptor; /** The connector its test asks; full texts have none. */ readonly connector?: string; readonly licence: MessageDescriptor; readonly wait: string; } const YOURS = msg`Licence of your institution`; const SERVICES: readonly Service[] = [ { name: "OpenAlex", covers: msg`All fields`, key: "OPENALEX_API_KEY", open: true, connector: "openalex", licence: msg({ message: "CC0" }), wait: "150 ms", }, { name: "Crossref", covers: msg`DOIs and publishers’ records`, connector: "crossref", licence: msg`Facts, free to reuse`, wait: "100 ms", }, { name: "arXiv", covers: msg`Preprints in physics, mathematics and computing`, connector: "arxiv", licence: msg`CC0 for the records`, wait: "3 s", }, { name: "Semantic Scholar", covers: msg`All fields, with citations`, key: "SEMANTIC_SCHOLAR_API_KEY", open: true, connector: "semanticscholar", licence: msg({ message: "ODC-BY" }), wait: "1.1 s", }, { name: "PubMed", covers: msg`Medicine and life sciences`, key: "NCBI_API_KEY", open: true, connector: "pubmed", licence: msg`NLM terms`, wait: "340 ms", }, { name: "IEEE Xplore", covers: msg`Engineering and computing`, key: "IEEE_XPLORE_API_KEY", connector: "ieee", licence: msg`Licence of your key`, wait: "500 ms", }, { name: "Web of Science", covers: msg`All fields`, key: "WOS_API_KEY", needs: msg`needs a key from your institution`, connector: "wos", licence: YOURS, wait: "1 s", }, { name: "Scopus", covers: msg`All fields`, key: "SCOPUS_API_KEY", needs: msg`needs a key from your institution`, connector: "scopus", licence: YOURS, wait: "500 ms", }, { name: "Springer Open Access", covers: msg`Open full texts`, key: "SPRINGER_OA_API_KEY", licence: msg`CC BY, by article`, wait: "—", }, ]; type Tested = { good: true } | { good: false; reason: string; refused: boolean }; /** One request to the service, only when the person asks for it. */ function useTest() { const { t } = useLingui(); const bridge = useBridge(); return async ({ connector, name }: Service): Promise<Tested> => { if (connector === undefined) return { good: true }; const answer = await bridge.request("discover.search", { query: "test", providers: [connector], limit: 1, }); const entry = answer.perProvider[0]; if (entry?.status === "ok") return { good: true }; const reason = entry?.reason ?? ""; // The service itself said no to the key; anything else says nothing about the key. const refused = /\b40[13]\b/.test(reason); return { good: false, refused, reason: refused ? t`${name} refused the key.` : entry?.status === "offline" ? t`There is no network, so nothing was sent.` : entry?.status === "inactive_no_key" ? t`It needs a key.` : reason || t`${name} did not answer.`, }; }; } function KeyDialog({ service, onClose, onChanged, }: { service: Service & { key: Credential["name"] }; onClose(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); // The test is a search, which needs a project. const { closed } = useSettings(); const tests = service.connector !== undefined && !closed; const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string>(); const save = async (form: HTMLFormElement) => { const credential = keyFrom(form); if (credential === undefined) return setProblem(t`Write the key, or the name of the variable that has it.`); setBusy(true); setProblem(undefined); try { await bridge.request("sources.credentials.set", { name: service.key, credential }); const answer = tests ? await test(service) : undefined; if (answer === undefined || answer.good || !answer.refused) return onClose(); await bridge.request("sources.credentials.clear", { name: service.key }); setProblem(t`${answer.reason} The key was not kept.`); } catch (error) { setProblem(messageOf(error)); } finally { setBusy(false); onChanged(); } }; return ( <SetDialog id="dlg-key" title={<Trans>Key for {service.name}</Trans>} onClose={onClose}> <form onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget); }} > <KeyFields first describedBy="src-key-note" /> <p className="meta result-line" id="src-key-note"> <Trans> Kept in a file only you can read. The agent can see that a key exists, never the key. </Trans> </p> <Say bad>{problem}</Say> <div className="dialog-actions"> <button className="btn" type="button" onClick={onClose}> <Trans>Cancel</Trans> </button> <button className="btn btn-primary" type="submit" disabled={busy}> {tests ? <Trans>Test and save</Trans> : <Trans>Save</Trans>} </button> </div> </form> </SetDialog> ); } function ServiceRow({ service, credential, onKey, onChanged, }: { service: Service; credential: Credential | undefined; onKey(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); const { closed } = useSettings(); const [said, setSaid] = useState<{ text: string; bad: boolean }>(); const { name, key, open } = service; const has = credential?.set === true; // A variable was named and it is not there now. const lost = !has && credential?.environment ? credential.environment : undefined; const access = key === undefined ? t`no key needed` : has ? credential?.environment ? t`key in ${credential.environment}` : t`key saved` : open ? t`works without a key, with lower limits` : service.needs ? t(service.needs) : t`needs a key`; const act = (work: () => Promise<{ text: string; bad: boolean }>) => { setSaid(undefined); work().then(setSaid, (error: unknown) => setSaid({ text: messageOf(error), bad: true })); }; const usable = open || key === undefined || has; return ( <li> <div className="grow"> <p className="row-title">{name}</p> <p className="meta"> {lost === undefined ? ( `${t(service.covers)} · ${access}` ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>The variable {lost} is empty, so its key is not used.</Trans> </span> )} </p> <Say bad={said?.bad ?? false}>{said?.text}</Say> </div> <div className="acts"> {!usable && ( <button className="btn btn-sm" type="button" aria-label={lost ? t`Replace the key for ${name}` : t`Add a key for ${name}`} onClick={onKey} > {lost ? <Trans>Replace the key…</Trans> : <Trans>Add a key…</Trans>} </button> )} {(usable || lost !== undefined) && ( <More name={name} rows={() => [ ...(usable && service.connector !== undefined && !closed ? [ { label: t`Test`, icon: "plug" as const, run: () => act(async () => { const answer = await test(service); return answer.good ? { text: t`Tested now: it works.`, bad: false } : { text: answer.reason, bad: true }; }), }, ] : []), ...(usable && key !== undefined ? [ { label: has ? t`Replace the key…` : t`Add a key…`, icon: "key" as const, run: onKey, }, ] : []), ...(key !== undefined && (has || lost !== undefined) ? [ { label: t`Remove the key`, icon: "trash" as const, run: () => act(async () => { await bridge.request("sources.credentials.clear", { name: key }); onChanged(); return { text: open ? t`Key removed.` : t`Key removed. This service is not used until you add one.`, bad: false, }; }), }, ] : []), ]} /> )} </div> </li> ); } function Services() { const { t } = useLingui(); const saved = useRequest("sources.credentials.list", {}); const [asked, setAsked] = useState<Service>(); return ( <Block id="services" title={t`Search services`} shared note={ <Trans> The agent and Discover search these. Nothing enters your library until you accept it. </Trans> } > <Say bad>{saved.error}</Say> <ul className="rows card" aria-label={t`Search services`}> {SERVICES.map((service) => ( <ServiceRow key={service.name} service={service} credential={saved.data?.credentials.find(({ name }) => name === service.key)} onKey={() => setAsked(service)} onChanged={saved.reload} /> ))} </ul> {asked?.key !== undefined && ( <KeyDialog service={{ ...asked, key: asked.key }} onClose={() => setAsked(undefined)} onChanged={saved.reload} /> )} </Block> ); } function Contact() { const { t } = useLingui(); return ( <Block id="contact" title={t`Contact email`} shared> <div className="card rows"> <TextSetting name="sources.contactEmail" id="contact-mail" type="email" label={t`Your email`} note={ <Trans> OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them. </Trans> } refusal={t`This is not an email address. It was not saved.`} /> </div> </Block> ); } const isPreparing = (task: Task) => task.kind === "embedding" && task.phase === "embedding" && (task.state === "queued" || task.state === "running"); function SearchIndex() { const { t, i18n } = useLingui(); const bridge = useBridge(); const setup = useSetup(); const index = useRequest("settings.index", {}); const tasks = useRequest("tasks.list", {}); const { busy, problem, run } = useWork(); useEvent("task.updated", ({ task }) => { if (task.kind !== "embedding") return; tasks.reload(); if (task.state !== "queued" && task.state !== "running") index.reload(); }); const { data } = index; const missing = data?.outOfDate ?? 0; const full = data?.fullText ?? 0; const abstract = data?.abstractOnly ?? 0; const preparing = tasks.data?.tasks.find(isPreparing); const embedding = data?.embedding; const done = i18n.number(preparing?.progress?.done ?? embedding?.embedded ?? 0); const total = i18n.number(preparing?.progress?.total ?? embedding?.chunks ?? 0); const on = setup.found.data; return ( <Block id="index" title={t`Search in your library`}> <ul className="rows card" aria-label={t`Search in your library`}> <li> <div className="grow"> <p className="row-title"> <Trans>Search index</Trans> </p> <p className="meta"> {busy ? ( <Trans>Rebuilding. Search goes on working meanwhile.</Trans> ) : data === undefined ? ( (index.error ?? <Trans>Reading the search index…</Trans>) ) : data.status !== "available" || data.state === undefined ? ( data.reason ) : data.state === "not_built" ? ( <Trans>Not made yet.</Trans> ) : missing > 0 ? ( <span className="warn-line"> <Icon name="alert" /> <span> {plural(missing, { one: "Out of date: # reference is not in it yet, so a search can miss it.", other: "Out of date: # references are not in it yet, so a search can miss them.", })} </span> </span> ) : ( <Trans> Up to date. {plural(full, { one: "# reference", other: "# references" })} with full text, {abstract} with the abstract only. </Trans> )} </p> <Say bad>{problem}</Say> </div> <div className="acts"> {data?.state !== undefined && ( <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void run(() => bridge.request("settings.index.rebuild", {})).then(index.reload) } > <Trans>Rebuild</Trans> </button> )} </div> </li> {on !== undefined && ( <SetupItem id="meaning" on={on} setup={setup} ready={ preparing && ( <> <Trans> Preparing {done} of {total} passages. Those not ready yet are found by their words only. </Trans>{" "} <button className="btn btn-ghost btn-sm" type="button" onClick={() => void run(() => bridge.request("settings.index.embed.cancel", { taskId: preparing.id }), ).then(tasks.reload) } > <Trans>Stop</Trans> </button> </> ) } /> )} </ul> </Block> ); } function Terms() { const { t } = useLingui(); return ( <Subject id="terms" label={t`Terms and limits of each service`}> <div className="tbl"> <table className="table is-wrap" aria-label={t`Terms and limits`}> <colgroup> <col style={{ width: "190px" }} /> <col /> <col style={{ width: "110px" }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Service</Trans> </th> <th scope="col"> <Trans>Licence of its data</Trans> </th> <th scope="col"> <Trans>Wait between</Trans> </th> </tr> </thead> <tbody> {SERVICES.map(({ name, licence, wait }) => ( <tr key={name}> <td>{name}</td> <td>{t(licence)}</td> <td>{wait}</td> </tr> ))} </tbody> </table> </div> </Subject> ); } function PublisherRules() { const { t } = useLingui(); const bridge = useBridge(); const { data, error } = useRequest("library.fullTexts.rules", {}); const { problem, run } = useWork(); const own = data?.own ?? []; const bad = own.filter((rule) => rule.problem !== undefined).length; const included = data?.included ?? 0; const good = own.length - bad; const hint = [ t`${included} included`, ...(good > 0 ? [t`${good} yours`] : []), ...(bad > 0 ? [t`${bad} with an error`] : []), ].join(", "); const open = (path?: string) => void run(() => desktop(bridge).request("shell.openRules", path === undefined ? {} : { path })); return ( <Subject id="publishers" label={t`Publisher rules`} hint={data && hint}> <p className="meta"> <Trans> They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files. </Trans> </p> <Say bad>{problem ?? error}</Say> {own.length > 0 && ( <ul className="rows card" aria-label={t`Your publisher rules`}> {own.map((rule) => { const file = rule.path.replace(/^.*[\\/]/, ""); const where = rule.scope === "project" ? t`Only for this project` : t`For every project`; return ( <li key={rule.path}> <div className="grow"> <p className="row-title">{file}</p> <p className="meta"> {rule.problem === undefined ? ( [where, rule.name].filter(Boolean).join(" · ") ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>Not used: {rule.problem}</Trans> </span> )} </p> </div> {isDesktop() && ( <div className="acts"> <button className="btn btn-sm btn-ghost" type="button" aria-label={t`Open file ${file}`} onClick={() => open(rule.path)} > <Trans>Open file</Trans> </button> </div> )} </li> ); })} </ul> )} {isDesktop() ? ( <div className="adv-foot"> <button className="btn btn-sm" type="button" onClick={() => open()}> <Icon name="folder-open" /> <Trans>Open the folder</Trans> </button> </div> ) : ( data && <p className="meta mono">{data.folder}</p> )} </Subject> ); } /** Settings › Library and sources (settings-sources.html). */ export function Library() { const { t } = useLingui(); const { closed } = useSettings(); return ( <> <PageHead title={t`Library and sources`}> <Trans>Where papers are searched, and how your library is read and searched.</Trans> </PageHead> <Services /> <Contact /> {!closed && <SearchIndex />} <Advanced page="sources" hint={t`Terms, publisher rules`}> <Terms /> {!closed && <PublisherRules />} </Advanced> </> ); } 
 #: src/renderer/views/settings/Library.tsx
 msgid "Up to date. {0} with full text, {abstract} with the abstract only."
 msgstr "Up to date. {0} with full text, {abstract} with the abstract only."
@@ -24689,7 +24689,7 @@ msgstr "Waiting for your answers"
 msgid "Waiting to start"
 msgstr "Waiting to start"
 
-#: src/renderer/views/notebook/Outputs.tsx
+#: src/renderer/outputs/Outputs.tsx
 msgid "Warning"
 msgstr "Warning"
 
@@ -25364,7 +25364,7 @@ msgstr "Without the second axis"
 msgid "Word document…"
 msgstr "Word document…"
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "Word documents"
 msgstr "Word documents"
 
@@ -25759,7 +25759,7 @@ msgstr "Years"
 msgid "Years, sources and limits"
 msgstr "Years, sources and limits"
 
-#: src/renderer/views/reader/HighlightColours.tsx
+#: src/renderer/pdf/HighlightColours.tsx
 msgid "Yellow"
 msgstr "Yellow"
 
@@ -25796,7 +25796,7 @@ msgstr "Yes."
 msgid "Yesterday"
 msgstr "Yesterday"
 
-#: src/renderer/views/notebook/when.ts
+#: src/renderer/ui/when.ts
 msgid "yesterday {time}"
 msgstr "yesterday {time}"
 
@@ -25880,7 +25880,7 @@ msgstr "You can type what is missing, or add it as it is."
 msgid "You can undo this in Settings, Permissions."
 msgstr "You can undo this in Settings, Permissions."
 
-#: src/renderer/views/setup/setup-items.ts
+#: src/renderer/setup/setup-items.ts
 msgid "You can use a LaTeX of your own instead."
 msgstr "You can use a LaTeX of your own instead."
 

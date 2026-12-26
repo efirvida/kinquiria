@@ -5,11 +5,11 @@ import { useBridge, useRequest } from "../../bridge/bridge";
 import { listOf } from "../../i18n/list";
 import { goFile, HREF } from "../../route";
 import { useFileRows } from "../../ui/ChartExport";
+import { ChooseDialog } from "../../ui/ChooseDialog";
 import { csvOf, fileStem, type PictureKind, pictureFile, saveFile } from "../../ui/chart-export";
 import type { MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
 import { useSay } from "../library/vocabulary-ui";
-import { ChooseDialog } from "../notes/ChooseDialog";
 
 /** What leaves a review (reviews.html, the menu of the review): its report, its flow, its decisions and values. */
 export function useReviewExport(id: string | undefined): {

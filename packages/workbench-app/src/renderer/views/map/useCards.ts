@@ -1,5 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useMemo } from "react";
+import { shortName } from "../../pdf/anchor";
+import { type Card, cardOf, firstWords, type MapNode } from "../../ui/canvas";
 import type { IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { type ReferenceFacts, useReferences } from "../../ui/useReferences";
@@ -7,8 +9,6 @@ import { KIND } from "../notes/note-kind";
 import { kindOfNote, type NoteEntry } from "../notes/note-list";
 import { normalForm } from "../notes/note-tags";
 import type { ClaimRow } from "../notes/useClaims";
-import { shortName } from "../reader/anchor";
-import { type Card, cardOf, firstWords, type MapNode } from "./canvas";
 
 /** What the cards of a map stand for: the notes, the claims and the references they name, and how each card is called. */
 export function useCards(

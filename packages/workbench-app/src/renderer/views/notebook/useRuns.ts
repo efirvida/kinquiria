@@ -1,6 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
+import type { CellRef, NbOutput, Phase, Row, RunInfo } from "../../outputs/types";
 import type { SavedCell } from "./document";
 import type { RunRecord } from "./runrecord";
 import {
@@ -20,7 +21,6 @@ import {
   runDone,
 } from "./runTable";
 import { textMark } from "./textmark";
-import type { CellRef, NbOutput, Phase, Row, RunInfo } from "./types";
 
 export type { SavedCell };
 

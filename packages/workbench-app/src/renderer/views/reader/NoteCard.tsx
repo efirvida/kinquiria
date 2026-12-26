@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
+import type { Annotation } from "../../pdf/types";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -9,7 +10,6 @@ import { ByAgent, TagChips } from "../notes/NoteParts";
 import type { TagSuggestions } from "../notes/note-tags";
 import { noteWhen } from "../notes/when";
 import { Arrow, type Under, useBeside } from "./Beside";
-import type { Annotation } from "./types";
 
 /** A card beside its passage: a head with its icon, its title and its page, and what it holds. */
 export function Card({

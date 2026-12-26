@@ -1,15 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { shortName } from "../../pdf/anchor";
+import { passageHash, readerHref } from "../../pdf/target";
 import { goNotebook, goReference, HREF } from "../../route";
 import { AgentButton } from "../../ui/AgentModel";
+import type { Card, MapEdge, MapNode } from "../../ui/canvas";
 import { ProposalHead, SuggestionCheck } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
 import { useReferences } from "../../ui/useReferences";
-import { shortName } from "../reader/anchor";
-import { passageHash, readerHref } from "../reader/target";
-import type { Card, MapEdge, MapNode } from "./canvas";
 import { Decide } from "./nodes";
 import { type MapCards, useReferenceLine } from "./useCards";
 import type { SuggestedCard } from "./useSuggested";

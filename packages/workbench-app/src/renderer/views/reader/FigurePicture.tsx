@@ -1,9 +1,9 @@
 import type { Rect } from "@kinquiria/library/annotations";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { memo, useEffect, useRef } from "react";
-import { smallPicture } from "./figure-picture";
-import { URGENCY } from "./page-work";
-import { usePageColours } from "./usePageColours";
+import { smallPicture } from "../../pdf/figure-picture";
+import { URGENCY } from "../../pdf/page-work";
+import { usePageColours } from "../../pdf/usePageColours";
 
 /** The width a figure is drawn for, in CSS pixels: that of a note's card. */
 const DRAWN_FOR = 320;

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { textOf } from "../src/renderer/outputs/cells.ts";
+import type { NbCell, Notebook, Row } from "../src/renderer/outputs/types.ts";
 import {
   changeType,
   copyOf,
@@ -22,13 +24,11 @@ import {
   splitAt,
   valid,
 } from "../src/renderer/views/notebook/cellops.ts";
-import { textOf } from "../src/renderer/views/notebook/cells.ts";
 import { clipboard } from "../src/renderer/views/notebook/clipboard.ts";
 import type { DocIO } from "../src/renderer/views/notebook/document.ts";
 import { OpenDoc } from "../src/renderer/views/notebook/document.ts";
 import { History, reapply } from "../src/renderer/views/notebook/history.ts";
 import { commandFor, type Stroke } from "../src/renderer/views/notebook/keys.ts";
-import type { NbCell, Notebook, Row } from "../src/renderer/views/notebook/types.ts";
 
 const code = (id: string, source: string, extra: Record<string, unknown> = {}): NbCell =>
   ({

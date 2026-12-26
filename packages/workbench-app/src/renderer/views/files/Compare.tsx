@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useMemo, useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
+import { useMemo } from "react";
+import { useReading } from "../../bridge/bridge";
 import { LineDiff } from "../../ui/Diff";
 import { differences } from "../../ui/diff-rows";
 import { Icon } from "../../ui/Icon";
@@ -36,23 +36,12 @@ export function Compare({
   onBack(): void;
 }) {
   const { t } = useLingui();
-  const bridge = useBridge();
-  const [other, setOther] = useState<{ readonly text: string | undefined }>();
-  const [error, setError] = useState<string>();
   // The other version is read again when the file changes outside once more.
   const version = document.conflict?.revision ?? document.revision;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` asks for the text again.
-  useEffect(() => {
-    let current = true;
-    setError(undefined);
-    read((m, p) => bridge.request(m, p), document.path, against).then(
-      (text) => current && setOther({ text }),
-      (failure: unknown) => current && setError(messageOf(failure)),
-    );
-    return () => {
-      current = false;
-    };
-  }, [bridge, document.path, against, version]);
+  const { data: other, error } = useReading(
+    JSON.stringify([document.path, against, version]),
+    async (request) => ({ text: await read(request, document.path, against) }),
+  );
 
   const mine = document.text ?? "";
   const places = useMemo(

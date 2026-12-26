@@ -3,10 +3,10 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { numericColumns } from "../../outputs/table";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { size } from "../environments/format";
 import { languageName } from "../notebook/language";
-import { numericColumns } from "../notebook/table";
 import type { Whereabouts } from "../notebook/words";
 import { type KernelSource, useKernelChanges, useVariable, useVariables } from "./kernelSource";
 

@@ -1,9 +1,8 @@
-// biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws these lists as trees of rows
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { KeyboardEvent } from "react";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
+import { Tree, TreeRow } from "../../ui/Tree";
 import {
   type ClaimRow,
   filtered,
@@ -48,7 +47,7 @@ interface Row {
   readonly shown: Shown;
 }
 
-function Tree({
+function ShownTree({
   label,
   rows,
   onShow,
@@ -57,41 +56,18 @@ function Tree({
   rows: readonly Row[];
   onShow(shown: Shown): void;
 }) {
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>, at: number) => {
-    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Enter: at, " ": at }[event.key];
-    const row = next === undefined ? undefined : rows[next];
-    if (row === undefined) return;
-    event.preventDefault();
-    onShow(row.shown);
-    event.currentTarget.parentElement
-      ?.querySelectorAll<HTMLElement>('[role="treeitem"]')
-      [next as number]?.focus();
-  };
-  // One stop of Tab: the row that is shown, or the first of a list that is not.
-  const stop = Math.max(
-    0,
-    rows.findIndex((row) => row.on),
-  );
   return (
-    <ul role="tree" className="tree" aria-label={label}>
-      {rows.map((row, at) => (
-        <li
-          key={row.key}
-          role="treeitem"
-          className="tree-row"
-          aria-selected={row.on}
-          tabIndex={at === stop ? 0 : -1}
-          onClick={() => onShow(row.shown)}
-          onKeyDown={(event) => onKeyDown(event, at)}
-        >
+    <Tree label={label}>
+      {rows.map((row) => (
+        <TreeRow key={row.key} selected={row.on} onPick={() => onShow(row.shown)}>
           <Icon name={row.icon} />
           <span className="label">{row.label}</span>
           <span className="trail">
             <span className="badge-count">{row.count}</span>
           </span>
-        </li>
+        </TreeRow>
       ))}
-    </ul>
+    </Tree>
   );
 }
 
@@ -141,7 +117,7 @@ export function LedgerSidePanel({
       </div>
       <div className="panel-body">
         <div className="panel-section">
-          <Tree
+          <ShownTree
             label={t`Claims to show`}
             onShow={onShow}
             rows={VIEWS.map((part) => ({
@@ -167,7 +143,7 @@ export function LedgerSidePanel({
               <Icon name="plus" />
             </button>
           </div>
-          <Tree
+          <ShownTree
             label={t`Open problems to show`}
             onShow={onShow}
             rows={(["kept", "proposed"] as const).map((part) => ({
@@ -186,7 +162,7 @@ export function LedgerSidePanel({
             label={t`Saved views`}
             end={<span className="count">{views.length}</span>}
           >
-            <Tree
+            <ShownTree
               label={t`Saved views`}
               onShow={onShow}
               rows={views.map(({ name, filters }) => ({
@@ -207,7 +183,7 @@ export function LedgerSidePanel({
             opened={"records" in shown}
             end={<span className="count">{total}</span>}
           >
-            <Tree label={t`What claims rest on`} onShow={onShow} rows={rests} />
+            <ShownTree label={t`What claims rest on`} onShow={onShow} rows={rests} />
           </Fold>
         )}
       </div>

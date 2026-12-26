@@ -5,15 +5,15 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { drawFigure } from "../../pdf/figure-picture";
+import { URGENCY } from "../../pdf/page-work";
+import type { Printed } from "../../pdf/types";
+import { AskDialog } from "../../ui/AskDialog";
 import { AskPicture, pngOf } from "../../ui/AskPicture";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Equation } from "../../ui/Math";
 import { openInFiles } from "../../ui/open-file";
-import { AskDialog } from "../notes/NoteDialogs";
-import { drawFigure } from "./figure-picture";
-import { URGENCY } from "./page-work";
-import type { Printed } from "./types";
 
 /** What is read: a box of a page of the PDF that is open. */
 export interface PrintedBox {

@@ -1,6 +1,6 @@
-import { blankCell, linesOf, textOf, withText } from "./cells.ts";
+import { blankCell, linesOf, textOf, withText } from "../../outputs/cells.ts";
+import type { NbCell, Row } from "../../outputs/types";
 import { blockEnd, hiddenKeys } from "./collapse.ts";
-import type { NbCell, Row } from "./types";
 
 /**
  * The cell operations of the keyboard model (ADR-0064 decision 1), pure: each takes the cells and the

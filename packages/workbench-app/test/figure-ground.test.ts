@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askedGround, measuredGround } from "../src/renderer/views/notebook/ground.ts";
+import { askedGround, measuredGround } from "../src/renderer/outputs/ground.ts";
 
 const pixels = (clear: number, ink: readonly [number, number, number], count = 40): number[] =>
   Array.from({ length: count }, (_, at) => (at < clear ? [0, 0, 0, 0] : [...ink, 255])).flat();

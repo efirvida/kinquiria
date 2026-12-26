@@ -1,12 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { captionOnce, headingRows } from "../../pdf/figures";
+import { objectGroups } from "../../pdf/passages";
+import type { OpenedPdf } from "../../pdf/pdf";
+import type { DetectedObject, Found } from "../../pdf/types";
+import { useObjectName } from "../../pdf/useFigureName";
 import { Icon, type IconName } from "../../ui/Icon";
-import { captionOnce, headingRows } from "./figures";
-import { objectGroups } from "./passages";
-import type { OpenedPdf } from "./pdf";
-import type { DetectedObject, Found } from "./types";
-import { useObjectName } from "./useFigureName";
+import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 
 interface ContentsRow {
   readonly id: string;
@@ -195,7 +196,6 @@ export function ReaderContents({
   const here =
     (went?.page === page ? nodes.find(({ id }) => id === went.id) : undefined) ??
     (sections ?? []).filter((node) => (node.page ?? page + 1) <= page).at(-1);
-  const focusable = shown.some(({ id }) => id === here?.id) ? here?.id : shown[0]?.id;
 
   const turn = (id: string) =>
     setTurned((now) => {
@@ -210,22 +210,6 @@ export function ReaderContents({
     if (object !== undefined) return onFigure(object);
     if (doc !== undefined) void heightOf(doc, node).then((y) => onGo(to, y));
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>, node: ContentsRow) => {
-    const row = event.currentTarget;
-    const to =
-      event.key === "ArrowDown"
-        ? row.nextElementSibling
-        : event.key === "ArrowUp"
-          ? row.previousElementSibling
-          : undefined;
-    if (to !== undefined) (to as HTMLElement | null)?.focus();
-    else if (event.key === "Enter" || event.key === " ") go(node);
-    else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      if (node.parent && isOpen(node.id) === (event.key === "ArrowLeft")) turn(node.id);
-    } else return;
-    event.preventDefault();
-  };
-
   return (
     <nav className="rd-toc" id="rd-toc" aria-label={t`Contents`}>
       {bare && (
@@ -239,49 +223,34 @@ export function ReaderContents({
           )}
         </p>
       )}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the contents are a tree, as docs/design/mockups/reader.html draws it */}
-      <ul className="tree" role="tree" aria-label={t`Contents of ${label}`}>
-        {shown.map((node) => (
-          <li
-            key={node.id}
-            className="tree-row"
-            role="treeitem"
-            tabIndex={node.id === focusable ? 0 : -1}
-            aria-level={node.level + 1}
-            aria-selected={node.id === here?.id ? true : undefined}
-            aria-current={node.id === here?.id ? "location" : undefined}
-            aria-expanded={node.parent ? isOpen(node.id) : undefined}
-            style={{ "--lvl": node.level } as never}
-            onClick={() => go(node)}
-            onKeyDown={(event) => onKeyDown(event, node)}
-          >
-            {node.parent ? (
-              // The arrow opens and closes; the row goes to the page.
-              // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the keyboard uses the arrow keys of the tree
-              <span
-                className="twisty"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  turn(node.id);
-                }}
-              >
-                <Icon name={isOpen(node.id) ? "chevron-down" : "chevron-right"} />
+      <Tree label={t`Contents of ${label}`}>
+        {shown.map((node) => {
+          const open = node.parent ? isOpen(node.id) : undefined;
+          return (
+            <TreeRow
+              key={node.id}
+              level={node.level + 1}
+              indent
+              open={open}
+              selected={node.id === here?.id ? true : undefined}
+              aria-current={node.id === here?.id ? "location" : undefined}
+              onPick={() => go(node)}
+              onTurn={() => turn(node.id)}
+            >
+              <Twisty open={open} onTurn={() => turn(node.id)} />
+              <Icon name={node.icon} />
+              <span className="label" title={node.title}>
+                {node.title === "" ? t`(untitled)` : node.title}
               </span>
-            ) : (
-              <span className="twisty-gap" />
-            )}
-            <Icon name={node.icon} />
-            <span className="label" title={node.title}>
-              {node.title === "" ? t`(untitled)` : node.title}
-            </span>
-            {node.trail !== undefined && (
-              <span className="trail">
-                <span className="badge-count">{node.trail}</span>
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+              {node.trail !== undefined && (
+                <span className="trail">
+                  <span className="badge-count">{node.trail}</span>
+                </span>
+              )}
+            </TreeRow>
+          );
+        })}
+      </Tree>
     </nav>
   );
 }

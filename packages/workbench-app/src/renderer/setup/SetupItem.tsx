@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
+import { Icon } from "../ui/Icon";
+import { Modal } from "../ui/Modal";
 import {
   percentOf,
   type Readiness,

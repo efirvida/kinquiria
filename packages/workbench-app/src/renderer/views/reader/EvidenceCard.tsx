@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
-import { excerpt } from "./anchor";
+import { excerpt } from "../../pdf/anchor";
 import type { Under } from "./Beside";
 import { Card } from "./NoteCard";
 

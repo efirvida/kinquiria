@@ -2,12 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { Figure, imageOf } from "../../outputs/Figure";
+import { KeptLabel } from "../../outputs/Outputs";
+import { baseName } from "../../outputs/types";
 import { Icon } from "../../ui/Icon";
-import { NoteDialog } from "../analysis/NoteDialog";
-import { Figure, imageOf } from "../notebook/Figure";
-import { KeptLabel } from "../notebook/Outputs";
-import { baseName } from "../notebook/types";
-import { clock } from "../notebook/when";
+import { NoteDialog } from "../../ui/NoteDialog";
+import { clock } from "../../ui/when";
 import type { Plot } from "./consoles";
 
 const keyOf = (plot: Plot): string => `${plot.entry.id}-${plot.output}`;
