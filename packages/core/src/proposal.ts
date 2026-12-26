@@ -54,6 +54,14 @@ export interface ProposalCard {
   readonly page?: number;
 }
 
+/** Words that a change has in a row, outside a quotation, as a source of the project's libraries has them (ADR-0080 decision 6). */
+export interface ProposalRepeat {
+  /** The words, as the change has them. */
+  readonly words: string;
+  readonly count: number;
+  readonly source: { readonly id: string; readonly title: string; readonly library: string };
+}
+
 export interface ProposalRecord {
   readonly schemaVersion: 1;
   readonly kind: "proposal";
@@ -80,6 +88,8 @@ export interface ProposalRecord {
   readonly model?: string;
   /** The version of the instructions the model was given (ADR-0022 decision 7). */
   readonly promptVersion?: string;
+  /** What it repeats of a source: such a change is kept to be seen, and it cannot be accepted. */
+  readonly repeats?: readonly ProposalRepeat[];
 }
 
 export interface ProposalDecisionRecord {
@@ -217,6 +227,20 @@ export function validateProposal(value: unknown): readonly ValidationProblem[] {
   if (value.model !== undefined) text(value.model, "$.model", problems, false);
   if (value.promptVersion !== undefined)
     text(value.promptVersion, "$.promptVersion", problems, false);
+  if (value.repeats !== undefined) {
+    const repeats = Array.isArray(value.repeats) ? value.repeats : [];
+    if (repeats.length === 0)
+      problems.push({ path: "$.repeats", message: "must list the words that are repeated" });
+    repeats.forEach((repeat: unknown, i: number) => {
+      const { words, count, source } = isObject(repeat) ? repeat : {};
+      text(words, `$.repeats[${i}].words`, problems, false);
+      if (!Number.isInteger(count) || (count as number) < 1)
+        problems.push({ path: `$.repeats[${i}].count`, message: "must be a number of words" });
+      const from = isObject(source) ? source : {};
+      for (const key of ["id", "title", "library"] as const)
+        text(from[key], `$.repeats[${i}].source.${key}`, problems, key === "title");
+    });
+  }
   if (value.card !== undefined) {
     const card = isObject(value.card) ? value.card : {};
     text(card.map, "$.card.map", problems);

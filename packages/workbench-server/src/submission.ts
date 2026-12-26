@@ -4,6 +4,7 @@
  * at and what it did not check; it never says that a manuscript is ready. Nothing here asks a model but `look`, and what a
  * model answers there is a suggestion whose words are looked for in the text before anybody sees it.
  */
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import {
@@ -77,6 +78,8 @@ export interface SubmissionOptions {
   readonly keep?: (path: string) => Promise<unknown>;
   readonly reviewChanged: (path: string) => void;
   readonly citable: () => Citable;
+  /** The words a file of the manuscript has in common with the sources of the libraries (ADR-0080 decision 6). */
+  readonly copied: (path: string) => Promise<Methods["voice.copied"]["result"]>;
   readonly ledgerRoots: () => readonly string[];
   readonly ledger: {
     claims(): Promise<Methods["ledger.claims"]["result"]>;
@@ -228,6 +231,43 @@ export function createSubmissionService(options: SubmissionOptions) {
       (path, line) => (text.texts.get(path)?.split("\n")[line - 1] ?? "").trim().slice(0, 300),
       bibliographies,
     );
+  }
+
+  /** Runs of words that are also in a source. Not having looked, or not at all of it, is said. */
+  async function copiedWords(text: Read): Promise<Finding[]> {
+    const out: Finding[] = [];
+    let sources = 0;
+    let whole = true;
+    for (const path of text.texts.keys()) {
+      try {
+        const found = await options.copied(path);
+        sources = Math.max(sources, found.sources);
+        if (found.truncated) whole = false;
+        for (const { line, words, text: said, source } of found.runs) {
+          const quote = said.replace(/\s+/g, " ").trim();
+          out.push(
+            finding(
+              "copies_found",
+              "look",
+              { n: `${words}`, title: source.title },
+              [{ quote: quote.slice(0, 600), path, line }],
+              // The same words stay set aside when the text around them moves.
+              createHash("sha256")
+                .update(`${source.library}:${source.id}\n${quote}`)
+                .digest("hex")
+                .slice(0, 16),
+            ),
+          );
+        }
+      } catch {
+        whole = false;
+      }
+    }
+    if (sources === 0 || !whole)
+      out.push(finding("copies_unread", "unchecked", { sources: `${sources}` }));
+    else if (out.length === 0) out.push(finding("copies_none", "there", { n: `${sources}` }));
+    // The same words twice in the text are one finding, shown where they are first.
+    return [...new Map(out.toReversed().map((one) => [one.id, one])).values()].toReversed();
   }
 
   async function claims(text: Read): Promise<Finding[]> {
@@ -522,7 +562,7 @@ export function createSubmissionService(options: SubmissionOptions) {
               })),
             ),
           ),
-          references: await references(text),
+          references: [...(await references(text)), ...(await copiedWords(text))],
           claims: await claims(text),
           review: concerns,
         };

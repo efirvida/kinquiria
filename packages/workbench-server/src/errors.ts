@@ -63,6 +63,12 @@ export const refusal = (
   return new MethodError(code, sayIt(said), data, said);
 };
 
+/**
+ * A sentence that is not a refusal and that the interface also writes in the person's language: it is written as one plain
+ * text, with `{names}`, and listed with those of the refusals.
+ */
+export const toSay = (text: string): string => text;
+
 /** A provider is connected and nobody chose a model: the person does it in Settings › Models. */
 export const modelNotChosen = (): MethodError =>
   refusal("model_not_chosen", "Choose a model for the agent in Settings.");

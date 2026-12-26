@@ -63,6 +63,7 @@ const SECTIONS: Check["sections"] = [
     finding("retractions_unasked", "unchecked", { n: "2", noDoi: "2" }),
     finding("bib_differs", "look", { key: "haverkamp2018", field: "year", text: "2018", library: "2019" }, [at("Thick joints behave in another way~\\cite{haverkamp2018}.", "main.tex", 20)]),
     finding("bib_agrees", "there", { n: "38" }),
+    finding("copies_found", "look", { n: "15", title: "Block loading of lap joints" }, [at("fatigue damage accumulates as a linear sum of the load blocks over the whole life", "main.tex", 20)]),
   ] },
   { id: "claims", findings: [
     finding("claim_unsupported", "look", { id: "C-009", text: "Fatigue life rises with the toughness of the resin.", for: "0", against: "0" }, [at("Life rises with resin toughness by \\kqvalue{C-009/gain}.", RESULTS, 8)]),

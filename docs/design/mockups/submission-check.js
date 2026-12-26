@@ -34,13 +34,14 @@
       [THERE, '12 values are the same as in their claims', '', p('Values written with the claims cannot differ.')],
       [THERE, '3 typed numbers are the same as values of the claims', ''],
       [NOT, 'Table 4 is an image: its numbers were not checked', 'results.tex, line 40', q('\\includegraphics{table-4.png}', 'sections/results.tex, line 40') + p('The check reads text only.'), [], true]], 'A finding is a question, not an error. How often this check is wrong has not been measured yet.'],
-    ['references', 'References', '3 to look at, 1 not checked', [
+    ['references', 'References', '4 to look at, 1 not checked', [
       [LOOK, 'marin2017 was reported as retracted', 'methods.tex, line 31', q('Pores start most cracks~\\cite{marin2017}.', 'sections/methods.tex, line 31') + p('Porosity and crack initiation', 'Notice of retraction: Crossref, 12 May 2024. Last looked up on 20 December 2026.'), [], true],
       [LOOK, 'lindqvist2011 was not found in any source', 'line 44', q('The first tests are older~\\cite{lindqvist2011}.', 'main.tex, line 44') + p('Block loading of lap joints', 'It may still exist: old reports and theses are often not listed.'), [], true],
       [THERE, 'No retraction was reported for 37 references', '', p('Looked up on 20 December 2026. What happened after that day is not known.')],
       [NOT, 'Retractions of 2 references: not checked', '', p('They have no DOI, so they could not be looked up.')],
       [LOOK, 'haverkamp2018: the year differs', 'line 20', q('Thick joints behave in another way~\\cite{haverkamp2018}.', 'main.tex, line 20') + sum('in the text: 2018\nin the library: 2019'), [], true],
-      [THERE, '38 references agree with the library', '', p('Title, year and authors are the same.')]], ''],
+      [THERE, '38 references agree with the library', '', p('Title, year and authors are the same.')],
+      [LOOK, '15 words are the same as in a source', 'line 20', q('fatigue damage accumulates as a linear sum of the load blocks over the whole life', 'main.tex, line 20') + p('Block loading of lap joints', 'They are not between quotation marks.'), [], true]], ''],
     ['claims', 'Claims', '3 to look at', [
       [LOOK, 'C-009 has no passage that supports it', 'results.tex, line 8', q('Life rises with resin toughness by \\kqvalue{C-009/gain}.', 'sections/results.tex, line 8') + p('Fatigue life rises with the toughness of the resin.'), [CLAIM], true],
       [LOOK, 'C-004 has a passage against it', 'line 15', q('Across 48 coupons the mean life to failure rose…', 'main.tex, line 15') + q('No difference was found below 40 MPa.', 'Nakamura 2020, page 9') + p('Mean fatigue life is above the baseline layup by at least 30 %.', '3 for it, 1 against.'), [CLAIM], true],
@@ -141,7 +142,7 @@
       ['Rules of the journal', 'Only what the set of rules says is checked. Sections and statements are looked for by their headings, and what they say is not read.'],
       ['Checklist', 'The agent can miss a passage, or suggest one that does not answer the item. An item is present only when you say so.'],
       ['Numbers', 'Numbers are read from the text by their usual form. A test, a mean or a percentage written in another way is not seen, and images are not read.'],
-      ['References', 'Retractions are known up to the day they were last looked up, and only for works with a DOI.'],
+      ['References', 'Retractions are known up to the day they were last looked up, and only for works with a DOI. Copied words are looked for in the full texts of your library: eight or more together, in the same order.'],
       ['Claims', 'A claim is known by the values of it that the text shows. Sentences that look like a claim are found by a few words, in English and in Spanish.'],
       ['Reviewer panel', 'The last review that ended is shown, and the text may have changed after it.'],
     ].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`, actions: [{ label: 'Close', focus: true }] });

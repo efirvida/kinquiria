@@ -20,6 +20,17 @@ const ADDED = {
   formula: msg`it adds the formula`,
   number: msg`it adds the number`,
 } as const;
+/** What a suggestion repeats from the sources, with each source: "it repeats 13 words of “Crack growth”". */
+export const repeatsInWords = (repeats: NonNullable<Proposal["repeats"]>): string =>
+  repeats
+    .map(({ count, source }) => {
+      const title = source.title || source.id;
+      return i18n._(
+        msg`${plural(count, { one: `it repeats # word of “${title}”`, other: `it repeats # words of “${title}”` })}`,
+      );
+    })
+    .join(", ");
+
 /** The most said one by one. */
 const MOST = 3;
 

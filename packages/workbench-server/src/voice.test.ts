@@ -4,12 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { layoutRelative } from "@kinquiria/core";
-import {
-  type IndexedSourceText,
-  RepeatsSource,
-  readVoiceText,
-  voicePath,
-} from "@kinquiria/harness";
+import { type IndexedSourceText, readVoiceText, voicePath } from "@kinquiria/harness";
 import { MethodError, sayIt } from "./errors.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createVoice, draftLines, LEAST_FIELD_TEXTS } from "./voice.js";
@@ -271,6 +266,23 @@ test("a text of the person must be a text file of the project", async () => {
   }
 });
 
+test("the words of a text of the person are counted as they are for learning, and nothing is kept", async () => {
+  const { voice, root, put, done } = project();
+  try {
+    put("paper/main.tex", "\\section{Results}\nWe saw growth in all the coupons.\n");
+    put("empty.md", "# Only a heading\n");
+    assert.deepEqual(await voice.words({ path: "./paper/main.tex" }), {
+      path: "paper/main.tex",
+      words: 7,
+    });
+    assert.deepEqual(await voice.words({ path: "empty.md" }), { path: "empty.md", words: 0 });
+    await refused(voice.words({ path: "data.csv" }), "rejected", /no other kind of file/);
+    assert.equal(existsSync(voicePath(root)), false);
+  } finally {
+    done();
+  }
+});
+
 test("the page is saved with a version, refuses an old base, keeps earlier versions and restores one", async () => {
   const { voice, root, done } = project();
   try {
@@ -508,17 +520,18 @@ test("a draft says nothing of how strongly results are stated", () => {
   );
 });
 
-test("the agent reads a manuscript with its voice, and a suggestion that repeats a source is not recorded", async () => {
+test("the agent reads a manuscript with its voice, and a suggestion that repeats a source waits blocked, with the source", async () => {
   const { voice, root, put, done } = project(field(1));
   try {
     put("paper/main.tex", "\\section{Results}\nWe saw growth in all the coupons.\n");
-    const agent = createManuscriptService({
+    const service = createManuscriptService({
       projectDir: root,
       proposalsRoot: layoutRelative("proposals"),
       now: () => NOW,
       changed: () => undefined,
       voice,
-    }).portFor(() => []);
+    });
+    const agent = service.portFor(() => []);
     assert.equal((await agent.read("paper/main.tex")).voice, undefined);
     await voice.save({
       text: "Short sentences.",
@@ -530,25 +543,30 @@ test("the agent reads a manuscript with its voice, and a suggestion that repeats
       sections: { results: "Present tense." },
     });
     const change = { path: "paper/main.tex", quote: "We saw growth", prefix: "", suffix: "" };
-    await assert.rejects(
-      agent.suggest({
-        ...change,
-        replacement: "The crack grows by a fixed amount in every block of the spectrum",
-        why: "Closer to the field.",
-      }),
-      (error: unknown) => {
-        assert.ok(error instanceof RepeatsSource);
-        assert.deepEqual(
-          error.runs.map(({ count, source }) => [count, source.id, source.title]),
-          [[13, "S-0001", "Title of S-0001"]],
-        );
-        return true;
-      },
+    const copied = await agent.suggest({
+      ...change,
+      replacement: "The crack grows by a fixed amount in every block of the spectrum",
+      why: "Closer to the field.",
+    });
+    assert.equal(copied.blocked, true);
+    assert.deepEqual(
+      copied.repeats?.map(({ count, source }) => [count, source.id, source.title]),
+      [[13, "S-0001", "Title of S-0001"]],
     );
-    assert.equal(
-      existsSync(join(root, layoutRelative("proposals"))),
-      false,
-      "nothing was recorded",
+    // The person sees it with the source, and nobody can accept it.
+    const rows = async () => (await service.proposals({ path: "paper/main.tex" })).proposals;
+    const [row] = await rows();
+    assert.deepEqual([row?.blocked, row?.invariants, row?.repeats], [true, [], copied.repeats]);
+    const accept = service.decide({
+      proposalId: copied.proposalId,
+      decision: "accept",
+      confirmed: true,
+    });
+    await assert.rejects(accept, /it repeats words of a source/);
+    await service.decide({ proposalId: copied.proposalId, decision: "reject", confirmed: true });
+    assert.deepEqual(
+      (await rows()).map(({ status, blocked }) => [status, blocked]),
+      [["rejected", undefined]],
     );
     const kept = await agent.suggest({
       ...change,

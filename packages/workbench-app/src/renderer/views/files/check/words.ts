@@ -429,6 +429,36 @@ export function wordsOf(finding: Finding): Words {
           ),
         ],
       };
+    case "copies_found":
+      return {
+        title: plural(n, {
+          one: "# word is the same as in a source",
+          other: "# words are the same as in a source",
+        }),
+        body: [v("title"), say(msg`They are not between quotation marks.`)],
+      };
+    case "copies_none":
+      return {
+        title: say(msg`No words copied from a source were found`),
+        body: [
+          plural(n, {
+            one: "Looked for in the full text of # reference.",
+            other: "Looked for in the full texts of # references.",
+          }),
+        ],
+      };
+    case "copies_unread":
+      return {
+        title:
+          v("sources") === "0"
+            ? say(msg`Words copied from a source: not checked`)
+            : say(msg`Words copied from a source: not all was checked`),
+        body: [
+          v("sources") === "0"
+            ? say(msg`No reference of your library has its full text here.`)
+            : say(msg`The text could not be compared with every reference that has its full text.`),
+        ],
+      };
 
     case "claim_unsupported":
       return { title: say(msg`${v("id")} has no passage that supports it`), body: [v("text")] };
@@ -594,7 +624,7 @@ export const MISSES: readonly (readonly [ReturnType<typeof msg>, ReturnType<type
   ],
   [
     SECTION_NAMES.references,
-    msg`Retractions are known up to the day they were last looked up, and only for works with a DOI.`,
+    msg`Retractions are known up to the day they were last looked up, and only for works with a DOI. Copied words are looked for in the full texts of your library: eight or more together, in the same order.`,
   ],
   [
     SECTION_NAMES.claims,

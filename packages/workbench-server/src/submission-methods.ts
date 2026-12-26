@@ -94,6 +94,9 @@ export const SUBMISSION_KINDS = [
   "bib_agrees",
   "bib_made",
   "bib_absent",
+  "copies_found",
+  "copies_none",
+  "copies_unread",
   // Claims.
   "claim_unsupported",
   "claim_mentioned",

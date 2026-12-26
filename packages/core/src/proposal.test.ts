@@ -56,6 +56,20 @@ describe("validateProposal", () => {
     );
   });
 
+  it("says of what is repeated which words they are, how many, and of which source", () => {
+    const source = { id: "S-0001", title: "", library: "main" };
+    const words = "the crack grows from the edge of the bond line";
+    assert.deepEqual(validateProposal(proposal({ repeats: [{ words, count: 10, source }] })), []);
+    assert.deepEqual(paths(proposal({ repeats: [] }), validateProposal), ["$.repeats"]);
+    assert.deepEqual(
+      paths(
+        proposal({ repeats: [{ words, count: 0, source: { ...source, id: "" } }] }),
+        validateProposal,
+      ),
+      ["$.repeats[0].count", "$.repeats[0].source.id"],
+    );
+  });
+
   it("requires the target to be among the revisions read, so staleness is always checkable", () => {
     assert.ok(paths(proposal({ reads: [] }), validateProposal).includes("$.reads"));
     assert.ok(

@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 
 /** The age of a thing in the words of a list: "now", "5 min", "3 h", "1 day", "2 days". */
@@ -15,4 +16,13 @@ export function relativeTime(ts: string): string {
   if (Date.now() - Date.parse(ts) < 60000) return t`just now`;
   const time = age(ts);
   return t`${time} ago`;
+}
+
+/** The day of a thing in a few letters: "Dec 21"; with the year when it is another one. */
+export function shortDay(at: Date, now = new Date()): string {
+  return at.toLocaleDateString(i18n.locale === "es" ? "es" : "en-US", {
+    day: "numeric",
+    month: "short",
+    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
 }

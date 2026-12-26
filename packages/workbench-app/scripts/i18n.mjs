@@ -15,8 +15,9 @@ const read = () =>
 
 const check = process.argv.includes("--check");
 
-// The sentences the server refuses with (`refusal(code, "sentence with {names}", values)` in its code) are written
-// into a file of the interface, so that they are translated with the rest (ADR-0076 decision 5).
+// The sentences the server refuses with (`refusal(code, "sentence with {names}", values)` in its code), and the others that
+// it marks to be said in the person's language (`toSay("sentence with {names}")`), are written into a file of the
+// interface, so that they are translated with the rest (ADR-0076 decision 5).
 const serverSrc = resolve(app, "../workbench-server/src");
 const listed = join(app, "src/renderer/i18n/server-sentences.ts");
 function serverSentences() {
@@ -38,6 +39,14 @@ function serverSentences() {
         continue;
       }
       found.add(args[1].startsWith("`") ? args[1].slice(1, -1).replace(/\\`/g, "`") : JSON.parse(args[1]));
+    }
+    for (const call of code.matchAll(/(?<![\w.])toSay\(\s*/g)) {
+      const text = code.slice(call.index + call[0].length).match(/^("(?:[^"\\\n]|\\.)*")\s*,?\s*\)/);
+      if (text) found.add(JSON.parse(text[1]));
+      else {
+        const line = code.slice(0, call.index).split("\n").length;
+        problems.push(`${name}:${line}: a sentence to be said is written as one plain text`);
+      }
     }
   }
   if (problems.length > 0) {

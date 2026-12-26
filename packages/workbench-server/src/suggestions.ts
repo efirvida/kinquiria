@@ -138,6 +138,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
       ...(proposal.language === undefined ? {} : { language: proposal.language }),
       ...(proposal.model === undefined ? {} : { model: proposal.model }),
       ...(view.invariants === undefined ? {} : { invariants: view.invariants }),
+      ...(proposal.repeats === undefined ? {} : { repeats: proposal.repeats }),
       ...(isBlocked(view) ? { blocked: true as const } : {}),
       ...(decision?.reason === undefined ? {} : { reason: decision.reason }),
       ...(decision?.changed === undefined

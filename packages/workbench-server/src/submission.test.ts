@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { recordRetractionCheck } from "@kinquiria/library";
@@ -115,6 +115,7 @@ test("the references: a key the library has not, what the own bibliography says,
       "retractions_unasked",
       "bib_differs",
       "bib_agrees",
+      "copies_none",
     ]);
     const differs = of(before, "references").find(({ kind }) => kind === "bib_differs");
     assert.deepEqual(differs?.values, {
@@ -315,4 +316,49 @@ test("a manuscript that gets another name keeps its check", () =>
     const view = await h.call("submission.get", { path: "manuscript/paper.tex" });
     assert.equal(view.check?.changed, false);
     assert.equal(of(view, "list")[0]?.passages[0]?.path, "manuscript/paper.tex");
+  }));
+
+test("words that are also in a source are shown with it, once", () =>
+  withHarness(async (h) => {
+    const copied = "Fixture full text number 1 about wave propagation and";
+    const check = () => h.call("submission.check", { path });
+    const about = (view: View) =>
+      of(view, "references").filter(({ kind }) => kind.startsWith("copies_"));
+    write(h);
+    assert.deepEqual(
+      about(await check()).map(({ kind, state }) => [kind, state]),
+      [["copies_none", "there"]],
+    );
+    const line = (words: string) => TEX.replace("We tested 46 coupons.", words);
+    write(h, line(`We tested. ${copied}.\nAgain, ${copied}.`));
+    const [first, ...rest] = about(await check());
+    assert.deepEqual(rest, []);
+    assert.deepEqual(
+      [first?.kind, first?.state, first?.values.n, first?.passages],
+      ["copies_found", "look", "9", [{ quote: copied, path, line: 8 }]],
+    );
+    assert.ok(first?.values.title);
+    // Set aside, it stays so when the text moves.
+    await h.call("submission.aside", { path, finding: first?.id ?? "", reason: "the usual name" });
+    write(h, line(`One line more.\n${copied}.`));
+    assert.ok(about(await check())[0]?.aside);
+    // Between quotation marks they are the source's, and said to be.
+    write(h, line(`They say \`\`${copied}''.`));
+    assert.deepEqual(
+      about(await check()).map(({ kind }) => kind),
+      ["copies_none"],
+    );
+  }));
+
+test("without the full text of any reference, that no words were compared is said", () =>
+  withHarness(async (h) => {
+    for (const root of [h.fixture.thesisRoot, h.fixture.labRoot])
+      rmSync(root, { recursive: true, force: true });
+    write(h);
+    const view = await h.call("submission.check", { path });
+    const [last] = of(view, "references").slice(-1);
+    assert.deepEqual(
+      [last?.kind, last?.state, last?.values],
+      ["copies_unread", "unchecked", { sources: "0" }],
+    );
   }));

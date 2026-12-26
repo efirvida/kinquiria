@@ -398,3 +398,28 @@ test("translation turned off in Settings is not offered, and one the agent sends
     expect(kept(app, "proposals", "proposals")).toEqual([]);
   });
 });
+
+test("a suggestion that repeats words of a source is blocked, and says of which one", async ({ page, app }) => {
+  const copied = "Fixture full text number 1 about wave propagation and";
+  const before = saved(app);
+  const answers = [suggest("markedly", copied)];
+  // The full texts of the libraries are read once: a suggestion is compared only with what was read.
+  await app.call("voice.copied", { path: "main.tex" });
+  await withAgent(app, () => answers.shift() ?? "Nothing to add.", async () => {
+    await open(page, app);
+    await selectWords(page, 15, "markedly");
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitem", { name: "Ask the agent" }).click();
+    await page.getByRole("menuitem", { name: /^Rewrite|clear/i }).first().click();
+    await dock(page).getByRole("tab", { name: /^Review/ }).click();
+    // It is the answer to what was just asked, so it is shown with its fold already open.
+    const blocked = card(page, "A blocked suggestion of the agent");
+    await expect(blocked).toBeVisible();
+    await blocked.click();
+    await expect(blocked).toContainText(/Blocked: it adds the number 1, it repeats 9 words of “.+”\. Copy the words you want by hand\./);
+    await expect(blocked.getByRole("button", { name: "Accept" })).toHaveCount(0);
+    await blocked.getByRole("button", { name: "Reject" }).click();
+    await expect(dock(page).getByText("Rejected. The text did not change.")).toBeVisible();
+    expect(saved(app)).toBe(before);
+  });
+});

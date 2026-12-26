@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Proposed. The maintainer asked for a writer that learns from the referenced articles and takes a tone suited to the journals of the subject (2026-12-23).
-**Implementation:** none.
+**Implementation (2026-12-26):** decisions 1 (the person's own texts and the articles of the library), 2, 4, 5 and 6, and what is counted of decision 3. `workbench-server/src/voice.ts` counts, drafts and keeps the texts with their versions; Settings › About the project draws them (`renderer/views/settings/Voice.tsx`, mockup `settings-project.html`). A suggestion that repeats a source is kept as blocked and shown with that source, and the check before submitting lists the words a manuscript has in common with a source. Not built: the voice of a journal, a description by a model, changing the voice for one manuscript on the page (the server can keep it), and decision 9.
 **Extends:** [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md) decision 4
 **Related:** [ADR-0023](0023-pre-submission-readiness.md) decision 1, [ADR-0025](0025-project-descriptor.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
 

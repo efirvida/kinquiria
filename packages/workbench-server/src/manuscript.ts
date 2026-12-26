@@ -12,7 +12,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { layoutRelative } from "@kinquiria/core";
+import { layoutRelative, type ProposalRepeat } from "@kinquiria/core";
 import {
   declaredLanguage,
   decodeText,
@@ -118,11 +118,11 @@ export interface ManuscriptServiceOptions {
   readonly languages?: () => readonly string[];
   /**
    * The voice of the project (ADR-0080). `textFor`: what the person saved for a manuscript, given to the agent with its text.
-   * `refuseRepeated`: throws when a suggested text repeats a run of words of a source that the text it replaces did not have.
+   * `repeated`: what a suggested text repeats from a source and the text it replaces did not.
    */
   readonly voice?: {
     textFor(path: string): Awaited<ReturnType<ManuscriptPort["read"]>>["voice"];
-    refuseRepeated(replacement: string, replaced: string): Promise<void>;
+    repeated(replacement: string, replaced: string): Promise<readonly ProposalRepeat[]>;
   };
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
@@ -441,8 +441,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             "the person turned translation off for this project, in Settings > Writing: suggest nothing in another language, and tell them so",
           );
         const own = language === undefined ? undefined : await languageBefore(rel, quote, language);
-        // Beside the limits of a rewording (ADR-0022): words of a source are not offered as the person's (ADR-0080 decision 6).
-        await options.voice?.refuseRepeated(replacement, quote);
+        // Beside the limits of a rewording (ADR-0022): words of a source are not the person's to accept (ADR-0080 decision 6).
+        const repeats = (await options.voice?.repeated(replacement, quote)) ?? [];
         const view = await proposeChange(
           {
             ...where,
@@ -453,6 +453,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             ...(language === undefined ? {} : { language }),
             ...(own === undefined ? {} : { sourceLanguage: own }),
             promptVersion: MANUSCRIPT_PROMPT_VERSION,
+            repeats,
             ...((by) => (by === undefined ? {} : { model: by }))(model()),
           },
           { now: options.now },
@@ -462,6 +463,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           proposalId: view.proposal.id,
           blocked: isBlocked(view),
           changes: view.invariants ?? [],
+          ...(repeats.length === 0 ? {} : { repeats }),
         };
       }),
   });

@@ -9,6 +9,7 @@ export function PickFile({
   title,
   action,
   without,
+  only,
   onPick,
   onClose,
 }: {
@@ -16,6 +17,8 @@ export function PickFile({
   action: string;
   /** A file that is not offered: the one it is chosen for. */
   without?: string;
+  /** The files that can be chosen, by their path; all of them without it. */
+  only?: RegExp;
   onPick(path: string): void;
   onClose(): void;
 }) {
@@ -25,9 +28,9 @@ export function PickFile({
   const rows = useMemo(
     () =>
       (data?.files ?? [])
-        .filter(({ path }) => path !== without)
+        .filter(({ path }) => path !== without && only?.test(path) !== false)
         .map(({ path }) => ({ key: path, name: baseName(path), meta: dirName(path) })),
-    [data, without],
+    [data, without, only],
   );
   return (
     <ChooseDialog
@@ -39,7 +42,7 @@ export function PickFile({
       onQuery={setQuery}
       loading={loading}
       failure={error}
-      empty={t`This project has no files yet.`}
+      {...(only === undefined ? { empty: t`This project has no files yet.` } : {})}
       onPick={({ key }) => onPick(key)}
       onClose={onClose}
     />

@@ -137,8 +137,6 @@ export {
   type ManuscriptPort,
   manuscriptExtension,
   manuscriptTools,
-  type RepeatedRun,
-  RepeatsSource,
 } from "./manuscript-tools.js";
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {

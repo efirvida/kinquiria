@@ -3,12 +3,7 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  guardManuscriptCall,
-  type ManuscriptPort,
-  manuscriptTools,
-  RepeatsSource,
-} from "./manuscript-tools.js";
+import { guardManuscriptCall, type ManuscriptPort, manuscriptTools } from "./manuscript-tools.js";
 import { VOICE_RULE } from "./voice.js";
 
 const port = (suggest: ManuscriptPort["suggest"]): ManuscriptPort => ({
@@ -47,7 +42,7 @@ test("a suggestion says whether it waits, is blocked, or could not be made", asy
   assert.equal(await said(async () => Promise.reject(new Error("not found"))), "refused");
 });
 
-test("a suggestion that repeats a source comes back with the source and is not offered", async () => {
+test("a suggestion that repeats a source is blocked and comes back with the source", async () => {
   const runs = [
     {
       words: "the crack grows by a fixed amount in every block",
@@ -58,11 +53,11 @@ test("a suggestion that repeats a source comes back with the source and is not o
   const answered = await call(
     "manuscript_suggest",
     { path: "main.tex", quote: "l1", replacement: "l2", why: "Clearer." },
-    async () => Promise.reject(new RepeatsSource(runs)),
+    async () => ({ proposalId: "P-1", blocked: true, changes: [], repeats: runs }),
   );
-  assert.equal(answered.status, "repeats_source");
+  assert.equal(answered.status, "blocked");
+  assert.match(String(answered.reason), /^It repeats words of a source/);
   assert.deepEqual(answered.repeats, runs);
-  assert.equal(answered.proposalId, undefined);
 });
 
 test("the start of a manuscript is read with the voice it is written in, under its rule", async () => {

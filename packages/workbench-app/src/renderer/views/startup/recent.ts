@@ -1,5 +1,6 @@
 import { msg, plural } from "@lingui/core/macro";
 import { i18n } from "../../i18n/language";
+import { shortDay } from "../../ui/relativeTime";
 import type { Recent } from "./controller";
 
 /** What a recent project held when it was last open: "214 references · 3 manuscripts"; its notebooks when it has no manuscript. */
@@ -27,9 +28,5 @@ export function openedText(iso: string, now = new Date()): string {
     return i18n._(msg`Today, ${time}`);
   }
   if (at.toDateString() === before.toDateString()) return i18n._(msg`Yesterday`);
-  return at.toLocaleDateString(i18n.locale === "es" ? "es" : "en-US", {
-    day: "numeric",
-    month: "short",
-    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
-  });
+  return shortDay(at, now);
 }

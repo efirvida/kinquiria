@@ -91,6 +91,11 @@ export const VOICE_METHODS = {
     params: object({}, { own: array(nonEmpty()), leaveOut: array(nonEmpty()) }),
     result: view,
   },
+  /** How many words of prose one of the person's own texts has: what it would be counted with. Nothing is kept. */
+  "voice.words": {
+    params: object({ path: nonEmpty() }),
+    result: object({ path: nonEmpty(), words: int() }),
+  },
   /**
    * A first text for the page, written from the counts by fixed rules, as sentences with their values: the page says them
    * and the person edits and saves them. `from`: whose counts they are. Nothing is saved.

@@ -3,30 +3,11 @@
  * person accepts or rejects. There is no tool that writes a manuscript, and the general file tools refuse one here.
  */
 import { createHash } from "node:crypto";
+import type { ProposalRepeat } from "@kinquiria/core";
 import type { InvariantChange } from "@kinquiria/formats";
 import { opensFileEnding } from "./application-folder-guard.js";
 import { answer, type NotebookExtensionHost, type NotebookTool } from "./notebook-tools.js";
 import { renderVoice, type VoiceText } from "./voice.js";
-
-/** Words that a suggestion has in a row, outside a quotation, as a source of the project's libraries has them. */
-export interface RepeatedRun {
-  /** The words, as the suggestion has them. */
-  readonly words: string;
-  readonly count: number;
-  readonly source: { readonly id: string; readonly title: string; readonly library: string };
-}
-
-/**
- * A suggestion repeats a run of words of a source (ADR-0080 decision 6): it is not recorded and not offered to the person.
- * It goes back to the agent with the source, to be said in other words or quoted.
- */
-export class RepeatsSource extends Error {
-  readonly runs: readonly RepeatedRun[];
-  constructor(runs: readonly RepeatedRun[]) {
-    super("the suggestion repeats words of a source");
-    this.runs = runs;
-  }
-}
 
 export interface ManuscriptPort {
   list(): Promise<readonly string[]>;
@@ -34,10 +15,7 @@ export interface ManuscriptPort {
   read(
     path: string,
   ): Promise<{ readonly path: string; readonly text: string; readonly voice?: VoiceText }>;
-  /**
-   * Records the suggestion for the person to decide. It throws what the agent has to put right: a quote that is not there,
-   * or `RepeatsSource` when the replacement repeats a source.
-   */
+  /** Records the suggestion for the person to decide. It throws what the agent has to put right: a quote that is not there. */
   suggest(input: {
     readonly path: string;
     readonly quote: string;
@@ -53,6 +31,8 @@ export interface ManuscriptPort {
     readonly proposalId: string;
     readonly blocked: boolean;
     readonly changes: readonly InvariantChange[];
+    /** The words of a source it repeats (ADR-0080 decision 6): it is blocked, and the person sees it with that source. */
+    readonly repeats?: readonly ProposalRepeat[];
   }>;
 }
 
@@ -118,7 +98,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_suggest",
       label: "Suggest a change to a manuscript",
       description:
-        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. When reading the manuscript gave a voice, write in that manner for the section: it is manner only, and what is said and how strongly it is said stay as they are. A replacement that repeats eight words in a row of a source of the library, outside a quotation, is not offered: it comes back with that source, to be said in other words or quoted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
+        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. When reading the manuscript gave a voice, write in that manner for the section: it is manner only, and what is said and how strongly it is said stay as they are. A replacement that repeats eight words in a row of a source of the library, outside a quotation, is blocked too: it comes back with that source, to be said in other words or quoted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
       parameters: {
         type: "object",
         properties: {
@@ -166,7 +146,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       },
       execute: async (params) => {
         try {
-          const { proposalId, blocked, changes } = await port.suggest({
+          const { proposalId, blocked, changes, repeats } = await port.suggest({
             path: String(params.path),
             quote: String(params.quote),
             prefix: String(params.prefix ?? ""),
@@ -182,8 +162,11 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
                   status: "blocked",
                   proposalId,
                   reason:
-                    "It changes something a rewording must keep, so the person cannot accept it. Suggest it again without that change.",
+                    repeats === undefined
+                      ? "It changes something a rewording must keep, so the person cannot accept it. Suggest it again without that change."
+                      : "It repeats words of a source, so the person cannot accept it. Say it in other words, or quote it between quotation marks with its citation, and suggest it again.",
                   changes,
+                  ...(repeats === undefined ? {} : { repeats }),
                 }
               : {
                   status: "waiting",
@@ -193,13 +176,6 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
                 },
           );
         } catch (error) {
-          if (error instanceof RepeatsSource)
-            return answer({
-              status: "repeats_source",
-              reason:
-                "It repeats words of a source, so the person is not offered it. Say it in other words, or quote it between quotation marks with its citation, and suggest it again.",
-              repeats: error.runs,
-            });
           return answer({ status: "refused", reason: (error as Error).message });
         }
       },

@@ -4,7 +4,7 @@ import { AgentButton } from "../../ui/AgentModel";
 import { copyText } from "../../ui/clipboard";
 import { ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
-import { changesInWords } from "./invariants";
+import { changesInWords, repeatsInWords } from "./invariants";
 import { initialsOf } from "./people";
 import { Card, type CardActs, Failure } from "./ReviewCard";
 import { isSentence, isStale, languageName } from "./suggestion";
@@ -54,7 +54,7 @@ export function SuggestionChecks({
   /** The line where its words were changed, when that can be told. */
   near?: number | undefined;
 }) {
-  const { rationale, invariants, asked, blocked } = proposal;
+  const { rationale, invariants, asked, blocked, repeats } = proposal;
   if (isStale(proposal))
     return (
       <SuggestionCheck icon="alert" warn>
@@ -71,7 +71,13 @@ export function SuggestionChecks({
         )}
       </SuggestionCheck>
     );
-  const changes = changesInWords(invariants ?? []);
+  // Words of a source block it also when the person asked for the rest of what it changes (ADR-0080 decision 6).
+  const changes = [
+    blocked && asked !== undefined ? "" : changesInWords(invariants ?? []),
+    repeatsInWords(repeats ?? []),
+  ]
+    .filter((said) => said !== "")
+    .join(", ");
   return (
     <>
       {rationale !== undefined && <SuggestionCheck icon="list-checks">{rationale}</SuggestionCheck>}

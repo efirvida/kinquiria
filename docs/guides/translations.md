@@ -82,8 +82,11 @@ and sends the sentence and its values beside the English message. `i18n:extract`
 appear in the catalogs with the rest. At run time `i18n/server-said.ts` looks the sentence up and writes it
 in the person's language; a sentence it does not know is shown in English.
 
-For this to work the sentence must be **one literal string** as the second argument of `refusal`. The script
-stops with the file and the line when it finds one that is built from parts.
+A sentence that is not a refusal, such as a line of the draft of a voice, is marked with
+`toSay("...")` (`packages/workbench-server/src/errors.ts`), and the page says it with `sayHere`.
+
+For this to work the sentence must be **one literal string** as the second argument of `refusal`, or the only one
+of `toSay`. The script stops with the file and the line when it finds one that is built from parts.
 
 ## Seeing the interface in a language
 

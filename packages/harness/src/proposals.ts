@@ -59,9 +59,13 @@ export interface ProposalView {
   readonly invariants?: readonly InvariantChange[];
 }
 
-/** It changes something a rewording may not, and no words of the person asked for it: it cannot be accepted. */
-export const isBlocked = (view: ProposalView): boolean =>
-  (view.invariants?.length ?? 0) > 0 && view.proposal.asked === undefined;
+/**
+ * It cannot be accepted: it repeats words of a source (ADR-0080 decision 6), or it changes something a rewording may not and
+ * no words of the person asked for it. One that is decided or out of date is not blocked, it is that.
+ */
+export const isBlocked = ({ proposal, status, inputsChanged, invariants }: ProposalView): boolean =>
+  ((invariants?.length ?? 0) > 0 && proposal.asked === undefined) ||
+  (proposal.repeats !== undefined && status === "pending" && inputsChanged !== true);
 
 interface Location {
   readonly workspace: string;
@@ -209,6 +213,8 @@ export async function proposeChange(
     readonly sourceLanguage?: string;
     readonly model?: string;
     readonly promptVersion?: string;
+    /** The words of a source that the change repeats: it is kept to be seen, and it cannot be accepted. */
+    readonly repeats?: ProposalRecord["repeats"];
   },
   context: { readonly now?: () => Date; readonly author?: ProposalRecord["author"] } = {},
 ): Promise<ProposalView> {
@@ -242,6 +248,9 @@ export async function proposeChange(
     ...(request.sourceLanguage === undefined ? {} : { sourceLanguage: request.sourceLanguage }),
     ...(request.model === undefined ? {} : { model: request.model }),
     ...(request.promptVersion === undefined ? {} : { promptVersion: request.promptVersion }),
+    ...(request.repeats === undefined || request.repeats.length === 0
+      ? {}
+      : { repeats: request.repeats }),
   });
   writeOnce(fileOf(request, proposal.id), proposal);
   return viewOf(request, proposal);
@@ -449,7 +458,9 @@ export async function decideProposal(
       };
     if (isBlocked(view))
       throw new Error(
-        "it changes something a rewording may not, and the person did not ask for it",
+        proposal.repeats === undefined
+          ? "it changes something a rewording may not, and the person did not ask for it"
+          : "it repeats words of a source",
       );
   }
 
@@ -581,6 +592,7 @@ export async function undoDecision(
       ...(proposal.sourceLanguage === undefined ? {} : { sourceLanguage: proposal.sourceLanguage }),
       ...(proposal.model === undefined ? {} : { model: proposal.model }),
       ...(proposal.promptVersion === undefined ? {} : { promptVersion: proposal.promptVersion }),
+      ...(proposal.repeats === undefined ? {} : { repeats: proposal.repeats }),
     },
     { author: proposal.author, ...(context.now === undefined ? {} : { now: context.now }) },
   );

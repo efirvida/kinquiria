@@ -19,12 +19,11 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, extname, relative, resolve, sep } from "node:path";
+import type { ProposalRepeat } from "@kinquiria/core";
 import { decodeText, maskHidden, proseOf } from "@kinquiria/formats";
 import {
   fullTextsFromLibrary,
   type IndexedSourceText,
-  type RepeatedRun,
-  RepeatsSource,
   readVoiceText,
   retrievalIndexPath,
   type VoiceText,
@@ -41,7 +40,7 @@ import {
   runFinder,
   type VoiceCounts,
 } from "@kinquiria/writing";
-import { domainAsync, refusal } from "./errors.js";
+import { domainAsync, refusal, toSay } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { VOICE_PARTS } from "./voice-methods.js";
 import {
@@ -126,22 +125,25 @@ const EMPTY: VoiceRecord = {
  * the writer (decision 7).
  */
 const LINES = {
-  sentences: "Sentences have about {middle} words; most have between {low} and {high}.",
-  paragraphs: "Paragraphs have about {words} words.",
-  firstCommon:
+  sentences: toSay("Sentences have about {middle} words; most have between {low} and {high}."),
+  paragraphs: toSay("Paragraphs have about {words} words."),
+  firstCommon: toSay(
     "The first person is common: about {percent} of every hundred sentences say we or our.",
-  firstSome:
+  ),
+  firstSome: toSay(
     "The first person is used now and then: in about {percent} of every hundred sentences.",
-  firstRare: "The first person is hardly used.",
-  passiveUsual: "The passive is the usual form: about {percent} of every hundred sentences.",
-  passiveSome: "The passive is used in about {percent} of every hundred sentences.",
-  passiveRare: "The passive is rare: a sentence says who did what.",
-  past: "It is written in the past tense.",
-  present: "It is written in the present tense.",
-  bothTenses: "The past and the present tense are both used.",
-  citedInSentence:
+  ),
+  firstRare: toSay("The first person is hardly used."),
+  passiveUsual: toSay("The passive is the usual form: about {percent} of every hundred sentences."),
+  passiveSome: toSay("The passive is used in about {percent} of every hundred sentences."),
+  passiveRare: toSay("The passive is rare: a sentence says who did what."),
+  past: toSay("It is written in the past tense."),
+  present: toSay("It is written in the present tense."),
+  bothTenses: toSay("The past and the present tense are both used."),
+  citedInSentence: toSay(
     "Authors are named in the sentence when their work is cited: the name is part of what is said.",
-  citedInBrackets: "A citation stands after the statement, between brackets.",
+  ),
+  citedInBrackets: toSay("A citation stands after the statement, between brackets."),
 } as const;
 
 const percent = (part: number) => Math.round(part * 100);
@@ -436,6 +438,17 @@ export function createVoice(options: VoiceOptions) {
     };
   }
 
+  /** The prose of one of the person's own texts, by its kind of file. */
+  function ownProse(path: string): { rel: string; prose: ProseParts } {
+    const { rel, text, latex } = textOf(path);
+    return { rel, prose: latex ? proseOfLatex(text) : proseOfMarkdown(text) };
+  }
+
+  function wordsOf({ path }: Methods["voice.words"]["params"]): Methods["voice.words"]["result"] {
+    const { rel, prose } = ownProse(path);
+    return { path: rel, words: prose.whole === undefined ? 0 : measureVoice(prose.whole).words };
+  }
+
   async function learn(params: Methods["voice.learn"]["params"]): Promise<View> {
     const record = read();
     const own = [...new Set((params.own ?? record.own).map((path) => inProject(path).rel))];
@@ -445,8 +458,7 @@ export function createVoice(options: VoiceOptions) {
     const texts: Learned["texts"][number][] = [];
     const ownCounts: Counted[] = [];
     for (const path of own) {
-      const { rel, text, latex } = textOf(path);
-      const prose = latex ? proseOfLatex(text) : proseOfMarkdown(text);
+      const { rel, prose } = ownProse(path);
       const language = detectLanguage(prose.whole ?? "");
       const counts = countsOf(prose, language === "en");
       if (counts.whole !== undefined) ownCounts.push(counts);
@@ -617,7 +629,7 @@ export function createVoice(options: VoiceOptions) {
    * manuscript asks before it records a suggestion. Only libraries whose index is already built are read, so a suggestion
    * never waits for one to be built; and a failure to read them stops no suggestion.
    */
-  async function repeated(replacement: string, replaced: string): Promise<RepeatedRun[]> {
+  async function repeated(replacement: string, replaced: string): Promise<ProposalRepeat[]> {
     // Fewer words than a run has: nothing to look for, and no library is opened.
     const words = readable(replacement);
     if (!runFinder(words, COPIED_WORDS)(words)) return [];
@@ -644,17 +656,13 @@ export function createVoice(options: VoiceOptions) {
     learn: (params: Methods["voice.learn"]["params"]) =>
       serial(() => domainAsync(() => learn(params))),
     draft: () => domainAsync(async () => draft()),
+    words: (params: Methods["voice.words"]["params"]) => domainAsync(async () => wordsOf(params)),
     save: (params: Methods["voice.save"]["params"]) =>
       serial(() => domainAsync(async () => save(params))),
     restore: (params: Methods["voice.restore"]["params"]) =>
       serial(() => domainAsync(async () => restore(params))),
     copied: (params: Methods["voice.copied"]["params"]) => domainAsync(() => copied(params)),
     repeated,
-    /** Throws `RepeatsSource` with the runs, for the agent's door to a manuscript: the suggestion is not recorded. */
-    async refuseRepeated(replacement: string, replaced: string): Promise<void> {
-      const runs = await repeated(replacement, replaced);
-      if (runs.length > 0) throw new RepeatsSource(runs);
-    },
     /** The voice a manuscript is written in, as the agent's door to it gives it: only what a person saved. */
     textFor: (manuscript: string): VoiceText | undefined => {
       const voice = readVoiceText(workspace, manuscript);
