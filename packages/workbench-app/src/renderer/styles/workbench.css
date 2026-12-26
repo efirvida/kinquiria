@@ -191,7 +191,8 @@ p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled
 .md li > p { margin: 0; }
 .md pre { margin: var(--s-2) 0; padding: var(--s-2) var(--s-3); background: var(--sunken); border-radius: var(--radius-card); overflow-x: auto; }
 .md pre code { padding: 0; background: none; font-size: 12px; }
-.md blockquote { margin: var(--s-2) 0; padding-left: var(--s-3); border-left: 2px solid var(--border); color: var(--ink-muted); }
+.md blockquote, .md-page blockquote, .out-md blockquote { margin: var(--s-2) 0; padding-left: var(--s-3); border-left: 2px solid var(--border); color: var(--ink-muted); }
+.md-page blockquote > :last-child, .out-md blockquote > :last-child { margin-bottom: 0; }
 .md hr { margin: var(--s-3) 0; border: 0; border-top: 1px solid var(--border); }
 .md a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
 .md a.cite-n:not(:hover, :focus-visible) { text-decoration: none; }

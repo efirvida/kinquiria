@@ -177,10 +177,13 @@ test("a new file says which points of the reviewers it does not quote, when it i
     const other = await offers.file({ path: "other.md", change, why: "w" });
     const ids = [answer.proposalId, other.proposalId];
     const { suggestions } = await call("agent.suggestions", { ids });
-    assert.deepEqual(
-      suggestions.map(({ quotes }) => quotes),
-      [{ points: 2, missing: [{ by: "Reviewer 1", point: 2 }] }, undefined],
-    );
+    const quotes = (path: string) => suggestions.find((one) => one.path === path)?.quotes;
+    assert.deepEqual(quotes("answer.md"), {
+      points: 2,
+      missing: [{ by: "Reviewer 1", point: 2 }],
+    });
+    assert.equal(suggestions.length, 2);
+    assert.equal(quotes("other.md"), undefined);
   }));
 
 test("what a call offers takes its place in the conversation, once; a blocked one does not", () => {

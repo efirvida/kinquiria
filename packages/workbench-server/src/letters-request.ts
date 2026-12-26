@@ -105,7 +105,7 @@ export function answerRequest({ target, manuscript, points, since }: AnswerReque
 3. ${
       since === undefined
         ? "Where the change is, for the author to complete: which changes were made is not known."
-        : "Where the change is: the link of that change, copied from the material as it is. A point that changed nothing in the text says that nothing changed."
+        : "Where the change is: the link of that change, copied from the material as it is. For a point that no change answers, write 'Nothing changed in the text.' and no more."
     }`,
     "Whether a reviewer is right, and what to do about a point that no change answers, is for the author: leave it to complete.",
     RULES(target),
