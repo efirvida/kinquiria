@@ -33,6 +33,7 @@
     'check-circle': '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/>',
     'check-square': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.3l2.5 2.5 4.5-5"/>',
     'chevron-down': '<path d="M6 9l6 6 6-6"/>',
+    'chevron-left': '<path d="M15 6l-6 6 6 6"/>',
     'chevron-right': '<path d="M9 6l6 6-6 6"/>',
     'circle-dashed': '<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3.4"/>',
     'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
