@@ -15,6 +15,10 @@
       "types": "./dist/notes.d.ts",
       "default": "./dist/notes.js"
     },
+    "./write-file": {
+      "types": "./dist/write-file.d.ts",
+      "default": "./dist/write-file.js"
+    },
     "./tree-watch": {
       "types": "./dist/tree-watch.d.ts",
       "default": "./dist/tree-watch.js"

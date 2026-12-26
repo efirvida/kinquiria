@@ -12,10 +12,12 @@
  * and said in words. A file is removed only when the previous build of this manuscript wrote it, it still has the bytes
  * that build wrote, and no reference uses it any more.
  */
-import { createHash, randomBytes } from "node:crypto";
-import { lstat, mkdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
+
+import { createHash } from "node:crypto";
+import { lstat, mkdir, readFile, rm, rmdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { isReferenceId, type Reference } from "@kinquiria/core";
+import { writeWholeAsync } from "@kinquiria/core/write-file";
 import type { KqMacroName } from "@kinquiria/formats";
 import { collectCitations, GENERATED_FOLDER, type MacroUse } from "./citations-scan.js";
 import { errno } from "./file-io.js";
@@ -242,15 +244,7 @@ async function writeIfChanged(file: string, content: Buffer | string): Promise<b
     () => undefined,
   );
   if (current?.equals(bytes)) return false;
-  await mkdir(dirname(file), { recursive: true });
-  const temporary = join(dirname(file), `.kq.${randomBytes(6).toString("hex")}.tmp`);
-  try {
-    await writeFile(temporary, bytes);
-    await rename(temporary, file);
-  } catch (error) {
-    await rm(temporary, { force: true });
-    throw error;
-  }
+  await writeWholeAsync(file, bytes);
   return true;
 }
 

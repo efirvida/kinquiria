@@ -16,6 +16,7 @@
  * reported as an old one, and the next call continues (or `rollbackMigration` undoes). A destination that exists is
  * never overwritten: it stops the migration before the first move.
  */
+
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -43,6 +44,7 @@ import {
   MIGRATION_JOURNAL,
   VOCABULARY_ARCHIVE_PREFIX,
 } from "@kinquiria/core";
+import { writeWhole } from "@kinquiria/core/write-file";
 import { parseDocument } from "yaml";
 import { readProject } from "./project.js";
 
@@ -417,14 +419,8 @@ function readJournal(root: string): Journal | undefined {
     return undefined;
   }
 }
-function writeAtomic(path: string, text: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  const scratch = `${path}.tmp`;
-  writeFileSync(scratch, text);
-  renameSync(scratch, path);
-}
 const writeJournal = (root: string, journal: Journal) =>
-  writeAtomic(journalFile(root), `${JSON.stringify(journal, null, 2)}\n`);
+  writeWhole(journalFile(root), `${JSON.stringify(journal, null, 2)}\n`);
 
 /** What migrating the project at `root` would do. Reads the project, writes nothing. */
 export function planMigration(root: string): MigrationPlan {
@@ -564,7 +560,7 @@ function undo(root: string, journal: Journal, rename: (from: string, to: string)
     const backup = backupOf(root, rewrite.was);
     if (!existsSync(backup)) continue;
     const place = existsSync(at(root, rewrite.file)) ? rewrite.file : rewrite.was;
-    if (existsSync(at(root, place))) writeAtomic(at(root, place), readFileSync(backup, "utf8"));
+    if (existsSync(at(root, place))) writeWhole(at(root, place), readFileSync(backup, "utf8"));
   }
   for (let index = moves.length - 1; index >= 0; index--) {
     const move = moves[index] as MigrationMove;
@@ -630,7 +626,7 @@ function carryOut(
       map,
     });
     const target = at(root, rewrite.file);
-    if (!existsSync(target) || readFileSync(target, "utf8") !== text) writeAtomic(target, text);
+    if (!existsSync(target) || readFileSync(target, "utf8") !== text) writeWhole(target, text);
   }
   for (const folder of removeIfEmpty)
     try {
@@ -645,7 +641,7 @@ function carryOut(
   readProject(root);
   for (const rewrite of rewrites)
     if (rewrite.kind === "map") JSON.parse(readFileSync(at(root, rewrite.file), "utf8"));
-  writeAtomic(
+  writeWhole(
     at(root, RECORD),
     `${JSON.stringify(
       {

@@ -8,8 +8,9 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { writeWhole } from "@kinquiria/core/write-file";
 import { ASSET_MEDIA_TYPE, type AssetMediaType } from "./records.js";
 
 /** Largest asset stored or read. A bound, not a promise that anything below it is processed. */
@@ -46,10 +47,7 @@ export function storeAsset(root: string, data: Uint8Array): StoredAsset {
   const byteHash = sha256Bytes(data);
   const path = assetPath(root, byteHash);
   if (existsSync(path)) return { byteHash, bytes: data.byteLength, created: false };
-  mkdirSync(join(path, ".."), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, data);
-  renameSync(temporary, path);
+  writeWhole(path, data);
   return { byteHash, bytes: data.byteLength, created: true };
 }
 

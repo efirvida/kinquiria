@@ -1,14 +1,11 @@
-import { randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
-  renameSync,
   rmdirSync,
   rmSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
@@ -26,6 +23,13 @@ const {
   layoutPath(root: string, entry: "projectFile" | "applicationFolder"): string;
   projectState(root: string): "project" | "legacy" | "none";
 } = await import(pathToFileURL(serverRequire.resolve("@kinquiria/core")).href);
+const {
+  jsonText,
+  writeWhole,
+}: {
+  jsonText(value: unknown): string;
+  writeWhole(file: string, content: string, options: { readonly mode: number }): void;
+} = await import(pathToFileURL(serverRequire.resolve("@kinquiria/core/write-file")).href);
 const {
   readProject,
   syncProject,
@@ -181,16 +185,8 @@ function readHistory(path: string): History {
     throw new ProjectError("invalid_history", "Project history is invalid");
   }
 }
-function writeHistory(path: string, history: History): void {
-  mkdirSync(dirname(path), { recursive: true });
-  const temp = `${path}.${randomUUID()}.tmp`;
-  try {
-    writeFileSync(temp, `${JSON.stringify(history, null, 2)}\n`, { flag: "wx", mode: 0o600 });
-    renameSync(temp, path);
-  } finally {
-    if (existsSync(temp)) unlinkSync(temp);
-  }
-}
+const writeHistory = (path: string, history: History): void =>
+  writeWhole(path, jsonText(history), { mode: 0o600 });
 
 /** The app's two folders, the same rule as the server's (`appConfigHome` / `appDataHome` in the harness). */
 export const appConfigDirectory = (

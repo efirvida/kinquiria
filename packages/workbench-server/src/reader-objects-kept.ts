@@ -2,9 +2,9 @@
  * What was found in a PDF, kept on this computer by the hash of its bytes, so a paper opened again has its figures and its
  * contents at once. It is only a copy: without it the PDF is read again.
  */
-import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { writeWholeAsync } from "@kinquiria/core/write-file";
 import type { ReaderObjects } from "./reader-objects.js";
 
 /** Changes when what is found in the same bytes changes. */
@@ -44,10 +44,7 @@ export function keptObjects(folder: string) {
       const file = fileOf(byteHash);
       if (file === undefined) return;
       try {
-        await mkdir(folder, { recursive: true });
-        const part = `${file}.${randomUUID()}.part`;
-        await writeFile(part, JSON.stringify(found));
-        await rename(part, file);
+        await writeWholeAsync(file, JSON.stringify(found));
         await prune();
       } catch {
         // Nothing to do: the next session reads the PDF again.

@@ -1,5 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { dirname, parse, resolve } from "node:path";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { refusal } from "./errors.js";
 
 /** No symlink component may redirect configuration reads or writes. */
@@ -22,11 +23,8 @@ export function readConfiguration(path: string): unknown {
   }
 }
 
-/** Shared atomic writer for non-secret settings and provider metadata only. */
+/** For settings and the providers' own data, never for a secret. */
 export function writeConfiguration(path: string, value: unknown): void {
   configurationPath(path);
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
-  renameSync(temporary, path);
+  writeWhole(path, jsonText(value), { mode: 0o600, folderMode: 0o700 });
 }

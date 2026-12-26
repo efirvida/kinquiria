@@ -6,9 +6,10 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
 import { defaultLocations, layoutPath } from "@kinquiria/core";
+import { writeWhole } from "@kinquiria/core/write-file";
 import type { LibraryPolicy } from "@kinquiria/library";
 import { parse, parseDocument, stringify } from "yaml";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
@@ -150,18 +151,15 @@ export function readProject(workspace: string): ProjectDescriptor | undefined {
   return validateProject(parse(readFileSync(file, "utf8")));
 }
 
-function writeAtomic(workspace: string, descriptor: ProjectDescriptor): void {
+function writeDescriptor(workspace: string, descriptor: ProjectDescriptor): void {
   const file = layoutPath(workspace, "projectFile");
   const body = stringify(descriptor, { lineWidth: 100 });
   if (existsSync(file) && readFileSync(file, "utf8") === body) return; // imports fire often; no churn
-  const scratch = `${file}.tmp`;
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(scratch, body);
-  renameSync(scratch, file);
+  writeWhole(file, body);
 }
 
 export function writeProject(workspace: string, descriptor: ProjectDescriptor): void {
-  writeAtomic(workspace, validateProject(descriptor));
+  writeDescriptor(workspace, validateProject(descriptor));
 }
 
 const slug = (name: string) =>

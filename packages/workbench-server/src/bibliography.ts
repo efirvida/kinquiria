@@ -10,9 +10,9 @@
  * A key the manuscript typed that is an alias of a source (or differs from its key only in case) is written under
  * the spelling typed, so that `\cite` finds it; two spellings of one key are written once.
  */
-import { randomBytes } from "node:crypto";
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { writeWholeAsync } from "@kinquiria/core/write-file";
 import { generateKeyedBib, type KeyedSource } from "@kinquiria/writing";
 import { type KeyMap, resolveKey } from "./citation-keys.js";
 import { collectCitations } from "./citations-scan.js";
@@ -135,12 +135,9 @@ export async function writeBibliography(options: {
   const { bib } = generateKeyedBib(requests);
   const content = `${GENERATED_MARK}\n${bib === "" ? "" : `\n${bib}`}`;
   if (existing === content) return { unresolved, notes };
-  const temporary = join(dirname(file), `.refs.${randomBytes(6).toString("hex")}.bib.tmp`);
   try {
-    await writeFile(temporary, content);
-    await rename(temporary, file);
+    await writeWholeAsync(file, content);
   } catch (error) {
-    await rm(temporary, { force: true });
     notes.push(`refs.bib could not be written: ${(error as Error).message}`);
   }
   return { unresolved, notes };

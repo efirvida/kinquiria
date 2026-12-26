@@ -6,9 +6,11 @@
  * is older than the threshold, and is marked `stale` (not replaced) when a refresh fails. Nothing is
  * imported here: a citing work goes through `discover.import` like any other candidate.
  */
+
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import {
   type CredentialStore,
   envCredentials,
@@ -104,13 +106,7 @@ export function createCitationsService(options: CitationsOptions) {
       return undefined;
     }
   };
-  const store = (stored: Stored): void => {
-    const path = fileOf(stored.libraryId);
-    mkdirSync(join(path, ".."), { recursive: true });
-    const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
-    writeFileSync(temp, `${JSON.stringify(stored, null, 2)}\n`);
-    renameSync(temp, path);
-  };
+  const store = (stored: Stored): void => writeWhole(fileOf(stored.libraryId), jsonText(stored));
   const apiKey = (): string | undefined => openAlexKey(options);
   /** An HTTP client that refuses everything says so; the refusal is shown before anything is sent. */
   const grantless = () => typeof (options.http as { refused?: unknown }).refused === "number";

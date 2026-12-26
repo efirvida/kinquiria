@@ -3,17 +3,12 @@
  * and never written twice, so that a check says which version it used; the checks; and for each manuscript what the person
  * chose, answered and set aside.
  */
+
 import { createHash, randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { TextAnchor } from "@kinquiria/formats";
 import type { Methods } from "./methods.js";
 
@@ -76,12 +71,8 @@ const MOST_CHECKS = 20;
 export function createSubmissionStore(projectDir: string) {
   const folder = (name: string) => join(layoutPath(projectDir, "submission"), name);
 
-  function write(name: string, id: string, value: unknown): void {
-    mkdirSync(folder(name), { recursive: true });
-    const temporary = join(folder(name), `.${id}.${randomUUID()}.tmp`);
-    writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { flag: "wx" });
-    renameSync(temporary, join(folder(name), `${id}.json`));
-  }
+  const write = (name: string, id: string, value: unknown): void =>
+    writeWhole(join(folder(name), `${id}.json`), jsonText(value));
   /** A file that is not what it should be is left alone and not shown. */
   function read<T>(name: string, file: string, isIt: (value: T) => boolean): T | undefined {
     try {

@@ -16,10 +16,10 @@
  * `{names}`, with their values, so the page can say them in the person's language (ADR-0076 decision 5) before the person
  * edits and saves them.
  */
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, extname, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { extname, relative, resolve, sep } from "node:path";
 import type { ProposalRepeat } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { decodeText, maskHidden, proseOf } from "@kinquiria/formats";
 import {
   fullTextsFromLibrary,
@@ -280,12 +280,7 @@ export function createVoice(options: VoiceOptions) {
       throw refusal("rejected", "The voice file of this project is not valid.");
     return { ...EMPTY, ...held } as VoiceRecord;
   }
-  function write(record: VoiceRecord): void {
-    mkdirSync(dirname(file), { recursive: true });
-    const temporary = `${file}.${randomUUID()}.tmp`;
-    writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`, { flag: "wx" });
-    renameSync(temporary, file);
-  }
+  const write = (record: VoiceRecord): void => writeWhole(file, jsonText(record));
 
   /** A path of the project as the record names it; one that leaves the project is refused. */
   function inProject(path: string): { rel: string; target: string } {

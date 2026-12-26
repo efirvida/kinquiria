@@ -2,18 +2,12 @@
  * The comments on the manuscripts (ADR-0034, amendment of 2026-12-24): one JSON file for each conversation in the
  * application's folder, written whole. The words a comment is on are found in the text by its anchor; the `.tex` holds nothing.
  */
+
 import { randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { anchorOf, placesIn, type TextAnchor } from "@kinquiria/formats";
 import { refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -109,12 +103,7 @@ export function createManuscriptComments(options: {
           .flatMap((name) => load(name) ?? [])
       : [];
 
-  function write(record: CommentRecord): void {
-    mkdirSync(folder(), { recursive: true });
-    const temporary = join(folder(), `.${record.id}.${randomUUID()}.tmp`);
-    writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`, { flag: "wx" });
-    renameSync(temporary, fileOf(record.id));
-  }
+  const write = (record: CommentRecord): void => writeWhole(fileOf(record.id), jsonText(record));
 
   function one(id: string): CommentRecord {
     const record = /^C-[0-9a-f-]+$/.test(id) ? load(`${id}.json`) : undefined;

@@ -14,16 +14,10 @@
  */
 
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { LiveCheck } from "@kinquiria/discovery";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
 import { type FieldConflict, mergeFields, mergeFieldsWithConflicts } from "./discover-merge.js";
@@ -294,12 +288,7 @@ function inStore<T>(workspace: string, work: () => T): T {
   }
 }
 
-function writeJson(path: string, value: unknown): void {
-  mkdirSync(join(path, ".."), { recursive: true });
-  const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
-  writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`);
-  renameSync(temp, path);
-}
+const writeJson = (path: string, value: unknown): void => writeWhole(path, jsonText(value));
 
 function readJson<T>(path: string): T | undefined {
   try {

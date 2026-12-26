@@ -13,15 +13,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
   type ProposalAnchor,
@@ -33,6 +25,7 @@ import {
   validateProposal,
   validateProposalDecision,
 } from "@kinquiria/core";
+import { writeWhole } from "@kinquiria/core/write-file";
 import {
   anchorOf,
   decodeText,
@@ -92,14 +85,6 @@ function writeOnce(file: string, value: unknown): void {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { flag: "wx" });
 }
 
-/** Write bytes through a temporary file and a rename, so a reader never sees half a file. */
-function writeAtomic(file: string, content: string | Uint8Array): void {
-  mkdirSync(dirname(file), { recursive: true });
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  writeFileSync(temporary, content, { flag: "wx" });
-  renameSync(temporary, file);
-}
-
 function checkTarget(location: Location, target: string): string {
   const file = workspacePath(location.workspace, target);
   const rel = relative(workspacePath(location.workspace, "."), file).split(sep).join("/");
@@ -153,7 +138,7 @@ function writeText(file: string, text: string): void {
   const missing = missingIn(text, encoding);
   if (missing !== undefined)
     throw new Error(`the file is written in Latin 1, which does not have “${missing}”`);
-  writeAtomic(file, encodeText(text, encoding));
+  writeWhole(file, encodeText(text, encoding));
 }
 
 function load<T>(dir: string, validate: (v: unknown) => readonly unknown[]): T[] {
@@ -333,7 +318,7 @@ export function suggestChange(
     anchor: request.anchor,
   });
   if (earlier === undefined) writeOnce(fileOf(request, proposal.id), proposal);
-  else writeAtomic(fileOf(request, proposal.id), `${JSON.stringify(proposal, null, 2)}\n`);
+  else writeWhole(fileOf(request, proposal.id), `${JSON.stringify(proposal, null, 2)}\n`);
   return proposal;
 }
 
@@ -375,7 +360,7 @@ export function receiveSuggestion(
     JSON.stringify(change) === JSON.stringify(request.change)
   )
     return "known";
-  writeAtomic(fileOf(request, proposal.id), `${JSON.stringify(proposal, null, 2)}\n`);
+  writeWhole(fileOf(request, proposal.id), `${JSON.stringify(proposal, null, 2)}\n`);
   return "changed";
 }
 
@@ -396,7 +381,7 @@ export function moveProposals(request: Location, moved: (path: string) => string
       reads: proposal.reads.map((read) => ({ ...read, path: moved(read.path) })),
     };
     if (JSON.stringify(next) !== JSON.stringify(proposal))
-      writeAtomic(fileOf(request, proposal.id), `${JSON.stringify(checked(next), null, 2)}\n`);
+      writeWhole(fileOf(request, proposal.id), `${JSON.stringify(checked(next), null, 2)}\n`);
   }
 }
 

@@ -11,21 +11,12 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
+import { jsonText, writeWholeAsync } from "@kinquiria/core/write-file";
 import { ENVIRONMENT_NAME as NAME, PACKAGE_SPEC as PACKAGE } from "@kinquiria/harness";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { type EnvironmentKernel, languageVersion, readKernels } from "./kernelspecs.js";
@@ -435,10 +426,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     if (defaultFile === undefined) throw refusal("no_project", "Open or create a project first");
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
       throw refusal("not_found", "no such environment");
-    await mkdir(dirname(defaultFile), { recursive: true });
-    const temporary = `${defaultFile}.${process.pid}.tmp`;
-    await writeFile(temporary, `${JSON.stringify({ default: name }, null, 2)}\n`);
-    await rename(temporary, defaultFile);
+    await writeWholeAsync(defaultFile, jsonText({ default: name }));
     options.changed?.();
   }
 

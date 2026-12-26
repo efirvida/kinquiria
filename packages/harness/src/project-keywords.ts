@@ -1,18 +1,10 @@
 /** The project's chosen labels, not a vocabulary: identity never stems or removes punctuation. */
 
-import { randomUUID } from "node:crypto";
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { layoutRelative } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { workspacePath } from "./pdf.js";
 
 export interface KeywordOrigin {
@@ -116,18 +108,7 @@ export async function addProjectKeywords(
         });
       }
     }
-    const temp = workspacePath(workspace, layoutRelative("keywords", `base.${randomUUID()}.tmp`));
-    try {
-      writeFileSync(temp, `${JSON.stringify(keywords, null, 2)}\n`, { flag: "wx", mode: 0o600 });
-      renameSync(temp, pathOf(workspace));
-    } catch (error) {
-      try {
-        unlinkSync(temp);
-      } catch {
-        /* no temporary file was created */
-      }
-      throw error;
-    }
+    writeWhole(pathOf(workspace), jsonText(keywords), { mode: 0o600 });
     return { added, existing, keywords };
   } finally {
     closeSync(fd);

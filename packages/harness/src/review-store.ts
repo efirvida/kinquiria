@@ -2,18 +2,19 @@
  * Where the reviews of a project are kept (ADR-0079): a folder for each, with `review.json` that a person can read, the
  * texts as they were frozen in each round, and the invalid answers of models as they came.
  */
+
 import {
   existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { layoutPath, REVIEW_SCHEMA, type Review } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 
 const ID = /^R-\d{4,}$/;
 const FILE = /^round-\d+\/i\d+\.txt$/;
@@ -58,12 +59,8 @@ export function createReviewStore(projectDir: string): ReviewStore {
       throw new Error(`The review ${id} cannot be read.`);
     return value as Review;
   };
-  // Beside the file, then a rename: whoever reads finds the old review or the new one, whole.
   const write = (review: Review): void => {
-    const file = join(folder(review.id), "review.json");
-    const temporary = `${file}.${process.pid}.tmp`;
-    writeFileSync(temporary, `${JSON.stringify(review, null, 2)}\n`);
-    renameSync(temporary, file);
+    writeWhole(join(folder(review.id), "review.json"), jsonText(review));
   };
   return {
     list() {

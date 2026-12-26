@@ -4,10 +4,12 @@
  * file format are `@kinquiria/library`'s `annotations.ts`; this is the disk side. Every path goes
  * through the harness's `workspacePath`.
  */
+
 import { randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, unlink } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
+import { writeWholeAsync } from "@kinquiria/core/write-file";
 import { type NoteLibrary, publicNotesOf, workspacePath } from "@kinquiria/harness";
 import {
   type AnnotationRecord,
@@ -222,7 +224,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     const name = `${stem}-p${anchor.page}-${id.slice(2)}.md`;
     const target = workspacePath(options.projectDir, layoutRelative("notes", name));
     await mkdir(notesDir(), { recursive: true });
-    await writeAtomic(target, formatAnnotation(record));
+    await writeWholeAsync(target, formatAnnotation(record));
     options.changed();
     return { annotation: wire(record, layoutRelative("notes", name), anchor.asset) };
   }
@@ -259,7 +261,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
       ...(kept === undefined || kept.length === 0 ? {} : { tags: kept }),
       updated: options.now().toISOString(),
     };
-    await writeAtomic(file, formatAnnotation(next));
+    await writeWholeAsync(file, formatAnnotation(next));
     options.changed();
     return { annotation: wire(next, path, anchor.asset) };
   }
@@ -298,10 +300,4 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     update: (params: Methods["annotations.update"]["params"]) => domainAsync(() => update(params)),
     delete: (params: Methods["annotations.delete"]["params"]) => domainAsync(() => remove(params)),
   };
-}
-
-async function writeAtomic(target: string, text: string): Promise<void> {
-  const temporary = join(join(target, ".."), `.${basename(target)}.${process.pid}.tmp`);
-  await writeFile(temporary, text, "utf8");
-  await rename(temporary, target);
 }

@@ -27,9 +27,8 @@
  * Within one assignment, sources are taken in the order given (the caller gives the libraries' path order, then
  * source order), and every import key is claimed before any key is derived.
  */
-import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 
 /** What the server knows about a source that bears on its key. */
 export interface CiteCandidate {
@@ -267,19 +266,8 @@ export function citationKeyStore(file: string) {
       }
     },
     save(map: KeyMap): void {
-      mkdirSync(dirname(file), { recursive: true });
-      const temporary = join(dirname(file), `.citation-keys.${randomBytes(6).toString("hex")}.tmp`);
-      try {
-        const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? -1 : 1)));
-        writeFileSync(
-          temporary,
-          `${JSON.stringify({ version: MAP_VERSION, keys: sorted }, null, 2)}\n`,
-        );
-        renameSync(temporary, file);
-      } catch (error) {
-        rmSync(temporary, { force: true });
-        throw error;
-      }
+      const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? -1 : 1)));
+      writeWhole(file, jsonText({ version: MAP_VERSION, keys: sorted }));
     },
   };
 }

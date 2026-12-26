@@ -4,16 +4,10 @@
  * trace items. The agent's own working memory is not, so a restored session starts a new agent run
  * (see `agent.ts`, which hands it the conversation so far).
  */
-import {
-  appendFileSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { writeWhole } from "@kinquiria/core/write-file";
 import type { GroundedHit } from "@kinquiria/harness";
 import type { AgentItem, AgentSession, Methods } from "./methods.js";
 import type { ReadItem } from "./origins.js";
@@ -48,11 +42,7 @@ const SAFE_ID = /^s\d+$/;
 
 export function saveSession(directory: string, session: StoredSession): void {
   if (!SAFE_ID.test(session.id)) return;
-  mkdirSync(directory, { recursive: true });
-  const path = join(directory, `${session.id}.json`);
-  const temp = `${path}.${process.pid}.tmp`;
-  writeFileSync(temp, `${JSON.stringify(session)}\n`);
-  renameSync(temp, path);
+  writeWhole(join(directory, `${session.id}.json`), `${JSON.stringify(session)}\n`);
 }
 
 /** Takes a conversation away: what was kept of it here, its log, and the agent's own file of it. */

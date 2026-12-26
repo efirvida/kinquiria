@@ -3,12 +3,14 @@
  * content once, compressed and named by its hash, and one file for the versions of each path. A version with a name covers
  * a whole manuscript. A history that cannot be written never stops a save: the list says what happened.
  */
+
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 import { layoutPath } from "@kinquiria/core";
+import { writeWholeAsync } from "@kinquiria/core/write-file";
 import { changesBetween, formatOf, isTextFormat } from "@kinquiria/formats";
 import { refusal } from "./errors.js";
 
@@ -122,17 +124,7 @@ export function createHistory(options: {
     return run;
   };
 
-  async function put(file: string, bytes: Buffer | string): Promise<void> {
-    await mkdir(join(file, ".."), { recursive: true });
-    const temporary = `${file}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, bytes, { flag: "wx" });
-      await rename(temporary, file);
-    } catch (error) {
-      await rm(temporary, { force: true });
-      throw error;
-    }
-  }
+  const put = (file: string, bytes: Buffer | string) => writeWholeAsync(file, bytes);
   async function begin(): Promise<void> {
     const ignore = join(root(), ".gitignore");
     // Git would keep all of it twice.
