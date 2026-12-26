@@ -100,7 +100,7 @@ Read through `envSetting` (`packages/harness/src/env.ts`): each is `KINQUIRIA_<N
 | `KINQUIRIA_TECTONIC_BIN`, `KINQUIRIA_TECTONIC_CACHE` | A real Tectonic and its package cache, for the server's tests that build a real PDF. Without them those tests are skipped. |
 | `KINQUIRIA_LTEX_TIMES` | A file where the grammar checker's real test writes its timings. |
 | `KINQUIRIA_TEST_TECTONIC_RELEASE`, `KINQUIRIA_TEST_PIXI_RELEASE`, `KINQUIRIA_TEST_LTEX_RELEASE` | Point the download of a managed program at a local stand-in, so no test reaches the network. |
-| `KINQUIRIA_LIVE_PROJECT`, `KINQUIRIA_LIVE_VISIBLE`, `KINQUIRIA_LIVE_SETTLE`, `KINQUIRIA_LIVE_RPC_FIRST`, `GS_LIVE_TRACES` | Options of the hand-run scripts in `tests/live/`. |
+| `KINQUIRIA_LIVE_PROJECT`, `KINQUIRIA_LIVE_VISIBLE`, `KINQUIRIA_LIVE_SETTLE`, `KINQUIRIA_LIVE_RPC_FIRST` | Options of the hand-run scripts in `tests/live/`. |
 
 The UI test configuration sets `KINQUIRIA_HOME` to a new temporary folder for every run.
 

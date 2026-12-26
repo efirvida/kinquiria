@@ -1,5 +1,0 @@
-experiments/m0-lite/semantic-procedure.md
-experiments/m0-lite/review/blind-input-r2.json
-experiments/m0-lite/review/run-output-r2.json
-experiments/m0-lite/private/paper.pdf
-experiments/m0-lite/private/grobid.tei.xml

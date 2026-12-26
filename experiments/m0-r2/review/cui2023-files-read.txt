@@ -1,5 +1,0 @@
-experiments/m0-lite/semantic-procedure.md
-experiments/m0-r2/review/cui2023-blind-input.json
-experiments/m0-r2/private/cui2023-paper.pdf (via pdftotext: pages 1, 2, 15, plus a full-document text dump)
-experiments/m0-r2/private/cui2023.tei.xml (inspected TEI abstract/body blocks and pb markers via grep)
-/tmp/cui.txt (temporary full-text extraction of the audited PDF, produced by pdftotext from cui2023-paper.pdf)

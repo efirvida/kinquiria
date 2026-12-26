@@ -21,11 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The matrix is not ceremony. The predecessor project's main module
-        # raised SyntaxError on the runtime version it declared support for,
-        # because the development environment used a newer one and nothing
-        # checked the floor. Testing only the newest runtime reproduces that
-        # defect by construction.
+        # The oldest version the packages declare, and the one used for development.
+        # Testing only the newest would hide a feature the oldest does not have.
         node: ["22.x", "24.x"]
     steps:
       - uses: actions/checkout@v7

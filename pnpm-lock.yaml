@@ -143,6 +143,9 @@ importers:
       '@fontsource/ibm-plex-serif':
         specifier: 5.3.1
         version: 5.3.1
+      '@kinquiria/discovery':
+        specifier: workspace:*
+        version: link:../discovery
       '@lingui/cli':
         specifier: 6.13.0
         version: 6.13.0(rolldown@1.2.19)

@@ -39,29 +39,21 @@ Thumbs.db
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# Trials: copyrighted papers, their text, renders and private outputs are never committed
-experiments/m0-lite/private/
-experiments/m0-r2/private/
-
 # Python bytecode
 __pycache__/
 
-# More private material of the trials
-experiments/m3/private/
-
-experiments/m6/work/
-experiments/m6-case2/work/
-
-experiments/m4/private/
-
-experiments/m2-bib/private/
-
-experiments/m0-extraction/work/
-
-experiments/m6-human/private/
-
-experiments/rag-spike/private/
-experiments/rag-spike/node_modules/
+# Working notes, plans and trials of whoever develops: they stay on their computer
+/odd
+/experiments
+/openspec
+/docs/research
+/docs/predecessor
+/docs/design/feature-audit
+/docs/design/ux-review-*.md
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+/.codegraph/
 
 # Working folder of the design tool. What is versioned is docs/design/mockups
 /design/
