@@ -2,7 +2,9 @@
  * What a model says a chart shows (ADR-0082 decision 1): its kind, what its axes read and what its series are called. It never has a
  * value of a point, and it waits until a person takes it.
  */
+
 import { type ChartKind, type ChartScale, chartDate, chartNumber } from "./chart-data.js";
+import { answeredFields } from "./model-answer.js";
 
 export interface ReadingAxis {
   readonly label: string;
@@ -56,12 +58,7 @@ function axisOf(value: unknown): ReadingAxis {
 
 /** Reads the answer of a model. Undefined: it says nothing of a chart. */
 export function parseReading(answer: string): ChartReading | undefined {
-  let value: Record<string, unknown>;
-  try {
-    value = fields(JSON.parse(/\{[\s\S]*\}/.exec(answer)?.[0] ?? ""));
-  } catch {
-    return undefined;
-  }
+  const value = answeredFields(answer) ?? {};
   if (!["x", "y"].every((name) => typeof value[name] === "object" && value[name] !== null))
     return undefined;
   const kind = CHART_KINDS.find((one) => one === value.kind);

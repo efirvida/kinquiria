@@ -9,6 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { answeredFields } from "@kinquiria/formats";
 import {
   judge,
   listRuns,
@@ -143,26 +144,13 @@ function prompt(
   return { user: lines.join("\n"), packet: abstract ? "with_abstract" : "titles_only" };
 }
 
-/** The first JSON object of an answer, parsed; anything else is not a verdict. */
+/** The verdict of an answer; anything else is not one. */
 export function parseVerdict(text: string): { verdict: Verdict; reason: string } | undefined {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end < start) return undefined;
-  try {
-    const value = JSON.parse(text.slice(start, end + 1)) as { verdict?: unknown; reason?: unknown };
-    if (
-      typeof value.verdict !== "string" ||
-      !(VERDICTS as readonly string[]).includes(value.verdict)
-    )
-      return undefined;
-    const reason = typeof value.reason === "string" ? value.reason.trim().slice(0, 300) : "";
-    return {
-      verdict: value.verdict as Verdict,
-      reason: reason === "" ? "No reason given." : reason,
-    };
-  } catch {
-    return undefined;
-  }
+  const said = answeredFields(text);
+  const verdict = VERDICTS.find((one) => one === said?.verdict);
+  if (verdict === undefined) return undefined;
+  const reason = typeof said?.reason === "string" ? said.reason.trim().slice(0, 300) : "";
+  return { verdict, reason: reason === "" ? "No reason given." : reason };
 }
 
 class TimedOut extends Error {}

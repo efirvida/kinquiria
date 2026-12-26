@@ -4,7 +4,9 @@
  * proposal. Every sentence it quotes is looked for where it says it is, with no model: an exclusion whose words are
  * not there is not kept as an exclusion, and a value whose words are not there is kept and shown as not found.
  */
+
 import { createHash } from "node:crypto";
+import { answeredFields } from "@kinquiria/formats";
 import { type Complete, judgeEach } from "./discover-screen.js";
 import { readWork, type StoredWork } from "./discover-store.js";
 import { checkDiscoverWorkspace } from "./discover-tools.js";
@@ -125,18 +127,11 @@ const text = (value: unknown, most: number): string | undefined =>
   typeof value === "string" && value.trim() !== "" ? value.trim().slice(0, most) : undefined;
 const page = (value: unknown): number | undefined =>
   Number.isInteger(value) && (value as number) >= 1 ? (value as number) : undefined;
-/** The first JSON object of an answer; anything that is not a decision is not read. */
+/** The decision of an answer; anything else is not read. */
 export function parseSaid(answer: string): Said | undefined {
-  const start = answer.indexOf("{");
-  const end = answer.lastIndexOf("}");
-  if (start < 0 || end < start) return undefined;
-  let value: Record<string, unknown>;
-  try {
-    value = JSON.parse(answer.slice(start, end + 1)) as Record<string, unknown>;
-  } catch {
+  const value = answeredFields(answer);
+  if (value === undefined || !(OUTCOMES as readonly unknown[]).includes(value.outcome))
     return undefined;
-  }
-  if (!(OUTCOMES as readonly unknown[]).includes(value.outcome)) return undefined;
   const optional = <T>(name: string, found: T | undefined) =>
     found === undefined ? {} : { [name]: found };
   return {

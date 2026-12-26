@@ -3,6 +3,7 @@
  * is read from the signs of the page on this computer; a model is asked only when a person says so, and gets the picture of the box.
  */
 import {
+  answeredFields,
   latexOfPrinted,
   type PrintedTable,
   serializeTable,
@@ -36,20 +37,9 @@ const QUESTIONS = {
   },
 } as const;
 
-const answered = (text: string): Record<string, unknown> | undefined => {
-  try {
-    const value: unknown = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? "");
-    return typeof value === "object" && value !== null
-      ? (value as Record<string, unknown>)
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
 /** The LaTeX of an answer; undefined when there is none. */
 export function answeredLatex(text: string): string | undefined {
-  const { latex } = answered(text) ?? {};
+  const { latex } = answeredFields(text) ?? {};
   if (typeof latex !== "string") return undefined;
   const plain = latex
     .trim()
@@ -60,7 +50,7 @@ export function answeredLatex(text: string): string | undefined {
 
 /** The cells of an answer, every row with as many. */
 export function answeredTable(text: string): PrintedTable | undefined {
-  const { rows, headRows } = answered(text) ?? {};
+  const { rows, headRows } = answeredFields(text) ?? {};
   if (!Array.isArray(rows) || rows.length === 0 || !rows.every(Array.isArray)) return undefined;
   const wide = Math.max(...rows.map((row) => row.length));
   if (wide < 2) return undefined;

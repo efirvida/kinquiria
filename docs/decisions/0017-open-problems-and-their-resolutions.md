@@ -199,4 +199,11 @@ stored as a `semantic-support` check on the link, and enter the record with it w
 - It decides nothing. A link that the reader does not support is shown with its reason, and a person can still keep it.
 - No answer is no check: without a model, or with an answer that cannot be read, the page says nothing about it.
 - A link that a person writes is not read again: they chose the words and what they say.
-- One reader of one page is a weak check, and the record says so. How often it is right has not been measured.
+- One reader of one page is a weak check, and the record says so.
+- **Measured the same day on pages written for it** (Claude Haiku 5.5, each three times). On 18 pages that the question had not
+  been adjusted with, it was right in 17: no page without the support was given one (0 of 10), and 7 of the 8 with it were seen. These pages are
+  short and clear, and are not real articles labelled by a person, which decision 3 of the amendment above still asks for; no
+  figure is shown in the application until then.
+- The question asks for a result that the work itself reached under the conditions, and does not take the limits a work
+  names for a no. The reason is asked for before the answer: the other way round the model gave the right reason and the wrong
+  answer.

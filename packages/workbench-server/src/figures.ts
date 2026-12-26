@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { contentHash } from "@kinquiria/core/content-hash";
 import {
+  answeredFields,
   FIGURE_FOLDER,
   FIGURE_SUFFIX,
   type FigureFile,
@@ -46,15 +47,8 @@ const WORDS_SYSTEM = [
 ].join("\n");
 
 const said = (text: string | undefined): { caption: string; alt: string } | undefined => {
-  try {
-    const { caption, alt } = JSON.parse(/\{[\s\S]*\}/.exec(text ?? "")?.[0] ?? "") as Record<
-      string,
-      unknown
-    >;
-    return typeof caption === "string" && typeof alt === "string" ? { caption, alt } : undefined;
-  } catch {
-    return undefined;
-  }
+  const { caption, alt } = answeredFields(text ?? "") ?? {};
+  return typeof caption === "string" && typeof alt === "string" ? { caption, alt } : undefined;
 };
 
 export function createFigures(

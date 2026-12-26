@@ -237,6 +237,7 @@ export {
   partsOf,
   piecesOf,
 } from "./latex-reading.js";
+export { answeredFields } from "./model-answer.js";
 export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
 export { type EquationPlace, equationsOfPage } from "./pdf-equations.js";
