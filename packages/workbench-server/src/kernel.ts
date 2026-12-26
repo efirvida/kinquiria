@@ -178,12 +178,29 @@ const errorOutput = (ename: string, evalue: string, traceback: readonly string[]
   traceback: [...traceback],
 });
 
+/** The kernel's process, from the line the worker writes while the kernel does not answer yet. */
+const startingPid = (line: string): number | undefined => {
+  if (!line.startsWith('{"starting"')) return undefined;
+  try {
+    const body = JSON.parse(line) as { starting?: unknown; kernel_pid?: unknown } | null;
+    return body?.starting === true && typeof body.kernel_pid === "number"
+      ? body.kernel_pid
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** Lines arriving on a stream, in order, with no assumption about chunking. */
 class Lines {
   private readonly queued: string[] = [];
   private readonly waiters: ((line: string) => void)[] = [];
   private buffer = "";
-  constructor(stream: NodeJS.ReadableStream) {
+  /** `starting` hears the number of a kernel that starts, and nobody else does: it can come before any answer. */
+  constructor(
+    stream: NodeJS.ReadableStream,
+    private readonly starting: (kernelPid: number) => void,
+  ) {
     stream.setEncoding("utf8");
     stream.on("data", (chunk: string) => this.push(chunk));
   }
@@ -194,6 +211,11 @@ class Lines {
       if (at < 0) return;
       const line = this.buffer.slice(0, at);
       this.buffer = this.buffer.slice(at + 1);
+      const kernelPid = startingPid(line);
+      if (kernelPid !== undefined) {
+        this.starting(kernelPid);
+        continue;
+      }
       const waiter = this.waiters.shift();
       if (waiter === undefined) this.queued.push(line);
       else waiter(line);
@@ -270,7 +292,7 @@ interface Session {
   isReady: boolean;
   /** The ipykernel process the worker bridges to: it leads its own session, so a group kill of the worker misses it. */
   kernelPid: number | undefined;
-  /** Resolves with the first line the worker wrote: its ready line, or something unexpected. */
+  /** Resolves with the first line the worker wrote after its kernel started: its ready line, or something unexpected. */
   readonly firstLine: Promise<string>;
 }
 
@@ -373,7 +395,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     const exited = new Promise<string>((resolve) => {
       finish = resolve;
     });
-    const lines = new Lines(child.stdout);
+    const lines = new Lines(child.stdout, (pid) => {
+      started.kernelPid = pid;
+    });
     const started: Session = {
       child,
       lines,
@@ -580,6 +604,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
     const id = randomUUID();
     const wallSeconds = wallLimit();
+    const graceMs = hooks?.limit?.graceMs ?? GRACE_MS;
     // A running cell is not idle: the timer is off until it ends.
     disarm();
     /** The worker has the cell and has not said that it ended. */
@@ -590,6 +615,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         yield* notReady;
         return;
       }
+      // Its time ended while the process was starting: there is nothing to interrupt, and the code never begins.
+      if (hooks?.limit?.over.aborted === true) return;
       current.child.stdin.write(
         `${JSON.stringify({ id, code: source, ...(hooks?.script === undefined ? {} : { script: hooks.script }) })}\n`,
       );
@@ -598,6 +625,22 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       // A single pending read: a line is never asked for twice, so none is lost to an abandoned wait.
       let pending: Promise<string> | undefined;
       const deadline = Date.now() + wallSeconds * 1000;
+      const limited = hooks?.limit?.over;
+      const over =
+        limited === undefined
+          ? undefined
+          : new Promise<"timeout">((resolve) => {
+              limited.addEventListener("abort", () => resolve("timeout"), { once: true });
+            });
+      /** The end of the time the code has, and what stops waiting for it. */
+      const timeOver = (): { readonly at: Promise<"timeout">; clear(): void } => {
+        if (over !== undefined) return { at: over, clear: () => undefined };
+        let timer: NodeJS.Timeout | undefined;
+        const at = new Promise<"timeout">((resolve) => {
+          timer = setTimeout(() => resolve("timeout"), Math.max(0, deadline - Date.now()));
+        });
+        return { at, clear: () => clearTimeout(timer) };
+      };
       let interrupted: "abort" | "timeout" | undefined;
       let graceEnd = 0;
       const aborted = new Promise<"aborted">((resolve) => {
@@ -612,13 +655,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         pending ??= current.lines.next();
         const waits: Promise<unknown>[] = [pending.then((line) => ({ line })), exited];
         let timer: NodeJS.Timeout | undefined;
+        const limit = timeOver();
         if (interrupted === undefined) {
-          waits.push(ended);
-          waits.push(
-            new Promise<"timeout">((resolve) => {
-              timer = setTimeout(() => resolve("timeout"), Math.max(0, deadline - Date.now()));
-            }),
-          );
+          waits.push(ended, limit.at);
         } else {
           waits.push(
             new Promise<"grace">((resolve) => {
@@ -633,17 +672,18 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
           | "timeout"
           | "grace";
         if (timer !== undefined) clearTimeout(timer);
+        limit.clear();
 
         if (outcome === "aborted" || outcome === "timeout") {
           interrupted = outcome === "aborted" ? "abort" : "timeout";
-          graceEnd = Date.now() + GRACE_MS;
+          graceEnd = Date.now() + graceMs;
           signalGroup(current.child, "SIGINT");
           continue;
         }
         if (outcome === "grace") {
           // The kernel did not answer the interrupt: this process is not trusted with another cell.
           stop();
-          if (interrupted === "timeout")
+          if (interrupted === "timeout" && over === undefined)
             yield errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, []);
           return;
         }
@@ -715,7 +755,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
           let answer = "";
           if (hooks?.input !== undefined && interrupted === undefined) {
             // The wall limit still holds while the cell waits: a prompt nobody answers cannot keep the kernel forever.
-            let limit: NodeJS.Timeout | undefined;
+            const limit = timeOver();
             const reply = await Promise.race([
               hooks.input(String(line.prompt ?? ""), line.password === true).then(
                 (value) => ({ value }),
@@ -723,14 +763,12 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
               ),
               aborted,
               exited,
-              new Promise<"timeout">((resolve) => {
-                limit = setTimeout(() => resolve("timeout"), Math.max(0, deadline - Date.now()));
-              }),
+              limit.at,
             ]);
-            if (limit !== undefined) clearTimeout(limit);
+            limit.clear();
             if (typeof reply === "string") {
               interrupted = reply === "aborted" ? "abort" : "timeout";
-              graceEnd = Date.now() + GRACE_MS;
+              graceEnd = Date.now() + graceMs;
               signalGroup(current.child, "SIGINT");
               continue;
             }
@@ -748,7 +786,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
             const lost = Number(line.dropped?.[name] ?? 0);
             if (lost > 0) yield droppedNote(lost, cap, name, tail[name]);
           }
-          if (interrupted === "timeout")
+          if (interrupted === "timeout" && over === undefined)
             yield errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, []);
           report(line);
           return;

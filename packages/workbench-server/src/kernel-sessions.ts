@@ -139,7 +139,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     active: Kernel,
     controller: AbortController,
     sink: RunSink,
-    script: RunHooks["script"],
+    of: Pick<RunHooks, "script" | "limit">,
   ): Promise<void> {
     const { signal } = controller;
     let status: RunStatus = "ok";
@@ -157,7 +157,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
             inputs.set(runId, resolve);
             sink.inputRequested?.(prompt, password);
           }),
-        ...(script === undefined ? {} : { script }),
+        ...of,
       };
       iterator = active.run(source, signal, hooks)[Symbol.asyncIterator]();
       for (;;) {
@@ -193,12 +193,12 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     }
   }
 
-  /** Runs `source` in the session's kernel, after what already waits there; `script` says it is a file's code. */
+  /** Runs `source` in the session's kernel, after what already waits there; `of.script` says it is a file's code, and `of.limit` that it is a job. */
   function start(
     session: string,
     source: string,
     sink: RunSink,
-    script?: RunHooks["script"],
+    of: Pick<RunHooks, "script" | "limit"> = {},
   ): string {
     const active = kernelOf(session);
     if (active === undefined)
@@ -206,7 +206,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     const runId = randomUUID();
     const controller = new AbortController();
     runs.set(runId, { controller, session });
-    void execute(runId, source, active, controller, sink, script);
+    void execute(runId, source, active, controller, sink, of);
     return runId;
   }
 

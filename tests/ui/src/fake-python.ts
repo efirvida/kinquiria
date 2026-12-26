@@ -9,6 +9,7 @@ import { FAKE_LAB } from "../../../packages/workbench-server/src/jupyterlab-fake
  *   `input(`      asks for a line and prints it
  *   `raise`       prints a line and fails at the line that holds the word
  *   `import x`    of a module of `MISSING` fails as Python does when it is not installed
+ *   `WRITE name` writes that file of the project, also when it is interrupted, and says so
  *   `LONG`        prints 40 lines
  *   `ARGV`        prints the arguments and the folder a script was given
  *   `print(f"b =` and `value_counts()` print what analysis.html shows of them
@@ -33,14 +34,15 @@ const SAID = [['print(f"b =', "b = -0.088   A = 126.0 MPa   R2 = 0.883"], ["valu
 let count = 0, scripts = false, started = Date.now(), current, answered;
 const out = (id, output) => say({ id, event: "output", output });
 const stream = (id, text) => out(id, { output_type: "stream", name: "stdout", text });
-let whole;
+let whole, wrote = [];
 const fail = (id, ename, evalue, line) => out(id, { output_type: "error", ename, evalue, traceback: ["Traceback (most recent call last)", whole === undefined ? "Cell In[" + count + "], line " + line : "File ~/project/" + whole + ":" + line, ename + ": " + evalue] });
-const done = (id) => { current = undefined; say({ id, done: true, execution_count: count, usage: { wall_s: 0.2, cpu_s: 0.1, peak_rss_kb: 93750 }, files: { via: "python-audit-hook", entries: [] } }); };
+const done = (id) => { current = undefined; say({ id, done: true, execution_count: count, usage: { wall_s: 0.2, cpu_s: 0.1, peak_rss_kb: 93750 }, files: { via: "python-audit-hook", entries: wrote } }); wrote = []; };
 const run = ({ id, code, script }) => {
   count += 1;
   scripts = script !== undefined;
   whole = script !== undefined && script.whole ? script.path : undefined;
   const lines = code.split("\\n");
+  for (const [, name] of code.matchAll(/WRITE (\\S+)/g)) { require("node:fs").writeFileSync(name, "a,b\\n1,2\\n"); wrote.push({ path: name, role: "written", bytes: 8 }); }
   const module = MISSING.find((name) => code.includes("import " + name));
   if (code.includes("WAIT")) { current = id; stream(id, "waiting\\n"); return; }
   if (code.includes("input(")) { answered = (value) => { stream(id, "got " + value + "\\n"); done(id); }; say({ id, event: "input_request", prompt: "Operator initials: ", password: false }); return; }

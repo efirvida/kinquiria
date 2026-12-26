@@ -336,3 +336,49 @@ test.describe("the agent", () => {
     await expect(dock(page).getByText("Allowed. fit_sn.py is running.")).toBeVisible();
   });
 });
+
+test.describe("jobs", () => {
+  const jobs = (page: Page): Locator => dock(page).getByRole("region", { name: "Jobs of this script" }).getByRole("article");
+  const start = async (page: Page, name: string) => {
+    await menu(page, "Ways to run", "Run as a job…");
+    const dialog = page.getByRole("dialog", { name: "Run fit_sn.py as a job" });
+    await dialog.getByRole("textbox", { name: "Name" }).fill(name);
+    await dialog.getByRole("button", { name: "Start the job" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+
+  test("a job runs what is on the screen while the console stays free, and opens the files it wrote", async ({ page, app }) => {
+    await open(page, app);
+    await write(page, "# WRITE data/one.csv\n# WRITE data/two.csv\n# WAIT\n");
+    await start(page, "Long one");
+    await expect(jobs(page)).toHaveCount(1);
+    await expect(jobs(page)).toBeInViewport();
+    await expect(jobs(page)).toContainText(/Long one.*running.*It stops at .* at the latest, in 2 h/);
+    // It is among what runs in the application, and the console goes on.
+    await page.getByRole("banner").getByRole("button", { name: /For you/ }).click();
+    await expect(page.getByText("Job: Long one")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await typeIn(page, "1 + 1");
+    await expect(output(page).locator("pre")).toHaveText("ok");
+    await jobs(page).getByText("What it printed").click();
+    await expect(jobs(page).locator("pre")).toHaveText("waiting");
+
+    await jobs(page).getByRole("button", { name: "Stop the job" }).click();
+    await expect(jobs(page)).toContainText(/stopped.*You stopped it after .*What it had written is kept/);
+    await jobs(page).getByRole("button", { name: "Open its files" }).click();
+    await page.getByRole("menuitem", { name: /data\/two\.csv/ }).click();
+    await expect(page.getByRole("tab", { name: /two\.csv/ })).toBeVisible();
+  });
+
+  test("one that ends says what it took, is in the runs of the file, and leaves the list when asked", async ({ page, app }) => {
+    await open(page, app);
+    await start(page, "Short one");
+    await expect(jobs(page)).toContainText(/Short one.*finished/);
+    await menu(page, "More", "Runs of this file…");
+    const runs = page.getByRole("dialog", { name: "Runs of fit_sn.py" });
+    await expect(runs.getByRole("table", { name: "Runs" }).locator("tbody tr")).toHaveText([/Job: Short one.*Finished/]);
+    await runs.getByRole("button", { name: "Close" }).click();
+    await jobs(page).getByRole("button", { name: "Take out of the list" }).click();
+    await expect(jobs(page)).toHaveCount(0);
+  });
+});

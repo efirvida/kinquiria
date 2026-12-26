@@ -17,6 +17,7 @@ import { FILES_EVENTS, FILES_METHODS } from "./files-methods.js";
 import { FOLDER_IMPORT_METHODS } from "./folder-import-methods.js";
 import { GRAMMAR_METHODS } from "./grammar-methods.js";
 import { IMPORTS_METHODS } from "./imports-methods.js";
+import { JOBS_EVENTS, JOBS_METHODS } from "./jobs-methods.js";
 import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
 import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
 import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
@@ -90,6 +91,7 @@ export const METHODS = {
   ...NOTEBOOK_METHODS,
   ...PROVIDERS_METHODS,
   ...SCRIPTS_METHODS,
+  ...JOBS_METHODS,
   ...SETTINGS_METHODS,
   ...SHARING_METHODS,
   ...SERVER_PROJECT_METHODS,
@@ -135,6 +137,7 @@ export const EVENTS = {
   ...NOTEBOOK_EVENTS,
   ...PROVIDERS_EVENTS,
   ...SCRIPTS_EVENTS,
+  ...JOBS_EVENTS,
   ...LEDGER_EVENTS,
   ...REVIEW_EVENTS,
   ...SYSTEMATIC_EVENTS,

@@ -213,7 +213,18 @@ const managedToolTask = object(
   },
 );
 
+/** A script or the cells of a notebook that run as a job (ADR-0053 decision 4); `path` is what it is of. */
+const jobTask = object({
+  id: nonEmpty(),
+  kind: lit("job"),
+  owner: lit("app"),
+  state: oneOf(TASK_STATES),
+  name: nonEmpty(),
+  path: nonEmpty(),
+});
+
 const task = tagged("kind", {
+  job: jobTask,
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
   enrichment: enrichmentTask,

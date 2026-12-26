@@ -50,6 +50,8 @@ import { createHdf5Service } from "./hdf5.js";
 import { createHistory } from "./history.js";
 import { createHistoryService } from "./history-service.js";
 import { createImportTasks } from "./import-tasks.js";
+import { createJobsService, isJobSession } from "./jobs.js";
+import type { Job } from "./jobs-methods.js";
 import { createJupyterLab } from "./jupyterlab.js";
 import {
   createPythonKernelHost,
@@ -633,6 +635,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   /** A notebook's kernel started, restarted or stopped (by itself, when nobody used it): the views ask again. */
   const kernelChanged = (path: string): void => {
     sessions.noteProcess(path);
+    // A job says itself how it goes.
+    if (isJobSession(path)) return;
     const console = consoleOf(path);
     if (console === undefined) return void emit({ event: "notebook.kernel", data: { path } });
     scripts.noteProcess(console);
@@ -808,6 +812,30 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     clear: (console, id, wait) =>
       emit({ event: "console.output.clear", data: { console, id, wait } }),
     cleared: (console) => emit({ event: "console.cleared", data: { console } }),
+  });
+
+  const jobTask = ({ id, name, path, state }: Job) => ({
+    id,
+    kind: "job" as const,
+    owner: "app" as const,
+    state:
+      state === "running"
+        ? ("running" as const)
+        : state === "finished"
+          ? ("done" as const)
+          : state === "stopped"
+            ? ("cancelled" as const)
+            : ("failed" as const),
+    name,
+    path,
+  });
+  const jobs = createJobsService({
+    projectDir: options.projectDir,
+    sessions,
+    code: (path, cells) =>
+      cells === undefined ? scripts.jobCode(path) : notebook.jobCode(path, cells),
+    changed: (path) => emit({ event: "jobs.changed", data: { path } }),
+    emit: (job) => emit({ event: "task.updated", data: { task: jobTask(job) } }),
   });
 
   const notebookPermissions = createNotebookPermissions({
@@ -1738,6 +1766,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "scripts.configure": (params) => scripts.configure(params),
     "scripts.run": (params) => scripts.run(params),
     "scripts.runs": ({ path }) => scripts.runs(path),
+    "jobs.start": (params) => jobs.start(params),
+    "jobs.list": ({ path }) => jobs.list(path),
+    "jobs.read": ({ id }) => jobs.read(id),
+    "jobs.stop": ({ id }) => jobs.stop(id),
+    "jobs.forget": ({ id }) => jobs.forget(id),
     "console.create": () => scripts.console.create(),
     "console.read": (params) => scripts.console.read(params.console),
     "console.run": (params) => scripts.console.run(params.console, params.source),
@@ -1767,6 +1800,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...dois.tasks(),
         ...citationCounts.tasks(),
         ...application.tasks(),
+        ...jobs.running().map(jobTask),
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
@@ -1854,6 +1888,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
+      await jobs.close();
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
       await lab.close();

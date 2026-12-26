@@ -1,8 +1,8 @@
 # ADR-0053 — The kernel's lifecycle and long runs are configurable, with stable defaults
 
 **Date:** 2026-11-02
-**Status:** Accepted (maintainer's direction). Decisions 1, 2, 3, 5 and 6 built (`settings.ts:52-60`, `kernel.ts:76`, `server.ts:463-469`, `KernelCard.tsx:119-137`); decision 4 (the Jobs lane) not built. Corrected 2026-12-08 by an audit against the code.
-**Implementation:** none. Today: idle stop 300 s fixed and cell wall limit 120 s fixed (`packages/workbench-server/src/kernel.ts`), Interrupt and Restart drawn disabled (`notebook.html`), compute runs capped at 600 s (`packages/compute/src/local.ts`).
+**Status:** Accepted (maintainer's direction).
+**Implementation:** built. The idle stop, the cell limit, Interrupt and Restart since 2026-12; the jobs of decision 4 on 2026-12-26 (`jobs.ts`, `views/analysis/Jobs.tsx`), as the last amendment says.
 **Supersedes:** ADR-0044 decision 7's fixed 300 s default.
 **Related:** [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs card); [ADR-0042](0042-execution-environment-and-isolation-provenance.md)
 
@@ -40,3 +40,11 @@ on a cell timeout, and runs long work as jobs with a deadline, a grace period an
 ## Amendment of 2026-12-24: the two settings of a job wait for the jobs
 
 The Jobs lane of decision 4 does not exist yet, so nothing read `notebook.jobDeadlineSeconds` and `notebook.jobGraceSeconds`. Both leave the settings, and *Stop a job after* and *Time a job has to finish* leave `settings-notebooks.html`. The decision stands: the lane brings them back with the defaults and the ranges written above. A settings file that has them still opens; they go at the next change.
+
+## Amendment of 2026-12-26: the jobs are built
+
+- **What a job is.** A script as it is on disk, or the code cells of a notebook from the first to the chosen one, in a kernel of its own that is started for it and stopped with it. It uses the environment and the permissions of the project, like any other run. `packages/compute` is not used: it runs commands in a container, and a job runs the person's own environment.
+- **Its time.** The person chooses it when the job starts: 30 minutes, 2 hours (the default, as the mockup draws it, in place of the 4 hours above), 8 hours, 1 day or 3 days. When it is over, or the person presses *Stop the job*, the code is interrupted (`KeyboardInterrupt` in Python) and has 10 seconds, 60 seconds (the default) or 5 minutes to save; then its process is ended.
+- **No settings.** The dialog is where both times are chosen, so `notebook.jobDeadlineSeconds` and `notebook.jobGraceSeconds` do not come back.
+- **What is kept.** One file for each job in `.kinquiria/jobs/`: how it ended, the time, processor and memory it used, the files of the project it wrote (from the kernel's own audit of the files it opens) and the last of what it printed. A script's job is also in *Runs of this file*, as a run from a clean start. The output of a notebook's cells is not changed.
+- **It lives as long as the application.** The dialog says so. A job that was running when the application was closed says it the next time. A job that asks for a line with `input()` gets an empty one, because nobody is there.

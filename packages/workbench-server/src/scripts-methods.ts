@@ -113,7 +113,7 @@ export const SCRIPTS_METHODS = {
             status: oneOf(["ok", "error", "cancelled"]),
             seconds: num(),
           },
-          { from: int(), to: int(), by: lit("agent") },
+          { from: int(), to: int(), by: lit("agent"), job: nonEmpty() },
         ),
       ),
     }),

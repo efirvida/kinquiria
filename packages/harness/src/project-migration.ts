@@ -748,6 +748,7 @@ const MOVE_LABELS: Record<MigrationEntry, string> = {
   scriptRuns: "Settings and searches",
   endedWork: "Settings and searches",
   scriptSettings: "Settings and searches",
+  jobs: "Settings and searches",
   environment: "Settings and searches",
   packageProposals: "Settings and searches",
   citationKeys: "Settings and searches",

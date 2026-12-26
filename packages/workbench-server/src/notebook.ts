@@ -26,6 +26,7 @@ import {
   sourceText,
   validateNotebook,
 } from "./ipynb.js";
+import type { JobCode } from "./jobs.js";
 import {
   createKernelSessions,
   type KernelInfo,
@@ -81,6 +82,14 @@ export interface RunHooks {
   input?(prompt: string, password: boolean): Promise<string>;
   /** The source is a script's code, or some lines of it (ADR-0073): what Python must know of the file first. */
   readonly script?: ScriptRun;
+  /** A job (ADR-0053 decision 4): what says that its time is over, in place of the time limit of a cell. */
+  readonly limit?: RunLimit;
+}
+
+export interface RunLimit {
+  readonly over: AbortSignal;
+  /** How long the code has to end by itself after it is interrupted. */
+  readonly graceMs: number;
 }
 
 export interface ScriptRun {
@@ -649,6 +658,23 @@ export function createNotebookService(options: NotebookServiceOptions) {
     });
   }
 
+  /** The code cells among the first `cells`, as a job runs them (jobs.ts). */
+  async function jobCode(path: string, cells: number): Promise<JobCode> {
+    const { target } = confine(path);
+    const notebook = parseNotebook(decode(await readBytes(target)));
+    if (cells < 1 || cells > notebook.cells.length)
+      throw refusal("not_found", "no cell at index {cellIndex}: the notebook has {count} cells", {
+        cellIndex: cells - 1,
+        count: notebook.cells.length,
+      });
+    const parts = notebook.cells
+      .slice(0, cells)
+      .filter((cell) => cell.cell_type === "code" && sourceText(cell).trim() !== "")
+      .map((cell) => ({ source: sourceText(cell) }));
+    if (parts.length === 0) throw refusal("rejected", "there is no code to run");
+    return { parts, kernel: wantedKernel(notebook.metadata) };
+  }
+
   function cancel(params: Methods["notebook.cancel"]["params"]): Record<string, never> {
     sessions.cancel(params.runId);
     return {};
@@ -670,6 +696,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     save,
     create,
     run,
+    jobCode,
     watch,
     cancel,
     input,

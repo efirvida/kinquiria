@@ -57,6 +57,8 @@ export interface LayoutTable {
   /** What ended lately (a task, a session of the agent, a review), for "For you". */
   readonly endedWork: string;
   readonly scriptSettings: string;
+  /** One file for each job: what it was, how it ended and what it printed (ADR-0053). */
+  readonly jobs: string;
   readonly environment: string;
   /** The packages the agent suggested for an environment, and what the person decided. */
   readonly packageProposals: string;
@@ -98,6 +100,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   scriptRuns: ".workbench/script-runs.jsonl",
   endedWork: ".workbench/ended-work.json",
   scriptSettings: ".workbench/scripts.json",
+  jobs: ".workbench/jobs",
   environment: ".workbench/environment.json",
   packageProposals: ".workbench/package-proposals.jsonl",
   citationKeys: ".workbench/citation-keys.json",
@@ -139,6 +142,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   scriptRuns: ".kinquiria/script-runs.jsonl",
   endedWork: ".kinquiria/ended-work.json",
   scriptSettings: ".kinquiria/scripts.json",
+  jobs: ".kinquiria/jobs",
   environment: ".kinquiria/environment.json",
   packageProposals: ".kinquiria/package-proposals.jsonl",
   citationKeys: ".kinquiria/citation-keys.json",

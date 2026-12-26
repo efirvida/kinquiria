@@ -392,7 +392,7 @@ function Contact() {
   );
 }
 
-const isPreparing = (task: Task) =>
+const isPreparing = (task: Task): task is Extract<Task, { kind: "embedding" }> =>
   task.kind === "embedding" &&
   task.phase === "embedding" &&
   (task.state === "queued" || task.state === "running");

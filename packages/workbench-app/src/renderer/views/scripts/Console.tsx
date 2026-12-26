@@ -1,9 +1,7 @@
-import { settleText } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { imageOf } from "../../outputs/Figure";
-import { longText } from "../../outputs/longtext";
-import { Ansi, Bundle, ErrorOutput } from "../../outputs/Outputs";
+import { ErrorOutput, PrintedOutput } from "../../outputs/Outputs";
 import { baseName } from "../../outputs/types";
 import { Icon } from "../../ui/Icon";
 import { clock } from "../../ui/when";
@@ -11,9 +9,6 @@ import { StdinField } from "../analysis/StdinField";
 import { duration } from "../notebook/runrecord";
 import type { Entry, Output } from "./consoles";
 import { failingLine } from "./failure";
-
-const textOf = (value: unknown): string | undefined =>
-  typeof value === "string" ? value : Array.isArray(value) ? value.join("") : undefined;
 
 /** What the code printed. A figure is in Results, and not here. */
 function Printed({
@@ -55,20 +50,8 @@ function Printed({
       </div>
     );
   }
-  const stream = output.output_type === "stream";
-  if (!stream && imageOf(output.data) !== undefined) return null;
-  const text = stream ? settleText(textOf(output.text) ?? "") : textOf(output.data["text/plain"]);
-  if (text !== undefined)
-    return (
-      <pre className={stream && output.name === "stderr" ? "nb-stderr" : undefined}>
-        <Ansi text={longText(text).text.replace(/\n$/, "")} />
-      </pre>
-    );
-  if (stream) return null;
-  return (
-    <div className="an-error">
-      <Bundle data={output.data} metadata={output.metadata} cell={0} />
-    </div>
+  return output.output_type !== "stream" && imageOf(output.data) !== undefined ? null : (
+    <PrintedOutput output={output} />
   );
 }
 

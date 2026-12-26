@@ -231,6 +231,7 @@ const isAgent = (name: string) =>
 const needsKernel = (name: string) =>
   name.startsWith("scripts.") ||
   name.startsWith("console.") ||
+  name.startsWith("jobs.") ||
   [
     "notebook.cancel",
     "notebook.input",
@@ -2056,6 +2057,21 @@ test("every script and console method's real response and every console event pa
         tags: [],
       });
       await exercise("scripts.runs", { path });
+      const { id } = (await exercise("jobs.start", {
+        path,
+        name: "Long one",
+        maxSeconds: 60,
+        graceSeconds: 1,
+      })) as { id: string };
+      await exercise("jobs.stop", { id });
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const { job } = (await exercise("jobs.read", { id })) as { job: { state: string } };
+        if (job.state !== "running") break;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      await exercise("jobs.list", { path });
+      await exercise("jobs.forget", { id });
+      await until("jobs.changed");
       await exercise("console.read", { console });
       await exercise("console.complete", { console, source: "pri", cursor: 3 });
       await exercise("console.help", { console, source: "print", cursor: 5 });
@@ -2065,11 +2081,11 @@ test("every script and console method's real response and every console event pa
       await exercise("console.shutdown", { console });
       await exercise("console.clear", { console });
       await until("console.cleared");
-      const ours = (name: string) => name.startsWith("scripts.") || name.startsWith("console.");
+      const ours = (name: string) => /^(scripts|console|jobs)\./.test(name);
       assert.deepEqual(
         [...seen].filter(ours).sort(),
         Object.keys(METHODS).filter(ours).sort(),
-        "every script and console method is exercised",
+        "every method of the scripts, their consoles and the jobs is exercised",
       );
       assert.deepEqual(
         [...new Set(events.map((event) => event.event))].filter(ours).sort(),

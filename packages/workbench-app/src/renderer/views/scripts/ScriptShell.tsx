@@ -11,6 +11,7 @@ import type { Caret, TextEditorHandle } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { Dock, type DockTab } from "../analysis/Dock";
+import { JobDialog, Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
 import { whereMenu, whereNote } from "../analysis/placeMenus";
@@ -173,7 +174,8 @@ export function ScriptShell({
     else control.want("runAll");
   };
 
-  const [dialog, setDialog] = useState<"arguments" | "runs">();
+  const [jobsStarted, setJobsStarted] = useState(0);
+  const [dialog, setDialog] = useState<"arguments" | "runs" | "job">();
   const [draft, setDraft] = useState<Draft>();
   const ask = (task: string | undefined) => {
     onDockTab("agent");
@@ -203,6 +205,7 @@ export function ScriptShell({
     runBlock: (goOn) => fromMenu(goOn ? "blockAndGoOn" : "block"),
     runSelection: () => fromMenu("selection"),
     cleanRun: () => void cleanRun(),
+    asJob: () => setDialog("job"),
     arguments: () => setDialog("arguments"),
     asNotebook: async () => {
       setFailure(undefined);
@@ -405,6 +408,7 @@ export function ScriptShell({
             state={kernelState}
             className={plots.length > 0 ? "an-vars" : undefined}
           />
+          <Jobs key={path} path={path} of="script" started={jobsStarted} />
         </Results>
       </Dock>
       {createPortal(
@@ -417,6 +421,18 @@ export function ScriptShell({
               onClose={(saved) => {
                 setDialog(undefined);
                 if (saved) kept.reload();
+              }}
+            />
+          )}
+          {dialog === "job" && (
+            <JobDialog
+              path={path}
+              ready={() => documents.saved(path)}
+              onClose={(started) => {
+                setDialog(undefined);
+                if (!started) return;
+                setJobsStarted((many) => many + 1);
+                onDockTab("results");
               }}
             />
           )}

@@ -2940,13 +2940,6 @@
     "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
   },
   {
-    "screen": "notebook menu-run",
-    "item": "menuitem \"Run this cell as a job…\" in menu \"Ways to run\" {} icons=[\"i-clock\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision-4",
-    "reason": "Not built: a run cannot be sent to a job of its own yet."
-  },
-  {
     "screen": "notebook no-environment",
     "item": "button \"Restart kernel\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-refresh\"]",
     "kind": "missing",
@@ -3687,13 +3680,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
     "reason": "Send waits while the agent waits for the answer; the mockup draws the button at rest."
-  },
-  {
-    "screen": "script menu-run",
-    "item": "menuitem \"Run as a job…\" in menu \"Ways to run\" {} icons=[\"i-clock\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision-4",
-    "reason": "Not built: a run cannot be sent to a job of its own yet."
   },
   {
     "screen": "script note",

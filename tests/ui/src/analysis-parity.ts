@@ -1,18 +1,19 @@
 import { proposePackages } from "../../../packages/harness/dist/index.js";
 import { rmSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { AgentScript, LibraryApp } from "./library-app.ts";
 import { FIT_PATH, SCRIPT_PATH, seedNotebookKeysParity, seedNotebookOutputParity, seedNotebookParity, startNotebookParity } from "./notebook-parity.ts";
 
 /** The states of notebook.html (its address after `#`; `keys-dialog` is `#keys`) that the application can reach. */
 export const NOTEBOOK_STATES = [
-  "agent", "ask", "ask-edit", "variables", "details", "complete", "help", "running", "stopped", "conflict", "restart", "restart-run", "restart-clear", "shutdown", "note", "keys-dialog", "blank", "no-environment",
+  "agent", "ask", "ask-edit", "variables", "details", "complete", "help", "running", "stopped", "conflict", "restart", "restart-run", "restart-clear", "shutdown", "job", "note", "keys-dialog", "blank", "no-environment",
   "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell",
 ] as const;
 /** The states of analysis.html that the application can reach. */
-export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "note", "variables", "agent", "ask", "ask-edit", "ask-moved"] as const;
+export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "job", "jobs", "note", "variables", "agent", "ask", "ask-edit", "ask-moved"] as const;
 /** The states of environments.html that the application can reach. */
 export const ENVIRONMENT_STATES = ["details", "add", "adding", "new", "installing", "offline", "failed", "no-pixi"] as const;
 
@@ -99,6 +100,26 @@ export async function withShortIdle(act: () => Promise<void>): Promise<void> {
   }
 }
 
+/** The three jobs of analysis.html#jobs: one that runs, one that finished and one that reached its limit. */
+async function seedJobs(app: LibraryApp): Promise<void> {
+  const folder = layoutPath(app.fixture.projectDir, "jobs");
+  await mkdir(folder, { recursive: true });
+  const file = join(app.fixture.projectDir, SCRIPT_PATH);
+  const text = await readFile(file, "utf8");
+  const files = [1, 2, 3].map((batch) => ({ path: `data/sweep-B${batch}.csv`, bytes: 800_000 }));
+  const ended = [
+    { id: "J-00000001", name: "Fatigue sweep, B1 to B3", state: "finished", seconds: 8040, cpuSeconds: 7740, peakRssKb: 1_171_875, files, printed: "B1: 46 coupons\nB2: 44 coupons\nB3: 45 coupons\n" },
+    { id: "J-00000002", name: "Mesh of the scarf joint", state: "limit", seconds: 7200, cpuSeconds: 7080, peakRssKb: 3_027_343, files: files.slice(0, 2), printed: "level 1: 12 400 elements\nlevel 2: 48 900 elements\n" },
+  ];
+  for (const [at, { printed, ...job }] of ended.entries())
+    await writeFile(join(folder, `${job.id}.json`), JSON.stringify({ job: { ...job, path: SCRIPT_PATH, at: new Date(Date.now() - (at + 1) * 86_400_000).toISOString(), maxSeconds: 7200 }, outputs: [{ output_type: "stream", name: "stdout", text: printed }] }));
+  // The one that runs has this text; the page then shows the script as it was.
+  await writeFile(file, "# WAIT\n");
+  const { id } = (await app.call("jobs.start", { path: SCRIPT_PATH, name: "Bootstrap of the interval", maxSeconds: 7200, graceSeconds: 60 })) as { id: string };
+  await expect.poll(async () => ((await app.call("jobs.read", { id })) as { outputs: unknown[] }).outputs.length).toBe(1);
+  await writeFile(file, text);
+}
+
 /** Before the page opens: the project of the state. */
 export async function seedAnalysis(app: LibraryApp, screen: string): Promise<void> {
   if (screen.startsWith("environments")) {
@@ -112,6 +133,7 @@ export async function seedAnalysis(app: LibraryApp, screen: string): Promise<voi
   if (screen.startsWith("script")) {
     await seedNotebookParity(app);
     await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: true });
+    if (screen === "script jobs") await seedJobs(app);
     return;
   }
   if (screen === "notebook output") {
@@ -183,7 +205,11 @@ export async function driveScript(page: Page, state: string): Promise<void> {
   else if (state === "shutdown") await menu(page, "Where this runs", "Stop and free the memory…");
   else if (state === "restart-run") await menu(page, "Ways to run", "Run the file from a clean start…");
   else if (state === "arguments") await menu(page, "Ways to run", "Arguments and folder…");
-  else if (state === "runs") {
+  else if (state === "job") await menu(page, "Ways to run", "Run as a job…");
+  else if (state === "jobs") {
+    await expect(dock(page).getByRole("article")).toHaveCount(3);
+    await dock(page).getByRole("article").last().scrollIntoViewIfNeeded();
+  } else if (state === "runs") {
     await menu(page, "More", "Runs of this file…");
     await expect(page.getByRole("table", { name: "Runs" }).locator("tbody tr").first()).toBeVisible();
   } else if (state.startsWith("menu-")) await menu(page, { new: "New", run: "Ways to run", where: "Where this runs", more: "More" }[state.slice(5)]!);
@@ -266,6 +292,7 @@ export async function driveNotebook(page: Page, app: LibraryApp, state: string):
   else if (state === "restart-run") await menu(page, "Ways to run", "Restart and run all…");
   else if (state === "restart-clear") await menu(page, "Where this runs", "Restart and clear outputs…");
   else if (state === "shutdown") await menu(page, "Where this runs", "Stop and free the memory…");
+  else if (state === "job") await menu(page, "Ways to run", "Run this cell as a job…");
   else if (state === "note") {
     await second.getByRole("button", { name: "Make a note" }).click();
     await expect(page.getByRole("dialog", { name: "New note" })).toBeVisible();

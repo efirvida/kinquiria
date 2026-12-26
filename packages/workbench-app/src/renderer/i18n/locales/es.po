@@ -272,6 +272,11 @@ msgstr "{0, plural, one {# figura} other {# figuras}}"
 msgid "{0, plural, one {# file could not be read:} other {# files could not be read:}}"
 msgstr "{0, plural, one {No se pudo leer # archivo:} other {No se pudieron leer # archivos:}}"
 
+#. placeholder {0}: files.length
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "{0, plural, one {# file} other {# files}}"
+msgstr "{0, plural, one {# archivo} other {# archivos}}"
+
 #. placeholder {0}: data.twice
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# found twice} other {# found twice}}"
@@ -2797,6 +2802,10 @@ msgstr "{present, plural, one {está #} other {están #}}"
 msgid "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
 msgstr "{problems, plural, one {Compilación fallida, # problema} other {Compilación fallida, # problemas}}"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "{processor} of processor, {most}"
+msgstr "{processor} de procesador, {most}"
+
 #: src/renderer/views/settings/About.tsx
 msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
 msgstr "{PRODUCT_NAME}: de la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
@@ -3024,6 +3033,10 @@ msgstr "{stayed, plural, one {# término se queda en el proyecto hasta que lo re
 msgid "{steep}, as a power"
 msgstr "{steep}, como potencia"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "{stem}, cell {cell}"
+msgstr "{stem}, celda {cell}"
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "{steps, plural, one {# step} other {# steps}}"
@@ -3096,6 +3109,10 @@ msgstr "{to} ya es una etiqueta, en {file}, línea {line}"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "{took}, {count}, {all}"
+msgstr "{took}, {count}, {all}"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{tool} stopped after {time} s. No new PDF was made."
@@ -3658,6 +3675,10 @@ msgstr "0 son todas las obras"
 msgid "1 cell holds more than one row; the number in brackets says how many."
 msgstr "1 celda tiene más de una fila; el número entre paréntesis dice cuántas."
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "1 day"
+msgstr "1 día"
+
 #: src/renderer/outputs/Outputs.tsx
 msgid "1 more line."
 msgstr "1 línea más."
@@ -3674,17 +3695,45 @@ msgstr "Respondió 1 fuente"
 msgid "1 work could be this file"
 msgstr "1 obra podría ser este archivo"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "10 seconds"
+msgstr "10 segundos"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "2 hours"
+msgstr "2 horas"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "2 spaces"
 msgstr "2 espacios"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "3 days"
+msgstr "3 días"
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "3 files"
 msgstr "3 archivos"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "30 minutes"
+msgstr "30 minutos"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "4 spaces"
 msgstr "4 espacios"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "5 minutes"
+msgstr "5 minutos"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "60 seconds"
+msgstr "60 segundos"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "8 hours"
+msgstr "8 horas"
 
 #: src/renderer/views/agent/StartPage.tsx
 msgid "A .bib file or a folder of PDFs"
@@ -3870,6 +3919,14 @@ msgstr "Una función"
 #: src/renderer/i18n/server-sentences.ts
 msgid "a highlight has no text; make it a note"
 msgstr "un resaltado no tiene texto; conviértelo en una nota"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "A job goes on in the background until you close the application, even if you close this file. It starts clean: it does not see the variables you have now."
+msgstr "Un trabajo sigue en segundo plano hasta que cierres la aplicación, aunque cierres este archivo. Empieza limpio: no ve las variables que tienes ahora."
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "A job goes on in the background until you close the application, even if you close this notebook. It starts clean and runs the cells above first: it does not see the variables you have now."
+msgstr "Un trabajo sigue en segundo plano hasta que cierres la aplicación, aunque cierres este cuaderno. Empieza limpio y ejecuta antes las celdas de arriba: no ve las variables que tienes ahora."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "A judge"
@@ -6175,6 +6232,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/agent/WorkRows.tsx
+#: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -9183,6 +9241,7 @@ msgstr "Datos del archivo"
 msgid "Facts, free to reuse"
 msgstr "Datos de libre uso"
 
+#: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "failed"
 msgstr "con error"
@@ -9339,6 +9398,10 @@ msgstr "Archivos de arriba"
 #: src/renderer/views/files/Groups.tsx
 msgid "Files below"
 msgstr "Archivos de abajo"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Files of {name}"
+msgstr "Archivos de {name}"
 
 #: src/renderer/views/files/Groups.tsx
 msgid "Files on the left"
@@ -9572,6 +9635,10 @@ msgstr "Terminar la actualización"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Finish updating this project"
 msgstr "Termina de actualizar este proyecto"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "finished"
+msgstr "terminado"
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Finished"
@@ -11316,6 +11383,10 @@ msgstr "No responde. Revisa la dirección."
 msgid "It does not apply"
 msgstr "No corresponde"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "It failed after {took}."
+msgstr "Falló después de {took}."
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "It failed."
 msgstr "Falló."
@@ -11489,6 +11560,14 @@ msgstr "La supera"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "It ran at {at} and found {found} works. The same search again will probably find the same, and it uses the model once more."
 msgstr "Se hizo a las {at} y encontró {found} trabajos. Lo más probable es que la misma búsqueda encuentre lo mismo, y vuelve a usar el modelo."
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "It reached its limit of {limit}."
+msgstr "Llegó a su límite de {limit}."
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "It reached its limit of {limit}. What it had written is kept."
+msgstr "Llegó a su límite de {limit}. Lo que había escrito se conserva."
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It read the titles and the abstracts."
@@ -11738,6 +11817,22 @@ msgstr "Sus palabras ya no están en el texto."
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Its works appear here once the review starts."
 msgstr "Sus trabajos aparecen aquí cuando empieza la revisión."
+
+#: src/renderer/views/scripts/dialogs.tsx
+msgid "Job: {job}"
+msgstr "Trabajo: {job}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Job: {name}"
+msgstr "Trabajo: {name}"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Jobs of this notebook"
+msgstr "Trabajos de este cuaderno"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Jobs of this script"
+msgstr "Trabajos de este script"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Joined with {joined}. Change"
@@ -13429,6 +13524,7 @@ msgid "Monospace"
 msgstr "Monoespaciada"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -13700,6 +13796,7 @@ msgstr "Mi vista"
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -14665,6 +14762,10 @@ msgstr "No existe ese diálogo"
 #: src/renderer/i18n/server-sentences.ts
 msgid "no such environment"
 msgstr "No existe ese entorno"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "no such job"
+msgstr "no existe ese trabajo"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no such message in this session"
@@ -15752,6 +15853,10 @@ msgstr "Nada con esa palabra. Puedes escribirla igualmente en la búsqueda."
 msgid "nothing yet"
 msgstr "nada todavía"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Nothing yet."
+msgstr "Nada todavía."
+
 #: src/renderer/views/settings/Memory.tsx
 msgid "Nothing yet. The agent keeps here what you would not want to repeat."
 msgstr "Nada todavía. El agente guarda aquí lo que no querrías tener que repetir."
@@ -16294,6 +16399,10 @@ msgstr "Abrirlo"
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "Open it there"
 msgstr "Abrirlo allí"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Open its files"
+msgstr "Abrir sus archivos"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Open its PDF"
@@ -18490,6 +18599,10 @@ msgstr "¿Ejecutar la {cell} de {name}?"
 msgid "run {count}"
 msgstr "ejecución {count}"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Run {file} as a job"
+msgstr "Ejecutar {file} como trabajo"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run {name}?"
 msgstr "¿Ejecutar {name}?"
@@ -18511,6 +18624,11 @@ msgstr "Ejecutar todo"
 msgid "Run all above"
 msgstr "Ejecutar todas las anteriores"
 
+#: src/renderer/views/notebook/menus.ts
+#: src/renderer/views/scripts/menus.ts
+msgid "Run as a job…"
+msgstr "Ejecutar como trabajo…"
+
 #: src/renderer/views/scripts/menus.ts
 msgid "Run block and go on"
 msgstr "Ejecutar el bloque y seguir"
@@ -18522,6 +18640,10 @@ msgstr "Ejecutar la celda"
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Run cell (Ctrl+Enter)"
 msgstr "Ejecutar la celda (Ctrl+Enter)"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Run cell {cell} as a job"
+msgstr "Ejecutar la celda {cell} como trabajo"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Run cell and add one below"
@@ -18612,6 +18734,10 @@ msgstr "Ejecutar esta celda"
 msgid "Run this cell and all below"
 msgstr "Ejecutar esta celda y las siguientes"
 
+#: src/renderer/views/notebook/menus.ts
+msgid "Run this cell as a job…"
+msgstr "Ejecutar esta celda como trabajo…"
+
 #: src/renderer/setup/IsolationSteps.tsx
 msgid "Run this in a terminal and come back:"
 msgstr "Ejecuta esto en una terminal y vuelve:"
@@ -18621,6 +18747,7 @@ msgstr "Ejecuta esto en una terminal y vuelve:"
 msgid "Run this in a terminal:"
 msgstr "Ejecuta esto en una terminal:"
 
+#: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "running"
@@ -20267,10 +20394,22 @@ msgstr "Empezar desde"
 msgid "Start import"
 msgstr "Empezar a importar"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Start the job"
+msgstr "Iniciar el trabajo"
+
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Start the review"
 msgstr "Empezar la revisión"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Started {at}. It stops at {end} at the latest, in {rest}."
+msgstr "Empezó: {at}. Se detiene como muy tarde a las {end}, en {rest}."
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Started {at}. Its time is over, and it is saving what it has."
+msgstr "Empezó: {at}. Se le acabó el tiempo y está guardando lo que tiene."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Starts with this reference as context"
@@ -20370,6 +20509,14 @@ msgstr "Parar un kernel inactivo tras"
 msgid "Stop and free the memory…"
 msgstr "Parar y liberar la memoria…"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Stop it at the latest after"
+msgstr "Detenerlo como muy tarde después de"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Stop the job"
+msgstr "Detener el trabajo"
+
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Stop the kernel?"
 msgstr "¿Parar el kernel?"
@@ -20378,6 +20525,7 @@ msgstr "¿Parar el kernel?"
 msgid "Stop: nothing is running"
 msgstr "Parar: no se está ejecutando nada"
 
+#: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "stopped"
@@ -20745,6 +20893,10 @@ msgstr "Quitar de esta lista. La carpeta se queda."
 #: src/renderer/views/agent/Attach.tsx
 msgid "Take out {name}"
 msgstr "Quitar {name}"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "Take out of the list"
+msgstr "Quitar de la lista"
 
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Take the new one"
@@ -21324,6 +21476,10 @@ msgstr "La aplicación necesita bubblewrap. Está instalado, pero el sistema no 
 msgid "The application of your system"
 msgstr "La aplicación de tu sistema"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "The application was closed while it ran."
+msgstr "La aplicación se cerró mientras se ejecutaba."
+
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "The application was closed while they were reading."
 msgstr "La aplicación se cerró mientras leían."
@@ -21699,6 +21855,10 @@ msgstr "El archivo solo cambia si aceptas."
 msgid "The file could not be deleted"
 msgstr "No se ha podido eliminar el archivo"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "The file could not be saved, and a job runs what is saved."
+msgstr "No se pudo guardar el archivo, y un trabajo ejecuta lo que está guardado."
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "The file could not be written"
 msgstr "No se ha podido escribir el archivo"
@@ -21871,6 +22031,10 @@ msgstr "Se leyeron los títulos del texto. Puede que tenga otro nombre."
 #: src/renderer/views/map/nodes.tsx
 msgid "The image could not be shown: {error}"
 msgstr "La imagen no se pudo mostrar: {error}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The job is running. Stop it first."
+msgstr "El trabajo se está ejecutando. Detenlo primero."
 
 #: src/renderer/views/files/check/words.ts
 msgid "The journal asks for one."
@@ -23122,6 +23286,10 @@ msgstr "No hay una afirmación aceptada {id} en este proyecto."
 msgid "there is no checklist to look for"
 msgstr "No hay ninguna lista de comprobación que buscar"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "there is no code to run"
+msgstr "no hay código que ejecutar"
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "There is no download for this computer"
 msgstr "No hay descarga para este equipo"
@@ -23587,6 +23755,10 @@ msgstr "Esta es una comprobación anterior. Solo se puede leer."
 msgid "This is more than the agent gets at the start of a conversation. It looks for the rest when it needs it: write first what matters most, or make it shorter."
 msgstr "Esto es más de lo que el agente recibe al empezar una conversación. El resto lo busca cuando lo necesita: escribe primero lo más importante, o acórtalo."
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "This is not a code cell"
+msgstr "Esta no es una celda de código"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "this is not a copy to review"
 msgstr "Esto no es una copia para revisar"
@@ -24041,6 +24213,10 @@ msgstr "Tiempo máximo de una celda"
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Time limits"
 msgstr "Límites de tiempo"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "time to finish"
+msgstr "tiempo para terminar"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "times"
@@ -24500,7 +24676,7 @@ msgstr "hasta"
 msgid "Up to {0} works from each source"
 msgstr "Hasta {0} obras de cada fuente"
 
-#. placeholder {0}: import type { Methods, Task } from "@kinquiria/workbench-server/protocol"; import type { MessageDescriptor } from "@lingui/core"; import { msg, plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { SetupItem } from "../../setup/SetupItem"; import { useSetup } from "../../setup/useSetup"; import { Icon } from "../../ui/Icon"; import { Advanced, Block, KeyFields, keyFrom, More, PageHead, Say, SetDialog, Subject, TextSetting, } from "./page"; import { useSettings } from "./shared"; import { useWork } from "./useWork"; type Credential = Methods["sources.credentials.list"]["result"]["credentials"][number]; interface Service { readonly name: string; readonly covers: MessageDescriptor; /** Which key it takes, if any. */ readonly key?: Credential["name"]; /** It answers without its key, more slowly. */ readonly open?: true; /** What a service with no key saved says, when it is not the usual. */ readonly needs?: MessageDescriptor; /** The connector its test asks; full texts have none. */ readonly connector?: string; readonly licence: MessageDescriptor; readonly wait: string; } const YOURS = msg`Licence of your institution`; const SERVICES: readonly Service[] = [ { name: "OpenAlex", covers: msg`All fields`, key: "OPENALEX_API_KEY", open: true, connector: "openalex", licence: msg({ message: "CC0" }), wait: "150 ms", }, { name: "Crossref", covers: msg`DOIs and publishers’ records`, connector: "crossref", licence: msg`Facts, free to reuse`, wait: "100 ms", }, { name: "arXiv", covers: msg`Preprints in physics, mathematics and computing`, connector: "arxiv", licence: msg`CC0 for the records`, wait: "3 s", }, { name: "Semantic Scholar", covers: msg`All fields, with citations`, key: "SEMANTIC_SCHOLAR_API_KEY", open: true, connector: "semanticscholar", licence: msg({ message: "ODC-BY" }), wait: "1.1 s", }, { name: "PubMed", covers: msg`Medicine and life sciences`, key: "NCBI_API_KEY", open: true, connector: "pubmed", licence: msg`NLM terms`, wait: "340 ms", }, { name: "IEEE Xplore", covers: msg`Engineering and computing`, key: "IEEE_XPLORE_API_KEY", connector: "ieee", licence: msg`Licence of your key`, wait: "500 ms", }, { name: "Web of Science", covers: msg`All fields`, key: "WOS_API_KEY", needs: msg`needs a key from your institution`, connector: "wos", licence: YOURS, wait: "1 s", }, { name: "Scopus", covers: msg`All fields`, key: "SCOPUS_API_KEY", needs: msg`needs a key from your institution`, connector: "scopus", licence: YOURS, wait: "500 ms", }, { name: "Springer Open Access", covers: msg`Open full texts`, key: "SPRINGER_OA_API_KEY", licence: msg`CC BY, by article`, wait: "—", }, ]; type Tested = { good: true } | { good: false; reason: string; refused: boolean }; /** One request to the service, only when the person asks for it. */ function useTest() { const { t } = useLingui(); const bridge = useBridge(); return async ({ connector, name }: Service): Promise<Tested> => { if (connector === undefined) return { good: true }; const answer = await bridge.request("discover.search", { query: "test", providers: [connector], limit: 1, }); const entry = answer.perProvider[0]; if (entry?.status === "ok") return { good: true }; const reason = entry?.reason ?? ""; // The service itself said no to the key; anything else says nothing about the key. const refused = /\b40[13]\b/.test(reason); return { good: false, refused, reason: refused ? t`${name} refused the key.` : entry?.status === "offline" ? t`There is no network, so nothing was sent.` : entry?.status === "inactive_no_key" ? t`It needs a key.` : reason || t`${name} did not answer.`, }; }; } function KeyDialog({ service, onClose, onChanged, }: { service: Service & { key: Credential["name"] }; onClose(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); // The test is a search, which needs a project. const { closed } = useSettings(); const tests = service.connector !== undefined && !closed; const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string>(); const save = async (form: HTMLFormElement) => { const credential = keyFrom(form); if (credential === undefined) return setProblem(t`Write the key, or the name of the variable that has it.`); setBusy(true); setProblem(undefined); try { await bridge.request("sources.credentials.set", { name: service.key, credential }); const answer = tests ? await test(service) : undefined; if (answer === undefined || answer.good || !answer.refused) return onClose(); await bridge.request("sources.credentials.clear", { name: service.key }); setProblem(t`${answer.reason} The key was not kept.`); } catch (error) { setProblem(messageOf(error)); } finally { setBusy(false); onChanged(); } }; return ( <SetDialog id="dlg-key" title={<Trans>Key for {service.name}</Trans>} onClose={onClose}> <form onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget); }} > <KeyFields first describedBy="src-key-note" /> <p className="meta result-line" id="src-key-note"> <Trans> Kept in a file only you can read. The agent can see that a key exists, never the key. </Trans> </p> <Say bad>{problem}</Say> <div className="dialog-actions"> <button className="btn" type="button" onClick={onClose}> <Trans>Cancel</Trans> </button> <button className="btn btn-primary" type="submit" disabled={busy}> {tests ? <Trans>Test and save</Trans> : <Trans>Save</Trans>} </button> </div> </form> </SetDialog> ); } function ServiceRow({ service, credential, onKey, onChanged, }: { service: Service; credential: Credential | undefined; onKey(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); const { closed } = useSettings(); const [said, setSaid] = useState<{ text: string; bad: boolean }>(); const { name, key, open } = service; const has = credential?.set === true; // A variable was named and it is not there now. const lost = !has && credential?.environment ? credential.environment : undefined; const access = key === undefined ? t`no key needed` : has ? credential?.environment ? t`key in ${credential.environment}` : t`key saved` : open ? t`works without a key, with lower limits` : service.needs ? t(service.needs) : t`needs a key`; const act = (work: () => Promise<{ text: string; bad: boolean }>) => { setSaid(undefined); work().then(setSaid, (error: unknown) => setSaid({ text: messageOf(error), bad: true })); }; const usable = open || key === undefined || has; return ( <li> <div className="grow"> <p className="row-title">{name}</p> <p className="meta"> {lost === undefined ? ( `${t(service.covers)} · ${access}` ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>The variable {lost} is empty, so its key is not used.</Trans> </span> )} </p> <Say bad={said?.bad ?? false}>{said?.text}</Say> </div> <div className="acts"> {!usable && ( <button className="btn btn-sm" type="button" aria-label={lost ? t`Replace the key for ${name}` : t`Add a key for ${name}`} onClick={onKey} > {lost ? <Trans>Replace the key…</Trans> : <Trans>Add a key…</Trans>} </button> )} {(usable || lost !== undefined) && ( <More name={name} rows={() => [ ...(usable && service.connector !== undefined && !closed ? [ { label: t`Test`, icon: "plug" as const, run: () => act(async () => { const answer = await test(service); return answer.good ? { text: t`Tested now: it works.`, bad: false } : { text: answer.reason, bad: true }; }), }, ] : []), ...(usable && key !== undefined ? [ { label: has ? t`Replace the key…` : t`Add a key…`, icon: "key" as const, run: onKey, }, ] : []), ...(key !== undefined && (has || lost !== undefined) ? [ { label: t`Remove the key`, icon: "trash" as const, run: () => act(async () => { await bridge.request("sources.credentials.clear", { name: key }); onChanged(); return { text: open ? t`Key removed.` : t`Key removed. This service is not used until you add one.`, bad: false, }; }), }, ] : []), ]} /> )} </div> </li> ); } function Services() { const { t } = useLingui(); const saved = useRequest("sources.credentials.list", {}); const [asked, setAsked] = useState<Service>(); return ( <Block id="services" title={t`Search services`} shared note={ <Trans> The agent and Discover search these. Nothing enters your library until you accept it. </Trans> } > <Say bad>{saved.error}</Say> <ul className="rows card" aria-label={t`Search services`}> {SERVICES.map((service) => ( <ServiceRow key={service.name} service={service} credential={saved.data?.credentials.find(({ name }) => name === service.key)} onKey={() => setAsked(service)} onChanged={saved.reload} /> ))} </ul> {asked?.key !== undefined && ( <KeyDialog service={{ ...asked, key: asked.key }} onClose={() => setAsked(undefined)} onChanged={saved.reload} /> )} </Block> ); } function Contact() { const { t } = useLingui(); return ( <Block id="contact" title={t`Contact email`} shared> <div className="card rows"> <TextSetting name="sources.contactEmail" id="contact-mail" type="email" label={t`Your email`} note={ <Trans> OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them. </Trans> } refusal={t`This is not an email address. It was not saved.`} /> </div> </Block> ); } const isPreparing = (task: Task) => task.kind === "embedding" && task.phase === "embedding" && (task.state === "queued" || task.state === "running"); function SearchIndex() { const { t, i18n } = useLingui(); const bridge = useBridge(); const setup = useSetup(); const index = useRequest("settings.index", {}); const tasks = useRequest("tasks.list", {}); const { busy, problem, run } = useWork(); useEvent("task.updated", ({ task }) => { if (task.kind !== "embedding") return; tasks.reload(); if (task.state !== "queued" && task.state !== "running") index.reload(); }); const { data } = index; const missing = data?.outOfDate ?? 0; const full = data?.fullText ?? 0; const abstract = data?.abstractOnly ?? 0; const preparing = tasks.data?.tasks.find(isPreparing); const embedding = data?.embedding; const done = i18n.number(preparing?.progress?.done ?? embedding?.embedded ?? 0); const total = i18n.number(preparing?.progress?.total ?? embedding?.chunks ?? 0); const on = setup.found.data; return ( <Block id="index" title={t`Search in your library`}> <ul className="rows card" aria-label={t`Search in your library`}> <li> <div className="grow"> <p className="row-title"> <Trans>Search index</Trans> </p> <p className="meta"> {busy ? ( <Trans>Rebuilding. Search goes on working meanwhile.</Trans> ) : data === undefined ? ( (index.error ?? <Trans>Reading the search index…</Trans>) ) : data.status !== "available" || data.state === undefined ? ( data.reason ) : data.state === "not_built" ? ( <Trans>Not made yet.</Trans> ) : missing > 0 ? ( <span className="warn-line"> <Icon name="alert" /> <span> {plural(missing, { one: "Out of date: # reference is not in it yet, so a search can miss it.", other: "Out of date: # references are not in it yet, so a search can miss them.", })} </span> </span> ) : ( <Trans> Up to date. {plural(full, { one: "# reference", other: "# references" })} with full text, {abstract} with the abstract only. </Trans> )} </p> <Say bad>{problem}</Say> </div> <div className="acts"> {data?.state !== undefined && ( <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void run(() => bridge.request("settings.index.rebuild", {})).then(index.reload) } > <Trans>Rebuild</Trans> </button> )} </div> </li> {on !== undefined && ( <SetupItem id="meaning" on={on} setup={setup} ready={ preparing && ( <> <Trans> Preparing {done} of {total} passages. Those not ready yet are found by their words only. </Trans>{" "} <button className="btn btn-ghost btn-sm" type="button" onClick={() => void run(() => bridge.request("settings.index.embed.cancel", { taskId: preparing.id }), ).then(tasks.reload) } > <Trans>Stop</Trans> </button> </> ) } /> )} </ul> </Block> ); } function Terms() { const { t } = useLingui(); return ( <Subject id="terms" label={t`Terms and limits of each service`}> <div className="tbl"> <table className="table is-wrap" aria-label={t`Terms and limits`}> <colgroup> <col style={{ width: "190px" }} /> <col /> <col style={{ width: "110px" }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Service</Trans> </th> <th scope="col"> <Trans>Licence of its data</Trans> </th> <th scope="col"> <Trans>Wait between</Trans> </th> </tr> </thead> <tbody> {SERVICES.map(({ name, licence, wait }) => ( <tr key={name}> <td>{name}</td> <td>{t(licence)}</td> <td>{wait}</td> </tr> ))} </tbody> </table> </div> </Subject> ); } function PublisherRules() { const { t } = useLingui(); const bridge = useBridge(); const { data, error } = useRequest("library.fullTexts.rules", {}); const { problem, run } = useWork(); const own = data?.own ?? []; const bad = own.filter((rule) => rule.problem !== undefined).length; const included = data?.included ?? 0; const good = own.length - bad; const hint = [ t`${included} included`, ...(good > 0 ? [t`${good} yours`] : []), ...(bad > 0 ? [t`${bad} with an error`] : []), ].join(", "); const open = (path?: string) => void run(() => desktop(bridge).request("shell.openRules", path === undefined ? {} : { path })); return ( <Subject id="publishers" label={t`Publisher rules`} hint={data && hint}> <p className="meta"> <Trans> They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files. </Trans> </p> <Say bad>{problem ?? error}</Say> {own.length > 0 && ( <ul className="rows card" aria-label={t`Your publisher rules`}> {own.map((rule) => { const file = rule.path.replace(/^.*[\\/]/, ""); const where = rule.scope === "project" ? t`Only for this project` : t`For every project`; return ( <li key={rule.path}> <div className="grow"> <p className="row-title">{file}</p> <p className="meta"> {rule.problem === undefined ? ( [where, rule.name].filter(Boolean).join(" · ") ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>Not used: {rule.problem}</Trans> </span> )} </p> </div> {isDesktop() && ( <div className="acts"> <button className="btn btn-sm btn-ghost" type="button" aria-label={t`Open file ${file}`} onClick={() => open(rule.path)} > <Trans>Open file</Trans> </button> </div> )} </li> ); })} </ul> )} {isDesktop() ? ( <div className="adv-foot"> <button className="btn btn-sm" type="button" onClick={() => open()}> <Icon name="folder-open" /> <Trans>Open the folder</Trans> </button> </div> ) : ( data && <p className="meta mono">{data.folder}</p> )} </Subject> ); } /** Settings › Library and sources (settings-sources.html). */ export function Library() { const { t } = useLingui(); const { closed } = useSettings(); return ( <> <PageHead title={t`Library and sources`}> <Trans>Where papers are searched, and how your library is read and searched.</Trans> </PageHead> <Services /> <Contact /> {!closed && <SearchIndex />} <Advanced page="sources" hint={t`Terms, publisher rules`}> <Terms /> {!closed && <PublisherRules />} </Advanced> </> ); } 
+#. placeholder {0}: import type { Methods, Task } from "@kinquiria/workbench-server/protocol"; import type { MessageDescriptor } from "@lingui/core"; import { msg, plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { useState } from "react"; import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { desktop, isDesktop } from "../../bridge/native"; import { SetupItem } from "../../setup/SetupItem"; import { useSetup } from "../../setup/useSetup"; import { Icon } from "../../ui/Icon"; import { Advanced, Block, KeyFields, keyFrom, More, PageHead, Say, SetDialog, Subject, TextSetting, } from "./page"; import { useSettings } from "./shared"; import { useWork } from "./useWork"; type Credential = Methods["sources.credentials.list"]["result"]["credentials"][number]; interface Service { readonly name: string; readonly covers: MessageDescriptor; /** Which key it takes, if any. */ readonly key?: Credential["name"]; /** It answers without its key, more slowly. */ readonly open?: true; /** What a service with no key saved says, when it is not the usual. */ readonly needs?: MessageDescriptor; /** The connector its test asks; full texts have none. */ readonly connector?: string; readonly licence: MessageDescriptor; readonly wait: string; } const YOURS = msg`Licence of your institution`; const SERVICES: readonly Service[] = [ { name: "OpenAlex", covers: msg`All fields`, key: "OPENALEX_API_KEY", open: true, connector: "openalex", licence: msg({ message: "CC0" }), wait: "150 ms", }, { name: "Crossref", covers: msg`DOIs and publishers’ records`, connector: "crossref", licence: msg`Facts, free to reuse`, wait: "100 ms", }, { name: "arXiv", covers: msg`Preprints in physics, mathematics and computing`, connector: "arxiv", licence: msg`CC0 for the records`, wait: "3 s", }, { name: "Semantic Scholar", covers: msg`All fields, with citations`, key: "SEMANTIC_SCHOLAR_API_KEY", open: true, connector: "semanticscholar", licence: msg({ message: "ODC-BY" }), wait: "1.1 s", }, { name: "PubMed", covers: msg`Medicine and life sciences`, key: "NCBI_API_KEY", open: true, connector: "pubmed", licence: msg`NLM terms`, wait: "340 ms", }, { name: "IEEE Xplore", covers: msg`Engineering and computing`, key: "IEEE_XPLORE_API_KEY", connector: "ieee", licence: msg`Licence of your key`, wait: "500 ms", }, { name: "Web of Science", covers: msg`All fields`, key: "WOS_API_KEY", needs: msg`needs a key from your institution`, connector: "wos", licence: YOURS, wait: "1 s", }, { name: "Scopus", covers: msg`All fields`, key: "SCOPUS_API_KEY", needs: msg`needs a key from your institution`, connector: "scopus", licence: YOURS, wait: "500 ms", }, { name: "Springer Open Access", covers: msg`Open full texts`, key: "SPRINGER_OA_API_KEY", licence: msg`CC BY, by article`, wait: "—", }, ]; type Tested = { good: true } | { good: false; reason: string; refused: boolean }; /** One request to the service, only when the person asks for it. */ function useTest() { const { t } = useLingui(); const bridge = useBridge(); return async ({ connector, name }: Service): Promise<Tested> => { if (connector === undefined) return { good: true }; const answer = await bridge.request("discover.search", { query: "test", providers: [connector], limit: 1, }); const entry = answer.perProvider[0]; if (entry?.status === "ok") return { good: true }; const reason = entry?.reason ?? ""; // The service itself said no to the key; anything else says nothing about the key. const refused = /\b40[13]\b/.test(reason); return { good: false, refused, reason: refused ? t`${name} refused the key.` : entry?.status === "offline" ? t`There is no network, so nothing was sent.` : entry?.status === "inactive_no_key" ? t`It needs a key.` : reason || t`${name} did not answer.`, }; }; } function KeyDialog({ service, onClose, onChanged, }: { service: Service & { key: Credential["name"] }; onClose(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); // The test is a search, which needs a project. const { closed } = useSettings(); const tests = service.connector !== undefined && !closed; const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string>(); const save = async (form: HTMLFormElement) => { const credential = keyFrom(form); if (credential === undefined) return setProblem(t`Write the key, or the name of the variable that has it.`); setBusy(true); setProblem(undefined); try { await bridge.request("sources.credentials.set", { name: service.key, credential }); const answer = tests ? await test(service) : undefined; if (answer === undefined || answer.good || !answer.refused) return onClose(); await bridge.request("sources.credentials.clear", { name: service.key }); setProblem(t`${answer.reason} The key was not kept.`); } catch (error) { setProblem(messageOf(error)); } finally { setBusy(false); onChanged(); } }; return ( <SetDialog id="dlg-key" title={<Trans>Key for {service.name}</Trans>} onClose={onClose}> <form onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget); }} > <KeyFields first describedBy="src-key-note" /> <p className="meta result-line" id="src-key-note"> <Trans> Kept in a file only you can read. The agent can see that a key exists, never the key. </Trans> </p> <Say bad>{problem}</Say> <div className="dialog-actions"> <button className="btn" type="button" onClick={onClose}> <Trans>Cancel</Trans> </button> <button className="btn btn-primary" type="submit" disabled={busy}> {tests ? <Trans>Test and save</Trans> : <Trans>Save</Trans>} </button> </div> </form> </SetDialog> ); } function ServiceRow({ service, credential, onKey, onChanged, }: { service: Service; credential: Credential | undefined; onKey(): void; onChanged(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const test = useTest(); const { closed } = useSettings(); const [said, setSaid] = useState<{ text: string; bad: boolean }>(); const { name, key, open } = service; const has = credential?.set === true; // A variable was named and it is not there now. const lost = !has && credential?.environment ? credential.environment : undefined; const access = key === undefined ? t`no key needed` : has ? credential?.environment ? t`key in ${credential.environment}` : t`key saved` : open ? t`works without a key, with lower limits` : service.needs ? t(service.needs) : t`needs a key`; const act = (work: () => Promise<{ text: string; bad: boolean }>) => { setSaid(undefined); work().then(setSaid, (error: unknown) => setSaid({ text: messageOf(error), bad: true })); }; const usable = open || key === undefined || has; return ( <li> <div className="grow"> <p className="row-title">{name}</p> <p className="meta"> {lost === undefined ? ( `${t(service.covers)} · ${access}` ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>The variable {lost} is empty, so its key is not used.</Trans> </span> )} </p> <Say bad={said?.bad ?? false}>{said?.text}</Say> </div> <div className="acts"> {!usable && ( <button className="btn btn-sm" type="button" aria-label={lost ? t`Replace the key for ${name}` : t`Add a key for ${name}`} onClick={onKey} > {lost ? <Trans>Replace the key…</Trans> : <Trans>Add a key…</Trans>} </button> )} {(usable || lost !== undefined) && ( <More name={name} rows={() => [ ...(usable && service.connector !== undefined && !closed ? [ { label: t`Test`, icon: "plug" as const, run: () => act(async () => { const answer = await test(service); return answer.good ? { text: t`Tested now: it works.`, bad: false } : { text: answer.reason, bad: true }; }), }, ] : []), ...(usable && key !== undefined ? [ { label: has ? t`Replace the key…` : t`Add a key…`, icon: "key" as const, run: onKey, }, ] : []), ...(key !== undefined && (has || lost !== undefined) ? [ { label: t`Remove the key`, icon: "trash" as const, run: () => act(async () => { await bridge.request("sources.credentials.clear", { name: key }); onChanged(); return { text: open ? t`Key removed.` : t`Key removed. This service is not used until you add one.`, bad: false, }; }), }, ] : []), ]} /> )} </div> </li> ); } function Services() { const { t } = useLingui(); const saved = useRequest("sources.credentials.list", {}); const [asked, setAsked] = useState<Service>(); return ( <Block id="services" title={t`Search services`} shared note={ <Trans> The agent and Discover search these. Nothing enters your library until you accept it. </Trans> } > <Say bad>{saved.error}</Say> <ul className="rows card" aria-label={t`Search services`}> {SERVICES.map((service) => ( <ServiceRow key={service.name} service={service} credential={saved.data?.credentials.find(({ name }) => name === service.key)} onKey={() => setAsked(service)} onChanged={saved.reload} /> ))} </ul> {asked?.key !== undefined && ( <KeyDialog service={{ ...asked, key: asked.key }} onClose={() => setAsked(undefined)} onChanged={saved.reload} /> )} </Block> ); } function Contact() { const { t } = useLingui(); return ( <Block id="contact" title={t`Contact email`} shared> <div className="card rows"> <TextSetting name="sources.contactEmail" id="contact-mail" type="email" label={t`Your email`} note={ <Trans> OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they have it. It is sent only to them. </Trans> } refusal={t`This is not an email address. It was not saved.`} /> </div> </Block> ); } const isPreparing = (task: Task): task is Extract<Task, { kind: "embedding" }> => task.kind === "embedding" && task.phase === "embedding" && (task.state === "queued" || task.state === "running"); function SearchIndex() { const { t, i18n } = useLingui(); const bridge = useBridge(); const setup = useSetup(); const index = useRequest("settings.index", {}); const tasks = useRequest("tasks.list", {}); const { busy, problem, run } = useWork(); useEvent("task.updated", ({ task }) => { if (task.kind !== "embedding") return; tasks.reload(); if (task.state !== "queued" && task.state !== "running") index.reload(); }); const { data } = index; const missing = data?.outOfDate ?? 0; const full = data?.fullText ?? 0; const abstract = data?.abstractOnly ?? 0; const preparing = tasks.data?.tasks.find(isPreparing); const embedding = data?.embedding; const done = i18n.number(preparing?.progress?.done ?? embedding?.embedded ?? 0); const total = i18n.number(preparing?.progress?.total ?? embedding?.chunks ?? 0); const on = setup.found.data; return ( <Block id="index" title={t`Search in your library`}> <ul className="rows card" aria-label={t`Search in your library`}> <li> <div className="grow"> <p className="row-title"> <Trans>Search index</Trans> </p> <p className="meta"> {busy ? ( <Trans>Rebuilding. Search goes on working meanwhile.</Trans> ) : data === undefined ? ( (index.error ?? <Trans>Reading the search index…</Trans>) ) : data.status !== "available" || data.state === undefined ? ( data.reason ) : data.state === "not_built" ? ( <Trans>Not made yet.</Trans> ) : missing > 0 ? ( <span className="warn-line"> <Icon name="alert" /> <span> {plural(missing, { one: "Out of date: # reference is not in it yet, so a search can miss it.", other: "Out of date: # references are not in it yet, so a search can miss them.", })} </span> </span> ) : ( <Trans> Up to date. {plural(full, { one: "# reference", other: "# references" })} with full text, {abstract} with the abstract only. </Trans> )} </p> <Say bad>{problem}</Say> </div> <div className="acts"> {data?.state !== undefined && ( <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void run(() => bridge.request("settings.index.rebuild", {})).then(index.reload) } > <Trans>Rebuild</Trans> </button> )} </div> </li> {on !== undefined && ( <SetupItem id="meaning" on={on} setup={setup} ready={ preparing && ( <> <Trans> Preparing {done} of {total} passages. Those not ready yet are found by their words only. </Trans>{" "} <button className="btn btn-ghost btn-sm" type="button" onClick={() => void run(() => bridge.request("settings.index.embed.cancel", { taskId: preparing.id }), ).then(tasks.reload) } > <Trans>Stop</Trans> </button> </> ) } /> )} </ul> </Block> ); } function Terms() { const { t } = useLingui(); return ( <Subject id="terms" label={t`Terms and limits of each service`}> <div className="tbl"> <table className="table is-wrap" aria-label={t`Terms and limits`}> <colgroup> <col style={{ width: "190px" }} /> <col /> <col style={{ width: "110px" }} /> </colgroup> <thead> <tr> <th scope="col"> <Trans>Service</Trans> </th> <th scope="col"> <Trans>Licence of its data</Trans> </th> <th scope="col"> <Trans>Wait between</Trans> </th> </tr> </thead> <tbody> {SERVICES.map(({ name, licence, wait }) => ( <tr key={name}> <td>{name}</td> <td>{t(licence)}</td> <td>{wait}</td> </tr> ))} </tbody> </table> </div> </Subject> ); } function PublisherRules() { const { t } = useLingui(); const bridge = useBridge(); const { data, error } = useRequest("library.fullTexts.rules", {}); const { problem, run } = useWork(); const own = data?.own ?? []; const bad = own.filter((rule) => rule.problem !== undefined).length; const included = data?.included ?? 0; const good = own.length - bad; const hint = [ t`${included} included`, ...(good > 0 ? [t`${good} yours`] : []), ...(bad > 0 ? [t`${bad} with an error`] : []), ].join(", "); const open = (path?: string) => void run(() => desktop(bridge).request("shell.openRules", path === undefined ? {} : { path })); return ( <Subject id="publishers" label={t`Publisher rules`} hint={data && hint}> <p className="meta"> <Trans> They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files. </Trans> </p> <Say bad>{problem ?? error}</Say> {own.length > 0 && ( <ul className="rows card" aria-label={t`Your publisher rules`}> {own.map((rule) => { const file = rule.path.replace(/^.*[\\/]/, ""); const where = rule.scope === "project" ? t`Only for this project` : t`For every project`; return ( <li key={rule.path}> <div className="grow"> <p className="row-title">{file}</p> <p className="meta"> {rule.problem === undefined ? ( [where, rule.name].filter(Boolean).join(" · ") ) : ( <span className="warn-line"> <Icon name="alert" /> <Trans>Not used: {rule.problem}</Trans> </span> )} </p> </div> {isDesktop() && ( <div className="acts"> <button className="btn btn-sm btn-ghost" type="button" aria-label={t`Open file ${file}`} onClick={() => open(rule.path)} > <Trans>Open file</Trans> </button> </div> )} </li> ); })} </ul> )} {isDesktop() ? ( <div className="adv-foot"> <button className="btn btn-sm" type="button" onClick={() => open()}> <Icon name="folder-open" /> <Trans>Open the folder</Trans> </button> </div> ) : ( data && <p className="meta mono">{data.folder}</p> )} </Subject> ); } /** Settings › Library and sources (settings-sources.html). */ export function Library() { const { t } = useLingui(); const { closed } = useSettings(); return ( <> <PageHead title={t`Library and sources`}> <Trans>Where papers are searched, and how your library is read and searched.</Trans> </PageHead> <Services /> <Contact /> {!closed && <SearchIndex />} <Advanced page="sources" hint={t`Terms, publisher rules`}> <Terms /> {!closed && <PublisherRules />} </Advanced> </> ); } 
 #: src/renderer/views/settings/Library.tsx
 msgid "Up to date. {0} with full text, {abstract} with the abstract only."
 msgstr "Al día. {0} con texto completo, {abstract} solo con el resumen."
@@ -25147,6 +25323,10 @@ msgstr "Qué conoce"
 msgid "What it must always respect"
 msgstr "Lo que siempre debe respetar"
 
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "What it printed"
+msgstr "Lo que imprimió"
+
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "What it read"
 msgstr "Lo que leyó"
@@ -25328,6 +25508,10 @@ msgstr "Lo que escribas queda marcado como tuyo."
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "When"
 msgstr "Cuándo"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "When the time is over, wait this long so that it can save"
+msgstr "Cuando se acabe el tiempo, esperar esto para que pueda guardar"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "When…"
@@ -26125,6 +26309,14 @@ msgstr "La marcaste como retractada."
 #: src/renderer/views/library/library-import.ts
 msgid "You rejected the match"
 msgstr "Rechazaste la coincidencia"
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "You stopped it after {took}."
+msgstr "Lo detuviste después de {took}."
+
+#: src/renderer/views/analysis/Jobs.tsx
+msgid "You stopped it after {took}. What it had written is kept."
+msgstr "Lo detuviste después de {took}. Lo que había escrito se conserva."
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "You suggest"

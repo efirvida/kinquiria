@@ -16,6 +16,7 @@ export interface NotebookActions {
   /** Every code cell above the selected one; or it and every one below. */
   runAbove(): void;
   runBelow(): void;
+  asJob(): void;
   restartAnd(then: "restart" | "runAll" | "clearOutputs"): void;
   stopKernel(): void;
   cancelRun(): void;
@@ -46,6 +47,8 @@ export interface Target {
   readonly running: boolean;
   /** Why its code cannot run now, in words. */
   readonly runBlocked: string | undefined;
+  /** The same, of running it as a job. */
+  readonly jobBlocked: string | undefined;
   readonly hasOutput: boolean;
   readonly hidden: boolean;
   /** It holds a figure or a table that can be kept. */
@@ -167,6 +170,12 @@ export function runMenu(a: NotebookActions, target: Target, none: string | undef
       run: () => a.restartAnd("runAll"),
       reason: none,
     },
+    {
+      label: t`Run this cell as a job…`,
+      icon: "clock",
+      run: a.asJob,
+      reason: target.jobBlocked,
+    },
   ];
 }
 
@@ -223,6 +232,7 @@ export function cellMenu(a: NotebookActions, target: Target): MenuRow[] {
       sub: [
         { label: t`Run all above`, run: a.runAbove, reason: target.runBlocked },
         { label: t`Run this cell and all below`, run: a.runBelow, reason: target.runBlocked },
+        { label: t`Run as a job…`, run: a.asJob, reason: target.jobBlocked },
       ],
     },
     "-",

@@ -15,6 +15,7 @@ import type { DocumentService } from "./documents.js";
 import { MAX_READ_BYTES } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { emptyNotebook, type NbCell, type NbOutput } from "./ipynb.js";
+import type { JobCode } from "./jobs.js";
 import { type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import type { Methods } from "./methods.js";
 import type { RunReport, RunStatus } from "./notebook.js";
@@ -50,6 +51,8 @@ export interface ScriptRunRecord extends StoredRun {
   readonly to?: number;
   /** The whole file, in a kernel nothing had run in before. */
   readonly clean: boolean;
+  /** It ran as a job, with this name. */
+  readonly job?: string;
   readonly status: RunStatus;
   readonly arguments: string;
   readonly folder: string;
@@ -380,7 +383,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
             });
         },
       },
-      work.script,
+      work.script === undefined ? {} : { script: work.script },
     );
     at(work.console).used = true;
     update({ runId });
@@ -442,6 +445,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
               ? {}
               : { from: past.from, to: past.to }),
             ...(past.by === "agent" ? { by: "agent" as const } : {}),
+            ...(past.job === undefined ? {} : { job: past.job }),
           })),
       };
     });
@@ -517,6 +521,28 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     });
     return { started, end };
   }
+  /** The whole file as a job runs it (jobs.ts): from a clean start, with what is kept for it. */
+  async function jobCode(path: string): Promise<JobCode> {
+    const { text, revision } = await readScript(path);
+    const settings = settingsOf(path);
+    const folder = folderOf(settings.folder);
+    const args = splitArguments(settings.arguments);
+    return {
+      parts: [{ source: text, script: { path, whole: true, args, folder } }],
+      record: ({ at, name, status, stored }) =>
+        record({
+          path,
+          at,
+          clean: true,
+          job: name,
+          status,
+          ...settings,
+          source: revision,
+          ...stored,
+        }),
+    };
+  }
+
   /** The number each entry's run has in the record. */
   const numbers = new Map<string, number>();
 
@@ -614,6 +640,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     /** The script's text, and a run watched to its end: what the agent's tools need. */
     readScript,
     begin,
+    jobCode,
     console: {
       create: newConsole,
       read: transcript,

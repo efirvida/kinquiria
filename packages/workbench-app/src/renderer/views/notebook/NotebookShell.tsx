@@ -18,6 +18,7 @@ import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
 import { Dock, type DockTab } from "../analysis/Dock";
+import { JobDialog, Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
 import { whereMenu, whereNote } from "../analysis/placeMenus";
@@ -581,6 +582,9 @@ export function NotebookShell({
   const [made, setMade] = useState<{ key: string; made: Made }>();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [showKeys, setShowKeys] = useState(false);
+  const [jobsStarted, setJobsStarted] = useState(0);
+  /** The cell a job is being made of, by its place. */
+  const [jobOf, setJobOf] = useState<number>();
   const [draft, setDraft] = useState<Draft>();
   const [offer, setOffer] = useState<Offer>();
   const askedCell =
@@ -664,6 +668,7 @@ export function NotebookShell({
         kind: "raw",
         running: false,
         runBlocked: t`The notebook has no code to run`,
+        jobBlocked: t`The notebook has no code to run`,
         hasOutput: false,
         hidden: false,
         canKeep: false,
@@ -682,6 +687,8 @@ export function NotebookShell({
       kind: row.cell.cell_type,
       running: runs.of(row)?.phase === "running",
       runBlocked: runAllBlocked,
+      jobBlocked:
+        runAllBlocked ?? (row.cell.cell_type === "code" ? undefined : t`This is not a code cell`),
       hasOutput: outputs.length > 0,
       hidden: outputsHidden(row.cell),
       canKeep:
@@ -713,6 +720,7 @@ export function NotebookShell({
       run: (how) => row !== undefined && runCell(row, how),
       runAbove: () => void runKeys(cellsToRun(doc.rows.slice(0, Math.max(0, index)))),
       runBelow: () => void runKeys(cellsToRun(doc.rows.slice(Math.max(0, index)))),
+      asJob: () => index >= 0 && setJobOf(index),
       restartAnd: wantRestart,
       stopKernel: control.stop,
       cancelRun: () => row !== undefined && cancel(row),
@@ -1062,6 +1070,9 @@ export function NotebookShell({
               toActive(single(plot.key));
             }}
           />
+          {doc.path !== undefined && (
+            <Jobs key={`j${doc.path}`} path={doc.path} of="notebook" started={jobsStarted} />
+          )}
         </Results>
       </Dock>
       {menu !== undefined && (
@@ -1084,6 +1095,19 @@ export function NotebookShell({
       {createPortal(
         <>
           {control.dialog}
+          {jobOf !== undefined && doc.path !== undefined && (
+            <JobDialog
+              path={doc.path}
+              cell={jobOf + 1}
+              ready={saved}
+              onClose={(started) => {
+                setJobOf(undefined);
+                if (!started) return;
+                setJobsStarted((many) => many + 1);
+                onDockTab("results");
+              }}
+            />
+          )}
           {showKeys && <KeysDialog onClose={() => setShowKeys(false)} />}
           {making !== undefined &&
             makingRow !== undefined &&

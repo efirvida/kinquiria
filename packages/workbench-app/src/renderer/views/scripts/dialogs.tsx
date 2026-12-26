@@ -143,18 +143,20 @@ export function RunsDialog({ path, onClose }: { path: string; onClose(): void })
             </thead>
             <tbody>
               {runs.map((run) => {
-                const { from, to } = run;
+                const { from, to, job } = run;
                 return (
                   <tr key={run.run}>
                     <td className="tnum">{String(run.run).padStart(4, "0")}</td>
                     <td>
-                      {from === undefined || to === undefined
-                        ? run.clean
-                          ? t`The file, clean start`
-                          : t`The file`
-                        : from === to
-                          ? t`Line ${from}`
-                          : t`Lines ${from} to ${to}`}
+                      {job !== undefined
+                        ? t`Job: ${job}`
+                        : from === undefined || to === undefined
+                          ? run.clean
+                            ? t`The file, clean start`
+                            : t`The file`
+                          : from === to
+                            ? t`Line ${from}`
+                            : t`Lines ${from} to ${to}`}
                     </td>
                     <td className="tnum">{when(run.at)}</td>
                     <td className="tnum">{duration(run.seconds)}</td>

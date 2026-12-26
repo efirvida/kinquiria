@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -417,6 +418,37 @@ describe("python kernel: results, limits and lifecycle", {
     assert.ok(await until(() => !alive(pid)), "the child is gone after dispose");
   });
 
+  it("leaves no kernel behind when it is stopped while the kernel starts", {
+    skip: process.platform === "linux" ? false : "the processes are looked up in /proc",
+  }, async () => {
+    const here = realpathSync(mkdtempSync(join(tmpdir(), "nb-starting-")));
+    /** The kernels that run in that folder. */
+    const kernels = () =>
+      readdirSync("/proc").filter((pid) => {
+        try {
+          return (
+            /^\d+$/.test(pid) &&
+            realpathSync(`/proc/${pid}/cwd`) === here &&
+            readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("ipykernel_launcher")
+          );
+        } catch {
+          return false; // It ended meanwhile, or it is somebody else's.
+        }
+      });
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const kernel = make({ cwd: here });
+    const run = collect(kernel, "1");
+    for (let attempt = 0; attempt < 1000 && kernels().length === 0; attempt++) await wait(10);
+    assert.equal(kernels().length, 1);
+    // The worker has just started it; the kernel needs far longer than this to answer.
+    await wait(60);
+    kernel.dispose();
+    await run;
+    await wait(300);
+    assert.deepEqual(kernels(), []);
+    rmSync(here, { recursive: true, force: true });
+  });
+
   it("does not stop the process while a cell runs longer than idleSeconds", async () => {
     const kernel = make({ cwd: dir, idleSeconds: 1 });
     await collect(kernel, "z = 9");
@@ -743,7 +775,9 @@ describe("python kernel worker protocol", {
     worker.stdout.on("data", (chunk: string) => {
       buffer += chunk;
       for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
-        replies.push(JSON.parse(buffer.slice(0, at)) as Record<string, unknown>);
+        const reply = JSON.parse(buffer.slice(0, at)) as Record<string, unknown>;
+        // The number of its kernel comes first, before it answers.
+        if (reply.starting !== true) replies.push(reply);
         buffer = buffer.slice(at + 1);
       }
     });

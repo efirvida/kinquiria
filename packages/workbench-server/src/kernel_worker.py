@@ -14,6 +14,7 @@ One process for the notebook's lifetime. It starts the environment's ipykernel w
     {"id", "op": "restart"}              restart_kernel: the namespace is lost
     {"op": "input_reply", "value"}       the answer to an `input_request` of the running cell
   lines written
+    {"starting": true, "kernel_pid": N}  the kernel's process is there and does not answer yet
     {"ready": true, "kernel_pid": N}     once the kernel answers; or {"fatal": "..."} and exit
     {"id", "event": "output", "output"}  an nbformat output, the moment the kernel produced it
     {"id", "event": "clear", "wait"}     clear_output
@@ -437,6 +438,9 @@ class Bridge:
             specs.kernel_dirs = [os.path.join(sys.prefix, "share", "jupyter", "kernels")]
             km = KernelManager(kernel_name=self.name, kernel_spec_manager=specs, transport="tcp")
         km.start_kernel(cwd=os.getcwd())
+        # The host ends this process with a signal it cannot catch: it has to know the kernel's before that, or a
+        # stop while the kernel starts would leave it running with nobody.
+        reply({"starting": True, "kernel_pid": km.provisioner.process.pid})
         kc = km.blocking_client()
         kc.start_channels()
         try:

@@ -8,6 +8,7 @@ export interface ScriptActions {
   runSelection(): void;
   /** Restarts first, and asks when variables would be lost. */
   cleanRun(): void;
+  asJob(): void;
   arguments(): void;
   asNotebook(): void;
   showInFiles(): void;
@@ -50,6 +51,7 @@ export function runMenu(
       run: a.cleanRun,
       reason: blocked ?? clean,
     },
+    { label: t`Run as a job…`, icon: "clock", run: a.asJob, reason: blocked },
     "-",
     { label: t`Arguments and folder…`, icon: "sliders", run: a.arguments },
   ];

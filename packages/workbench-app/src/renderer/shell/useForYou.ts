@@ -3,7 +3,16 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
-import { goFile, goReference, HREF, resultsHref, reviewHref, settingsAt, useRoute } from "../route";
+import {
+  goFile,
+  goNotebook,
+  goReference,
+  HREF,
+  resultsHref,
+  reviewHref,
+  settingsAt,
+  useRoute,
+} from "../route";
 import { useAgentConnected, useAgentModel } from "../ui/AgentModel";
 import type { IconName } from "../ui/Icon";
 import { permissionWords } from "../views/agent/permission-words";
@@ -112,7 +121,7 @@ const CANCEL_TOOL = {
   pixi: "environments.pixi.cancel",
   pandoc: "manuscript.pandoc.cancel",
 } as const;
-const cancelOf = (task: Task) =>
+const cancelOf = (task: Exclude<Task, { kind: "job" }>) =>
   task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
 
 /** The newest of some times. */
@@ -335,8 +344,17 @@ export function useForYou(): ForYou {
     });
   }
 
-  const nameOf = (task: Task): Pick<ForYouItem, "title" | "icon" | "href"> => {
+  const nameOf = (task: Task): Pick<ForYouItem, "title" | "icon" | "href" | "open"> => {
     switch (task.kind) {
+      case "job": {
+        const { name, path } = task;
+        return {
+          title: t`Job: ${name}`,
+          icon: "clock",
+          href: HREF.notebook,
+          open: () => goNotebook(path),
+        };
+      }
       case "folder_import":
         return { title: t`Importing a folder of PDFs`, icon: "library", href: HREF.import };
       case "full_texts":
@@ -403,7 +421,8 @@ export function useForYou(): ForYou {
   }
   for (const task of all.filter(live)) {
     const name = nameOf(task);
-    const total = task.progress?.total ?? 0;
+    const progress = "progress" in task ? task.progress : undefined;
+    const total = progress?.total ?? 0;
     run.push({
       key: task.id,
       agent: false,
@@ -411,9 +430,14 @@ export function useForYou(): ForYou {
       since: began(task.id),
       progress: {
         label: name.title,
-        percent: total > 0 ? Math.round(((task.progress?.done ?? 0) / total) * 100) : undefined,
+        percent: total > 0 ? Math.round(((progress?.done ?? 0) / total) * 100) : undefined,
       },
-      cancel: () => act(bridge.request(cancelOf(task), { taskId: task.id })),
+      cancel: () =>
+        act(
+          task.kind === "job"
+            ? bridge.request("jobs.stop", { id: task.id })
+            : bridge.request(cancelOf(task), { taskId: task.id }),
+        ),
     });
   }
   const creating = environments.data?.creating?.name;

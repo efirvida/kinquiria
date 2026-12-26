@@ -202,6 +202,28 @@ function TextOutput({
 }
 
 /** An error of a cell or of a script: what went wrong and where, and what can be done about it. */
+/** What code printed or showed, with nothing to do on it. */
+export function PrintedOutput({ output }: { output: Exclude<NbOutput, { output_type: "error" }> }) {
+  const stream = output.output_type === "stream";
+  const text = stream
+    ? settleText(joined(output.text) ?? "")
+    : imageOf(output.data) === undefined
+      ? joined(output.data["text/plain"])
+      : undefined;
+  if (text !== undefined)
+    return (
+      <pre className={stream && output.name === "stderr" ? "nb-stderr" : undefined}>
+        <Ansi text={longText(text).text.replace(/\n$/, "")} />
+      </pre>
+    );
+  if (stream) return null;
+  return (
+    <div className="an-error">
+      <Bundle data={output.data} metadata={output.metadata} cell={0} />
+    </div>
+  );
+}
+
 export function ErrorOutput({
   output,
   line,
