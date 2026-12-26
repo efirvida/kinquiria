@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
 import { recordRun } from "@kinquiria/harness";

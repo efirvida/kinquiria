@@ -64,7 +64,7 @@ Export the factory from `packages/discovery/src/index.ts`.
 
 Add the name to `CREDENTIAL_NAMES` in `packages/discovery/src/credentials.ts`. Only names on that list can be
 stored or read. The same name is listed in `SOURCE_CREDENTIALS`
-(`packages/workbench-server/src/methods.ts`) and gets a row in Settings › Sources
+(`packages/workbench-server/src/library-methods.ts`) and gets a row in Settings › Sources
 (`packages/workbench-app/src/renderer/views/settings/Library.tsx`), following the mockup
 `docs/design/mockups/settings-sources.html`.
 

@@ -44,8 +44,9 @@ An event is an entry of the `EVENTS` table: a name and the schema of its data.
 | File | What it holds |
 | --- | --- |
 | `schema.ts` | The schema language: `str`, `nonEmpty`, `int`, `num`, `bool`, `lit`, `oneOf`, `array`, `record`, `nullable`, `object(required, optional)`, `anything`. One declaration gives the TypeScript type and the run-time check. |
-| `methods.ts` | The `METHODS` and `EVENTS` tables, and the shared schemas (a source, a task, a note). |
-| `<family>-methods.ts` | The methods of one family (for example `reader-methods.ts`, `ledger-methods.ts`), spread into `METHODS`. |
+| `methods.ts` | The `METHODS` and `EVENTS` tables, put together from the families, and the types read from them. |
+| `<family>-methods.ts` | The methods and events of one family and the schemas only it uses (for example `reader-methods.ts`, `ledger-methods.ts`). |
+| `common-schemas.ts` | The few schemas that several families share. |
 | `methods/project.ts` | The methods about opening and creating projects. |
 | `protocol.ts` | The message shapes, `validateParams`, `validateResult`, `validateEvent`, and the `WorkbenchBridge` interface that both transports implement. This is what the renderer imports. |
 | `dispatch.ts` | `createDispatcher`: parses a request, validates its parameters, calls the handler, turns a thrown refusal into an error response. |

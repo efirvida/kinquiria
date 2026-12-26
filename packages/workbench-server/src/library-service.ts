@@ -2290,7 +2290,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     async referenceAdd(
       params: Methods["library.reference.add"]["params"],
     ): Promise<Methods["library.reference.add"]["result"]> {
-      const location = writable(params.libraryId);
+      writable(params.libraryId);
       const checked = Object.fromEntries(
         Object.entries(validateInboxEdits(params.fields)).filter(([, value]) => value !== null),
       );

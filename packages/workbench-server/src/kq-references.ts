@@ -5,7 +5,7 @@
  * decided twice, so a row says in the editor what the PDF would say.
  */
 import { readFile } from "node:fs/promises";
-import { basename, extname, join } from "node:path";
+import { basename, extname } from "node:path";
 import type { Reference } from "@kinquiria/core";
 import { inputsDefinitions } from "@kinquiria/formats";
 import { listNotes, type NoteLibrary } from "@kinquiria/harness";

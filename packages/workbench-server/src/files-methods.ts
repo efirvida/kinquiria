@@ -1,0 +1,298 @@
+/** The files of the project: the schemas of the protocol. Browser-safe: no Node import. */
+
+import { FORMAT_IDS, TEXT_ENCODINGS } from "@kinquiria/formats";
+import { empty, isRecord } from "./common-schemas.js";
+import {
+  anything,
+  array,
+  bool,
+  int,
+  lit,
+  nonEmpty,
+  object,
+  oneOf,
+  record,
+  type Schema,
+  str,
+  tagged,
+  variants,
+} from "./schema.js";
+
+/** A stretch of a text: its start and its end, as offsets. */
+const span: Schema<readonly [number, number]> = {
+  check: (value, path, problems) => {
+    if (!Array.isArray(value) || value.length !== 2)
+      return void problems.push(`${path}: expected a [start, end] pair`);
+    int().check(value[0], `${path}[0]`, problems);
+    int().check(value[1], `${path}[1]`, problems);
+  },
+};
+
+const fileEntry = object(
+  { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
+  { size: int(), status: oneOf(["modified", "new"]), generated: lit(true) },
+);
+
+const fileContent = tagged("kind", {
+  text: object({ kind: lit("text"), text: str(), truncated: bool() }),
+  image: object({ kind: lit("image"), mediaType: str(), dataUrl: str(), bytes: int() }),
+  pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),
+  binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
+});
+
+const formatId = oneOf(FORMAT_IDS);
+
+/**
+ * `files.read2` (ADR-0060 §2): the document service's read, told apart by `format`. `facts` are what the server derives
+ * from the file; `content` is the text, or the parsed JSON for a notebook and a canvas, and is absent when the file is
+ * streamed or above `maxBytes`, with `limit` saying why. `revision` is `sha256:<hex>` of the bytes.
+ */
+const documentBase = {
+  path: nonEmpty(),
+  candidates: array(formatId),
+  bytes: int(),
+  revision: nonEmpty(),
+  /** When the file was last written, as an ISO date. */
+  modified: nonEmpty(),
+};
+
+const documentContent: Schema<{ text: string } | { json: unknown }> = {
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    const keys = Object.keys(value);
+    if (keys.length === 1 && keys[0] === "text" && typeof value.text === "string") return;
+    if (keys.length === 1 && keys[0] === "json") return;
+    problems.push(`${path}: expected { text: string } or { json: unknown }`);
+  },
+};
+
+const documentOptional = {
+  mediaType: str(),
+  /** The viewer that opens it (ADR-0060 §3): an association of `project.yaml`, the manuscript location, or the default. */
+  viewer: nonEmpty(),
+  viewerFrom: oneOf(["association", "location", "default"]),
+  /** Associations of `project.yaml` that could not apply (a broken glob, a text viewer on binary bytes). */
+  problems: array(str()),
+  content: documentContent,
+  /** How a text file is written; a save keeps it unless it is given another. */
+  encoding: oneOf(TEXT_ENCODINGS),
+  /** Present when the content is not offered or must not be edited, with the reason in words. */
+  limit: object({ editable: lit(false), reason: nonEmpty() }),
+};
+
+const documentRead = variants("format", {
+  text: object({ ...documentBase, facts: object({}) }, documentOptional),
+  markdown: object({ ...documentBase, facts: object({}) }, documentOptional),
+  latex: object(
+    {
+      ...documentBase,
+      facts: object(
+        { outline: array(object({ level: int(), title: str(), line: int() })) },
+        { title: str() },
+      ),
+    },
+    documentOptional,
+  ),
+  csv: object(
+    {
+      ...documentBase,
+      facts: object({
+        delimiter: oneOf([",", "\t"]),
+        columns: array(str()),
+        totalRows: int(),
+      }),
+    },
+    documentOptional,
+  ),
+  ipynb: object(
+    { ...documentBase, facts: object({ cells: int() }, { language: nonEmpty(), problem: str() }) },
+    documentOptional,
+  ),
+  canvas: object(
+    { ...documentBase, facts: object({ nodes: int(), edges: int() }, { problem: str() }) },
+    documentOptional,
+  ),
+  image: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** The data read from a chart (ADR-0082): how much there is in it, or why it cannot be read. */
+  chart: object(
+    { ...documentBase, facts: object({ series: int(), points: int() }, { problem: str() }) },
+    documentOptional,
+  ),
+  /** A figure of several panels (ADR-0088): how many it has, or why it cannot be read. */
+  figure: object(
+    { ...documentBase, facts: object({ panels: int() }, { problem: str() }) },
+    documentOptional,
+  ),
+  pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
+  media: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */
+  hdf5: object({ ...documentBase, facts: object({}) }, documentOptional),
+  binary: object({ ...documentBase, facts: object({}) }, documentOptional),
+});
+
+export const FILES_METHODS = {
+  "files.tree": {
+    params: object({}, { dir: str(), includeHidden: bool() }),
+    /** `changed`: what changed in the whole project since the last snapshot, a new folder counting as one. */
+    result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]), changed: int() }),
+  },
+  /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
+  "files.find": {
+    /** `only`: the files to look among, as in `files.search`: "*.png, figures/". */
+    params: object({ query: str() }, { limit: int(), only: str() }),
+    /** `truncated`: more files match, or the project has more files than the search looks at. */
+    result: object({
+      files: array(object({ path: nonEmpty(), name: nonEmpty() })),
+      truncated: bool(),
+    }),
+  },
+  "files.read": {
+    params: object({ path: nonEmpty() }, { maxBytes: int() }),
+    result: fileContent,
+  },
+  // ADR-0060: the generic document service. `files.read` keeps its `kind`-tagged result until the renderer moves to
+  // `files.read2` (R2); both are answered by the same server.
+  "files.read2": {
+    // `as: "text"` reads a table, a notebook, a map or an SVG as the text it is (Open as, Text).
+    params: object({ path: nonEmpty() }, { maxBytes: int(), as: lit("text") }),
+    result: documentRead,
+  },
+  /**
+   * The rows of a table by range (ADR-0072 decision 9): the way to read one that is too large to be offered whole. `from`
+   * counts data rows from 0; `revision` says which file the rows are of, so a page of a changed file is not mixed in.
+   */
+  "files.rows": {
+    params: object({ path: nonEmpty(), from: int(), count: int() }),
+    result: object({
+      columns: array(str()),
+      rows: array(array(str())),
+      totalRows: int(),
+      delimiter: oneOf([",", "\t", ";"]),
+      revision: nonEmpty(),
+    }),
+  },
+  /**
+   * The lines of the project's text files that hold the words (Search in files). Folders the tree hides, files over 2 MB and
+   * files that are not text are left out; `truncated` says that there are more matches, or more files, than were looked at.
+   */
+  "files.search": {
+    params: object(
+      { query: nonEmpty() },
+      // `only`: globs or folders, with commas between (`*.tex, data/`).
+      { matchCase: bool(), wholeWord: bool(), regex: bool(), only: str(), limit: int() },
+    ),
+    result: object({
+      files: array(
+        object(
+          {
+            path: nonEmpty(),
+            /** A long line is cut around its first match; `ranges` are the matches in `text`, as offsets. */
+            hits: array(object({ line: int(), text: str(), ranges: array(span) })),
+          },
+          /** The application writes this file, so a change of it by hand is lost. */
+          { generated: bool() },
+        ),
+      ),
+      matches: int(),
+      truncated: bool(),
+    }),
+  },
+  /**
+   * What is in an HDF5 file of the project (ADR-0060 §10): every group and table, a group before what it holds. A table
+   * says its `shape` (empty for one value) and the `type` of its values (`float64`, `int16`, `text`, `compound`…); a
+   * link to another place is named and never followed. `truncated`: the file holds more than the 5000 that are named.
+   */
+  "hdf5.tree": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      entries: array(
+        object(
+          { path: nonEmpty(), kind: oneOf(["group", "dataset", "link", "type"]) },
+          { shape: array(int()), type: nonEmpty(), attributes: int() },
+        ),
+      ),
+      truncated: bool(),
+    }),
+  },
+  /**
+   * A page of one table of an HDF5 file, as the text of its cells: 100 rows and 20 columns when nothing is asked, 5000
+   * cells at most. The last two axes are the rows and the columns; `at` is the place on each of the others, in their
+   * order (the first one when it is not said). A list is one column and one value is one row. A table of records
+   * (`compound`) has its fields for `columns` and its last axis for rows; any other has the numbers of its columns,
+   * from 1. Every place counts from 0. The answer says where its page begins: one asked past the end is the last page,
+   * and a place past the end of an axis is its last. It may hold fewer rows than asked, when each is very long. A kind
+   * of values that is not numbers, text or records is refused with the reason in words.
+   */
+  "hdf5.window": {
+    params: object(
+      { path: nonEmpty(), dataset: nonEmpty() },
+      { rows: int(), columns: int(), fromRow: int(), fromColumn: int(), at: array(int()) },
+    ),
+    result: object({
+      dataset: nonEmpty(),
+      shape: array(int()),
+      values: oneOf(["number", "text", "compound"]),
+      type: nonEmpty(),
+      at: array(int()),
+      fromRow: int(),
+      fromColumn: int(),
+      totalRows: int(),
+      totalColumns: int(),
+      columns: array(str()),
+      rows: array(array(str())),
+    }),
+  },
+  /**
+   * The attributes of one table of an HDF5 file, each as text: 100 at most, and `more` says how many are left. One
+   * that is not shown says why in `notShown`: it holds no value (`empty`), values of a `kind` that is not numbers or
+   * text (`type` names it), more than 32 kB (`large`), or it could not be read (`unreadable`).
+   */
+  "hdf5.attributes": {
+    params: object({ path: nonEmpty(), dataset: nonEmpty() }),
+    result: object({
+      attributes: array(
+        object(
+          { name: str() },
+          {
+            value: str(),
+            notShown: oneOf(["empty", "kind", "large", "unreadable"]),
+            type: nonEmpty(),
+          },
+        ),
+      ),
+      more: int(),
+    }),
+  },
+  /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
+  "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
+  /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
+  "files.copy": {
+    params: object({ path: nonEmpty() }),
+    result: object({ path: nonEmpty(), revision: nonEmpty() }),
+  },
+  "files.write": {
+    params: object(
+      { path: nonEmpty(), baseRevision: nonEmpty() },
+      // `encoding`: how to write the text from now on; without it the file keeps its own.
+      { text: str(), json: anything(), encoding: oneOf(TEXT_ENCODINGS) },
+    ),
+    result: object({ revision: nonEmpty() }),
+  },
+  "files.create": {
+    params: object({ path: nonEmpty() }, { text: str(), json: anything() }),
+    result: object({ revision: nonEmpty() }),
+  },
+  // A new folder, parents included; an existing path is refused. Confined like `files.create`.
+  "files.mkdir": { params: object({ path: nonEmpty() }), result: empty },
+  "files.rename": { params: object({ from: nonEmpty(), to: nonEmpty() }), result: empty },
+  // A file is deleted at the revision the person saw (`conflict` otherwise); a directory only when it is empty.
+  "files.delete": {
+    params: object({ path: nonEmpty() }, { revision: nonEmpty() }),
+    result: empty,
+  },
+} as const;
+
+export const FILES_EVENTS = {
+  /** `revisions` is by path, `absent` for a path that no longer exists, for the changes the document service made. */
+  "files.changed": object({ paths: array(nonEmpty()) }, { revisions: record(nonEmpty()) }),
+} as const;

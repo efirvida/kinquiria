@@ -104,7 +104,7 @@ No language beyond English and Spanish is built. Adding one touches these places
 | `packages/workbench-app/lingui.config.ts` | Add the locale to `locales`. `i18n:extract` then creates its `.po` file. |
 | `packages/workbench-app/src/renderer/i18n/language.ts` | `LANGUAGES`, the `Locale` type and `systemLocale`. |
 | `packages/workbench-app/src/renderer/i18n/start.ts` | The `?lang=` pattern. |
-| `packages/workbench-server/src/methods.ts` | `INTERFACE_LANGUAGES`, the values the setting accepts. |
+| `packages/workbench-server/src/settings-methods.ts` | `INTERFACE_LANGUAGES`, the values the setting accepts. |
 | `packages/workbench-app/src/renderer/views/settings/Appearance.tsx` | The option in Settings, following its mockup. |
 | `packages/workbench-app/scripts/i18n.mjs` | Today it requires only Spanish to be complete. |
 

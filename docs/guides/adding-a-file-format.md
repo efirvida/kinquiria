@@ -64,7 +64,7 @@ format can point at `binary` or `facts`.
 ## 3. Say what the server reports
 
 `files.read2` answers one variant per format. Add the variant to its result schema in
-`packages/workbench-server/src/methods.ts`:
+`packages/workbench-server/src/files-methods.ts`:
 
 ```ts
 /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */

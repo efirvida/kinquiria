@@ -8,8 +8,8 @@ All paths are under `packages/workbench-server/src/`.
 
 ## 1. Declare the method
 
-Declarations live in `methods.ts` or, for a family with its own file, in `<family>-methods.ts`. The reader's
-are in `reader-methods.ts`:
+Every family of methods has its file, `<family>-methods.ts`, with its methods, its events and the schemas
+that only it uses. The reader's is `reader-methods.ts`:
 
 ```ts
 import { int, nonEmpty, object, str } from "./schema.js";
@@ -30,7 +30,8 @@ export const READER_METHODS = {
 - `object(required, optional)` is strict: a field that is not declared is an error.
 - The builders are in `schema.ts`: `str`, `nonEmpty`, `int`, `num`, `bool`, `lit`, `oneOf`, `array`,
   `record`, `nullable`, `object`.
-- A new family file is spread into the `METHODS` table in `methods.ts` (`...READER_METHODS`).
+- A new family file is spread into the `METHODS` table in `methods.ts` (`...READER_METHODS`). Nothing else is
+  declared there; a schema that several families need goes in `common-schemas.ts`.
 - A `*-methods.ts` file must stay free of Node imports: the renderer imports the protocol.
 
 The types follow by themselves: `Methods["reader.open"]["params"]` and `["result"]` are inferred from the
@@ -85,8 +86,8 @@ instead.
 
 ## 4. Emit an event when something changes
 
-If the method changes what other views show, emit an event. Events are declared in the `EVENTS` table of
-`methods.ts`:
+If the method changes what other views show, emit an event. Events are declared beside the methods
+of the family (`<FAMILY>_EVENTS`), and `methods.ts` puts them together:
 
 ```ts
 "annotations.changed": object({}),
