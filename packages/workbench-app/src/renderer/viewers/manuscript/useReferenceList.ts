@@ -1,5 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { HostApi } from "../types";
@@ -19,6 +19,8 @@ export function useReferenceList<K extends PickerKind>(
 ): { result: ResultOf<K> | undefined; error: string | undefined } {
   const [state, setState] = useState<{ result?: ResultOf<K>; error?: string }>({});
   const [again, setAgain] = useState(0);
+  const asked = useRef(0);
+  const shown = useRef(0);
   useEvent(
     "files.changed",
     useCallback(() => setAgain((n) => n + 1), []),
@@ -31,14 +33,24 @@ export function useReferenceList<K extends PickerKind>(
   // biome-ignore lint/correctness/useExhaustiveDependencies: `again` is what makes the list stale.
   useEffect(() => {
     if (!wanted) return;
-    let live = true;
-    host.request("manuscript.references", { type }).then(
-      (result) => live && setState({ result: result as ResultOf<K> }),
-      (error: unknown) => live && setState({ error: messageOf(error) }),
-    );
-    return () => {
-      live = false;
+    const turn = ++asked.current;
+    // Files change many times in a row: an answer on its way is still shown, unless a newer one came before it.
+    const show = (next: typeof state) => {
+      if (turn < shown.current) return;
+      shown.current = turn;
+      setState(next);
     };
+    host.request("manuscript.references", { type }).then(
+      (result) => show({ result: result as ResultOf<K> }),
+      (error: unknown) => show({ error: messageOf(error) }),
+    );
   }, [host, type, wanted, again]);
+  // Another type is another list: nothing of the one before is shown for it.
+  useEffect(
+    () => () => {
+      shown.current = asked.current + 1;
+    },
+    [host, type],
+  );
   return { result: state.result, error: state.error };
 }
