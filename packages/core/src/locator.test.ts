@@ -300,8 +300,39 @@ describe("decideLocatorValidity (ADR-0006)", () => {
 });
 
 describe("the quote match (ADR-0006 amendment 2026-12-10)", () => {
-  it("has a named, versioned threshold; version 1 is the exact comparison after normalization", () => {
-    assert.equal(QUOTE_MATCH_VERSION, "quote-match@1");
+  it("does not mind what a quote kept of the end of a line, and never takes one number for another", () => {
+    const page = "accord-\ning to the well-known 3/\n4 rule, vitamin B- 12 from 10-20 at −\n5";
+    for (const quote of [
+      "according to",
+      "accord-ing to",
+      "accord- ing to",
+      "accord-",
+      "-ing to",
+      "well-known",
+      "well- known",
+      "3/4 rule",
+      "3/ 4 rule",
+      "B-12",
+      "10-20",
+      "10- 20",
+      "at −5",
+    ])
+      assert.equal(countQuoteMatches(page, quote), 1, quote);
+    for (const quote of ["1020", "B12", "well known", "34 rule", "at 5"])
+      assert.equal(countQuoteMatches(page, quote), 0, quote);
+    assert.equal(countQuoteMatches("the mean - which is", "mean which"), 0);
+  });
+
+  it("looks for an older quote in the signs as the PDF names them, only when the page does not say it", () => {
+    const page = { text: "a slope of −0.37 in 20.37 g", named: "a slope of 20.37 in 20.37 g" };
+    assert.equal(countQuoteMatches(page, "slope of −0.37"), 1);
+    assert.equal(countQuoteMatches(page, "slope of 20.37"), 1);
+    assert.equal(countQuoteMatches(page, "20.37"), 1);
+    assert.equal(countQuoteMatches(page, "+0.37"), 0);
+  });
+
+  it("has a named, versioned threshold; the comparison is exact after normalization", () => {
+    assert.equal(QUOTE_MATCH_VERSION, "quote-match@2");
     assert.equal(QUOTE_MATCH_THRESHOLD, 1);
   });
 

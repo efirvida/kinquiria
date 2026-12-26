@@ -218,7 +218,17 @@ export {
   times,
   UNIT,
 } from "./pdf-matrix.js";
+export { textOfGlyph } from "./pdf-sign.js";
 export { type PrintedTable, tableOfPrinted } from "./pdf-table.js";
+export {
+  type DrawnPage,
+  joinLines,
+  lineBreak,
+  PdfSigns,
+  type PdfTextItem,
+  type TextOperations,
+  wordsPrinted,
+} from "./pdf-text.js";
 export { type Passage, type PassagePlace, passagesIn } from "./printed-passage.js";
 export type { PrintedSource } from "./printed-source.js";
 export {

@@ -28,6 +28,23 @@ test("a page's text joins the items and puts a space where a line ends", () => {
   assert.equal(buildPageText([{ str: "a ", hasEOL: true }, { str: "b" }]).text, "a b");
 });
 
+test("a line that ends in a hyphen or a slash goes on, and both forms of the signs are as long", () => {
+  const lines = (sign: string) => [
+    { str: "accord-", hasEOL: true },
+    { str: "ing to 3/" },
+    { str: "", hasEOL: true },
+    { str: "4 of " },
+    { str: sign },
+    { str: "0.37", hasEOL: true },
+    { str: "mm", hasEOL: true },
+  ];
+  const { text, named, starts } = buildPageText(lines("−"), lines("2"));
+  assert.equal(text, "accord-ing to 3/4 of −0.37 mm");
+  assert.equal(named, "accord-ing to 3/4 of 20.37 mm");
+  assert.deepEqual(starts, [0, 7, 16, 16, 21, 22, 27]);
+  assert.equal(buildPageText(lines("−")).named, undefined);
+});
+
 test("points and indexes map both ways, and an index past the last start belongs to the last item", () => {
   assert.equal(indexOfPoint(page, { item: 1, offset: 5 }), 26);
   assert.equal(itemAt(page, 26), 1);
@@ -54,6 +71,9 @@ test("search ignores case and treats blanks alike, and finds every occurrence", 
   assert.deepEqual(findMatches(page.text, "to   failure of"), [{ start: 31, end: 44 }]);
   assert.deepEqual(findMatches("a.b a+b", "a.b"), [{ start: 0, end: 3 }]);
   assert.deepEqual(findMatches("abc", "  "), []);
+  // A word that a line breaks, and a minus written with the hyphen of the keyboard.
+  assert.deepEqual(findMatches("accord-ing to −0.37", "According"), [{ start: 0, end: 10 }]);
+  assert.deepEqual(findMatches("accord-ing to −0.37", "-0.37"), [{ start: 14, end: 19 }]);
   assert.deepEqual(findMatches("İstanbul istanbul", "istanbul").length >= 1, true);
 });
 

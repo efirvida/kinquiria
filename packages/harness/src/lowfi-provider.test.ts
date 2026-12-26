@@ -115,7 +115,7 @@ describe("LowFidelityProvider", () => {
       new LowFidelityProvider({ liteparse: fake([{ pageNum: 1, blocks: [liteTable] }]) }),
     );
     assert.equal(raw.mediaType, ASSET_MEDIA_TYPE.pdfLayout);
-    assert.match(raw.extractor, /^lowfi-reader@1\+pdfjs-\d[\w.]*\+liteparse-9\.9\.9$/);
+    assert.match(raw.extractor, /^lowfi-reader@2\+pdfjs-\d[\w.]*\+liteparse-9\.9\.9$/);
     assert.deepEqual(layout.members.liteparse, "9.9.9");
     assert.deepEqual(layout.degraded, []);
     assert.deepEqual(layout.notServed, ["formulas", "references"]);
@@ -207,7 +207,7 @@ describe("LowFidelityProvider", () => {
   it("answers with the pdf.js part alone when liteparse cannot load, and says what is degraded", async () => {
     const provider = new LowFidelityProvider({ liteparse: async () => undefined });
     const { raw, layout } = await read(provider);
-    assert.match(raw.extractor, /^lowfi-reader@1\+pdfjs-\d[\w.]*$/);
+    assert.match(raw.extractor, /^lowfi-reader@2\+pdfjs-\d[\w.]*$/);
     assert.deepEqual(layout.degraded, ["tables", "regions"]);
     assert.equal(layout.members.liteparse, null);
     assert.equal(blocksOf(layout).filter((b) => b.kind === "table").length, 0);
@@ -232,7 +232,7 @@ describe("LowFidelityProvider", () => {
     };
     const provider = new LowFidelityProvider({ liteparse: throwing });
     const { raw, layout } = await read(provider);
-    assert.match(raw.extractor, /^lowfi-reader@1\+pdfjs-\d[\w.]*$/);
+    assert.match(raw.extractor, /^lowfi-reader@2\+pdfjs-\d[\w.]*$/);
     assert.deepEqual(layout.degraded, ["tables", "regions"]);
     assert.equal(layout.members.liteparse, null);
     assert.deepEqual(layout.notServed, ["formulas", "references"]);

@@ -362,6 +362,13 @@ export const PdfPage = memo(function PdfPage({
         onMouseUp={tool === "hand" ? undefined : readSelection}
         onKeyUp={tool === "hand" ? undefined : onKeyUp}
         onClick={onClick}
+        onCopy={(event) => {
+          // What is copied is what a note quotes. A selection that goes on in another page is the browser's.
+          const made = selectedPassage();
+          if (made === undefined) return;
+          event.preventDefault();
+          event.clipboardData.setData("text/plain", made.words);
+        }}
         onContextMenu={(event) => {
           event.preventDefault();
           const at = pointOf(event.clientX, event.clientY);

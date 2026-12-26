@@ -13,11 +13,11 @@ import {
   type PageArea,
   type PrintedRule,
   type PrintedText,
+  textOfGlyph,
   times,
   UNIT,
 } from "@kinquiria/formats";
 import { PDF_LIMITS } from "./pdf.js";
-import { textOfGlyph } from "./pdf-sign.js";
 import { loadPdfjs } from "./pdfjs.js";
 
 export interface PageBox {
@@ -119,7 +119,7 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
       at = line;
     };
     const outlines = new Map<string, string>();
-    /** What the glyph draws, when the PDF names it as another sign (see pdf-sign.ts). */
+    /** What the glyph draws, when the PDF names it as another sign (see pdf-sign.ts of `@kinquiria/formats`). */
     const textOf = (glyph: Glyph, font: Font | undefined): string => {
       const named = glyph.unicode ?? "";
       const id = `${font?.loadedName}_path_${glyph.fontChar}`;

@@ -55,7 +55,7 @@ import {
   type VectorStatus,
   vectorStatus,
 } from "@kinquiria/library";
-import { registerPdfExtractor } from "./acquire-tools.js";
+import { OLDER_PDF_EXTRACTORS, registerPdfExtractor } from "./acquire-tools.js";
 import { appDataHome } from "./app-folders.js";
 import {
   DEFAULT_EMBEDDING_MODEL,
@@ -261,6 +261,8 @@ export interface SourceText {
   readonly text: string;
   readonly textHash: string;
   readonly abstractOnly: boolean;
+  /** An older reader of PDFs made it, so words of the page may be written otherwise in it. */
+  readonly older: boolean;
 }
 /** The texts of some sources as the application reads them, by id; one that has none is absent. */
 export async function sourceTexts(
@@ -282,6 +284,7 @@ export async function sourceTexts(
           text: input.extracted.text,
           textHash: input.extracted.textHash,
           abstractOnly: input.abstractOnly === true,
+          older: OLDER_PDF_EXTRACTORS.has(input.extracted.extractor),
         });
     }
   } finally {

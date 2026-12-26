@@ -61,6 +61,8 @@ interface Part extends Omit<FrozenItem, "id" | "given" | "file"> {
   readonly text?: string;
   /** It is only some of the thing: said although all of the text is given. */
   readonly partial?: boolean;
+  /** An older reader made the text, so words that are on the page may not be found in it. */
+  readonly older?: boolean;
 }
 type Fact = Omit<Evidence, "id">;
 
@@ -169,6 +171,7 @@ export async function freezeSubject(
             ...base,
             revision: found.textHash,
             text: found.text,
+            ...(found.older ? { older: true } : {}),
             ...(found.abstractOnly
               ? {
                   partial: true,
@@ -250,7 +253,7 @@ export async function freezeSubject(
           entity: { kind: "source", id: line.target.id, revision: admitted },
         });
       if (line.quote !== undefined) {
-        const whole = source.text !== undefined && source.partial !== true;
+        const whole = source.text !== undefined && source.partial !== true && !source.older;
         const there = source.text !== undefined && countQuoteMatches(source.text, line.quote) > 0;
         facts.push({
           kind: "quotation",
@@ -259,7 +262,9 @@ export async function freezeSubject(
             ? "Found in the text that the library holds."
             : whole
               ? "Not found in the text that the library holds."
-              : "The library holds no full text to look in.",
+              : source.older
+                ? "Not found in the text that the library holds, which an older version read from the PDF: it may have other signs than the page."
+                : "The library holds no full text to look in.",
           outcome: there ? "passed" : whole ? "failed" : "not_checked",
         });
       }
@@ -430,7 +435,7 @@ export async function freezeSubject(
   const items: FrozenItem[] = [];
   const texts = new Map<string, string>();
   const place = (part: Part, room: number): number => {
-    const { text, partial, reason, ...rest } = part;
+    const { text, partial, older: _older, reason, ...rest } = part;
     const id = `i${items.length + 1}`;
     const given = text === undefined || room <= 0 ? "" : text.slice(0, room);
     const cut = text !== undefined && given.length < text.length;

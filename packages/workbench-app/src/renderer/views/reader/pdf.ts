@@ -85,7 +85,10 @@ const found = (bridge: Asking, target: ReaderTarget): Promise<Opened> =>
 export async function openPdf(bridge: Asking, target: ReaderTarget): Promise<OpenedPdf> {
   // pdf.js loads while the server finds the file.
   const [pdfjs, opened] = await Promise.all([loadPdfjs(), found(bridge, target)]);
+  // One thread for the readings of a file: a thread takes longer to start than most pages to read.
+  const worker = new pdfjs.PDFWorker();
   const common = {
+    worker,
     standardFontDataUrl: dataUrl("standard_fonts"),
     cMapUrl: dataUrl("cmaps"),
     cMapPacked: true,
@@ -93,26 +96,77 @@ export async function openPdf(bridge: Asking, target: ReaderTarget): Promise<Ope
     isEvalSupported: false,
     useWorkerFetch: window.location.protocol.startsWith("http"),
   };
-  let source: Parameters<Pdfjs["getDocument"]>[0];
-  if (opened.bytes <= WHOLE_FILE_LIMIT) {
-    source = { ...common, data: await readRange(bridge, opened.handle, 0, opened.bytes) };
-  } else {
-    const first = await readRange(bridge, opened.handle, 0, Math.min(FIRST_RANGE, opened.bytes));
-    const transport = new pdfjs.PDFDataRangeTransport(opened.bytes, first);
-    transport.requestDataRange = (begin: number, end: number) => {
-      void readRange(bridge, opened.handle, begin, Math.min(end, opened.bytes) - begin).then(
-        (chunk) => transport.onDataRange(begin, chunk),
-        () => transport.abort(),
-      );
-    };
-    source = {
-      ...common,
-      range: transport,
-      disableAutoFetch: true,
-      disableStream: true,
-      rangeChunkSize: FIRST_RANGE,
-    };
-  }
-  const doc = await pdfjs.getDocument(source).promise;
+  /** Each reading of the file takes its own bytes. */
+  const read = async (more: { disableFontFace?: boolean; useSystemFonts?: boolean } = {}) => {
+    const source = await sourceOf(pdfjs, bridge, opened);
+    return pdfjs.getDocument({ ...common, ...source, ...more }).promise;
+  };
+  const doc = await read().catch((error: unknown) => {
+    worker.destroy();
+    throw error;
+  });
+  let outlines: Promise<PDFDocumentProxy> | undefined;
+  readings.set(doc, {
+    outlines: () => {
+      // The fonts of the system stay as in the first reading, so that both give the same items.
+      outlines ??= read({ disableFontFace: true, useSystemFonts: true });
+      return outlines;
+    },
+    release: async () => {
+      const other = await outlines?.catch(() => undefined);
+      await Promise.allSettled([doc.loadingTask.destroy(), other?.loadingTask.destroy()]);
+      worker.destroy();
+    },
+  });
   return { ...opened, doc, pages: doc.numPages };
+}
+
+/** What pdf.js reads the file from: its bytes, or a way to ask for them. */
+async function sourceOf(
+  pdfjs: Pdfjs,
+  bridge: Asking,
+  opened: Opened,
+): Promise<
+  Exclude<
+    Parameters<Pdfjs["getDocument"]>[0],
+    string | URL | ArrayBuffer | ArrayBufferView | undefined
+  >
+> {
+  if (opened.bytes <= WHOLE_FILE_LIMIT) {
+    return { data: await readRange(bridge, opened.handle, 0, opened.bytes) };
+  }
+  const first = await readRange(bridge, opened.handle, 0, Math.min(FIRST_RANGE, opened.bytes));
+  const transport = new pdfjs.PDFDataRangeTransport(opened.bytes, first);
+  transport.requestDataRange = (begin: number, end: number) => {
+    void readRange(bridge, opened.handle, begin, Math.min(end, opened.bytes) - begin).then(
+      (chunk) => transport.onDataRange(begin, chunk),
+      () => transport.abort(),
+    );
+  };
+  return {
+    range: transport,
+    disableAutoFetch: true,
+    disableStream: true,
+    rangeChunkSize: FIRST_RANGE,
+  };
+}
+
+interface Readings {
+  outlines(): Promise<PDFDocumentProxy>;
+  release(): Promise<void>;
+}
+const readings = new WeakMap<PDFDocumentProxy, Readings>();
+
+/**
+ * The same file read again, with the letters of its fonts as outlines: pdf.js gives them only for a whole document, and one
+ * drawn with outlines is slower and less sharp than with fonts. It is opened when a page first needs it, and most files never do.
+ */
+export function outlinesOf(doc: PDFDocumentProxy): Promise<PDFDocumentProxy> {
+  return readings.get(doc)?.outlines() ?? Promise.reject(new Error("the document is not open"));
+}
+
+/** Lets go of a document, and of the other reading of its file. */
+export function releasePdf(doc: PDFDocumentProxy): void {
+  void readings.get(doc)?.release();
+  readings.delete(doc);
 }

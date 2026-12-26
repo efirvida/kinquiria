@@ -3,6 +3,7 @@
  * selection turned into offsets of that text, the rectangles of a selection turned into page points,
  * and search. No DOM and no pdf.js here, so it is tested with plain data.
  */
+import { lineBreak } from "@kinquiria/formats";
 import type { Rect } from "@kinquiria/library/annotations";
 
 export interface TextItem {
@@ -10,23 +11,38 @@ export interface TextItem {
   readonly hasEOL?: boolean;
 }
 
+/** `text` has each item's string, and a space where a line ends, unless one is there or the line ends in a hyphen that goes on. */
 export interface PageText {
-  /** The page's text: each item's string, and a space where a line ends (unless one is there). */
   readonly text: string;
+  /** The same text with its signs as the PDF names them, when the page shows others: a quote taken before has them so. */
+  readonly named?: string;
   /** Where each item starts in `text`. */
   readonly starts: readonly number[];
 }
 
-/** The same text for a page whether it is on screen or only read (re-anchoring and search use this). */
-export function buildPageText(items: readonly TextItem[]): PageText {
+/**
+ * The same text for a page whether it is on screen or only read (re-anchoring and search use this). `named` are the items
+ * with their signs as the PDF names them, when the page shows others: each is as long as its own, so a place is the same in both.
+ */
+export function buildPageText(items: readonly TextItem[], named = items): PageText {
   let text = "";
   const starts: number[] = [];
-  for (const item of items) {
+  let ended = false;
+  for (const { str, hasEOL } of items) {
+    if (ended && str !== "") {
+      if (!/\s$/.test(text)) text += lineBreak(text, str);
+      ended = false;
+    }
     starts.push(text.length);
-    text += item.str;
-    if (item.hasEOL === true && !/\s$/.test(item.str)) text += " ";
+    text += str;
+    ended ||= hasEOL === true;
   }
-  return { text, starts };
+  if (named === items) return { text, starts };
+  let before = "";
+  named.forEach(({ str }, i) => {
+    before += text.slice(before.length, starts[i]) + str;
+  });
+  return { text, starts, named: before };
 }
 
 export interface TextPoint {
@@ -79,13 +95,23 @@ export interface Match {
   readonly end: number;
 }
 
-/** Every place `query` occurs in a page's text, ignoring case; runs of blanks in the query match any blanks. */
+/** A minus is looked for with the hyphen of the keyboard. */
+const plain = (text: string): string => fold(text).replace(/\u2212/g, "-");
+
+/**
+ * Every place `query` occurs in a page's text, ignoring case; runs of blanks in the query match any blanks, and a word is found
+ * also where the end of a line breaks it with a hyphen.
+ */
 export function findMatches(text: string, query: string): Match[] {
   const terms = query.trim().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
-  const haystack = fold(text);
+  const haystack = plain(text);
   const pattern = terms
-    .map((term) => fold(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .map((term) =>
+      plain(term)
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/(?<=\p{L})(?=\p{L})/gu, "[-\u2010]?"),
+    )
     .join("\\s+");
   const found: Match[] = [];
   for (const match of haystack.matchAll(new RegExp(pattern, "g"))) {
@@ -114,7 +140,14 @@ const PASSAGE_FALLBACK_LETTERS = 40;
  * Where a cited passage's `quote` sits in a page's text, or undefined. Compares letters and digits only, so line breaks,
  * hyphenation and different spacing between the two extractions do not matter. Tries the whole quote, then its first letters.
  */
-export function findPassage(text: string, quote: string): Match | undefined {
+export function findPassage(
+  { text, named }: Omit<PageText, "starts">,
+  quote: string,
+): Match | undefined {
+  return findIn(text, quote) ?? (named === undefined ? undefined : findIn(named, quote));
+}
+
+function findIn(text: string, quote: string): Match | undefined {
   const want = skeleton(quote).chars;
   if (want === "") return undefined;
   const page = skeleton(text);

@@ -34,19 +34,30 @@ describe("finding a cited passage on its page", () => {
   const page =
     "Intro.  The mean grain-\nsize was 12 µm in all\nsamples, which is much lower. Next.";
   it("ignores case, line breaks, hyphenation and spacing", () => {
-    const hit = findPassage(page, "the mean grainsize was 12 µm in all samples");
+    const hit = findPassage({ text: page }, "the mean grainsize was 12 µm in all samples");
     assert.ok(hit);
     assert.equal(page.slice(hit.start, hit.end), "The mean grain-\nsize was 12 µm in all\nsamples");
   });
   it("falls back to the first words when the end differs", () => {
     const hit = findPassage(
-      page,
+      { text: page },
       "The mean grain size was 12 µm in all samples, which is lower than the batch",
     );
     assert.ok(hit && page.slice(hit.start).startsWith("The mean grain"));
   });
+  it("places a quote taken before the signs were corrected, at the same letters of the page", () => {
+    const signs = {
+      text: "a slope of −0.37 in all samples",
+      named: "a slope of 20.37 in all samples",
+    };
+    for (const quote of ["slope of −0.37 in", "slope of 20.37 in"])
+      assert.deepEqual(findPassage(signs, quote), { start: 2, end: 19 }, quote);
+  });
   it("is nothing when the passage is not there", () => {
-    assert.equal(findPassage(page, "completely different text about something"), undefined);
-    assert.equal(findPassage(page, "  "), undefined);
+    assert.equal(
+      findPassage({ text: page }, "completely different text about something"),
+      undefined,
+    );
+    assert.equal(findPassage({ text: page }, "  "), undefined);
   });
 });

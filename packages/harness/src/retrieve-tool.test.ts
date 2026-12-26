@@ -21,7 +21,9 @@ import {
   PDF_EXTRACTOR_ID,
   registerPdfExtractor,
   retrieveFromLibrary,
+  sourceTexts,
 } from "./index.js";
+import { firstPdfjsTextExtractor } from "./pdfjs-text.js";
 
 const TS = "2026-10-24T12:00:00.000Z";
 const jats = (title: string, body: string) =>
@@ -209,19 +211,32 @@ describe("retrieveFromLibrary and the PDF readers", () => {
         a.extractor !== "jats-text@1",
     )?.extractor;
 
-  it("reads a new PDF with pdfjs-text@1, and the hits point into that text with their regions", async () => {
+  it("reads a new PDF with pdfjs-text@2, and the hits point into that text with their regions", async () => {
     const restore = registerPdfExtractor();
     try {
       const done = await attachPdf();
-      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdfjs-text@1");
+      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdfjs-text@2");
     } finally {
       restore();
     }
-    assert.equal(textExtractorOf(), "pdfjs-text@1");
+    assert.equal(textExtractorOf(), "pdfjs-text@2");
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
     assert.equal(result.status, "ok", JSON.stringify(result));
-    assert.equal(result.hits[0]?.extractor, "pdfjs-text@1");
+    assert.equal(result.hits[0]?.extractor, "pdfjs-text@2");
     assert.ok((result.hits[0]?.regions?.length ?? 0) > 0);
+  });
+
+  it("still finds the text that pdfjs-text@1 made, does not read it again, and says that it is older", async () => {
+    const restore = registerTextExtractor(ASSET_MEDIA_TYPE.pdf, firstPdfjsTextExtractor);
+    try {
+      await attachPdf();
+    } finally {
+      restore();
+    }
+    const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
+    assert.equal(result.hits[0]?.extractor, "pdfjs-text@1");
+    assert.equal(textExtractorOf(), "pdfjs-text@1");
+    assert.equal((await sourceTexts(library, ["S-0003"])).get("S-0003")?.older, true);
   });
 
   it("still finds the text a pdf-poppler@1 import made, while that reader is registered", async (t) => {
@@ -236,7 +251,7 @@ describe("retrieveFromLibrary and the PDF readers", () => {
     } finally {
       restore();
     }
-    // retrieveFromLibrary registers pdfjs-text@1 as the default; the stored text names poppler.
+    // retrieveFromLibrary registers pdfjs-text@2 as the default; the stored text names poppler.
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
     assert.equal(result.status, "ok", JSON.stringify(result));
     assert.equal(result.hits[0]?.extractor, "pdf-poppler@1");

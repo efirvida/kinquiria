@@ -143,7 +143,9 @@ describe("queryLibrary", () => {
     const tables = (await ask("bibliometrics")) as {
       byKeyword: { rows: { key: string; count: number }[]; counted: number };
     };
-    assert.deepEqual(tables.byKeyword.rows, [{ key: "scarf repair", count: 3 }]);
+    assert.deepEqual(tables.byKeyword.rows, [
+      { key: "scarf repair", label: "Scarf Repair", count: 3 },
+    ]);
     assert.equal(tables.byKeyword.counted, 3);
     const groups = (await ask("keyword_groups")) as { groups: { normalForm: string }[] };
     assert.ok(groups.groups.some((group) => group.normalForm === "scarf repair"));

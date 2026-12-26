@@ -27,7 +27,7 @@ export async function chartOfPart(
   const chosen = { ...figure, part };
   if (box !== undefined && page !== undefined && target !== undefined)
     try {
-      const [{ openPdf }, { chartOfFigure }] = await Promise.all([
+      const [{ openPdf, releasePdf }, { chartOfFigure }] = await Promise.all([
         import("../../views/reader/pdf"),
         import("../../views/reader/chart-of-figure"),
       ]);
@@ -50,7 +50,7 @@ export async function chartOfPart(
         );
         return { ...made, chart: { ...made.chart, figure: chosen } };
       } finally {
-        void pdf.doc.loadingTask.destroy();
+        releasePdf(pdf.doc);
       }
     } catch {
       // The picture is still there.

@@ -9,11 +9,17 @@
  * left out. Limits are those of `pdf.ts`; a PDF over them, a corrupt one or a scan gives a `reason`.
  */
 
+import { joinLines, wordsPrinted } from "@kinquiria/formats";
 import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
-import { loadPdfjs, multiply } from "./pdfjs.js";
+import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
 
-export const PDFJS_EXTRACTOR_ID = "pdfjs-text@1";
+/**
+ * Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
+ * breaks unless the document has it whole (version 1 always did, and wrote "wellknown").
+ */
+export const PDFJS_EXTRACTOR_ID = "pdfjs-text@2";
+const FIRST_ID = "pdfjs-text@1";
 
 const SEPARATOR = "\n\n";
 const CAPTION = /^(fig(ure)?\.?|table)\s*[A-Z]?\.?\d+/i;
@@ -50,13 +56,6 @@ interface Page {
   readonly width: number;
   readonly height: number;
   readonly lines: Line[];
-}
-
-interface PdfjsItem {
-  readonly str?: string;
-  readonly transform?: readonly number[];
-  readonly width?: number;
-  readonly fontName?: string;
 }
 
 const median = (values: readonly number[]): number =>
@@ -218,7 +217,14 @@ function sectionPath(path: readonly string[], heading: string): string[] {
   return [...path.slice(0, depth - 1), heading];
 }
 
-function blocksOf(pages: readonly Page[]): Pending[] {
+/** Puts a line after what goes before it in its paragraph. */
+type Join = (before: string, after: string) => string;
+const firstJoin: Join = (before, after) =>
+  /\p{L}-$/u.test(before) && /^\p{Ll}/u.test(after)
+    ? before.slice(0, -1) + after
+    : `${before} ${after}`;
+
+function blocksOf(pages: readonly Page[], join: Join): Pending[] {
   // The body size: the font size carrying the most characters in the document.
   const bySize = new Map<number, number>();
   for (const page of pages)
@@ -248,12 +254,7 @@ function blocksOf(pages: readonly Page[]): Pending[] {
     const flush = () => {
       if (paragraph.length === 0) return;
       const text = paragraph.reduce(
-        (acc, line) =>
-          acc === ""
-            ? line.text
-            : /\p{L}-$/u.test(acc) && /^\p{Ll}/u.test(line.text)
-              ? acc.slice(0, -1) + line.text
-              : `${acc} ${line.text}`,
+        (acc, line) => (acc === "" ? line.text : join(acc, line.text)),
         "",
       );
       const size = median(paragraph.map((line) => line.size));
@@ -330,6 +331,7 @@ function assemble(pending: readonly Pending[]): { text: string; blocks: TextBloc
 
 async function extractPdfjsText(
   data: Buffer,
+  id: string,
 ): Promise<{ text: string; blocks: readonly TextBlock[] } | { reason: string }> {
   if (data.byteLength > PDF_LIMITS.maxPdfBytes) return { reason: "PDF byte limit exceeded" };
   if (data.subarray(0, 5).toString("latin1") !== "%PDF-") return { reason: "not a PDF" };
@@ -350,13 +352,14 @@ async function extractPdfjsText(
     if (doc.numPages < 1 || doc.numPages > PDF_LIMITS.maxPages)
       return { reason: "PDF page count limit exceeded" };
     const pages: Page[] = [];
+    const read = await itemReader(id !== FIRST_ID);
     let total = 0;
     for (let number = 1; number <= doc.numPages; number++) {
       if (Date.now() > deadline) return { reason: "PDF time limit exceeded" };
       const page = await doc.getPage(number);
       const viewport = page.getViewport({ scale: 1 });
-      const content = await page.getTextContent();
-      const runs = runsOf(content.items as PdfjsItem[], viewport);
+      const { items } = await read(page);
+      const runs = runsOf(items, viewport);
       order(runs, gutter(runs, viewport.width));
       const lines = toLines(runs);
       total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
@@ -364,7 +367,11 @@ async function extractPdfjsText(
       pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
       page.cleanup();
     }
-    const pending = blocksOf(pages);
+    const printed = wordsPrinted(pages.flatMap(({ lines }) => lines.map(({ text }) => text)));
+    const pending = blocksOf(
+      pages,
+      id === FIRST_ID ? firstJoin : (before, after) => joinLines(before, after, printed),
+    );
     if (pending.length === 0)
       return { reason: "the PDF has no extractable text (a scan would need OCR)" };
     return assemble(pending);
@@ -376,8 +383,13 @@ async function extractPdfjsText(
   }
 }
 
-/** `pdfjs-text@1`: PDF text with pages, reading order, headings and regions, and no binary. */
+/** PDF text with pages, reading order, headings and regions, and no binary. */
 export const pdfjsTextExtractor: TextExtractor = {
   id: PDFJS_EXTRACTOR_ID,
-  extract: extractPdfjsText,
+  extract: (data) => extractPdfjsText(data, PDFJS_EXTRACTOR_ID),
+};
+/** The version before, to reproduce the texts it made: what points into them counts their characters. */
+export const firstPdfjsTextExtractor: TextExtractor = {
+  id: FIRST_ID,
+  extract: (data) => extractPdfjsText(data, FIRST_ID),
 };

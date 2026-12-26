@@ -12,6 +12,7 @@ import {
   countQuoteMatches,
   formatNote,
   type Note,
+  type PageWords,
   parseNote,
   type Reference,
 } from "@kinquiria/core/notes";
@@ -426,14 +427,14 @@ export const REANCHOR_MAX_PAGE_SHIFT = 3;
 /**
  * Find an annotation of another revision in this one. An annotation whose asset is the open one is
  * `anchored`. Otherwise its quote is searched on every page, with the quote match of the locator check
- * (`quote-match@1` of `@kinquiria/core`, see `countQuoteMatches`): found once, within {@link REANCHOR_MAX_PAGE_SHIFT} pages of its old page, it is
+ * (`countQuoteMatches` of `@kinquiria/core`): found once, within {@link REANCHOR_MAX_PAGE_SHIFT} pages of its old page, it is
  * `moved`; found more than once, or once but farther, it `needs-review`; found nowhere it is `unresolved`.
  * It is never dropped (ADR-0056 decision 3).
  */
 export function reanchor(
   anchor: PdfAnchor,
   openAsset: string,
-  pageText: (page: number) => string | undefined,
+  pageText: (page: number) => string | PageWords | undefined,
   pages: number,
 ): Placement {
   if (anchor.asset === openAsset) return { state: "anchored", page: anchor.page };

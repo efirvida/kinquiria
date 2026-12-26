@@ -2,9 +2,11 @@
  * What the pages of one PDF ask of pdf.js, one job at a time and the most urgent first: a person who jumps to page 40 does
  * not wait for the pages on the way, and reading the text of the whole file never stands before a page in view.
  */
+import { type DrawnPage, PdfSigns } from "@kinquiria/formats";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { TextContent } from "pdfjs-dist/types/src/display/api";
 import { buildPageText, type PageText } from "./anchor";
+import { loadPdfjs, outlinesOf } from "./pdf";
 
 /** Lower goes first. */
 export const URGENCY = { inView: 0, near: 1, background: 2 } as const;
@@ -60,6 +62,24 @@ export function workOf(doc: PDFDocumentProxy): PageWork {
   return work;
 }
 
+const signs = new WeakMap<PDFDocumentProxy, PdfSigns>();
+/** The items of a page with the signs that it shows (see `PdfSigns`); as the PDF names them, when it cannot be looked at. */
+async function shownItems(
+  doc: PDFDocumentProxy,
+  number: number,
+  items: TextContent["items"],
+): Promise<TextContent["items"]> {
+  const own = signs.get(doc) ?? new PdfSigns((await loadPdfjs()).OPS);
+  signs.set(doc, own);
+  const draw = async (): Promise<DrawnPage> => {
+    const page = await (await outlinesOf(doc)).getPage(number);
+    const [content, list] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
+    page.cleanup();
+    return { items: content.items, list, objects: page.commonObjs };
+  };
+  return [...(await own.right(items, draw).catch(() => items))];
+}
+
 export interface ReadPage {
   readonly content: TextContent;
   readonly text: PageText;
@@ -78,12 +98,15 @@ export function readPage(doc: PDFDocumentProxy, number: number): Promise<ReadPag
     found = doc
       .getPage(number)
       .then((page) => page.getTextContent())
-      .then((content) => ({
-        content,
-        text: buildPageText(
-          content.items.filter((item): item is typeof item & { str: string } => "str" in item),
-        ),
-      }));
+      .then(async (content) => {
+        const items = await shownItems(doc, number, content.items);
+        const words = (all: TextContent["items"]) =>
+          all.filter((item): item is typeof item & { str: string } => "str" in item);
+        return {
+          content: { ...content, items },
+          text: buildPageText(words(items), words(content.items)),
+        };
+      });
     // A page that could not be read is asked for again.
     const held = pages;
     found.catch(() => held.delete(number));

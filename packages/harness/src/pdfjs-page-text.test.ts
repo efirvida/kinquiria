@@ -86,7 +86,7 @@ describe("readPdfPages", () => {
     assert.deepEqual(order, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
-  it("keeps a hyphen at the end of a line and does not join the lines", async () => {
+  it("goes on with the next line after a hyphen, which it keeps", async () => {
     const { pages } = await readPdfPages(
       pdf([
         [
@@ -95,7 +95,7 @@ describe("readPdfPages", () => {
         ],
       ]),
     );
-    assert.equal(pages[0]?.text, "the inter-\nnational standard");
+    assert.equal(pages[0]?.text, "the inter-national standard");
   });
 
   it("gives an empty text for a page with no text", async () => {
@@ -221,11 +221,11 @@ describe("readPdfWithPdfjs and the locator check", () => {
     assert.match(limits("pdfjs"), /pdf\.js/);
     assert.deepEqual(LOCATOR_PROCEDURES.poppler, {
       id: "poppler-page-text-nfkc-whitespace",
-      version: "1",
+      version: "2",
     });
     assert.deepEqual(LOCATOR_PROCEDURES.pdfjs, {
       id: "pdfjs-page-text-nfkc-whitespace",
-      version: "1",
+      version: "2",
     });
   });
 });

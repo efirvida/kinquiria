@@ -1,5 +1,7 @@
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { type DrawnPage, PdfSigns } from "@kinquiria/formats";
+import type { PDFPageProxy } from "pdfjs-dist";
 
 type PdfjsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfjs: Promise<PdfjsModule> | undefined;
@@ -15,6 +17,35 @@ export function loadPdfjs(): Promise<PdfjsModule> {
     return lib;
   });
   return pdfjs;
+}
+
+export interface PdfjsItem {
+  readonly str?: string;
+  readonly transform?: readonly number[];
+  readonly width?: number;
+  readonly fontName?: string;
+}
+/** What reads the text of the pages of one open document, which must have been opened with `disableFontFace`. */
+export type ItemReader = (page: PDFPageProxy) => Promise<{
+  /** With the signs that the page shows. */
+  readonly items: readonly PdfjsItem[];
+  /** With the signs as the PDF names them: the same list when there is no difference. */
+  readonly named: readonly PdfjsItem[];
+}>;
+
+/** Every text of a PDF that this package gives is read with this, so that a sign is the same in all of them. */
+export async function itemReader(corrected = true): Promise<ItemReader> {
+  const signs = new PdfSigns((await loadPdfjs()).OPS);
+  return async (page) => {
+    const named = (await page.getTextContent()).items as PdfjsItem[];
+    if (!corrected) return { items: named, named };
+    const draw = async (): Promise<DrawnPage> => ({
+      items: named,
+      list: await page.getOperatorList(),
+      objects: page.commonObjs,
+    });
+    return { items: await signs.right(named, draw), named };
+  };
 }
 
 /** Matrix product `a · b` of two PDF 2×3 affine matrices. */

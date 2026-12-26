@@ -6,7 +6,7 @@ import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import type { PageText } from "./anchor";
 import { readPage, URGENCY, workOf } from "./page-work";
 import { isWhole } from "./passages";
-import { type OpenedPdf, openPdf } from "./pdf";
+import { type OpenedPdf, openPdf, releasePdf } from "./pdf";
 import type { ReaderTarget } from "./target";
 import type { Annotation } from "./types";
 
@@ -45,7 +45,7 @@ export function useOpenPdf(target: ReaderTarget | undefined): Opening {
     setOpening({ state: "loading" });
     openPdf(bridge, target).then(
       (pdf) => {
-        if (!live) return void pdf.doc.loadingTask.destroy();
+        if (!live) return releasePdf(pdf.doc);
         opened = pdf.doc;
         setOpening({ state: "ready", pdf });
       },
@@ -55,7 +55,7 @@ export function useOpenPdf(target: ReaderTarget | undefined): Opening {
     );
     return () => {
       live = false;
-      void opened?.loadingTask.destroy();
+      if (opened !== undefined) releasePdf(opened);
     };
   }, [bridge, key]);
   return opening;
@@ -169,7 +169,7 @@ export function usePlacements(
             rects: item.anchor.rects as never,
           },
           pdf.byteHash,
-          (page) => texts.get(page)?.text,
+          (page) => texts.get(page),
           pdf.pages,
         ),
       );

@@ -197,27 +197,61 @@ export function validateLocator(value: unknown): readonly ValidationProblem[] {
 }
 
 /**
- * The quote match (ADR-0006, amendment 2026-12-10). The version names the procedure AND its threshold, so a
- * validity result made with an older one can be shown as not current, as a check is (ADR-0001). Change the
- * threshold only together with the version.
+ * The quote match (ADR-0006, amendments 2026-12-10 and 2026-12-26). The version names the procedure AND its
+ * threshold, so a validity result made with an older one can be shown as not current, as a check is (ADR-0001).
+ * Change the threshold or the form compared only together with the version.
+ *
+ * - `quote-match@1`: Unicode compatibility form, and runs of whitespace as one space.
+ * - `quote-match@2`: also a passage that goes over the end of a line, whatever its quote kept of that end, and a page
+ *   whose signs an older reading named wrongly (see {@link PageWords}).
  */
-export const QUOTE_MATCH_VERSION = "quote-match@1";
+export const QUOTE_MATCH_VERSION = "quote-match@2";
 /**
- * Minimum similarity, 0 to 1, for a text to count as the quote. `quote-match@1` has no fuzzy step: the
- * quote and the text are compared after normalization (see {@link normalizeQuoteText}), so the threshold is 1.
+ * Minimum similarity, 0 to 1, for a text to count as the quote. There is no fuzzy step: the quote and the text are
+ * compared after normalization (see {@link normalizeQuoteText}), so the threshold is 1.
  */
 export const QUOTE_MATCH_THRESHOLD = 1;
 
-/** The form both sides of a quote comparison take: Unicode compatibility form, runs of whitespace as one space. */
-export function normalizeQuoteText(text: string): string {
-  return text.normalize("NFKC").replace(/\s+/gu, " ").trim();
+/** The text of a page or of a document, to look for a quote in. */
+export interface PageWords {
+  /** What the page shows. */
+  readonly text: string;
+  /**
+   * The same text with its signs as the PDF names them, when that is not what the page shows: "2 0.37" where `text` has
+   * "− 0.37". A quote taken before the signs were corrected has them so.
+   */
+  readonly named?: string;
 }
 
-/** In how many places `exact` is found in `text` under {@link QUOTE_MATCH_VERSION}; an empty quote is found nowhere. */
-export function countQuoteMatches(text: string, exact: string): number {
+/**
+ * The form both sides of a quote comparison take. It is only compared, never shown or kept, so it can lose what a line end
+ * leaves in doubt: "accord- ing", "accord-ing" and "according" are one, and so are "well-known" and "wellknown". A hyphen beside a
+ * figure stays, because "10-20" is not "1020". The space around a sign or a slash is left out: two readers of a PDF
+ * do not agree on it, and a line may end there.
+ */
+export function normalizeQuoteText(text: string): string {
+  return (
+    text
+      .normalize("NFKC")
+      .replace(/\s+/gu, " ")
+      .trim()
+      // A dash that touches what is before it goes on in the next line; one between two spaces is punctuation.
+      .replace(/(?<=\S[-\u00ad\u2010-\u2014]) (?=\S)/gu, "")
+      .replace(/ ?([/\u2212±∓×+=<>≤≥]) ?/gu, "$1")
+      .replace(/(?<=^|[\p{L}\p{M}])[-\u00ad\u2010](?=[\p{L}\p{M}]|$)/gu, "")
+  );
+}
+
+/** In how many places `exact` is found in `page` under {@link QUOTE_MATCH_VERSION}; an empty quote is found nowhere. */
+export function countQuoteMatches(page: string | PageWords, exact: string): number {
   const needle = normalizeQuoteText(exact);
   if (needle === "") return 0;
-  const haystack = normalizeQuoteText(text);
+  const { text, named }: PageWords = typeof page === "string" ? { text: page } : page;
+  const count = countIn(normalizeQuoteText(text), needle);
+  return count > 0 || named === undefined ? count : countIn(normalizeQuoteText(named), needle);
+}
+
+function countIn(haystack: string, needle: string): number {
   let count = 0;
   for (let at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, at + 1)) count++;
   return count;

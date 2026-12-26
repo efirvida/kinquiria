@@ -1,3 +1,4 @@
+import { joinLines } from "@kinquiria/formats";
 import { useEffect, useState } from "react";
 import { cleanSelection } from "../library/library-edit";
 
@@ -18,7 +19,13 @@ export function usePdfSelection(enabled: boolean): string {
       const selection = window.getSelection();
       if (selection === null) return;
       if (!selection.isCollapsed && inPdf(selection.anchorNode))
-        setPicked(cleanSelection(selection.toString()));
+        setPicked(
+          selection
+            .toString()
+            .split("\n")
+            .map(cleanSelection)
+            .reduce((before, line) => (before === "" ? line : joinLines(before, line))),
+        );
       else if (selection.isCollapsed && inPdf(selection.anchorNode)) setPicked("");
     };
     onChange();

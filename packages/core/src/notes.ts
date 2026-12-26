@@ -7,5 +7,5 @@
  * which touch nothing of Node.
  * The index re-exports the same module, so there is one implementation.
  */
-export { countQuoteMatches, QUOTE_MATCH_VERSION } from "./locator.js";
+export { countQuoteMatches, type PageWords, QUOTE_MATCH_VERSION } from "./locator.js";
 export * from "./reference.js";

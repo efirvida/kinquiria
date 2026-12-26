@@ -1,18 +1,20 @@
 /**
  * Page text and page count of a PDF with `pdfjs-dist`, no binary: the second reader of the locator check
- * (procedure `pdfjs-page-text-nfkc-whitespace@1`, ADR-0006 and ADR-0001). It returns the shape
+ * (procedure `pdfjs-page-text-nfkc-whitespace`, ADR-0006 and ADR-0001). It returns the shape
  * `readPdf` and `pdfPagesText` return, so `checkPdfLocator` judges either unchanged.
  *
  * A page's text is its lines in reading order, one per `\n`. Lines, columns and spanning lines are the
  * ones of `pdfjs-text.ts` (copied, not imported: that file is not changed by this slice, so slice 2
  * should export them from there and delete the copy). What differs from `pdfjs-text.ts` is on purpose:
- * a hyphen at the end of a line is kept (`inter-` + `national` stays two lines, as the PDF has it; the
- * locator check normalises only NFKC and whitespace, so a quote that spans the break must carry the
- * hyphen too), and ligatures come as the PDF gives them (NFKC folds `ﬁ` to `fi` at comparison time).
+ * a line that ends in a hyphen or a slash goes on in the same line (`inter-` + `national` is `inter-national`: the
+ * hyphen is kept, see `joinLines` of `@kinquiria/formats`, and the comparison of a quote does not mind it), and
+ * ligatures come as the PDF gives them (NFKC folds `ﬁ` to `fi` at comparison time). Where the PDF names a sign
+ * wrongly, `named` has the text as it says it, for the quotes taken before that was corrected.
  * Text rotated on the page is left out, as in `pdfjs-text.ts`; Poppler reads it. The limits are those
  * of `pdf.ts` and break with the same error messages; no limit truncates, each one throws.
  */
 
+import { lineBreak } from "@kinquiria/formats";
 import {
   type PdfLimits,
   type PdfPage,
@@ -22,7 +24,7 @@ import {
   pdfHash,
   pdfLimits,
 } from "./pdf.js";
-import { loadPdfjs, multiply } from "./pdfjs.js";
+import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
 
 /** A stretch of upright text as the PDF gives it: `x` from the left, `baseline` from the bottom of the page. */
 export interface Run {
@@ -32,12 +34,6 @@ export interface Run {
   readonly width: number;
   readonly size: number;
   group?: string;
-}
-
-export interface PdfjsItem {
-  readonly str?: string;
-  readonly transform?: readonly number[];
-  readonly width?: number;
 }
 
 function runsOf(
@@ -171,9 +167,18 @@ function inLines(runs: readonly Run[]): Run[][] {
   return lines;
 }
 
-/** The text of the page, one line per `\n`. */
-function pageText(lines: readonly (readonly Run[])[]): string {
-  return lines
+/** The text of the page, one line per `\n`; one that ends in a hyphen or a slash goes on with the next. */
+function pageText(
+  items: readonly PdfjsItem[],
+  viewport: {
+    readonly transform: readonly number[];
+    readonly width: number;
+    readonly height: number;
+  },
+): string {
+  const runs = runsOf(items, viewport);
+  order(runs, gutter(runs, viewport.width));
+  return inLines(runs)
     .map((line) => {
       let text = "";
       let end: number | undefined;
@@ -186,7 +191,10 @@ function pageText(lines: readonly (readonly Run[])[]): string {
       return text.replace(/\s+/g, " ").trim();
     })
     .filter((line) => line !== "")
-    .join("\n");
+    .reduce((text, line) => {
+      if (text === "") return line;
+      return text + (lineBreak(text, line) === "" ? "" : "\n") + line;
+    }, "");
 }
 
 /** A word of a line, and where it is on the page. */
@@ -259,17 +267,18 @@ export async function readPdfPages(
     if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > limits.maxPages)
       throw new Error("PDF page count limit exceeded");
     const pages: PdfPage[] = [];
+    const read = await itemReader();
     let total = 0;
     for (let number = 1; number <= pageCount; number++) {
       signal.throwIfAborted();
       let text: string;
+      let named: string | undefined;
       try {
         const page = await doc.getPage(number);
         const viewport = page.getViewport({ scale: 1 });
-        const content = await page.getTextContent();
-        const runs = runsOf(content.items as PdfjsItem[], viewport);
-        order(runs, gutter(runs, viewport.width));
-        text = pageText(inLines(runs));
+        const said = await read(page);
+        text = pageText(said.items, viewport);
+        if (said.named !== said.items) named = pageText(said.named, viewport);
         page.cleanup();
       } catch (error) {
         signal.throwIfAborted();
@@ -277,7 +286,7 @@ export async function readPdfPages(
       }
       total += Buffer.byteLength(text);
       if (total > limits.maxTextBytes) throw new Error("PDF text byte limit exceeded");
-      pages.push({ page: number, text });
+      pages.push({ page: number, text, ...(named === undefined ? {} : { named }) });
     }
     signal.throwIfAborted();
     return { assetId: pdfHash(bytes), pageCount, pages };

@@ -84,7 +84,7 @@ describe("extractPdfText", () => {
     try {
       const text = await extractTextAsync(ASSET_MEDIA_TYPE.pdf, pdf(["Hello extractor"]));
       assert.equal(text.status, "extracted");
-      assert.equal((text as { extractor: string }).extractor, "pdfjs-text@1");
+      assert.equal((text as { extractor: string }).extractor, "pdfjs-text@2");
       // The poppler reader stays registered by its id, so text it made can be reproduced.
       const old = await extractTextWithAsync(
         "pdf-poppler@1",

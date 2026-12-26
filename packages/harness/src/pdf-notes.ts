@@ -3,8 +3,8 @@
  * words of the page it is on, with those around them. The file comes from somebody else: it is read under limits, never run, and
  * what it says is text. What a reader draws without words (a line, a stamp) is no note.
  */
-import { loadPdfjs } from "./pdfjs.js";
-import { type PdfjsItem, type PrintedWord, wordsOfLine, writtenLines } from "./pdfjs-page-text.js";
+import { itemReader, loadPdfjs, type PdfjsItem } from "./pdfjs.js";
+import { type PrintedWord, wordsOfLine, writtenLines } from "./pdfjs-page-text.js";
 
 export interface PdfNote {
   readonly page: number;
@@ -129,6 +129,7 @@ export async function readPdfNotes(
     const doc = await task.promise;
     if (doc.numPages > MOST.pages) throw new Error("the PDF has too many pages");
     const notes: PdfNote[] = [];
+    const read = await itemReader();
     for (let number = 1; number <= doc.numPages; number++) {
       signal.throwIfAborted();
       const page = await doc.getPage(number);
@@ -137,8 +138,8 @@ export async function readPdfNotes(
       );
       if (all.length > 0) {
         const viewport = page.getViewport({ scale: 1 });
-        const { items } = await page.getTextContent();
-        notes.push(...notesOf(number, all, readLines(items as PdfjsItem[], viewport), viewport));
+        const { items } = await read(page);
+        notes.push(...notesOf(number, all, readLines(items, viewport), viewport));
       }
       page.cleanup();
       if (notes.length > MOST.notes) throw new Error("the PDF has too many notes");

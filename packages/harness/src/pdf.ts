@@ -45,6 +45,8 @@ export const PDF_LIMITS: PdfLimits = Object.freeze({
 export interface PdfPage {
   readonly page: number;
   readonly text: string;
+  /** The text with its signs as the PDF names them, when the page shows others. Only to look for an older quote. */
+  readonly named?: string;
 }
 /**
  * Who read the page text: pdf.js (no binary, `pdfjs-page-text.ts`, the default of the locator check) or
@@ -54,11 +56,13 @@ export interface PdfPage {
 export type PdfReaderId = "poppler" | "pdfjs";
 /**
  * The recorded procedure of the locator check for each reader (ADR-0001: a check is bound to a versioned
- * procedure, and another way to verify a locator is another id, never an edit of an old one).
+ * procedure, and another way to verify a locator is another id, never an edit of an old one). The version is
+ * raised with the comparison (`QUOTE_MATCH_VERSION`): version 2 is `quote-match@2`, on a text with its signs corrected when
+ * pdf.js reads it. A result of version 1 stays in the ledger as it was, and is told to be of an older procedure.
  */
 export const LOCATOR_PROCEDURES = Object.freeze({
-  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "1" }),
-  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "1" }),
+  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "2" }),
+  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "2" }),
 } as const);
 export interface PdfText {
   /** Absent means Poppler. */
@@ -429,12 +433,11 @@ export function checkPdfLocator(
   const page = Number(fragment.value.slice(5));
   const exact = quotes[0]?.exact;
   const addressed = pdf.pages.find((p) => p.page === page);
-  const ownMatches =
-    exact === undefined || !addressed ? 0 : countQuoteMatches(addressed.text, exact);
+  const ownMatches = exact === undefined || !addressed ? 0 : countQuoteMatches(addressed, exact);
   const otherPages = exact === undefined ? [] : pdf.pages.filter((p) => p !== addressed);
   // The page-only address chooses the page, not a place in it: twice on it, or in several other places
   // with none on it, leaves nothing to choose between (ADR-0006, amendment 2026-12-10).
-  const elsewhere = otherPages.reduce((sum, p) => sum + countQuoteMatches(p.text, exact ?? ""), 0);
+  const elsewhere = otherPages.reduce((sum, p) => sum + countQuoteMatches(p, exact ?? ""), 0);
   const quote: QuoteObservation =
     exact === undefined
       ? "absent"

@@ -39,11 +39,17 @@ import {
   type VersionKind,
 } from "@kinquiria/library";
 import { assertLedgerTree, pdfPagesText, workspacePath } from "./pdf.js";
-import { pdfjsTextExtractor } from "./pdfjs-text.js";
+import { firstPdfjsTextExtractor, pdfjsTextExtractor } from "./pdfjs-text.js";
 
 const SEPARATOR = "\n\n";
 
 export const PDF_EXTRACTOR_ID = "pdf-poppler@1";
+
+/** The readers before today's: what they stored may have wrong signs or words joined wrongly (`pdfjs-text.ts`). */
+export const OLDER_PDF_EXTRACTORS: ReadonlySet<string> = new Set([
+  PDF_EXTRACTOR_ID,
+  firstPdfjsTextExtractor.id,
+]);
 
 /** Text of a whole PDF as page blocks, or why none could be read. */
 export async function extractPdfText(
@@ -71,18 +77,21 @@ export async function extractPdfText(
 }
 
 /**
- * Register the PDF readers. `pdfjs-text@1` (Node only) reads every new PDF; `pdf-poppler@1` stays
- * registered under its id, not as the default, so the text assets it made can still be reproduced
- * (it needs `pdftotext`). Returns a function that undoes both.
+ * Register the PDF readers. `pdfjs-text@2` (Node only) reads every new PDF; `pdfjs-text@1` and `pdf-poppler@1` stay
+ * registered under their ids, not as the default, so the text assets they made can still be reproduced
+ * (the second needs `pdftotext`). A stored text names the one that made it; none is read again on its own. Returns a function
+ * that undoes them all.
  */
 export function registerPdfExtractor(): () => void {
   const legacy = registerLegacyTextExtractor("application/pdf", {
     id: PDF_EXTRACTOR_ID,
     extract: extractPdfText,
   });
+  const first = registerLegacyTextExtractor("application/pdf", firstPdfjsTextExtractor);
   const current = registerTextExtractor("application/pdf", pdfjsTextExtractor);
   return () => {
     current();
+    first();
     legacy();
   };
 }

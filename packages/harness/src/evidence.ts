@@ -190,7 +190,7 @@ async function extractBounded(
     throw new Error("actual PDF hash does not match expected asset");
   // No paths, unselected text, source metadata, ledger internals or credentials go to the model.
   const input: ExtractionInput = Object.freeze({
-    pages: Object.freeze(pdf.selected.map((p) => Object.freeze({ ...p }))),
+    pages: Object.freeze(pdf.selected.map(({ page, text }) => Object.freeze({ page, text }))),
     maxOutputBytes: EXTRACTION_LIMITS.maxOutputBytes,
     maxCandidates: EXTRACTION_LIMITS.maxCandidates,
     instruction,

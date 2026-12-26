@@ -19,7 +19,7 @@ export async function placeAgain(
   const pdfjs = await loadPdfjs();
   const source = await pdf.doc.getPage(page);
   const { content, text } = await readPage(pdf.doc, page);
-  const found = findPassage(text.text, quote.exact);
+  const found = findPassage(text, quote.exact);
   if (found === undefined) return undefined;
   const viewport = source.getViewport({ scale: 1 });
   const host = document.createElement("div");

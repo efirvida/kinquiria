@@ -201,6 +201,6 @@ it("a quote found twice on the addressed page, or in several other places, is in
       text("a"),
     ),
   ]) {
-    assert.equal(decision.quoteMatch, "quote-match@1");
+    assert.equal(decision.quoteMatch, "quote-match@2");
   }
 });
