@@ -468,13 +468,26 @@ test("what is named with @ is told to the agent and not shown", () => {
     async (rig) => {
       const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
       const text = "What does @Okonkwo 2019 say?";
+      const note = await rig.call("notes.create", { title: "Mesh", text: "Finer near the bond." });
+      const [file] = (await rig.call("files.find", { query: "tex" })).files;
+      assert.ok(file);
       await rig.call("agent.prompt", {
         sessionId,
         text,
         about: "About the file paper/results.tex.",
-        mentions: [{ name: "Okonkwo 2019", kind: "reference", ref: "thesis:S-0001" }],
+        mentions: [
+          { name: "Okonkwo 2019", kind: "reference", ref: "thesis:S-0001" },
+          { name: "Mesh", kind: "note", ref: note.path },
+          { name: "text", kind: "file", ref: file.path },
+          { name: "C-404", kind: "claim", ref: "C-404" },
+        ],
       });
       await rig.until(() => sent.length === 1);
+      // Each is read when the message is sent, with the revision that was read.
+      assert.match(sent[0] ?? "", /thesis:S-0001, revision sha256:[\s\S]*"title": "[^"]*"/);
+      assert.match(sent[0] ?? "", /@Mesh: note \S+, revision sha256:[\s\S]*Finer near the bond\./);
+      assert.match(sent[0] ?? "", /@text: file \S+, revision sha256:/);
+      assert.match(sent[0] ?? "", /@C-404: claim C-404\. It could not be read/);
       assert.match(sent[0] ?? "", /^About the file paper\/results\.tex\./);
       assert.match(sent[0] ?? "", /@Okonkwo 2019: reference thesis:S-0001/);
       const [item] = (await rig.call("agent.transcript", { sessionId })).items;

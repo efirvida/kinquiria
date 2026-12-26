@@ -4145,7 +4145,7 @@ export const METHODS = {
     params: object({ ...sessionRef, libraries: array(nonEmpty()), notes: bool() }),
     result: object({ grounded: groundedSummary }),
   },
-  /** `mentions`: what the person named with "@" in the text, for the agent to know which one it is. */
+  /** `mentions`: what the person named with "@" in the text. Each is read when the message is sent, and its text and revision go with it. */
   "agent.prompt": {
     params: object(
       { ...sessionRef, text: nonEmpty() },

@@ -73,6 +73,7 @@ import { createManuscriptService, pathAfter } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import { createMapSuggestions } from "./map-suggestions.js";
 import { createMemoryService } from "./memory.js";
+import { mentionReader, tellMentions } from "./mentions.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import {
   createNotebookService,
@@ -1002,6 +1003,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
   // Read by the harness extension at each message, in this process.
   const looking = createLooking(options.projectDir);
+  const readMention = mentionReader({
+    document: (path) => documents.read({ path }),
+    note: (path) => notes.read(path),
+    claim: (id) => ledger.claim(id),
+    reference: async (qualifiedRef) =>
+      library.source({ qualifiedRef: library.currentRef(qualifiedRef) }),
+  });
   (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.looking")] = looking.state;
   const reviews = createReviewsService({
     projectDir: options.projectDir,
@@ -1737,13 +1745,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         text: [
           ...(about === undefined ? [] : [about]),
           params.text,
-          ...(mentions.length === 0
-            ? []
-            : [
-                `Named in this message:\n${mentions
-                  .map(({ name, kind, ref }) => `- @${name}: ${kind} ${ref}`)
-                  .join("\n")}`,
-              ]),
+          ...(mentions.length === 0 ? [] : [await tellMentions(mentions, readMention)]),
           ...(attached === undefined ? [] : [attached.told]),
         ].join("\n\n"),
       });

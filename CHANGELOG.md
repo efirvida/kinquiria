@@ -52,6 +52,7 @@ No version has been released yet: everything below is in the source and will be 
 ### Agent
 
 - An optional agent with the model the person connects. It proposes; the person decides.
+- What is named with "@" in a message (a reference, a note, a claim or a file) reaches the agent as it is at that moment.
 
 ### The application
 

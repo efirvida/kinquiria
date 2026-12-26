@@ -1,0 +1,108 @@
+/**
+ * What a person names with "@" in a message (ADR-0014 decision 2): each item is read when the message is sent, and the agent gets
+ * its text and the revision that was read, under a cap for each item and for the message.
+ */
+import { contentHash } from "@kinquiria/core/content-hash";
+import { dataMarks } from "./attachments.js";
+import type { Methods } from "./methods.js";
+
+export const MENTION_LIMITS = { itemChars: 8_000, messageChars: 32_000 } as const;
+
+type Mention = NonNullable<Methods["agent.prompt"]["params"]["mentions"]>[number];
+type Result<M extends keyof Methods> = Methods[M]["result"];
+
+export interface MentionedItem {
+  readonly revision: string;
+  /** Absent when it is not text, or is better read with its own tool. */
+  readonly text?: string;
+}
+
+/** Reads the item a mention names, each kind as its own page does. */
+export function mentionReader(read: {
+  readonly document: (path: string) => Promise<Result<"files.read2">>;
+  readonly note: (path: string) => Promise<Result<"notes.read">>;
+  readonly claim: (id: string) => Promise<Result<"ledger.claim">>;
+  readonly reference: (qualifiedRef: string) => Promise<Result<"library.source">>;
+}) {
+  return async ({ kind, ref }: Mention): Promise<MentionedItem> => {
+    if (kind === "note") return read.note(ref);
+    if (kind === "claim") {
+      const { text, scope, status, states, revision, evidence, findingList } =
+        await read.claim(ref);
+      const open = findingList.filter((finding) => finding.status !== "confirmed");
+      return {
+        revision: String(revision),
+        text: asText({
+          text,
+          scope,
+          status,
+          checks: states,
+          evidence: evidence.map(({ relation, target, page, quote, validity }) => ({
+            relation,
+            on: target,
+            page,
+            quote,
+            located: validity.outcome,
+          })),
+          findings: open.map(({ dimension, reason, status }) => ({ dimension, reason, status })),
+        }),
+      };
+    }
+    if (kind === "reference") {
+      const { metadata, fullText } = await read.reference(ref);
+      const { title, authors, year, venue, doi, abstract, retraction } = metadata;
+      const text = asText({
+        title,
+        authors,
+        year,
+        venue,
+        doi,
+        retraction: retraction?.mark,
+        fullText: fullText === null ? "not in the library" : "in the library",
+        abstract,
+      });
+      return { revision: contentHash(text), text };
+    }
+    const { revision, content } = await read.document(ref);
+    return {
+      revision,
+      ...(content !== undefined && "text" in content ? { text: content.text } : {}),
+    };
+  };
+}
+
+const asText = (item: object): string => JSON.stringify(item, undefined, 1);
+
+/** What the agent is told. An item that cannot be read is named all the same, and the message is sent. */
+export async function tellMentions(
+  mentions: readonly Mention[],
+  read: (mention: Mention) => Promise<MentionedItem>,
+): Promise<string> {
+  const marks = dataMarks("item");
+  let left: number = MENTION_LIMITS.messageChars;
+  const parts: string[] = [];
+  for (const mention of mentions) {
+    const { name, kind, ref } = mention;
+    // The name of a file can hold a line break: on one line it cannot pass for something the person wrote.
+    const line = `- @${name}: ${kind} ${ref}`.replace(/\s+/g, " ");
+    const item = await read(mention).catch(() => undefined);
+    if (item === undefined) {
+      parts.push(`${line}. It could not be read: say so if it matters.`);
+      continue;
+    }
+    const { revision, text } = item;
+    const given = text?.slice(0, Math.min(left, MENTION_LIMITS.itemChars)) ?? "";
+    left -= given.length;
+    const rest =
+      text === undefined || given === ""
+        ? " Its contents are not here: read it if you need it."
+        : given.length < text.length
+          ? ` Its first ${given.length} characters of ${text.length} are here: read the rest if you need it.`
+          : "";
+    const about = `kind=${kind} id=${JSON.stringify(ref)}`;
+    parts.push(
+      `${line}, revision ${revision}.${rest}${given === "" ? "" : `\n${marks.around(about, given)}`}`,
+    );
+  }
+  return `Named in this message, as they are now. ${marks.rule("what an item of the project says")}\n${parts.join("\n")}`;
+}
