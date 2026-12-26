@@ -1,4 +1,4 @@
-import { array, bool, int, nonEmpty, nullable, object, oneOf, str } from "../schema.js";
+import { array, bool, int, lit, nonEmpty, nullable, object, oneOf, str } from "../schema.js";
 
 import { preparationSnapshot } from "./project-preparation.js";
 
@@ -47,10 +47,28 @@ export const startupReadiness = object({
   /** The isolation the agent's commands run in (bubblewrap on Linux); `forbidden`: it is installed and the system stops it. */
   sandbox: object({ available: bool() }, { problem: oneOf(["missing", "forbidden"] as const) }),
   pixi: object({ found: bool() }, { version: nonEmpty(), managed: bool(), release }),
-  /** The way a build would take: LaTeX on the PATH, else the Tectonic the app manages. */
+  /** This system, by the name it gives itself, and the commands that install on it what the application does not download (ADR-0090). */
+  system: object(
+    { name: nonEmpty() },
+    { latex: nonEmpty(), biber: nonEmpty(), isolation: nonEmpty(), linux: lit(true) },
+  ),
+  /** The way a build would take: LaTeX on the PATH, else the Tectonic the app manages, or the one of the two the person chose. */
   tex: object(
     { found: bool() },
-    { tool: nonEmpty(), version: nonEmpty(), managed: bool(), distribution: nonEmpty(), release },
+    {
+      tool: nonEmpty(),
+      version: nonEmpty(),
+      managed: bool(),
+      distribution: nonEmpty(),
+      release,
+      /** The Tectonic the application keeps is on this computer, in use or not. */
+      kept: object({}, { version: nonEmpty() }),
+      /** The LaTeX of the person's own, also when it is not the one in use, and the programs of the bibliography it lacks. */
+      own: object(
+        { at: nonEmpty(), lacks: array(oneOf(["bibtex", "biber"] as const)) },
+        { name: nonEmpty() },
+      ),
+    },
   ),
   /** Grammar and spelling (LTeX+), which only the application's own copy gives. */
   grammar: object({ installed: bool() }, { version: nonEmpty(), release }),

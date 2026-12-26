@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { latexOf } from "../src/renderer/views/settings/latex-model.ts";
+import { latexOf, ownLatexOf } from "../src/renderer/views/settings/latex-model.ts";
 
 const tool = (name: string, folder = "/usr/bin") => ({ name, path: `${folder}/${name}` });
 const none = { engines: [], drivers: [], bibliography: [] };
@@ -33,6 +33,21 @@ describe("the LaTeX Settings › Writing shows, from what manuscript.toolchain r
     });
     assert.ok(own.state === "found" && !("name" in own));
     assert.equal(own.at, "C:\\texlive\\bin");
+  });
+
+  it("is still known when the person chose Tectonic over it", () => {
+    const report = {
+      engines: [tool("pdflatex")],
+      drivers: [tool("latexmk")],
+      bibliography: [tool("bibtex")],
+      own: { name: "TeX Live", year: 2026 } as const,
+      distribution: { name: "Tectonic" } as const,
+      route: { tool: "tectonic", path: "/app/tectonic" },
+      managed: { installed: true, inUse: true, keptIn: "/app", cacheDir: "/app/cache" },
+    };
+    assert.equal(latexOf(report).state, "managed");
+    const own = ownLatexOf(report);
+    assert.deepEqual([own?.name, own?.at, own?.whole], ["TeX Live 2026", "/usr/bin", false]);
   });
 
   it("knows a Tectonic of the person's own does the whole build", () => {

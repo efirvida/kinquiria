@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  onlyTectonic,
   percentOf,
   type Readiness,
   type SetupTask,
@@ -13,6 +14,7 @@ import {
 const release = { version: "0.87.0", host: "github.com", bytes: 30_000_000, programBytes: 75e6 };
 const nothing: Readiness = {
   provider: { connected: [] },
+  system: { name: "Fedora Linux 44" },
   sandbox: { available: false },
   pixi: { found: false, release },
   tex: { found: false, release },
@@ -104,4 +106,16 @@ test("the optional things wait folded while something needed is missing; one bei
     done: ["pixi", "tectonic"],
   });
   assert.equal(sortSetup({ ...states, pixi: "ready" }, false, true).needs, true);
+});
+
+test("Tectonic beside a LaTeX of the person's own is offered, and kept by the application once it is here", () => {
+  const own: Readiness = {
+    ...nothing,
+    tex: { found: true, tool: "pdflatex", own: { at: "/usr/bin", lacks: ["biber"] }, release },
+  };
+  assert.equal(setupState("tectonic", own, undefined), "own");
+  assert.equal(setupState("tectonic", onlyTectonic(own), undefined), "missing");
+  const both: Readiness = { ...own, tex: { ...own.tex, kept: { version: "0.17.0" } } };
+  assert.equal(setupState("tectonic", onlyTectonic(both), undefined), "ready");
+  assert.match(setupWords("tectonic", onlyTectonic(both)).here, /^Tectonic 0\.17\.0 /);
 });

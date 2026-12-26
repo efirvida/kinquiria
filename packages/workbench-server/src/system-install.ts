@@ -1,0 +1,156 @@
+/**
+ * How the programs the application does not download are installed on this computer (ADR-0090): one command of the system's
+ * own installer, for the person to run. Nothing is run here. A system whose package names were not checked gets no command:
+ * the page then names the programs and leaves the way to the person.
+ */
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
+
+export type SystemFamily = "fedora" | "debian" | "arch" | "linux" | "macos" | "windows";
+
+export interface SystemName {
+  readonly family: SystemFamily;
+  /** As the system calls itself: "Fedora Linux 44". */
+  readonly name: string;
+}
+
+const FAMILIES = {
+  fedora: "fedora",
+  rhel: "fedora",
+  centos: "fedora",
+  debian: "debian",
+  ubuntu: "debian",
+  arch: "arch",
+} as const satisfies Record<string, SystemFamily>;
+
+/** The system from its platform and, on Linux, from the text of `/etc/os-release`. */
+export function systemFrom(platform: string, osRelease = ""): SystemName {
+  if (platform === "darwin") return { family: "macos", name: "macOS" };
+  if (platform === "win32") return { family: "windows", name: "Windows" };
+  const field = (key: string): string =>
+    new RegExp(`^${key}=(.*)$`, "m")
+      .exec(osRelease)?.[1]
+      ?.trim()
+      .replace(/^(["'])(.*)\1$/, "$2") ?? "";
+  const ids = [field("ID"), ...field("ID_LIKE").split(/\s+/)];
+  const known = ids.find((id): id is keyof typeof FAMILIES => Object.hasOwn(FAMILIES, id));
+  const name = [field("NAME"), field("VERSION_ID")].filter(Boolean).join(" ");
+  return { family: known === undefined ? "linux" : FAMILIES[known], name: name || "Linux" };
+}
+
+/** `WORKBENCH_OS_RELEASE` names another file than the system's own, for the tests. */
+export function thisSystem(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: string = process.platform,
+): SystemName {
+  if (platform !== "linux") return systemFrom(platform);
+  try {
+    return systemFrom(
+      platform,
+      readFileSync(env.WORKBENCH_OS_RELEASE ?? "/etc/os-release", "utf8"),
+    );
+  } catch {
+    return systemFrom(platform);
+  }
+}
+
+/** The collections of TeX Live that hold what papers usually need beyond the basic one. */
+const COLLECTIONS = {
+  debian: "texlive-latex-extra texlive-bibtex-extra texlive-science texlive-publishers",
+  arch: "texlive-latexextra texlive-bibtexextra texlive-mathscience texlive-publishers",
+  tlmgr:
+    "collection-latexextra collection-bibtexextra collection-mathscience collection-publishers",
+} as const;
+
+/** A whole LaTeX, with latexmk and Biber. */
+export function installLatex({ family }: SystemName): string | undefined {
+  switch (family) {
+    case "fedora":
+      return "sudo dnf install texlive-scheme-medium latexmk biber";
+    case "debian":
+      return `sudo apt install ${COLLECTIONS.debian} texlive-xetex texlive-luatex latexmk biber`;
+    case "arch":
+      return `sudo pacman -S texlive-basic texlive-latexrecommended texlive-fontsrecommended texlive-xetex texlive-luatex texlive-binextra ${COLLECTIONS.arch} biber`;
+    case "macos":
+      return "brew install --cask mactex-no-gui";
+    case "windows":
+      return "winget install MiKTeX.MiKTeX";
+    case "linux":
+      return undefined;
+  }
+}
+
+/** What isolates the agent's commands; it exists on Linux only. */
+export function installBubblewrap({ family }: SystemName): string | undefined {
+  switch (family) {
+    case "fedora":
+      return "sudo dnf install bubblewrap";
+    case "debian":
+      return "sudo apt install bubblewrap";
+    case "arch":
+      return "sudo pacman -S bubblewrap";
+    default:
+      return undefined;
+  }
+}
+
+/** The person's own LaTeX: where its programs are, and which distribution it says it is. */
+export interface OwnTex {
+  readonly path: string;
+  readonly distribution?: string;
+}
+
+/** Whether TeX Live's own manager keeps this copy: the one a Linux system installed is the system's to change. */
+const byTlmgr = ({ family }: SystemName, tex: OwnTex): boolean =>
+  family === "windows"
+    ? tex.distribution === "TeX Live"
+    : family === "macos" || !/^\/(?:usr\/)?bin$/.test(posix.dirname(tex.path));
+
+const tlmgr = ({ family }: SystemName, what: string): string =>
+  `${family === "windows" ? "" : "sudo "}tlmgr install ${what}`;
+
+/** Biber, for the LaTeX the person has. */
+export function installBiber(system: SystemName, tex?: OwnTex): string | undefined {
+  if (tex !== undefined && byTlmgr(system, tex)) return tlmgr(system, "biber");
+  switch (system.family) {
+    case "fedora":
+      return "sudo dnf install biber";
+    case "debian":
+      return "sudo apt install biber";
+    case "arch":
+      return "sudo pacman -S biber";
+    case "macos":
+      return "brew install biber";
+    default:
+      return undefined;
+  }
+}
+
+/** A file name that can be written in a command without a doubt about what the shell reads. */
+const PLAIN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/**
+ * The LaTeX files a build did not find. Fedora names its packages by the files they hold; elsewhere the collections that
+ * papers use are installed, as no installer there finds a package by a file of it. MiKTeX fetches what it lacks by itself.
+ */
+export function installTexFiles(
+  system: SystemName,
+  tex: OwnTex,
+  files: readonly string[],
+): string | undefined {
+  if (byTlmgr(system, tex)) return tlmgr(system, COLLECTIONS.tlmgr);
+  switch (system.family) {
+    case "fedora": {
+      const named = files.filter((file) => PLAIN.test(file));
+      return named.length === 0
+        ? undefined
+        : `sudo dnf install ${named.map((file) => `'tex(${file})'`).join(" ")}`;
+    }
+    case "debian":
+      return `sudo apt install ${COLLECTIONS.debian}`;
+    case "arch":
+      return `sudo pacman -S ${COLLECTIONS.arch}`;
+    default:
+      return undefined;
+  }
+}

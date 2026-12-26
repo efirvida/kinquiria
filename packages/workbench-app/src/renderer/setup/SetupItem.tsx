@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
 import {
@@ -24,7 +25,8 @@ function DownloadQuestion({
   onYes(): void;
 }) {
   const { name, what, after, facts } = words;
-  return (
+  // Over everything, also over the assistant it may have been asked from.
+  return createPortal(
     <Modal
       title=""
       className="is-modal set-dialog"
@@ -82,7 +84,8 @@ function DownloadQuestion({
           <Trans>Download</Trans>
         </button>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
 

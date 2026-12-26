@@ -109,7 +109,18 @@ export async function started(app: LibraryApp): Promise<void> {
  * The server's limit is five minutes and is not an option of the server a test starts, so a timeout is the server's own shape
  * (`manuscript.build`, cause "timeout", the reason its service words) put on the wire by the test.
  */
-export async function stubTimeout(page: Page, truncated: boolean): Promise<void> {
+const stubTimeout = (page: Page, truncated: boolean) =>
+  stubFailed(page, {
+    cause: "timeout",
+    reason: "latexmk was stopped after the time limit",
+    exit: null,
+    log: "(./sections/results.tex [4] [5] [6] [7]\n[8] [9] [10]\nRun number 3 of rule 'pdflatex'\n",
+    logTruncated: truncated,
+    tool: "latexmk",
+    durationMs: 300_000,
+  });
+
+async function stubFailed(page: Page, result: object): Promise<void> {
   await page.route("**/rpc", async (route) => {
     const body = route.request().postDataJSON() as { id: string; method: string };
     if (body.method !== "manuscript.build") return route.continue();
@@ -119,15 +130,7 @@ export async function stubTimeout(page: Page, truncated: boolean): Promise<void>
         id: body.id,
         ok: true,
         result: {
-          status: "failed",
-          cause: "timeout",
-          reason: "latexmk was stopped after the time limit",
-          exit: null,
-          errors: [],
-          log: "(./sections/results.tex [4] [5] [6] [7]\n[8] [9] [10]\nRun number 3 of rule 'pdflatex'\n",
-          logTruncated: truncated,
-          tool: "latexmk",
-          durationMs: 300_000,
+          status: "failed", exit: 1, errors: [], log: "", logTruncated: false, ...result,
         },
       }),
     });
@@ -136,7 +139,7 @@ export async function stubTimeout(page: Page, truncated: boolean): Promise<void>
 
 /** The states of the build in files-manuscript.html, by their address. */
 export type BuildParityState =
-  | "built" | "waiting" | "building" | "failed" | "timeout" | "unresolved" | "notes" | "off" | "conflict" | "unavailable" | "log";
+  | "built" | "waiting" | "building" | "building-first" | "failed" | "lacks-package" | "lacks-biber" | "timeout" | "unresolved" | "notes" | "off" | "conflict" | "unavailable" | "log";
 
 /**
  * Reaches a state of the build the way a person does, from main.tex open and built once (`#timeout` and `#unavailable` have never made
@@ -168,12 +171,44 @@ export async function driveBuild(page: Page, app: LibraryApp, state: BuildParity
       await started(app);
       await expect(button).toHaveText("Building…");
       return;
+    case "building-first": {
+      // The Tectonic of the application with no package yet: what the server says of it, and a build that does not end.
+      await page.route("**/rpc", async (route) => {
+        const { id, method } = route.request().postDataJSON() as { id: string; method: string };
+        if (method === "manuscript.build") return;
+        if (method !== "manuscript.toolchain") return route.fallback();
+        const own = { tool: "tectonic", path: "/app/tectonic" };
+        const managed = { installed: true, inUse: true, keptIn: "/app", cacheDir: "/app/cache", cacheBytes: 0 };
+        await route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({ id, ok: true, result: { engines: [], drivers: [], bibliography: [], route: own, managed } }),
+        });
+      });
+      // The toolchain is asked for when a file of the manuscript is opened.
+      const tabs = page.getByRole("tablist", { name: "Open files" });
+      await tabs.getByRole("tab", { name: "results.tex" }).click();
+      const asked = page.waitForResponse((response) => response.request().postDataJSON()?.method === "manuscript.toolchain");
+      await tabs.getByRole("tab", { name: "main.tex" }).click();
+      await asked;
+      await build();
+      await expect(button).toHaveText("Building…");
+      return;
+    }
     case "failed":
     case "log":
       await fakeLatexmk(app, "failed");
       await build();
       await expect(button).toHaveText("Build failed, 3 problems");
       return problems(state === "log" ? "Log" : undefined);
+    // What a real LaTeX prints for these two is in the tests of the server.
+    case "lacks-package":
+    case "lacks-biber":
+      await stubFailed(page, state === "lacks-package"
+        ? { cause: "exit", reason: "pdflatex stopped with exit status 1", tool: "pdflatex", durationMs: 400, lacks: { files: ["biblatex.sty"], command: "sudo dnf install 'tex(biblatex.sty)'" } }
+        : { cause: "not_started", reason: "this document makes its bibliography with Biber", tool: "tectonic", durationMs: 1200, lacks: { files: [], program: "biber", tectonic: true } });
+      await build();
+      await expect(button).toHaveText("Build failed, 1 problem");
+      return problems();
     case "timeout":
       await stubTimeout(page, true);
       await build();

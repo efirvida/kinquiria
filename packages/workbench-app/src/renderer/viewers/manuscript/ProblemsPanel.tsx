@@ -1,8 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import { Command } from "../../ui/Command";
 import { Icon } from "../../ui/Icon";
 import { panelId, Tabs, tabId } from "../../ui/Tabs";
-import { type Build, logOf, type Part, type Problem, problemsOf, stateOf } from "./build";
+import { type Build, logOf, type Part, type Problem, problemsOf, remedyOf, stateOf } from "./build";
 
 export type PanelTab = "build" | "writing" | "log";
 
@@ -59,6 +60,7 @@ export function ProblemsPanel({
   // biome-ignore lint/correctness/useExhaustiveDependencies: another log starts at its end.
   useEffect(() => setWhole(false), [result]);
   const problems = problemsOf(result, root);
+  const remedy = remedyOf(result);
   const log = logOf(result);
   const said = stateOf(build, {
     ...(conflict === undefined ? {} : { conflict }),
@@ -215,6 +217,12 @@ export function ProblemsPanel({
                   <Trans>No problems found.</Trans>
                 </p>
               )
+            )}
+            {remedy !== undefined && (
+              <>
+                <p className="meta">{remedy.text}</p>
+                <Command line={remedy.line} />
+              </>
             )}
           </>
         )}

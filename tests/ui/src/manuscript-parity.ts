@@ -841,7 +841,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await choose(page, "Insert", "Value…");
     await page.getByRole("dialog").getByText("this project has no library").waitFor();
   }),
-  ...(["built", "waiting", "building", "failed", "timeout", "unresolved", "notes", "off", "conflict", "unavailable", "log"] as const).map(build),
+  ...(["built", "waiting", "building", "building-first", "failed", "lacks-package", "lacks-biber", "timeout", "unresolved", "notes", "off", "conflict", "unavailable", "log"] as const).map(build),
   state("compare", async (page, app) => {
     await driveBuild(page, app, "conflict");
     await page.getByRole("button", { name: "Compare", exact: true }).click();

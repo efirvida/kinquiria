@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect as baseExpect, type ElectronApplication, type Page, test } from "@playwright/test";
@@ -49,12 +49,13 @@ async function welcome(
   setup: (computer: Computer) => Promise<void>,
   run: (page: Page, app: ElectronApplication, computer: Computer, shot: (name: string) => Promise<void>) => Promise<void>,
   releases: FakeRelease[] = [],
+  guide = false,
 ) {
   const dir = await mkdtemp(join(tmpdir(), "wb-welcome-"));
   const computer = { dir, bin: join(dir, "bin"), global: join(dir, "global"), home: join(dir, "home") };
   for (const folder of [computer.bin, computer.global, computer.home]) await mkdir(folder, { recursive: true });
   await setup(computer);
-  const app = await launchStartup(dir, join(computer.global, "libraries.json"), undefined, Object.assign({ PATH: computer.bin }, ...releases.map((release) => release.env)));
+  const app = await launchStartup(dir, join(computer.global, "libraries.json"), undefined, Object.assign({ PATH: computer.bin }, ...releases.map((release) => release.env)), guide);
   const output = join(root, "tests/ui/test-results/welcome");
   await mkdir(output, { recursive: true });
   try {
@@ -298,4 +299,44 @@ test("Switch project lists the other projects and never the open one, also when 
     await app.close();
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("the first start goes step by step: the commands of this system, a LaTeX to choose, and it opens by itself once", { tag: "@real" }, async ({}, info) => {
+  const release = await serveFakeRelease("good");
+  await welcome(info.project.name, async (computer) => {
+    // A small TeX Live, with no Biber; nothing isolates a command.
+    await program(computer.bin, "pdflatex", "pdfTeX 3.141592653-2.6-1.40.29 (TeX Live 2026)");
+    await program(computer.bin, "bibtex", "BibTeX 0.99e (TeX Live 2026)");
+  }, async (page, _app, computer, shot) => {
+    const guide = page.getByRole("dialog", { name: "Set up this computer", exact: true });
+    const step = (name: string | RegExp) => guide.getByRole("navigation", { name: "Steps" }).getByRole("button", { name }).click();
+    await expect(guide).toContainText("Fedora Linux 44.");
+    await expect(guide.getByRole("button", { name: "Next", exact: true })).toBeFocused();
+    await guide.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(guide).toContainText("LaTeX: TeX Live 2026");
+    // This TeX Live is not the one the system installed, so its own manager is named.
+    await expect(guide.locator(".command code")).toHaveText("sudo tlmgr install biber");
+    await shot("guide-pdf-own");
+    // Tectonic comes beside it, and nothing changes until the person says so.
+    await guide.getByRole("button", { name: "Download Tectonic…" }).click();
+    await page.getByRole("dialog", { name: "Download Tectonic?" }).getByRole("button", { name: "Download", exact: true }).click();
+    const own = guide.getByRole("radio", { name: /TeX Live 2026/ }), tectonic = guide.getByRole("radio", { name: /Tectonic/ });
+    await expect(own).toBeChecked();
+    await tectonic.click();
+    await expect(tectonic).toBeChecked();
+    await shot("guide-pdf-both");
+    expect(JSON.parse(await readFile(join(computer.global, "settings.json"), "utf8")).values["manuscript.latex"]).toBe("application");
+    await step(/Isolation/);
+    await expect(guide.locator(".command code")).toHaveText("sudo dnf install bubblewrap");
+    await shot("guide-isolation");
+    // What is installed meanwhile in a terminal is found.
+    await isolation(computer);
+    await guide.getByRole("button", { name: "Look again" }).click();
+    await expect(guide).toContainText("The agent’s commands run isolated.");
+    await guide.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(guide).toHaveCount(0);
+    expect(JSON.parse(await readFile(join(computer.global, "settings.json"), "utf8")).values["startup.guideSeen"]).toBe(true);
+    await ready(page).getByRole("button", { name: "Step by step…" }).click();
+    await expect(guide).toBeVisible();
+  }, [release], true);
 });

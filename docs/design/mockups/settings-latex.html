@@ -15,7 +15,7 @@
 <script src="palette.js" defer></script>
 </head>
 <body data-state="found">
-<!-- States: #found (default), #none (no LaTeX), #managed (Tectonic kept by the application), #steps, and any item of setup-items.js:
+<!-- States: #found (default), #none (no LaTeX), #managed (Tectonic kept by the application), #both&tectonic=ready (both, and which one is used), #steps, and any item of setup-items.js:
      #none&tectonic=confirm, #none&tinytex=downloading, #ltex=missing, #ltex=offline … -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -27,6 +27,7 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
@@ -85,13 +86,14 @@
           <section class="set-section" id="pdf" aria-labelledby="pdf-title">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="pdf-title">PDF of your manuscripts</h2></div></div>
             <ul class="rows card" aria-label="LaTeX">
-              <li data-s="found"><div class="grow"><p class="row-title">LaTeX: TeX Live 2025</p><p class="meta">Your own copy, at /usr/bin. The application never changes it.</p><p class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Biber is missing, so documents that use biblatex cannot be built.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Looked now: TeX Live 2025 is still the one in use."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Look again</button></div></li>
-              <li data-s="none managed" data-setup="tectonic" data-state="missing" data-title="Tectonic"></li>
+              <li data-s="found both"><div class="grow"><p class="row-title">LaTeX: TeX Live 2025</p><p class="meta">Your own copy, at /usr/bin. The application never changes it.</p><p class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Biber is missing, so documents that use biblatex cannot be built.</span></p><div class="command"><code class="mono">sudo dnf install biber</code><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Looked now: TeX Live 2025 is still the one in use."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Look again</button></div></li>
+              <li data-s="found none managed both" data-setup="tectonic" data-state="missing" data-title="Tectonic"></li>
               <li data-s="none" data-setup="tinytex" data-state="missing"></li>
               <li data-s="none"><div class="grow"><p class="row-title">TeX Live or MiKTeX</p><p class="meta">The complete ones, installed with your system. Needed for minted and other special packages.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-steps">Show how…</button></div></li>
             </ul>
             <div class="card rows set-gap">
-              <div class="set-row" data-s="found"><div><p class="row-title"><label for="engine">Engine</label></p><p class="meta">The program that makes the PDF.</p></div><div class="ctl"><select class="select" id="engine" data-default="pdfLaTeX"><option>pdfLaTeX</option><option selected>XeLaTeX</option><option>LuaLaTeX</option></select></div></div>              <div class="set-row"><div><p class="row-title" id="auto-t">Build the PDF when you stop typing</p><p class="meta">Your files are saved first, so the PDF always shows what is on disk.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="auto" aria-checked="true" aria-labelledby="auto-t" data-default="on"></button></div></div>              <div class="set-row"><div><p class="row-title"><label for="ab-quiet">Wait before building</label></p><p class="meta">After the last key you press.</p></div><div class="ctl"><select class="select" id="ab-quiet" data-default="3 s"><option>1 s</option><option>2 s</option><option selected>3 s</option><option>5 s</option><option>10 s</option><option>20 s</option><option>30 s</option></select></div></div>
+              <div class="set-row" data-s="both"><div><p class="row-title"><label for="latex-use">LaTeX to use</label></p><p class="meta">Tectonic fetches the packages a document needs while it builds.</p></div><div class="ctl"><select class="select" id="latex-use"><option>TeX Live 2025</option><option>Tectonic</option></select></div></div>
+              <div class="set-row" data-s="found both"><div><p class="row-title"><label for="engine">Engine</label></p><p class="meta">The program that makes the PDF.</p></div><div class="ctl"><select class="select" id="engine" data-default="pdfLaTeX"><option>pdfLaTeX</option><option selected>XeLaTeX</option><option>LuaLaTeX</option></select></div></div>              <div class="set-row"><div><p class="row-title" id="auto-t">Build the PDF when you stop typing</p><p class="meta">Your files are saved first, so the PDF always shows what is on disk.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="auto" aria-checked="true" aria-labelledby="auto-t" data-default="on"></button></div></div>              <div class="set-row"><div><p class="row-title"><label for="ab-quiet">Wait before building</label></p><p class="meta">After the last key you press.</p></div><div class="ctl"><select class="select" id="ab-quiet" data-default="3 s"><option>1 s</option><option>2 s</option><option selected>3 s</option><option>5 s</option><option>10 s</option><option>20 s</option><option>30 s</option></select></div></div>
             </div>
           </section>
           <section class="set-section" id="grammar" aria-labelledby="grammar-title">
@@ -150,7 +152,7 @@
             </ul>
               </div>
             </details>
-            <details data-s="found" class="adv-row is-folded" id="latex-tools">
+            <details data-s="found both" class="adv-row is-folded" id="latex-tools">
               <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What this LaTeX provides</span><span class="meta hint">2 not found</span></summary>
               <div class="adv-body">
 <div class="tbl"><table class="table is-wrap" aria-label="What this LaTeX provides"><colgroup><col style="width:230px"><col><col style="width:130px"></colgroup><thead><tr><th scope="col">Program</th><th scope="col">What for</th><th scope="col">State</th></tr></thead><tbody><tr><td>latexmk</td><td>Runs the other programs as many times as needed</td><td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Not found</span></td></tr><tr><td>pdfLaTeX, XeLaTeX, LuaLaTeX</td><td>Make the PDF</td><td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Found</span></td></tr><tr><td>BibTeX</td><td>Makes the bibliography</td><td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Found</span></td></tr><tr><td>Biber</td><td>Makes the bibliography of biblatex documents</td><td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Not found</span></td></tr></tbody></table></div><p class="meta">Without latexmk, the application runs the engine and BibTeX in turn.</p>
@@ -173,10 +175,10 @@
 
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-steps" role="dialog" aria-modal="true" aria-labelledby="dlg-steps-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 class="dialog-title" id="dlg-steps-t">Install TeX Live or MiKTeX</h2>
+  <h2 class="dialog-title" id="dlg-steps-t">Install a complete LaTeX</h2>
   <p class="dlg-text">Your system installs them and may ask for the administrator’s password. The application does not.</p>
-  <ol class="set-steps"><li>In a terminal, for example:<code class="mono">sudo dnf install texlive-scheme-full</code><code class="mono">sudo apt install texlive-full</code>MiKTeX has its own installer at miktex.org/download.</li><li>Come back here. The application looks again and uses what it finds.</li></ol>
-  <p class="meta result-line">TeX Live needs about 7 GB, MiKTeX about 1 GB.</p>
+  <ol class="set-steps"><li>Run this in a terminal:<div class="command"><code class="mono">sudo dnf install texlive-scheme-medium latexmk biber</code><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div></li><li>Come back here. The application looks again and uses what it finds.</li></ol>
+  <p class="meta result-line">It takes several GB.</p>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Done</button></div>
 </section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-words" role="dialog" aria-modal="true" aria-labelledby="dlg-words-t">

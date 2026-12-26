@@ -6,6 +6,7 @@ import {
   fromResult,
   logOf,
   problemsOf,
+  remedyOf,
   stateOf,
 } from "../src/renderer/viewers/manuscript/build.ts";
 import { BuildSession, RETRY_MS } from "../src/renderer/viewers/manuscript/session.ts";
@@ -45,6 +46,7 @@ const state = (answer: Answer | undefined, more: Partial<Build> = {}): Build => 
   translates: true,
   quietSeconds: 3,
   available: true,
+  fetches: false,
   made: 0,
   ...more,
 });
@@ -68,6 +70,8 @@ describe("the state of the build in the header", () => {
 
   it("puts what the person has to know first: a build that runs, no LaTeX, a choice to make, changes", () => {
     assert.equal(stateOf(state(failed, { phase: "building" })).text, "Building…");
+    const first = stateOf(state(undefined, { phase: "building", fetches: true }));
+    assert.match(first.none?.text ?? "", /^The first time, Tectonic downloads/);
     assert.equal(stateOf(state(undefined, { available: false })).none?.setUp, true);
     const paused = stateOf(state(built, { phase: "waiting" }), { conflict: "paper/main.tex" });
     assert.equal(paused.text, "Build paused");
@@ -364,5 +368,37 @@ describe("the builds of a manuscript", () => {
     await s.refuse("not_found");
     const { result } = s.made.snapshot();
     assert.equal(result.state === "failed" && result.cause, "not_started");
+  });
+});
+
+describe("what the LaTeX of this computer lacks", () => {
+  const lacking = (lacks: object) =>
+    fromResult({
+      status: "failed",
+      cause: "exit",
+      reason: "pdflatex stopped with exit status 1",
+      exit: 1,
+      errors: ["! LaTeX Error: File `biblatex.sty' not found.", "./main.tex:4: Emergency stop."],
+      log: "",
+      logTruncated: false,
+      tool: "pdflatex",
+      durationMs: 400,
+      lacks,
+    } as Answer);
+
+  it("is the one problem, with the command that installs it", () => {
+    const command = "sudo dnf install 'tex(biblatex.sty)'";
+    const result = lacking({ files: ["biblatex.sty"], command });
+    const [problem, ...others] = problemsOf(result, "paper/main.tex");
+    assert.deepEqual(others, []);
+    assert.equal(problem?.where, "main.tex");
+    assert.deepEqual(problem?.parts.at(-1), { code: "biblatex.sty" });
+    assert.equal(remedyOf(result)?.line, command);
+  });
+
+  it("is answered for Tectonic with what it can build, not with a program that would not help", () => {
+    const result = lacking({ files: [], program: "biber", tectonic: true });
+    assert.equal(problemsOf(result, "paper/main.tex").length, 1);
+    assert.equal(remedyOf(result)?.line, "\\usepackage[backend=bibtex]{biblatex}");
   });
 });

@@ -21,6 +21,7 @@
      #first (first run, no projects, nothing set up) · the default (a person who comes back; two optional things missing) · #ready (nothing missing) ·
      #no-isolation · #update · any item of setup-items.js: #first&pixi=confirm, #first&pixi=downloading, #first&pixi=failed, #first&pixi=mismatch, #first&pixi=offline ·
      #new, #selector, #loading, #failed (the dialogs of a project) · #migrate, #warnings, #resume, #migrating, #migrate-failed, #migrate-blocked (an earlier project).
+     #setup… (the assistant of the first start: see setup-guide.js) ·
      Launch shows this page and opens nothing by itself (ADR-0037). Projects, counts and sizes are sample data. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -33,6 +34,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
@@ -84,7 +86,7 @@
         </section>
 
         <section class="card setup" aria-labelledby="setup-title" id="setup">
-          <h2 class="block-title" id="setup-title">Getting ready</h2>
+          <div class="block-head"><h2 class="block-title" id="setup-title">Getting ready</h2><button class="btn btn-ghost btn-sm" type="button" data-guide>Step by step…</button></div>
           <p class="meta" id="setup-note"></p>
           <ul class="setup-steps" id="missing">
             <li class="step-row" id="step-provider"><div class="grow"><p class="row-title">The agent</p><p class="meta">Connect a model provider, with a key or your account.</p></div><div class="acts"><a class="btn btn-sm" href="settings-models.html?project=none#none&amp;connect">Connect…</a></div></li>
@@ -121,5 +123,6 @@
 </dialog>
 <script src="setup-items.js"></script>
 <script src="welcome.js"></script>
+<script src="setup-guide.js"></script>
 </body>
 </html>

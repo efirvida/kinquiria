@@ -52,6 +52,7 @@ async function withService(
   ) => Promise<void>,
   extra: {
     stored?: "pdflatex" | "xelatex";
+    prefers?: boolean;
     answer?: Partial<BuildRun>;
     main?: string;
   } = {},
@@ -82,10 +83,18 @@ async function withService(
     toolchain,
     env: { PATH: "/usr/bin" },
     managed: tool,
+    prefersManaged: () => extra.prefers === true,
     ...(extra.stored === undefined ? {} : { storedEngine: () => extra.stored }),
   });
   try {
-    await run({ ...service, toolchain: createToolchainReport({ toolchain, managed: tool }) });
+    await run({
+      ...service,
+      toolchain: createToolchainReport({
+        toolchain,
+        managed: tool,
+        prefersManaged: () => extra.prefers === true,
+      }),
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -256,5 +265,37 @@ test("build: Tectonic that cannot fetch a package says the network is the reason
         log: "\nthread 'main' (1393582) panicked at src/config.rs:154:18:\ncalled `Result::unwrap()` on an `Err` value: this bundle isn't cached, and we couldn't get it from the internet. Error: error sending request for url (https://relay.fullyjustified.net/default_bundle_v33.tar.index.gz)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
       },
     },
+  );
+});
+
+test("the application's Tectonic builds beside a LaTeX of the person's own when they chose it, and only when it is there", async () => {
+  const jobs: BuildJob[] = [];
+  const main = { path: "paper/main.tex" };
+  await withService(
+    ["pdflatex", "latexmk"],
+    managed(true),
+    jobs,
+    async (service) => {
+      assert.equal((await service.build(main)).status, "built");
+      assert.equal(jobs[0]?.command, MANAGED);
+      const report = await service.toolchain({ refresh: true });
+      assert.equal(report.managed?.inUse, true);
+      assert.deepEqual(
+        report.engines.map((tool) => tool.name),
+        ["pdflatex"],
+      );
+    },
+    { prefers: true },
+  );
+  jobs.length = 0;
+  await withService(
+    ["pdflatex"],
+    managed(false),
+    jobs,
+    async (service) => {
+      await service.build(main);
+      assert.equal(jobs[0]?.command, "/usr/bin/pdflatex");
+    },
+    { prefers: true },
   );
 });

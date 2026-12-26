@@ -291,6 +291,8 @@ export function systemToolchain(env: Readonly<Record<string, string | undefined>
 }
 
 const MAX_ERRORS = 5;
+/** Lines looked at before the echoes are taken away. */
+const MAX_LINES = 50;
 const MAX_ERROR_CHARS = 300;
 
 /**
@@ -300,11 +302,58 @@ const MAX_ERROR_CHARS = 300;
 export const TECTONIC_NETWORK =
   /couldn't get it from the internet|error sending request for url|dns error|failed to lookup address/i;
 
+/**
+ * Tectonic starts Biber itself for a document that uses biblatex. It names no program when there is none, and only the Biber
+ * made for its own biblatex works: that of a system of today is refused (0.17.0 brings biblatex 3.17, which wants Biber 2.17).
+ */
+export const TECTONIC_BIBER =
+  /Running external tool biber\b[\s\S]*(?:\berror: [^\n]*\(os error 2\)|\bversions are incompatible)/;
+
+const MAX_FILES = 20;
+
+/** The files of LaTeX packages, classes and styles that a build asked for and this LaTeX does not have. */
+export function lackedTexFiles(log: string): string[] {
+  const files = [
+    ...log.matchAll(/File [`']([^'`\s]+\.(?:sty|cls|def|fd|bbx|cbx|lbx))' not found/g),
+    ...log.matchAll(/I couldn't open style file ([^\s]+\.bst)/g),
+  ].map((found) => found[1] as string);
+  return [...new Set(files)].slice(0, MAX_FILES);
+}
+
+/** What a tool adds after the error that stopped it: it says nothing of its own. */
+const ECHO =
+  /^(?:[^\s:]+:\d+: |error: )?(?:! )?\s*(?:Emergency stop\.|==> Fatal error occurred|something bad happened inside|the \S+ engine had an unrecoverable error)/;
+
+/** One line for each error: without the echoes, unless there is nothing else, and with the line of the text where an echo is the one to say it. */
+function withoutEchoes(found: readonly string[]): string[] {
+  const own = found.filter((line) => !ECHO.test(line));
+  if (own.length === 0) return [...found];
+  const stoppedAt = found
+    .map((line) => /^([^\s:]+:\d+: )(?:! )?\s*Emergency stop\./.exec(line)?.[1])
+    .find((place) => place !== undefined);
+  const lines = new Map<string, string>();
+  own.forEach((line, i) => {
+    // Tectonic: `error: main.tex:7: ! Undefined control sequence.`, and then what XeTeX printed of the same error.
+    let text = line.replace(/^error: ([^\s:]+:\d+: )(?:! )?/, "$1").replace(/^(?:! )+/, "! ");
+    // The error that stopped the build is the last one.
+    if (i === own.length - 1 && stoppedAt !== undefined && /^! (?!.* l\.\d)/.test(text))
+      text = `${stoppedAt}${text.slice(2)}`;
+    const said = text
+      .replace(/^(?:[^\s:]+:\d+: |! )/, "")
+      .replace(/ l\.\d+.*$/, "")
+      .replace(/\.+$/, "");
+    const place = /^[^\s:]+:(\d+): /.exec(text)?.[1] ?? / l\.(\d+)/.exec(text)?.[1] ?? "";
+    const key = `${place} ${said}`;
+    if (!lines.has(key)) lines.set(key, text);
+  });
+  return [...lines.values()];
+}
+
 /** The error lines a log states itself: `! …` with its `l.N` line, `file:N: …`, Tectonic's `error: …` and its panic text. */
 export function errorLines(log: string): string[] {
   const lines = log.split(/\r?\n/);
   const found: string[] = [];
-  for (let i = 0; i < lines.length && found.length < MAX_ERRORS; i++) {
+  for (let i = 0; i < lines.length && found.length < MAX_LINES; i++) {
     const line = lines[i] as string;
     if (/^!/.test(line)) {
       const context = lines.slice(i + 1, i + 8).find((next) => /^l\.\d+/.test(next));
@@ -318,7 +367,9 @@ export function errorLines(log: string): string[] {
     )
       found.push(line);
   }
-  return found.map((line) => line.slice(0, MAX_ERROR_CHARS));
+  return withoutEchoes(found)
+    .slice(0, MAX_ERRORS)
+    .map((line) => line.slice(0, MAX_ERROR_CHARS));
 }
 
 const MAGIC_COMMENT_LINES = 20;
@@ -482,6 +533,8 @@ export async function runSequence(input: SequenceInput): Promise<SequenceResult>
       cwd,
       input.env,
     );
+    if (route.tool === "tectonic" && run.exit !== 0 && TECTONIC_BIBER.test(run.log))
+      return done(run, { missing: "biber" });
     return done(run, run.exit === 0 ? {} : { failedTool: route.tool });
   }
 

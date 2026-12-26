@@ -9,10 +9,10 @@
   const first = is('first');
   const NEED = ['step-provider', 'step-isolation', 'pixi', 'tectonic'];
   /* While something needed is missing, the optional things wait folded; then they come into view. One that is being set up stays in view. */
-  const needed = () => !$('#step-provider').hidden || !$('#step-isolation').hidden || [...document.querySelectorAll('[data-setup]')].some((r) => NEED.includes(r.dataset.setup) && !['ready', 'own'].includes(r.dataset.state));
+  const needed = () => !$('#step-provider').hidden || !$('#step-isolation').hidden || [...document.querySelectorAll('.setup [data-setup]')].some((r) => NEED.includes(r.dataset.setup) && !['ready', 'own'].includes(r.dataset.state));
   function sort() {
     const missing = $('#missing'), later = $('#later-list'), done = $('#done-list');
-    document.querySelectorAll('[data-setup]').forEach((r) => { const ok = r.dataset.state === 'ready' || r.dataset.state === 'own'; const optional = !NEED.includes(r.dataset.setup) && r.dataset.state === 'missing' && needed(); const to = ok ? done : optional ? later : missing; if (r.parentElement !== to) to.append(r); });
+    document.querySelectorAll('.setup [data-setup]').forEach((r) => { const ok = r.dataset.state === 'ready' || r.dataset.state === 'own'; const optional = !NEED.includes(r.dataset.setup) && r.dataset.state === 'missing' && needed(); const to = ok ? done : optional ? later : missing; if (r.parentElement !== to) to.append(r); });
     const left = [...missing.children].filter((r) => !r.hidden), n = [...done.children].filter((r) => !r.hidden).length;
     const main = left.filter((r) => NEED.includes(r.id) || NEED.includes(r.dataset.setup)).length;
     $('#later').hidden = !later.children.length; $('#later-n').textContent = later.children.length;
@@ -25,7 +25,7 @@
   $('#recent').hidden = first; document.body.classList.toggle('is-first', first);
   $('#sb-update').hidden = !is('update');
   const asked = hash.map((h) => h.split('=')[0]);
-  document.querySelectorAll('[data-setup]').forEach((r) => { if (!asked.includes(r.dataset.setup)) SetupItems.draw(r, is('ready') ? 'ready' : first ? 'missing' : r.dataset.state); });
+  document.querySelectorAll('.setup [data-setup]').forEach((r) => { if (!asked.includes(r.dataset.setup)) SetupItems.draw(r, is('ready') ? 'ready' : first ? 'missing' : r.dataset.state); });
   document.addEventListener('setup', (e) => { if (e.detail.state !== 'downloading') sort(); });
   sort();
   $('#clear-list').addEventListener('click', () => { $('#recent').hidden = true; document.body.classList.add('is-first'); $('[data-show="new"]').focus(); });

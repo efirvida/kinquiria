@@ -37,9 +37,11 @@ const defaults: Record<string, Value> = {
   "appearance.sideNames": false,
   "appearance.pdfPages": "theme",
   "files.openWithoutAsking": "",
+  "startup.guideSeen": false,
   thinkingCeiling: "high",
   "packages.mirror": "",
   "manuscript.engine": "pdflatex",
+  "manuscript.latex": "own",
   "manuscript.autoBuild": true,
   "manuscript.quietSeconds": 3,
   "manuscript.language": DEFAULT_LANGUAGE,
@@ -141,6 +143,7 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "person.name") valid = isName(value);
   else if (key === "manuscript.engine")
     valid = value === "pdflatex" || value === "xelatex" || value === "lualatex";
+  else if (key === "manuscript.latex") valid = value === "own" || value === "application";
   else if (key === "manuscript.quietSeconds")
     valid = Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 60;
   else if (key === "manuscript.language") valid = isLtexLanguage(value);
@@ -347,3 +350,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
   };
 }
 export type SettingsStore = ReturnType<typeof createSettingsStore>;
+
+/** Whether the person chose the application's Tectonic over the LaTeX of their computer. */
+export const prefersManagedLatex = (settings: Pick<SettingsStore, "get">): boolean =>
+  settings.get({ scope: "user" }).values["manuscript.latex"]?.value === "application";

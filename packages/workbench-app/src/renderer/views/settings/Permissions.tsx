@@ -3,6 +3,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
 import { HREF, useSettingsPlace } from "../../route";
+import { ALLOW_BUBBLEWRAP } from "../../setup/IsolationSteps";
+import type { Readiness } from "../../setup/setup-items";
+import { Command } from "../../ui/Command";
 import { Icon } from "../../ui/Icon";
 import type { Place } from "../files/menus";
 import { placesIn, REMEMBERED } from "../files/places";
@@ -10,11 +13,8 @@ import { Block, PageHead, Say, SetDialog } from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
 
-/** The profile that lets bubblewrap, and nothing else, make what Ubuntu forbids to every program (its release notes show the form). */
-const ALLOW =
-  "printf 'abi <abi/4.0>,\\ninclude <tunables/global>\\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\\n  userns,\\n}\\n' | sudo tee /etc/apparmor.d/bwrap";
-
-function IsolateSteps({ forbidden, onClose }: { forbidden: boolean; onClose(): void }) {
+function IsolateSteps({ on, onClose }: { on: Readiness; onClose(): void }) {
+  const forbidden = on.sandbox.problem === "forbidden";
   return (
     <SetDialog
       id="dlg-isolate"
@@ -28,26 +28,27 @@ function IsolateSteps({ forbidden, onClose }: { forbidden: boolean; onClose(): v
             Ubuntu 24.04 and later forbid it. In a terminal:
           </Trans>
         ) : (
-          <Trans>
-            The application needs bubblewrap, a small program your system installs. In a terminal,
-            for example:
-          </Trans>
+          <Trans>The application needs bubblewrap, a small program your system installs.</Trans>
         )}
       </p>
       <ol className="set-steps">
-        {forbidden ? (
-          <li>
-            <Trans>Allow bubblewrap, and no other program:</Trans>
-            <code className="mono">{ALLOW}</code>
-            <code className="mono">sudo systemctl reload apparmor</code>
-          </li>
-        ) : (
-          <li>
-            <Trans>Install it:</Trans>
-            <code className="mono">sudo dnf install bubblewrap</code>
-            <code className="mono">sudo apt install bubblewrap</code>
-          </li>
-        )}
+        <li>
+          {forbidden ? (
+            <>
+              <Trans>Allow bubblewrap, and no other program:</Trans>
+              {ALLOW_BUBBLEWRAP.map((line) => (
+                <Command key={line} line={line} />
+              ))}
+            </>
+          ) : on.system.isolation === undefined ? (
+            <Trans>Install it as your system does it.</Trans>
+          ) : (
+            <>
+              <Trans>Run this in a terminal:</Trans>
+              <Command line={on.system.isolation} />
+            </>
+          )}
+        </li>
         <li>
           <Trans>Come back here. The application checks again by itself.</Trans>
         </li>
@@ -149,9 +150,9 @@ function Isolation() {
           </li>
         )}
       </ul>
-      {steps && isolated !== true && (
+      {steps && found.data !== undefined && isolated !== true && (
         <IsolateSteps
-          forbidden={forbidden}
+          on={found.data}
           onClose={() => {
             setSteps(false);
             if (place === "isolate")

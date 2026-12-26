@@ -237,6 +237,19 @@ export function setupText(
   }
 }
 
+/** The same computer seen without the person's own LaTeX: the row of Tectonic beside it. */
+export const onlyTectonic = (on: Readiness): Readiness => {
+  const { kept, release } = on.tex;
+  return {
+    ...on,
+    tex: {
+      found: kept !== undefined,
+      ...(kept === undefined ? {} : { managed: true, ...kept }),
+      ...(release === undefined ? {} : { release }),
+    },
+  };
+};
+
 /** What is needed to begin; the rest is optional and waits folded while something needed is missing. */
 export const NEEDED: readonly SetupId[] = ["pixi", "tectonic"];
 /** What Welcome shows. The rest is offered where it is needed. */

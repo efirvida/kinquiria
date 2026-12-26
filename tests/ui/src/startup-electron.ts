@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { access, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
@@ -7,8 +7,25 @@ import { root } from "./fixtures.ts";
 const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
 
+/** The computer of the mockups, whatever the tests run on. */
+const SYSTEM = 'NAME="Fedora Linux"\nVERSION_ID=44\nID=fedora\n';
+
+/** Writes it, for `WORKBENCH_OS_RELEASE`. */
+export async function osRelease(dir: string): Promise<string> {
+  const path = join(dir, "os-release");
+  await writeFile(path, SYSTEM);
+  return path;
+}
+
+/** The assistant of the first start does not open by itself (ADR-0090): only the tests of it want it. */
+async function guideSeen(global: string) {
+  await mkdir(global, { recursive: true });
+  await writeFile(join(global, "settings.json"), JSON.stringify({ values: { "startup.guideSeen": true }, routing: {} }), { flag: "wx" }).catch(() => undefined);
+}
+
 /** Isolated HOME/config/registry; credentials are removed by key name, never read or printed. */
-export async function launchStartup(dir: string, registry: string, script?: string, extra: Record<string, string> = {}): Promise<ElectronApplication> {
+export async function launchStartup(dir: string, registry: string, script?: string, extra: Record<string, string> = {}, guide = false): Promise<ElectronApplication> {
+  if (!guide) await guideSeen(join(dir, "global"));
   const env: Record<string, string> = {};
   for (const key of Object.keys(process.env)) {
     if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^KINQUIRIA_HOME)/i.test(key)) continue;
@@ -20,7 +37,7 @@ export async function launchStartup(dir: string, registry: string, script?: stri
     env: { ...env, HOME: join(dir, "home"), XDG_CONFIG_HOME: join(dir, "config"),
       XDG_CACHE_HOME: join(dir, "cache"), XDG_DATA_HOME: join(dir, "data"),
       KINQUIRIA_HOME: join(dir, "global"), WORKBENCH_REGISTRY: registry,
-      WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
+      WORKBENCH_TEST: "1", WORKBENCH_OS_RELEASE: await osRelease(dir), ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
       ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}), ...extra }, timeout: 60_000 });
 }
 
@@ -106,6 +123,7 @@ export async function startupPage(app: ElectronApplication, theme: string) {
   await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light", reducedMotion: "reduce" });
   // Choose the theme in the theme menu, as a person does. The selector is modal, so the menu is
   // driven by DOM clicks (a reload would lose the renderer's port to the server).
+  await page.locator('button[aria-label^="Theme:"]').waitFor();
   await page.evaluate(async (value) => {
     (document.querySelector('button[aria-label^="Theme:"]') as HTMLElement).click();
     for (let tries = 0; tries < 60; tries++) {

@@ -60,8 +60,8 @@ test("with this machine's real LaTeX the page names it, where it is and what it 
   await openPage(page, app, info.project.name);
   await expect(latex(page)).toContainText(year === undefined ? "LaTeX" : `LaTeX: TeX Live ${year}`);
   await expect(latex(page)).toContainText(`Your own copy, at ${binOf(app)}. The application never changes it.`);
-  // What the application could fetch is offered only to who has nothing.
-  await expect(row(page)).toHaveCount(0);
+  // The person can use Tectonic beside it, and chooses which one builds.
+  await expect(row(page)).toHaveAttribute("data-state", "missing");
   const biber = latex(page).getByText("Biber is missing, so documents that use biblatex cannot be built.");
   await expect(biber).toHaveCount(linked.includes("biber") ? 0 : 1);
   for (const id of ["adv", "latex-tools"]) await page.locator(`details#${id} > summary`).click();
@@ -102,8 +102,9 @@ test("with no LaTeX the page offers Tectonic and the ones the system installs, a
   await expect(latex(page).getByRole("listitem")).toHaveCount(2);
   await expect(engineOf(page)).toHaveCount(0);
   await latex(page).getByRole("button", { name: "Show how…" }).click();
-  const steps = page.getByRole("dialog", { name: "Install TeX Live or MiKTeX" });
-  await expect(steps.locator("code")).toHaveText(["sudo dnf install texlive-scheme-full", "sudo apt install texlive-full"]);
+  const steps = page.getByRole("dialog", { name: "Install a complete LaTeX" });
+  // The command of this system, and only that one.
+  await expect(steps.locator("code")).toHaveText(["sudo dnf install texlive-scheme-medium latexmk biber"]);
   await steps.getByRole("button", { name: "Done" }).click();
   await expect(latex(page).getByRole("button", { name: "Show how…" })).toBeFocused();
   // The release's own size, asked before anything is fetched.
@@ -120,7 +121,7 @@ test("Look again finds what was installed since; so does coming back to the wind
   symlinkSync(onMachine("pdflatex") as string, join(binOf(app), "pdflatex"));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(latex(page)).toContainText("Your own copy, at");
-  await expect(row(page)).toHaveCount(0);
+  await expect(row(page)).toHaveAttribute("data-state", "missing");
   await expect(engineOf(page).locator("option", { hasText: "XeLaTeX (not found)" })).toBeDisabled();
   await latex(page).getByRole("button", { name: "Look again" }).click();
   await expect(latex(page)).toContainText(/Looked now: .+ is the one in use\./);

@@ -25,6 +25,7 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
@@ -165,15 +166,15 @@
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-isolate" role="dialog" aria-modal="true" aria-labelledby="dlg-isolate-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="dlg-isolate-t">Let the agent’s commands run isolated</h2>
-  <p class="dlg-text">The application needs bubblewrap, a small program your system installs. In a terminal, for example:</p>
-  <ol class="set-steps"><li>Install it:<code class="mono">sudo dnf install bubblewrap</code><code class="mono">sudo apt install bubblewrap</code></li><li>Come back here. The application checks again by itself.</li></ol>
+  <p class="dlg-text">The application needs bubblewrap, a small program your system installs.</p>
+  <ol class="set-steps"><li>Run this in a terminal:<div class="command"><code class="mono">sudo dnf install bubblewrap</code><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div></li><li>Come back here. The application checks again by itself.</li></ol>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Done</button></div>
 </section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-allow" role="dialog" aria-modal="true" aria-labelledby="dlg-allow-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="dlg-allow-t">Let the agent’s commands run isolated</h2>
   <p class="dlg-text">The application needs bubblewrap. It is installed, and the system does not let it work: Ubuntu 24.04 and later forbid it. In a terminal:</p>
-  <ol class="set-steps"><li>Allow bubblewrap, and no other program:<code class="mono">printf 'abi &lt;abi/4.0>,\ninclude &lt;tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' | sudo tee /etc/apparmor.d/bwrap</code><code class="mono">sudo systemctl reload apparmor</code></li><li>Come back here. The application checks again by itself.</li></ol>
+  <ol class="set-steps"><li>Allow bubblewrap, and no other program:<div class="command"><code class="mono">printf 'abi &lt;abi/4.0>,\ninclude &lt;tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' | sudo tee /etc/apparmor.d/bwrap</code><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div><div class="command"><code class="mono">sudo systemctl reload apparmor</code><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div></li><li>Come back here. The application checks again by itself.</li></ol>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Done</button></div>
 </section></div>
 <script src="setup-items.js"></script>

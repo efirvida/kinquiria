@@ -1,3 +1,4 @@
+import { dirname } from "node:path";
 import { RuntimeSandbox } from "@kinquiria/compute";
 import { EMBEDDING_MODEL_SOURCE, type EmbeddingSupport } from "./embedding-tasks.js";
 import type { Environments } from "./environments.js";
@@ -7,8 +8,18 @@ import type { Methods } from "./methods.js";
 import type { PandocTool } from "./pandoc-tool.js";
 import type { PixiTool } from "./pixi-tool.js";
 import type { createProvidersService } from "./providers.js";
+import {
+  installBiber,
+  installBubblewrap,
+  installLatex,
+  type SystemName,
+  thisSystem,
+} from "./system-install.js";
 
 export type StartupReadiness = Methods["startup.readiness"]["result"];
+
+const nameOf = (one: { name: string; year?: number } | undefined): string | undefined =>
+  one === undefined ? undefined : [one.name, one.year].filter(Boolean).join(" ");
 
 /** How long the look waits for the plugins to say which providers they bring; the rest is known at once. */
 const PLUGINS_MS = 5000;
@@ -34,7 +45,10 @@ export async function readReadiness(services: {
   readonly ltex: Pick<LtexTool, "status">;
   readonly pandoc: Pick<PandocTool, "status">;
   readonly embedding: Pick<EmbeddingSupport, "model" | "installed">;
+  /** Default: this one. */
+  readonly system?: SystemName;
 }): Promise<StartupReadiness> {
+  const system = services.system ?? thisSystem();
   let timer: NodeJS.Timeout | undefined;
   const pluginsKnown = Promise.race([
     services.connected,
@@ -57,7 +71,35 @@ export async function readReadiness(services: {
       : [...latex.engines, ...latex.drivers].find((tool) => tool.name === route?.tool)?.version;
   const given = <K extends string, V>(key: K, value: V | undefined) =>
     (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
+  // A Tectonic of the person's own runs the whole build and brings BibTeX.
+  const ownTool = [...latex.engines, ...latex.drivers][0];
+  const alone = ownTool?.name === "tectonic";
+  const own =
+    ownTool === undefined
+      ? undefined
+      : {
+          at: dirname(ownTool.path),
+          lacks: (["bibtex", "biber"] as const).filter(
+            (name) =>
+              !(alone && name === "bibtex") &&
+              !latex.bibliography.some((tool) => tool.name === name),
+          ),
+          ...given(
+            "name",
+            nameOf(latex.own ?? (managed?.inUse === true ? undefined : latex.distribution)),
+          ),
+        };
   return {
+    system: {
+      name: system.name,
+      ...given("latex", installLatex(system)),
+      ...given("biber", installBiber(system, ownTool === undefined || alone ? undefined : ownTool)),
+      ...given("isolation", installBubblewrap(system)),
+      ...given(
+        "linux",
+        system.family === "macos" || system.family === "windows" ? undefined : (true as const),
+      ),
+    },
     provider: {
       connected: services.providers
         .list()
@@ -76,12 +118,9 @@ export async function readReadiness(services: {
       ...given("tool", route?.tool),
       ...given("version", version),
       ...(managed?.inUse === true ? { managed: true } : {}),
-      ...given(
-        "distribution",
-        latex.distribution === undefined
-          ? undefined
-          : [latex.distribution.name, latex.distribution.year].filter(Boolean).join(" "),
-      ),
+      ...given("distribution", nameOf(latex.distribution)),
+      ...given("kept", managed?.installed === true ? given("version", managed.version) : undefined),
+      ...given("own", own),
       ...given("release", managed?.release),
     },
     grammar: {

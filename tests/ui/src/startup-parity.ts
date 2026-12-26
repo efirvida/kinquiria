@@ -10,7 +10,7 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnava
 import { startServer } from "./server.ts";
 import { captureWindow, chooseNativeFolder, connectModels, gatePreparation, launchStartup, linkIsolation, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
 
-export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "failed", "start", "start-asks", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
+export const STARTUP_PARITY_STATES = ["guide-agent", "guide-pdf", "guide-notebooks", "guide-optional", "selector", "welcome", "form", "loading", "failed", "start", "start-asks", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
 
 // These are additional mapped states, not a weaker startup-specific comparator.
 test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
@@ -21,7 +21,7 @@ test("parity startup welcome selector form loading and start in real Electron", 
   const bin = join(dir, "bin");
   await mkdir(bin);
   await linkIsolation(bin);
-  let app = await launchStartup(dir, join(dir, "global", "libraries.json"), undefined, { PATH: bin });
+  let app = await launchStartup(dir, join(dir, "global", "libraries.json"), undefined, { PATH: bin }, true);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const output = join(root, "tests/ui/test-results/startup-visual");
   const differences: { state: string; differences: ReturnType<typeof compare>; honestUnavailable: HonestUnavailable[] }[] = [];
@@ -49,7 +49,16 @@ test("parity startup welcome selector form loading and start in real Electron", 
       differences.push({ state, differences: delta, honestUnavailable: unavailable });
       expect.soft(delta, `${state} structural parity`).toEqual([]);
     };
-    // Launch shows Welcome with no dialog and opens nothing (ADR-0037).
+    // The first start opens the assistant, once (ADR-0090).
+    const guide = page.getByRole("dialog", { name: "Set up this computer", exact: true });
+    await expect(guide).toBeVisible();
+    await take("guide-agent", "welcome.html#first&setup");
+    for (const [name, step] of [["guide-pdf", "PDF of your manuscripts"], ["guide-notebooks", "Notebooks and scripts"], ["guide-optional", "Optional"]] as const) {
+      await guide.getByRole("button", { name: step, exact: true }).click();
+      await take(name, `welcome.html#first&setup-${name.slice(6)}`);
+    }
+    await guide.getByRole("button", { name: "Done", exact: true }).click();
+    // Launch shows Welcome with no other dialog and opens nothing (ADR-0037).
     await expect(page.getByRole("main", { name: "Welcome", exact: true })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("#missing")).toBeVisible();

@@ -115,6 +115,8 @@ export async function detectLatex(toolchain: Toolchain): Promise<LatexEnvironmen
 export function createToolchainReport(options: {
   readonly toolchain: Toolchain;
   readonly managed?: Pick<TectonicTool, "status">;
+  /** Whether the person chose the application's Tectonic over the LaTeX of the computer. */
+  readonly prefersManaged?: () => boolean;
 }) {
   let environment: Promise<LatexEnvironment> | undefined;
   return async (
@@ -125,14 +127,18 @@ export function createToolchainReport(options: {
     const found = await environment;
     if (options.managed === undefined) return found;
     const { installed, ...status } = await options.managed.status();
-    // An environment found on the computer wins; the managed Tectonic is the route only when there is none.
-    const inUse = installed && status.path !== undefined && found.route === undefined;
+    // An environment found on the computer wins, unless the person chose the managed Tectonic.
+    const inUse =
+      installed &&
+      status.path !== undefined &&
+      (found.route === undefined || options.prefersManaged?.() === true);
     return {
       ...found,
       ...(inUse
         ? {
             route: { tool: "tectonic", path: status.path as string },
             distribution: { name: "Tectonic" as const },
+            ...(found.distribution === undefined ? {} : { own: found.distribution }),
           }
         : {}),
       managed: { installed, inUse, ...status },

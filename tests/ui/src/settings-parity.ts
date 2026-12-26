@@ -45,6 +45,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings latex words", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&dlg-words", press: "See the words…" },
   { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&ltex=missing" },
   { screen: "Settings latex steps", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&dlg-steps", press: "Show how…" },
+  { screen: "Settings latex both", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#both&tectonic=ready" },
   { screen: "Settings latex managed", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#managed&tectonic=ready&tectonic-cache", folds: ["adv", "tectonic-cache"] },
   { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
   { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
@@ -174,6 +175,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
   if (screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, screen.endsWith("large") ? "large" : screen.endsWith("classics") ? "classics" : "default");
   if (screen.startsWith("Settings latex")) {
     await seedLatexParity(app, /none|steps/.test(screen) ? "none" : screen.endsWith("managed") ? "managed" : "found");
+    if (screen.endsWith("both")) await seedLatexParity(app, "managed");
     if (!screen.endsWith("none")) await seedGrammarParity(app);
     await app.call("settings.set", { scope: "project", key: "manuscript.engine", value: "xelatex" });
     await app.call("settings.set", { scope: "project", key: "manuscript.language", value: "en-GB" });

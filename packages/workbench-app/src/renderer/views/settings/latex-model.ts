@@ -26,7 +26,24 @@ const folderOf = (path: string): string => {
   return cut === 0 ? "/" : cut < 0 ? "." : path.slice(0, cut);
 };
 
-/** What a build uses: the person's own LaTeX wins, then the application's Tectonic, then nothing. */
+/** The LaTeX of the person's own, in use or not. */
+export function ownLatexOf(report: Toolchain): OwnLatex | undefined {
+  const tools = [...report.engines, ...report.drivers];
+  const managed = report.managed?.inUse === true;
+  // The one that builds; when Tectonic builds instead of it, the first there is.
+  const first = managed ? tools[0] : report.route;
+  if (first === undefined) return undefined;
+  const distribution = managed ? report.own : report.distribution;
+  const name = [distribution?.name, distribution?.year].filter(Boolean).join(" ");
+  return {
+    ...(name === "" ? {} : { name }),
+    at: folderOf(first.path),
+    has: new Set([...tools, ...report.bibliography].map((tool) => tool.name)),
+    whole: tools.every((tool) => tool.name === "tectonic"),
+  };
+}
+
+/** What a build uses: the person's own LaTeX, the application's Tectonic, or nothing. */
 export function latexOf(
   report: Toolchain,
 ):
@@ -35,16 +52,6 @@ export function latexOf(
   | ({ readonly state: "found" } & OwnLatex) {
   if (report.managed?.inUse === true)
     return { state: "managed", cacheBytes: report.managed.cacheBytes ?? 0 };
-  if (report.route === undefined) return { state: "none" };
-  const { distribution, route } = report;
-  const name = [distribution?.name, distribution?.year].filter(Boolean).join(" ");
-  return {
-    state: "found",
-    ...(name === "" ? {} : { name }),
-    at: folderOf(route.path),
-    has: new Set(
-      [...report.engines, ...report.drivers, ...report.bibliography].map((tool) => tool.name),
-    ),
-    whole: route.tool === "tectonic",
-  };
+  const own = ownLatexOf(report);
+  return own === undefined ? { state: "none" } : { state: "found", ...own };
 }

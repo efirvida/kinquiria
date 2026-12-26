@@ -67,6 +67,7 @@ import {
   type Engine,
   errorLines,
   includeFolders,
+  lackedTexFiles,
   magicEngine,
   type Route,
   runSequence,
@@ -89,6 +90,7 @@ import {
   type SuggestionsService,
 } from "./suggestions.js";
 import { forward, inverse, parseSyncTex, type SyncTex } from "./synctex.js";
+import { installBiber, installTexFiles, type SystemName, thisSystem } from "./system-install.js";
 import type { TectonicTool } from "./tectonic-tool.js";
 import { readViewerSettings } from "./viewers.js";
 import { makeWord, pandocAt, wordNameOf } from "./word-manuscript.js";
@@ -170,6 +172,10 @@ export interface ManuscriptServiceOptions {
   /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
   readonly scanner?: ProjectScanner;
   readonly storedEngine?: () => Engine | undefined;
+  /** Whether the person chose the application's Tectonic over the LaTeX of the computer (`manuscript.latex`). */
+  readonly prefersManaged?: () => boolean;
+  /** The system this runs on, for the commands that install what a document lacks. Default: this one. */
+  readonly system?: SystemName;
   /** The longest a build may run. Default 5 minutes. */
   readonly timeoutMs?: number;
   /** The most log bytes kept (the last ones). Default 256 KiB. */
@@ -279,6 +285,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   };
 
   const toolchain = options.toolchain ?? systemToolchain(options.env ?? process.env);
+  const system = options.system ?? thisSystem(options.env);
   const buildRoot = options.buildRoot ?? DEFAULT_BUILD_ROOT;
   const building = new Set<string>();
 
@@ -528,9 +535,16 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     const nothingFound = ["latexmk", "tectonic", ...ENGINES].every(
       (name) => onPath(name) === undefined,
     );
-    const useManaged = managedPath !== undefined && (nothingFound || params.tool === "tectonic");
+    const preferred =
+      managedPath !== undefined && params.tool === undefined && options.prefersManaged?.() === true;
+    const useManaged =
+      managedPath !== undefined && (nothingFound || preferred || params.tool === "tectonic");
     const find: Toolchain["find"] = (name) =>
-      onPath(name) ?? (name === "tectonic" && useManaged ? managedPath : undefined);
+      preferred
+        ? name === "tectonic"
+          ? managedPath
+          : undefined
+        : (onPath(name) ?? (name === "tectonic" && useManaged ? managedPath : undefined));
     // Tectonic runs XeTeX only. A stored setting that names another engine is not a request and is left alone (the Settings
     // page says there is nothing to choose); one the request or the manuscript names is said in the result.
     const found = chooseTool(find, wanted);
@@ -542,6 +556,33 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           ]
         : [];
     return { wanted, found, managedRoute, engineNote };
+  }
+
+  /** What the LaTeX of a build lacks for the document, and the command that installs it on this system. */
+  function lacksOf(
+    route: Route,
+    program: "bibtex" | "biber" | undefined,
+    log: string,
+  ): Failed["lacks"] {
+    const tectonic = route.tool === "tectonic";
+    // Tectonic fetches the packages there are: a file it does not find is in none of them.
+    const files = tectonic ? [] : lackedTexFiles(log);
+    if (program === undefined && files.length === 0) return undefined;
+    const tex = { path: route.command };
+    // The Biber a system installs does not work with Tectonic (`TECTONIC_BIBER`), so no command is given for it.
+    const command = tectonic
+      ? undefined
+      : program === "biber"
+        ? installBiber(system, tex)
+        : program === undefined
+          ? installTexFiles(system, tex, files)
+          : undefined;
+    return {
+      files,
+      ...(program === undefined ? {} : { program }),
+      ...(command === undefined ? {} : { command }),
+      ...(tectonic ? { tectonic: true as const } : {}),
+    };
   }
 
   /** Writes the generated files a manuscript needs beside it. A person's own refs.bib is never touched. */
@@ -730,12 +771,15 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             (info) => info.isFile(),
             () => false,
           ));
+        const lacks = made ? undefined : lacksOf(found, missing, run.log);
         const fail = (cause: Failed["cause"], reason: string): Failed => ({
           status: "failed",
           cause,
           reason,
           exit: run.exit,
-          errors: errorLines(run.log),
+          // What is missing says it better than the tool that did not find it.
+          errors: missing === undefined ? errorLines(run.log) : [],
+          ...(lacks === undefined ? {} : { lacks }),
           log: run.log,
           logTruncated: run.logTruncated,
           ...ran,
@@ -770,7 +814,9 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         return missing !== undefined
           ? fail(
               "not_started",
-              `${missing} is needed to build this document's bibliography and was not found on this computer's PATH`,
+              found.tool === "tectonic"
+                ? "this document makes its bibliography with Biber, which Tectonic does not bring. Tectonic builds it when biblatex is loaded with backend=bibtex"
+                : `${missing} is needed to build this document's bibliography and was not found on this computer's PATH`,
             )
           : run.startError !== undefined
             ? fail("not_started", `${stepName} could not be started: ${run.startError}`)

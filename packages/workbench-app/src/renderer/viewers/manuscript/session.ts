@@ -30,6 +30,7 @@ export class BuildSession {
     translates: true,
     quietSeconds: 3,
     available: undefined,
+    fetches: false,
     made: 0,
   };
   private files: readonly string[];
@@ -85,6 +86,7 @@ export class BuildSession {
     const quiet = values["manuscript.quietSeconds"]?.value;
     this.set({
       available: toolchain === undefined ? this.now.available : toolchain.route !== undefined,
+      fetches: toolchain?.managed?.inUse === true && toolchain.managed.cacheBytes === 0,
       auto: values["manuscript.autoBuild"]?.value !== false,
       translates: values["manuscript.translate"]?.value !== false,
       ...(typeof quiet === "number" ? { quietSeconds: quiet } : {}),
@@ -156,7 +158,9 @@ export class BuildSession {
     this.set({
       result,
       phase: this.timer === undefined ? "still" : "waiting",
-      ...(result.state === "built" ? { made: this.now.made + 1, madeAt: this.time() } : {}),
+      ...(result.state === "built"
+        ? { made: this.now.made + 1, madeAt: this.time(), fetches: false }
+        : {}),
     });
     if (this.due) this.build();
   }

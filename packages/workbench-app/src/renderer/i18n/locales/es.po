@@ -2582,6 +2582,10 @@ msgstr "{name}: algunas fuentes no respondieron. Se vuelve a intentar al día si
 msgid "{name}. It becomes confirmed there."
 msgstr "{name}. Queda confirmada allí."
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "{name}. Nothing here is compulsory, and you can come back later."
+msgstr "{name}. Nada de esto es obligatorio, y puedes volver más tarde."
+
 #: src/renderer/views/files/check/words.ts
 msgid "{named}. It does not cover: {doesNotCover}"
 msgstr "{named}. No cubre: {doesNotCover}"
@@ -4755,6 +4759,10 @@ msgstr "Añadir los sinónimos de mi vocabulario"
 msgid "Add the works you read and cite. What you import waits in Documents to review until you put it in a library."
 msgstr "Añade las obras que lees y citas. Lo que importas espera en Documentos por revisar hasta que lo pones en una biblioteca."
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Add these when you want them"
+msgstr "Añádelos cuando quieras"
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Add this PDF to a library first: evidence is a passage of a reference."
 msgstr "Añade antes este PDF a una biblioteca: la evidencia es un pasaje de una referencia."
@@ -5842,6 +5850,10 @@ msgstr "Ejes"
 msgid "Axis {number}, of {length}"
 msgstr "Eje {number}, de {length}"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Back"
+msgstr "Atrás"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Back in {libraryName}."
 msgstr "De vuelta en {libraryName}."
@@ -5946,6 +5958,10 @@ msgstr "Entre"
 msgid "Between {from} and {to} no line could be told apart. Your drawing was kept there."
 msgstr "Entre {from} y {to} no se distingue ninguna línea. Ahí se dejó tu dibujo."
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Biber is missing, so documents that use biblatex cannot be built with {name}."
+msgstr "Falta Biber, así que los documentos que usan biblatex no se pueden compilar con {name}."
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Biber is missing, so documents that use biblatex cannot be built."
 msgstr "Falta Biber, así que los documentos que usan biblatex no se pueden compilar."
@@ -6026,6 +6042,10 @@ msgstr "Traer adelante"
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Bring it back"
 msgstr "Recuperarlo"
+
+#: src/renderer/setup/IsolationSteps.tsx
+msgid "bubblewrap is installed, and the system does not let it work. To allow it, and no other program, run these in a terminal and come back:"
+msgstr "bubblewrap está instalado, y el sistema no lo deja funcionar. Para permitirlo a él, y a ningún otro programa, ejecuta esto en una terminal y vuelve:"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Build"
@@ -7415,6 +7435,10 @@ msgstr "Conecta un proveedor para usar el agente."
 msgid "Connect a provider…"
 msgstr "Conectar un proveedor…"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Connect the agent"
+msgstr "Conecta el agente"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Connect the routed provider first."
 msgstr "Conecta primero el proveedor elegido."
@@ -7423,6 +7447,7 @@ msgstr "Conecta primero el proveedor elegido."
 msgid "Connect to {site} {where}"
 msgstr "Conectarse a {site} {where}"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Connect…"
 msgstr "Conectar…"
@@ -7503,6 +7528,7 @@ msgstr "Conversación"
 msgid "Conversation with the agent"
 msgstr "Conversación con el agente"
 
+#: src/renderer/ui/Command.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copied"
@@ -7521,6 +7547,7 @@ msgstr "Copiado: <0>{link}</0>"
 msgid "Copied."
 msgstr "Copiado."
 
+#: src/renderer/ui/Command.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
@@ -8272,6 +8299,7 @@ msgstr "No enviar"
 msgid "done"
 msgstr "hecha"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/shell/useForYou.ts
 #: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/ComparedText.tsx
@@ -10690,10 +10718,6 @@ msgstr "en {works, plural, one {# obra} other {# obras}}"
 msgid "in <0>{title}</0>, {time}"
 msgstr "en <0>{title}</0>, {time}"
 
-#: src/renderer/views/settings/Writing.tsx
-msgid "In a terminal, for example:<0>sudo dnf install texlive-scheme-full</0><1>sudo apt install texlive-full</1>MiKTeX has its own installer at miktex.org/download."
-msgstr "En una terminal, por ejemplo:<0>sudo dnf install texlive-scheme-full</0><1>sudo apt install texlive-full</1>MiKTeX tiene su propio instalador en miktex.org/download."
-
 #: src/renderer/views/settings/Permissions.tsx
 msgid "in all projects"
 msgstr "en todos los proyectos"
@@ -10721,6 +10745,10 @@ msgstr "En la carpeta de la aplicación"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "In the application’s folder, shared by all your projects."
 msgstr "En la carpeta de la aplicación, compartidos por todos tus proyectos."
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "In the application’s folder. It fetches the packages a document needs while it builds."
+msgstr "En la carpeta de la aplicación. Descarga los paquetes que necesita un documento mientras lo compila."
 
 #: src/renderer/views/files/check/words.ts
 msgid "in the library"
@@ -10922,13 +10950,21 @@ msgstr "Instalar {label}"
 msgid "Install {name}"
 msgstr "Instalar {name}"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "Install a complete LaTeX"
+msgstr "Instalar un LaTeX completo"
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Install a complete LaTeX instead"
+msgstr "Instalar en su lugar un LaTeX completo"
+
 #: src/renderer/views/settings/Permissions.tsx
-msgid "Install it:"
-msgstr "Instálalo:"
+msgid "Install it as your system does it."
+msgstr "Instálalo como se hace en tu sistema."
 
 #: src/renderer/views/settings/Writing.tsx
-msgid "Install TeX Live or MiKTeX"
-msgstr "Instalar TeX Live o MiKTeX"
+msgid "Install TeX Live, latexmk and Biber as your system does it."
+msgstr "Instala TeX Live, latexmk y Biber como se hace en tu sistema."
 
 #: src/renderer/setup/SetupItem.tsx
 msgid "Install…"
@@ -11074,6 +11110,7 @@ msgstr "es sobre lo mismo que «{title}»"
 msgid "is one of"
 msgstr "es uno de"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Isolation"
@@ -11477,6 +11514,10 @@ msgstr "Lee todo el texto y sugiere un pasaje para cada punto. Tú confirmas cad
 msgid "It reads their title and abstract, 25 references at a time."
 msgstr "Lee su título y su resumen, 25 referencias cada vez."
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "It reads, searches and writes with you. It needs a model provider, with a key or your account. Without it, everything you do by hand works."
+msgstr "Lee, busca y escribe contigo. Necesita un proveedor de modelos, con una clave o con tu cuenta. Sin él, todo lo que haces a mano funciona."
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs closed off from the rest of the computer, for {limit} at most."
 msgstr "Se ejecuta aislado del resto del equipo, durante {limit} como máximo."
@@ -11532,6 +11573,10 @@ msgstr "Se detuvo con un error"
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it takes only words joined by “and”"
 msgstr "solo admite palabras unidas por «y»"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "It takes several GB."
+msgstr "Ocupa varios GB."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "It warns about every claim that rests on it."
@@ -12164,10 +12209,19 @@ msgstr "Ajustes de LaTeX…"
 msgid "LaTeX source"
 msgstr "Fuente LaTeX"
 
+#: src/renderer/setup/SetupGuide.tsx
+#: src/renderer/views/settings/Writing.tsx
+msgid "LaTeX to use"
+msgstr "LaTeX que se usa"
+
 #. placeholder {0}: latex.name
 #: src/renderer/views/settings/Writing.tsx
 msgid "LaTeX: {0}"
 msgstr "LaTeX: {0}"
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "LaTeX: {name}"
+msgstr "LaTeX: {name}"
 
 #: src/renderer/viewers/shared/encodingRow.ts
 msgid "Latin 1 does not have “{missing}”, which is in this text."
@@ -12235,6 +12289,7 @@ msgstr "Extensión"
 msgid "Let the agent translate your text"
 msgstr "Permitir que el agente traduzca tu texto"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Let the agent’s commands run isolated"
 msgstr "Permite que las órdenes del agente se ejecuten aisladas"
@@ -12642,6 +12697,7 @@ msgstr "por mirar"
 msgid "Look"
 msgstr "Buscar"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Look again"
@@ -12909,6 +12965,10 @@ msgstr "Volver a hacerla desde los registros"
 msgid "Make map"
 msgstr "Hacer mapa"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Make PDFs of your manuscripts"
+msgstr "Haz PDF de tus manuscritos"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Make the PDF"
 msgstr "Crean el PDF"
@@ -12999,6 +13059,10 @@ msgstr "Manuscrito {id}"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Manuscripts · {0}"
 msgstr "Manuscritos · {0}"
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Manuscripts are written in LaTeX. Without it you can write, but not make a PDF."
+msgstr "Los manuscritos se escriben en LaTeX. Sin él puedes escribir, pero no hacer un PDF."
 
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "map"
@@ -13318,6 +13382,10 @@ msgstr "Modelo para {task}"
 #: src/renderer/views/settings/sections.ts
 msgid "Model for each kind of work"
 msgstr "Modelo de cada tipo de trabajo"
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Model provider"
+msgstr "Proveedor de modelos"
 
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/sections.ts
@@ -13695,6 +13763,14 @@ msgstr "Poner nombre a esta versión…"
 msgid "Named people"
 msgstr "Personas con nombre"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Needed for minted and other special packages. Install TeX Live, latexmk and Biber as your system does it, and come back."
+msgstr "Hace falta para minted y otros paquetes especiales. Instala TeX Live, latexmk y Biber como se hace en tu sistema, y vuelve."
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Needed for minted and other special packages. It takes several GB. Run this in a terminal and come back:"
+msgstr "Hace falta para minted y otros paquetes especiales. Ocupa varios GB. Ejecuta esto en una terminal y vuelve:"
+
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "needed to run cells"
 msgstr "necesario para ejecutar celdas"
@@ -13975,6 +14051,7 @@ msgstr "Temas nuevos"
 msgid "New, not yet in a snapshot"
 msgstr "Nuevo, aún sin instantánea"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Next"
 msgstr "Siguiente"
@@ -14778,6 +14855,10 @@ msgstr "Ninguno aquí."
 msgid "None in the file"
 msgstr "Ninguno en el archivo"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "None is connected."
+msgstr "No hay ninguno conectado."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "None known"
 msgstr "Ninguna conocida"
@@ -15364,6 +15445,7 @@ msgstr "Cuadernos"
 msgid "Notebooks and environments"
 msgstr "Cuadernos y entornos"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Notebooks and scripts"
 msgstr "Cuadernos y scripts"
@@ -16387,6 +16469,7 @@ msgstr "Abriendo {name}"
 msgid "Opening the PDF…"
 msgstr "Abriendo el PDF…"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Optional"
@@ -16753,6 +16836,7 @@ msgid "PDF {0}"
 msgstr "PDF {0}"
 
 #: src/renderer/setup/setup-items.ts
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "PDF of your manuscripts"
 msgstr "PDF de tus manuscritos"
@@ -17227,6 +17311,10 @@ msgstr "Guardar aparte los archivos viejos…"
 msgid "Put the selected text in {0}"
 msgstr "Poner el texto seleccionado en {0}"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run."
+msgstr "Python, R o Julia, cada proyecto con sus propios paquetes. Sin esto, los cuadernos se abren pero no se pueden ejecutar."
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Query {which} of {all}."
 msgstr "Consulta {which} de {all}."
@@ -17456,6 +17544,7 @@ msgstr "Leyendo…"
 msgid "Reads claims, data or a manuscript as a specialist"
 msgstr "Lee afirmaciones, datos o un manuscrito como especialista"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -18474,6 +18563,10 @@ msgstr "¿Ejecutar las líneas {from} a {to} de {name}?"
 msgid "run not found"
 msgstr "No se encontró la búsqueda"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Run notebooks and scripts"
+msgstr "Ejecuta cuadernos y scripts"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Run scripts {where}"
 msgstr "Ejecutar scripts {where}"
@@ -18514,6 +18607,15 @@ msgstr "Ejecutar esta celda"
 #: src/renderer/views/notebook/menus.ts
 msgid "Run this cell and all below"
 msgstr "Ejecutar esta celda y las siguientes"
+
+#: src/renderer/setup/IsolationSteps.tsx
+msgid "Run this in a terminal and come back:"
+msgstr "Ejecuta esto en una terminal y vuelve:"
+
+#: src/renderer/views/settings/Permissions.tsx
+#: src/renderer/views/settings/Writing.tsx
+msgid "Run this in a terminal:"
+msgstr "Ejecuta esto en una terminal:"
 
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
@@ -19508,6 +19610,10 @@ msgstr "Configurar un modelo"
 msgid "Set up LaTeX…"
 msgstr "Configurar LaTeX…"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Set up this computer"
+msgstr "Prepara este equipo"
+
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Set up what you need, now or later. You can already open a project."
 msgstr "Prepara lo que necesites, ahora o más tarde. Ya puedes abrir un proyecto."
@@ -20214,6 +20320,11 @@ msgstr "Se queda"
 msgid "Step"
 msgstr "Paso"
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Step by step…"
+msgstr "Paso a paso…"
+
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/views/discover/Start.tsx
@@ -20653,6 +20764,14 @@ msgstr "Saca datos de artículos y archivos; no ejecuta nada"
 msgid "Taxonomy"
 msgstr "Taxonomía"
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "Tectonic can build it if biblatex is loaded like this:"
+msgstr "Tectonic puede compilarlo si biblatex se carga así:"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Tectonic fetches the packages a document needs while it builds."
+msgstr "Tectonic descarga los paquetes que necesita un documento mientras lo compila."
+
 #: src/renderer/setup/setup-items.ts
 msgid "Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network."
 msgstr "Tectonic convierte un manuscrito en PDF. Trae los paquetes de LaTeX que necesita un documento mientras lo compila, así que las primeras veces necesita la red."
@@ -20711,10 +20830,6 @@ msgstr "Probar la conexión"
 #: src/renderer/views/settings/Library.tsx
 msgid "Tested now: it works."
 msgstr "Probado ahora: funciona."
-
-#: src/renderer/views/settings/Writing.tsx
-msgid "TeX Live needs about 7 GB, MiKTeX about 1 GB."
-msgstr "TeX Live necesita unos 7 GB; MiKTeX, 1 GB."
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "TeX Live or MiKTeX"
@@ -20881,6 +20996,7 @@ msgstr "La dirección de un espejo es una dirección web sin contraseña. No se 
 msgid "the agent"
 msgstr "el agente"
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/useVersions.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -21070,6 +21186,10 @@ msgstr "El agente lee las referencias que no tienen palabras clave y sugiere alg
 msgid "The agent reads what your works say is not known, and proposes. You decide what is kept."
 msgstr "El agente lee lo que tus trabajos dicen que no se sabe y propone. Tú decides qué se conserva."
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "The agent runs its commands where they can touch only your project. Without it, the agent does not run commands. Everything else works."
+msgstr "El agente ejecuta sus órdenes donde solo pueden tocar tu proyecto. Sin esto, el agente no ejecuta órdenes. Todo lo demás funciona."
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "The agent says what kind of chart it is, what the axes read and what each series is called. The points are still measured on this computer. Only this picture is sent, once."
 msgstr "El agente dice qué tipo de gráfico es, qué leen los ejes y cómo se llama cada serie. Los puntos se siguen midiendo en este ordenador. Solo se envía esta imagen, una vez."
@@ -21159,6 +21279,10 @@ msgstr "Las órdenes del agente no pueden ejecutarse aisladas aquí, así que el
 msgid "The agent’s commands run isolated"
 msgstr "Las órdenes del agente se ejecutan aisladas"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "The agent’s commands run isolated."
+msgstr "Las órdenes del agente se ejecutan aisladas."
+
 #: src/renderer/views/startup/Welcome.tsx
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
 msgstr "Las órdenes del agente se ejecutan aisladas. Las celdas de los cuadernos se ejecutan con tus propios permisos."
@@ -21183,9 +21307,10 @@ msgstr "La respuesta está respaldada"
 msgid "The application keeps its own copies. Packages of a notebook are in its <0>environment</0>."
 msgstr "La aplicación guarda sus propias copias. Los paquetes de un cuaderno están en su <0>entorno</0>."
 
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/settings/Permissions.tsx
-msgid "The application needs bubblewrap, a small program your system installs. In a terminal, for example:"
-msgstr "La aplicación necesita bubblewrap, un programa pequeño que instala tu sistema. En una terminal, por ejemplo:"
+msgid "The application needs bubblewrap, a small program your system installs."
+msgstr "La aplicación necesita bubblewrap, un programa pequeño que instala tu sistema."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "The application needs bubblewrap. It is installed, and the system does not let it work: Ubuntu 24.04 and later forbid it. In a terminal:"
@@ -21675,6 +21800,10 @@ msgstr "Solo las primeras filas."
 msgid "The first time, {size} for {name} are downloaded from {host}."
 msgstr "La primera vez se descargan {size} de {host} para este idioma: {name}."
 
+#: src/renderer/viewers/manuscript/build.ts
+msgid "The first time, Tectonic downloads the LaTeX packages it needs. It can take a few minutes."
+msgstr "La primera vez, Tectonic descarga los paquetes de LaTeX que necesita. Puede tardar unos minutos."
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The first year is after the last one."
 msgstr "El primer año es posterior al último."
@@ -21819,6 +21948,10 @@ msgstr "La última instantánea no tiene este archivo."
 #: src/renderer/views/discover/found.ts
 msgid "The last try failed, so this is the earlier answer: {why}"
 msgstr "El último intento falló, así que esta es la respuesta anterior: {why}"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "The LaTeX of this computer does not have {file}"
+msgstr "El LaTeX de este equipo no tiene {file}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the ledger is changed only through its own tools"
@@ -23176,6 +23309,10 @@ msgstr "Esperan en <0>Para ti</0>."
 msgid "They were never looked up. In the Library, “Complete this library” looks them up."
 msgstr "Nunca se consultaron. En la Biblioteca, «Completar esta biblioteca» las consulta."
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "They work on this computer, without the network. You can also add them later."
+msgstr "Funcionan en este equipo, sin red. También puedes añadirlos más tarde."
+
 #: src/renderer/views/settings/models.tsx
 msgid "They work without seeing each other. Models from different families make different mistakes; each one adds time and cost."
 msgstr "Trabajan sin verse entre sí. Los modelos de familias distintas cometen errores distintos; cada uno añade tiempo y coste."
@@ -23328,6 +23465,14 @@ msgstr "Este documento"
 #: src/renderer/i18n/server-sentences.ts
 msgid "this document has no PDF attached"
 msgstr "Este documento no tiene ningún PDF adjunto"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "This document makes its bibliography with {program}, and it is not on this computer"
+msgstr "Este documento hace su bibliografía con {program}, y no está en este equipo"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "This document makes its bibliography with Biber, which Tectonic does not bring"
+msgstr "Este documento hace su bibliografía con Biber, que Tectonic no trae"
 
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "This figure cannot be shown"
@@ -23986,6 +24131,14 @@ msgstr "Por decidir"
 #: src/renderer/viewers/manuscript/commentKinds.ts
 msgid "To do"
 msgstr "Por hacer"
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "To install it, run this in a terminal and build again:"
+msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve a compilar:"
+
+#: src/renderer/setup/SetupGuide.tsx
+msgid "To install it, run this in a terminal and come back:"
+msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve:"
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
@@ -26093,6 +26246,11 @@ msgstr "Tus últimos cambios se guardan y se compilan {quiet} s después de que 
 msgid "Your last searches"
 msgstr "Tus últimas búsquedas"
 
+#: src/renderer/setup/SetupGuide.tsx
+#: src/renderer/views/settings/Writing.tsx
+msgid "Your LaTeX"
+msgstr "Tu LaTeX"
+
 #: src/renderer/views/agent/work-words.ts
 msgid "your libraries"
 msgstr "tus bibliotecas"
@@ -26148,6 +26306,8 @@ msgid "your own copy"
 msgstr "tu propia copia"
 
 #. placeholder {0}: latex.at
+#. placeholder {0}: own.at
+#: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your own copy, at {0}. The application never changes it."
 msgstr "Tu propia copia, en {0}. La aplicación nunca la cambia."

@@ -35,7 +35,8 @@ import {
 } from "./providers.js";
 import { readReadiness } from "./readiness.js";
 import { createRoutingService } from "./routing.js";
-import { createSettingsStore } from "./settings.js";
+import { createSettingsStore, prefersManagedLatex } from "./settings.js";
+import { thisSystem } from "./system-install.js";
 import { createTectonicTool } from "./tectonic-tool.js";
 import { createUsage } from "./usage.js";
 
@@ -173,7 +174,11 @@ export function createApplicationServices(
     ...ids("PD"),
     emit: updated,
   });
-  const toolchain = createToolchainReport({ toolchain: systemToolchain(env), managed: tectonic });
+  const toolchain = createToolchainReport({
+    toolchain: systemToolchain(env),
+    managed: tectonic,
+    prefersManaged: () => prefersManagedLatex(settings),
+  });
 
   // The environments notebooks run in (ADR-0048): created by the person with pixi, in the app's data folder.
   // The pixi the application fetches with the person's confirmation, for who has none of their own.
@@ -230,6 +235,7 @@ export function createApplicationServices(
         ltex,
         pandoc,
         embedding: embeddingSupport,
+        system: thisSystem(env),
       }),
     "settings.get": (params: P<"settings.get">) => settings.get(params),
     "settings.set": (params: P<"settings.set">) => settings.set(params),

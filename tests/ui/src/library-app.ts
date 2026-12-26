@@ -25,6 +25,7 @@ import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { fakePixi, type FakePixiOptions, fetchChanneldata } from "./fake-pixi.ts";
 import { guardNetwork } from "./network.ts";
+import { osRelease } from "./startup-electron.ts";
 import { recordRun, judge, recordExpansion } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 
@@ -254,7 +255,7 @@ export async function startLibraryApp(
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin },
+    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),

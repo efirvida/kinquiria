@@ -116,6 +116,7 @@ import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
+import { prefersManagedLatex } from "./settings.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
 import { createSystematicService } from "./systematic.js";
@@ -562,6 +563,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     scanner,
     now,
     env: options.env ?? process.env,
+    prefersManaged: () => prefersManagedLatex(settings),
     storedEngine: () => {
       const { user, project } = settings.effective("project");
       const stored = project.values["manuscript.engine"] ?? user.values["manuscript.engine"];

@@ -85,6 +85,10 @@ export const PERSONAL_KEYS = [
   "files.openWithoutAsking",
   /** Where conda packages come from instead of the public server: a matter of this computer's network. */
   "packages.mirror",
+  /** The assistant of the first start opened once, so it does not open by itself again (ADR-0090). */
+  "startup.guideSeen",
+  /** Which LaTeX builds when the computer has one: the person's own, or the application's Tectonic (ADR-0090). */
+  "manuscript.latex",
 ] as const;
 
 export const SETTING_KEYS = [

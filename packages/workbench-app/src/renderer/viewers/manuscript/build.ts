@@ -27,6 +27,10 @@ export interface Unresolved {
 }
 
 /** What the last build came to: the server's three answers (`manuscript.build`), or that none has run in this session. */
+type Lacks = NonNullable<
+  Extract<Methods["manuscript.build"]["result"], { status: "failed" }>["lacks"]
+>;
+
 export type Result =
   | { state: "idle" }
   | { state: "unavailable"; reason: string }
@@ -52,6 +56,8 @@ export type Result =
       errors: readonly string[];
       log: string;
       logTruncated: boolean;
+      /** What the LaTeX of this computer lacks for the document: what stopped the build, and how to get it (ADR-0090). */
+      lacks?: Lacks;
       /** Absent when no tool ran. */
       tool?: Tool;
       durationMs?: number;
@@ -79,6 +85,8 @@ export interface Build {
   readonly quietSeconds: number;
   /** The computer has something to build with; `undefined` until the server says. */
   readonly available: boolean | undefined;
+  /** Tectonic builds and has no package yet: its first build downloads them, which takes minutes. */
+  readonly fetches: boolean;
   /** When the PDF on screen was made in this session, and how many times one was. */
   readonly madeAt?: Date;
   readonly made: number;
@@ -125,6 +133,7 @@ export function fromResult(result: Answer): Result {
         errors: result.errors,
         log: result.log,
         logTruncated: result.logTruncated,
+        ...(result.lacks === undefined ? {} : { lacks: result.lacks }),
         ...(result.tool === undefined ? {} : { tool: result.tool }),
         ...(result.durationMs === undefined ? {} : { durationMs: result.durationMs }),
         ...unresolvedOf(result),
@@ -222,7 +231,12 @@ function failedState(result: Extract<Result, { state: "failed" }>): BuildState {
       },
     };
   }
-  const problems = result.errors.length + unresolvedCount(result.unresolved);
+  const { lacks } = result;
+  const stopped =
+    lacks === undefined
+      ? result.errors.length
+      : lacks.files.length + (lacks.program === undefined ? 0 : 1);
+  const problems = stopped + unresolvedCount(result.unresolved);
   const tool = result.tool === undefined ? "" : toolName(result.tool);
   const time = seconds(result.durationMs ?? 0);
   return {
@@ -235,7 +249,7 @@ function failedState(result: Extract<Result, { state: "failed" }>): BuildState {
             msg`${plural({ problems }, { one: "Build failed, # problem", other: "Build failed, # problems" })}`,
           ),
     said:
-      result.cause === "exit" && tool !== ""
+      (result.cause === "exit" || lacks !== undefined) && tool !== ""
         ? say(msg`${{ tool }} stopped after ${{ time }} s. No new PDF was made.`)
         : stated(result.message),
     note: old,
@@ -249,15 +263,23 @@ export function stateOf(
   { conflict, pages, now = new Date() }: { conflict?: string; pages?: number; now?: Date } = {},
 ): BuildState {
   const { result } = build;
-  if (build.phase === "building")
+  if (build.phase === "building") {
+    const first = build.fetches
+      ? say(
+          msg`The first time, Tectonic downloads the LaTeX packages it needs. It can take a few minutes.`,
+        )
+      : undefined;
     return {
       icon: "refresh",
       look: "",
       text: say(msg`Building…`),
-      said: say(msg`Your files were saved first. The PDF changes only if the build ends well.`),
-      note: say(msg`A new PDF is being built. This is the last one.`),
-      none: { icon: "refresh", title: NONE(), text: say(msg`Building…`) },
+      said:
+        first ??
+        say(msg`Your files were saved first. The PDF changes only if the build ends well.`),
+      note: first ?? say(msg`A new PDF is being built. This is the last one.`),
+      none: { icon: "refresh", title: NONE(), text: first ?? say(msg`Building…`) },
     };
+  }
   if (build.available === false || result.state === "unavailable")
     return {
       icon: "alert",
@@ -422,7 +444,31 @@ export function problemsOf(result: Result, root: string): Problem[] {
     return { where, place: { path, ...(line === undefined ? {} : { line }) } };
   };
   const problems: Problem[] = [];
-  if (result.state === "failed")
+  const lacks = result.state === "failed" ? result.lacks : undefined;
+  if (lacks !== undefined) {
+    // The other errors of the log only follow from what is missing.
+    const place = { icon: "x-circle", ...at(nameOf(root), undefined) } as const;
+    for (const file of lacks.files)
+      problems.push({
+        ...place,
+        parts: around(say(msg`The LaTeX of this computer does not have ${{ file }}`), file),
+      });
+    if (lacks.program !== undefined) {
+      const program = lacks.program === "biber" ? "Biber" : "BibTeX";
+      problems.push({
+        ...place,
+        parts: [
+          lacks.tectonic === true
+            ? say(
+                msg`This document makes its bibliography with Biber, which Tectonic does not bring`,
+              )
+            : say(
+                msg`This document makes its bibliography with ${{ program }}, and it is not on this computer`,
+              ),
+        ],
+      });
+    }
+  } else if (result.state === "failed")
     for (const error of result.errors) {
       const found = /^([^\s:]+):(\d+): ([\s\S]*)$/.exec(error);
       const own = /^! ([\s\S]*?)(?: l\.(\d+)[\s\S]*)?$/.exec(error);
@@ -485,4 +531,22 @@ export function logOf(result: Result): { text: string; tail: string; cut: boolea
     return undefined;
   const text = result.log.replace(/\s+$/, "");
   return { text, tail: text.split("\n").slice(-LOG_TAIL).join("\n"), cut: result.logTruncated };
+}
+
+/** What to do about what the LaTeX of this computer lacks: a sentence, and the line to copy. */
+export function remedyOf(
+  result: Result,
+): { readonly text: string; readonly line: string } | undefined {
+  const lacks = result.state === "failed" ? result.lacks : undefined;
+  if (lacks?.command !== undefined)
+    return {
+      text: say(msg`To install it, run this in a terminal and build again:`),
+      line: lacks.command,
+    };
+  return lacks?.tectonic === true && lacks.program === "biber"
+    ? {
+        text: say(msg`Tectonic can build it if biblatex is loaded like this:`),
+        line: "\\usepackage[backend=bibtex]{biblatex}",
+      }
+    : undefined;
 }

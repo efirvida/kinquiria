@@ -1,7 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { useRequest } from "../../bridge/bridge";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
 import { HREF, settingsAt } from "../../route";
+import { SetupGuide } from "../../setup/SetupGuide";
 import { SetupItem } from "../../setup/SetupItem";
 import {
   type Readiness,
@@ -110,7 +112,7 @@ export function Welcome({
                   />
                 </section>
               )}
-              <GettingReady />
+              <GettingReady first={first} />
             </div>
           )}
         </div>
@@ -162,9 +164,13 @@ function AgentReady({ provider }: { provider: Readiness["provider"] }) {
 }
 
 /** What this computer has and what is missing: the missing is in view, the ready is folded, the optional waits (welcome.js, `sort`). */
-function GettingReady() {
+function GettingReady({ first }: { first: boolean }) {
   const { t } = useLingui();
   const setup = useSetup();
+  // The assistant opens by itself once, when nobody has worked here before.
+  const settings = useRequest("settings.get", first ? { scope: "user" } : null);
+  const [asked, setAsked] = useState<boolean>();
+  const guide = asked ?? settings.data?.values["startup.guideSeen"]?.value === false;
   const { data: on, error } = setup.found;
   if (on === undefined)
     return (
@@ -202,9 +208,15 @@ function GettingReady() {
   const ready = done.length + (agent ? 1 : 0) + (isolated ? 1 : 0);
   return (
     <section className="card setup" aria-labelledby="setup-title" id="setup">
-      <h2 className="block-title" id="setup-title">
-        <Trans>Getting ready</Trans>
-      </h2>
+      <div className="block-head">
+        <h2 className="block-title" id="setup-title">
+          <Trans>Getting ready</Trans>
+        </h2>
+        <button className="btn btn-ghost btn-sm" type="button" onClick={() => setAsked(true)}>
+          <Trans>Step by step…</Trans>
+        </button>
+      </div>
+      {guide && <SetupGuide on={on} setup={setup} onClose={() => setAsked(false)} />}
       <p className="meta" id="setup-note">
         {none ? (
           <Trans>Everything is ready.</Trans>

@@ -443,6 +443,15 @@ export const MANUSCRIPT_METHODS = {
           tool: oneOf(buildTools),
           durationMs: int(),
           steps: buildSteps,
+          /**
+           * What this LaTeX lacks for this document (ADR-0090): the program of the bibliography, or files of packages, classes
+           * and styles. `command` installs it with the system's own installer, for the person to run; absent when none is known.
+           * `tectonic`: it was the application's Tectonic, or the person's, that ran.
+           */
+          lacks: object(
+            { files: array(nonEmpty()) },
+            { program: oneOf(["bibtex", "biber"]), command: nonEmpty(), tectonic: lit(true) },
+          ),
           ...bibliographyFields,
         },
       ),
@@ -628,6 +637,8 @@ export const MANUSCRIPT_METHODS = {
       },
       {
         distribution: object({ name: oneOf(["TeX Live", "MiKTeX", "Tectonic"]) }, { year: int() }),
+        // The one of the person's own LaTeX when the managed Tectonic is in use beside it.
+        own: object({ name: oneOf(["TeX Live", "MiKTeX", "Tectonic"]) }, { year: int() }),
         route: object({ tool: nonEmpty(), path: nonEmpty() }),
         // The Tectonic the application manages (ADR-0066 second amendment). Present on a server that has an application folder: `release` says what a download
         // would fetch (absent when the release has no build for this computer); the rest is there once it is installed.

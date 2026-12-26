@@ -14,11 +14,13 @@ import {
   chooseTool,
   errorLines,
   findOnPath,
+  lackedTexFiles,
   MAX_ENGINE_PASSES,
   magicEngine,
   runBuild,
   type Toolchain,
 } from "./manuscript-build.js";
+import type { SystemName } from "./system-install.js";
 
 const NOW = new Date("2026-12-07T12:00:00.000Z");
 const ok = (over: Partial<BuildRun> = {}): BuildRun => ({
@@ -36,7 +38,7 @@ async function withService(
     root: string;
     service: ReturnType<typeof createManuscriptService>;
   }) => Promise<void>,
-  extra: { timeoutMs?: number; maxLogBytes?: number } = {},
+  extra: { timeoutMs?: number; maxLogBytes?: number; system?: SystemName } = {},
 ) {
   const root = await mkdtemp(join(tmpdir(), "wb-build-"));
   await mkdir(join(root, "paper"), { recursive: true });
@@ -263,10 +265,33 @@ test("exit 0 without a PDF is a failure, not a success", () =>
 
 test("error lines: bang lines with their line, file:line: messages, tectonic errors", () => {
   assert.deepEqual(errorLines("fine\nmain.tex:12: Emergency stop.\nerror: failed to open"), [
-    "main.tex:12: Emergency stop.",
     "error: failed to open",
   ]);
+  assert.deepEqual(errorLines("main.tex:12: Emergency stop.\n"), ["main.tex:12: Emergency stop."]);
   assert.deepEqual(errorLines("all good\n"), []);
+});
+
+test("one missing file is one error, with its line, whatever the tool says after it", () => {
+  // Read from pdfTeX of TeX Live 2025 and from Tectonic 0.17.0.
+  const file = "LaTeX Error: File `sections/none.tex' not found.";
+  assert.deepEqual(
+    errorLines(
+      `! ${file}\n./main.tex:7: Emergency stop.\n<read *>\n./main.tex:7:  ==> Fatal error occurred, no output PDF file produced!`,
+    ),
+    [`./main.tex:7: ${file}`],
+  );
+  assert.deepEqual(
+    errorLines(
+      `error: main.tex:7: ! ${file}\nerror: something bad happened inside XeTeX; its output follows:\n! ! ${file}.\nl.7 \\input{sections/none}\nerror: the XeTeX engine had an unrecoverable error`,
+    ),
+    [`main.tex:7: ${file}`],
+  );
+  // The same mistake on two lines is two errors.
+  const twice = [
+    "./a.tex:3: Undefined control sequence.",
+    "./a.tex:9: Undefined control sequence.",
+  ];
+  assert.deepEqual(errorLines(twice.join("\n")), twice);
 });
 
 test("the argv is fixed: no shell metacharacter in a name changes it", () => {
@@ -777,3 +802,55 @@ test("an unavailable toolchain names what was looked for, and a named tool that 
       else assert.fail("expected unavailable");
     },
   ));
+
+test("the files a LaTeX does not have are read from its log, once each; a figure is not one of them", () => {
+  assert.deepEqual(
+    lackedTexFiles(
+      "! LaTeX Error: File `biblatex.sty' not found.\nFile `biblatex.sty' not found\n" +
+        "! LaTeX Error: File `figure.pdf' not found.\nI couldn't open style file plainnat.bst\n",
+    ),
+    ["biblatex.sty", "plainnat.bst"],
+  );
+});
+
+test("a package the LaTeX does not have is said with the command that installs it", async () => {
+  await withService(
+    {
+      find: (name) => (name === "pdflatex" ? "/usr/bin/pdflatex" : undefined),
+      run: async () => ok({ exit: 1, log: "! LaTeX Error: File `biblatex.sty' not found.\n" }),
+    },
+    async ({ service }) => {
+      const result = await service.build({ path: "paper/main.tex" });
+      assert.equal(result.status, "failed");
+      if (result.status !== "failed") return;
+      assert.deepEqual(result.lacks, {
+        files: ["biblatex.sty"],
+        command: "sudo dnf install 'tex(biblatex.sty)'",
+      });
+    },
+    { system: { family: "fedora", name: "Fedora Linux 44" } },
+  );
+});
+
+test("Tectonic with no Biber, or with that of the system, is said as such, with no command that would not help", async () => {
+  // What Tectonic 0.17.0 prints with none, and with the Biber 2.22 of Fedora 44.
+  for (const said of [
+    "error: No such file or directory (os error 2)\n",
+    "error: the external tool exited with an error code; its stdout was:\nERROR - Error: Found biblatex control file version 3.8, expected version 3.11.\nThis means that your biber (2.22) and biblatex (3.17) versions are incompatible.\n",
+  ])
+    await withService(
+      {
+        find: (name) => (name === "tectonic" ? "/usr/bin/tectonic" : undefined),
+        run: async () => ok({ exit: 1, log: `note: Running external tool biber ...\n${said}` }),
+      },
+      async ({ service }) => {
+        const result = await service.build({ path: "paper/main.tex" });
+        assert.equal(result.status, "failed");
+        if (result.status !== "failed") return;
+        assert.equal(result.cause, "not_started");
+        assert.match(result.reason, /backend=bibtex/);
+        assert.deepEqual(result.errors, []);
+        assert.deepEqual(result.lacks, { files: [], program: "biber", tectonic: true });
+      },
+    );
+});

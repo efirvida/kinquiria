@@ -4,10 +4,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { SetupItem } from "../../setup/SetupItem";
+import { onlyTectonic, type Readiness } from "../../setup/setup-items";
+import { useLatexChoice } from "../../setup/useLatexChoice";
 import { useSetup } from "../../setup/useSetup";
+import { Command } from "../../ui/Command";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { ENGINES, latexOf, type OwnLatex } from "./latex-model";
+import { ENGINES, latexOf, type OwnLatex, ownLatexOf } from "./latex-model";
 import {
   Advanced,
   Block,
@@ -23,11 +26,9 @@ import {
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
 
-type Found = { state: "found" } & OwnLatex;
-
-function StepsDialog({ onClose }: { onClose(): void }) {
+function StepsDialog({ command, onClose }: { command: string | undefined; onClose(): void }) {
   return (
-    <SetDialog id="dlg-steps" title={<Trans>Install TeX Live or MiKTeX</Trans>} onClose={onClose}>
+    <SetDialog id="dlg-steps" title={<Trans>Install a complete LaTeX</Trans>} onClose={onClose}>
       <p className="dlg-text">
         <Trans>
           Your system installs them and may ask for the administrator’s password. The application
@@ -36,19 +37,21 @@ function StepsDialog({ onClose }: { onClose(): void }) {
       </p>
       <ol className="set-steps">
         <li>
-          <Trans>
-            In a terminal, for example:
-            <code className="mono">sudo dnf install texlive-scheme-full</code>
-            <code className="mono">sudo apt install texlive-full</code>
-            MiKTeX has its own installer at miktex.org/download.
-          </Trans>
+          {command === undefined ? (
+            <Trans>Install TeX Live, latexmk and Biber as your system does it.</Trans>
+          ) : (
+            <>
+              <Trans>Run this in a terminal:</Trans>
+              <Command line={command} />
+            </>
+          )}
         </li>
         <li>
           <Trans>Come back here. The application looks again and uses what it finds.</Trans>
         </li>
       </ol>
       <p className="meta result-line">
-        <Trans>TeX Live needs about 7 GB, MiKTeX about 1 GB.</Trans>
+        <Trans>It takes several GB.</Trans>
       </p>
       <div className="dialog-actions">
         <button className="btn" type="button" data-autofocus="" onClick={onClose}>
@@ -59,7 +62,39 @@ function StepsDialog({ onClose }: { onClose(): void }) {
   );
 }
 
-function FoundRow({ latex, look }: { latex: Found; look(): Promise<void> }) {
+/** The two that can build, when the computer has both. */
+function LatexToUse({ own, on, changed }: { own: OwnLatex; on: Readiness; changed(): void }) {
+  const { t } = useLingui();
+  const { use, problem } = useLatexChoice(changed);
+  return (
+    <Row
+      label={t`LaTeX to use`}
+      labelFor="latex-use"
+      note={<Trans>Tectonic fetches the packages a document needs while it builds.</Trans>}
+      below={<Say bad>{problem}</Say>}
+    >
+      <select
+        className="select"
+        id="latex-use"
+        value={on.tex.managed === true ? "application" : "own"}
+        onChange={(event) => use(event.target.value === "application" ? "application" : "own")}
+      >
+        <option value="own">{own.name ?? t`Your LaTeX`}</option>
+        <option value="application">Tectonic</option>
+      </select>
+    </Row>
+  );
+}
+
+function FoundRow({
+  latex,
+  biber,
+  look,
+}: {
+  latex: OwnLatex;
+  biber: string | undefined;
+  look(): Promise<void>;
+}) {
   const { t } = useLingui();
   const [looked, setLooked] = useState(false);
   const { busy, problem, run } = useWork();
@@ -81,6 +116,7 @@ function FoundRow({ latex, look }: { latex: Found; look(): Promise<void> }) {
             </span>
           </p>
         )}
+        {!latex.has.has("biber") && biber !== undefined && <Command line={biber} />}
         {!latex.whole && !latex.has.has("bibtex") && (
           <p className="warn-line">
             <Icon name="alert" />
@@ -219,7 +255,7 @@ function Dictionary() {
   );
 }
 
-function Programs({ latex }: { latex: Found }) {
+function Programs({ latex }: { latex: OwnLatex }) {
   const { t } = useLingui();
   const engines = ENGINES.filter(({ value }) => latex.has.has(value));
   const rows = [
@@ -359,6 +395,7 @@ export function Writing() {
   });
   const report = seen ?? first.data;
   const latex = report && latexOf(report);
+  const own = report && ownLatexOf(report);
   // A LaTeX installed while the window was away is found when the person comes back.
   const none = latex?.state === "none";
   useEffect(() => {
@@ -387,9 +424,11 @@ export function Writing() {
       <Block id="pdf" title={t`PDF of your manuscripts`}>
         <Say bad>{first.error}</Say>
         <ul className="rows card" aria-label="LaTeX">
-          {latex?.state === "found" && <FoundRow latex={latex} look={look} />}
-          {on !== undefined && (shown === "none" || shown === "managed") && (
-            <SetupItem id="tectonic" title="Tectonic" on={on} setup={setup} />
+          {own !== undefined && (
+            <FoundRow latex={own} biber={own.whole ? undefined : on?.system.biber} look={look} />
+          )}
+          {on !== undefined && shown !== undefined && (
+            <SetupItem id="tectonic" title="Tectonic" on={onlyTectonic(on)} setup={setup} />
           )}
           {shown === "none" && (
             <li>
@@ -413,6 +452,9 @@ export function Writing() {
           )}
         </ul>
         <div className="card rows set-gap">
+          {own !== undefined && on?.tex.kept !== undefined && (
+            <LatexToUse own={own} on={on} changed={() => void look().catch(() => {})} />
+          )}
           {latex?.state === "found" && !latex.whole && (
             <SelectSetting
               name="manuscript.engine"
@@ -501,7 +543,7 @@ export function Writing() {
           <Cache bytes={latex.cacheBytes} look={look} />
         </Advanced>
       )}
-      {steps && <StepsDialog onClose={() => setSteps(false)} />}
+      {steps && <StepsDialog command={on?.system.latex} onClose={() => setSteps(false)} />}
     </>
   );
 }

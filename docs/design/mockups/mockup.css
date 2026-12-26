@@ -1068,3 +1068,8 @@ details[open] > summary .twisty { transform: rotate(90deg); }
 
 /* A page whose own regions scroll */
 body.is-fixed { overflow: hidden; }
+
+/* ---------- One line for a terminal or for a file, with its copy (ADR-0090) ---------- */
+.command { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-1); padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
+.command code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.command .btn { flex: none; }
