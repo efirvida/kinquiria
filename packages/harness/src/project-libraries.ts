@@ -1,10 +1,11 @@
 /** The YAML boundary for project library selection. The library package owns registry/identity only. */
-import { isAbsolute, relative } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import {
   type LibraryLocation,
   type LibraryPolicy,
   type LibrarySelection,
   listLibraries,
+  type RegistryEntry,
   readLegacyLibrarySelection,
   readLibraryManifest,
   readLibraryRegistry,
@@ -25,6 +26,23 @@ const projectRoot = (workspace: string, root: string): string => {
   const path = relative(workspace, root);
   return path !== "" && !path.startsWith("..") && !isAbsolute(path) ? path : root;
 };
+
+/**
+ * The libraries that are inside the project's folder, where the project file says they are. They come before the registry of
+ * this computer, which knows one folder for each id: a project that was copied, moved or brought from another computer has its
+ * own library inside, and must never be opened with the one of the project it was copied from.
+ */
+function ownLibraries(workspace: string, descriptor: ProjectDescriptor): RegistryEntry[] {
+  return (descriptor.libraries ?? []).flatMap(({ id, root }) => {
+    if (root === undefined || projectRoot(workspace, resolve(workspace, root)) !== root) return [];
+    const own = resolve(workspace, root);
+    try {
+      return readLibraryManifest(own)?.id === id ? [{ id, root: own }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
 
 export function projectLibrarySelection(descriptor: ProjectDescriptor): LibrarySelection {
   const libraries = descriptor.libraries ?? [];
@@ -135,6 +153,7 @@ export function resolveProjectLibraryPath(options: {
   return resolveLibrarySelection({
     ...projectLibrarySelection(descriptor),
     registry: options.registry,
+    own: ownLibraries(options.projectDir, descriptor),
   });
 }
 
@@ -150,7 +169,11 @@ export function writeProjectLibraryPath(options: {
     if (!selection.resolution.includes(id)) throw new Error(`policy for unselected library ${id}`);
   const descriptor = candidate(options);
   const previous = new Map((descriptor.libraries ?? []).map((l) => [l.id, l]));
-  const locations = resolveLibrarySelection({ ...selection, registry: options.registry });
+  const locations = resolveLibrarySelection({
+    ...selection,
+    registry: options.registry,
+    own: ownLibraries(options.projectDir, descriptor),
+  });
   const libraries: ProjectLibrary[] = locations.map((location) => {
     const before = previous.get(location.id);
     const { share: _share, read_only: _readOnly, ...metadata } = before ?? { id: location.id };

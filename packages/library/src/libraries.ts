@@ -191,14 +191,17 @@ export function readLegacyLibrarySelection(projectDir: string): LibrarySelection
   return existsSync(path) ? validateLibrarySelection(json(path)) : undefined;
 }
 
-/** Resolve already-validated selection metadata through the user registry. */
+/** Resolve already-validated selection metadata: the project's `own` libraries, by id, and then the user registry. */
 export function resolveLibrarySelection(
   request: LibrarySelection & {
     registry: string;
+    own?: readonly RegistryEntry[];
   },
 ): readonly LibraryLocation[] {
   const selection = validateLibrarySelection(request);
-  const entries = new Map(readLibraryRegistry(request.registry).map((x) => [x.id, x]));
+  const entries = new Map(
+    [...readLibraryRegistry(request.registry), ...(request.own ?? [])].map((x) => [x.id, x]),
+  );
   return selection.resolution.map((id) => {
     const entry = entries.get(id);
     const library: LibraryLocation =

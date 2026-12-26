@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -308,5 +309,34 @@ test("invalid YAML policies and discriminator reject without mutation", () => {
     const before = readFileSync(yaml(), "utf8");
     assert.throws(() => syncProject({ workspace, registry }));
     assert.equal(readFileSync(yaml(), "utf8"), before);
+  }
+});
+
+test("a project that was copied, moved or brought from another computer opens the library inside it", () => {
+  author([{ id: "one", root: "one" }]);
+  const copy = mkdtempSync(join(tmpdir(), "project-copy-"));
+  try {
+    cpSync(workspace, copy, { recursive: true });
+    const opened = (registry: string) =>
+      resolveProjectLibraryPath({ projectDir: copy, registry }).map(({ root, status }) => [
+        root,
+        status,
+      ]);
+    // The registry still names the folder of the first project, or knows nothing.
+    assert.deepEqual(opened(registry), [[join(copy, "one"), "ok"]]);
+    assert.deepEqual(opened(join(copy, "none.json")), [[join(copy, "one"), "ok"]]);
+    assert.deepEqual(
+      writeProjectLibraryPath({ projectDir: copy, registry, resolution: ["one", "two"] }).map(
+        ({ root }) => root,
+      ),
+      // The second is not one the project names inside it: the registry says where it is.
+      [join(copy, "one"), join(workspace, "two")],
+    );
+    // A folder that is another library is not taken for it.
+    rmSync(join(copy, "one"), { recursive: true });
+    cpSync(join(workspace, "two"), join(copy, "one"), { recursive: true });
+    assert.deepEqual(opened(registry)[0], [join(workspace, "one"), "ok"]);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
   }
 });

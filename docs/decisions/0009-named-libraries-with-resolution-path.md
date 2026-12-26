@@ -127,3 +127,12 @@ Copying sources, sharing/access control, a single index over the path, id/locato
 - Complies with ADR-0005: one normalize–resolve ingestion path before canonical admission, and deduplication within one library distinct from view-only federation.
 - Complies with ADR-0003: multiple libraries wait for demonstrated demand after the reuse gate.
 - Reconsideration trigger: a demonstrated need for a second library, or evidence that identity/ACL or conflict-resolution costs exceed the benefit.
+
+## Amendment (2026-12-26): a library inside the project comes before the registry
+
+The registry of the computer has one folder for each library id. A project whose folder is copied keeps the id of its library,
+and it was opened with the library of the first project: what was written in the copy went to the original. A project that is
+moved, or brought to a computer whose registry does not know it, lost its library.
+
+When the project file gives a library a `root` inside the project's folder, and the library in that folder has that id, that
+one is used. The registry answers for the others.
