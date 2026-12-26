@@ -129,3 +129,7 @@ The agent **pulls** what it needs. Nothing pushes workspace content to it except
 4. The trace tells apart what the agent read from what its answer cites. An answer that names an item it never read is marked.
 
 Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Amendment of 2026-12-26 — the claims have their own tool
+
+Three models were asked about the claims of a real project and the first did not find one: `workspace_search` reads claims only when it is given the folder of a ledger, and nothing tells the agent where it is. `ledger_claims` lists the claims of the project and reads one whole, without a folder: its evidence, its checks, what is missing, and what changed under it since a person last checked it. A passage of a source that was retracted, reported or questioned says so in every result of `library_retrieve`, `library_read` and `library_search_across`, and `library_sources` follows the person's decision before what a source of records says.
