@@ -1,23 +1,35 @@
 # @kinquiria/discovery
 
-Literature discovery connectors (ADR-0008, ADR-0010). A typed boolean query, one client per provider behind an injectable HTTP interface, and a coverage record per run.
+Searching the literature in external databases and getting full texts. Every request goes through an
+injected HTTP client, so the package is tested with recorded answers and never reaches the network by
+itself.
 
-```ts
-import { crossref, fetchHttp, openalex, parseQuery, runDiscovery } from "@kinquiria/discovery";
-import { ingestProviderJson } from "@kinquiria/library";
+## Main modules
 
-const run = await runDiscovery({
-  query: parseQuery('"finite element" AND (mesh OR grid) NOT linear'),
-  connectors: [openalex(), crossref()],
-  http: fetchHttp(),              // tests pass recordedHttp({...}) instead
-  options: { limit: 25, yearFrom: 2015 },
-});
-// run.coverage says per provider: ok, failed, rate_limited, unsupported_query, unavailable, budget_exhausted.
-// run.exhaustive is always false. Empty results are not evidence of absence.
-for (const payload of run.payloads) ingestProviderJson(payload.text, { provider: payload.provider as "openalex" | "crossref" });
+| Module | What it holds |
+| --- | --- |
+| `src/query.ts`, `src/dialect.ts` | The query language (`parseQuery`) and its translation into what each provider accepts, with a note of what was lost. |
+| `src/connector.ts` | The `Connector` interface: one provider's search, paging and limits. |
+| `src/providers.ts`, `src/providers-more.ts` | The connectors: Crossref, OpenAlex, arXiv, IEEE Xplore, PubMed, Scopus, Semantic Scholar, Web of Science. |
+| `src/discover.ts` | A discovery run over several providers, with deduplication and a coverage report that includes failures. |
+| `src/http.ts`, `src/host-limit.ts`, `src/paging.ts` | The HTTP clients (`fetchHttp`, `recordedHttp`, `refusingHttp`), rate limits per host, paging. |
+| `src/credentials.ts` | The file of provider keys, its permissions, and the fixed list of accepted names. |
+| `src/acquire.ts`, `src/acquire-sources.ts`, `src/landing.ts`, `src/publisher-profile.ts` | Getting a full text from open-access sources and publishers, and saying why when it fails. |
+| `src/lookup.ts`, `src/orcid.ts`, `src/ror.ts`, `src/grobid.ts` | Looking a work up by DOI or title; ORCID and ROR; a GROBID client for references. |
+
+## Entry point
+
+`@kinquiria/discovery` (`src/index.ts`).
+
+## Tests
+
+```sh
+pnpm --filter @kinquiria/discovery test
 ```
 
-- Providers now: OpenAlex (boolean passes through), Crossref (only AND of plain terms and phrases; anything else is `unsupported_query`, never approximated). A connector that needs credentials (`auth`) is `unavailable` until they are supplied; values are never recorded.
-- Results enter the library only through its ingestion path; discovery creates no evidence link and no claim support.
-- `budgeted(client, n)` bounds requests; a run stopped by it says `budget_exhausted`.
-- No live request is made by the tests.
+The tests use recorded answers (`*.fixture.xml`, `recordedHttp`). Nothing in them calls a real provider.
+
+## Read next
+
+- [Adding a literature provider](../../docs/guides/adding-a-literature-provider.md)
+- [Environment variables: literature providers](../../docs/reference/environment-variables.md#literature-providers)

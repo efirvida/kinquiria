@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Get started
-    url: https://github.com/efirvida/kinquiria/blob/main/docs/getting-started.md
+    url: https://github.com/efirvida/kinquiria/blob/main/README.md#run-it-from-source
     about: How to install Kinquiria and take the first steps.
   - name: How to take part
     url: https://github.com/efirvida/kinquiria/blob/main/CONTRIBUTING.md

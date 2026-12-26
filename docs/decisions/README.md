@@ -1,8 +1,68 @@
-# Architecture Decision Records
+# Decision records
 
-These records capture accepted **design intent**, alternatives and costs—not implementation or experimental proof. The detailed proposal remains in [ARCHITECTURE.md](../../ARCHITECTURE.md).
+A decision record (ADR, "architecture decision record") is a short document that says what was decided
+about one question, why, which alternatives were rejected, and what it costs. This folder holds all of
+them, numbered in the order they were written.
 
-## Current records
+Read a record when you want to know *why* the code is the way it is, or before proposing to change
+something a record decided. For *how* the code is organised, read
+[ARCHITECTURE.md](../../ARCHITECTURE.md) first; it names the records behind each rule.
+
+## How to read a record
+
+Every record starts with a few labelled lines.
+
+| Line | What it tells you |
+| --- | --- |
+| **Date** | When the record was written. |
+| **Status** | Whether the decision stands. `Proposed`: written, not yet agreed. `Accepted`: this is what the project intends. `Rejected`: considered and turned down. `Superseded by ADR-NNNN`: replaced; read the other one. The text after the word gives dates and history. |
+| **Implementation** | What exists in the code, with file names, and what is still missing. This line is separate from the status on purpose: an accepted decision can be partly built or not built at all. |
+| **Supersedes**, **Amends**, **Extends**, **Related** | Links to the records this one replaces, changes or depends on. |
+
+Then come the sections: **Context** (the facts that forced a decision), **Decision** (numbered, so other
+records can cite "ADR-0013 decision 8"), **Options considered** (with the reason each was rejected),
+**Consequences** (including the costs) and, in many records, dated **amendments** at the end. An amendment
+changes the decision without rewriting its history, so read a record to its end.
+
+Three things to keep in mind:
+
+- **Status is intent, not proof.** `Accepted` does not mean built, and built does not mean measured on real
+  work. Trust the Implementation line, and then the code.
+- **Records are history.** Older ones mention plans, file paths and names that have since changed. They are
+  not corrected in place; a later record or a dated amendment says what replaced them.
+- **Check the code.** Where a record's Implementation line and the code disagree, the code is right and the
+  line needs a correction.
+
+## Reading two records that disagree
+
+A later record prevails over an earlier one, whether or not it is implemented: it was written as an update
+of the earlier decision. The earlier record keeps its text as history and gets a dated correction that
+names the later one.
+
+The first version is released only when every accepted record here is implemented
+([ADR-0066](0066-first-version-scope.md)).
+
+## Adding a record
+
+Write one when a change decides something that others will have to live with: a new dependency, a file
+format, a rule about what the application may do, a deliberate difference from a mockup. A bug fix or a
+refactoring that changes no decision needs none.
+
+1. Copy [0000-template.md](0000-template.md) to `NNNN-short-title.md`, with the next free number.
+2. Fill in the context, the decision, **every option considered with the reason it was rejected**, and the
+   consequences, the negative ones included. State what would make the decision worth reconsidering.
+3. Start with `Status: Proposed` and `Implementation: none`.
+4. Add a row to the table below.
+5. Open a pull request with the record alone, or together with the change it explains. It becomes
+   `Accepted` when the maintainer agrees.
+
+To change an earlier decision, do not rewrite it: write a new record that names it under **Supersedes** or
+**Amends**, and add a dated line to the old one that points to the new one. When the code for a record is
+written, update its **Implementation** line in the same pull request.
+
+## The records
+
+The table lists every record with its status in short and the question it answers.
 
 | Record | Status | Read for |
 | --- | --- | --- |
@@ -93,21 +153,3 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0085 — A derivation can be proved with Lean](0085-a-derivation-can-be-proved-with-lean.md) | Proposed (asked by the owner, 2026-12-24; a trial comes first) | Optional; an equation or a claim tied to a theorem; "proved" and "the statement says what the text says" are two facts |
 | [0086 — The application keeps the versions, and a manuscript is shared as a file](0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md) | Accepted (owner, 2026-12-24), in progress | Every save is a version, with names and comparison in the text, without Git; a review copy goes out as one file and its comments are joined when it comes back |
 | [0087 — An analysis can run on another computer](0087-an-analysis-can-run-on-another-computer.md) | Proposed (asked by the owner, 2026-12-25; written to be thought about, not for the first version) | A script or a notebook by SSH, on a Slurm cluster or on Google Colab, with or without the agent: what is sent is shown first, the run outlives the connection, and its record is that of a local one |
-
-The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
-
-Accepted commitments do not settle every implementation choice. ADR-0005 refines the portable bibliographic default to JSON/JSONL records/history and derived indexed SQLite, with YAML configuration; detailed serialization, recovery mechanics and UI remain future work. ADR-0004's tools are evaluation candidates, not adopted dependencies or measured improvements. The new ADRs include prospective acceptance examples, not executed tests; M0's 12 cases remain unchanged and pending. Utility, reviewer benefits and handoff practicality remain hypotheses. The skeleton types/schemas follow ADR-0001 and ADR-0006; persistence (ADR-0002) and bibliographic identity (ADR-0005) are not yet expressed in code.
-
-## Reading two records that disagree
-
-A later record prevails over an earlier one, whether or not it is implemented: it was written as an update of the earlier decision (owner, 2026-12-10). An earlier record keeps its text as history and gets a dated correction that names the later one.
-
-The first version is released only when every accepted record here is implemented ([ADR-0066](0066-first-version-scope.md), amendment of 2026-12-10).
-
-## Adding a record
-
-Use [0000-template.md](0000-template.md), named `NNNN-short-title.md`. Include context, the decision, rejected alternatives, positive **and negative** consequences, and compliance links. Distinguish acceptance of intent from measured evidence, and state default-reconsideration triggers.
-
-Normal future development follows the repository contribution process. These preimplementation records are documentation-only corrections; no issue, implementation PR or experiment is claimed by their acceptance.
-
-Each record carries an **Implementation** line saying where, if anywhere, it exists in the code. A record's *Status* says whether the intent is accepted; it says nothing about whether the code was run against the real world. Most of the integration code has been tested only with recorded or generated inputs; `odd/tasks/` says, per unit, what was and was not observed.

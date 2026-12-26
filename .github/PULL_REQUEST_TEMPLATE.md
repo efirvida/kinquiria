@@ -1,30 +1,19 @@
 ## What this changes
 
-<!-- One paragraph. Link the issue: Closes #NNN -->
+<!-- One paragraph, and the issue it answers: Closes #NNN -->
 
-## Observable outcome
+## What a person sees now
 
-<!-- What someone can now observe that they could not before. Behaviour, not modules. -->
+<!-- What someone can do or see that they could not before. For a change of a screen: a picture in light and in dark. -->
 
-## Verified by
+## How it was checked
 
-<!-- A mechanical oracle is preferred: a re-run, a checksum, a metric compare, or a test
-     whose failure mode you actually saw. For anything that verifies something, say
-     explicitly how it was made to fail. -->
-
-- [ ] I saw this test fail before it passed (state the failure):
-- [ ] CI is green on every runtime in the declared matrix
+<!-- The commands you ran and what they said. For a fix: the test that failed before and passes now. -->
 
 ## Checklist
 
-- [ ] One reviewable work unit; tests and docs travel with the behaviour
-- [ ] Acceptance criteria in the linked issue are met, item by item
-- [ ] Nothing was forked, vendored or patched (adapters, pinned refs or upstream only)
-- [ ] No heavy dependency (model, network client, LLM SDK) was added to the import path of `core` or `ledger`
-- [ ] If this changes a decision in `ARCHITECTURE.md`, the section is cited and an ADR is included
-- [ ] Documentation affected by this change is updated here, not later
-- [ ] If this closes a feature that was run and verified, the README says what it now does (and nothing it does not yet do)
-
-## Architecture sections touched
-
-<!-- e.g. §11.3, §24.4 — or "none" -->
+- [ ] One change, with its tests and its documentation
+- [ ] `pnpm typecheck`, `pnpm lint` and the tests of the packages touched pass
+- [ ] A screen that changed still matches its mockup (`src/parity.spec.ts`), in both themes
+- [ ] New text of the interface is translated (`i18n:check` passes)
+- [ ] A change of a decision comes with its record in `docs/decisions/`

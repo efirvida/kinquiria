@@ -1,85 +1,171 @@
-# Take part
+# Contributing
 
-Kinquiria is made for researchers, and most of what it needs cannot be found in its code.
+Thank you for looking at Kinquiria. This page says how to set it up, how to check a change, and what a pull
+request must show. [ARCHITECTURE.md](ARCHITECTURE.md) says how the code is organised.
 
-## If you do research
+## If you do research and do not write code
 
-You do not need to write code. These help most:
+You can still help a great deal:
 
-- **Tell us how you work.** What do you do by hand every week? What does a reviewer always ask you? What does your field do differently? Use the form [An idea, or how you work](https://github.com/efirvida/kinquiria/issues/new/choose).
-- **Try it on something small** and tell us where you got lost. If you did not find something, that is a problem of ours and not of yours.
+- **Tell us how you work**: what you do by hand every week, what a reviewer always asks you, what your field
+  does differently. Use the form "An idea, or how you work".
+- **Try it on something small** and tell us where you got lost.
 - **Tell us when it is wrong**, above all if it said that something was checked and it was not.
-- **Translate it**, or correct a translation. It is in English and Spanish.
+- **Translate it**, or correct a translation ([guide](docs/guides/translations.md)).
 
-Issues can be read by others: do not include unpublished data, or the text of a paper under review.
+[Open an issue](https://github.com/efirvida/kinquiria/issues/new/choose). Issues are public: do not include
+unpublished data or the text of a paper under review.
 
-## If you write code
+## Prerequisites
 
-[How it is built](docs/developers.md) is the place to start. What follows is how we work.
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Node.js | 22.19 or newer (CI runs 22 and 24) | everything |
+| pnpm | 11 (`packageManager` in `package.json` pins the exact version) | everything |
+| Git | any recent | everything |
+| Chromium for Playwright | installed by a command below | the UI tests |
+| Python 3 | optional | the tests of the notebook kernel |
+| pixi | optional | making real Python environments from the application |
+| LaTeX (`latexmk`, Tectonic or an engine) | optional | building a real PDF from the application |
+| Poppler, bubblewrap | optional | the tests of the Poppler reader and of the command sandbox |
 
-### Before you write code
+Development happens on Linux. Other systems are not tested.
 
-**Open an issue first.** Every change starts as an issue, and the issue must
-state an **observable outcome**, not the existence of a module. "`deriveStatus()`
-returns the right enum" is not an outcome. "A claim whose locator does not
-validate never reaches `verified`" is.
+## Set-up
 
-### The working agreement
-
-1. **One substantial feature in flight at a time.** The predecessor project
-   accumulated nine design documents and zero completed ones. WIP limits are the
-   fix, and they are not negotiable for the sake of velocity.
-2. **Work on a branch, deliver through a pull request.** `main` is not technically protected (branch protection needs GitHub Pro on a private repository), so this is a rule we keep, not one GitHub enforces.
-3. **A pull request is one reviewable work unit**, with its tests and its docs.
-   If it does not fit in one sitting of reading, it is two changes.
-4. **Tests come with the behaviour, not after it.** For this project that means
-   testing **properties**, not just functions — order invariance for the ledger,
-   idempotence for reindexing, and *falsation* for anything that verifies.
-   A verifier that cannot fail is not a verifier.
-5. **Nothing is forked, vendored or patched.** Third-party components are
-   consumed as packages, pinned refs or external binaries behind an adapter with
-   a contract fixture. If a dependency needs a change, either upstream it, wrap
-   it, or record in an issue why it cannot be done.
-6. **Conventional Commits.** `feat:`, `fix:`, `docs:`, `refactor:`, `test:`,
-   `chore:`, `ci:`. Use `!` and a `BREAKING CHANGE:` footer for breaking changes.
-7. **Architectural decisions get an ADR** in `docs/decisions/`, following the
-   template. If a change alters something described in `ARCHITECTURE.md`, cite
-   the section you are changing and say why.
-
-### Definitions of done
-
-A change is done when:
-
-- CI is green **on every runtime in the declared matrix**, not just on your local
-  one. The predecessor's main module raised `SyntaxError` on the Python version
-  the package claimed to support because the dev environment was newer; that
-  class of defect is what the matrix exists for.
-- The behaviour is covered by a test whose failure mode you have actually seen.
-- Docs that describe the changed behaviour are updated in the same pull request.
-- No new heavy dependency sits on the import path of a core package. No model,
-  no network client, no LLM SDK in `core` or `ledger`, ever.
-
-### Local setup
-
-```bash
+```sh
+git clone https://github.com/efirvida/kinquiria.git
+cd kinquiria
 pnpm install
-pnpm typecheck
-pnpm test
-pnpm lint
+pnpm ui            # build and open the application
 ```
 
-Requires Node >= 22.19.0 and pnpm 11 (see `packageManager` in `package.json`).
+`pnpm ui` fetches the Electron binary the first time. To fetch it yourself:
+`pnpm --filter @kinquiria/workbench-app setup:electron`.
 
-### Challenging the design
+## Commands
 
-There is a form for **falsation gates**: if you
-believe a core claim of the design is wrong, that is the highest-value issue you
-can open, and it should say what observation would prove the claim false.
+All from the repository root.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm typecheck` | Compiles every package with `tsc --build --force`. |
+| `pnpm test` | Runs the unit tests of every package. |
+| `pnpm lint` | Biome: lint and format check (`biome ci .`). |
+| `pnpm format` | Biome: rewrites files to the format. |
+| `pnpm test:ui` | The Playwright suite, in light and dark. Long: see below. |
+| `pnpm ui [folder] [--agent] [--no-build]` | Builds and opens the application. `--agent` replays a recorded agent session, with no model. |
+
+### One package
+
+Every package has `typecheck` and `test` scripts. A package's tests compile it first.
+
+```sh
+pnpm --filter @kinquiria/ledger test
+pnpm --filter @kinquiria/workbench-server test
+pnpm --filter @kinquiria/workbench-app test
+pnpm --filter @kinquiria/workbench-app build     # tsc and the Vite build of the renderer
+```
+
+The unit tests use Node's own test runner (`node:test`). Test files sit beside the code as `*.test.ts`
+(in `workbench-app` they are in `test/`). To run one compiled test file:
+
+```sh
+pnpm --filter @kinquiria/ledger typecheck
+node --test packages/ledger/dist/claims.test.js
+```
+
+### The UI tests
+
+The suite is in `tests/ui`. It drives the built renderer in headless Chromium against a real server over
+loopback HTTP, with no model and no network, once in the light theme and once in the dark one.
+
+```sh
+pnpm --filter @kinquiria/ui-tests exec playwright install chromium     # once
+pnpm --filter @kinquiria/ui-tests exec playwright test src/library.spec.ts
+pnpm --filter @kinquiria/ui-tests exec playwright test src/library.spec.ts --project light
+pnpm --filter @kinquiria/ui-tests exec playwright test -g "part of a test title"
+```
+
+The whole suite takes hours on one machine, so run the specs of what you touched. A global set-up builds the
+application before the first spec; do not rebuild while a run is in progress.
+
+**The parity gate** compares every screen of the application with its mockup in `docs/design/mockups/`:
+
+```sh
+pnpm --filter @kinquiria/ui-tests exec playwright test src/parity.spec.ts
+pnpm --filter @kinquiria/ui-tests exec playwright test src/parity.spec.ts -g "parity library$"
+```
+
+It fails when the application lacks a landmark, control, heading or icon that the mockup has, or has one
+that the mockup lacks. `tests/ui/parity-allowlist.json` lists the accepted differences. Each entry names the
+screen, the exact item, whether it is `missing` or `extra`, the decision record that allows it and a reason.
+An entry that no longer matches a real difference fails the gate, so the list cannot rot. Do not add an entry
+to make a test pass: fix the screen, or get the difference decided in a record first.
+
+More in [docs/guides/testing.md](docs/guides/testing.md).
+
+### Translations
+
+```sh
+pnpm --filter @kinquiria/workbench-app i18n:extract    # after adding or changing text of the interface or a server refusal
+pnpm --filter @kinquiria/workbench-app i18n:check      # fails if the catalogs are stale or Spanish lacks a sentence
+```
+
+## Code style
+
+Biome enforces the style (`biome.json`); `pnpm lint` must pass.
+
+- Two spaces, lines up to 100 columns, double quotes, semicolons, trailing commas.
+- Biome's recommended lint rules. A rule is silenced only on the line that needs it, with the reason
+  (`// biome-ignore lint/...: why`).
+- TypeScript is strict (`tsconfig.base.json`). Imports between packages go through the package's entry
+  (`@kinquiria/library`), never by relative path into another package.
+
+Conventions that a reviewer checks:
+
+- A package does not import a package above it (see the diagram in [ARCHITECTURE.md](ARCHITECTURE.md)).
+  `core` and `ledger` take no network client, no model SDK and no heavy dependency.
+- A path inside a project comes from `layoutPath` / `layoutRelative` (`packages/core/src/layout.ts`), never
+  from a string such as `".kinquiria/notes"`.
+- A refusal the person can read is thrown with `refusal(code, "sentence with {names}", values)`; the
+  sentence is a literal so that it can be translated.
+- Text of the interface is written with the Lingui macros and translated to Spanish in the same change.
+- One component per piece of interface. Reuse what is in `renderer/ui/` before writing a new menu, dialog
+  or table.
+- Third-party code is used as a package behind an adapter. Nothing is forked, vendored or patched.
+
+## Proposing a change
+
+1. **Behaviour: open an issue first.** Say what a person will observe, not which module will exist. "A claim
+   whose passage is not found is never shown as checked" is an outcome; "add `deriveStatus()`" is not.
+2. **A design decision: write a decision record.** If the change alters something
+   [ARCHITECTURE.md](ARCHITECTURE.md) or an existing record states, add an ADR in `docs/decisions/` from the
+   template ([how](docs/decisions/README.md#adding-a-record)).
+3. **A screen: start from its mockup.** `docs/design/mockups/` is the specification of the interface. If the
+   screen needs something the mockup lacks, the mockup changes first
+   ([guide](docs/guides/adding-a-view-or-viewer.md)).
+4. **Work on a branch and open a pull request.** One pull request is one reviewable unit, with its tests
+   and its documentation.
+
+### Commit messages
+
+[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`,
+`test:`, `chore:`, `ci:`, with an optional scope, for example `fix(server): two saves keep their order`.
+Use `!` and a `BREAKING CHANGE:` footer for a breaking change.
+
+## What a pull request must show
+
+- The issue it closes and the outcome a person can now observe.
+- `pnpm typecheck`, `pnpm test` and `pnpm lint` pass. CI runs them on Node 22 and 24.
+- A test for the behaviour whose failure you have seen. For anything that checks something, say how you
+  made it fail: a check that cannot fail is not a check.
+- For a change of the interface: the Playwright specs of that screen and the parity gate pass in both
+  themes, and you have looked at the screen beside its mockup in light and in dark.
+- `i18n:check` passes if you touched any text.
+- The documentation that describes the changed behaviour is updated in the same pull request. The README
+  says only what is built.
 
 ## Code of conduct
 
 This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
-
-## Keeping the README true
-
-The README is for researchers and says what they can do today. It is written in their words and not in those of the code, and it promises nothing that is not built. When you finish something a researcher would notice, change it there in the same pull request, and keep "Where it stands today" honest. What was and was not run against real services goes in [docs/developers.md](docs/developers.md).

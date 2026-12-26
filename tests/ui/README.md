@@ -1,154 +1,93 @@
-# Check the static mockups offline
+# UI tests (`@kinquiria/ui-tests`)
 
-Run `pnpm test:ui` from the repository root. It checks all 28 HTML mockups in
-light and dark themes, with real locally captured CodeMirror, ECharts and IBM
-Plex fonts. No mockup files are modified. Existing accessibility defects remain
-failures, not skips or accepted baselines; see [`## Observed`](../../odd/tasks/ui-tests.md#observed).
+The Playwright suite of the interface. It drives the built application in a browser against a real server
+on the loopback, checks the static mockups, and compares each screen of the application with its mockup.
 
-## Quick path
+## Set up
 
 ```sh
-pnpm install --frozen-lockfile
+pnpm install
 pnpm --filter @kinquiria/ui-tests exec playwright install chromium
-pnpm --filter @kinquiria/ui-tests typecheck
-pnpm --filter @kinquiria/ui-tests test
-pnpm test:ui
 ```
 
-Dependency/browser installation needs network. The tests themselves do not.
-On Linux without browser system libraries, use the CI container below (or ask
-your administrator to install Playwright's system requirements).
-Node 22.19+ is required; Node 24 is used in CI. This package has a separate
-`noEmit` TypeScript configuration and intentionally is not a root build reference.
+On Linux the browser needs system libraries; `playwright install --with-deps chromium` installs them where
+you have the rights.
 
-## The app specs
-
-Besides the mockups, two specs test the workbench app itself. A global setup
-builds `packages/workbench-app` once, with tsc and Vite, before any spec runs.
-
-- **`src/app.spec.ts`:** headless Chromium against the Vite build, served by the
-  `workbench-server` loopback HTTP transport. It runs in both themes and checks the
-  aria snapshot, axe, and the static colour and token rules. It also checks that
-  no visible text carries the product name.
-- **`src/electron.spec.ts`:** launches the real Electron app, in the light
-  project only. It checks the preload → MessagePort → utility-process round trip
-  and that the renderer has no Node API. On Linux it passes
-  `--ozone-platform=headless`, so no window or display is needed.
-
-Electron 45 has no install script, so fetch its binary once after
-`pnpm install`:
+## Run
 
 ```sh
-pnpm --filter @kinquiria/workbench-app setup:electron
+pnpm test:ui                                                                   # everything, light and dark
+pnpm --filter @kinquiria/ui-tests exec playwright test src/ledger.spec.ts      # one file
+pnpm --filter @kinquiria/ui-tests exec playwright test src/ledger.spec.ts --project=light
+pnpm --filter @kinquiria/ui-tests exec playwright test --grep "retraction"     # by title
+pnpm --filter @kinquiria/ui-tests exec playwright test src/parity.spec.ts      # the parity gate
+pnpm --filter @kinquiria/ui-tests test                                         # unit tests of the helpers
 ```
 
-## What a run checks
+The global set-up builds the application first. Do not build by hand while the suite runs: the tests serve
+`packages/workbench-app/dist/renderer`.
 
-| Check | Enforcement |
+Every run uses a new temporary folder as `KINQUIRIA_HOME`, so no test reads or writes your settings, keys
+or libraries. Nothing calls a model or the network: the agent is a recorded script, and Python, pixi, the
+LaTeX build and the providers have stand-ins in `src/`.
+
+## What is here
+
+| Path | What it holds |
 | --- | --- |
-| Every page, both themes | Automatically discover every `mockups/*.html`; use `?theme=light` / `?theme=dark` as `theme.js` specifies. |
-| Runtime errors | Fail console errors, uncaught errors, failed requests and HTTP errors. Require the real CodeMirror editor to mount. |
-| Accessibility | Run axe without disabling rules; reject every serious or critical violation. Attach full results to the JSON report. |
-| Accessible tree | Compare `aria/{light,dark}/*.aria.yml`; theme-specific, reviewable baselines, not screenshots. |
-| Colours and tokens | Inspect linked/imported CSS and inline styles; reject literal hex, functional and named colours outside custom-property definitions, including literal fallbacks. Check every `var()` reference against loaded definitions and script `setProperty()` declarations. Token-based `color-mix()` is allowed. |
-| Icons and links | Resolve runtime SVG `<use>` fragments against page ids. Check local HTML links and asset URLs over HTTP; check CSS `url()` assets too. Cross-page fragments can be JavaScript router states, so target files, not fragment ids, are checked. External navigation links are not followed. |
-| No outside requests | Before navigation, intercept context requests and abort any non-server origin. Reject WebSockets and disable service workers. A probe test proves an unexpected remote fetch is blocked. |
-| Fixture integrity | Verify every stored SHA-256 before the server listens. Rewrite URLs only in memory; keep upstream bytes on disk. |
+| `playwright.config.ts` | Two projects (`light`, `dark`), viewport 1440×900, two workers, no retries, reduced motion. |
+| `src/*.spec.ts` | The tests, one file per feature or journey. |
+| `src/parity.spec.ts`, `src/*-parity.ts`, `src/parity-lib.ts` | The parity gate and what brings each screen to the state its mockup shows. |
+| `parity-allowlist.json` | Every accepted difference between a screen and its mockup. |
+| `src/mockups.spec.ts`, `aria/` | The checks of the static mockups and the stored accessible tree of each page, per theme. |
+| `src/server.ts`, `src/library-app.ts`, `src/reader-app.ts`, `src/discover-app.ts` | Starting a server over a fixture project and opening the application on it. |
+| `src/fake-python.ts`, `src/fake-pixi.ts`, `src/manuscript-build-fake.ts` | Stand-ins for external programs. |
+| `src/electron.spec.ts`, `src/packaged.spec.ts` | The real Electron shell, and the packaged application. |
+| `fixtures/` | Third-party assets the mockups load, stored by hash so the tests work offline. See `fixtures/README.md`. |
 
-The dependency-free Node HTTP server binds an ephemeral port on **127.0.0.1** and
-serves only `docs/design/` (including tokens and the identity document linked by
-the index) plus the fixture manifest's exact assets. It rejects path traversal.
-Each worker closes its server at teardown. Viewport is 1440×900, reduced motion
-is requested, and renderer time and randomness are fixed. Each test gets a fresh
-browser context with no stored theme. Screenshots and traces are disabled.
+## The parity gate
 
-## Review and refresh
+`src/parity.spec.ts` opens a screen of the application and its page in `docs/design/mockups/`, in both
+themes, and compares their structure: every landmark, role and accessible name of one must exist in the
+other.
 
-```sh
-# Verify local hashes without network:
-pnpm --filter @kinquiria/ui-tests fixtures:check
-# Re-download exactly the recorded URLs, rejecting any digest mismatch:
-pnpm --filter @kinquiria/ui-tests fixtures:download
-# Intentionally refresh accessible trees after reviewing a design change:
-pnpm --filter @kinquiria/ui-tests exec playwright test --update-snapshots
-# Focus on one page in one theme:
-pnpm --filter @kinquiria/ui-tests exec playwright test --grep manuscript.html --project light
-```
+A difference fails the test unless `parity-allowlist.json` lists it. An entry has:
 
-Refresh does **not** waive axe/static/runtime failures. Initial fixture capture
-(`node tests/ui/src/fixtures.ts --capture`) is an explicit authoring operation:
-it follows the CDN module graph and font CSS, writes a new manifest, and must be
-reviewed. Ranged transitive CDN URLs are frozen by their recorded bytes and digest;
-re-download rejects upstream resolution changes. See [fixture provenance](fixtures/README.md).
+| Field | Meaning |
+| --- | --- |
+| `screen` | The pair being compared. |
+| `item` | The role and name that differ. |
+| `kind` | `missing` (in the mockup, not in the application) or `extra` (the reverse). |
+| `adr` | The decision record that justifies the difference. |
+| `reason` | Why, in a sentence. |
 
-Generated JSON reports and failure context are ignored under `tests/ui/test-results/`.
-No credentials, model calls or application backend are involved.
+Add an entry only for a difference that a decision record accepts. Do not edit a mockup to make a test pass.
 
-## Structural mockup parity gate
+To look at both sides, set `PARITY_SHOTS` to a folder; the gate saves a screenshot of the application and of
+the mockup for every pair and theme:
 
 ```sh
-cd tests/ui
-npx playwright test src/parity.spec.ts
-# One screen, still in both themes:
-npx playwright test src/parity.spec.ts -g "parity library$"
+PARITY_SHOTS=/tmp/shots pnpm --filter @kinquiria/ui-tests exec playwright test src/parity.spec.ts --grep "parity reader"
 ```
 
-`src/parity.spec.ts` owns the screen-to-mockup map and reuses the offline mockup
-server and fresh workbench fixture. Built screens fail normally on missing **or
-invented** chrome; unbuilt screens appear as `not-built` in the report. No expected
-failures, snapshots or demo-record baselines waive drift. The detector mutation
-test adds/removes buttons only in disposable browser DOMs, never in source files.
+## The mockup checks
 
-Chromium's accessibility tree supplies roles, names, heading levels and control
-states. DOM metadata adds SVG symbol ids (inline SVGs are matched by geometry).
-The inventory retains landmarks, named sections, list/table/tree containers,
-column headers, controls, headings and region-relative order. Record rows/items
-and their nested controls are excluded, not entire tables or lists. Product name
-comes from `product.ts`; project names, whitespace and digits are normalized.
-Only the mapped initial/open fixture state is compared; hidden popovers and
-alternate states need additional mapped pairs before this gate can cover them.
-This is a structural gate, not proof of visual fidelity: AGENTS.md still requires
-screenshot review in both themes for UI changes.
+`src/mockups.spec.ts` loads every HTML page of the mockups in both themes and checks: no console error, no
+failed request, no accessibility violation (axe), and the accessible tree against its snapshot in `aria/`.
+After an intended change to a mockup, review the difference and refresh the snapshots:
 
-`test-results/parity-report.json` and `parity-report.md` contain per-screen/theme
-counts and a table of every missing/extra item. Each screen also has a separate
-`unavailable (honest)` section with its count, controls and reason text (JSON:
-`unavailable` count and `honestUnavailable` entries). Full inventories are attached
-to each test.
+```sh
+pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts --update-snapshots
+pnpm --filter @kinquiria/ui-tests fixtures:check       # the stored assets still match their hashes
+```
 
-Following AGENTS.md rule 1, an enabled mockup control may be honestly unavailable
-in the app without failing parity. It must match the role, accessible name,
-region, icons and every other state exactly; only disabled/aria-disabled may
-differ. The app must be disabled or `aria-disabled="true"`, with a `title` or
-accessible description containing “not yet available” or “not available”
-(case-insensitive). Native disabled controls, `aria-describedby` and
-`aria-description` are supported. Unexplained disabling, renaming, changed icons
-or any other state difference still fails as missing/extra. Honest unavailable
-controls still participate in ordering checks. This is comparator behavior, not
-an allowlist waiver, and the report keeps each accepted control visible for review. A `-g` run reports only executed pairs plus the unbuilt inventory.
-Failures are intentional today: fix the app against the mockup, not the gate.
+## In continuous integration
 
-`parity-allowlist.json` contains only owner-approved side/dock splitter exceptions,
-justified by the resizable-panel text in `identity.md#workbench-layout`. The owner
-requires CORE_API_KEY to be absent from Settings sources. The mockup has no CORE
-row: if a draft exposes that control, the gate reports it as extra, not allowed.
-An allowance has `screen`, exact reported
-`item`, `kind` (`missing` or `extra`), `adr` and `reason`. The ADR must already
-explicitly justify that difference; a statement that functionality is unbuilt is
-not permission to omit it. References must name an existing
-`docs/decisions/NNNN-name.md#heading-slug`, a `#decision-N` numbered decision,
-or the owner-approved `docs/design/identity.md#heading-slug`.
-The gate rejects malformed, duplicate, unknown-screen and stale entries, missing
-ADR files and nonexistent headings/decisions. Human review must still verify
-that the cited text actually authorizes the particular difference.
+`.github/workflows/ui-tests.yml` runs the mockup checks on every pull request. The whole suite takes long
+and runs when started by hand, split in four parts. Tests tagged `@real` need a real external program and
+are left out there.
 
-## CI
+## Read next
 
-[`.github/workflows/ui-tests.yml`](../../.github/workflows/ui-tests.yml) installs
-locked workspace dependencies and Chromium, type-checks/tests the setup, then runs
-the suite in `mcr.microsoft.com/playwright:v1.61.1-noble` on Linux. That image version
-matches the exact `@playwright/test` version. The workflow is authored here; a hosted
-CI execution is separate evidence. No screenshot baselines are part of this unit.
-
-Direct additions are only `@playwright/test` **1.61.1** (Apache-2.0) and
-`@axe-core/playwright` **4.11.1** (MPL-2.0). No other package versions were changed.
+- [Testing](../../docs/guides/testing.md)
+- [Adding a view or a viewer](../../docs/guides/adding-a-view-or-viewer.md)
