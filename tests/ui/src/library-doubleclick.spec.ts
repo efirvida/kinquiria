@@ -14,6 +14,10 @@ test("double click on a reference: the reader when it has a PDF, the reference w
   const modal = page.locator(".ref-modal");
   await expect(modal).toBeVisible();
   await expect(page).not.toHaveURL(/#\/reader/);
+  // It is wide enough to read in, and what a person opened it for is in view: the details are open and the abstract is whole.
+  await expect.poll(async () => (await modal.boundingBox())?.width).toBe(860);
+  await expect(modal.locator("#ref-details")).toHaveAttribute("open", "");
+  await expect(modal.locator(".is-clamped")).toHaveCount(0);
   await modal.getByRole("button", { name: "Close", exact: true }).click();
   await expect(modal).toBeHidden();
 

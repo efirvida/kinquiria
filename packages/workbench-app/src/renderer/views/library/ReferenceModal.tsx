@@ -31,7 +31,7 @@ export function ReferenceModal({
             <span className="meta">{t`Reference`}</span>
           </div>
           <div className="ref-scroll ref-modal-body lb-dock" id="ref-modal-body">
-            <ReferenceBody qualifiedRef={qualifiedRef} actions={actions} />
+            <ReferenceBody qualifiedRef={qualifiedRef} actions={actions} roomy />
           </div>
         </Modal>,
         document.body,

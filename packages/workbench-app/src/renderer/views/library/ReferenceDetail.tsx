@@ -54,6 +54,7 @@ export function ReferenceDetail({
   menu,
   remove,
   inReader = false,
+  roomy = false,
 }: {
   detail: Detail;
   actions: DetailActions;
@@ -65,6 +66,8 @@ export function ReferenceDetail({
   remove?: ReactNode;
   /** The reader shows the PDF and the notes in places of its own. */
   inReader?: boolean;
+  /** A window of its own: the abstract is whole and the details are open. */
+  roomy?: boolean;
 }) {
   const { t, i18n } = useLingui();
   const { metadata, qualifiedRef: ref } = detail;
@@ -144,7 +147,7 @@ export function ReferenceDetail({
           )}
         </div>
       </section>
-      <Abstract key={ref} text={metadata.abstract} />
+      <Abstract key={ref} text={metadata.abstract} whole={roomy} />
       {!inReader && <Notes detail={detail} />}
       <Fold
         label={t`Keywords`}
@@ -165,7 +168,13 @@ export function ReferenceDetail({
       </Fold>
       <UsedIn reference={ref} openClaim={actions.openClaim} />
       {!inReader && <HowCited key={`citing:${ref}`} reference={ref} />}
-      <Facts detail={detail} actions={actions} readOnly={readOnly} inReader={inReader}>
+      <Facts
+        detail={detail}
+        actions={actions}
+        readOnly={readOnly}
+        inReader={inReader}
+        opened={roomy}
+      >
         {remove}
       </Facts>
     </>
@@ -349,7 +358,7 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
   );
 }
 
-function Abstract({ text }: { text: string | undefined }) {
+function Abstract({ text, whole }: { text: string | undefined; whole: boolean }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   // A short abstract is whole already: there is nothing more to show.
@@ -374,10 +383,14 @@ function Abstract({ text }: { text: string | undefined }) {
         </p>
       ) : (
         <>
-          <p className={`abstract${open ? "" : " is-clamped"}`} id="abstract-text" ref={shown}>
+          <p
+            className={`abstract${open || whole ? "" : " is-clamped"}`}
+            id="abstract-text"
+            ref={shown}
+          >
             {text}
           </p>
-          {(cut || open) && (
+          {!whole && (cut || open) && (
             <button
               className="btn btn-ghost btn-sm abstract-more"
               type="button"
@@ -569,6 +582,7 @@ function Facts({
   actions,
   readOnly,
   inReader,
+  opened,
   children,
 }: {
   detail: Detail;
@@ -576,6 +590,7 @@ function Facts({
   readOnly: boolean;
   /** The metadata are edited in this place, not in a dialog. */
   inReader: boolean;
+  opened: boolean;
   /** After the buttons of the file. */
   children?: ReactNode;
 }) {
@@ -612,6 +627,7 @@ function Facts({
   return (
     <Fold
       id="ref-details"
+      opened={opened}
       label={t`Details`}
       end={
         <span className="meta">

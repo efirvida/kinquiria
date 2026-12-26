@@ -72,7 +72,9 @@
       if (!body.dataset.loaded) {
         try {
           const page = new DOMParser().parseFromString(await (await fetch('library.html')).text(), 'text/html');
-          body.innerHTML = page.querySelector('#panel-reference .ref-scroll').innerHTML;
+          body.innerHTML = page.querySelector('#ref-body').innerHTML;
+          /* Here is room: the abstract is whole and the details are open. */
+          body.querySelector('#abstract-text').classList.remove('is-clamped'); body.querySelector('.abstract-more').remove(); body.querySelector('#ref-details').open = true;
           body.dataset.loaded = '1';
           wire(body);
         } catch { body.innerHTML = '<p class="meta">Open this mockup from the mockup server to see the reference.</p>'; }

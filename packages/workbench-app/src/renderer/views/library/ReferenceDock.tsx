@@ -16,12 +16,15 @@ export function ReferenceBody({
   ask,
   openClaim,
   inReader = false,
+  roomy = false,
 }: {
   qualifiedRef: string | undefined;
   actions: ReferenceActions;
   ask?: DetailActions["ask"];
   openClaim?: DetailActions["openClaim"];
   inReader?: boolean;
+  /** A window of its own: nothing is cut or folded away that a person opened it to read. */
+  roomy?: boolean;
 }) {
   const { t } = useLingui();
   const detail = useRequest("library.source", qualifiedRef === undefined ? null : { qualifiedRef });
@@ -55,6 +58,7 @@ export function ReferenceBody({
       actions={{ ...actions, ask, openClaim }}
       notice={notice}
       inReader={inReader}
+      roomy={roomy}
       menu={
         <MenuButton
           id="ref-more"
