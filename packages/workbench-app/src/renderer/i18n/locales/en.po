@@ -7796,6 +7796,10 @@ msgstr "Decide in Discover"
 msgid "decided by you"
 msgstr "decided by you"
 
+#: src/renderer/views/systematic/Screening.tsx
+msgid "Decided with an earlier version"
+msgstr "Decided with an earlier version"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "deciding a proposal needs the person's confirmation"
 msgstr "deciding a proposal needs the person's confirmation"

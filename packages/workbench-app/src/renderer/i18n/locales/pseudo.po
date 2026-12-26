@@ -7796,6 +7796,10 @@ msgstr ""
 msgid "decided by you"
 msgstr ""
 
+#: src/renderer/views/systematic/Screening.tsx
+msgid "Decided with an earlier version"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "deciding a proposal needs the person's confirmation"
 msgstr ""

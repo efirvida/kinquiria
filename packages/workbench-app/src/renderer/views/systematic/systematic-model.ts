@@ -6,7 +6,9 @@ export type Criterion = Protocol["criteria"][number];
 export type Field = Protocol["fields"][number];
 export type Counts = Review["abstract"];
 export type Stage = Methods["systematic.works"]["params"]["stage"];
-export type Standing = Methods["systematic.works"]["params"]["show"];
+export type Standing = WorkRow["standing"];
+/** What the list shows: the works that stand somewhere, or those decided with an earlier version of the protocol. */
+export type Show = Methods["systematic.works"]["params"]["show"];
 export type WorkRow = Methods["systematic.works"]["result"]["rows"][number];
 export type Said = NonNullable<WorkRow["person"]>;
 export type Outcome = Said["outcome"];

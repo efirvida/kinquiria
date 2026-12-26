@@ -1,6 +1,6 @@
 /* Systematic review (reviews.html, ADR-0019 to 0021). Mockup only: a sample review; the counts add up.
    Parts by hash: #protocol, #screening (the start), #extraction, #flow. States: #new (a first protocol), #edit-protocol (makes
-   version 3), #conflict (two decisions that differ), #exclude (the reason an exclusion needs), #full-text (the second stage), #cell-invalid (a quote that is not
+   version 3), #conflict (two decisions that differ), #earlier (decided with an earlier version of the protocol, to look at again), #exclude (the reason an exclusion needs), #full-text (the second stage), #cell-invalid (a quote that is not
    in the document), #measured (how well the agent does, once it was measured). */
 (() => {
   'use strict';
@@ -31,6 +31,9 @@
   let stage = 'abstract', COUNT = COUNTS.abstract;
   const SHOW = [['todo', 'To decide'], ['conflict', 'Disagreements'], ['unclear', 'Unclear'], ['include', 'Included'], ['exclude', 'Excluded']];
   const WORD = { include: 'Include', exclude: 'Exclude', unclear: 'Unclear' }, ICON = { include: 'check-circle', exclude: 'minus-circle', unclear: 'help-circle' };
+  /* Decided with an earlier version: they are looked at again one by one; a new decision, also the same, takes the work out. */
+  const EARLIER = 38, earlier = w => location.hash === '#earlier' && w.d && !w.again;
+  const inList = w => (w.stage || 'abstract') === stage && (show === 'earlier' ? earlier(w) : groupOf(w) === show);
   const groupOf = w => w.two ? 'conflict' : w.d || 'todo';
   const body = $('rv-body'), tbody = $('rv-works').tBodies[0];
   let show = 'todo', part = 'screening', current, cell;
@@ -43,8 +46,8 @@
     : w.d ? '<span class="rv-verdict is-' + w.d + '">' + icon(ICON[w.d]) + WORD[w.d] + (w.c ? ', ' + w.c : '') + '</span><span class="cell-meta">You</span>'
     : '<span class="rv-verdict is-suggested">' + icon('sparkle') + (w.s === 'unclear' ? 'Cannot tell' : 'Suggests ' + w.s) + (w.c ? ', ' + w.c : '') + '</span>';
   function drawWorks() {
-    $('rv-show').innerHTML = SHOW.map(([id, label]) => '<option value="' + id + '"' + (id === show ? ' selected' : '') + '>' + label + ' · ' + COUNT[id] + '</option>').join('');
-    const list = WORKS.filter(w => (w.stage || 'abstract') === stage && groupOf(w) === show);
+    $('rv-show').innerHTML = SHOW.map(([id, label]) => '<option value="' + id + '"' + (id === show ? ' selected' : '') + '>' + label + ' · ' + COUNT[id] + '</option>').join('') + (location.hash === '#earlier' ? '<option value="earlier"' + (show === 'earlier' ? ' selected' : '') + '>Decided with an earlier version · ' + COUNT.earlier + '</option>' : '');
+    const list = WORKS.filter(inList);
     if (!list.includes(current)) current = list[0];
     tbody.innerHTML = list.map(w => '<tr data-i="' + WORKS.indexOf(w) + '" aria-selected="' + (w === current) + '" tabindex="' + (w === current ? 0 : -1) + '"><td><span class="cell-title" title="' + esc(w.t) + '">' + esc(w.t) + '</span><span class="cell-meta">' + esc(w.m) + '</span></td><td>' + verdict(w) + '</td></tr>').join('');
     $('rv-shown').innerHTML = (list.length ? list.length < COUNT[show] ? list.length + ' of ' + COUNT[show] + ' works.' : '' : 'None here.') + (stage === 'full' ? ' The text of 5 of the 33 works could not be obtained. <a href="library.html#complete">Get full texts</a> 2 are not in your library. <a href="#full-text">Add them</a>' : '');
@@ -66,9 +69,11 @@
     if (reason) reason.onsubmit = event => { event.preventDefault(); if (!$('rv-text').value.trim()) return $('rv-text').focus(); w.c = $('rv-criterion').value; w.q = $('rv-text').value.trim(); settle('exclude'); };
   }
   function settle(d) {
-    const from = groupOf(current), list = WORKS.filter(w => (w.stage || 'abstract') === stage && groupOf(w) === show), next = list[list.indexOf(current) + 1] || list[0];
+    const from = groupOf(current), list = WORKS.filter(inList), next = list[list.indexOf(current) + 1] || list[0];
     if (d !== 'exclude') delete current.c;
     COUNT[from]--; COUNT[d]++;
+    if (show === 'earlier') COUNT.earlier--;
+    current.again = true;
     delete current.two; current.d = d; current.by = 'You';
     current = next; drawWorks();
     tbody.querySelector('[aria-selected="true"]')?.focus();
@@ -208,12 +213,13 @@
     parts.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.part === part)); });
     ['protocol', 'screening', 'extraction', 'flow'].forEach(id => { $('part-' + id).hidden = id !== part; });
     $('rv-name').textContent = fresh ? 'New systematic review' : 'Cohesive zones in fatigue of bonded joints';
+    $('rv-version').textContent = 'Protocol version ' + (hash === 'earlier' ? 3 : 2);
     ['rv-version', 'rv-more'].forEach(id => { $(id).hidden = fresh; });
     document.querySelector('.rv-steps').hidden = fresh; $('lib-reviews').hidden = fresh;
     $('rv-none').textContent = fresh ? 'Its works appear here once the review starts.' : { protocol: 'Select a work in Screening to see it here.', screening: 'Select a work to see it here.', extraction: 'Select a value to see where it comes from.', flow: 'Select a number to see its works.' }[part];
     fill('');
     if (part === 'protocol') drawProtocol(fresh ? 'new' : hash === 'edit-protocol' ? 'edit' : 'read', hash === 'measured');
-    if (part === 'screening') { show = hash === 'conflict' ? 'conflict' : 'todo'; current = hash === 'exclude' ? WORKS[4] : undefined; setStage(hash === 'full-text' ? 'full' : 'abstract'); drawWorks(); if (hash === 'exclude') decide('exclude'); }
+    if (part === 'screening') { show = hash === 'conflict' || hash === 'earlier' ? hash : 'todo'; COUNTS.abstract.earlier = EARLIER; COUNTS.full.earlier = 27; current = hash === 'exclude' ? WORKS[4] : undefined; setStage(hash === 'full-text' ? 'full' : 'abstract'); drawWorks(); if (hash === 'exclude') decide('exclude'); }
     if (part === 'extraction') { cell = hash === 'cell-invalid' ? TABLE[3][2] : TABLE[0][3]; drawCells(); drawCell(); }
     if (part === 'flow') drawFlow();
     if (hash === 'add-to-manuscript') toManuscript();

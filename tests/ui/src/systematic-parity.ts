@@ -161,6 +161,12 @@ const STATES: Record<string, State> = {
   new: { empty: true },
   "edit-protocol": { part: "/edit" },
   conflict: { drive: async (page) => { await page.locator("#rv-show").selectOption("conflict"); } },
+  earlier: {
+    async drive(page) {
+      await page.locator("#rv-show").selectOption("earlier");
+      await expect(worksTable(page).getByRole("row").nth(1)).toBeVisible();
+    },
+  },
   exclude: {
     async drive(page) {
       await workRow(page, WORKS.brandt.t).click();
@@ -193,7 +199,11 @@ export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
     // Every Library mockup draws the same side panel, with its counts.
     await seedInboxParity(app);
     await seedPanelCounts(app);
-    if (state.empty !== true) await seedReview(app);
+    if (state.empty !== true) {
+      const { id } = await seedReview(app);
+      // One more version of the protocol: what was decided is of an earlier one.
+      if (name === "earlier") await app.call("systematic.protocol.save", { id, protocol: { ...PROTOCOL, criteria: [...CRITERIA, E4], question: `${PROTOCOL.question} ` } });
+    }
     // The report as Word is offered where Pandoc is.
     await installWord(app);
   },

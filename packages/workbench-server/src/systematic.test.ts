@@ -386,6 +386,13 @@ test("a changed protocol is a new version, and the agent is asked only when ther
     });
     assert.equal(version, 2);
     const review = await call("systematic.get", { id });
+    // What was decided before can be looked at again; deciding it again takes it out, with the version there is now.
+    assert.deepEqual(review.earlier, { abstract: 1, full: 0 });
+    const before = await call("systematic.works", { id, stage: "abstract", show: "earlier" });
+    assert.deepEqual([before.total, before.rows[0]?.standing], [1, "include"]);
+    const key = before.rows[0]?.key ?? "";
+    await call("systematic.decide", { id, stage: "abstract", key, outcome: "include" });
+    assert.equal((await call("systematic.get", { id })).earlier.abstract, 0);
     assert.deepEqual(
       review.versions.map(({ version: n, decisions }) => [n, decisions]),
       [

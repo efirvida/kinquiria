@@ -5,7 +5,8 @@ const id = nonEmpty();
 const stage = oneOf(["abstract", "full"]);
 const outcome = oneOf(["include", "exclude", "unclear"]);
 /** Where a work stands in a stage. Only a person closes it; `conflict`: the two readers decided differently. */
-const standing = oneOf(["todo", "conflict", "include", "exclude", "unclear"]);
+const STANDINGS = ["todo", "conflict", "include", "exclude", "unclear"] as const;
+const standing = oneOf(STANDINGS);
 const criterion = object({ id, kind: oneOf(["include", "exclude"]), text: nonEmpty() });
 const field = object(
   { id, name: nonEmpty(), kind: oneOf(["text", "number", "choice"]) },
@@ -87,6 +88,8 @@ export const SYSTEMATIC_METHODS = {
         full: counts,
         noText: int(),
         missing: array(nonEmpty()),
+        /** Works of each stage that the person decided with an earlier version of the protocol, and can look at again. */
+        earlier: object({ abstract: int(), full: int() }),
         reading: bool(),
       },
       { run: str() },
@@ -104,9 +107,9 @@ export const SYSTEMATIC_METHODS = {
     params: object({ id, protocol }),
     result: object({ version: int() }),
   },
-  /** The works of a stage that stand at `show`, in the order they were found. `suggested`: the agent's proposal waits. */
+  /** The works of a stage that stand at `show`, or were decided with an `earlier` version of the protocol, in the order they were found. `suggested`: the agent's proposal waits. */
   "systematic.works": {
-    params: object({ id, stage, show: standing }, { limit: int() }),
+    params: object({ id, stage, show: oneOf([...STANDINGS, "earlier"]) }, { limit: int() }),
     result: object({
       rows: array(
         object(

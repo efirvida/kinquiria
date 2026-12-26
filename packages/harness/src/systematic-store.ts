@@ -210,6 +210,9 @@ export function standing(record: JudgmentRecord | undefined): Standing {
   if (record?.person === undefined) return "todo";
   return disagree(record) ? "conflict" : outcomeOf(record.person.verdict);
 }
+/** Whether the person decided on it with a version of the protocol before the one there is now. */
+export const decidedEarlier = (record: JudgmentRecord | undefined, version: number): boolean =>
+  record?.person !== undefined && (record.person.version ?? 1) < version;
 /** The agent's proposal that still waits for the person: none once it was rejected or the person decided. */
 export const suggestion = (record: JudgmentRecord | undefined): Judgment | undefined =>
   record?.person === undefined && record?.rejected !== true ? record?.agent : undefined;

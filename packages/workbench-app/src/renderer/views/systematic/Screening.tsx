@@ -18,6 +18,7 @@ import {
   type Review,
   type Said,
   SHOWN,
+  type Show,
   type Stage,
   type Standing,
   suggestionOf,
@@ -382,7 +383,7 @@ export function useScreening({
   const { say, fail } = useSay();
   const { word } = useWords();
   const [stage, setStage] = useState<Stage>("abstract");
-  const [show, setShow] = useState<Standing>("todo");
+  const [show, setShow] = useState<Show>("todo");
   const [selected, setSelected] = useState<string>();
   const [reasoning, setReasoning] = useState<string>();
   const [menu, setMenu] = useState<MenuPoint>();
@@ -504,6 +505,7 @@ export function useScreening({
     exclude: t`Excluded`,
   };
   const counts = review?.[stage];
+  const earlier = review?.earlier[stage] ?? 0;
   const included = review?.abstract.include ?? 0;
   const noText = review?.noText ?? 0;
   const shown = rows.length;
@@ -532,7 +534,7 @@ export function useScreening({
           id="rv-show"
           value={show}
           onChange={(event) => {
-            setShow(event.target.value as Standing);
+            setShow(event.target.value as Show);
             setReasoning(undefined);
           }}
         >
@@ -542,6 +544,12 @@ export function useScreening({
               {counts !== undefined && ` · ${counts[standing]}`}
             </option>
           ))}
+          {/* It stays while it is what the list shows: the last one may have been decided just now. */}
+          {(earlier > 0 || show === "earlier") && (
+            <option value="earlier">
+              {t`Decided with an earlier version`} · {earlier}
+            </option>
+          )}
         </select>
         <span className="grow" />
         <span className="meta" id="rv-keys">

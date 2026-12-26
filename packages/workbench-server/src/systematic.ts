@@ -5,6 +5,7 @@ import {
   createSystematic,
   currentProtocol,
   decide,
+  decidedEarlier,
   decisions,
   excludedFor,
   flowOf,
@@ -215,6 +216,12 @@ export function createSystematicService(options: {
         ...decisions(workspace, id, "full").values(),
       ];
       const first = decisions(workspace, id, "abstract");
+      const earlier = (stage: Stage) => {
+        const records = decisions(workspace, id, stage);
+        return stageKeys(workspace, found, stage, look.hasText).keys.filter((key) =>
+          decidedEarlier(records.get(key), version),
+        ).length;
+      };
       return {
         id,
         name: found.name,
@@ -236,6 +243,7 @@ export function createSystematicService(options: {
         missing: reviewKeys(workspace, found).filter(
           (key) => standing(first.get(key)) === "include" && look.refOf(key) === undefined,
         ),
+        earlier: { abstract: earlier("abstract"), full: earlier("full") },
         reading: options.reading(id),
         ...(found.runIds.length === 0 ? {} : { run: found.runIds.at(-1) as string }),
       };
@@ -275,8 +283,11 @@ export function createSystematicService(options: {
       const found = review(id);
       const look = looking();
       const records = decisions(workspace, id, stage);
-      const keys = stageKeys(workspace, found, stage, look.hasText).keys.filter(
-        (key) => standing(records.get(key)) === show,
+      const { version } = currentProtocol(workspace, id);
+      const keys = stageKeys(workspace, found, stage, look.hasText).keys.filter((key) =>
+        show === "earlier"
+          ? decidedEarlier(records.get(key), version)
+          : standing(records.get(key)) === show,
       );
       return {
         total: keys.length,
@@ -287,7 +298,7 @@ export function createSystematicService(options: {
           const agent = said(record?.agent).person;
           return {
             ...shown(key, work, look.refOf(key)),
-            standing: show,
+            standing: standing(record),
             suggested: suggestion(record) !== undefined,
             ...(work?.abstract ? { abstract: work.abstract } : {}),
             ...(mine === undefined ? {} : { person: mine }),
