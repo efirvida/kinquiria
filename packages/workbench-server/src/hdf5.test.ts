@@ -428,10 +428,10 @@ test("a file written by h5py: names for truth values, records with texts and lis
     ["ab", "1.5", "[1, 2, 3]"],
     ["cd", "0.1", "[4, 5, 6]"],
   ]);
-  assert.deepEqual((await service.window({ path: kinds, dataset: "half" })).rows, [
-    ["0.1"],
-    ["1.5"],
-  ]);
+  // Node 22 has no half floats: there the values are refused, never shown as other numbers.
+  const half = service.window({ path: kinds, dataset: "half" });
+  if ("Float16Array" in globalThis) assert.deepEqual((await half).rows, [["0.1"], ["1.5"]]);
+  else await assert.rejects(half, { code: "rejected" });
 });
 
 test("values kept in another file, or packed in a way the library does not know, are not shown as if they were read", async () => {
