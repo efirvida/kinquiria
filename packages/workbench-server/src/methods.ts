@@ -1371,7 +1371,8 @@ const proposalExtras = {
   anchor: textAnchor,
   /**
    * For a waiting suggestion of the agent in its place: what it changes that a rewording may not. Empty: it was checked and
-   * nothing of that changes. `blocked`: it changes something nobody asked for, so it cannot be accepted.
+   * nothing of that changes. `blocked`: it changes something nobody asked for, or it repeats a source (`repeats`), so it
+   * cannot be accepted.
    */
   invariants: array(
     object({
@@ -1381,6 +1382,14 @@ const proposalExtras = {
     }),
   ),
   blocked: lit(true),
+  /** The words it has in a row as a source of the libraries has them (ADR-0080 decision 6), with that source. */
+  repeats: array(
+    object({
+      words: str(),
+      count: int(),
+      source: object({ id: nonEmpty(), title: str(), library: nonEmpty() }),
+    }),
+  ),
   /** The person's words that asked for that change. */
   asked: str(),
   /** The map a suggested note goes on too. */
@@ -1729,6 +1738,7 @@ export const CLASSIC_SCHEMES = [
 export const APPEARANCE_KEYS = [
   "appearance.theme",
   "appearance.interfaceScale",
+  "appearance.interfaceLetters",
   "appearance.editorFontSize",
   "appearance.editorScheme",
   "appearance.installedSchemes",
@@ -1741,6 +1751,8 @@ export const APPEARANCE_KEYS = [
 /** The languages of the interface; `system` follows the computer. */
 export const INTERFACE_LANGUAGES = ["system", "en", "es"] as const;
 export const INTERFACE_SCALES = [85, 100, 115, 130, 150] as const;
+/** The family of letters of the interface: the two that come with the application, or the computer's own. */
+export const INTERFACE_LETTERS = ["sans", "serif", "system"] as const;
 /** The places Files goes to without asking once the person said so (ADR-0060 §4b). The reader never asks. */
 export const REMEMBERED_PLACES = ["analysis", "notes", "claims", "library"] as const;
 /** Settings that belong to the person and never to a project. */
@@ -2970,25 +2982,53 @@ export const METHODS = {
     }),
   },
   /**
-   * The first rows and columns of one table of an HDF5 file, as the text of its cells: 100 rows and 20 columns when
-   * nothing is asked, 5000 cells at most. The first axis is the rows and the second the columns; a table of more axes
-   * is shown at the first place of each of the others, and `fixed` says how many those are. One value is one row. A
-   * table of records (`compound`) has its fields for `columns`; any other has their numbers, from 1. A kind of values
-   * that is not numbers, text or records is refused with the reason in words.
+   * A page of one table of an HDF5 file, as the text of its cells: 100 rows and 20 columns when nothing is asked, 5000
+   * cells at most. The last two axes are the rows and the columns; `at` is the place on each of the others, in their
+   * order (the first one when it is not said). A list is one column and one value is one row. A table of records
+   * (`compound`) has its fields for `columns` and its last axis for rows; any other has the numbers of its columns,
+   * from 1. Every place counts from 0. The answer says where its page begins: one asked past the end is the last page,
+   * and a place past the end of an axis is its last. It may hold fewer rows than asked, when each is very long. A kind
+   * of values that is not numbers, text or records is refused with the reason in words.
    */
   "hdf5.window": {
-    params: object({ path: nonEmpty(), dataset: nonEmpty() }, { rows: int(), columns: int() }),
-    result: object(
-      {
-        dataset: nonEmpty(),
-        shape: array(int()),
-        values: oneOf(["number", "text", "compound"]),
-        type: nonEmpty(),
-        columns: array(str()),
-        rows: array(array(str())),
-      },
-      { fixed: int() },
+    params: object(
+      { path: nonEmpty(), dataset: nonEmpty() },
+      { rows: int(), columns: int(), fromRow: int(), fromColumn: int(), at: array(int()) },
     ),
+    result: object({
+      dataset: nonEmpty(),
+      shape: array(int()),
+      values: oneOf(["number", "text", "compound"]),
+      type: nonEmpty(),
+      at: array(int()),
+      fromRow: int(),
+      fromColumn: int(),
+      totalRows: int(),
+      totalColumns: int(),
+      columns: array(str()),
+      rows: array(array(str())),
+    }),
+  },
+  /**
+   * The attributes of one table of an HDF5 file, each as text: 100 at most, and `more` says how many are left. One
+   * that is not shown says why in `notShown`: it holds no value (`empty`), values of a `kind` that is not numbers or
+   * text (`type` names it), more than 32 kB (`large`), or it could not be read (`unreadable`).
+   */
+  "hdf5.attributes": {
+    params: object({ path: nonEmpty(), dataset: nonEmpty() }),
+    result: object({
+      attributes: array(
+        object(
+          { name: str() },
+          {
+            value: str(),
+            notShown: oneOf(["empty", "kind", "large", "unreadable"]),
+            type: nonEmpty(),
+          },
+        ),
+      ),
+      more: int(),
+    }),
   },
   /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
   "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },

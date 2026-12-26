@@ -128,3 +128,29 @@ test("the folder's context menu has New file… and New folder…", async ({ pag
   expect(statSync(join(dir, "data/raw")).isDirectory()).toBe(true);
   await expect(row(page, "raw")).toBeFocused();
 });
+
+test("New manuscript: a template under the name that is given, opened to be written; a name that is taken says so", async ({
+  page,
+  app,
+}) => {
+  const dir = app.fixture.projectDir;
+  mkdirSync(join(dir, "chapters-new"));
+  await openApp(page, app, "#/files");
+  await row(page, "chapters-new").click();
+  const make = async (template: string) => {
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    await choose(page, "New manuscript", template);
+  };
+  await make("Thesis…");
+  await expect(page.getByLabel("New manuscript in chapters-new/")).toHaveValue("main.tex");
+  await field(page).press("Enter");
+  await expect(fileTab(page, "main.tex")).toHaveAttribute("aria-selected", "true");
+  const text = readFileSync(join(dir, "chapters-new/main.tex"), "utf8");
+  expect(text).toContain("\\documentclass[12pt,oneside]{report}");
+  expect(text).toContain("\\chapter{Methods}");
+
+  await make("Article…");
+  await field(page).press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "already exists" })).toBeVisible();
+  expect(readFileSync(join(dir, "chapters-new/main.tex"), "utf8")).toBe(text);
+});

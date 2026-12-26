@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { authorOf, citeOption } from "../src/renderer/viewers/manuscript/citations.ts";
+import {
+  authorOf,
+  citeOption,
+  tiedCitation,
+} from "../src/renderer/viewers/manuscript/citations.ts";
 
 describe("a row of the list of citations", () => {
   it("shows the author and the year", () => {
@@ -29,5 +33,19 @@ describe("the author of a row", () => {
   it("is alone when nobody else signs the work", () => {
     assert.equal(authorOf({ firstAuthor: "Haverkamp, Jan", authorCount: 1 }), "Haverkamp");
     assert.equal(authorOf({ firstAuthor: "Okonkwo, A.", authorCount: 3 }), "Okonkwo et al.");
+  });
+});
+
+describe("a citation written into the text", () => {
+  it("is tied to the word, the bracket or the formula before it", () => {
+    for (const before of ["life", "of joints)", "in $x$", "year 2019", "\\emph{crack}"])
+      assert.equal(tiedCitation(before, "\\cite{a}"), "~\\cite{a}");
+  });
+  it("is left as it is after a space, a tie, a new line or an opening bracket", () => {
+    for (const before of ["", "life ", "life~", "life\n", "(", "{"])
+      assert.equal(tiedCitation(before, "\\cite{a}"), "\\cite{a}");
+  });
+  it("is the only thing that is tied", () => {
+    assert.equal(tiedCitation("Figure", "\\ref{fig:a}"), "\\ref{fig:a}");
   });
 });

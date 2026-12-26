@@ -744,6 +744,7 @@ test("every method's real response and every emitted event pass the protocol val
         tables.close();
         await exercise("hdf5.tree", { path: "run.h5" });
         await exercise("hdf5.window", { path: "run.h5", dataset: "run/strain", rows: 2 });
+        await exercise("hdf5.attributes", { path: "run.h5", dataset: "run/strain" });
         await exercise("files.read2", { path: "run.h5" });
         // The document service: read in every format, then write, create, rename and delete.
         const csvDoc = (await exercise("files.read2", { path: "table.csv" })) as {
@@ -1460,6 +1461,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("voice.get", {});
         await exercise("voice.learn", { own: [fixture.manuscript], leaveOut: [] });
         await exercise("voice.draft", {});
+        await exercise("voice.words", { path: fixture.manuscript });
         await exercise("voice.save", {
           text: "Short sentences.",
           sections: { methods: "Past tense." },

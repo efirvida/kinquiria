@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { pdfWithSigns } from "../../../packages/harness/dist/pdf-signs-test-support.js";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { dock, more, noteCount, notes, notesOnDisk, PDF, pageText, pdfDrawn, place, select, tool, wordsAt, zoom } from "./reader-app.ts";
 
@@ -658,7 +659,7 @@ test("reader: a figure is named under the hand, a click takes all of it, and its
   await expect(page.locator(".rd-region-name").filter({ visible: true })).toHaveText(["Figure 1"]);
   await page.mouse.click(...at(200, 360));
   const bar = figureBar(page, "Figure 1");
-  await expect(bar.getByRole("button")).toHaveText(["Note", "Mark", "Evidence…", "Ask the agent", ""]);
+  await expect(bar.getByRole("button")).toHaveText(["Extract data…", "Note", "Mark", "Evidence…", "Ask the agent", ""]);
   await expect(page.locator(".rd-region.is-chosen .rd-handle")).toHaveCount(4);
   await page.screenshot({ path: info.outputPath("reader-figure.png") });
 
@@ -777,8 +778,8 @@ test("reader: a table is read from the page, corrected and kept as a CSV beside 
   await page.mouse.down();
   await page.mouse.move(...at(390, 262), { steps: 8 });
   await page.mouse.up();
-  await figureBar(page, "Marked area").getByRole("button", { name: "More for this figure" }).click();
-  await expect(page.getByRole("menuitem", { name: /^Extract/ })).toHaveText(["Extract data…", "Extract table…", "Extract equation…"]);
+  await figureBar(page, "Marked area").getByRole("button", { name: "Extract…" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Extract data…", "Extract table…", "Extract equation…"]);
   await page.getByRole("menuitem", { name: "Extract table…" }).click();
   const dialog = page.getByRole("dialog", { name: "Marked area" });
   await expect(dialog.getByRole("row")).toHaveCount(4);
@@ -832,7 +833,7 @@ test("reader: the contents stand beside the pages when there is room, and take t
   await expect(contents.getByRole("treeitem", { name: "Table", exact: false })).toHaveText([/^Tables/, /^Table 2/]);
   await contents.getByRole("treeitem", { name: /Table 2/ }).click();
   await expect(figureBar(page, "Table 2")).toBeVisible();
-  await expect(figureBar(page, "Table 2").getByRole("button", { name: "Note" })).toBeFocused();
+  await expect(figureBar(page, "Table 2").getByRole("button", { name: "Extract table…" })).toBeFocused();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id)).toEqual([]);
   const place = await page.evaluate(() => {
@@ -970,4 +971,62 @@ test("reader: the tags field suggests every theme of the library taxonomy, and a
   await panel.getByRole("button", { name: "Save note" }).click();
   await expect(panel).toBeHidden();
   expect(notesOnDisk(app).map((file) => readFileSync(file, "utf8")).join("\n")).toContain("Adhesive ageing");
+});
+
+test("reader: a passage over a sign that the PDF names wrongly and over the end of a line is quoted as the page shows it, found by its check, and still there when the PDF is opened again", async ({ page, app }, info) => {
+  const listed = (await app.call("library.sources", {})) as { rows: { qualifiedRef: string; libraryId: string; sourceId: string; attachments: unknown[] }[] };
+  const row = listed.rows.find((r) => r.attachments.length === 0)!;
+  const lines = ["The regression gave a slope of −0.37 ± 0.06 (p < 0.05), accord-", "ing to the well-known model, in 3/", "4 of the samples."];
+  place(app, "papers/signs.pdf", pdfWithSigns([lines, ["The second page has 26 samples."]]));
+  await app.call("library.attachFile", { libraryId: row.libraryId, sourceId: row.sourceId, path: join(app.fixture.projectDir, "papers/signs.pdf") });
+  const address = `#/reader?ref=${encodeURIComponent(row.qualifiedRef)}`;
+  await openApp(page, app, address);
+  await expect(pageText(page, 1)).toContainText("a slope of −0.37 ± 0.06 (p < 0.05)");
+  const quote = "a slope of −0.37 ± 0.06 (p < 0.05), accord-ing to the well-known model, in 3/4 of the samples";
+
+  // What is copied is what is quoted.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await tool(page, "Select").click();
+  await select(page, "a slope of", "of the samples");
+  await page.keyboard.press("Control+c");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(quote);
+
+  await tool(page, "Note").click();
+  await select(page, "a slope of", "of the samples");
+  const panel = editorOf(page);
+  await panel.getByRole("textbox", { name: "Note", exact: true }).fill("The slope is negative.");
+  await panel.getByRole("button", { name: "Save note" }).click();
+  await noteCount(page, 1);
+  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain(quote);
+
+  // As evidence of a claim it is looked for in the stored PDF.
+  await notes(page).getByRole("listitem").click();
+  await cardOf(page).getByRole("button", { name: "Use as evidence…" }).click();
+  await page.getByRole("dialog", { name: "Use as evidence" }).getByRole("button", { name: "Add evidence" }).click();
+  const claim = page.getByRole("dialog", { name: "New claim from this passage" });
+  await claim.getByRole("textbox", { name: "What do you claim?" }).fill("The slope is negative");
+  await claim.getByRole("button", { name: "Make draft" }).click();
+  await expect(claim).toBeHidden();
+  await openApp(page, app, "#/ledger");
+  await page.getByRole("table", { name: "Claims", exact: true }).locator("tbody tr").first().click();
+  await expect(dock(page).getByRole("region", { name: "Checks" })).toContainText("Passed");
+
+  await openApp(page, app, address);
+  await noteCount(page, 1);
+  await expect(page.locator(".rd-marks mark.hl-person").first()).toHaveAttribute("aria-label", quote);
+  // It covers the three lines.
+  const tops = await page.locator(".rd-marks mark.hl-person").evaluateAll((marks) => new Set(marks.map((mark) => Math.round(mark.getBoundingClientRect().top / 12))).size);
+  expect(tops).toBeGreaterThanOrEqual(3);
+  await page.screenshot({ path: info.outputPath("reader-signs.png") });
+
+  // A passage cited before the signs were corrected is found at the same place.
+  await openApp(page, app, `${address}&page=1&q=${encodeURIComponent("a slope of 20.37 6 0.06 (p , 0.05), accord- ing")}`);
+  await expect(page.locator(".rd-match").first()).toBeVisible();
+
+  // Find takes the hyphen of the keyboard for a minus, and a word that a line breaks as one.
+  await page.getByRole("button", { name: "Find in this document" }).click();
+  for (const words of ["-0.37", "according"]) {
+    await page.getByRole("searchbox", { name: "Find in this document" }).fill(words);
+    await expect(page.getByRole("status").filter({ hasText: "1 of 1" })).toBeVisible();
+  }
 });

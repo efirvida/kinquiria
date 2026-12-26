@@ -84,7 +84,7 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.mouse.up();
-  await page.locator("#rd-figure button").last().click();
+  await page.locator("#rd-figure").getByRole("button", { name: "Extract…" }).click();
   await page.getByRole("menuitem", { name: "Extract data…" }).click();
   await picture(page).waitFor();
   await expect(page.getByText("Read from the numbers printed beside the axes.")).toBeVisible();
@@ -127,7 +127,7 @@ test("a figure with two charts: one is chosen and read by itself, and then the o
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.mouse.up();
-  await page.locator("#rd-figure button").last().click();
+  await page.locator("#rd-figure").getByRole("button", { name: "Extract…" }).click();
   await page.getByRole("menuitem", { name: "Extract data…" }).click();
   const chosen = (name: string) => page.locator(".cd-row").filter({ hasText: name });
   await expect(page.getByRole("heading", { name: "Which chart of the figure?" })).toBeVisible();

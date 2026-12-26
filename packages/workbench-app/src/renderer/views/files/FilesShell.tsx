@@ -35,6 +35,7 @@ import {
   otherGroup,
   renamed,
 } from "./groups";
+import { MANUSCRIPT_NAME, manuscriptText } from "./manuscriptTemplates";
 import {
   extensionOf,
   type Making,
@@ -353,13 +354,17 @@ export function FilesShell({
     const checked = checkName(name, kind, dir);
     if ("error" in checked) return checked.error;
     try {
-      if (kind === "file") await bridge.request("files.create", { path: checked.path });
-      else await bridge.request("files.mkdir", { path: checked.path });
+      if (kind === "folder") await bridge.request("files.mkdir", { path: checked.path });
+      else
+        await bridge.request("files.create", {
+          path: checked.path,
+          ...(kind === "file" ? {} : { text: manuscriptText(kind) }),
+        });
     } catch (failure) {
       return reasonOf(messageOf(failure), name.trim().replace(/\/+$/, ""), dir);
     }
     setCreating(undefined);
-    if (kind === "file") openPath(checked.path);
+    if (kind !== "folder") openPath(checked.path);
     else {
       // The folder and every folder on the way to it are open, and the new one is chosen and has the focus.
       const parts = checked.path.split("/");
@@ -639,6 +644,15 @@ export function FilesShell({
     { label: t`New folder…`, icon: "folder-plus", run: () => startCreate("folder") },
     "-",
     {
+      label: t`New manuscript`,
+      icon: "file-text",
+      sub: [
+        { label: t`Article…`, run: () => startCreate("article") },
+        { label: t`Report…`, run: () => startCreate("report") },
+        { label: t`Thesis…`, run: () => startCreate("thesis") },
+      ],
+    },
+    {
       label: t`New notebook`,
       icon: "notebook",
       run: () => leave({ place: "analysis" }),
@@ -728,11 +742,17 @@ export function FilesShell({
                     ? where === ""
                       ? t`New folder in the project`
                       : t`New folder in ${where}/`
-                    : where === ""
-                      ? t`New file in the project`
-                      : t`New file in ${where}/`
+                    : creating.kind === "file"
+                      ? where === ""
+                        ? t`New file in the project`
+                        : t`New file in ${where}/`
+                      : where === ""
+                        ? t`New manuscript in the project`
+                        : t`New manuscript in ${where}/`
                 }
-                value=""
+                value={
+                  creating.kind === "file" || creating.kind === "folder" ? "" : MANUSCRIPT_NAME
+                }
                 help={t`Enter to create, Esc to cancel`}
                 onSubmit={submitCreate}
                 onCancel={() => {
@@ -860,37 +880,47 @@ export function FilesShell({
         <div
           className="dock-body"
           role="tabpanel"
-          id={panelId("dock", dockTab)}
-          aria-labelledby={tabId("dock", dockTab)}
+          id={panelId("dock", "agent")}
+          aria-labelledby={tabId("dock", "agent")}
+          hidden={dockTab !== "agent"}
         >
-          {dockTab === "agent" ? (
-            <FileAgent
-              path={subject}
-              whole={checked === undefined ? undefined : t`Check of ${baseName(checked)}`}
-              line={doc?.read?.format === "latex" ? caret?.line : undefined}
-              agent={agent}
-            />
-          ) : check !== undefined ? (
-            <CheckDetails
-              state={check}
-              onAsk={(asking) => askCheck(check.path, asking)}
-              openAt={(path, line) => {
-                // The passage is read beside its finding when the manuscript is open on the other side.
-                change((all) => besides(all, path, check.path));
-                goToLine(path, line);
-              }}
-              leaveFor={leaveFor}
-            />
-          ) : dockTab === "work" ? (
-            live?.work?.panel
-          ) : dockTab === "details" ? (
-            <FileDetails document={doc} viewer={viewer} live={live} />
-          ) : (
-            <div className="dock-scroll">
-              {dockTab === "versions" ? live?.versions?.panel : review?.panel}
-            </div>
-          )}
+          {/* It stays while another tab shows: what was being written to the agent is not lost. */}
+          <FileAgent
+            path={subject}
+            whole={checked === undefined ? undefined : t`Check of ${baseName(checked)}`}
+            line={doc?.read?.format === "latex" ? caret?.line : undefined}
+            agent={agent}
+          />
         </div>
+        {dockTab !== "agent" && (
+          <div
+            className="dock-body"
+            role="tabpanel"
+            id={panelId("dock", dockTab)}
+            aria-labelledby={tabId("dock", dockTab)}
+          >
+            {check !== undefined ? (
+              <CheckDetails
+                state={check}
+                onAsk={(asking) => askCheck(check.path, asking)}
+                openAt={(path, line) => {
+                  // The passage is read beside its finding when the manuscript is open on the other side.
+                  change((all) => besides(all, path, check.path));
+                  goToLine(path, line);
+                }}
+                leaveFor={leaveFor}
+              />
+            ) : dockTab === "work" ? (
+              live?.work?.panel
+            ) : dockTab === "details" ? (
+              <FileDetails document={doc} viewer={viewer} live={live} />
+            ) : (
+              <div className="dock-scroll">
+                {dockTab === "versions" ? live?.versions?.panel : review?.panel}
+              </div>
+            )}
+          </div>
+        )}
       </aside>
       {closeAsk.dialog}
       {checkAsks !== undefined && (

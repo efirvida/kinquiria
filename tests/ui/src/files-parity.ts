@@ -133,35 +133,54 @@ const CANVAS = JSON.stringify({
   ],
 });
 
-let strain: Promise<Buffer> | undefined;
+/** What data/strain-field.h5 holds: the tables of files-media.html#dataset, those of #dataset-axes, or those of a journey. */
+type StrainField = "two" | "axes" | "more";
+const strain = new Map<StrainField, Promise<Buffer>>();
 /**
- * data/strain-field.h5: the two tables files-media.html#dataset names, with the numbers it draws. `more` adds what a
- * journey needs and the mockup does not draw: a table of texts, and one of a kind that is not shown.
+ * data/strain-field.h5 with the numbers and the attributes files-media.html draws. `more` adds what a journey needs and
+ * the mockup does not draw: tables of texts, of records, of four axes, one value, nothing, and a kind that is not shown.
  */
-export async function strainField(more = false): Promise<Buffer> {
+export function strainField(holds: StrainField = "two"): Promise<Buffer> {
   const write = async (): Promise<Buffer> => {
     const h5 = await import("h5wasm");
     const { FS } = await h5.ready;
-    const name = `/strain-field-${more ? "more" : "two"}.h5`;
+    const name = `/strain-field-${holds}.h5`;
     const file = new h5.File(name, "w");
-    const run = file.create_group("run");
+    const run = file.create_group("run", true);
     const values = new Float64Array(12_000 * 48);
     for (let row = 0; row < 12_000; row++)
       for (let column = 0; column < 48; column++) values[row * 48 + column] = Number((0.0012 + row * 0.00031 + column * 0.00007).toFixed(5));
-    run.create_dataset({ name: "strain", data: values, shape: [12_000, 48], chunks: [1000, 48], compression: 4 });
+    const field = run.create_dataset({ name: "strain", data: values, shape: [12_000, 48], chunks: [1000, 48], compression: 4, track_order: true });
+    field.create_attribute("units", "mm/mm");
+    field.create_attribute("gauge length", 25);
     run.create_dataset({ name: "time", data: Float64Array.from({ length: 12_000 }, (_, at) => at / 100), chunks: [12_000], compression: 4 });
-    if (more) {
+    if (holds !== "two") {
+      // Each image is the one before with 1 more in every place.
+      const images = new Float32Array(40 * 256 * 256);
+      for (let at = 0; at < images.length; at++)
+        images[at] = Math.floor(at / 65_536) + Number((0.0012 + (Math.floor(at / 256) % 256) * 0.00031 + (at % 256) * 0.00007).toFixed(5));
+      run.create_dataset({ name: "images", data: images, shape: [40, 256, 256], chunks: [1, 256, 256], compression: 1 });
+    }
+    if (holds === "more") {
       file.create_dataset({ name: "gauges", data: ["root", "mid-span", "tip"] });
-      file.create_dataset({ name: "where", data: run.create_reference() });
+      const where = file.create_dataset({ name: "where", data: run.create_reference() });
+      where.create_attribute("points to", run.create_reference());
+      file.create_dataset({ name: "stack", data: Int32Array.from({ length: 2 * 3 * 4 * 5 }, (_, at) => at), shape: [2, 3, 4, 5] });
+      file.create_dataset({ name: "area", data: 3.5 });
+      file.create_dataset({ name: "later", data: new Float64Array(0), shape: [0, 3] });
+      file.create_dataset({ name: "coupons", data: new Map<string, unknown>([["id", new Int32Array([1, 2, 3])], ["load", new Float64Array([0.1, 0.2, 0.3])]]) });
     }
     file.close();
     const bytes = Buffer.from(FS.readFile(name));
     FS.unlink(name);
     return bytes;
   };
-  if (more) return write();
-  strain ??= write();
-  return strain;
+  let made = strain.get(holds);
+  if (made === undefined) {
+    made = write();
+    strain.set(holds, made);
+  }
+  return made;
 }
 
 /** The sample project of files-shell.js, in a git repository with the five changes its tree marks. */
@@ -513,6 +532,11 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await choose(page, "New folder…");
     await nameField(page).fill("photos");
   }),
+  shell("new-manuscript", async (page) => {
+    await more(page, "New");
+    await choose(page, "New manuscript", "Article…");
+    await nameField(page).waitFor();
+  }),
   shell("new-error", async (page) => {
     await more(page, "New");
     await choose(page, "New file…");
@@ -611,6 +635,19 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await openMedia("data/strain-field.h5")(page);
     await page.getByRole("main", { name: "File viewer" }).locator(".stage-doc table").waitFor();
   }),
+  media(
+    "dataset-axes",
+    async (page) => {
+      await openMedia("data/strain-field.h5")(page);
+      const main = page.getByRole("main", { name: "File viewer" });
+      await main.locator(".data-tree").getByRole("button", { name: "run/images" }).click();
+      await main.getByRole("table").waitFor();
+      await main.getByLabel("Axis 1, of 40").waitFor();
+      // The mouse is left where it shows nothing.
+      await page.mouse.move(0, 0);
+    },
+    { prepare: async (_, app) => writeFile(join(app.fixture.projectDir, "data/strain-field.h5"), await strainField("axes")) },
+  ),
   media("binary", openMedia("data/frame-log.bin")),
   media("menu-more", async (page) => {
     await openMedia("notebooks/fatigue-sn-fit.ipynb")(page);

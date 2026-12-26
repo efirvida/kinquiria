@@ -73,7 +73,7 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     await page.getByRole("dialog").getByRole("img").waitFor();
   })),
   withModel(
-    state("offline", { series: none, x: EMPTY, y: EMPTY }, async (page) => page.getByText("there is no network").waitFor()),
+    state("offline", { series: none, x: EMPTY, y: EMPTY }, async (page) => page.getByText("The agent needs a model, and there is no network").waitFor()),
     async (page) => {
       await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
     },

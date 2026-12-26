@@ -19,6 +19,12 @@ function surname(author: string): string {
   return author.trim().split(/\s+/).at(-1) ?? "";
 }
 
+/** A citation written right after a word is kept on its line and apart from it, as LaTeX does it: "life~\\cite{…}". */
+export const tiedCitation = (before: string, insertion: string): string =>
+  insertion.startsWith("\\cite") && /[\p{L}\p{N})}\]”"'’$]$/u.test(before)
+    ? `~${insertion}`
+    : insertion;
+
 export interface CiteOption {
   /** What choosing writes between the braces. */
   readonly key: string;

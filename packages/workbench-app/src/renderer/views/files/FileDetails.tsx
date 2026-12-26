@@ -29,8 +29,10 @@ export function FileDetails({
   ];
   const list = (
     <dl className="fx-facts">
-      {facts.map(([name, value]) => (
-        <div key={name} style={{ display: "contents" }}>
+      {facts.map(([name, value], place) => (
+        // A file may give one of its own facts the name of another: what tells them apart is their place.
+        // biome-ignore lint/suspicious/noArrayIndexKey: see above
+        <div key={place} style={{ display: "contents" }}>
           <dt>{name}</dt>
           <dd>{value}</dd>
         </div>

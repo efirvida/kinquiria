@@ -105,7 +105,7 @@ the eight project methods that open, create, migrate and switch projects (`proje
 
 ## The families of methods
 
-At the time of writing the tables declare **437 methods** in 42 families and **42 events**. To count them
+At the time of writing the tables declare **439 methods** in 42 families and **42 events**. To count them
 again after a build:
 
 ```sh
@@ -146,7 +146,8 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `reader.*` | 5 | The PDF reader: open, read bytes, objects on a page, extract a table or an equation | `reader.open` |
 | `annotations.*` | 3 | Highlights and notes on a PDF | `annotations.list` |
 | `sources.*` | 3 | Keys of literature providers (names and state, never values) | `sources.credentials.set` |
-| `disk.*`, `routing.*`, `app.*`, `hdf5.*` | 2 each | Disk use; which model does which kind of work; information about the server; HDF5 files | `app.info` |
+| `hdf5.*` | 3 | What an HDF5 file holds, a page of one of its tables, and the attributes of a table | `hdf5.window` |
+| `disk.*`, `routing.*`, `app.*` | 2 each | Disk use; which model does which kind of work; information about the server | `app.info` |
 | `usage.*`, `startup.*`, `pictures.*`, `tables.*`, `references.*`, `tasks.*` | 1 each | Model usage; readiness at start; pictures; tables; references; background tasks | `tasks.list` |
 
 ## Events

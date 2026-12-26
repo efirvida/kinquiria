@@ -82,7 +82,7 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
-import { newerResult, ownResult } from "./own-results.js";
+import { newerResult, notebookOf, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPeopleService } from "./people.js";
 import { createSigner, personActorId } from "./person.js";
@@ -872,6 +872,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
     newerResult: (file) => newerResult(options.projectDir, file)?.title,
+    notebookOf: (file) => notebookOf(options.projectDir, file),
     sourceName: (ref) => nameOfSource(ref, true),
     shortName: sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),
@@ -1026,6 +1027,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
     keep: (path) => historyService.keep(path, { own: "submission" }),
     citable: () => library.citable(),
+    copied: (path) => voice.copied({ path }),
     ledgerRoots: () => library.ledgerRoots(),
     ledger: { claims: () => ledger.claims(), claim: (id) => ledger.claim(id) },
     reviews,
@@ -1392,6 +1394,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.read2": (params) => documents.read(params),
     "hdf5.tree": (params) => hdf5.tree(params),
     "hdf5.window": (params) => hdf5.window(params),
+    "hdf5.attributes": (params) => hdf5.attributes(params),
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),
@@ -1559,6 +1562,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "voice.get": (params) => voice.get(params),
     "voice.learn": (params) => voice.learn(params),
     "voice.draft": () => voice.draft(),
+    "voice.words": (params) => voice.words(params),
     "voice.save": (params) => voice.save(params),
     "voice.restore": (params) => voice.restore(params),
     "voice.copied": (params) => voice.copied(params),

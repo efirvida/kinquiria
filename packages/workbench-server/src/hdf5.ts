@@ -1,6 +1,6 @@
 /**
- * What is in an HDF5 file of the project, for its viewer (ADR-0060 §10): the groups and the tables it holds, and the
- * first rows and columns of one table. The file is read where it is, a piece at a time, by the HDF5 library compiled
+ * What is in an HDF5 file of the project, for its viewer (ADR-0060 §10): the groups and the tables it holds, one page
+ * of rows and columns of a table, and the attributes of a table. The file is read where it is, a piece at a time, by the HDF5 library compiled
  * to WebAssembly (`h5wasm`, ADR-0069): a file of many GB is never held in memory and never sent to the page.
  *
  * Nothing outside the file is read. The library has a file system of its own, in memory, and the one thing put in it
@@ -22,13 +22,18 @@ export const HDF5_ROWS = 100;
 export const HDF5_COLUMNS = 20;
 /** The most bytes read for one answer: a row of very long texts is cut to fewer rows. */
 const MAX_WINDOW_BYTES = 8 * 1024 * 1024;
-/** A longer text in a cell is cut. */
+/** A longer text in a cell, or in an attribute, is cut. */
 const MAX_CELL_CHARS = 200;
+/** The most attributes of a table one answer holds, and the most bytes one of them may take to be read. */
+export const HDF5_MAX_ATTRIBUTES = 100;
+const MAX_ATTRIBUTE_BYTES = 32 * 1024;
 
 type TreeResult = Methods["hdf5.tree"]["result"];
 type Entry = TreeResult["entries"][number];
 type WindowResult = Methods["hdf5.window"]["result"];
 type Values = WindowResult["values"];
+type AttributesResult = Methods["hdf5.attributes"]["result"];
+type Attribute = AttributesResult["attributes"][number];
 
 type H5 = typeof import("h5wasm");
 type H5File = InstanceType<H5["File"]>;
@@ -133,7 +138,19 @@ function typeName(metadata: Metadata): string {
   }
 }
 
+/**
+ * Whether the library turns these numbers into numbers. For a width JavaScript has none of (a float of 16 bytes, a
+ * half where the runtime lacks them) it gives the raw bytes instead, which must not be shown as if they were values.
+ */
+function hasNumbers(metadata: Metadata): boolean {
+  if (metadata.type === CLASS.integer) return [1, 2, 4, 8].includes(metadata.size);
+  if (metadata.type !== CLASS.float) return true;
+  if (metadata.size === 2) return metadata.ieee_float16 === true && "Float16Array" in globalThis;
+  return metadata.size === 4 || metadata.size === 8;
+}
+
 function valuesOf(metadata: Metadata): Values | undefined {
+  if (!hasNumbers(metadata)) return undefined;
   switch (metadata.type) {
     case CLASS.integer:
     case CLASS.float:
@@ -165,6 +182,7 @@ const cut = (text: string): string =>
 
 /** One value as the text of a cell. */
 function cellText(value: unknown, metadata: Metadata | undefined): string {
+  if (metadata !== undefined && !hasNumbers(metadata)) return "";
   if (typeof value === "number") {
     if (metadata?.type === CLASS.enum && metadata.enum_type !== undefined) {
       const name = Object.entries(metadata.enum_type.members).find(([, at]) => at === value)?.[0];
@@ -327,6 +345,7 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
     path: string,
     metadata: Metadata,
     taken: readonly number[],
+    from: readonly number[],
   ): boolean {
     const { Module } = h5;
     const count = taken.map(BigInt);
@@ -337,7 +356,7 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
         file.file_id,
         path,
         taken.length === 0 ? null : count,
-        taken.length === 0 ? null : count.map(() => 0n),
+        taken.length === 0 ? null : from.map(BigInt),
         taken.length === 0 ? null : count.map(() => 1n),
         BigInt(at),
       );
@@ -350,7 +369,11 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
     }
   }
 
-  /** `hdf5.window`: the first rows and columns of one table, as the text of its cells. */
+  /**
+   * `hdf5.window`: a page of one table, as the text of its cells. The last two axes are the rows and the columns, and
+   * the others are held at the places `at` names; only the values of the page are read. A page that begins past the
+   * end is the last one.
+   */
   async function window(params: Methods["hdf5.window"]["params"]): Promise<WindowResult> {
     const wantRows = params.rows ?? HDF5_ROWS;
     const wantColumns = params.columns ?? HDF5_COLUMNS;
@@ -358,6 +381,10 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
       throw new InvalidParams(
         `rows and columns must be at least 1 and hold at most ${HDF5_MAX_CELLS} cells`,
       );
+    const wantFromRow = params.fromRow ?? 0;
+    const wantFromColumn = params.fromColumn ?? 0;
+    if (wantFromRow < 0 || wantFromColumn < 0 || params.at?.some((place) => place < 0))
+      throw new InvalidParams("fromRow, fromColumn and the places of at count from 0");
     const { dataset } = params;
     return withFile(params.path, (file, h5) => {
       const data = datasetAt(file, h5, dataset);
@@ -378,49 +405,123 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
           { dataset, type: typeName(metadata) },
         );
       const shape = metadata.shape;
-      const type = typeName(metadata);
       const members = values === "compound" ? (metadata.compound_type?.members ?? []) : [];
-      // A table of records has its fields for columns; any other has its second axis.
-      const across = values === "compound" ? 1 : (shape[1] ?? 1);
-      const columns = Math.min(wantColumns, values === "compound" ? members.length : across);
-      let rows = Math.min(wantRows, shape[0] ?? 1);
+      // A table of records has its fields for columns, so only its last axis is part of the page; a list has no columns.
+      const inPage = Math.min(shape.length, values === "compound" ? 1 : 2);
+      const held = shape.slice(0, shape.length - inPage);
+      if (params.at !== undefined && params.at.length !== held.length)
+        throw new InvalidParams(`at must name a place on each of the ${held.length} other axes`);
+      const at = held.map((length, axis) =>
+        Math.min(params.at?.[axis] ?? 0, Math.max(0, length - 1)),
+      );
+      const totalRows = shape[held.length] ?? 1;
+      const across = inPage === 2 ? (shape[held.length + 1] as number) : 1;
+      const totalColumns = values === "compound" ? members.length : across;
+
       const rowBytes = Math.max(1, metadata.size) * Math.max(1, Math.min(wantColumns, across));
       if (rowBytes > MAX_WINDOW_BYTES)
         throw refusal("rejected", "One row of {dataset} is too large to be shown.", { dataset });
-      rows = Math.min(rows, Math.max(1, Math.floor(MAX_WINDOW_BYTES / rowBytes)));
-      const names =
-        values === "compound"
-          ? members.slice(0, columns).map((member) => member.name)
-          : Array.from({ length: columns }, (_, at) => String(at + 1));
-      const base = { dataset, shape, values, type, columns: names };
+      const mostRows = Math.min(wantRows, Math.max(1, Math.floor(MAX_WINDOW_BYTES / rowBytes)));
+      const start = (from: number, most: number, total: number): number =>
+        from < total ? from : Math.max(0, total - most);
+      const fromRow = start(wantFromRow, mostRows, totalRows);
+      const fromColumn = start(wantFromColumn, wantColumns, totalColumns);
+      const rows = Math.min(mostRows, totalRows - fromRow);
+      const columns = Math.min(wantColumns, totalColumns - fromColumn);
+      const fields = members.slice(fromColumn, fromColumn + columns);
+      const base = {
+        dataset,
+        shape,
+        values,
+        type: typeName(metadata),
+        at,
+        fromRow,
+        fromColumn,
+        totalRows,
+        totalColumns,
+        columns:
+          values === "compound"
+            ? fields.map((field) => field.name)
+            : Array.from({ length: columns }, (_, column) => String(fromColumn + column + 1)),
+      };
       if (shape.some((length) => length === 0)) return { ...base, rows: [] };
 
-      // The first two axes are the rows and the columns; every other axis is at its first place.
-      const taken = shape.map((_, axis) =>
-        axis === 0 ? rows : axis === 1 && values !== "compound" ? columns : 1,
-      );
-      if (!canRead(file, h5, data.path, metadata, taken))
+      const taken = [...held.map(() => 1), ...[rows, columns].slice(0, inPage)];
+      const from = [...at, ...[fromRow, fromColumn].slice(0, inPage)];
+      if (!canRead(file, h5, data.path, metadata, taken, from))
         throw refusal(
           "rejected",
           "{dataset} could not be read. It may be packed in a way this viewer does not know.",
           { dataset },
         );
-      const read = shape.length === 0 ? data.value : data.slice(taken.map((count) => [0, count]));
+      const read =
+        shape.length === 0
+          ? data.value
+          : data.slice(
+              taken.map((count, axis) => [from[axis] as number, (from[axis] as number) + count]),
+            );
       const flat: ArrayLike<unknown> =
         Array.isArray(read) || ArrayBuffer.isView(read) ? (read as ArrayLike<unknown>) : [read];
-      const table: string[][] = [];
-      for (let row = 0; row < rows; row++) {
-        if (values === "compound") {
-          const record = flat[row];
-          const fields: ArrayLike<unknown> = Array.isArray(record) ? record : [];
-          table.push(names.map((_, at) => cellText(fields[at], members[at])));
-        } else
-          table.push(names.map((_, column) => cellText(flat[row * columns + column], metadata)));
-      }
-      const fixed = shape.length - (values === "compound" ? 1 : 2);
-      return { ...base, rows: table, ...(fixed > 0 ? { fixed } : {}) };
+      const table = Array.from({ length: rows }, (_, row) => {
+        if (values !== "compound")
+          return base.columns.map((_, column) => cellText(flat[row * columns + column], metadata));
+        const record = flat[row];
+        const cells: ArrayLike<unknown> = Array.isArray(record) ? record : [];
+        return fields.map((field, column) => cellText(cells[fromColumn + column], field));
+      });
+      return { ...base, rows: table };
     });
   }
 
-  return { tree, window };
+  /** One attribute as text, or why it is not shown. Its size is looked at before anything of it is read. */
+  function attributeAt(file: H5File, h5: H5, path: string, original: string): Attribute {
+    const { Module } = h5;
+    const metadata = Module.get_attribute_metadata(file.file_id, path, original);
+    const name = cut(original);
+    if (metadata.shape === null) return { name, notShown: "empty" };
+    const values = valuesOf(metadata);
+    if (values === undefined || values === "compound")
+      return { name, notShown: "kind", type: typeName(metadata) };
+    const bytes = metadata.size * metadata.total_size;
+    if (bytes > MAX_ATTRIBUTE_BYTES) return { name, notShown: "large" };
+    // As with a table: the read that says whether it failed comes first.
+    const at = Module._malloc(Math.max(1, bytes));
+    if (at === 0) return { name, notShown: "unreadable" };
+    try {
+      if (Module.get_attribute_data(file.file_id, path, original, BigInt(at)) < 0)
+        return { name, notShown: "unreadable" };
+      if (metadata.vlen) Module.reclaim_vlen_memory(file.file_id, path, original, BigInt(at));
+    } finally {
+      Module._free(at);
+    }
+    const value: unknown = new h5.Attribute(file.file_id, path, original).value;
+    if (!Array.isArray(value) && !ArrayBuffer.isView(value))
+      return { name, value: cellText(value, metadata) };
+    const parts = value as ArrayLike<unknown>;
+    // A list of one value, which is how many programs write a single one, is that value.
+    if (parts.length === 1) return { name, value: cellText(parts[0], metadata) };
+    const texts = Array.from({ length: Math.min(parts.length, MAX_CELL_CHARS) }, (_, part) =>
+      cellText(parts[part], metadata),
+    );
+    return { name, value: cut(`[${texts.join(", ")}]`) };
+  }
+
+  /** `hdf5.attributes`: what is written about one table, in the file's own order. */
+  async function attributes({
+    path,
+    dataset,
+  }: Methods["hdf5.attributes"]["params"]): Promise<AttributesResult> {
+    return withFile(path, (file, h5) => {
+      const at = datasetAt(file, h5, dataset).path;
+      const names = h5.Module.get_attribute_names(file.file_id, at);
+      return {
+        attributes: names
+          .slice(0, HDF5_MAX_ATTRIBUTES)
+          .map((name) => attributeAt(file, h5, at, name)),
+        more: Math.max(0, names.length - HDF5_MAX_ATTRIBUTES),
+      };
+    });
+  }
+
+  return { tree, window, attributes };
 }

@@ -88,8 +88,7 @@ const onTable = (page: Page) => onPrinted(page);
 /** The dialog that reads the table or the equation. */
 async function extract(page: Page, kind: keyof typeof PRINTED, read: object): Promise<void> {
   await onPrinted(page, kind, read);
-  await page.getByRole("button", { name: "More for this figure" }).click();
-  await page.getByRole("menuitem", { name: /^Extract/ }).click();
+  await page.getByRole("toolbar").getByRole("button", { name: /^Extract/ }).click();
   await expect(page.getByRole("dialog", { name: PRINTED[kind].name }).locator(".rd-x-note").first()).toBeVisible();
 }
 const SEVERAL_LINES = { unread: "lines" };

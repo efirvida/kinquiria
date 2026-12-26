@@ -264,15 +264,19 @@
     edit(note);
   }
   function mark(el) { if (!figNote(el)) NOTES.push({ id: 'new-' + Date.now(), figure: nameOf(el), place: 'p. 3', title: nameOf(el), text: '', colour, by: 'you', when: 'now', tags: [], used: [] }); const note = figNote(el); unchoose(); frame(note); drawNotes(); }
-  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }, '-', ...(el.classList.contains('rd-drag') ? [{ label: EXTRACT.chart, icon: 'table', run: () => extract.area() }, { label: EXTRACT.table, icon: 'table', run: () => extract.table() }, { label: EXTRACT.equation, icon: 'table', run: () => extract.equation() }] : [{ label: EXTRACT[el.dataset.region], icon: 'table', run: () => extract[el.dataset.region]() }])];
-  const regionRows = el => [{ label: 'Note…', icon: 'sticky-note', run: () => newNote(el) }, { label: 'Mark', icon: 'image', run: () => mark(el) }, { label: 'Use as evidence…', icon: 'target', run: () => evidence(el) }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(nameOf(el)) }, '-', ...figureRows(el)];
+  const figureRows = el => [{ label: 'Copy the picture', icon: 'copy' }, { label: 'Copy with citation', icon: 'quote' }]; /* What it can be read as comes first: one button when what was found there says it, a menu when the person has to. */
+  const extractRows = el => (el.classList.contains('rd-drag') ? [{ label: EXTRACT.chart, icon: 'table', run: () => extract.area() }, { label: EXTRACT.table, icon: 'table', run: () => extract.table() }, { label: EXTRACT.equation, icon: 'table', run: () => extract.equation() }] : [{ label: EXTRACT[el.dataset.region], icon: 'table', run: () => extract[el.dataset.region]() }]);
+  const regionRows = el => [...extractRows(el), '-', { label: 'Note…', icon: 'sticky-note', run: () => newNote(el) }, { label: 'Mark', icon: 'image', run: () => mark(el) }, { label: 'Use as evidence…', icon: 'target', run: () => evidence(el) }, { label: 'Ask the agent', icon: 'sparkle', agent: true, run: () => ask(nameOf(el)) }, '-', ...figureRows(el)];
   function choose(el) {
     closePop(); unchoose(); sel.hidden = true;
     chosen = el;
     el.classList.add('is-chosen');
     el.insertAdjacentHTML('beforeend', ['nw', 'ne', 'sw', 'se'].map(c => '<span class="rd-handle is-' + c + '" aria-hidden="true"></span>').join(''));
     figbar.setAttribute('aria-label', nameOf(el));
-    figbar.innerHTML = '<button class="btn btn-ghost btn-sm" type="button" data-do="note">' + ic('sticky-note') + 'Note</button><button class="btn btn-ghost btn-sm" type="button" data-do="mark">' + ic('image') + 'Mark</button><button class="btn btn-ghost btn-sm" type="button" data-do="evidence">' + ic('target') + 'Evidence…</button><button class="btn btn-ghost btn-sm" type="button" data-do="ask">' + ic('sparkle', 'ico-agent') + 'Ask the agent</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="More for this figure" title="More">' + ic('more') + '</button>';
+    const reads = extractRows(el);
+    figbar.innerHTML = '<button class="btn btn-ghost btn-sm" type="button" data-extract>' + ic('table') + (reads.length === 1 ? reads[0].label : 'Extract…') + '</button><button class="btn btn-ghost btn-sm" type="button" data-do="note">' + ic('sticky-note') + 'Note</button><button class="btn btn-ghost btn-sm" type="button" data-do="mark">' + ic('image') + 'Mark</button><button class="btn btn-ghost btn-sm" type="button" data-do="evidence">' + ic('target') + 'Evidence…</button><button class="btn btn-ghost btn-sm" type="button" data-do="ask">' + ic('sparkle', 'ico-agent') + 'Ask the agent</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="More for this figure" title="More">' + ic('more') + '</button>';
+    if (reads.length === 1) figbar.querySelector('[data-extract]').addEventListener('click', reads[0].run);
+    else RowMenu.bind(figbar.querySelector('[data-extract]'), () => extractRows(el));
     RowMenu.bind(figbar.querySelector('[data-more]'), () => figureRows(el));
     place(figbar, el.getBoundingClientRect(), 420);
     place(figbar, el.getBoundingClientRect(), figbar.offsetWidth);

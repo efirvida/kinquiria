@@ -35,6 +35,7 @@ import { pdfOf, problemsOf, stateOf } from "./build";
 import { CitePopup } from "./CitePopup";
 import { ComparedText } from "./ComparedText";
 import type { Commented } from "./Compose";
+import { tiedCitation } from "./citations";
 import { Details, openPdf, type Subject, sourceOf } from "./Details";
 import {
   FirstUseNotice,
@@ -301,7 +302,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       write(row.name, false, kind !== "citation", typed.length, kind === "citation");
     else if (over === undefined)
       write(
-        row.insertion ?? "",
+        typed === undefined
+          ? tiedCitation(text.slice(0, editor.current?.offset() ?? 0), row.insertion ?? "")
+          : (row.insertion ?? ""),
         kind === "figure" || kind === "table",
         kind !== "citation" && kind !== "label",
         typed?.length,

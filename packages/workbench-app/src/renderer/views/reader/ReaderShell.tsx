@@ -304,7 +304,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     const at = asked.page === undefined ? undefined : Math.min(asked.page, lastPage);
     const text = at === undefined ? undefined : texts.get(at);
     if (at === undefined || text === undefined || asked.quote === undefined) return undefined;
-    const match = findPassage(text.text, asked.quote);
+    const match = findPassage(text, asked.quote);
     return match === undefined ? undefined : { page: at, match };
   }, [asked.page, asked.quote, lastPage, texts, scanned]);
   // It goes by itself after a while, or when a find starts, the page text is pressed, or the address changes.
@@ -782,8 +782,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           `${made.words.trim() || nameOn(made.page, made.rects)} (${title}, p. ${made.page})`,
         ),
     },
-    "-",
-    ...extractRows(made),
   ];
   const pageRows = (): readonly MenuRow[] => [
     {
@@ -841,7 +839,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           : annotation !== undefined
             ? noteRows(annotation)
             : object !== undefined
-              ? [...markRows(object), "-" as const, ...figureRows(object)]
+              ? [
+                  ...extractRows(object),
+                  "-" as const,
+                  ...markRows(object),
+                  "-" as const,
+                  ...figureRows(object),
+                ]
               : pageRows;
       setMenu({ label: t`Page`, at: { x, y }, rows });
     },
@@ -1071,6 +1075,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           name={nameOn(number, chosen.rects)}
           under={underOf(number, chosen.rects)}
           focused={chosen.focused === true}
+          extract={extractRows(chosen)}
           rows={() => figureRows(chosen)}
           onNote={() => noteOn(chosen)}
           onMark={() => void highlight(chosen)}

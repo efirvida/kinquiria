@@ -1,10 +1,11 @@
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import { checkedBy, checkTab } from "./check/check-tab.ts";
+import type { ManuscriptTemplate } from "./manuscriptTemplates.ts";
 
 /** The checks on a name typed for a new file or folder, or over an entry's own, before the server is asked. */
 
-export type NewKind = "file" | "folder";
+export type NewKind = "file" | "folder" | ManuscriptTemplate;
 
 export type NameCheck = { path: string } | { error: string };
 
@@ -18,7 +19,7 @@ export function checkName(typed: string, kind: NewKind, dir: string): NameCheck 
   if (name.includes("\0")) return { error: i18n._(msg`A name cannot contain a NUL character.`) };
   if (/^([/\\]|[A-Za-z]:)/.test(name))
     return { error: i18n._(msg`Use a name inside the project, not an absolute path.`) };
-  if (kind === "file" && name.includes("/"))
+  if (kind !== "folder" && name.includes("/"))
     return { error: i18n._(msg`A file name cannot contain /. Create the folder first.`) };
   const parts = name.split("/");
   if (parts.some((part) => part === ""))

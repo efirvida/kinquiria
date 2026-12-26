@@ -299,7 +299,7 @@
       if (bad) { input.value = bad; fail(why || `“${esc(bad)}” already exists in ${where ? where + '/' : 'the project'}.`); }
     }
     const here = () => { const r = $('[tabindex="0"]', tree), p = r ? r.dataset.path : ''; return p.includes('/') ? p.split('/')[0] : ''; };
-    const create = (kind, value, bad) => { const where = here(); field({ label: `${kind === 'folder' ? 'New folder' : 'New file'} in ${where ? where + '/' : 'the project'}`, value: value || '', where, bad, help: 'Enter to create, Esc to cancel', done: (v) => say(`${where ? where + '/' : ''}${v} was made`) }); };
+    const create = (kind, value, bad) => { const where = here(); field({ label: `${{ folder: 'New folder', manuscript: 'New manuscript' }[kind] || 'New file'} in ${where ? where + '/' : 'the project'}`, value: value || '', where, bad, help: 'Enter to create, Esc to cancel', done: (v) => say(`${where ? where + '/' : ''}${v} was made`) }); };
     const rename = (path, bad) => { const p = path.replace(/\/$/, ''), at = p.lastIndexOf('/'); field({ label: `Rename ${p.slice(at + 1)}`, value: p.slice(at + 1), where: at > 0 ? p.slice(0, at) : '', bad, help: 'Enter to rename, Esc to cancel', done: (v) => say(`Renamed to ${v}`) }); };
     const remove = (path, opt = {}) => {
       const folder = path.endsWith('/'), n = path.replace(/\/$/, '').split('/').pop();
@@ -317,7 +317,7 @@
     };
     context(tree, (target) => { const row = target.closest('[role=treeitem]'); return row && { rows: rowsFor(row.dataset.path), label: `${row.dataset.path}` }; });
 
-    popup($('#fx-new'), () => [{ label: 'New file…', icon: 'file-plus', run: () => create('file') }, { label: 'New folder…', icon: 'folder-plus', run: () => create('folder') }, '-', { label: 'New manuscript…', icon: 'file-text', say: 'Choose a template: article, report or thesis' }, { label: 'New notebook', icon: 'notebook', run: () => leave('Analysis', 'notebook.html') }, { label: 'Copy files into the project…', icon: 'upload' }], 'New');
+    popup($('#fx-new'), () => [{ label: 'New file…', icon: 'file-plus', run: () => create('file') }, { label: 'New folder…', icon: 'folder-plus', run: () => create('folder') }, '-', { label: 'New manuscript', icon: 'file-text', sub: ['Article…', 'Report…', 'Thesis…'].map((label) => ({ label, run: () => create('manuscript', 'main.tex') })) }, { label: 'New notebook', icon: 'notebook', run: () => leave('Analysis', 'notebook.html') }, { label: 'Copy files into the project…', icon: 'upload' }], 'New');
     popup($('#fx-side-more'), () => [{ label: 'Search in files…', icon: 'search', key: 'Ctrl+Shift+F', run: () => search() }, '-', { label: 'Only changed files', hint: '5', checked: onlyChanged, run: () => { onlyChanged = !onlyChanged; draw(); } }, { label: 'Hidden and generated files', checked: extra, run: () => { extra = !extra; draw(); } }, '-', { label: 'Fold all folders', run: () => { unfolded.clear(); draw(); } }, { label: 'Read the folder again', icon: 'refresh' }, { label: 'Check before submitting…', icon: 'list-checks', href: 'submission-check.html' }], 'More for files');
 
     /* Search in every text file of the project; its answers take the place of the tree. */
@@ -342,7 +342,7 @@
     /* The same field for a name that a viewer asks for (the label of a manuscript); `why` is the refusal of `bad` in words. */
     window.Files.field = field;
     /* By address, on every page of Files. */
-    SHARED['new-file'] = () => create('file', 'notes-b2.txt'); SHARED['new-folder'] = () => create('folder', 'photos'); SHARED['new-error'] = () => create('file', '', open.split('/').pop());
+    SHARED['new-file'] = () => create('file', 'notes-b2.txt'); SHARED['new-folder'] = () => create('folder', 'photos'); SHARED['new-manuscript'] = () => create('manuscript', 'main.tex'); SHARED['new-error'] = () => create('file', '', open.split('/').pop());
     SHARED.rename = () => rename(open); SHARED['rename-refused'] = () => rename('data/coupons.csv', 'spectrum-blocks.csv');
     SHARED['tree-menu'] = () => { const r = rowOf(open); contextAt(r, rowsFor(open), open); };
     SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
