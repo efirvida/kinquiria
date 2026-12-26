@@ -21,14 +21,39 @@ export const statedBy = (problem: Problem): string[] => [
   ...new Set(worksThat(problem, "poses").map(({ short }) => short)),
 ];
 
+/** A theme as a filter names it: two libraries can have one of the same id. */
+export const themeKey = ({ libraryId, id }: Problem["themes"][number]): string =>
+  `${libraryId}:${id}`;
+/** The themes of the works that state these problems, by name. */
+export const themesIn = (problems: readonly Problem[]): { key: string; name: string }[] =>
+  [...new Map(problems.flatMap(({ themes }) => themes).map((one) => [themeKey(one), one.name]))]
+    .map(([key, name]) => ({ key, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+/** What a work that solves a problem says is not known: the other problems it states, which the solution leaves open. */
+export const leftOpen = (
+  problems: readonly Problem[],
+  problem: Problem,
+  { ref }: Pick<Work, "ref">,
+): Problem[] =>
+  problems.filter(
+    (other) =>
+      other.id !== problem.id &&
+      !other.proposed &&
+      worksThat(other, "poses").some((work) => work.ref === ref),
+  );
+
 export const problemsShown = (
   problems: readonly Problem[],
   part: "kept" | "proposed",
   text: string,
+  theme = "",
 ): Problem[] => {
   const needle = text.trim().toLowerCase();
   return problems.filter(
-    ({ id, text, scope, proposed }) =>
-      proposed === (part === "proposed") && `${id} ${text} ${scope}`.toLowerCase().includes(needle),
+    ({ id, text, scope, proposed, themes }) =>
+      proposed === (part === "proposed") &&
+      (theme === "" || themes.some((one) => themeKey(one) === theme)) &&
+      `${id} ${text} ${scope}`.toLowerCase().includes(needle),
   );
 };

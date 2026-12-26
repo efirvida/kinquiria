@@ -69,6 +69,29 @@ test("a person writes an open problem with the words of a work, and adds a later
   expect(seen.errors).toEqual([]);
 });
 
+test("problems are filtered by the theme of the works that state them, and a solution leads to what it leaves open", async ({ page, app }) => {
+  await seedProblems(app);
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/ledger");
+  await openProblems(page);
+  const theme = page.getByRole("combobox", { name: "Theme" });
+  await theme.selectOption({ label: "Scarf repair" });
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("P-003");
+  await theme.selectOption({ label: "Fatigue of bonded joints" });
+  await page.getByRole("searchbox", { name: "Filter problems" }).fill("P-001");
+  await selectProblem(page, "P-001");
+  // The work that solves it states another one, which these filters do not show: following it clears them.
+  const solved = dock(page).getByRole("region", { name: "Later work" });
+  await expect(solved).toContainText("Leaves open");
+  await solved.getByRole("link", { name: "P-003" }).click();
+  await expect(dock(page).getByRole("region", { name: "Statement" })).toContainText("P-003");
+  await expect(rows(page)).toHaveCount(3);
+  await expect(theme).toHaveValue("");
+  expect(await serious(page)).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});
+
 test.describe("with an agent", () => {
   test.use({ agent: { each: ["ends soon"] } });
 

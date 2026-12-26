@@ -1,6 +1,8 @@
 /* Open problems (problems.html, ADR-0017): what the works of the library say is not known, and what later works did about it.
    No problem is called open or solved: the page says what was read and what was found, and the person judges.
    What the agent proposes is apart: it is drawn only when asked for, with its own mark, and is never counted with the rest.
+  The filter by theme shows the problems that works of the theme state. A work that solves one problem and states another is what
+   chains them: it is said under its words (Leaves open).
    States: #P-01 (or any problem), #none-selected, #proposed, #new, #new-work (a passage chosen), #edit, #look,
    #looking (the agent is reading), #empty. */
 (function () {
@@ -19,7 +21,7 @@
       poses: [['Moreau et al.', 2017, 'page 16', 'transfer to mixed mode has not been tested'], ['Haverkamp et al.', 2018, 'page 12', 'further work should calibrate and validate in different modes']],
       later: [['addresses', 'Okonkwo et al.', 2019, 'page 12', 'the mode I parameters reproduced two of three mixities'], ['addresses', 'Wang and Li', 2022, 'page 6', 'the calibration was repeated on mixed-mode bending specimens', true]] },
     { id: 'P-03', text: 'What the humidity of service does to the fatigue threshold', scope: 'Toughened epoxy, 23 to 60 °C',
-      poses: [['Nakamura et al.', 2020, 'page 15', 'data on aged specimens near the threshold are lacking']], later: [] }
+      poses: [['Duarte et al.', 2023, 'page 13', 'the model was not calibrated for humid air'], ['Nakamura et al.', 2020, 'page 15', 'data on aged specimens near the threshold are lacking']], later: [] }
   ];
   var PROPOSED = [
     { id: 'P-04', proposed: true, text: 'Why scarf repairs fail earlier when the spectrum has few large cycles', scope: 'Scarf repairs, block spectra', poses: [['Duarte et al.', 2023, 'page 13', 'the early failures under sparse overloads are not explained by the model']], later: [] },
@@ -41,6 +43,7 @@
   }
   function shown(p) {
     if (state.view === 'proposed' ? !p.proposed : p.proposed) return false;
+    if ($('theme').value && THEME[$('theme').value].indexOf(p.id) < 0) return false;
     return (p.id + ' ' + p.text + ' ' + p.scope).toLowerCase().indexOf($('find').value.trim().toLowerCase()) >= 0;
   }
   var tag = '<span class="tag tag-agent">Proposed by the agent</span>';
@@ -53,12 +56,18 @@
         '<td>' + n(p.poses.length, 'work', 'works') + '<span class="lg-prog">' + p.poses.map(function (s) { return s[0].split(' ')[0] + ' ' + s[1]; }).join(', ') + '</span></td><td>' + summary(p) + '</td></tr>';
     }).join('');
     var none = !rows.length;
-    $('problems').hidden = none; $('empty').hidden = !state.empty; $('none').hidden = !none || state.empty;
+    $('theme').hidden = state.empty; $('problems').hidden = none; $('empty').hidden = !state.empty; $('none').hidden = !none || state.empty;
     $('count').textContent = state.empty ? '' : n(rows.length, 'problem', 'problems');
     document.querySelectorAll('.tree-row').forEach(function (row) { var on = row.dataset.show === state.view; row.setAttribute('aria-selected', on); row.tabIndex = on ? 0 : -1; if (row.dataset.show === 'problems' || row.dataset.show === 'proposed') row.querySelector('.badge-count').textContent = all().filter(function (p) { return !!p.proposed === (row.dataset.show === 'proposed'); }).length; });
   }
-  function passage(s, proposed) {
-    return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + (proposed ? tag + '<div class="card-actions"><button class="btn btn-sm" type="button" data-link="keep">Keep</button><button class="btn btn-sm btn-ghost" type="button" data-link="discard">Discard</button></div>' : '') + '</div>';
+  /* What a work that solves a problem says is not known: the problem it leaves, which is one of the list. */
+  var THEME = { 'Fatigue of bonded joints': ['P-01', 'P-02', 'P-03'], 'Scarf repair': ['P-04'] };
+  function leaves(p, s) {
+    var open = PROBLEMS.filter(function (o) { return o !== p && o.poses.some(function (w) { return w[0] === s[0] && w[1] === s[1]; }); });
+    return open.length ? '<p class="meta">Leaves open ' + open.map(function (o) { return '<a href="#' + o.id + '" title="' + o.text + '">' + o.id + '</a>'; }).join(', ') + '</p>' : '';
+  }
+  function passage(s, proposed, p) {
+    return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + (p ? leaves(p, s) : '') + (proposed ? tag + '<div class="card-actions"><button class="btn btn-sm" type="button" data-link="keep">Keep</button><button class="btn btn-sm btn-ghost" type="button" data-link="discard">Discard</button></div>' : '') + '</div>';
   }
   function detail() {
     var p = find(state.selected);
@@ -67,7 +76,7 @@
     var item = function (glyph, name, attr) { return '<button class="menu-item" type="button" role="menuitem" ' + attr + '>' + icon(glyph) + '<span class="grow">' + name + '</span></button>'; };
     var groups = KINDS.map(function (k) {
       var works = later(p, k[0], true);
-      return works.length ? '<h3 class="lg-rel">' + k[1] + '<span class="meta tnum">' + later(p, k[0]).length + '</span></h3>' + works.map(function (w) { return passage(w.slice(1), w[5]); }).join('') : '';
+      return works.length ? '<h3 class="lg-rel">' + k[1] + '<span class="meta tnum">' + later(p, k[0]).length + '</span></h3>' + works.map(function (w) { return passage(w.slice(1), w[5], k[0] === 'resolves' ? p : null); }).join('') : '';
     }).join('');
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + p.id + '</span><span class="grow"></span>' + (p.proposed ? '' : '<div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Problem options" title="Problem options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Problem options" hidden>' +
@@ -94,7 +103,8 @@
   $('empty-new').addEventListener('click', function () { openEdit(); });
   $('l-go').addEventListener('click', function () { look.close(); looking(); });
   $('find').addEventListener('input', refresh);
-  $('none-clear').addEventListener('click', function () { $('find').value = ''; refresh(); });
+  $('theme').addEventListener('change', refresh);
+  $('none-clear').addEventListener('click', function () { $('find').value = ''; $('theme').value = ''; refresh(); });
   /* The window of a problem: the works it has, and each one that is added says what it does about the problem. */
   var SAYS = ['Says it is not known', 'Says it solves it', 'Disputes a solution', 'Works on it', 'Says it is still not known'];
   var works = [];

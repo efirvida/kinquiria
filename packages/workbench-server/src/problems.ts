@@ -32,6 +32,10 @@ export function createProblems(options: {
     target: { id: string },
   ) => { ref: string; title?: string };
   readonly shortName: (ref: string) => string | undefined;
+  /** The themes of a library's works, by reference. */
+  readonly themes: (
+    library: LedgerLibrary,
+  ) => ReadonlyMap<string, readonly { readonly id: string; readonly name: string }[]>;
   readonly passages: (notes: readonly string[]) => Promise<readonly Passage[]>;
   readonly look: (root: string) => (link: CheckableLink) => Promise<CheckRecord>;
 }) {
@@ -58,12 +62,27 @@ export function createProblems(options: {
 
   return {
     async list(): Promise<Listed> {
+      const themed = new Map<string, ReturnType<typeof options.themes>>();
+      const themesOf = (library: LedgerLibrary, refs: readonly string[]) => {
+        const known = themed.get(library.id) ?? options.themes(library);
+        themed.set(library.id, known);
+        const found = new Map(
+          refs.flatMap((ref) => known.get(ref) ?? []).map((one) => [one.id, one]),
+        );
+        return [...found.values()].map((one) => ({ libraryId: library.id, ...one }));
+      };
       return (await all())
         .map(({ library, problem: { id, text, scope, proposed, links } }) => ({
           id,
           text,
           scope,
           proposed,
+          themes: themesOf(
+            library,
+            links.flatMap(({ relation, target }) =>
+              relation === "poses" ? options.referenceOf(library, target).ref : [],
+            ),
+          ),
           works: links.map(({ id, relation, target, locator, found, proposed, retracted }) => {
             const { ref, title } = options.referenceOf(library, target);
             const page = locator.selectors.flatMap((one) =>

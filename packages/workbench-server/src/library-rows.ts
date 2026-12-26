@@ -98,6 +98,20 @@ export const themeRefs = (root: string, themeId: string): ReadonlySet<string> =>
       .map((assignment) => assignment.ref),
   );
 
+/** The themes of each reference that has one. */
+export function themesByRef(
+  root: string,
+): ReadonlyMap<string, readonly { readonly id: string; readonly name: string }[]> {
+  const { themes, assignments } = readTaxonomy(root);
+  const names = new Map(themes.map(({ id, label }) => [id, label]));
+  const found = new Map<string, { id: string; name: string }[]>();
+  for (const { ref, themeId } of assignments) {
+    const name = names.get(themeId);
+    if (name !== undefined) found.set(ref, [...(found.get(ref) ?? []), { id: themeId, name }]);
+  }
+  return found;
+}
+
 export interface Narrowing {
   readonly facts: ReadonlyMap<string, RowFacts>;
   /** How many claims rest on each reference, by qualified ref. */

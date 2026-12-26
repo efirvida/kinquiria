@@ -5084,6 +5084,10 @@ msgstr "All projects"
 msgid "all the themes"
 msgstr "all the themes"
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "All themes"
+msgstr "All themes"
+
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "All values"
 msgstr "All values"
@@ -12164,6 +12168,10 @@ msgstr "Leave out…"
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Leave the cell"
 msgstr "Leave the cell"
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Leaves open"
+msgstr "Leaves open"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Left out by the limits"
@@ -22763,6 +22771,7 @@ msgstr "Their works give the same ORCID."
 
 #: src/renderer/ui/ThemeMenu.tsx
 #: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/GraphCanvas.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/Taxonomy.tsx

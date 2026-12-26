@@ -11,13 +11,13 @@ type Says = readonly [relation: Relation, work: number, long?: boolean];
 interface Seeded { readonly text: string; readonly scope: string; readonly works: readonly Says[]; readonly later?: readonly Says[] }
 /** problems.html: three problems a person kept, one of them with a work the agent proposes, and three proposed ones. */
 const KEPT: readonly Seeded[] = [
-  { text: "How the thickness of the bond line changes the life of a joint under variable loading", scope: "Single-lap joints, toughened epoxy, block spectra", works: [["poses", 1], ["resolves", 2], ["disputes", 3], ["reaffirms", 4]] },
+  { text: "How the thickness of the bond line changes the life of a joint under variable loading", scope: "Single-lap joints, toughened epoxy, block spectra", works: [["poses", 1], ["resolves", 3], ["disputes", 2], ["reaffirms", 4]] },
   { text: "Whether parameters calibrated in mode I hold in mixed-mode fatigue", scope: "Cohesive-zone models of bonded laminates", works: [["poses", 1], ["poses", 2], ["addresses", 3]], later: [["addresses", 4]] },
-  { text: "What the humidity of service does to the fatigue threshold", scope: "Toughened epoxy, 23 to 60 °C", works: [["poses", 4]] },
+  { text: "What the humidity of service does to the fatigue threshold", scope: "Toughened epoxy, 23 to 60 °C", works: [["poses", 3], ["poses", 4]] },
 ];
 const PROPOSED: readonly Seeded[] = [
-  { text: "Why scarf repairs fail earlier when the spectrum has few large cycles", scope: "Scarf repairs, block spectra", works: [["poses", 2]] },
-  { text: "Which counting method suits joints whose stiffness falls during the test", scope: "Not stated in the source", works: [["poses", 3], ["addresses", 2]] },
+  { text: "Why scarf repairs fail earlier when the spectrum has few large cycles", scope: "Scarf repairs, block spectra", works: [["poses", 3]] },
+  { text: "Which counting method suits joints whose stiffness falls during the test", scope: "Not stated in the source", works: [["poses", 2], ["addresses", 3]] },
   { text: "Whether machine-learned S–N curves hold outside the tests they were fitted to", scope: "Adhesive joints", works: [["poses", 4]] },
 ];
 
@@ -31,7 +31,7 @@ const PEOPLE = {
   "Haverkamp et al.": ["Haverkamp, J.", "Vos, E.", "Smit, W."],
 } as const;
 type Who = keyof typeof PEOPLE;
-const AT_REST: readonly Who[] = ["Okonkwo et al.", "Duarte et al.", "Wang and Li", "Nakamura et al."];
+const AT_REST: readonly Who[] = ["Okonkwo et al.", "Wang and Li", "Duarte et al.", "Nakamura et al."];
 async function nameWorks(app: LibraryApp, works: readonly Who[]): Promise<void> {
   for (const [index, who] of works.entries())
     await app.call("library.source.edit", { qualifiedRef: `thesis:S-000${index + 1}`, fields: { authors: [...PEOPLE[who]] } });
@@ -49,6 +49,10 @@ const propose = (app: LibraryApp, works: readonly Says[], about: { text: string;
     { model: "test" },
   );
 export async function seedProblems(app: LibraryApp): Promise<void> {
+  for (const [label, works] of [["Fatigue of bonded joints", [1, 4]], ["Scarf repair", [3]]] as const) {
+    const { themeId } = (await app.call("taxonomy.theme.save", { theme: { label, definition: label } })) as { themeId: string };
+    for (const work of works) await app.call("taxonomy.assign.add", { ref: `thesis:S-000${work}`, themeId });
+  }
   for (const { text, scope, works, later } of KEPT) {
     const { id } = await propose(app, works, { text, scope });
     await app.call("problems.keep", { id });

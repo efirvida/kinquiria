@@ -5084,6 +5084,10 @@ msgstr ""
 msgid "all the themes"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "All themes"
+msgstr ""
+
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "All values"
 msgstr ""
@@ -12163,6 +12167,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Leave the cell"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Leaves open"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -22763,6 +22771,7 @@ msgstr ""
 
 #: src/renderer/ui/ThemeMenu.tsx
 #: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/GraphCanvas.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/Taxonomy.tsx

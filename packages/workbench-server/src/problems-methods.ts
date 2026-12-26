@@ -19,6 +19,8 @@ export const PROBLEMS_METHODS = {
           text: str(),
           scope: str(),
           proposed: bool(),
+          /** The themes of the works that state it: a problem has none of its own. */
+          themes: array(object({ libraryId: nonEmpty(), id: nonEmpty(), name: str() })),
           works: array(
             object(
               {

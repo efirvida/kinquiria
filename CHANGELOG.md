@@ -46,7 +46,7 @@ No version has been released yet: everything below is in the source and will be 
 
 ### Claims and writing
 
-- Claims with the evidence for and against them and the checks that were run, and open problems beside them.
+- Claims with the evidence for and against them and the checks that were run, and open problems beside them; the problems can be filtered by theme, and a work that solves one says which others it leaves open.
 - A LaTeX editor with the PDF beside it, SyncTeX in both directions, citations, values and figures taken from the project,
   comments, notes only for you, tracked changes and versions. A new manuscript begins from an article, a report or a thesis.
 - The manuscript as one `.tex` for the journal, in a folder with its bibliography, its figures and its styles, which builds

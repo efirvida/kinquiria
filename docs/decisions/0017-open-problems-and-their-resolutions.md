@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted (built in part, 2026-12-25). History: Proposed (no spike run); Accepted as intent (2026-12-10, acceptance review)
-**Implementation:** built in part. Built: the record kinds `problem` and `problem-link` with the relations `poses`, `reaffirms`, `addresses`, `resolves` and `disputes`, each link with its passage and its locator check (`packages/ledger/src/problems.ts`); what the agent proposes waits outside the ledger until a person keeps it (`problems_propose`, `packages/harness/src/problem-proposals.ts`); the server methods `problems.*` and the task that reads the library (`packages/workbench-server/src/problems.ts`); the page, beside the claims (`docs/design/mockups/problems.html`, `views/ledger/Problems.tsx`), which counts later works in words and stores no `open`/`solved` state. Not built: the relation `opens`; the filter by theme in the page (the agent can be asked about one theme); the check that a `resolves` or `disputes` link says what it claims (only the passage is checked); the case family that measures the proposals. The trial of option D was done once on 2026-12-25 on a demonstration library: every proposal rested on its passage, and nine of twelve problems were missed, which the page says before the agent is asked.
+**Implementation:** built in part. Built: the record kinds `problem` and `problem-link` with the relations `poses`, `reaffirms`, `addresses`, `resolves` and `disputes`, each link with its passage and its locator check (`packages/ledger/src/problems.ts`); what the agent proposes waits outside the ledger until a person keeps it (`problems_propose`, `packages/harness/src/problem-proposals.ts`); the server methods `problems.*` and the task that reads the library (`packages/workbench-server/src/problems.ts`); the page, beside the claims (`docs/design/mockups/problems.html`, `views/ledger/Problems.tsx`), which counts later works in words and stores no `open`/`solved` state. The page filters by the themes of the works that state a problem, and says under a work that solves one problem which others that work states (amendment of 2026-12-26). Not built: the check that a `resolves` or `disputes` link says what it claims (only the passage is checked); the case family that measures the proposals. The trial of option D was done once on 2026-12-25 on a demonstration library: every proposal rested on its passage, and nine of twelve problems were missed, which the page says before the agent is asked.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0010](0010-acquisition-and-enrichment.md) decision 8; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0016](0016-ledger-and-code-harness.md); classification epic #162, cases #164, spike #165, taxonomy #174, assignments #175
 
@@ -179,3 +179,12 @@ Four constraints carry the weight:
 4. The Option D spike on one real theme of the maintainer's library comes first and its result is written here.
 
 Accepted here means the design intent is accepted (README of this folder). By the maintainer's decision of 2026-12-10 ([ADR-0066](0066-first-version-scope.md), amendment of that date) the first version is released only when every accepted record is implemented: what this record lists as not built is work of the first version, done after the journey of ADR-0066 works.
+
+## Amendment (2026-12-26): what a solution leaves open is read, not recorded
+
+`opens` is not a relation that a person or the agent writes. A work that resolves one problem and poses another already has
+both links, each with its passage, and they say the same thing. The page reads the chain from them: under a work that says it
+solves a problem, it names the other kept problems that the same work states ("Leaves open P-003"), and each one leads to it.
+A third record would repeat the two, and could contradict them when one is withdrawn.
+
+A problem has no theme of its own either. The filter by theme shows the problems stated by works of that theme.

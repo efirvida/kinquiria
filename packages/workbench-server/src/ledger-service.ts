@@ -43,6 +43,7 @@ import {
 import { LibraryCatalog } from "@kinquiria/library";
 import { MethodError, refusal } from "./errors.js";
 import type { KeptFile } from "./kq-artifacts.js";
+import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
 import { createProblems } from "./problems.js";
 
@@ -412,6 +413,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       by,
       referenceOf,
       shortName: (ref) => options.shortName?.(ref),
+      themes: ({ root }) => themesByRef(root),
       passages: async (notes) => {
         const passages = await options.passages();
         return notes.map((note) => passageOf(note, passages));

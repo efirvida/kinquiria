@@ -48,6 +48,7 @@ test("a problem is written from a passage, a later work is added, and both open 
         id,
         ...words,
         proposed: false,
+        themes: [],
         works: [
           {
             relation: "poses",
@@ -63,6 +64,16 @@ test("a problem is written from a passage, a later work is added, and both open 
         ],
       },
     );
+    // The themes of a problem are those of the works that state it, not those of the later ones.
+    const theme = async (label: string, ref: string) => {
+      const { themeId } = await call("taxonomy.theme.save", {
+        theme: { label, definition: `What is about ${label}` },
+      });
+      await call("taxonomy.assign.add", { ref, themeId });
+      return { libraryId: "thesis", id: themeId, name: label };
+    };
+    const waves = await theme("Waves", "thesis:S-0001");
+    await theme("Solvers", "thesis:S-0002");
     const later = await markPassage(h, SECOND, { qualifiedRef: "thesis:S-0002" });
     await call("problems.save", {
       id,
@@ -72,6 +83,7 @@ test("a problem is written from a passage, a later work is added, and both open 
     });
     const [changed] = await list(h);
     assert.equal(changed?.scope, "Thick plates");
+    assert.deepEqual(changed?.themes, [waves]);
     assert.deepEqual(changed?.works.map((one) => one.relation).sort(), ["poses", "resolves"]);
     // The note cannot go while the problem rests on it.
     assert.equal(errorOf(await raw("annotations.delete", { id: stated.id })).code, "rejected");

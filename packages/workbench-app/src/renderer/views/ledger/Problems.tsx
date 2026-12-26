@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, useState } from "react";
+import { Fragment, type KeyboardEvent, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { goQuestion, HREF } from "../../route";
 import { AgentButton, Reason } from "../../ui/AgentModel";
@@ -13,10 +13,12 @@ import type { ProblemsShown } from "./LedgerSidePanel";
 import { LookForProblems, useReadable } from "./ProblemDialogs";
 import {
   LATER,
+  leftOpen,
   type Problem,
   type ProblemList,
   problemsShown,
   statedBy,
+  themesIn,
   type Work,
   worksThat,
 } from "./problems-model";
@@ -124,10 +126,15 @@ function ProblemsTable({
 function WorkItem({
   work,
   waiting,
+  leaves = [],
   busy,
+  onOpen,
   onDecide,
 }: {
   work: Work;
+  /** The problems this solution leaves open. */
+  leaves?: readonly Problem[];
+  onOpen(id: string): void;
   /** The agent proposes it for a problem that is kept: the person decides it alone. */
   waiting: boolean;
   busy: boolean;
@@ -151,6 +158,26 @@ function WorkItem({
           <Icon name="alert" />
           {t`Not found`}
         </span>
+      )}
+      {leaves.length > 0 && (
+        <p className="meta">
+          {t`Leaves open`}{" "}
+          {leaves.map(({ id, text }, at) => (
+            <Fragment key={id}>
+              {at > 0 && ", "}
+              <a
+                href={HREF.ledger}
+                title={text}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpen(id);
+                }}
+              >
+                {id}
+              </a>
+            </Fragment>
+          ))}
+        </p>
       )}
       {waiting && (
         <>
@@ -181,10 +208,14 @@ function WorkItem({
 
 function ProblemPanel({
   problem,
+  problems,
   looking,
+  onOpen,
   onEdit,
 }: {
   problem: Problem;
+  problems: readonly Problem[];
+  onOpen(id: string): void;
   looking: boolean;
   onEdit(adding: boolean): void;
 }) {
@@ -217,6 +248,8 @@ function ProblemPanel({
         key={work.id}
         work={work}
         waiting={work.proposed && !proposed}
+        leaves={work.relation === "resolves" ? leftOpen(problems, problem, work) : []}
+        onOpen={onOpen}
         busy={busy}
         onDecide={(keep) => decide(keep, work.id)}
       />
@@ -369,11 +402,15 @@ export function Problems({
 }) {
   const { t } = useLingui();
   const [text, setText] = useState("");
+  const [theme, setTheme] = useState("");
   const [dock, setDock] = useState<DockTab>("claim");
   const [asking, setAsking] = useState(false);
   const problems = list?.problems ?? [];
   const looking = list?.looking === true;
-  const rows = problemsShown(problems, part, text);
+  const themes = themesIn(problems);
+  // A theme that no problem has any more is no filter.
+  const about = themes.some(({ key }) => key === theme) ? theme : "";
+  const rows = problemsShown(problems, part, text, about);
   const none = problemsShown(problems, part, "").length === 0;
   const problem = rows.find(({ id }) => id === selected);
   return (
@@ -392,6 +429,21 @@ export function Problems({
               onChange={(event) => setText(event.target.value)}
             />
           </div>
+          {themes.length > 0 && (
+            <select
+              className="select"
+              aria-label={t`Theme`}
+              value={about}
+              onChange={(event) => setTheme(event.target.value)}
+            >
+              <option value="">{t`All themes`}</option>
+              {themes.map(({ key, name }) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
           <span className="grow" />
           <span className="meta tnum" role="status">
             {!none && plural(rows.length, { one: "# problem", other: "# problems" })}
@@ -463,7 +515,14 @@ export function Problems({
               {rows.length === 0 && (
                 <div className="lg-empty">
                   <p>{t`No problem matches this filter.`}</p>
-                  <button className="btn btn-sm" type="button" onClick={() => setText("")}>
+                  <button
+                    className="btn btn-sm"
+                    type="button"
+                    onClick={() => {
+                      setText("");
+                      setTheme("");
+                    }}
+                  >
                     {t`Clear the filter`}
                   </button>
                 </div>
@@ -492,7 +551,14 @@ export function Problems({
           <ProblemPanel
             key={problem.id}
             problem={problem}
+            problems={problems}
             looking={looking}
+            onOpen={(id) => {
+              // It may not be in what the filters show.
+              setText("");
+              setTheme("");
+              onSelect(id);
+            }}
             onEdit={(adding) => onEdit(problem, adding)}
           />
         )}
