@@ -191,8 +191,11 @@ test("source credentials: every declared name, owner-only storage, named environ
     assert.equal(result.credentials.length, CREDENTIAL_NAMES.length);
     assert.ok(result.credentials.every((c: { set: boolean }) => c.set));
     const path = join(root, "user", "secrets", "credentials.json");
-    assert.equal(statSync(path).mode & 0o777, 0o600);
-    assert.equal(statSync(join(root, "user", "secrets")).mode & 0o777, 0o700);
+    // Windows has no such modes.
+    if (process.platform !== "win32") {
+      assert.equal(statSync(path).mode & 0o777, 0o600);
+      assert.equal(statSync(join(root, "user", "secrets")).mode & 0o777, 0o700);
+    }
     await call("sources.credentials.set", {
       name: "SCOPUS_API_KEY",
       credential: { kind: "environment", name: "TEST_SOURCE" },

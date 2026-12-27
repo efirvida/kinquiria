@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { DelegationService } from "./delegation/service.js";
 import { lensBrief, loadLenses } from "./index.js";
+import { LENS_DIRECTORY } from "./lenses.js";
 
-const DIR = new URL("../lenses/", import.meta.url).pathname;
+const DIR = LENS_DIRECTORY;
 
 describe("review lenses (#10)", () => {
   it("the packaged lenses are valid, versioned and name their check dimension", () => {

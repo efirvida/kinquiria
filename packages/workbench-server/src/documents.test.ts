@@ -265,7 +265,10 @@ test("write keeps the file's mode", async () =>
   withProject(async ({ dir, docs }) => {
     await writeFile(join(dir, "run.sh"), "old", { mode: 0o755 });
     await docs.write({ path: "run.sh", baseRevision: sha("old"), text: "new" });
-    assert.equal((await stat(join(dir, "run.sh"))).mode & 0o777, 0o755);
+    // Windows has no such modes.
+    if (process.platform !== "win32") {
+      assert.equal((await stat(join(dir, "run.sh"))).mode & 0o777, 0o755);
+    }
   }));
 
 test("atomicity: a failure between the temporary file and the rename leaves the old file and no temporary", async () =>

@@ -71,7 +71,7 @@ describe("credentialAction", () => {
     );
     assert.equal(result.status.find((s) => s.name === "IEEE_XPLORE_API_KEY")?.source, "file");
     assert.equal(JSON.stringify(result).includes(SECRET), false);
-    assert.equal(statSync(credentialsPath).mode & 0o077, 0);
+    if (process.platform !== "win32") assert.equal(statSync(credentialsPath).mode & 0o077, 0);
     assert.equal(JSON.parse(readFileSync(credentialsPath, "utf8")).IEEE_XPLORE_API_KEY, SECRET);
   });
 

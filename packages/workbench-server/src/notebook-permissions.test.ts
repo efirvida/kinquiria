@@ -45,7 +45,10 @@ describe("the remembered notebook permissions", () => {
       ],
     );
     assert.equal(store.allows("edit", "zzz.ipynb"), true, "project covers every notebook");
-    assert.equal(statSync(join(dir, "config", "notebook-permissions.json")).mode & 0o777, 0o600);
+    // Windows has no such modes.
+    if (process.platform !== "win32") {
+      assert.equal(statSync(join(dir, "config", "notebook-permissions.json")).mode & 0o777, 0o600);
+    }
     assert.match(
       readFileSync(layoutPath(join(dir, "project"), "notebookPermissions"), "utf8"),
       /a\.ipynb/,
