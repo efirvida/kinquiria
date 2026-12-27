@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -7,7 +7,7 @@ import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
 import { makeProject } from "./project-folder.ts";
 
 function setup(t: import("node:test").TestContext) {
-  const root = mkdtempSync(join(tmpdir(), "gs-project-boundary-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-project-boundary-")));
   const history = join(root, "user", "projects.json");
   const registry = join(root, "user", "libraries.json");
   const a = join(root, "A");

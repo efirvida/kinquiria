@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,7 +11,7 @@ import {
 import { createProjectCache } from "../src/renderer/bridge/project-cache.ts";
 
 test("real public RPC preparation serves screen reads/revisits and refreshes after keyword, saved-search and library-path mutations", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "gs-cache-rpc-"));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "gs-cache-rpc-")));
   t.after(() => rm(root, { recursive: true, force: true }));
   const fixture = await createFixtureProject(root, { now: () => new Date("2026-10-25T00:00:00Z") });
   const server = createWorkbenchServer({

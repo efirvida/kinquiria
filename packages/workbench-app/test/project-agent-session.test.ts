@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -15,7 +15,7 @@ interface Transcript {
 }
 
 test("A/B/A switches flush and recover separate public agent sessions and restored prompt context", async (t) => {
-  const root = mkdtempSync(join(tmpdir(), "gs-project-agent-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-project-agent-")));
   const a = join(root, "A");
   const b = join(root, "B");
   makeProject(a);

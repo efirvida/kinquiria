@@ -24,7 +24,7 @@ import {
 } from "../src/main/project-lifecycle.ts";
 
 async function fixture(t: import("node:test").TestContext) {
-  const root = mkdtempSync(join(tmpdir(), "gs-project-test-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-project-test-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const history = join(root, "user", "projects.json");
   const registry = join(root, "user", "libraries.json");
@@ -593,7 +593,7 @@ test("a project that changes while it is prepared is prepared again, a few times
 });
 
 test("the history file keeps to the data folder, not the configuration one, which a reset may delete", (t) => {
-  const home = mkdtempSync(join(tmpdir(), "gs-home-"));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "gs-home-")));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   assert.equal(
     projectHistoryPath({}, "/x", home),
@@ -658,7 +658,7 @@ test("the list of recent projects says when each was last open and what it held 
 });
 
 test("a list of recent projects written before this, with names and paths only, is still read", async (t) => {
-  const root = mkdtempSync(join(tmpdir(), "gs-old-history-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-old-history-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const history = join(root, "projects.json");
   const old = { path: join(root, "Old"), name: "Old" };
