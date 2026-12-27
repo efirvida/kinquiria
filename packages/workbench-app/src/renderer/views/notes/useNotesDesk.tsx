@@ -24,7 +24,7 @@ type Asked =
   | { readonly kind: "tag"; readonly notes: readonly NoteEntry[] };
 
 const subjectOf = (
-  { path, title, uses, map, place, tags }: NoteEntry,
+  { path, title, uses, map, place, tags, insert }: NoteEntry,
   suggestions: TagSuggestions,
 ): NoteSubject => ({
   path,
@@ -33,6 +33,7 @@ const subjectOf = (
   map,
   passage: place?.ref !== undefined && place.page !== undefined,
   onSource: place?.ref !== undefined,
+  insert,
   tag: ownTag(tags, suggestions),
 });
 

@@ -861,6 +861,9 @@ test("every method's real response and every emitted event pass the protocol val
           '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><path d="M0 0h4"/></svg>',
         );
         await exercise("figures.panel", { path: drawing });
+        await exercise("manuscript.file.keep", { path: drawing });
+        await exercise("manuscript.references", { type: "figure" });
+        await exercise("notes.list", {});
         const composed = (await exercise("figures.create", {
           name: "Life",
           pictures: [drawing],

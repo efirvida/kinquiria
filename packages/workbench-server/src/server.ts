@@ -1799,6 +1799,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         const { value } = await ownValue(options.projectDir, params);
         return saidOf(options.projectDir, value, library.citable());
       }),
+    "manuscript.file.keep": (params) => manuscript.keepFile(params),
     "manuscript.value.keep": (params) =>
       domainAsync(async () => {
         const { result, value } = await ownValue(options.projectDir, params);

@@ -164,6 +164,7 @@
     const list = [];
     if (!inMap) list.push({ label: 'Open in map', icon: 'network', href: 'map.html#note=' + note.id });
     list.push({ label: 'Make a claim from it…', icon: 'target', run: () => claimFrom(note) });
+    list.push({ label: 'Put in the manuscript…', icon: 'file-text', href: 'files-manuscript.html#insert-note' });
     list.push({ label: 'Copy link', icon: 'link' });
     if (own) list.push({ label: 'Add “' + own.label + '” to the vocabulary…', icon: 'tag', run: () => offerTag(own.label) });
     list.push('-');

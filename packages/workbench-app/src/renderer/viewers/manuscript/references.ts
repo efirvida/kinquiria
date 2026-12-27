@@ -1,8 +1,9 @@
-import { type Insertion, writeInsertion, writeMacro } from "@kinquiria/formats";
+import { type Insertion, texEscape, writeInsertion, writeMacro } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import type { IconName } from "../../ui/Icon";
+import { baseName } from "../../ui/paths.ts";
 import type { Retraction } from "../../ui/RetractionMark.tsx";
 
 /**
@@ -10,9 +11,7 @@ import type { Retraction } from "../../ui/RetractionMark.tsx";
  * others), from what `manuscript.references` lists. Nothing is decided here: whether a row can go in is the server's answer, from
  * the check the build makes, and the text it writes is `@kinquiria/formats`', the module the build's scanner shares.
  */
-export type PickerKind = "figure" | "table" | "value" | "passage";
-/** What the completion offers beside those: a note is written by its command, and has no window of its own. */
-export type ListedKind = PickerKind | "note";
+export type PickerKind = "figure" | "table" | "value" | "passage" | "note";
 
 type Result = Methods["manuscript.references"]["result"];
 type Kept =
@@ -43,12 +42,15 @@ export interface RowView {
 
 /** The figure of a paper that a table was read from, when it was. */
 const estimateOf = (row: Kept) => ("estimate" in row ? row.estimate : undefined);
+/** The figure or the table of a paper that this one is from. */
+const paperOf = (row: Kept) => estimateOf(row) ?? ("printed" in row ? row.printed : undefined);
 
-/** "fatigue-sn-fit.ipynb, cell 5", or "Figure 5, Wang and Li 2022" */
+/** "fatigue-sn-fit.ipynb, cell 5", "Figure 5, Wang and Li 2022" or "life.csv" */
 export function madeBy(row: Kept): string {
-  const estimate = estimateOf(row);
-  if (estimate !== undefined) return estimate.from;
-  if ("composed" in row && row.composed !== undefined) return row.composed.split("/").at(-1) ?? "";
+  const paper = paperOf(row);
+  if (paper !== undefined) return paper.from;
+  const file = row.composed ?? row.file;
+  if (file !== undefined) return baseName(file);
   const notebook = row.notebook?.split("/").at(-1);
   const cell = row.cellNumber;
   if (notebook === undefined) return "";
@@ -101,6 +103,8 @@ export function whyNot(row: Kept): string | undefined {
     case "kept":
       return undefined;
     case "changed":
+      if (row.file !== undefined)
+        return i18n._(msg`It changed since it was kept. Put it in again from its file`);
       return estimateOf(row) === undefined
         ? i18n._(msg`It changed since it was kept. Keep it again in the notebook`)
         : i18n._(msg`It changed since it was kept. Put it in again from its chart`);
@@ -133,7 +137,7 @@ function keptRow(kind: "figure" | "table", row: Kept): RowView {
     kind === "figure" && row.format === "svg"
       ? i18n._(msg`An SVG file: the build makes an image of it at 300 ppi`)
       : undefined;
-  const credit = estimateOf(row)?.credit;
+  const credit = paperOf(row)?.credit;
   const insertion: Insertion =
     kind === "table" && credit !== undefined ? { kind, id: row.id, credit } : { kind, id: row.id };
   return {
@@ -208,7 +212,7 @@ export function choicesOf(result: Result): readonly RowView[] {
         return result.notes.map((row) => ({
           key: row.id,
           name: row.id,
-          icon: "file-text",
+          icon: "sticky-note",
           title: row.title,
           meta: row.by === "agent" ? i18n._(msg`An answer of the agent`) : i18n._(msg`Your note`),
           ...(row.insertable
@@ -234,6 +238,10 @@ export function choicesOf(result: Result): readonly RowView[] {
   })();
   return offered(rows);
 }
+
+/** The words of a passage between quotation marks, and its citation after them. */
+export const quotation = (words: string, insertion: string): string =>
+  `\`\`${texEscape(words.replace(/\s+/g, " "))}''~${insertion}`;
 
 /** The text a row is found by: everything it shows, lower-cased. */
 export const haystack = (row: RowView): string =>

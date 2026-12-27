@@ -7,7 +7,7 @@ import type { HostApi } from "../types";
 import { type CiteOption, citeOption } from "./citations";
 import type { InsertKind } from "./InsertDialog";
 import { windowsFor } from "./insertKinds";
-import { choicesOf, filtered, type ListedKind, type PickerKind, type RowView } from "./references";
+import { choicesOf, filtered, type PickerKind, type RowView } from "./references";
 import { typedCommand } from "./typedCommand";
 
 interface Open {
@@ -26,7 +26,7 @@ interface Open {
 }
 
 /** What each `kq` macro completes: the types of reference it takes (`kqcaption` takes the title of a figure or of a table). */
-const KQ_LISTS: Record<string, readonly ListedKind[]> = {
+const KQ_LISTS: Record<string, readonly PickerKind[]> = {
   kqfigure: ["figure"],
   kqtable: ["table"],
   kqcaption: ["figure", "table"],
@@ -34,12 +34,12 @@ const KQ_LISTS: Record<string, readonly ListedKind[]> = {
   kqcite: ["passage"],
   kqnote: ["note"],
 };
-const ICONS: Record<ListedKind, IconName> = {
+const ICONS: Record<PickerKind, IconName> = {
   figure: "image",
   table: "table",
   value: "list-checks",
   passage: "text-quote",
-  note: "file-text",
+  note: "sticky-note",
 };
 
 /** One row of a `kq` list: the id and, at the end, the value or the title; why it cannot go in, for one that cannot. */
@@ -174,8 +174,8 @@ export function useCompletions(
             macro.macro,
             ICONS[kinds[0] ?? "figure"],
             filtered(rows, macro.query).map(kqOption),
-            // A caption is of a figure or of a table: there is not one window for both. A note has none.
-            kinds.length === 1 ? kinds.filter((kind): kind is PickerKind => kind !== "note") : [],
+            // A caption is of a figure or of a table: there is not one window for both.
+            kinds.length === 1 ? kinds : [],
           ),
         failed,
       );

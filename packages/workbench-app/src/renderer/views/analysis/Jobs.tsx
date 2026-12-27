@@ -5,12 +5,12 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { PrintedOutput } from "../../outputs/Outputs";
 import { baseName } from "../../outputs/types";
+import { goFile } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { Modal } from "../../ui/Modal";
-import { openInFiles } from "../../ui/open-file";
 import { clock, when } from "../../ui/when";
 import { duration, memory } from "../notebook/runrecord";
 
@@ -287,7 +287,7 @@ function JobCard({
                   className="btn btn-sm"
                   type="button"
                   title={first.path}
-                  onClick={() => openInFiles(first.path)}
+                  onClick={() => goFile(first.path)}
                 >
                   {opening}
                 </button>
@@ -300,7 +300,7 @@ function JobCard({
                     files.map((file) => ({
                       label: file.path,
                       hint: size(file.bytes),
-                      run: () => openInFiles(file.path),
+                      run: () => goFile(file.path),
                     }))
                   }
                 >

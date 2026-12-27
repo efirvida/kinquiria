@@ -11,11 +11,13 @@
  * Formatting: the value is printed as the ledger holds it, `String(value)` as `writing.ts` does, escaped for TeX. No
  * rounding, grouping, units or locale; the record lists number formatting as not decided.
  */
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { texEscape } from "@kinquiria/formats";
 import type { OwnValue } from "@kinquiria/ledger";
 import { admittedValues, type LedgerSnapshot, resolveValue } from "@kinquiria/writing";
-import { type Resolution, type Resolvers, texEscape } from "./kq-preprocess.js";
+import type { Resolution, Resolvers } from "./kq-preprocess.js";
 
 /** The words for each way a value can fail to resolve, from the code of `resolveValue`. */
 const WORDS = {

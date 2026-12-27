@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { Menu, type MenuAction, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { FilterBox } from "./FilterBox";
@@ -27,6 +27,7 @@ export function CsvTable({
   sheet,
   facts,
   modes,
+  put,
 }: {
   name: string;
   /** "CSV", "TSV". */
@@ -36,6 +37,8 @@ export function CsvTable({
   sheet: Sheet;
   facts: Pick<LiveContributions, "size" | "facts">;
   modes: LiveContributions["modes"];
+  /** "Put in the manuscript…". */
+  put: MenuAction;
 }) {
   const { t } = useLingui();
   const { columns, rows, order, cols, view, setView, edit, selection, setSelection } = sheet;
@@ -147,6 +150,7 @@ export function CsvTable({
   // ---------- Menus ----------
   const menus = useSheetMenus({
     sheet,
+    put,
     commands,
     startEdit: (at = selection.at) => {
       const value = at.row === -1 ? columns[cols[at.col] ?? -1] : sheet.cell(at.row, at.col);

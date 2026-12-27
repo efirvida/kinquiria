@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { NumbersTable, useChartExport } from "../../ui/ChartExport";
 import { Icon } from "../../ui/Icon";
-import type { MenuRow } from "../../ui/Menu";
+import type { MenuAction, MenuRow } from "../../ui/Menu";
 import { useContribution } from "../shared/useContribution";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { ChartSide, useChartNames } from "./ChartSide";
@@ -34,6 +34,7 @@ export function CsvChart({
   sheet,
   facts,
   modes,
+  put,
 }: {
   kind: string;
   document: DocumentHandle;
@@ -41,6 +42,8 @@ export function CsvChart({
   sheet: Sheet;
   facts: Pick<LiveContributions, "size" | "facts">;
   modes: LiveContributions["modes"];
+  /** "Put in the manuscript…". */
+  put: MenuAction;
 }) {
   const { t, i18n } = useLingui();
   const names = useChartNames();
@@ -119,6 +122,7 @@ export function CsvChart({
   const [note, setNote] = useState("");
   const menus = useSheetMenus({
     sheet,
+    put,
     commands: useCommands(sheet, setNote),
     startEdit: nothing,
     openFilter: nothing,

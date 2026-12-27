@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Insertable } from "./ui/into-manuscript";
 
 export type Route =
   | "start"
@@ -251,17 +252,22 @@ export const mainManuscript = (list: {
  * The file another view asks Files to open (the Manuscripts entry opens the project's main manuscript). Like the import
  * folder, it travels here because the route is a bare hash; Files takes it when it opens.
  */
-let pendingFile: string | undefined;
-export const goFile = (path: string | undefined): void => {
-  pendingFile = path;
+export interface PendingFile {
+  readonly path: string;
+  /** What a manuscript is asked to put in as it opens. */
+  readonly insert?: Insertable | undefined;
+}
+let pendingFile: PendingFile | undefined;
+export const goFile = (path: string | undefined, insert?: Insertable): void => {
+  pendingFile = path === undefined ? undefined : { path, insert };
   if (parseRoute(window.location.hash) === "files")
     window.dispatchEvent(new Event("kinquiria-file"));
   else go("files");
 };
-export const takePendingFile = (): string | undefined => {
-  const path = pendingFile;
+export const takePendingFile = (): PendingFile | undefined => {
+  const file = pendingFile;
   pendingFile = undefined;
-  return path;
+  return file;
 };
 
 /** Files opens with the field for the name of a new file (Start's "New file"). */

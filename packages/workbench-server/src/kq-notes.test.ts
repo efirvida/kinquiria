@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Reference } from "@kinquiria/core";
+import { texEscape } from "@kinquiria/formats";
 import { noteBody, paragraphsOf } from "./kq-notes.js";
-import { texEscape } from "./kq-preprocess.js";
 
 const of = (type: string, anchor: object = {}) =>
   ({ id: "R-00000001", type, anchor }) as unknown as Reference;

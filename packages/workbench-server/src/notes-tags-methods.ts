@@ -79,6 +79,11 @@ export const NOTES_TAG_METHODS = {
           {
             place: notePlace,
             map: nonEmpty(),
+            // What a manuscript names to have it (`manuscript.references`); absent for a note on what a manuscript cannot show.
+            insert: object({
+              kind: oneOf(["passage", "figure", "table", "note"]),
+              id: nonEmpty(),
+            }),
             suggested: array(suggestedTag),
             sharing: noteSharing,
           },

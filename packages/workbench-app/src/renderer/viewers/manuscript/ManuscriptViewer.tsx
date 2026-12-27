@@ -306,10 +306,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   const insert = (row: RowView) => {
     if (inserting === undefined) return;
     const { kind, over, typed, chosen } = inserting;
-    if (chosen !== undefined) {
-      const line = lineForBlock(text, editor.current?.offset() ?? 0);
-      if (line !== undefined) editor.current?.goToLine(line);
-    }
+    const line =
+      chosen === undefined ? undefined : lineForBlock(text, editor.current?.offset() ?? 0);
+    if (line !== undefined) editor.current?.goToLine(line);
     if (typed?.name !== undefined)
       write(row.name, false, kind !== "citation", typed.length, kind === "citation");
     else if (over === undefined)
@@ -317,7 +316,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         typed === undefined
           ? tiedCitation(text.slice(0, editor.current?.offset() ?? 0), row.insertion ?? "")
           : (row.insertion ?? ""),
-        kind === "figure" || kind === "table",
+        kind === "figure" || kind === "table" || line !== undefined,
         kind !== "citation" && kind !== "label",
         typed?.length,
         // A table and a number read from a figure cite the work it is in.
@@ -1231,6 +1230,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           cited={cited}
           query={inserting.typed?.name}
           chosen={inserting.chosen}
+          withWords={inserting.chosen !== undefined}
           nameOnly={inserting.typed?.name !== undefined || inserting.over !== undefined}
           onInsert={insert}
           onClose={() => setInserting(undefined)}

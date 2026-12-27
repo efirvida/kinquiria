@@ -4082,6 +4082,10 @@ msgstr ""
 msgid "A logarithmic axis has numbers above zero."
 msgstr ""
 
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "A manuscript cannot show what this note is on"
+msgstr ""
+
 #. placeholder {0}: v("mean")
 #. placeholder {1}: v("n")
 #: src/renderer/views/files/check/words.ts
@@ -4959,6 +4963,10 @@ msgid "Add these when you want them"
 msgstr ""
 
 #: src/renderer/views/reader/ReaderShell.tsx
+msgid "Add this PDF to a library first: a manuscript cites what a library has."
+msgstr ""
+
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Add this PDF to a library first: evidence is a passage of a reference."
 msgstr ""
 
@@ -5467,6 +5475,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "An answer of the agent"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/Preview.tsx
+msgid "An answer of the agent. The text says so, and that it is not evidence."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -7302,6 +7314,7 @@ msgstr ""
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/theme-parts.tsx
+#: src/renderer/views/notes/useNoteActions.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -11198,6 +11211,10 @@ msgid "Insert a figure you kept"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert a note"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a passage from a source"
 msgstr ""
 
@@ -11232,6 +11249,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertBar.tsx
 msgid "Insert from the project"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/insertKinds.ts
+msgid "Insert the words of a note"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
@@ -11541,6 +11562,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It changed since it was kept. Put it in again from its chart"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "It changed since it was kept. Put it in again from its file"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -15782,6 +15807,7 @@ msgstr ""
 
 #: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/viewers/manuscript/build.ts
+#: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/useMentions.ts
@@ -15871,6 +15897,7 @@ msgstr ""
 msgid "Note: {used}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Note…"
 msgstr ""
@@ -16480,6 +16507,10 @@ msgstr ""
 msgid "One theme is part of the other."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "only a CSV, a TSV, a PNG, a JPEG or an SVG can go into a manuscript"
+msgstr ""
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Only a figure or a table can be cited"
 msgstr ""
@@ -16503,6 +16534,10 @@ msgstr ""
 #: src/renderer/i18n/server-sentences.ts
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "Only a PNG, a JPEG or an SVG can be a panel."
+msgstr ""
+
+#: src/renderer/viewers/image/ImageViewer.tsx
+msgid "Only a PNG, a JPEG or an SVG can go into a manuscript."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -17802,6 +17837,9 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
+#: src/renderer/viewers/shared/usePutFile.tsx
+#: src/renderer/views/notes/useNoteActions.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Put in the manuscript…"
 msgstr ""
 
@@ -19667,6 +19705,10 @@ msgstr ""
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/views/settings/Library.tsx
 msgid "Search in your library"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Search in your notes"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -22395,12 +22437,20 @@ msgstr ""
 msgid "The file is attached."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "the file is not text"
+msgstr ""
+
 #: src/renderer/setup/setup-items.ts
 msgid "The file is not the one expected, so it was deleted."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is too large"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the file is too large to go into a manuscript"
 msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
@@ -22845,6 +22895,10 @@ msgstr ""
 
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 msgid "The note keeps that the agent wrote the text."
+msgstr ""
+
+#: src/renderer/views/notes/useNoteActions.tsx
+msgid "The note was not put in the manuscript"
 msgstr ""
 
 #: src/renderer/views/notes/useNotes.ts
@@ -23439,7 +23493,15 @@ msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "the table has {columns} columns, and {most} is the most a page takes: it is not cut, so it cannot go into a manuscript"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the table has {rows} rows, and {most} is the most a page takes: it is not cut, so it cannot go into a manuscript"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the table has no rows yet"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -24639,8 +24701,7 @@ msgstr ""
 msgid "This project has no files yet."
 msgstr ""
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
-#: src/renderer/viewers/figure-panels/FigureViewer.tsx
+#: src/renderer/ui/into-manuscript.ts
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 #: src/renderer/views/systematic/useReviewExport.tsx
 msgid "This project has no manuscript yet."
@@ -26366,6 +26427,10 @@ msgstr ""
 msgid "With icons only, the name shows when you point at one."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "With its words, between quotation marks"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "with keywords the agent suggested"
 msgstr ""
@@ -26943,6 +27008,10 @@ msgstr ""
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "You have no note yet. Write one in Maps and notes."
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "You have not confirmed it yet."
 msgstr ""
@@ -27154,6 +27223,7 @@ msgstr ""
 msgid "Your name"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/manuscript/references.ts
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/useCards.ts

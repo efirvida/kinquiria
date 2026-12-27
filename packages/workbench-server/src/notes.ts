@@ -58,6 +58,26 @@ const MAX_LISTED = 4000;
 const MAX_CALLED = 60;
 
 type Entry = Methods["notes.list"]["result"]["notes"][number];
+
+/** How a manuscript has the note: by the passage, the picture or the table it is on, or by its words. */
+function insertOf(reference: Reference | undefined): Pick<Entry, "insert"> {
+  const { id } = reference ?? {};
+  if (id === undefined) return {};
+  switch (reference?.type) {
+    case "figure":
+    case "table":
+      return { insert: { kind: reference.type, id } };
+    case "note":
+    case "answer":
+      return { insert: { kind: "note", id } };
+    case "source-passage":
+      return reference.anchor.target.source === undefined
+        ? {}
+        : { insert: { kind: "passage", id } };
+    default:
+      return {};
+  }
+}
 type Origin = Entry["origin"];
 type Place = NonNullable<Entry["place"]>;
 type About = NonNullable<Methods["notes.create"]["params"]["about"]>;
@@ -330,6 +350,7 @@ export function createNotesService(options: {
       updated,
       targets: wikilinkTargets(body),
       ...(reference === undefined ? {} : { id: reference.id }),
+      ...insertOf(reference),
       ...(place === undefined ? {} : { place }),
       ...(quote === undefined ? {} : { quote }),
     };

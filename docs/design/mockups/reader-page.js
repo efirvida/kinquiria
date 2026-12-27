@@ -177,7 +177,8 @@
   let range = null, colour = 'Yellow';
   const SELECTION = () => [
     { label: 'Copy', icon: 'copy', hint: 'Ctrl+C', run: () => {} }, { label: 'Copy with citation', icon: 'quote', run: () => {} }, '-',
-    { label: 'Explain this passage', icon: 'sparkle', agent: true, run: () => doSelected('ask') }, { label: 'New claim from this passage…', icon: 'target', run: () => newClaim(String(range || '')) }
+    { label: 'Explain this passage', icon: 'sparkle', agent: true, run: () => doSelected('ask') }, { label: 'New claim from this passage…', icon: 'target', run: () => newClaim(String(range || '')) },
+    { label: 'Put in the manuscript…', icon: 'file-text', href: 'files-manuscript.html#insert-passage-words' }
   ];
   sel.innerHTML = '<button class="btn btn-ghost btn-sm" type="button" data-do="highlight">' + ic('highlighter') + 'Highlight</button><button class="btn btn-ghost btn-sm" type="button" data-do="note">' + ic('sticky-note') + 'Note</button><button class="btn btn-ghost btn-sm" type="button" data-do="evidence">' + ic('target') + 'Evidence…</button><button class="btn btn-ghost btn-sm" type="button" data-do="ask">' + ic('sparkle', 'ico-agent') + 'Ask the agent</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-more aria-label="More for the selected text" title="More">' + ic('more') + '</button>';
   RowMenu.bind(sel.querySelector('[data-more]'), SELECTION);

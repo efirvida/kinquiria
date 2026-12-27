@@ -81,6 +81,7 @@ export function fromWords(anchor: {
   readonly run?: number | undefined;
   readonly chart?: string | undefined;
   readonly composed?: string | undefined;
+  readonly file?: string | undefined;
 }): string {
   const parts = [
     anchor.notebook === undefined ? undefined : `notebook ${anchor.notebook}`,
@@ -88,6 +89,7 @@ export function fromWords(anchor: {
     anchor.run === undefined ? undefined : `run ${anchor.run}`,
     anchor.chart === undefined ? undefined : `chart ${anchor.chart}, an estimate`,
     anchor.composed === undefined ? undefined : `figure ${anchor.composed}`,
+    anchor.file === undefined ? undefined : `file ${anchor.file}`,
   ].filter((part) => part !== undefined);
   return parts.length === 0 ? "" : `, from ${parts.join(", ")}`;
 }

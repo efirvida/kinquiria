@@ -17,6 +17,7 @@
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
 (() => {
   const ICONS = {
+    'sticky-note': '<path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9l-5 6H7a2 2 0 0 1-2-2z"/><path d="M14 20v-4a2 2 0 0 1 2-2h3M9 8.5h6M9 12h3"/>',
     'text-quote': '<path d="M17 6H3M21 12H8M21 18H8M3 12v6"/>',
     'hash': '<path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/>',
     'monitor': '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',

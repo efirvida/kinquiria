@@ -83,8 +83,17 @@ async function scriptRun(
 
 /** The run that made the picture with these bytes, when the project kept it and still has its code. */
 export async function runOf(projectDir: string, hash: string): Promise<PanelRun | undefined> {
-  const kept = listArtifacts(projectDir).find((one) => one.hash === hash);
-  if (kept === undefined || "chart" in kept.source || "composed" in kept.source) return undefined;
+  // A copy of a file says nothing of what drew it.
+  const kept = listArtifacts(projectDir).find(
+    (one) => one.hash === hash && !("file" in one.source),
+  );
+  if (
+    kept === undefined ||
+    "chart" in kept.source ||
+    "composed" in kept.source ||
+    "file" in kept.source
+  )
+    return undefined;
   const { source } = kept;
   const run = await ("notebook" in source
     ? cellRun(projectDir, source)

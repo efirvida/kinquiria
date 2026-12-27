@@ -88,6 +88,7 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .pick-cell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .pick-places { display: flex; align-items: center; gap: var(--s-2); } .pick-places .field-label { margin: 0; }
 .pick-code { margin: 0; font: 400 12px / 18px var(--font-mono); white-space: pre-wrap; }
+.pick-quote { display: flex; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-3); font-size: var(--text-sm); cursor: pointer; } .pick-quote input { flex: none; margin: 3px 0 0; accent-color: var(--primary); }
 .pick-look .pick-out pre { padding: var(--s-2) 0 0; }
 
 /* Writing a comment */

@@ -224,7 +224,7 @@ test("after a backslash the list has what only the application puts in; it takes
   await newLine(page);
   await page.keyboard.type("\\");
   const list = page.getByRole("listbox", { name: "Insert", exact: true });
-  await expect(list.getByRole("option")).toHaveCount(6);
+  await expect(list.getByRole("option")).toHaveCount(7);
   await page.keyboard.type("fig");
   await expect(list.getByRole("option")).toHaveText(["Figure…"]);
   await page.keyboard.press("Enter");
@@ -247,7 +247,7 @@ test("after a backslash the list has what only the application puts in; it takes
 test("the bar opens the same window, the arrows move in it, and it stays hidden when it was hidden", async ({ page, app }) => {
   await open(page, app);
   const bar = page.getByRole("toolbar", { name: "Insert from the project" });
-  await expect(bar.getByRole("button")).toHaveText(["Citation", "Passage", "Label", "Value", "Figure", "Table"]);
+  await expect(bar.getByRole("button")).toHaveText(["Citation", "Passage", "Label", "Value", "Figure", "Table", "Note"]);
   await bar.getByRole("button", { name: "Citation" }).focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");

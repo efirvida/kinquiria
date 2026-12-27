@@ -13,8 +13,8 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
-import { mainManuscript } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { putInManuscript } from "../../ui/into-manuscript";
 import { PickFile } from "../../ui/PickFile";
 import { lookMenu } from "../shared/fileMenu";
 import { Line, LookTools, lookKey } from "../shared/parts";
@@ -163,12 +163,16 @@ function Figure({ figure, document, host }: ViewerProps & { figure: FigureFile }
       setSaved(changed === undefined ? { ...files, of: now } : undefined);
     });
   const toManuscript = () =>
-    withSaved("picture", async () => {
-      const manuscript = mainManuscript(await host.request("manuscript.list", {}));
-      if (manuscript === undefined) return setFailure(t`This project has no manuscript yet.`);
-      const { reference } = await host.request("figures.keep", { path });
-      host.insertInto(manuscript, "figure", reference);
-    });
+    withSaved("picture", () =>
+      putInManuscript(
+        host.request,
+        async () => ({
+          kind: "figure",
+          chosen: (await host.request("figures.keep", { path })).reference,
+        }),
+        host.insertInto,
+      ),
+    );
   const askWords = () =>
     withSaved("words", async () => {
       const { leftOut, ...words } = await host.request("figures.words", { path });

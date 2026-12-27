@@ -151,6 +151,16 @@ export function tableCsv(file: TableFile): string {
   return `${[...(heads.length === 0 ? [] : [head]), ...rows].map((row) => row.map(csvCell).join(",")).join("\n")}\n`;
 }
 
+/** The table a file says, or nothing when it is not one. */
+export function parseTable(text: string): TableFile | undefined {
+  try {
+    const value = JSON.parse(text) as unknown;
+    return tableProblem(value) === undefined ? (value as TableFile) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The table as it is kept, a row on each line. */
 export function serializeTable(file: TableFile): string {
   const { printed, ...rest } = file;

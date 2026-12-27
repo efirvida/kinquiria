@@ -17,6 +17,7 @@ import {
   grouped,
   ownRow,
   type PickerKind,
+  quotation,
   type RowView,
   step,
   valueRows,
@@ -65,6 +66,7 @@ export function InsertDialog({
   query: typed = "",
   chosen: asked,
   nameOnly = false,
+  withWords = false,
   onInsert,
   onClose,
 }: {
@@ -82,6 +84,8 @@ export function InsertDialog({
   chosen?: string | undefined;
   /** It goes inside a command that is already there: only the name is written. */
   nameOnly?: boolean;
+  /** A passage is quoted unless the person says otherwise. */
+  withWords?: boolean;
   onInsert(row: RowView): void;
   onClose(): void;
 }) {
@@ -91,6 +95,8 @@ export function InsertDialog({
   const beside = useRef<HTMLElement>(null);
   const [query, setQuery] = useState(typed);
   const [picked, setPicked] = useState(asked);
+  /** A passage goes in with its words, not only as a citation. */
+  const [quoted, setQuoted] = useState(withWords);
   const kept = useReferenceList(
     host,
     kind === "citation" || kind === "label" ? "value" : kind,
@@ -158,8 +164,6 @@ export function InsertDialog({
   const from = chosen?.cells;
   const taken = from !== undefined && cell?.result === from.id ? cell : undefined;
   const { look, error: unread } = useLook(host, taken);
-  /** What goes into the text: a table has nothing until one of its numbers is chosen. */
-  const written = from === undefined ? chosen : look && ownRow(look);
   const error = kind === "citation" ? sources.error : kept.error;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the row that is chosen is brought into view.
   useEffect(() => {
@@ -186,6 +190,10 @@ export function InsertDialog({
         const value = kept.result.values.find(({ name }) => name === key);
         return value && { kind: "value", value };
       }
+      case "note": {
+        const note = kept.result.notes.find(({ id }) => id === key);
+        return note && { kind: "note", note };
+      }
       case "figure": {
         const figure = kept.result.figures.find(({ id }) => id === key);
         return figure && { kind: "figure", kept: figure };
@@ -197,6 +205,15 @@ export function InsertDialog({
       default:
         return undefined;
     }
+  })();
+
+  const quote = shown?.kind === "passage" && !nameOnly ? shown.passage.quote : undefined;
+  /** What goes into the text: a table has nothing until one of its numbers is chosen. */
+  const written = ((): RowView | undefined => {
+    if (from !== undefined) return look && ownRow(look);
+    return quoted && quote !== undefined && chosen?.insertion !== undefined
+      ? { ...chosen, insertion: quotation(quote, chosen.insertion) }
+      : chosen;
   })();
 
   const words = {
@@ -229,6 +246,11 @@ export function InsertDialog({
       title: t`Insert a table`,
       search: t`Search in the tables you kept`,
       none: t`You have not kept a table yet. Keep one in a notebook.`,
+    },
+    note: {
+      title: t`Insert a note`,
+      search: t`Search in your notes`,
+      none: t`You have no note yet. Write one in Maps and notes.`,
     },
   }[kind];
   const closed = kept.result?.type === "value" ? kept.result.closed : undefined;
@@ -384,6 +406,16 @@ export function InsertDialog({
                     onLeave={onClose}
                   />
                 </div>
+              )}
+              {quote !== undefined && (
+                <label className="pick-quote">
+                  <input
+                    type="checkbox"
+                    checked={quoted}
+                    onChange={(event) => setQuoted(event.target.checked)}
+                  />
+                  <Trans>With its words, between quotation marks</Trans>
+                </label>
               )}
               {written !== undefined && (
                 <details className="pick-out">

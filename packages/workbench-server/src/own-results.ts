@@ -2,24 +2,25 @@
  * The figures and tables a person kept, as evidence of a claim (ADR-0084): what each is, what made it, and whether the
  * same cell or chart has given a newer one since. The kept file is looked at, never copied and never written.
  */
+
 import { basename } from "node:path";
 import { layoutRelative, type Reference } from "@kinquiria/core";
+import { texEscape } from "@kinquiria/formats";
 import type { OwnResult } from "@kinquiria/ledger";
 import type { Citable } from "./bibliography.js";
 import { recordOf as sidecarOf } from "./kq-artifacts.js";
 import { sourceName } from "./kq-cite.js";
-import { texEscape } from "./kq-preprocess.js";
 import { type ArtifactRecord, listArtifacts, type Provenance } from "./notebook-notes.js";
 import { listReferences } from "./reference-index.js";
 
 export type { OwnResult };
 
-/** The figure a table was read from, in words and as the TeX that credits it: its source is cited when the project's libraries have it. */
+/** The figure or the table of a paper that a kept one was read from, in words and as the TeX that credits it: its source is cited when the project's libraries have it. */
 export async function figureOf(
   projectDir: string,
   artifact: string,
   citable: Citable | undefined,
-): Promise<{ readonly from: string; readonly credit: string }> {
+): Promise<{ readonly from: string; readonly credit: string } | undefined> {
   const made = (await sidecarOf(projectDir, artifact))?.source as
     | Record<string, unknown>
     | undefined;
@@ -27,6 +28,7 @@ export async function figureOf(
     const value = made?.[key];
     return typeof value === "string" ? value.trim() : "";
   };
+  if (said("figure") === "" && said("chart") === "") return undefined;
   const figure = said("figure") || "a figure";
   const named = citable && said("ref") !== "" ? sourceName(said("ref"), citable) : undefined;
   const work = named?.ok
@@ -47,6 +49,8 @@ export function madeIn(source: Provenance | undefined): string | undefined {
   if (source === undefined) return undefined;
   if ("chart" in source) return [source.figure, source.work].filter(Boolean).join(", ");
   if ("composed" in source) return basename(source.composed);
+  if ("file" in source)
+    return [source.figure, source.work].filter(Boolean).join(", ") || basename(source.file);
   if ("notebook" in source) return `${basename(source.notebook)}, cell ${source.cellIndex + 1}`;
   return source.script === undefined ? undefined : basename(source.script);
 }
@@ -72,7 +76,7 @@ export function ownResult(projectDir: string, id: string): OwnResult | undefined
     byteHash: hash,
     ...(from === undefined || from === "" ? {} : { from }),
     ...(chart === undefined ? {} : { estimate: true as const }),
-    ...(made !== undefined && "chart" in made && made.ref !== undefined
+    ...(made !== undefined && ("chart" in made || "file" in made) && made.ref !== undefined
       ? { source: made.ref }
       : {}),
   };
@@ -82,6 +86,7 @@ export function ownResult(projectDir: string, id: string): OwnResult | undefined
 function sameOrigin(a: Provenance, b: Provenance): boolean {
   if ("chart" in a) return "chart" in b && a.chart === b.chart;
   if ("composed" in a) return "composed" in b && a.composed === b.composed;
+  if ("file" in a) return "file" in b && a.file === b.file;
   if (!("notebook" in a) || !("notebook" in b) || a.notebook !== b.notebook) return false;
   if (a.output !== b.output) return false;
   return a.cellId === undefined ? a.cellIndex === b.cellIndex : a.cellId === b.cellId;

@@ -14,6 +14,7 @@ import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep 
 import { gunzipSync } from "node:zlib";
 import { isReferenceId, layoutRelative, type ProposalRepeat } from "@kinquiria/core";
 import {
+  DEFINITIONS_INPUT,
   declaredLanguage,
   decodeText,
   hasDocument,
@@ -47,12 +48,14 @@ import {
   pdfBeside,
   writeFolder,
 } from "./flat-manuscript.js";
+import { createFileKeeper } from "./keep-file.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
 import {
   definitionsState,
   figureChoices,
+  insertable,
   noteChoices,
   passageChoices,
   tableChoices,
@@ -438,6 +441,32 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return others.length === 1 ? others[0] : undefined;
   }
 
+  const keepFile = createFileKeeper({
+    projectDir: options.projectDir,
+    now: options.now,
+    ...(options.takenNotes === undefined ? {} : { takenNotes: options.takenNotes }),
+  });
+
+  /** What the text can have of the project, each with the exact text that puts it in. */
+  const have: ManuscriptPort["have"] = async ({ type, file, query = "" }) => {
+    const kept = file === undefined ? undefined : await keepFile({ path: file }, "agent");
+    const rows = insertable(await references({ type: kept?.type ?? type ?? "table" }));
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const { files, main } = await list();
+    const paper = main ?? files[0]?.path;
+    const defined =
+      paper === undefined ||
+      (await definitionsState(options.projectDir, confine(paper).target)).inputs;
+    return {
+      rows: rows.filter((row) =>
+        kept === undefined
+          ? words.every((word) => `${row.title} ${row.from ?? ""}`.toLowerCase().includes(word))
+          : row.id === kept.reference,
+      ),
+      ...(defined ? {} : { definitions: { path: paper, line: DEFINITIONS_INPUT } }),
+    };
+  };
+
   /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it; `model`: who answers. */
   const portFor = (
     said: () => readonly string[],
@@ -453,6 +482,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         ...(voice === undefined ? {} : { voice }),
       };
     },
+    have,
     suggest: ({ path, quote, prefix, suffix, replacement, why, asked, language }) =>
       serial(async () => {
         const flat = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
@@ -1109,6 +1139,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     flatten: flattened,
     word: asWord,
     references,
+    keepFile,
     definitions,
     syncForward,
     syncInverse,

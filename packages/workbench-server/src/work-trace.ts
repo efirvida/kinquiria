@@ -9,7 +9,7 @@ export interface WorkStep {
 
 /** Each kind of thing a helper does, by the tools that do it. */
 const KINDS = {
-  read: /^(read|script_read|notebook_read|manuscript_read)$/,
+  read: /^(read|script_read|notebook_read|manuscript_read|manuscript_have)$/,
   files: /^(grep|find|ls)$/,
   libraries: /^library_/,
   notes: /^workspace_/,

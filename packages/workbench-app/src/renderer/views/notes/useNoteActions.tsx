@@ -1,8 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { type NoteUse, refusalOf, useBridge } from "../../bridge/bridge";
-import { mapHref } from "../../route";
+import { messageOf } from "../../bridge/refusal";
+import { goFile, mapHref } from "../../route";
+import { Ask } from "../../ui/Ask";
 import { copyText } from "../../ui/clipboard";
+import { type Insertable, putInManuscript } from "../../ui/into-manuscript";
 import type { MenuRow } from "../../ui/Menu";
 import { ClaimFromDialog } from "./ClaimFromDialog";
 import {
@@ -24,6 +27,8 @@ export interface NoteSubject {
   readonly passage: boolean;
   /** It is on a source of a library, which can hold it for the other projects. */
   readonly onSource: boolean;
+  /** What a manuscript names to have it; nothing for a note on what a manuscript cannot show. */
+  readonly insert?: { readonly kind: Insertable["kind"]; readonly id: string } | undefined;
   /** A tag of it that is not in the vocabulary (`ownTag`). */
   readonly tag?: string | undefined;
   /** How it is deleted, where it is more than its file (a mark on a PDF). */
@@ -33,6 +38,7 @@ export interface NoteSubject {
 type Asked =
   | { readonly kind: "rename" | "delete" | "claim" | "share"; readonly note: NoteSubject }
   | { readonly kind: "offer"; readonly tag: string }
+  | { readonly kind: "not-put"; readonly reason: string }
   | { readonly kind: "in-use"; readonly note: NoteSubject; readonly uses: readonly NoteUse[] };
 
 /**
@@ -54,6 +60,20 @@ export function useNoteActions(
     // What was said in a conversation does not rest on the note.
     const uses = backlinks.filter(({ kind }) => kind !== "conversation");
     setAsked(uses.length === 0 ? { kind: "delete", note } : { kind: "in-use", note, uses });
+  };
+  const put = async (note: NoteSubject) => {
+    const { insert } = note;
+    if (insert === undefined) return;
+    try {
+      await before?.(note.path);
+      await putInManuscript(
+        bridge.request,
+        () => ({ kind: insert.kind, chosen: insert.id }),
+        goFile,
+      );
+    } catch (error) {
+      setAsked({ kind: "not-put", reason: messageOf(error) });
+    }
   };
   const saved = (kind: "rename" | "share") => (note: NoteSubject) =>
     void Promise.resolve(before?.(note.path)).then(() => setAsked({ kind, note }));
@@ -79,6 +99,13 @@ export function useNoteActions(
       ...(note.passage
         ? { run: () => setAsked({ kind: "claim", note }) }
         : { reason: t`A claim rests on a passage of a reference, and this note is not on one` }),
+    },
+    {
+      label: t`Put in the manuscript…`,
+      icon: "file-text",
+      ...(note.insert === undefined
+        ? { reason: t`A manuscript cannot show what this note is on` }
+        : { run: () => void put(note) }),
     },
     { label: t`Copy link`, icon: "link", run: () => void copyText(`[[${note.title}]]`) },
     ...(note.tag === undefined
@@ -106,6 +133,13 @@ export function useNoteActions(
   const dialog: ReactNode =
     asked === undefined ? null : asked.kind === "in-use" ? (
       <InUseDialog title={asked.note.title} uses={asked.uses} onClose={close} />
+    ) : asked.kind === "not-put" ? (
+      <Ask
+        title={t`The note was not put in the manuscript`}
+        note={asked.reason}
+        actions={[{ label: t`Close`, look: "primary", focus: true, run: close }]}
+        onCancel={close}
+      />
     ) : asked.kind === "offer" ? (
       <OfferTagDialog tag={asked.tag} onClose={close} />
     ) : asked.kind === "share" ? (

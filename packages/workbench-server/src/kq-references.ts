@@ -7,14 +7,14 @@
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import type { Reference } from "@kinquiria/core";
-import { inputsDefinitions } from "@kinquiria/formats";
+import { inputsDefinitions, writeInsertion, writeMacro } from "@kinquiria/formats";
 import { listNotes, type NoteLibrary } from "@kinquiria/harness";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
 import { recordOf } from "./kq-artifacts.js";
 import { passageName, pdfPage } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
-import { noteBody } from "./kq-notes.js";
+import { noteBody, paragraphsOf } from "./kq-notes.js";
 import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
@@ -41,6 +41,8 @@ export interface FigureChoice {
   readonly run?: number;
   /** The figure of several panels it is the picture of (ADR-0088). */
   readonly composed?: string;
+  /** The file of the project it is a copy of. */
+  readonly file?: string;
   /** What was kept since from the same place, when it is not the same (ADR-0084 decision 5). `id`: it can take its place in a text. */
   readonly newer?: { readonly title: string; readonly id?: string };
   readonly reason?: string;
@@ -51,6 +53,8 @@ export interface TableChoice extends FigureChoice {
   readonly columns?: number;
   /** Read from a figure (ADR-0082): the chart file, the figure in words, and the TeX that says so and cites it. */
   readonly estimate?: { readonly chart: string; readonly from: string; readonly credit: string };
+  /** Copied from a table of a paper: the numbers are the authors' own. */
+  readonly printed?: { readonly from: string; readonly credit: string };
 }
 
 export interface ValueChoice {
@@ -99,6 +103,7 @@ const where = async (
     ...(Number.isInteger(at) ? { cellNumber: (at as number) + 1 } : {}),
     ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
     ...(reference.anchor.composed === undefined ? {} : { composed: reference.anchor.composed }),
+    ...(reference.anchor.file === undefined ? {} : { file: reference.anchor.file }),
   };
 };
 
@@ -143,12 +148,13 @@ export async function tableChoices(projectDir: string, citable?: Citable): Promi
     if (reference.type !== "table") continue;
     const checked = await checkTable(projectDir, reference.anchor);
     const { artifact, chart } = reference.anchor;
-    const estimate =
-      chart === undefined
-        ? undefined
-        : { chart, ...(await figureOf(projectDir, artifact, citable)) };
+    const read = await figureOf(projectDir, artifact, citable);
     out.push({
-      ...(estimate === undefined ? {} : { estimate }),
+      ...(read === undefined
+        ? {}
+        : chart === undefined
+          ? { printed: read }
+          : { estimate: { chart, ...read } }),
       id: reference.id,
       title: reference.title ?? basename(reference.anchor.artifact),
       artifact: reference.anchor.artifact,
@@ -230,6 +236,8 @@ export interface NoteChoice {
   readonly title: string;
   readonly by: "person" | "agent";
   readonly insertable: boolean;
+  /** What is printed, a paragraph after another. */
+  readonly words?: readonly string[];
   readonly reason?: string;
 }
 
@@ -247,7 +255,14 @@ export function noteChoices(
         title: reference.title ?? reference.id,
         by: reference.type === "answer" ? "agent" : "person",
         insertable: checked.ok,
-        ...(checked.ok ? {} : { reason: checked.reason }),
+        ...(checked.ok
+          ? {
+              words:
+                reference.type === "answer"
+                  ? [reference.anchor.quote?.exact ?? ""]
+                  : paragraphsOf(body),
+            }
+          : { reason: checked.reason }),
       },
     ];
   });
@@ -270,4 +285,62 @@ export async function definitionsState(
       (name) => name.replace(/^\.\//, "") === `${GENERATED_FOLDER}/references.tex`,
     ),
   };
+}
+
+/** The rows of a list as the agent gets them: what each is, and the exact text that puts it in, or why it cannot go in. */
+export function insertable(result: Methods["manuscript.references"]["result"]): readonly {
+  readonly id: string;
+  readonly title: string;
+  readonly from?: string;
+  readonly text?: string;
+  readonly cannot?: string;
+}[] {
+  const row = (
+    { id, insertable: goes, reason }: { id: string; insertable: boolean; reason?: string },
+    title: string,
+    from: string | undefined,
+    text: string,
+  ) => ({
+    id,
+    title,
+    ...(from === undefined || from === "" ? {} : { from }),
+    ...(goes ? { text } : { cannot: reason ?? "it cannot go in" }),
+  });
+  const placeOf = (one: FigureChoice) => one.file ?? one.notebook ?? one.composed;
+  switch (result.type) {
+    case "figure":
+      return result.figures.map((one) =>
+        row(one, one.title, placeOf(one), writeInsertion({ kind: "figure", id: one.id })),
+      );
+    case "table":
+      return result.tables.map((one) => {
+        const read = one.estimate ?? one.printed;
+        const credit = read?.credit;
+        return row(
+          one,
+          one.title,
+          read?.from ?? placeOf(one),
+          writeInsertion({
+            kind: "table",
+            id: one.id,
+            ...(credit === undefined ? {} : { credit }),
+          }),
+        );
+      });
+    case "passage":
+      return result.passages.map((one) =>
+        row(
+          one,
+          one.quote ?? one.id,
+          one.page === undefined ? one.source : `${one.source}, p. ${one.page}`,
+          writeInsertion({ kind: "passage", id: one.id }),
+        ),
+      );
+    case "note":
+      return result.notes.map((one) =>
+        row(one, one.title, undefined, writeMacro("kqnote", one.id)),
+      );
+    case "value":
+      return [];
+  }
 }

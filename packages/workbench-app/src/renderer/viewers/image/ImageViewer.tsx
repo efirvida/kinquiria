@@ -8,6 +8,7 @@ import { baseName, formatBytes } from "../../ui/paths";
 import { lookMenu } from "../shared/fileMenu";
 import { useLegacyRead } from "../shared/legacyRead";
 import { useContribution } from "../shared/useContribution";
+import { usePutFile } from "../shared/usePutFile";
 import type { ViewerProps } from "../types";
 
 /** An image, drawn through `<img>` only: an SVG's scripts and links never run there. */
@@ -51,6 +52,13 @@ export default function ImageViewer({ document, host }: ViewerProps) {
       setRefused(messageOf(failure));
     }
   };
+  const put = usePutFile(
+    host,
+    document.path,
+    isPanelPicture(document.path)
+      ? undefined
+      : t`Only a PNG, a JPEG or an SVG can go into a manuscript.`,
+  );
   useContribution(
     host,
     {
@@ -73,6 +81,7 @@ export default function ImageViewer({ document, host }: ViewerProps) {
             ? { run: () => void compose() }
             : { reason: t`Only a PNG, a JPEG or an SVG can be a panel.` }),
         },
+        put.row,
       ]),
     },
     `${shape} ${size} ${t`Real size`}`,
@@ -103,6 +112,7 @@ export default function ImageViewer({ document, host }: ViewerProps) {
             );
           }}
         />
+        {put.notice}
         {refused !== undefined && (
           <p className="notice is-error" role="alert">
             <Icon name="alert" />

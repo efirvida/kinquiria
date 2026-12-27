@@ -225,8 +225,8 @@
     /* A number is kept in a library: with none, the window says so and offers no table. */
     'value-none': { title: 'Insert a value', from: 'your claims and tables', ico: 'list-checks', rows: [], empty: 'A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries.' },
     figure: { title: 'Insert a figure', from: 'the figures you kept', ico: 'image', rows: [['Cycles to failure by batch', 'fatigue-sn-fit.ipynb, cell 5', '\\begin{figure}[t]\n  \\centering\n  \\kqfigure[width=.9\\linewidth]{R-3f9a1c72}\n  \\caption{\\kqcaption{R-3f9a1c72}}\\label{fig:R-3f9a1c72}\n\\end{figure}'], ['S–N curve of 46 coupons', 'fatigue-sn-fit.ipynb, cell 2. An SVG file: the build makes an image of it at 300 ppi', '\\kqfigure{R-1d77f0a4}'], ['Residuals against fitted life', 'It changed since it was kept. Keep it again in the notebook', '', '', true], ['Coupon thickness before and after cleaning', 'Its file is missing', '', '', true]] },
-    table: { title: 'Insert a table', from: 'the tables you kept', ico: 'table', rows: [['Fit parameters by batch', 'fatigue-sn-fit.ipynb, cell 2. 3 rows, 4 columns', '\\begin{table}[t]\n  \\centering\n  \\caption{\\kqcaption{R-6a2fd1b8}}\\label{tab:R-6a2fd1b8}\n  \\kqtable{R-6a2fd1b8}\n\\end{table}'], ['Failure modes by batch', 'fatigue-sn-fit.ipynb, cell 4. 3 rows, 3 columns', '\\kqtable{R-0e9c43d5}'], ['Residuals of the fit', '46 rows, and 40 is the most a page takes. It is not cut, so it cannot go in', '', '', true]] },
-    note: { title: 'Insert a note, a cell or a link', from: 'the project', ico: 'note', rows: [['Crack initiation sites', 'Note of 21 December', '\\kqcite{N-0231}'], ['Cell 5 of fatigue-sn-fit.ipynb', 'Code and its result', '\\kqcite{R-3f9a1c72}'], ['The answer about load blocks', 'Conversation with the agent', '\\kqcite{A-0077}'], ['data/coupons.csv', 'File of the project', '\\kqcite{F-coupons}'], ['data.mendeley.com/datasets/4k2', 'Link', '\\kqcite{L-0012}']] },
+    table: { title: 'Insert a table', from: 'the tables you kept', ico: 'table', rows: [['Fit parameters by batch', 'fatigue-sn-fit.ipynb, cell 2. 3 rows, 4 columns', '\\begin{table}[t]\n  \\centering\n  \\caption{\\kqcaption{R-6a2fd1b8}}\\label{tab:R-6a2fd1b8}\n  \\kqtable{R-6a2fd1b8}\n\\end{table}'], ['Failure modes by batch', 'fatigue-sn-fit.ipynb, cell 4. 3 rows, 3 columns', '\\kqtable{R-0e9c43d5}'], ['Life by batch', 'life-by-batch.csv. 3 rows, 3 columns', '\\kqtable{R-91be30c7}'], ['Residuals of the fit', '46 rows, and 40 is the most a page takes. It is not cut, so it cannot go in', '', '', true]] },
+    note: { title: 'Insert a note', from: 'your notes', ico: 'sticky-note', rows: [['Crack initiation sites', 'Your note', '\\kqnote{R-0231c4d8}'], ['The answer about load blocks', 'An answer of the agent', '\\kqnote{R-0077aa19}']] },
     claim: { title: 'Link the text to a claim', from: 'your claims', ico: 'list-checks', rows: [['Failure starts at the adhesive interface', 'C-007 · 3 of 4 checks done', '% the words you selected are linked to C-007'], ['Mean life is longer under spectrum loading', 'C-004 · 3 of 4 checks done', '% the words you selected are linked to C-004']] },
   };
   /* What the chosen one is, so that a person puts in the right one without knowing its key. The same place for every kind; what is not known is left out. */
@@ -239,6 +239,9 @@
     '\\cite{nakamura2020}': '<b>Mesh sensitivity of cohesive elements in explicit dynamics</b><p>R. Nakamura, P. Duarte</p><p class="meta">Finite Elem. Anal. Des. · 2020</p><p class="meta">No abstract and no PDF in your library.</p>',
     '\\cite{[[kw:spectrum loading]]}': '<b>12 sources with “spectrum loading”</b><p class="meta">Okonkwo 2019, Haverkamp 2018, Nakamura 2020 and 9 more. A source that gets this keyword later is cited too.</p>',
     '\\kqcite{P-51c0}': `<blockquote class="quote">Stiffness loss is fitted per load block, not per cycle.</blockquote><p>A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</p><p class="meta">Okonkwo et al., 2019, p. 3</p><p class="meta">Your note: the reason why our fit differs.</p>${pdf}`,
+    '\\kqnote{R-0231c4d8}': '<b>Crack initiation sites</b><p>In 41 of 48 coupons the crack starts at the interface, within 2 mm of the edge of the overlap.</p><p class="meta">Your note</p>',
+    '\\kqnote{R-0077aa19}': '<b>The answer about load blocks</b><p>The two models differ in what they count: one counts cycles, the other blocks.</p><p class="meta">An answer of the agent. The text says so, and that it is not evidence.</p>',
+    '\\kqtable{R-91be30c7}': `${grid([['batch', 'coupons', 'life'], ['B1', '16', '231400'], ['B2', '16', '198200'], ['B3', '16', '244900']])}<b>Life by batch</b>${facts([['From', 'life-by-batch.csv'], ['Kept', 'today, 10:12'], ['Size', '3 rows, 3 columns']])}`,
     '\\eqref{eq:miner}': '<pre class="pick-code">\\begin{equation}\\label{eq:miner}\n  D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,\n\\end{equation}</pre><p class="meta">main.tex, line 21</p>',
     '\\kqvalue{V-7c20e4d9/value}': `<p class="fx-title tnum">−0.081</p><p>b · B1, Fit parameters by batch</p>${facts([['From', 'fatigue-sn-fit.ipynb, cell 2']])}`,
     '\\kqvalue{C-004/mean}': `<p class="fx-title tnum">231&#8239;400 cycles</p><p>The mean life of the bonded coupons is longer under variable-amplitude loading.</p>${facts([['Claim', 'C-004, 3 of 4 checks done'], ['From', 'fatigue-sn-fit.ipynb, cell 5']])}`,
@@ -263,7 +266,7 @@
     };
   }
   const look = (kind, row) => LOOK[row[2]] || (/R-3f9a1c72/.test(row[2]) && kind === 'figure' ? LOOK.figure : /R-6a2fd1b8/.test(row[2]) ? LOOK.table : `<b>${esc(row[0])}</b><p class="meta">${esc(row[1])}</p>`);
-  function insert(kind, first = 0, cell) {
+  function insert(kind, first = 0, cell, words = false) {
     const p = PICK[kind]; let at = 0;
     const root = ask({ title: p.title, wide: true, body: `<input class="input" type="search" style="width:100%;margin-top:var(--s-3)" role="combobox" aria-expanded="true" aria-controls="pick-list" aria-autocomplete="list" ${p.rows.length ? 'aria-activedescendant="pick-0" ' : ''}aria-label="Search in ${p.from}" placeholder="Search in ${p.from}">
       <div class="pick-two"><div class="pick-list" id="pick-list" role="listbox" aria-label="${p.title}">${p.rows.map(([b, m, , v, off], i) => `<div class="pick" id="pick-${i}" role="option" aria-selected="${i === 0}"${off ? ' aria-disabled="true"' : ''}>${icon(off ? 'alert' : /^cells:/.test(p.rows[i][2]) ? 'table' : p.ico)}<span><b>${esc(b)}</b><span class="meta">${esc(m)}</span></span>${v ? `<span class="val">${v}</span>` : ''}</div>`).join('')}${p.empty ? `<p class="empty">${p.empty}</p>` : ''}</div>
@@ -277,7 +280,13 @@
       $$('.pick-cell', root).forEach((b, n) => { b.tabIndex = chosen ? (b.getAttribute('aria-pressed') === 'true' ? 0 : -1) : n === 0 ? 0 : -1; b.addEventListener('click', () => { const to = b.dataset.cell.split(',').map(Number); showCells(t, to); $(`[data-cell="${to}"]`, root).focus(); }); });
       $('#pick-places', root)?.addEventListener('change', (event) => { showCells(t, chosen, Number(event.target.value)); $('#pick-places', root).focus(); });
     };
-    const pick = (i, chosen) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); const own = /^cells:(.*)/.exec(p.rows[i][2]); if (own) showCells(CELLS[own[1]], chosen); else show(look(kind, p.rows[i]), p.rows[i][2]); rows[i].scrollIntoView({ block: 'nearest' }); };
+    /* A passage goes in as a citation, or with its words before it. */
+    const quote = ([said, , out]) => {
+      const text = () => (words ? `\`\`${said.slice(1, -1)}''~${out}` : out);
+      show(`${look(kind, [said, '', out])}<label class="pick-quote"><input type="checkbox"${words ? ' checked' : ''}>With its words, between quotation marks</label>`, text());
+      $('.pick-quote input', root).addEventListener('change', (event) => { words = event.target.checked; $('.pick-out pre', root).textContent = text(); });
+    };
+    const pick = (i, chosen) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); const own = /^cells:(.*)/.exec(p.rows[i][2]); if (own) showCells(CELLS[own[1]], chosen); else if (kind === 'passage') quote(p.rows[i]); else show(look(kind, p.rows[i]), p.rows[i][2]); rows[i].scrollIntoView({ block: 'nearest' }); };
     if (rows.length) pick(first, cell); input.focus();
     rows.forEach((r, i) => r.addEventListener('click', () => pick(i)));
     input.addEventListener('input', () => rows.forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(input.value.toLowerCase()); }));
@@ -286,7 +295,7 @@
 
   /* ---------- Menus of the text: 8 rows at most ---------- */
   const cut = [{ label: 'Cut', key: 'Ctrl+X' }, { label: 'Copy', key: 'Ctrl+C' }, { label: 'Paste', key: 'Ctrl+V' }];
-  const INSERT = { label: 'Insert', sub: [{ label: 'Citation…', key: 'Ctrl+Alt+C', run: () => insert('citation') }, { label: 'Passage from a source…', run: () => insert('passage') }, { label: 'Reference to a label…', run: () => insert('label') }, { label: 'Value…', run: () => insert('value') }, { label: 'Figure…', run: () => insert('figure') }, { label: 'Table…', run: () => insert('table') }, { label: 'Note, cell or link…', run: () => insert('note') }, { label: 'Link to a claim…', run: () => insert('claim') }] };
+  const INSERT = { label: 'Insert', sub: [{ label: 'Citation…', key: 'Ctrl+Alt+C', run: () => insert('citation') }, { label: 'Passage from a source…', run: () => insert('passage') }, { label: 'Reference to a label…', run: () => insert('label') }, { label: 'Value…', run: () => insert('value') }, { label: 'Figure…', run: () => insert('figure') }, { label: 'Table…', run: () => insert('table') }, { label: 'Note…', run: () => insert('note') }, { label: 'Link to a claim…', run: () => insert('claim') }] };
   const FORMAT = { label: 'Format', sub: [{ label: 'Bold', key: 'Ctrl+B' }, { label: 'Emphasis', key: 'Ctrl+I' }, { label: 'Monospace' }, { label: 'Formula in the line' }, { label: 'Formula on its own line' }, '-', { label: 'Comment out with %', key: 'Ctrl+/' }, { label: 'Tidy the LaTeX', key: 'Shift+Alt+F' }, { label: 'Paste without format', key: 'Ctrl+Shift+V' }] };
   const COMMENT = { label: 'Comment…', key: 'Ctrl+Alt+M', run: () => compose(false) };
   const PDF = { label: 'Show in the PDF', key: 'Ctrl+Alt+J', run: () => say('The PDF goes to this line') };
@@ -369,7 +378,7 @@
   const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite') };
   Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'lacks-package', 'lacks-biber', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
   Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
-  Object.assign(own, { 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]) });
+  Object.assign(own, { 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]) });
   Object.assign(own, {
     compare: () => { setBuild('conflict'); theirs(); },
     log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),

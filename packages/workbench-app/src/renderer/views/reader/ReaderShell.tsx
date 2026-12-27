@@ -35,11 +35,12 @@ import {
   usePageTexts,
   usePlacements,
 } from "../../pdf/useReader";
+import { goFile } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
+import { putInManuscript } from "../../ui/into-manuscript";
 import { Menu, type MenuAction, type MenuPlace, type MenuRow, type MenuRows } from "../../ui/Menu";
-import { openInFiles } from "../../ui/open-file";
 import { togglePanel } from "../../ui/panels";
 import type { AgentAsk, AgentContext } from "../agent/DockAgent";
 import { ClaimFromDialog } from "../notes/ClaimFromDialog";
@@ -440,6 +441,18 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     closeCard();
     setCard({ kind: "passage", made, note: marking(made) });
   };
+  /** The passage is marked, as evidence is, and the manuscript asks where it goes. */
+  const intoManuscript = (made: Pending) => {
+    unselect();
+    closeCard();
+    void attempt(() =>
+      putInManuscript(
+        bridge.request,
+        async () => ({ kind: "passage", chosen: await marking(made)() }),
+        goFile,
+      ),
+    );
+  };
   const claimFrom = (made: Pending) => {
     unselect();
     closeCard();
@@ -510,6 +523,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       map: note?.map,
       passage: notEvidence === undefined && !isWhole(item),
       onSource: item.ref !== undefined,
+      insert: noteOf(item)?.insert,
       tag: ownTag(item.tags ?? [], suggestions),
       remove: async () => {
         await bridge.request("annotations.delete", { id: item.id });
@@ -632,6 +646,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       icon: "target",
       ...(notEvidence === undefined ? { run: () => claimFrom(made) } : { reason: notEvidence }),
     },
+    {
+      label: t`Put in the manuscript…`,
+      icon: "file-text",
+      ...(notEvidence === undefined
+        ? { run: () => intoManuscript(made) }
+        : { reason: t`Add this PDF to a library first: a manuscript cites what a library has.` }),
+    },
   ];
   const markRows = (made: Pending) => {
     const mark: MenuAction =
@@ -714,7 +735,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         chart,
         picture,
       });
-      openInFiles(path);
+      goFile(path);
     } catch (error) {
       setFailure(messageOf(error));
     }

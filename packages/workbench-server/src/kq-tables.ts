@@ -22,10 +22,10 @@
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import type { Reference } from "@kinquiria/core";
-import { describeColumns, parseCsv } from "@kinquiria/formats";
+import { describeColumns, parseCsv, texEscape } from "@kinquiria/formats";
 import { GENERATED_FOLDER } from "./citations-scan.js";
 import { fromWords, readKept } from "./kq-artifacts.js";
-import { KQ_MARK, type Resolution, type Resolvers, texEscape } from "./kq-preprocess.js";
+import { KQ_MARK, type Resolution, type Resolvers } from "./kq-preprocess.js";
 
 /** Rows below the header. */
 export const MAX_TABLE_ROWS = 40;

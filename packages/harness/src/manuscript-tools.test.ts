@@ -12,6 +12,14 @@ const port = (suggest: ManuscriptPort["suggest"]): ManuscriptPort => ({
     path,
     text: Array.from({ length: 500 }, (_, i) => `l${i + 1}`).join("\n"),
   }),
+  have: async ({ type, file }) => ({
+    rows: Array.from({ length: file === undefined ? 41 : 1 }, (_, i) => ({
+      id: `R-${i}`,
+      title: `${type ?? file} ${i}`,
+      text: `\\kqtable{R-${i}}`,
+    })),
+    definitions: { path: "main.tex", line: "\\input{kq-generated/references}" },
+  }),
   suggest,
 });
 const call = async (name: string, params: object, suggest: ManuscriptPort["suggest"]) => {
@@ -27,6 +35,18 @@ test("a manuscript is read in parts, with the number of each line", async () => 
   assert.match(String(rest.text), /^401: l401\n[\s\S]*\n500: l500$/);
   assert.equal(rest.next, undefined);
   assert.deepEqual(await call("manuscript_read", {}, never), { manuscripts: ["main.tex"] });
+});
+
+test("what the text can have comes with the text that puts it in, and with the line the manuscript lacks", async () => {
+  const all = await call("manuscript_have", { type: "table" }, never);
+  assert.equal((all.rows as unknown[]).length, 40);
+  assert.equal(all.more, 1);
+  const one = await call("manuscript_have", { file: "data/life.csv" }, never);
+  assert.deepEqual(one, {
+    rows: [{ id: "R-0", title: "data/life.csv 0", text: "\\kqtable{R-0}" }],
+    definitions: { path: "main.tex", line: "\\input{kq-generated/references}" },
+  });
+  assert.equal((await call("manuscript_have", {}, never)).status, "refused");
 });
 
 test("a suggestion says whether it waits, is blocked, or could not be made", async () => {
@@ -63,6 +83,7 @@ test("a suggestion that repeats a source is blocked and comes back with the sour
 test("the start of a manuscript is read with the voice it is written in, under its rule", async () => {
   const tools = manuscriptTools({
     list: async () => [],
+    have: never,
     read: async (path) => ({
       path,
       text: Array.from({ length: 500 }, (_, i) => `l${i + 1}`).join("\n"),

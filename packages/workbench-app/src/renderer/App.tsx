@@ -32,7 +32,6 @@ import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
 import { ActivityBar } from "./ui/ActivityBar";
 import { AgentModelProvider } from "./ui/AgentModel";
-import { onOpenFile } from "./ui/open-file";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
@@ -182,16 +181,6 @@ function Workbench({
     window.addEventListener("kinquiria-notebook", open);
     return () => window.removeEventListener("kinquiria-notebook", open);
   }, [openNotebook]);
-  // A file made in another place (the chart of a figure, in the reader) opens in Files.
-  const { change: changeFiles } = filesSession;
-  useEffect(
-    () =>
-      onOpenFile((path) => {
-        changeFiles((layout) => opened(layout, path));
-        go("files");
-      }),
-    [changeFiles],
-  );
   // A file of Files opened in its place of work (ADR-0060 §4a).
   const leaveFiles = ({ place, path, make }: Leaving) => {
     if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });

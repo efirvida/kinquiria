@@ -152,7 +152,16 @@ export interface ComposedProvenance {
   readonly composed: string;
   readonly panels: readonly { readonly path: string; readonly hash: string }[];
 }
-export type Provenance = CellProvenance | ScriptProvenance | ChartProvenance | ComposedProvenance;
+/** A file of the project as it was when it went into a manuscript. */
+export interface FileProvenance {
+  readonly file: string;
+  /** Of a table read from a page: "Table 2", the work it is in, and the library's source. */
+  readonly figure?: string;
+  readonly work?: string;
+  readonly ref?: string;
+}
+export type Provenance =
+  CellProvenance | ScriptProvenance | ChartProvenance | ComposedProvenance | FileProvenance;
 
 /** The kept outputs that came from a notebook's cells. */
 export const fromCell = (
@@ -219,7 +228,9 @@ export function stemFor(name: string | undefined, source: Provenance): string {
         ? of(source.chart.replace(/\.chart\.json$/i, ".json"))
         : "composed" in source
           ? of(source.composed)
-          : `${of(source.script ?? "console")}-plot`;
+          : "file" in source
+            ? of(source.file)
+            : `${of(source.script ?? "console")}-plot`;
   return slug(name ?? "", slug(made, "output"));
 }
 
@@ -331,17 +342,19 @@ export function keptReference(projectDir: string, record: ArtifactRecord): Refer
         ? { chart: source.chart }
         : "composed" in source
           ? { composed: source.composed }
-          : "notebook" in source
-            ? {
-                notebook: source.notebook,
-                cell: source.cellId ?? `index:${source.cellIndex + 1}`,
-                ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
-                output: source.output,
-              }
-            : {
-                ...(source.script === undefined ? {} : { script: source.script }),
-                ...(source.run === undefined ? {} : { run: source.run }),
-              }),
+          : "file" in source
+            ? { file: source.file }
+            : "notebook" in source
+              ? {
+                  notebook: source.notebook,
+                  cell: source.cellId ?? `index:${source.cellIndex + 1}`,
+                  ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
+                  output: source.output,
+                }
+              : {
+                  ...(source.script === undefined ? {} : { script: source.script }),
+                  ...(source.run === undefined ? {} : { run: source.run }),
+                }),
     },
   };
 }
@@ -376,6 +389,12 @@ export interface NoteInput {
   };
   /** The picture of a figure of several panels. */
   readonly composed?: { readonly path: string; readonly artifact: ArtifactRecord };
+  /** A file of the project, kept as it was; `csv` when it is a table. */
+  readonly file?: {
+    readonly path: string;
+    readonly artifact: ArtifactRecord;
+    readonly csv?: string;
+  };
   /** A file or a web page the note is about, when it is made from no workplace. */
   readonly about?: Pick<Extract<Reference, { type: "file" | "link" }>, "type" | "anchor">;
   readonly now: Date;
@@ -447,6 +466,16 @@ function referenceOf(input: NoteInput, id: string): Reference {
         composed: input.composed.path,
       },
     };
+  if (input.file !== undefined)
+    return {
+      ...base,
+      type: input.file.csv === undefined ? "figure" : "table",
+      anchor: {
+        artifact: layoutRelative("keptOutputs", input.file.artifact.file),
+        hash: input.file.artifact.hash,
+        file: input.file.path,
+      },
+    };
   if (input.about !== undefined) return { ...base, ...input.about } as Reference;
   // No anchor: a free note, which points at nothing but its own words.
   if (anchor === undefined) return { ...base, type: "note", anchor: {} };
@@ -499,6 +528,12 @@ function bodyOf(input: NoteInput): string {
   if (input.script !== undefined) lines.push(embedded(input.title, input.script.artifact), "");
   if (input.chart !== undefined) lines.push(...csvBlock(input.chart.csv));
   if (input.composed !== undefined) lines.push(embedded(input.title, input.composed.artifact), "");
+  if (input.file !== undefined)
+    lines.push(
+      ...(input.file.csv === undefined
+        ? [embedded(input.title, input.file.artifact), ""]
+        : csvBlock(input.file.csv)),
+    );
   if (anchor !== undefined) {
     if (anchor.output === undefined) {
       lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");

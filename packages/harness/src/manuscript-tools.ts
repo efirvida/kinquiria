@@ -16,6 +16,25 @@ export interface ManuscriptPort {
   read(
     path: string,
   ): Promise<{ readonly path: string; readonly text: string; readonly voice?: VoiceText }>;
+  /**
+   * What the text can have of the project by reference, so that its numbers are never copied by hand. `file`: a table or a picture of
+   * the project, of which a copy as it is now is kept. `definitions`: the line the main manuscript lacks for any of it to be printed.
+   */
+  have(input: {
+    readonly type?: HaveType;
+    readonly file?: string;
+    readonly query?: string;
+  }): Promise<{
+    readonly rows: readonly {
+      readonly id: string;
+      readonly title: string;
+      readonly from?: string;
+      /** The exact LaTeX that puts it in. */
+      readonly text?: string;
+      readonly cannot?: string;
+    }[];
+    readonly definitions?: { readonly path: string; readonly line: string };
+  }>;
   /** Records the suggestion for the person to decide. It throws what the agent has to put right: a quote that is not there. */
   suggest(input: {
     readonly path: string;
@@ -36,6 +55,11 @@ export interface ManuscriptPort {
     readonly repeats?: readonly ProposalRepeat[];
   }>;
 }
+
+const HAVE_TYPES = ["figure", "table", "passage", "note"] as const;
+export type HaveType = (typeof HAVE_TYPES)[number];
+/** The most things of the project one answer lists. */
+const MOST_ROWS = 40;
 
 const MOST_LINES = 400;
 
@@ -93,6 +117,45 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
           // With the start of the text, once: the manner to write this manuscript in.
           ...(file.voice !== undefined && from === 1 ? { voice: renderVoice(file.voice) } : {}),
         });
+      },
+    },
+    {
+      name: "manuscript_have",
+      label: "Find what a manuscript can have",
+      description:
+        "What the text of a manuscript can have from the project, each with the exact LaTeX that puts it in: a table, a figure, a passage of a source or a note. Use it before you suggest a table or a figure, and never copy the numbers of a table into the text: what is put in this way keeps where it is from, and a change of it is noticed. For a CSV or a picture that is a file of the project give file: a copy of it as it is now is kept, and the answer is that one. Then suggest the text, unchanged but for its caption, with manuscript_suggest, and with the person's words that ask for it in asked: without them it is blocked. When the answer has definitions, suggest that line too, right before \\begin{document} of that file: without it nothing of this is printed.",
+      parameters: {
+        type: "object",
+        properties: {
+          type: { type: "string", enum: [...HAVE_TYPES], description: "The kind of thing to list" },
+          file: {
+            type: "string",
+            minLength: 1,
+            description:
+              "Project path of a CSV, TSV, PNG, JPEG or SVG to put in, for example data/life.csv",
+          },
+          query: { type: "string", description: "Words of its title or of where it is from" },
+        },
+        additionalProperties: false,
+      },
+      execute: async (params) => {
+        const type = HAVE_TYPES.find((one) => one === params.type);
+        if (type === undefined && params.file === undefined)
+          return toolResult({ status: "refused", reason: "Give type, or the file to put in." });
+        try {
+          const { rows, definitions } = await port.have({
+            ...(type === undefined ? {} : { type }),
+            ...(params.file === undefined ? {} : { file: String(params.file) }),
+            ...(params.query === undefined ? {} : { query: String(params.query) }),
+          });
+          return toolResult({
+            rows: rows.slice(0, MOST_ROWS),
+            ...(rows.length > MOST_ROWS ? { more: rows.length - MOST_ROWS } : {}),
+            ...(definitions === undefined ? {} : { definitions }),
+          });
+        } catch (error) {
+          return toolResult({ status: "refused", reason: (error as Error).message });
+        }
       },
     },
     {
@@ -231,7 +294,7 @@ export function manuscriptExtension(port: ManuscriptPort): (pi: ManuscriptExtens
         annotations: {
           readOnlyHint: readOnly,
           destructiveHint: false,
-          idempotentHint: readOnly,
+          idempotentHint: name !== "manuscript_suggest",
           openWorldHint: false,
         },
         async execute(_id, params, signal) {

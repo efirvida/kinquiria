@@ -87,7 +87,7 @@
   const ofChart = () => (mode !== 'chart' || !$('#chart svg') ? [] : [
     { label: 'Export', icon: 'download', sub: [{ label: 'SVG', icon: 'image' }, { label: 'PNG', icon: 'image' }, { label: 'PDF', icon: 'file-text' }, { label: 'Data as CSV', icon: 'table' }, { note: 'What the chart says and the number of rows are always written in the file.' }] },
     { label: 'Show the numbers', checked: numbers, run: () => { numbers = !numbers; drawChart(); } }, '-']);
-  popup($('#more'), () => [...ofChart(), { label: 'Undo', key: 'Ctrl+Z', run: undoIt }, ...(mode === 'chart' ? [] : [{ label: 'Find and replace', key: 'Ctrl+F', run: () => find() }]), '-', clean, view(), sep, '-', Files.openIn('csv'), { label: 'Compare with', sub: [{ label: 'What is saved' }, { label: 'The last snapshot' }, { label: 'The file as it came', run: () => came() }, { label: 'Another file…' }] }, agent], 'More for this table');
+  popup($('#more'), () => [...ofChart(), { label: 'Undo', key: 'Ctrl+Z', run: undoIt }, ...(mode === 'chart' ? [] : [{ label: 'Find and replace', key: 'Ctrl+F', run: () => find() }]), '-', clean, view(), sep, '-', { label: 'Put in the manuscript…', icon: 'file-text', href: 'files-manuscript.html#insert-table-file' }, Files.openIn('csv'), { label: 'Compare with', sub: [{ label: 'What is saved' }, { label: 'The last snapshot' }, { label: 'The file as it came', run: () => came() }, { label: 'Another file…' }] }, agent], 'More for this table');
   popup($('#sb-pos'), [{ label: 'Encoding', sub: ['UTF-8', 'Latin 1'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, { label: 'Line endings', sub: ['LF', 'CRLF'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, sep], 'This file');
 
   /* ---------- Filter of a column ---------- */

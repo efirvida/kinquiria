@@ -8,12 +8,12 @@ import { messageOf, useBridge } from "../../bridge/bridge";
 import { drawFigure } from "../../pdf/figure-picture";
 import { URGENCY } from "../../pdf/page-work";
 import type { Printed } from "../../pdf/types";
+import { goFile } from "../../route";
 import { AskDialog } from "../../ui/AskDialog";
 import { AskPicture, pngOf } from "../../ui/AskPicture";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Equation } from "../../ui/Math";
-import { openInFiles } from "../../ui/open-file";
 
 /** What is read: a box of a page of the PDF that is open. */
 export interface PrintedBox {
@@ -385,7 +385,7 @@ export function TableDialog({
       name: `${work} ${name}`,
       table: file,
     });
-    openInFiles(path);
+    goFile(path);
   };
   return (
     <AskDialog

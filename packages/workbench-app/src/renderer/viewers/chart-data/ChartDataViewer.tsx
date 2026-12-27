@@ -30,9 +30,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { readerHref } from "../../pdf/target";
-import { mainManuscript } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
+import { putInManuscript } from "../../ui/into-manuscript";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
 import { Line, LookTools, lookKey } from "../shared/parts";
@@ -242,14 +242,16 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const toManuscript = async () => {
     setFailure(undefined);
     try {
-      const manuscript = mainManuscript(await host.request("manuscript.list", {}));
-      if (manuscript === undefined) return setFailure(t`This project has no manuscript yet.`);
       const [x, y] = [chart.x.label || "x", chart.y.label || "y"];
-      const { reference } = await host.request("charts.keep", {
-        path: document.path,
-        title: t`${y} against ${x}`,
-      });
-      host.insertInto(manuscript, "table", reference);
+      const table = { path: document.path, title: t`${y} against ${x}` };
+      await putInManuscript(
+        host.request,
+        async () => ({
+          kind: "table",
+          chosen: (await host.request("charts.keep", table)).reference,
+        }),
+        host.insertInto,
+      );
     } catch (error) {
       setFailure(messageOf(error));
     }

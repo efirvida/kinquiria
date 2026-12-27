@@ -83,6 +83,8 @@ const artifactChoiceOptional = {
   run: int(),
   /** The figure of several panels it is the picture of (ADR-0088). */
   composed: nonEmpty(),
+  /** The file of the project it is a copy of. */
+  file: nonEmpty(),
   /** When it was kept, as an ISO date. */
   keptAt: nonEmpty(),
   /** What was kept since from the same place, when it is not the same. `id`: what the text would name to have it instead. */
@@ -516,6 +518,8 @@ export const MANUSCRIPT_METHODS = {
             columns: int(),
             // Read from a figure (ADR-0082). `credit`: the TeX that says so in the caption, and cites the source.
             estimate: object({ chart: nonEmpty(), from: nonEmpty(), credit: nonEmpty() }),
+            // Copied from a table of a paper, whose numbers they are.
+            printed: object({ from: nonEmpty(), credit: nonEmpty() }),
           }),
         ),
       }),
@@ -575,11 +579,17 @@ export const MANUSCRIPT_METHODS = {
               by: oneOf(["person", "agent"]),
               insertable: bool(),
             },
-            { reason: nonEmpty() },
+            { reason: nonEmpty(), words: array(str()) },
           ),
         ),
       }),
     }),
+  },
+  // A table or a picture of the project that goes into a manuscript: a copy of it as it is now is kept, and `reference` is the id
+  // the text names. The same bytes again are the same id. Refused in words for what a page does not take.
+  "manuscript.file.keep": {
+    params: object({ path: nonEmpty() }),
+    result: object({ type: oneOf(["figure", "table"]), reference: nonEmpty() }),
   },
   // One number of a table the person kept (ADR-0084 decision 7): `row` counts from 0 under the header, `column` from 0. The server
   // reads the cell from the kept file; `look` says what would be printed and writes nothing, `keep` admits it in a library, once,

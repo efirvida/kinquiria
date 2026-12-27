@@ -13,6 +13,7 @@ export function useSheetMenus({
   startEdit,
   openFilter,
   openFind,
+  put,
   ask,
 }: {
   sheet: Sheet;
@@ -22,6 +23,8 @@ export function useSheetMenus({
   openFilter(col: number): void;
   /** Absent where there are no cells to look in: the chart. */
   openFind?: () => void;
+  /** "Put in the manuscript…", of the whole table. */
+  put: MenuAction;
   ask(task: string | undefined): void;
 }) {
   const { t } = useLingui();
@@ -169,7 +172,7 @@ export function useSheetMenus({
       separator,
     ],
     /** The rows of "More for this table" before and after the host's own. */
-    file: [undo, ...find, "-", clean, look, separator, "-"] satisfies readonly MenuRow[],
+    file: [undo, ...find, "-", clean, look, separator, "-", put] satisfies readonly MenuRow[],
     agent,
     /** The menu of the kind of file in the status bar. */
     kind: (): readonly MenuRow[] => [

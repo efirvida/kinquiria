@@ -227,3 +227,14 @@ A sixth macro, `\kqnote{R-…}`, for the types `note` and `answer`, which this r
 ## Amendment of 2026-12-26 — where the kept files are
 
 Where this decision says `artifacts/`, read `.kinquiria/kept-outputs/files/` (ADR-0067 decision 6 as amended).
+
+## Amendment (2026-12-27): "Put in the manuscript…" from where things are
+
+Until now the way in was the Insert window of the text, and only for what was kept from a notebook, a chart or a figure of several panels. Now each place that has something for a paper offers it, and the way is one (`ui/into-manuscript.ts`): the main manuscript opens at its Insert window with that thing chosen, at the caret, or at the end of the text when the caret is where nothing is printed.
+
+- **A file of the project** (a CSV or a TSV, a PNG, a JPEG or an SVG). The text does not name the file, which may change after the paper is read: a copy of it as it is now is kept (`manuscript.file.keep`), and the text names the copy. The anchor and the record of the copy say the file (`file`). The same bytes again are the same reference. Other bytes are a newer result of the same place, and the manuscript says so as for a notebook (ADR-0084 decision 5). What a page does not take (over 40 rows or 12 columns) is refused in words before anything is kept.
+- **A table read from a page of a paper** (`.table.json` beside its CSV) takes the caption it was printed with, and its insertion credits the paper, as a chart's does. It is not an estimate: the numbers are the authors' own (`printed`).
+- **A passage** goes in as its citation, or with its words between quotation marks before the citation. From the reader the words are on, because the person selected them. The passage is marked in the PDF, as evidence is, so that it is found again.
+- **A note** goes in as what it is on: the passage, the figure or the table. A free note and a quoted answer go in by `\kqnote`, which has its own window now. A note on a cell, a file or a web page cannot be shown, and its row says so.
+
+The agent has the same way by `manuscript_have`: it lists what the text can have, each with the exact LaTeX that puts it in, or keeps a file and answers with that one. It never needs to copy the numbers of a table. What it puts in is still a suggestion that the person decides (ADR-0034).

@@ -293,6 +293,7 @@ export {
   numberColumns,
 } from "./table-compare.js";
 export {
+  parseTable,
   serializeTable,
   TABLE_SUFFIX,
   type TableFile,
@@ -301,6 +302,7 @@ export {
   tableProblem,
 } from "./table-file.js";
 export { decimalsOf, isTableNumber, withDecimals } from "./table-number.js";
+export { texEscape } from "./tex-text.js";
 export {
   anchorOf,
   findPlace,

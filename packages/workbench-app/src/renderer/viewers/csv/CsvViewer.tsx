@@ -4,6 +4,7 @@ import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
 import { delimiterOf } from "../index";
 import { TextBody } from "../shared/text/TextBody";
+import { usePutFile } from "../shared/usePutFile";
 import type { LiveContributions, ViewerProps } from "../types";
 import { CsvChart } from "./CsvChart";
 import { CsvTable } from "./CsvTable";
@@ -70,6 +71,7 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
   });
 
   const about = useTableFacts(sheet, read.bytes);
+  const put = usePutFile(host, path);
   const kind = path.slice(path.lastIndexOf(".") + 1).toUpperCase();
 
   if (mode === "text")
@@ -85,9 +87,10 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
         facts={about}
       />
     );
-  const shared = { name, kind, document, host, sheet, facts: about, modes };
+  const shared = { name, kind, document, host, sheet, facts: about, modes, put: put.row };
   return (
     <>
+      {put.notice}
       {large.error !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />

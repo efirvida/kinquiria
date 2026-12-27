@@ -136,6 +136,7 @@ export async function saidOf(
   const { result, from, estimate, uncertainty } = value;
   const table = references.find((one) => one.id === result);
   const notebook = table?.type === "table" ? table.anchor.notebook : undefined;
+  const printed = await figureOf(projectDir, value.file, citable);
   return {
     entity: value.id,
     value: value.value,
@@ -148,9 +149,8 @@ export async function saidOf(
     resultTitle: value.resultTitle,
     file: value.file,
     ...(from === undefined ? {} : { from }),
-    ...(estimate === undefined
-      ? {}
-      : { estimate, credit: (await figureOf(projectDir, value.file, citable)).credit }),
+    ...(estimate === undefined ? {} : { estimate }),
+    ...(printed === undefined ? {} : { credit: printed.credit }),
     ...(uncertainty === undefined ? {} : { uncertainty }),
     ...(notebook === undefined ? {} : { notebook }),
   };

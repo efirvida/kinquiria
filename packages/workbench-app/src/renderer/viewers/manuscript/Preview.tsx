@@ -22,6 +22,7 @@ import { usePicture } from "./usePicture";
 
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];
 type Listed = Methods["manuscript.references"]["result"];
+export type NoteChoice = Extract<Listed, { type: "note" }>["notes"][number];
 export type PassageChoice = Extract<Listed, { type: "passage" }>["passages"][number];
 
 /** What the chosen row stands for. */
@@ -30,6 +31,7 @@ export type Shown =
   | { readonly kind: "passage"; readonly passage: PassageChoice }
   | { readonly kind: "value"; readonly value: ValueChoice }
   | { readonly kind: "figure" | "table"; readonly kept: KeptChoice }
+  | { readonly kind: "note"; readonly note: NoteChoice }
   | { readonly kind: "label"; readonly label: LabelAt };
 
 /** A label of the manuscript and its file: the open one, or another as it is saved. */
@@ -256,6 +258,25 @@ function Label({ label, host, path, text }: Around & { label: LabelAt }) {
   );
 }
 
+/** A note as its words are printed. */
+function Note({ note: { title, by, words = [] } }: { note: NoteChoice }) {
+  const { t } = useLingui();
+  return (
+    <>
+      <b>{title}</b>
+      {words.map((paragraph, at) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs of one note, which do not move.
+        <p key={at}>{paragraph}</p>
+      ))}
+      <p className="meta">
+        {by === "agent"
+          ? t`An answer of the agent. The text says so, and that it is not evidence.`
+          : t`Your note`}
+      </p>
+    </>
+  );
+}
+
 /** What the chosen row is, so that the right one goes in without knowing its key (files-manuscript.html #insert-citation and the others). */
 export function Preview({ shown, ...around }: Around & { shown: Shown }) {
   switch (shown.kind) {
@@ -267,6 +288,8 @@ export function Preview({ shown, ...around }: Around & { shown: Shown }) {
       return <Value {...around} value={shown.value} />;
     case "label":
       return <Label {...around} label={shown.label} />;
+    case "note":
+      return <Note note={shown.note} />;
     default:
       return <Kept {...around} kept={shown.kept} table={shown.kind === "table"} />;
   }

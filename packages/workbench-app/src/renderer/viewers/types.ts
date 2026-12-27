@@ -2,6 +2,7 @@ import type { TextEncoding } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import type { ComponentType, ReactNode } from "react";
 import type { IconName } from "../ui/Icon";
+import type { Insertable } from "../ui/into-manuscript";
 import type { MenuRow } from "../ui/Menu";
 import type { StatusItem } from "../ui/StatusBar";
 import type { Caret } from "../ui/TextEditor";
@@ -163,8 +164,8 @@ export interface HostApi {
   showDock(tab: "agent" | "details" | "review" | "versions" | "work"): void;
   /** Opens a file of the project at a line. */
   openAt(path: string, line: number): void;
-  /** Opens a manuscript and its window to put a figure or a table of the project in, with this one chosen. */
-  insertInto(path: string, kind: "figure" | "table", reference: string): void;
+  /** Opens a manuscript and its window to put something of the project in, with this one chosen. */
+  insertInto(path: string, what: Insertable): void;
   /** Takes the person to the place where a file is worked on, with the question the host asks for it. */
   leaveTo(place: Workspace, path: string, make?: "notebook" | "script"): void;
   /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
@@ -201,8 +202,8 @@ export interface Description {
 export interface GoTo {
   /** A line to see (an answer of Search in files). */
   readonly line?: number;
-  /** A figure or a table of the project, by its reference, to put in a manuscript. */
-  readonly insert?: { readonly kind: "figure" | "table"; readonly chosen: string };
+  /** Something of the project to put in a manuscript. */
+  readonly insert?: Insertable;
 }
 
 export interface ViewerProps {

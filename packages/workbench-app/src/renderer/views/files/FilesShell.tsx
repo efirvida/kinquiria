@@ -206,7 +206,7 @@ export function FilesShell({
           togglePanel("dock", false);
         },
         openAt: (path, line) => page.current?.openAt(path, line),
-        insertInto: (path, kind, chosen) => page.current?.insertInto(path, kind, chosen),
+        insertInto: (path, what) => page.current?.insertInto(path, what),
         openCheck: (path) => page.current?.openCheck(path),
         leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
@@ -265,14 +265,15 @@ export function FilesShell({
 
   // A file another view asked Files to open (the Manuscripts entry opens the main manuscript).
   useEffect(() => {
-    const pending = takePendingFile();
-    if (pending !== undefined) openPath(pending);
+    const onFile = () => {
+      const file = takePendingFile();
+      if (file === undefined) return;
+      if (file.insert === undefined) openPath(file.path);
+      else page.current?.insertInto(file.path, file.insert);
+    };
+    onFile();
     if (takeNewFileAsked()) setCreating({ kind: "file", dir: "" });
     // Asked for while Files is the page on screen: the search box, the "For you" list.
-    const onFile = () => {
-      const path = takePendingFile();
-      if (path !== undefined) openPath(path);
-    };
     window.addEventListener("kinquiria-file", onFile);
     return () => window.removeEventListener("kinquiria-file", onFile);
   }, [openPath]);
@@ -579,9 +580,9 @@ export function FilesShell({
       openPath(path);
       goToLine(path, line);
     },
-    insertInto: (path, kind, chosen) => {
+    insertInto: (path, insert) => {
       openPath(path);
-      setGoTo({ path, at: { insert: { kind, chosen } }, group: now().current });
+      setGoTo({ path, at: { insert }, group: now().current });
     },
     openCheck: (path) => openPath(checkTab(path)),
     leaveTo: actions.leaveTo,

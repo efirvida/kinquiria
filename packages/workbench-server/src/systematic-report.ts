@@ -11,6 +11,7 @@ import {
   definitionsPlace,
   lineForBlock,
   maskHidden,
+  texEscape,
   withEdits,
 } from "@kinquiria/formats";
 import { excludedFor, type JudgmentRecord, shownCell, standing } from "@kinquiria/harness";
@@ -20,7 +21,6 @@ import { familyName } from "./cite-name.js";
 import { refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import { fileStem } from "./free-name.js";
-import { texEscape } from "./kq-preprocess.js";
 import { convertSvg } from "./kq-svg.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";

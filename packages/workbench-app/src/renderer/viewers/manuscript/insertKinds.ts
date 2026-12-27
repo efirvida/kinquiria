@@ -66,6 +66,14 @@ export const INSERT_KINDS: readonly {
     row: msg`Table…`,
     commands: ["kqtable"],
   },
+  {
+    kind: "note",
+    icon: "sticky-note",
+    name: msg`Note`,
+    tip: msg`Insert the words of a note`,
+    row: msg`Note…`,
+    commands: ["kqnote"],
+  },
 ];
 
 /** The kinds whose name, or one of whose commands, starts with what was typed after the backslash. */

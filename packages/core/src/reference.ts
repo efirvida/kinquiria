@@ -53,6 +53,8 @@ export interface ArtifactAnchor {
   readonly chart?: string;
   /** The figure of several panels it was made from (ADR-0088). */
   readonly composed?: string;
+  /** The file of the project it is a copy of, as that file was when it went into a manuscript. */
+  readonly file?: string;
   readonly run?: number;
   /** 0-based index of the output in its cell. */
   readonly output?: number;
@@ -206,6 +208,12 @@ const checkArtifact: Check = (a, at, problems) => {
   need(
     optional(a.composed, isProjectPath),
     `${at}.composed`,
+    "must be a project path when present",
+    problems,
+  );
+  need(
+    optional(a.file, isProjectPath),
+    `${at}.file`,
     "must be a project path when present",
     problems,
   );

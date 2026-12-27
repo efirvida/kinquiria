@@ -12,13 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { Reference } from "@kinquiria/core";
-import {
-  DEFINITIONS_FILE,
-  KQ_MARK,
-  preprocessReferences,
-  RECORD_FILE,
-  texEscape,
-} from "./kq-preprocess.js";
+import { texEscape } from "@kinquiria/formats";
+import { DEFINITIONS_FILE, KQ_MARK, preprocessReferences, RECORD_FILE } from "./kq-preprocess.js";
 
 const figure = (id: string, title: string): Reference => ({
   id,
