@@ -24,7 +24,6 @@ import {
   decide,
   decisions,
   OUTCOMES,
-  type Outcome,
   type Protocol,
   readCells,
   readSystematic,

@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { FileIcon } from "../../ui/FileIcon";
-import { Icon } from "../../ui/Icon";
 import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 import type { Entry } from "./types";
 import { isGenerated, type Row } from "./useFileTree";

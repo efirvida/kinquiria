@@ -19,7 +19,7 @@ import {
   sectionsOf,
   titleOf,
 } from "@kinquiria/formats";
-import { suggestChange, workspacePath } from "@kinquiria/harness";
+import { workspacePath } from "@kinquiria/harness";
 import {
   checkNumbers,
   checkRequirements,

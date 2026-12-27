@@ -31,7 +31,6 @@ import {
   type StoredWork,
   screenedInSession,
   VERDICTS,
-  type Verdict,
 } from "./discover-store.js";
 import { checkDiscoverWorkspace, keysFoundEarlier } from "./discover-tools.js";
 

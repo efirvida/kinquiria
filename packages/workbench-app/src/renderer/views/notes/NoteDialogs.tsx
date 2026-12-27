@@ -1,11 +1,8 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useId, useState } from "react";
-import { createPortal } from "react-dom";
-import { messageOf, type NoteUse, useBridge, useRequest } from "../../bridge/bridge";
+import { useState } from "react";
+import { type NoteUse, useBridge, useRequest } from "../../bridge/bridge";
 import { AskDialog, NameDialog } from "../../ui/AskDialog";
-import { Icon } from "../../ui/Icon";
-import { Modal } from "../../ui/Modal";
 import { useTrash } from "../../ui/useTrash";
 import { labelsOf, type NoteFields, NoteForm } from "./NoteForm";
 import { UsedList } from "./NoteParts";
