@@ -125,3 +125,10 @@ Accepted here means the design intent is accepted (README of this folder). By th
 - **Word** is made by Pandoc (ADR-0089) from the LaTeX report, so the two say the same. While Pandoc is not on the computer, the menu says it.
 - **Tried** with pdfLaTeX and Pandoc 3.15 on a test project; the pages were looked at.
 - **A changed protocol** (same date): the list of works can show those decided with an earlier version. A new decision, also when it is the same, is made with the version there is now and takes the work out of that list. Nothing is decided again by itself.
+
+## Amendment: the flow compared with two published ones, and works that no search found (2026-12-27)
+
+- **Viguié 2020** ([doi 10.1088/1748-9326/abc044](https://doi.org/10.1088/1748-9326/abc044)). The published labels of its 6,684 records ([SYNERGY+](https://github.com/asreview/synergy-dataset)) were put in the store as decisions of a person. The flow counts what the labels say: 562 to read in full, 329 included, 233 excluded in full. It takes 0.2 s to count, and 5 ms to record a decision. This shows that the counting and the store hold at that size; it says nothing about how works are found or judged. The labels have no reasons, so the counts by reason are not compared.
+- **Wassenaar 2017** ([doi 10.1289/ehp1233](https://doi.org/10.1289/ehp1233)). Its text gives 2,535 different works, 122 read in full and 47 included, **and 14 more from the references of the included works and of other reviews: 61 in all**. The flow of the application had no place for those 14: a work could only come from a search. PRISMA 2020 counts them apart too.
+- **So a person adds works from the library to a review**, several at once, and says where they were heard of: the references of other works, somebody, or another place. They are screened like the others. The flow, its figure and the report count them apart, and a work that a later search finds is counted as found by it. The agent does not add works to a review.
+- **What still differs from a published flow:** the reports of one study are not joined as one study, and the authors who were asked for data are not recorded.

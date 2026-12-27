@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
-import { shortName } from "../../pdf/anchor";
 import { type Choice, ChooseDialog } from "../../ui/ChooseDialog";
 import { claimText, type NewCard, referenceText } from "../../ui/canvas";
 import { baseName } from "../../ui/paths";
+import { useDebounced } from "../../ui/useDebounced";
+import { useSourceChoices } from "../../ui/useSourceChoices";
 import { NO_FILTER, type NoteEntry, shownNotes } from "../notes/note-list";
 import { normalForm } from "../notes/note-tags";
 import { wordsOf } from "../notes/note-text";
@@ -42,16 +43,9 @@ export function PickDialog({
 }) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
-  const [asked, setAsked] = useState("");
   // The library and the files are searched by the server, once the person stops typing.
-  useEffect(() => {
-    const timer = setTimeout(() => setAsked(query.trim()), 200);
-    return () => clearTimeout(timer);
-  }, [query]);
-  const sources = useRequest(
-    "library.sources",
-    kind === "reference" ? { limit: MOST, ...(asked === "" ? {} : { filter: asked }) } : null,
-  );
+  const asked = useDebounced(query.trim(), 200);
+  const sources = useSourceChoices(kind === "reference" ? asked : null);
   // With nothing typed, every file whose name has an extension.
   const files = useRequest(
     "files.find",
@@ -88,15 +82,7 @@ export function PickDialog({
             card: { text: claimText(id) },
           }));
       case "reference":
-        return (sources.data?.rows ?? []).map(({ qualifiedRef, title, firstAuthor, year }) => ({
-          key: qualifiedRef,
-          name: shortName(
-            { authors: firstAuthor === undefined ? [] : [firstAuthor], year },
-            { title },
-          ),
-          meta: title,
-          card: { text: referenceText(qualifiedRef) },
-        }));
+        return sources.rows.map((row) => ({ ...row, card: { text: referenceText(row.key) } }));
       case "file":
         return imagesFirst(files.data?.files ?? []).map(({ path }) => ({
           key: path,
@@ -112,7 +98,7 @@ export function PickDialog({
           },
         }));
     }
-  }, [kind, query, notes, claims, sources.data, files.data, t]);
+  }, [kind, query, notes, claims, sources.rows, files.data, t]);
   return (
     <ChooseDialog
       title={title}

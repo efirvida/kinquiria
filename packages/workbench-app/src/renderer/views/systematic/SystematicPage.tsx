@@ -17,6 +17,7 @@ import type { AgentContext } from "../library/LibraryAgent";
 import { DockScroll, LibraryDock, type LibraryDockTab } from "../library/LibraryDock";
 import type { Location } from "../library/types";
 import { SayLine, SpeechProvider, useSay } from "../library/vocabulary-ui";
+import { AddWorks } from "./AddWorks";
 import { useExtraction } from "./Extraction";
 import { useFlow } from "./Flow";
 import { ProtocolPart } from "./Protocol";
@@ -68,6 +69,7 @@ function Page({ path, onFullTexts }: PageProps) {
   const [dock, setDock] = useState<LibraryDockTab>("reference");
   const [about, setAbout] = useState<AgentContext>();
   const [searching, setSearching] = useState(false);
+  const [adding, setAdding] = useState(false);
   // What a part draws in the dock is on its Details tab.
   // biome-ignore lint/correctness/useExhaustiveDependencies: another part, or another review, starts on Details
   useEffect(() => setDock("reference"), [part, id]);
@@ -150,6 +152,7 @@ function Page({ path, onFullTexts }: PageProps) {
               },
             }),
       },
+      { label: t`Add works from your library…`, icon: "library", run: () => setAdding(true) },
       "-",
       ...exporting.rows,
     ];
@@ -229,6 +232,27 @@ function Page({ path, onFullTexts }: PageProps) {
         />
         <SayLine />
         {exporting.dialog}
+        {adding && id !== undefined && (
+          <AddWorks
+            id={id}
+            onAdded={(added, chosen) =>
+              say(
+                [
+                  plural(added, { one: "# work added.", other: "# works added." }),
+                  ...(chosen > added
+                    ? [
+                        plural(chosen - added, {
+                          one: "# was in the review already.",
+                          other: "# were in the review already.",
+                        }),
+                      ]
+                    : []),
+                ].join(" "),
+              )
+            }
+            onClose={() => setAdding(false)}
+          />
+        )}
       </main>
       <LibraryDock tab={dock} onTab={setDock} about={about}>
         {shown === undefined ? (

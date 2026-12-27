@@ -1,7 +1,8 @@
 /* Systematic review (reviews.html, ADR-0019 to 0021). Mockup only: a sample review; the counts add up.
    Parts by hash: #protocol, #screening (the start), #extraction, #flow. States: #new (a first protocol), #edit-protocol (makes
    version 3), #conflict (two decisions that differ), #earlier (decided with an earlier version of the protocol, to look at again), #exclude (the reason an exclusion needs), #full-text (the second stage), #cell-invalid (a quote that is not
-   in the document), #retracted and #flow-retracted (an included work was retracted), #measured (how well the agent does, once it was measured). */
+   in the document), #add-works (works that no search found, chosen in the library) and #flow-elsewhere (the flow that counts them),
+   #retracted and #flow-retracted (an included work was retracted), #measured (how well the agent does, once it was measured). */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id), { icon, esc, menu, contextMenu, dialog, agentTab, exportRows } = LibraryUI;
@@ -144,8 +145,9 @@
   const num = (n, text) => '<button class="rv-num" type="button" data-records="' + esc(text) + '" data-n="' + n + '" aria-pressed="false">' + n + ' ' + text + '</button>';
   function drawFlow() {
     const A = COUNTS.abstract, F = COUNTS.full;
+    const elsewhere = location.hash === '#flow-elsewhere';
     $('part-flow').innerHTML = '<div class="rv-flow"><div class="rv-step">' + num(238, 'found') + '<p class="meta">OpenAlex 142, Semantic Scholar 96</p></div><div class="rv-apart"><p class="meta">Semantic Scholar gave the first 96 of 1,204 matches. The other 1,108 were not read.</p></div>' +
-      '<div class="rv-step">' + num(190, 'different works') + '</div><div class="rv-apart">' + num(48, 'found twice') + '</div>' +
+      '<div class="rv-step">' + num(190, 'different works') + '</div><div class="rv-apart">' + num(elsewhere ? 62 : 48, 'found twice') + (elsewhere ? '<div>' + num(14, 'added from elsewhere') + '</div><ul><li>' + num(12, 'from the references of other works') + '</li><li>' + num(2, 'that somebody suggested') + '</li></ul>' : '') + '</div>' +
       '<div class="rv-step">' + num(190 - A.todo, 'screened by title and abstract') + '</div><div class="rv-apart">' + num(A.exclude, 'excluded') + '<ul>' + [['71', 'E1'], ['44', 'E2'], [String(A.exclude - 115), 'E3']].map(([n, id]) => '<li>' + num(n, CRITERIA[id].toLowerCase()) + '</li>').join('') + '</ul><ul><li>' + num(A.unclear, 'unclear') + '</li><li>' + num(A.todo, 'not decided yet') + '</li><li>' + num(A.conflict, 'disagreements, not settled') + '</li></ul></div>' +
       '<div class="rv-step">' + num(A.include, 'full texts to read') + '</div><div class="rv-apart">' + num(5, 'could not be obtained') + '</div>' +
       '<div class="rv-step">' + num(A.include - 5, 'read in full') + '</div><div class="rv-apart">' + num(F.exclude, 'excluded') + '<ul><li>' + num(6, CRITERIA.E3.toLowerCase()) + '</li><li>' + num(F.exclude - 6, CRITERIA.E4.toLowerCase()) + '</li></ul><ul><li>' + num(A.include - 5 - F.exclude - F.include, 'not decided yet') + '</li></ul></div>' +
@@ -197,11 +199,25 @@
     });
   }
 
+  /* Works that no search of the review found: several at once, and where they were heard of. */
+  function addWorks() {
+    const list = [['Haverkamp 2018', 'Block loading and the order of cycles in bonded joints'], ['Okafor 2020', 'Traction–separation laws for paste adhesives under cyclic shear'], ['Lindqvist 2022', 'Fatigue delamination of bonded laminates with a rate-dependent interface'], ['Marsh 2015', 'Crack growth in thick bond lines of wind-turbine blades']];
+    NoteParts.dialog({
+      title: 'Add works from your library',
+      body: '<p class="dialog-note">For works that the search did not find. They are screened like the others, and the flow counts them apart.</p><div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" aria-label="Search your library" placeholder="Search your library"></div><div class="np-choices np-pick" role="group" aria-label="Add works from your library">'
+        + list.map(([name, title], i) => '<label class="np-choice"><input type="checkbox"' + (i < 2 ? ' checked' : '') + '><span><b>' + name + '</b><span class="meta">' + title + '</span></span></label>').join('') + '</div>'
+        + '<div class="dialog-field"><label class="field-label" for="rv-from">Where they come from</label><select class="select" id="rv-from"><option>The references of other works</option><option>Somebody suggested them</option><option>Another place</option></select></div>',
+      actions: [{ label: 'Cancel' }, { label: 'Add 2', kind: 'primary' }],
+      onOpen: root => root.querySelector('input[type="search"]').focus()
+    });
+  }
+
   /* ---------- the page ---------- */
   menu($('rv-more'), 'This review', () => [
     ...(part === 'protocol' ? [] : [{ label: 'Change the protocol…', icon: 'pencil', act: () => { location.hash = 'edit-protocol'; } }]),
     ...(COUNT.todo ? [{ label: 'Ask the agent to screen the rest', icon: 'sparkle', act: () => agentTab('Screening, ' + COUNT.todo + ' to decide') }] : []),
     { label: 'Search again', icon: 'refresh', act: () => { location.href = 'discover-search.html'; } },
+    { label: 'Add works from your library…', icon: 'library', act: addWorks },
     { sep: true },
     { label: 'Export the report', icon: 'download', sub: [{ label: 'Word', icon: 'file-text' }, { label: 'LaTeX', icon: 'file-text' }, { label: 'Add to a manuscript…', icon: 'pencil', act: toManuscript }, { note: 'The report says what is not decided yet and what could not be obtained.' }] },
     { label: 'Export the flow', icon: 'share', sub: exportRows('flow') },
@@ -211,7 +227,7 @@
   parts.forEach(button => { button.onclick = () => { if (location.hash === '#' + button.dataset.part) show_(); else location.hash = button.dataset.part; }; });
   function show_() {
     const hash = location.hash.slice(1), fresh = hash === 'new';
-    part = { protocol: 'protocol', new: 'protocol', 'edit-protocol': 'protocol', measured: 'protocol', extraction: 'extraction', 'cell-invalid': 'extraction', flow: 'flow', 'flow-retracted': 'flow' }[hash] || 'screening';
+    part = { protocol: 'protocol', new: 'protocol', 'edit-protocol': 'protocol', measured: 'protocol', extraction: 'extraction', 'cell-invalid': 'extraction', flow: 'flow', 'flow-retracted': 'flow', 'flow-elsewhere': 'flow' }[hash] || 'screening';
     parts.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.part === part)); });
     ['protocol', 'screening', 'extraction', 'flow'].forEach(id => { $('part-' + id).hidden = id !== part; });
     $('rv-name').textContent = fresh ? 'New systematic review' : 'Cohesive zones in fatigue of bonded joints';
@@ -226,6 +242,7 @@
     if (part === 'flow') drawFlow();
     if (hash === 'flow-retracted') $('part-flow').querySelector('[data-records^="retracted"]').click();
     if (hash === 'add-to-manuscript') toManuscript();
+    if (hash === 'add-works') addWorks();
   }
   window.addEventListener('hashchange', show_);
   show_();

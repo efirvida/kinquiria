@@ -17,6 +17,17 @@ const EN = {
   found: many("# found", "# found"),
   different: many("# different work", "# different works"),
   twice: many("# found twice", "# found twice"),
+  elsewhere: many("# added from elsewhere", "# added from elsewhere"),
+  from: {
+    references: many(
+      "# from the references of other works",
+      "# from the references of other works",
+    ),
+    person: many("# that somebody suggested", "# that somebody suggested"),
+    other: many("# from another place", "# from another place"),
+  },
+  addedToo: (n: number, parts: string) =>
+    `${n === 1 ? "One work" : `${n} works`} that the search did not find ${n === 1 ? "was" : "were"} added: ${parts}.`,
   screened: many("# screened by title and abstract", "# screened by title and abstract"),
   excluded: many("# excluded", "# excluded"),
   unclear: many("# unclear", "# unclear"),
@@ -95,6 +106,19 @@ const ES: ReviewWords = {
   found: many("# encontrado", "# encontrados"),
   different: many("# trabajo distinto", "# trabajos distintos"),
   twice: many("# encontrado dos veces", "# encontrados dos veces"),
+  elsewhere: many("# añadido de otro sitio", "# añadidos de otros sitios"),
+  from: {
+    references: many(
+      "# de las referencias de otros trabajos",
+      "# de las referencias de otros trabajos",
+    ),
+    person: many("# que alguien sugirió", "# que alguien sugirió"),
+    other: many("# de otro sitio", "# de otro sitio"),
+  },
+  addedToo: (n, parts) =>
+    n === 1
+      ? `Se añadió un trabajo que la búsqueda no encontró: ${parts}.`
+      : `Se añadieron ${n} trabajos que la búsqueda no encontró: ${parts}.`,
   screened: many("# cribado por título y resumen", "# cribados por título y resumen"),
   excluded: many("# excluido", "# excluidos"),
   unclear: many("# dudoso", "# dudosos"),

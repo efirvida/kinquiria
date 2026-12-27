@@ -1,5 +1,6 @@
 /** Systematic reviews for their page (ADR-0019): what the store keeps, joined with the works and the libraries. */
 import {
+  addWorks,
   allCells,
   attachRun,
   createSystematic,
@@ -7,12 +8,15 @@ import {
   decide,
   decidedEarlier,
   decisions,
+  elsewhereOf,
   excludedFor,
+  findWork,
   flowOf,
   type Judgment,
   type JudgmentRecord,
   listSystematic,
   locate,
+  markImported,
   outcomeOf,
   pagedText,
   readProtocols,
@@ -24,14 +28,17 @@ import {
   type StoredWork,
   type SystematicReview,
   saveProtocol,
+  saveWork,
   setCell,
   settle,
   shownCell,
   stageKeys,
   standing,
   suggestion,
+  workKey,
   workPlaces,
 } from "@kinquiria/harness";
+import { hashText, IMPORT_FORMAT } from "@kinquiria/library";
 import { citedWho, familyName } from "./cite-name.js";
 import { refusal } from "./errors.js";
 import { retractionMarks } from "./library-rows.js";
@@ -61,6 +68,8 @@ export function createSystematicService(options: {
   readonly search: (
     params: Methods["discover.search"]["params"],
   ) => Promise<Methods["discover.search"]["result"]>;
+  /** What a library says of one of its references. Throws when it has no such reference. */
+  readonly reference: (qualifiedRef: string) => Result<"library.source">;
   readonly changed: (id: string) => void;
   /** Throws when no agent can be asked. */
   readonly ready: () => void;
@@ -167,6 +176,35 @@ export function createSystematicService(options: {
         "That sentence is not in the text of the work. Copy it as it is printed.",
       );
     return { found: true, ...(at.page === undefined ? {} : { page: at.page }) };
+  };
+  /** The work that a reference of a library is, in the store of works: the one a search kept, or one made of what the library says. */
+  const workOfReference = ({ libraryId, sourceId, metadata }: Result<"library.source">): string => {
+    const { title, authors, year, venue, doi, abstract, identifiers } = metadata;
+    const arxiv = identifiers.find(({ scheme }) => scheme === "arxiv")?.value;
+    const fields = {
+      title,
+      authors,
+      ...(year === undefined ? {} : { year: String(year) }),
+      ...(venue === undefined ? {} : { container: venue }),
+      ...(doi === undefined ? {} : { doi }),
+      ...(arxiv === undefined ? {} : { arxiv }),
+      ...(abstract === undefined ? {} : { abstract }),
+    };
+    const raw = JSON.stringify(fields);
+    const work =
+      findWork(workspace, fields) ??
+      saveWork(workspace, {
+        key: workKey(fields),
+        fields,
+        foundBy: [],
+        provider: "library",
+        entry: { position: 0, raw, rawHash: hashText(raw), fields, problems: [] },
+        format: IMPORT_FORMAT.extractedReferences,
+        adapterVersion: "library-reference@1",
+        payloadHash: hashText(raw),
+      });
+    markImported(workspace, work.key, { libraryId, sourceId, ts: options.now().toISOString() });
+    return work.key;
   };
   const counted = (found: SystematicReview, look: ReturnType<typeof looking>) =>
     flowOf(workspace, found, look.hasText);
@@ -289,6 +327,13 @@ export function createSystematicService(options: {
       return { id, search: await runSearch(id) };
     },
     search: ({ id }: Params<"systematic.search">) => runSearch(id),
+    add({ id, refs, from }: Params<"systematic.add">): Result<"systematic.add"> {
+      review(id);
+      // Every reference is read before anything is written: one that is not there adds none.
+      const keys = refs.map(options.reference).map((one) => workOfReference(one));
+      const added = addWorks(workspace, id, keys, from, { by: options.actor, now: options.now() });
+      return did(id, { added: added.length });
+    },
     saveProtocol({
       id,
       protocol,
@@ -502,6 +547,9 @@ export function createSystematicService(options: {
       const keys = {
         found: all,
         twice: all.filter((key) => (look.workOf(key)?.foundBy.length ?? 0) > 1),
+        elsewhere: elsewhereOf(workspace, found)
+          .filter(({ from }) => criterion === undefined || from === criterion)
+          .map(({ key }) => key),
         screened: all.filter((key) => standing(first.get(key)) !== "todo"),
         excluded: all.filter(at(first, "exclude")),
         unclear: all.filter(at(first, "unclear")),

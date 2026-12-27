@@ -97,6 +97,16 @@ export function useFlow({
     const read = readInFull(full);
     const undecided = read - full.exclude - full.include;
     const changed = i18n.number(agent.changed);
+    const elsewhere = data.elsewhere.reduce((sum, { count }) => sum + count, 0);
+    const heard = (from: (typeof data.elsewhere)[number]["from"], n: number) =>
+      ({
+        references: plural(n, {
+          one: "# from the references of other works",
+          other: "# from the references of other works",
+        }),
+        person: plural(n, { one: "# that somebody suggested", other: "# that somebody suggested" }),
+        other: plural(n, { one: "# from another place", other: "# from another place" }),
+      })[from];
     main = (
       <>
         <div className="rv-flow">
@@ -149,6 +159,24 @@ export function useFlow({
           </div>
           <div className="rv-apart">
             {num(plural(data.twice, { one: "# found twice", other: "# found twice" }), "twice")}
+            {elsewhere > 0 && (
+              <>
+                <div>
+                  {num(
+                    plural(elsewhere, {
+                      one: "# added from elsewhere",
+                      other: "# added from elsewhere",
+                    }),
+                    "elsewhere",
+                  )}
+                </div>
+                <ul>
+                  {data.elsewhere.map(({ from, count }) => (
+                    <li key={from}>{num(heard(from, count), "elsewhere", from)}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
           <div className="rv-step">
             {num(

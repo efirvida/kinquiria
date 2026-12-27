@@ -148,6 +148,7 @@ async function systematicReview(exercise: Asked, workspace: string): Promise<voi
   const agent = { by: "agent", model: "test", promptVersion: "test" } as const;
   const on = (key: string, stage: "abstract" | "full" = "abstract") => ({ id, stage, key });
   await exercise("systematic.search", { id });
+  await exercise("systematic.add", { id, refs: ["thesis:S-0001"], from: "references" });
   await exercise("systematic.protocol.save", { id, protocol: { ...REVIEW, question: "Does it?" } });
   for (const key of [first, second])
     decideForReview(workspace, id, "abstract", key, { outcome: "include" }, agent, NOW);

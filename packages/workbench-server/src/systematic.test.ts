@@ -1,5 +1,6 @@
 /** Systematic reviews on the wire (ADR-0019), over a project whose library has the text of one of the works. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -434,5 +435,48 @@ test("a changed protocol is a new version, and the agent is asked only when ther
     assert.equal(
       errorOf(await raw("systematic.read", { id, stage: "abstract" })).code,
       "agent_unavailable",
+    );
+  }));
+
+test("references of the library that no search found join the review, and the flow and the report say where they are from", () =>
+  withReview(async ({ call, raw, fixture }, id, keys) => {
+    // The first is a work the search had already found, though the library has it too.
+    const refs = ["thesis:S-0001", "thesis:S-0002", "thesis:S-0003"];
+    assert.equal(
+      errorOf(
+        await raw("systematic.add", {
+          id,
+          refs: ["thesis:S-0002", "thesis:S-9999"],
+          from: "other",
+        }),
+      ).code,
+      "not_found",
+    );
+    assert.equal((await call("systematic.get", { id })).total, keys.length);
+    assert.deepEqual(await call("systematic.add", { id, refs, from: "references" }), { added: 2 });
+    assert.deepEqual(await call("systematic.add", { id, refs, from: "person" }), { added: 0 });
+    const flow = await call("systematic.flow", { id });
+    assert.deepEqual(flow.elsewhere, [{ from: "references", count: 2 }]);
+    assert.equal(flow.different, keys.length + 2);
+    assert.equal(flow.twice, 0);
+    const listed = await call("systematic.flow.works", { id, part: "elsewhere" });
+    assert.deepEqual(
+      listed.works.map(({ ref }) => ref),
+      ["thesis:S-0002", "thesis:S-0003"],
+    );
+    const { rows } = await call("systematic.works", { id, stage: "abstract", show: "todo" });
+    assert.equal(rows.length, keys.length + 2);
+    const picture = await call("systematic.flow.picture", { id, language: "en" });
+    assert.match(picture.svg, /2 added from elsewhere/);
+    assert.ok(
+      picture.rows.some(
+        (row) => row.at(-1) === "2" && /references of other works/.test(row.join(" ")),
+      ),
+    );
+    const { files } = await call("systematic.report", { id, as: "latex", language: "en" });
+    const path = files.find((file) => file.endsWith(".tex")) ?? "";
+    assert.match(
+      readFileSync(join(fixture.projectDir, path), "utf8"),
+      /2 works that the search did not find were added: 2 from the references of other works\./,
     );
   }));

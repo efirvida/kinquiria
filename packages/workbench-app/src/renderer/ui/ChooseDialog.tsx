@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { AskDialog } from "./AskDialog";
 import { Icon } from "./Icon";
 
@@ -10,14 +10,24 @@ export interface Choice {
   readonly meta: string;
 }
 
+/** What choosing several changes: what is chosen stays at the top of the list, whatever is searched after. */
+interface Several<T> {
+  /** The words of the button, with how many are chosen. */
+  action(chosen: number): string;
+  /** The dialog stays open, and says why, when it cannot be done. */
+  pick(rows: readonly T[]): Promise<unknown>;
+}
+
 /**
  * Chooses one thing of a list that is searched (map-page.js `choose`, ledger.html `#pick`): a note, a passage, a
- * reference, a claim or a file. Whoever asks says what matches the words typed.
+ * reference, a claim or a file; or several (reviews.html#add-works). Whoever asks says what matches the words typed.
  */
 export function ChooseDialog<T extends Choice>({
   title,
+  about,
   search,
   action,
+  several,
   rows,
   query,
   onQuery,
@@ -25,14 +35,18 @@ export function ChooseDialog<T extends Choice>({
   failure,
   empty,
   note,
+  children,
   onPick,
   onClose,
 }: {
   title: string;
+  /** What choosing does, over the list. */
+  about?: string;
   /** The name of the search field. */
   search: string;
-  /** The words of the button. */
-  action: string;
+  /** The words of the button, when one thing is chosen. */
+  action?: string;
+  several?: Several<T>;
   rows: readonly T[];
   query: string;
   onQuery(query: string): void;
@@ -42,22 +56,29 @@ export function ChooseDialog<T extends Choice>({
   empty?: string;
   /** What can be chosen and what cannot, under the list. */
   note?: string | undefined;
-  onPick(row: T): void;
+  /** What else is asked, under the list. */
+  children?: ReactNode;
+  onPick?(row: T): void;
   onClose(): void;
 }) {
   const { t } = useLingui();
   const [chosen, setChosen] = useState<string>();
+  const [basket, setBasket] = useState<readonly T[]>([]);
   const picked = rows.find(({ key }) => key === chosen) ?? rows[0];
+  const isIn = (key: string) => basket.some((one) => one.key === key);
+  const shown = [...basket.filter(({ key }) => !rows.some((row) => row.key === key)), ...rows];
   return (
     <AskDialog
       title={title}
-      action={action}
-      ready={picked !== undefined}
+      action={several?.action(basket.length) ?? action ?? t`Add`}
+      ready={several ? basket.length > 0 : picked !== undefined}
       act={async () => {
-        if (picked !== undefined) onPick(picked);
+        if (several) await several.pick(basket);
+        else if (picked !== undefined) onPick?.(picked);
       }}
       onClose={onClose}
     >
+      {about !== undefined && <p className="dialog-note">{about}</p>}
       <div className="field">
         <Icon name="search" />
         <input
@@ -70,22 +91,37 @@ export function ChooseDialog<T extends Choice>({
           onChange={(event) => onQuery(event.target.value)}
         />
       </div>
-      <div className="np-choices np-pick" role="radiogroup" aria-label={title}>
-        {rows.map(({ key, name, meta }) => (
-          <label className="np-choice" key={key}>
-            <input
-              type="radio"
-              name="np-pick"
-              checked={key === picked?.key}
-              onChange={() => setChosen(key)}
-            />
-            <span>
-              <b>{name}</b>
-              <span className="meta">{meta}</span>
-            </span>
-          </label>
-        ))}
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles take a name */}
+      <div
+        className="np-choices np-pick"
+        role={several ? "group" : "radiogroup"}
+        aria-label={title}
+      >
+        {shown.map((row) => {
+          const { key, name, meta } = row;
+          return (
+            <label className="np-choice" key={key}>
+              <input
+                type={several ? "checkbox" : "radio"}
+                name="np-pick"
+                checked={several ? isIn(key) : key === picked?.key}
+                onChange={() =>
+                  several
+                    ? setBasket(
+                        isIn(key) ? basket.filter((one) => one.key !== key) : [...basket, row],
+                      )
+                    : setChosen(key)
+                }
+              />
+              <span>
+                <b>{name}</b>
+                <span className="meta">{meta}</span>
+              </span>
+            </label>
+          );
+        })}
       </div>
+      {children}
       {note !== undefined && <p className="meta">{note}</p>}
       {failure !== undefined ? (
         <p className="notice is-error" role="alert">

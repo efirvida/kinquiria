@@ -154,6 +154,8 @@ interface State {
   readonly empty?: boolean;
   /** Okonkwo 2019, which the review includes, was retracted. */
   readonly retracted?: boolean;
+  /** The library has works that no search of the review found. */
+  readonly elsewhere?: boolean;
   drive?(page: Page): Promise<void>;
   mock?(mockup: Page): Promise<void>;
 }
@@ -196,6 +198,17 @@ const STATES: Record<string, State> = {
       await expect(dock(page).getByRole("link", { name: WORKS.okonkwo.t })).toBeVisible();
     },
   },
+  "flow-elsewhere": { part: "/flow", elsewhere: true },
+  "add-works": {
+    elsewhere: true,
+    async drive(page) {
+      await moreMenu(page);
+      await page.getByRole("menuitem", { name: "Add works from your library…" }).click();
+      const dialog = page.getByRole("dialog", { name: "Add works from your library" });
+      for (const name of ["Haverkamp 2018", "Okafor 2020"]) await dialog.getByRole("checkbox", { name }).check();
+      await expect(dialog.getByRole("button", { name: "Add 2" })).toBeEnabled();
+    },
+  },
   "cell-invalid": { part: "/extraction", drive: (page) => valueCell(page, "Okonkwo 2019", 2).click() },
   "menu-more": { drive: moreMenu, mock: moreMenu },
   "menu-report": { drive: exportMenu("Export the report"), mock: exportMenu("Export the report") },
@@ -208,6 +221,19 @@ const STATES: Record<string, State> = {
     },
   },
 };
+
+/** Works that no search of the review finds: they are references of the library, as a person adds them. */
+export const ELSEWHERE = [
+  { title: "Block loading and the order of cycles in bonded joints", authors: ["Haverkamp, Nils"], year: "2018" },
+  { title: "Traction–separation laws for paste adhesives under cyclic shear", authors: ["Okafor, Ada"], year: "2020" },
+  { title: "Crack growth in thick bond lines of wind-turbine blades", authors: ["Marsh, Joan"], year: "2015" },
+] as const;
+export async function seedElsewhere(app: LibraryApp): Promise<readonly string[]> {
+  const refs: string[] = [];
+  for (const fields of ELSEWHERE)
+    refs.push(((await app.call("library.reference.add", { libraryId: "thesis", fields })) as { qualifiedRef: string }).qualifiedRef);
+  return refs;
+}
 
 /** reviews.html (ADR-0019): the four parts of a systematic review and the states a person reaches. */
 export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(([name, state]) => ({
@@ -224,6 +250,13 @@ export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
       const { id } = await seedReview(app);
       // One more version of the protocol: what was decided is of an earlier one.
       if (name === "earlier") await app.call("systematic.protocol.save", { id, protocol: { ...PROTOCOL, criteria: [...CRITERIA, E4], question: `${PROTOCOL.question} ` } });
+      if (state.elsewhere === true) {
+        const [one, two, told] = await seedElsewhere(app);
+        if (name === "flow-elsewhere") {
+          await app.call("systematic.add", { id, refs: [one, two], from: "references" });
+          await app.call("systematic.add", { id, refs: [told], from: "person" });
+        }
+      }
       if (state.retracted === true) await acceptRetraction(app, "S-0002");
     }
     // The report as Word is offered where Pandoc is.

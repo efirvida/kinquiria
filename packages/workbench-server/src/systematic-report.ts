@@ -65,6 +65,17 @@ export function reviewMethods(
         ? []
         : [{ text: words.years(search.yearFrom, search.yearTo) }]),
     );
+  const added = flow.elsewhere.reduce((sum, { count }) => sum + count, 0);
+  if (added > 0)
+    out.push({
+      text: words.addedToo(
+        added,
+        listed(
+          flow.elsewhere.map(({ from, count }) => words.from[from](count)),
+          words,
+        ),
+      ),
+    });
   const gaps = [
     ...flow.notRead.map(({ provider, returned, total }) =>
       words.notRead(sourceName(provider), returned, total),

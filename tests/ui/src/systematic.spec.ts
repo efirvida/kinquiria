@@ -5,7 +5,7 @@ import { decide } from "../../../packages/harness/dist/index.js";
 import { expect, type Page } from "@playwright/test";
 import { installWord } from "./manuscript-parity.ts";
 import { openApp, test, watch } from "./library-app.ts";
-import { dock, recordWorks, REVIEW_NAME, seedReview, valueCell, workRow, WORKS, worksTable } from "./systematic-parity.ts";
+import { dock, recordWorks, REVIEW_NAME, seedElsewhere, seedReview, valueCell, workRow, WORKS, worksTable } from "./systematic-parity.ts";
 
 /** The systematic review (ADR-0019): a protocol, works decided one by one, values with their sentence, and the flow that counts them. */
 const main = (page: Page) => page.getByRole("main", { name: "Systematic review" });
@@ -143,6 +143,41 @@ test("what the agent suggests is accepted or rejected, and a disagreement is set
   await expect(show(page).locator("option:checked")).toHaveText("Disagreements · 1");
   await show(page).selectOption("include");
   await expect(workRow(page, WORKS.hassan.t)).toHaveCount(1);
+  clean(seen);
+});
+
+test("works that the search did not find are added from the library, screened, and counted apart", async ({ page, app }) => {
+  const { id } = await seedReview(app);
+  await seedElsewhere(app);
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, `#/library/systematic/${id}`);
+  await expect(main(page).locator("#rv-progress")).toContainText("of 15 decided");
+  await main(page).getByRole("button", { name: "More for this review" }).click();
+  await page.getByRole("menuitem", { name: "Add works from your library…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add works from your library" });
+  await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+  // What is chosen stays when another thing is searched.
+  await dialog.getByRole("searchbox").fill("thick bond lines");
+  await dialog.getByRole("checkbox", { name: /^Marsh 2015/ }).check();
+  await dialog.getByRole("searchbox").fill("block loading");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+  await expect(dialog.getByRole("checkbox", { name: /^Marsh 2015/ })).toBeChecked();
+  await dialog.getByRole("checkbox", { name: /^Haverkamp 2018/ }).check();
+  // The search found this one too: it is not added again.
+  await dialog.getByRole("searchbox").fill("Adaptive mesh refinement");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(4); // two libraries have it
+  await dialog.getByRole("checkbox", { checked: false }).first().check();
+  await dialog.getByLabel("Where they come from").selectOption({ label: "Somebody suggested them" });
+  expect(await serious(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Add 3" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(main(page).getByRole("status").filter({ hasText: "2 works added. 1 was in the review already." })).toBeVisible();
+  await expect(main(page).locator("#rv-progress")).toContainText("of 17 decided");
+  await expect(workRow(page, "Crack growth in thick bond lines of wind-turbine blades")).toBeVisible();
+  await part(page, "Flow").click();
+  await main(page).getByRole("button", { name: "2 that somebody suggested" }).click();
+  await expect(dock(page).locator(".lb-works li")).toHaveCount(2);
+  await expect(dock(page).getByRole("link", { name: /^Block loading/ })).toBeVisible();
   clean(seen);
 });
 

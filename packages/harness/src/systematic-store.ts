@@ -21,6 +21,7 @@ import {
   type RunRecord,
   readJudgment,
   readRun,
+  readWork,
   storeFiles,
   systematicFolder,
   systematicRoot,
@@ -82,6 +83,17 @@ export interface SystematicReview {
   readonly created: string;
   /** The searches whose works are screened, in the order they were run. */
   readonly runIds: readonly string[];
+  /** The works a person added that came from no search of the review, in the order they were added. */
+  readonly added?: readonly AddedWork[];
+}
+/** Where a work that no search found was heard of: the references of other works, somebody, or another place. */
+export const ELSEWHERE = ["references", "person", "other"] as const;
+export type Elsewhere = (typeof ELSEWHERE)[number];
+export interface AddedWork {
+  readonly key: string;
+  readonly from: Elsewhere;
+  readonly ts: string;
+  readonly by: string;
 }
 
 const reviewFile = (workspace: string, id: string) =>
@@ -185,11 +197,45 @@ export function attachRun(workspace: string, id: string, runId: string): Systema
   return next;
 }
 
+/** Works that no search of the review found join it, to be screened as the others. Returns the ones it did not have. */
+export function addWorks(
+  workspace: string,
+  id: string,
+  keys: readonly string[],
+  from: Elsewhere,
+  context: { readonly by: string; readonly now: Date },
+): readonly string[] {
+  const review = readSystematic(workspace, id);
+  if (review === undefined) throw new Error(`no review ${id}`);
+  const has = new Set(reviewKeys(workspace, review));
+  const fresh = [...new Set(keys)].filter((key) => !has.has(key));
+  for (const key of fresh)
+    if (readWork(workspace, key) === undefined) throw new Error(`unknown work: ${key}`);
+  if (fresh.length > 0)
+    storeFiles.write(reviewFile(workspace, id), {
+      ...review,
+      added: [
+        ...(review.added ?? []),
+        ...fresh.map((key) => ({ key, from, ts: context.now.toISOString(), by: context.by })),
+      ],
+    });
+  return fresh;
+}
+
 const runsOf = (workspace: string, review: SystematicReview): RunRecord[] =>
   review.runIds.flatMap((runId) => readRun(workspace, runId) ?? []);
-/** The works of a review, each once, in the order they were first found. */
+const searchedKeys = (workspace: string, review: SystematicReview): Set<string> =>
+  new Set(runsOf(workspace, review).flatMap(({ keys }) => keys));
+/** The works of a review, each once, in the order they were first found; those of no search are last. */
 export function reviewKeys(workspace: string, review: SystematicReview): string[] {
-  return [...new Set(runsOf(workspace, review).flatMap(({ keys }) => keys))];
+  const added = (review.added ?? []).map(({ key }) => key);
+  return [...new Set([...searchedKeys(workspace, review), ...added])];
+}
+/** The added works that no search of the review has found, also not one run after they were added. */
+export function elsewhereOf(workspace: string, review: SystematicReview): readonly AddedWork[] {
+  if (review.added === undefined) return [];
+  const searched = searchedKeys(workspace, review);
+  return review.added.filter(({ key }) => !searched.has(key));
 }
 
 // ---- decisions ----
@@ -485,6 +531,8 @@ export interface Flow {
   readonly silent: readonly { readonly provider: string; readonly detail?: string }[];
   readonly different: number;
   readonly twice: number;
+  /** Of the different works, those that came from no search, by where they were heard of. */
+  readonly elsewhere: readonly { readonly from: Elsewhere; readonly count: number }[];
   readonly abstract: StageCounts;
   /** Included by title and abstract, whose text could not be read. */
   readonly noText: number;
@@ -556,6 +604,7 @@ export function flowOf(
   const abstract = decisions(workspace, review.id, "abstract");
   const read = decisions(workspace, review.id, "full");
   const different = reviewKeys(workspace, review);
+  const added = elsewhereOf(workspace, review);
   // What the databases gave in each search, before the same work from two of them, or twice from one, became one.
   const found = runs.reduce(
     (sum, { hits, queries }) =>
@@ -587,7 +636,11 @@ export function flowOf(
       returned === undefined ? [{ provider, ...(detail === undefined ? {} : { detail }) }] : [],
     ),
     different: different.length,
-    twice: Math.max(0, found - different.length),
+    twice: Math.max(0, found - (different.length - added.length)),
+    elsewhere: ELSEWHERE.flatMap((from) => {
+      const count = added.filter((one) => one.from === from).length;
+      return count === 0 ? [] : [{ from, count }];
+    }),
     abstract: count(different, abstract, protocol),
     noText: full.noText.length,
     full: count(full.keys, read, protocol),

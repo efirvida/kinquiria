@@ -1395,6 +1395,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     actor: personActorId(),
     scopes: () => library.scopes(),
     search: (params) => discover.search(params),
+    reference: (qualifiedRef) => library.source({ qualifiedRef }),
     changed: (id) => emit({ event: "systematic.changed", data: { id } }),
     ready: agentGate,
     async start({ review, text, shown, work, tools }) {
@@ -1873,6 +1874,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "systematic.get": (params) => systematic.get(params),
     "systematic.create": (params) => domainAsync(() => systematic.create(params)),
     "systematic.search": (params) => domainAsync(() => systematic.search(params)),
+    "systematic.add": (params) => domainAsync(async () => systematic.add(params)),
     "systematic.protocol.save": (params) =>
       domainAsync(async () => systematic.saveProtocol(params)),
     "systematic.works": (params) => systematic.works(params),

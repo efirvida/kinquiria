@@ -54,7 +54,20 @@ export function flowSteps(
         ...flow.silent.map(({ provider }) => words.silent(sourceName(provider))),
       ],
     },
-    { main: one(flow.different, words.different), aside: [one(flow.twice, words.twice)] },
+    {
+      main: one(flow.different, words.different),
+      aside: [
+        one(flow.twice, words.twice),
+        ...rest(
+          flow.elsewhere.reduce((sum, { count }) => sum + count, 0),
+          words.elsewhere,
+        ),
+        ...flow.elsewhere.map(({ from, count }) => ({
+          ...one(count, words.from[from]),
+          part: true as const,
+        })),
+      ],
+    },
     {
       main: one(flow.different - abstract.todo, words.screened),
       aside: [

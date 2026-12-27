@@ -48,9 +48,12 @@ const work = object(
 );
 const onWork = { id, stage, key: nonEmpty() };
 const searched = object({ status: oneOf(["ok", "offline"]), found: int(), added: int() });
+/** Where a work that no search found was heard of. */
+const from = oneOf(["references", "person", "other"]);
 const PARTS = [
   "found",
   "twice",
+  "elsewhere",
   "screened",
   "excluded",
   "unclear",
@@ -106,6 +109,14 @@ export const SYSTEMATIC_METHODS = {
   },
   /** Runs the search of the protocol again. The works it already had keep their decisions. */
   "systematic.search": { params: object({ id }), result: searched },
+  /**
+   * References of the project's libraries that no search of the review found join it, to be screened as the others.
+   * `from`: where the person heard of them. `added` leaves out the ones it had.
+   */
+  "systematic.add": {
+    params: object({ id, refs: array(nonEmpty()), from }),
+    result: object({ added: int() }),
+  },
   /** A change of the protocol is a new version; the decisions keep the version they were made with. */
   "systematic.protocol.save": {
     params: object({ id, protocol }),
@@ -191,6 +202,8 @@ export const SYSTEMATIC_METHODS = {
         silent: array(object({ provider: nonEmpty() }, { detail: str() })),
         different: int(),
         twice: int(),
+        /** Of the different works, those that came from no search. */
+        elsewhere: array(object({ from, count: int() })),
         abstract: counts,
         noText: int(),
         full: counts,

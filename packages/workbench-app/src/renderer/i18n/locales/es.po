@@ -625,6 +625,11 @@ msgstr "{0, plural, one {# variante} other {# variantes}}"
 msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 msgstr "{0, plural, one {# versión} other {# versiones}} de {1, plural, one {# archivo} other {# archivos}} ocupan {2} en este proyecto."
 
+#. placeholder {0}: chosen - added
+#: src/renderer/views/systematic/SystematicPage.tsx
+msgid "{0, plural, one {# was in the review already.} other {# were in the review already.}}"
+msgstr "{0, plural, one {# ya estaba en la revisión.} other {# ya estaban en la revisión.}}"
+
 #. placeholder {0}: checks.noticed
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# with a correction or a concern} other {# with a correction or a concern}}"
@@ -1418,6 +1423,10 @@ msgstr "{added, plural, one {# palabra añadida} other {# palabras añadidas}}, 
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
 msgstr "{added, plural, one {# obra añadida a} other {# obras añadidas a}} {name}."
 
+#: src/renderer/views/systematic/SystematicPage.tsx
+msgid "{added, plural, one {# work added.} other {# works added.}}"
+msgstr "{added, plural, one {# trabajo añadido.} other {# trabajos añadidos.}}"
+
 #: src/renderer/views/agent/SuggestedWorks.tsx
 msgid "{added, plural, one {Added # work to} other {Added # works to}}"
 msgstr "{added, plural, one {# obra añadida a} other {# obras añadidas a}}"
@@ -1559,6 +1568,10 @@ msgstr "{changes} en {inFiles}"
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "{chosen, plural, one {# cell selected} other {# cells selected}}"
 msgstr "{chosen, plural, one {# celda seleccionada} other {# celdas seleccionadas}}"
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "{chosen, plural, one {Add #} other {Add #}}"
+msgstr "{chosen, plural, one {Añadir #} other {Añadir #}}"
 
 #. placeholder {0}: chosen.length
 #: src/renderer/views/files/SearchFiles.tsx
@@ -1936,6 +1949,10 @@ msgstr "{each} de paquetes para entornos"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{earlier, plural, one {# more is older} other {# more are older}}"
 msgstr "{earlier, plural, one {# más es anterior} other {# más son anteriores}}"
+
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{elsewhere, plural, one {# added from elsewhere} other {# added from elsewhere}}"
+msgstr "{elsewhere, plural, one {# añadido de otro sitio} other {# añadidos de otros sitios}}"
 
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "{empty, plural, one {One place has a colour that is not on the scale: the table leaves it empty.} other {# places have a colour that is not on the scale: the table leaves them empty.}}"
@@ -2409,6 +2426,14 @@ msgstr "{n, plural, one {Se resolvió # objeción} other {Se resolvieron # objec
 msgid "{n, plural, one {# figure is in a format the journal does not take} other {# figures are in a format the journal does not take}}"
 msgstr "{n, plural, one {# figura está en un formato que la revista no admite} other {# figuras están en un formato que la revista no admite}}"
 
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{n, plural, one {# from another place} other {# from another place}}"
+msgstr "{n, plural, one {# de otro sitio} other {# de otro sitio}}"
+
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{n, plural, one {# from the references of other works} other {# from the references of other works}}"
+msgstr "{n, plural, one {# de las referencias de otros trabajos} other {# de las referencias de otros trabajos}}"
+
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
 msgstr "{n, plural, one {# resultado nuevo desde la última visita} other {# resultados nuevos desde la última visita}}"
@@ -2424,6 +2449,10 @@ msgstr "{n, plural, one {# referencia coincide con la biblioteca} other {# refer
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# table comes from an analysis: its numbers were not checked} other {# tables come from an analysis: their numbers were not checked}}"
 msgstr "{n, plural, one {# tabla viene de un análisis: sus números no se comprobaron} other {# tablas vienen de un análisis: sus números no se comprobaron}}"
+
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{n, plural, one {# that somebody suggested} other {# that somebody suggested}}"
+msgstr "{n, plural, one {# que alguien sugirió} other {# que alguien sugirió}}"
 
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# typed number is the same as a value of a claim} other {# typed numbers are the same as values of the claims}}"
@@ -4757,6 +4786,7 @@ msgstr "Acciones de: {name}"
 msgid "Activities"
 msgstr "Actividades"
 
+#: src/renderer/ui/ChooseDialog.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
@@ -4774,6 +4804,7 @@ msgstr "Actividades"
 #: src/renderer/views/notes/useNotesDesk.tsx
 #: src/renderer/views/settings/VoiceTexts.tsx
 #: src/renderer/views/settings/Writing.tsx
+#: src/renderer/views/systematic/AddWorks.tsx
 #: src/renderer/views/systematic/Protocol.tsx
 #: src/renderer/views/systematic/useReviewExport.tsx
 msgid "Add"
@@ -5157,6 +5188,14 @@ msgstr "Añadir a este mapa"
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Add words"
 msgstr "Añadir palabras"
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "Add works from your library"
+msgstr "Añadir trabajos de tu biblioteca"
+
+#: src/renderer/views/systematic/SystematicPage.tsx
+msgid "Add works from your library…"
+msgstr "Añadir trabajos de tu biblioteca…"
 
 #: src/renderer/views/agent/StartPage.tsx
 msgid "Add your references"
@@ -5725,6 +5764,10 @@ msgstr "Otro gráfico de esta figura"
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Another file…"
 msgstr "Otro archivo…"
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "Another place"
+msgstr "Otro sitio"
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Another reason to exclude"
@@ -10452,6 +10495,10 @@ msgstr "Para alguien con {PRODUCT_NAME}"
 #: src/renderer/views/settings/Agent.tsx
 msgid "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
 msgstr "Para la conversación. Cada tipo de trabajo delegado tiene el suyo, en <0>Avanzado</0>."
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "For works that the search did not find. They are screened like the others, and the flow counts them apart."
+msgstr "Para trabajos que la búsqueda no encontró. Se criban como los demás, y el flujo los cuenta aparte."
 
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/views/settings/Notifications.tsx
@@ -20533,6 +20580,7 @@ msgid "Search your claims"
 msgstr "Buscar en tus afirmaciones"
 
 #: src/renderer/views/map/PickDialog.tsx
+#: src/renderer/views/systematic/AddWorks.tsx
 msgid "Search your library"
 msgstr "Buscar en tu biblioteca"
 
@@ -21492,6 +21540,10 @@ msgstr "Alguien no entregó lo que se le pidió."
 #: src/renderer/views/files/check/words.ts
 msgid "Somebody in the project answered that it is not so."
 msgstr "Alguien del proyecto respondió que no es así."
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "Somebody suggested them"
+msgstr "Alguien los sugirió"
 
 #: src/renderer/viewers/shared/askRow.ts
 msgid "Something else…"
@@ -24128,6 +24180,10 @@ msgstr "No se han podido leer los registros"
 #: src/renderer/views/library/library-remove.ts
 msgid "The reference leaves the library for good, and its PDF copy is removed."
 msgstr "La referencia sale de la biblioteca para siempre, y se borra su copia del PDF."
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "The references of other works"
+msgstr "Las referencias de otros trabajos"
 
 #: src/renderer/views/systematic/useReviewExport.tsx
 msgid "The report is a section of {file} now."
@@ -27309,6 +27365,10 @@ msgstr "De dónde son las reglas"
 msgid "Where they are"
 msgstr "Dónde están"
 
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "Where they come from"
+msgstr "De dónde vienen"
+
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Where this runs"
 msgstr "Dónde se ejecuta"
@@ -28281,6 +28341,10 @@ msgstr "tu biblioteca"
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Your library first, then works online"
 msgstr "Primero tu biblioteca, después trabajos en línea"
+
+#: src/renderer/views/systematic/AddWorks.tsx
+msgid "Your library has no reference yet."
+msgstr "Tu biblioteca no tiene ninguna referencia todavía."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Your library has no source yet."

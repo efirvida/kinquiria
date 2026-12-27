@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hashText } from "@kinquiria/library";
-import { type NewRun, recordRun } from "./discover-store.js";
+import { type NewRun, recordRun, saveWork, workKey } from "./discover-store.js";
 import {
+  addWorks,
   attachRun,
   createSystematic,
   currentProtocol,
@@ -16,7 +17,9 @@ import {
   type ProtocolText,
   readCells,
   readProtocols,
+  readSystematic,
   rejectSuggestion,
+  type SystematicReview,
   saveProtocol,
   setCell,
   settle,
@@ -455,4 +458,44 @@ test("a value is kept with its words: proposed by the agent, confirmed, changed 
       "none",
     );
     assert.equal(second !== "", true);
+  }));
+
+test("works that no search found join the review once, are counted apart, and stop being so when a search finds them", () =>
+  withReview(TITLES, (workspace, id, keys) => {
+    const store = (title: string) => {
+      const { provider, ...rest } = work(title, "library");
+      return saveWork(workspace, { ...rest, provider, key: workKey(rest), foundBy: [] }).key;
+    };
+    const listed = store("A fifth work, from a list of references");
+    const told = store("A sixth work that somebody suggested");
+    assert.deepEqual(addWorks(workspace, id, [listed, keys[0] ?? ""], "references", by), [listed]);
+    assert.deepEqual(addWorks(workspace, id, [told, listed], "person", by), [told]);
+    assert.throws(() => addWorks(workspace, id, ["doi:10.1/none"], "other", by), /unknown work/);
+    const flow = () =>
+      flowOf(workspace, readSystematic(workspace, id) as SystematicReview, () => true);
+    assert.deepEqual(flow().elsewhere, [
+      { from: "references", count: 1 },
+      { from: "person", count: 1 },
+    ]);
+    assert.deepEqual([flow().found, flow().different, flow().twice], [5, 6, 1]);
+    // It is screened as the others.
+    decide(workspace, id, "abstract", listed, { outcome: "include" }, PERSON, at(1));
+    assert.equal(flow().abstract.include, 1);
+    // A later search finds one of them: it is a work of the search, and keeps its decision.
+    const again = recordRun(workspace, {
+      ts: by.now.toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "joints",
+          providers: ["openalex"],
+          coverage: [],
+          works: [work("A fifth work, from a list of references")],
+        },
+      ],
+    });
+    attachRun(workspace, id, again.id);
+    assert.deepEqual(flow().elsewhere, [{ from: "person", count: 1 }]);
+    assert.deepEqual([flow().found, flow().different, flow().twice], [6, 6, 1]);
+    assert.equal(flow().abstract.include, 1);
   }));

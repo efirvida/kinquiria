@@ -451,6 +451,10 @@ function resolveWork(workspace: string, fields: IngestedFields): StoredWork | un
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+/** The work of the store that these fields describe, by its identifiers or its title. */
+export const findWork = (workspace: string, fields: IngestedFields): StoredWork | undefined =>
+  resolveWork(workspace, fields);
+
 /** Save merged descriptions beside the first immutable entry and provenance. */
 export const saveWork = (workspace: string, work: StoredWork): StoredWork =>
   inStore(workspace, () => saveInStore(workspace, work));
