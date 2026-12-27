@@ -4,7 +4,9 @@ import fs, {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -391,6 +393,23 @@ describe("event-only reconciliation", () => {
     assert.equal(ledger.eventLines().length, 2);
   });
 
+  // Windows lets no name have a colon: no other test of these files runs on what a ledger of before kept.
+  it("reads the records of before, which were named with the id as it is", {
+    skip: process.platform === "win32",
+  }, async () => {
+    const payload = eventFor("named");
+    assert.equal((await ledger.append(payload)).accepted, true);
+    const journal = join(root, "ledger/journal");
+    const names = readdirSync(journal);
+    assert.deepEqual(names.sort(), ["event%3Aev-0001.commit.json", "event%3Aev-0001.prepare.json"]);
+    for (const name of names)
+      renameSync(join(journal, name), join(journal, name.replace("%3A", ":")));
+    assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+    assert.equal((await ledger.append(payload)).accepted, true);
+    assert.equal((await ledger.recoverInterrupted("event:ev-0001")).action, "already-committed");
+    assert.equal(readdirSync(journal).length, 2);
+  });
+
   for (const window of ["before-event", "before-commit"] as const) {
     it(`reconciles identical append retry ${window} and rejects conflicting retry unchanged`, async () => {
       const payload = eventFor(window);
@@ -399,7 +418,9 @@ describe("event-only reconciliation", () => {
         const target = String(path);
         if (
           target.endsWith(
-            window === "before-event" ? "ledger/events.jsonl" : "event:ev-0001.commit.json",
+            window === "before-event"
+              ? join("ledger", "events.jsonl")
+              : "event%3Aev-0001.commit.json",
           )
         ) {
           throw new Error(`injected ${window}`);
@@ -413,7 +434,7 @@ describe("event-only reconciliation", () => {
         fs.openSync = original;
         syncBuiltinESMExports();
       }
-      const prepare = join(root, "ledger/journal/event:ev-0001.prepare.json");
+      const prepare = join(root, "ledger/journal/event%3Aev-0001.prepare.json");
       const before = {
         lines: ledger.eventLines(),
         watermark: ledger.watermark(),
@@ -426,7 +447,7 @@ describe("event-only reconciliation", () => {
         assert.deepEqual(ledger.eventLines(), before.lines);
         assert.deepEqual(ledger.watermark(), before.watermark);
         assert.equal(readFileSync(prepare, "utf8"), before.prepare);
-        assert.equal(existsSync(join(root, "ledger/journal/event:ev-0001.commit.json")), false);
+        assert.equal(existsSync(join(root, "ledger/journal/event%3Aev-0001.commit.json")), false);
         assert.equal((await ledger.reindex()).events, 0);
       }
       assert.equal((await ledger.append(payload)).accepted, true);

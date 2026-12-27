@@ -199,6 +199,15 @@ export interface AdmittedHistory {
   readonly accepted: readonly PrepareEntry[];
 }
 
+/** What Windows does not let a name have, and the mark that says that one was changed. */
+const NOT_IN_NAMES = /[%<>:"/\\|?*]/g;
+/** An id as the name of a file on every system: "event:E-1" is "event%3AE-1". */
+const fileNameOf = (id: string): string =>
+  id.replace(NOT_IN_NAMES, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`);
+/** The id a file is named after; the names of before are the id itself. */
+const idOfFileName = (name: string): string =>
+  name.replace(/%([0-9A-F]{2})/g, (_, code) => String.fromCharCode(Number.parseInt(code, 16)));
+
 export class FileLedger {
   private indexState: IndexState | undefined;
   /** The history the index was made from. Kept by a read-only ledger only: it is one read of the ledger, and not two. */
@@ -239,15 +248,22 @@ export class FileLedger {
   // ------------------------------------------------------------------ paths
 
   private journalPath(txId: string, phase: string): string {
-    return join(this.root, "ledger/journal", `${txId}.${phase}.json`);
+    return this.namedAfter(txId, "ledger/journal", `.${phase}.json`);
   }
 
   private stagingDir(txId: string): string {
-    return join(this.root, "ledger/staging", txId);
+    return this.namedAfter(txId, "ledger/staging");
   }
 
   private snapshotDir(txId: string): string {
-    return join(this.root, "ledger/snapshots", txId);
+    return this.namedAfter(txId, "ledger/snapshots");
+  }
+
+  /** The file of a transaction in `folder`. Records of before were named with the id as it is, and stay where they are. */
+  private namedAfter(txId: string, folder: string, ending = ""): string {
+    const path = join(this.root, folder, `${fileNameOf(txId)}${ending}`);
+    const before = join(this.root, folder, `${txId}${ending}`);
+    return path !== before && !existsSync(path) && existsSync(before) ? before : path;
   }
 
   private eventsPath(): string {
@@ -556,7 +572,9 @@ export class FileLedger {
         const priorBytes = readFileSync(livePath, "utf8");
         const snapshotName = `${String(snapshotIndex).padStart(3, "0")}-${basename(change.path)}`;
         this.writeDurable(join(this.snapshotDir(txId), snapshotName), priorBytes);
-        snapshotManifest.push(`${change.path} -> snapshots/${txId}/${snapshotName}`);
+        snapshotManifest.push(
+          `${change.path} -> snapshots/${basename(this.snapshotDir(txId))}/${snapshotName}`,
+        );
         snapshotIndex += 1;
       }
       if (change.operation !== "delete") {
@@ -932,7 +950,7 @@ export class FileLedger {
       generated: [],
       agent: { id: "ledger" },
       outcome: "blocked",
-      note: `transaction ${txId} preserved in conflict, not admitted: ${problems.join("; ")}. Retained: ledger/journal/${txId}.prepare.json and ledger/staging/${txId}/; live files untouched.`,
+      note: `transaction ${txId} preserved in conflict, not admitted: ${problems.join("; ")}. Retained: ledger/journal/${fileNameOf(txId)}.prepare.json and ledger/staging/${fileNameOf(txId)}/; live files untouched.`,
     });
     return result.accepted
       ? []
@@ -1086,7 +1104,7 @@ export class FileLedger {
     const eventOnly = new Set<string>();
     for (const name of readdirSync(join(this.root, "ledger/journal")).sort()) {
       if (!name.endsWith(".prepare.json")) continue;
-      const txId = name.replace(/\.prepare\.json$/, "");
+      const txId = idOfFileName(name.replace(/\.prepare\.json$/, ""));
       const value = this.readJsonIfExists(join(this.root, "ledger/journal", name));
       const eventPrepare = this.isEventPrepare(value, txId);
       const record = value as PreparedRecord | undefined;
@@ -2174,7 +2192,7 @@ export class FileLedger {
     // Orphan staging directories with no prepare record.
     const prepared = new Set(prepares.map(({ txId }) => txId));
     for (const entry of readdirSync(join(this.root, "ledger/staging"))) {
-      if (prepared.has(entry)) continue;
+      if (prepared.has(idOfFileName(entry))) continue;
       drift.push({
         kind: "unadmitted-staging",
         path: `ledger/staging/${entry}`,
