@@ -3,9 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { readAnswer } from "@kinquiria/core";
 import { hashText } from "@kinquiria/library";
 import { type NewRun, recordRun } from "./discover-store.js";
-import { readForReview } from "./systematic-judges.js";
+import { questionOf, readForReview } from "./systematic-judges.js";
 import {
   attachRun,
   createSystematic,
@@ -114,6 +115,38 @@ test("an exclusion names a reason of the protocol and its words; without them, t
     assert.match(asked.seen[1] ?? "", /\$\.criterion: is required to exclude/);
     assert.match(asked.seen[3] ?? "", /\$\.criterion: must be one of E1/);
   }));
+
+test("every value of the protocol is owed: a missing one, or one of another kind, goes back to the model", () => {
+  const question = questionOf(
+    {
+      ...protocol("one"),
+      version: 1,
+      fields: [
+        { id: "F1", name: "Species", kind: "number" },
+        { id: "F2", name: "Rate", kind: "choice", choices: ["basal", "field"] },
+      ],
+    } as never,
+    "full",
+  );
+  const wrong = (values: unknown, more = {}) =>
+    readAnswer(
+      question,
+      JSON.stringify({ outcome: "include", reason: "It is.", values, ...more }),
+    ).problems?.map(({ path, message }) => `${path} ${message}`);
+  const species = { field: "F1", value: "626", quote: "626 mammals", page: 2 };
+  assert.equal(wrong([species, { field: "F2" }]), undefined);
+  assert.deepEqual(wrong([species]), ["$.values has no entry for F2"]);
+  assert.deepEqual(
+    wrong([
+      { ...species, value: "many" },
+      { field: "F2", value: "basal" },
+    ]),
+    ["$.values[0] Species is a number.", "$.values[1] A value needs the sentence that shows it."],
+  );
+  assert.match(wrong([species, { field: "F9" }])?.[0] ?? "", /must be one of F1, F2/);
+  // Nobody reads the values of a work that is left out.
+  assert.equal(wrong([], { outcome: "exclude", criterion: "E1", quote: "bolts" }), undefined);
+});
 
 test("each work is read alone with the protocol; an exclusion without its words in the abstract is not one", () =>
   withReview("one", async (workspace, id, [first = "", second = "", third = ""]) => {

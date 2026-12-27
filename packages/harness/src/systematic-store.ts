@@ -361,6 +361,24 @@ export interface NewCell {
   readonly page?: number | undefined;
   readonly found?: boolean | undefined;
 }
+/** Why a value is not one that the protocol asks for; undefined when it is. */
+export function valueProblem(
+  asked: Protocol["fields"][number],
+  value: string,
+  quote: string,
+): string | undefined {
+  if (value === "") return "The value is empty.";
+  if (quote === "") return "A value needs the sentence that shows it.";
+  if (
+    asked.kind === "number" &&
+    !Number.isFinite(Number(value.replace("−", "-").replace(",", ".")))
+  )
+    return `${asked.name} is a number.`;
+  if (asked.kind === "choice" && !(asked.choices ?? []).includes(value))
+    return `${asked.name} is one of: ${(asked.choices ?? []).join(", ")}.`;
+  return undefined;
+}
+
 export function setCell(
   workspace: string,
   id: string,
@@ -400,15 +418,8 @@ export function setCell(
   } else {
     const value = cell.value?.trim() ?? "";
     const quote = cell.quote?.trim() ?? "";
-    if (value === "") throw new Error("The value is empty.");
-    if (quote === "") throw new Error("A value needs the sentence that shows it.");
-    if (
-      asked.kind === "number" &&
-      !Number.isFinite(Number(value.replace("−", "-").replace(",", ".")))
-    )
-      throw new Error(`${asked.name} is a number.`);
-    if (asked.kind === "choice" && !(asked.choices ?? []).includes(value))
-      throw new Error(`${asked.name} is one of: ${(asked.choices ?? []).join(", ")}.`);
+    const problem = valueProblem(asked, value, quote);
+    if (problem !== undefined) throw new Error(problem);
     if ((cell.state === "proposed") !== (by.by === "agent"))
       throw new Error("The agent proposes a value; a person changes it.");
     next = {

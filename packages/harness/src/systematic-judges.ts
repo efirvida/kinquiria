@@ -31,6 +31,7 @@ import {
   type Stage,
   setCell,
   stageKeys,
+  valueProblem,
 } from "./systematic-store.js";
 import { locate, type PagedText, pagedText, workPlaces } from "./systematic-text.js";
 
@@ -120,11 +121,29 @@ const readFormat = (reasons: readonly string[], values: readonly string[]) => {
 type Said = SaidIn<ReturnType<typeof screenFormat>> &
   Partial<Pick<SaidIn<ReturnType<typeof readFormat>>, "page" | "values">>;
 
-function questionOf(protocol: Protocol, stage: Stage): DataQuestion<Said> {
+/** What a judge is asked at a stage: the ids it can name and the values it owes are those of the protocol. */
+export function questionOf(protocol: Protocol, stage: Stage): DataQuestion<Said> {
   const reasons = protocol.criteria.filter(({ kind }) => kind === "exclude").map(({ id }) => id);
-  const also = ({ outcome, criterion, quote }: Said) =>
+  // A value that is missing or is not what was asked for would be lost without a word.
+  const unread = (values: NonNullable<Said["values"]>) =>
+    protocol.fields.flatMap((asked) => {
+      const at = values.findIndex(({ field }) => field === asked.id);
+      const { value, quote = "" } = values[at] ?? {};
+      const message =
+        at < 0
+          ? `has no entry for ${asked.id}`
+          : value === undefined
+            ? undefined
+            : valueProblem(asked, value.trim(), quote.trim());
+      return message === undefined
+        ? []
+        : [{ path: at < 0 ? "$.values" : `$.values[${at}]`, message }];
+    });
+  const also = ({ outcome, criterion, quote, values }: Said) =>
     outcome !== "exclude"
-      ? []
+      ? values === undefined
+        ? []
+        : unread(values)
       : [
           ...(criterion === undefined
             ? [{ path: "$.criterion", message: "is required to exclude" }]
