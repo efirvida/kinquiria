@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { texEscape } from "@kinquiria/formats";
 import type { OwnValue } from "@kinquiria/ledger";
-import { admittedValues, type LedgerSnapshot, resolveValue } from "@kinquiria/writing";
+import { type AdmittedValues, admittedValues, resolveValue } from "@kinquiria/writing";
 import type { Resolution, Resolvers } from "./kq-preprocess.js";
 
 /** The words for each way a value can fail to resolve, from the code of `resolveValue`. */
@@ -96,7 +96,7 @@ export interface ListedValue {
  * entity are read from its live file (names only: no value is read from drifted bytes). At most MAX_VALUES values.
  */
 export async function listValues(roots: () => readonly string[]): Promise<ListedValue[]> {
-  const snapshots: LedgerSnapshot[] = [];
+  const snapshots: AdmittedValues[] = [];
   for (const root of roots()) {
     const snapshot = await admittedValues(root);
     if (snapshot !== undefined) snapshots.push(snapshot);
@@ -149,10 +149,10 @@ export async function listValues(roots: () => readonly string[]): Promise<Listed
 
 /** `roots` are the folders that may hold a ledger, in the order they are searched. Read at the first use, once per build. */
 export function valueResolvers(roots: () => readonly string[]): Resolvers {
-  let snapshots: Promise<LedgerSnapshot[]> | undefined;
+  let snapshots: Promise<AdmittedValues[]> | undefined;
   const open = () =>
     (snapshots ??= (async () => {
-      const found: LedgerSnapshot[] = [];
+      const found: AdmittedValues[] = [];
       for (const root of roots()) {
         const snapshot = await admittedValues(root);
         if (snapshot !== undefined) found.push(snapshot);
@@ -161,14 +161,14 @@ export function valueResolvers(roots: () => readonly string[]): Resolvers {
     })());
   return {
     async value(entity: string, field: string): Promise<Resolution> {
-      let held: LedgerSnapshot[];
+      let held: AdmittedValues[];
       try {
         held = await open();
       } catch (error) {
         return { ok: false, reason: `the ledger could not be read: ${(error as Error).message}` };
       }
       if (held.length === 0) return { ok: false, reason: "the project has no ledger" };
-      const snapshot = held.find((one) => one.byId.has(entity)) ?? (held[0] as LedgerSnapshot);
+      const snapshot = held.find((one) => one.byId.has(entity)) ?? (held[0] as AdmittedValues);
       const resolved = resolveValue(snapshot, entity, field);
       if (!resolved.ok) return { ok: false, reason: WORDS[resolved.code](resolved.detail) };
       return {

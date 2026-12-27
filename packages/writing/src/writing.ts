@@ -6,9 +6,9 @@
  * that cannot be resolved stays visible in the output and is reported; a value
  * is never guessed. Contesting evidence is disclosed, not filtered.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FileLedger, sha256Hex } from "@kinquiria/ledger";
+import { type FileLedger, readRecord, sha256Hex } from "@kinquiria/ledger";
 import { loadCatalogState } from "@kinquiria/library";
 
 export interface Binding {
@@ -97,37 +97,37 @@ function pick(content: unknown, field: string): { found: boolean; value?: unknow
 
 type IndexedEntity = ReturnType<FileLedger["indexedEntities"]>[number];
 
-/** The admitted entities of a ledger and which of their files have drifted, read once. */
-export interface LedgerSnapshot {
+/** The admitted entities of a ledger, read once. */
+export interface AdmittedValues {
   readonly root: string;
   readonly entities: readonly IndexedEntity[];
   readonly byId: ReadonlyMap<string, IndexedEntity>;
+}
+/** With the files that have drifted, which takes reading every one of them. */
+export interface LedgerSnapshot extends AdmittedValues {
   /** Paths whose live bytes are not the admitted revision. */
   readonly drifted: ReadonlySet<string>;
 }
 
+const admittedIn = (ledger: FileLedger): AdmittedValues => {
+  const entities = ledger.indexedEntities();
+  return { root: ledger.root, entities, byId: new Map(entities.map((e) => [e.id, e])) };
+};
+
 export async function snapshotLedger(ledger: FileLedger): Promise<LedgerSnapshot> {
   await ledger.reindex();
   const drift = await ledger.check();
-  const entities = ledger.indexedEntities();
-  return {
-    root: ledger.root,
-    entities,
-    byId: new Map(entities.map((e) => [e.id, e])),
-    drifted: new Set(drift.drift.map((d) => d.path)),
-  };
+  return { ...admittedIn(ledger), drifted: new Set(drift.drift.map((d) => d.path)) };
 }
 
 /**
- * The snapshot of the ledger under `root`, or `undefined` when there is none there. A `FileLedger` creates its folders
- * when it is constructed, so nothing is constructed for a folder that is not a ledger already. The ledger is opened read-only:
- * the index it needs is built in memory and nothing under `ledger/` is written, so reading values never touches a ledger
- * another process is committing to.
+ * What the ledger under `root` admitted, or `undefined` when there is none there. It is opened to be read (`readRecord`):
+ * nothing under `ledger/` is written, so reading values never touches a ledger another process is committing to. The files
+ * are not compared here: `resolveValue` compares the one it reads.
  */
-export async function admittedValues(root: string): Promise<LedgerSnapshot | undefined> {
-  if (!existsSync(join(root, "ledger", "journal"))) return undefined;
-  // Read-only: the ledger belongs to whoever commits to it (the agent, `research build`), and a read must not write in it.
-  return snapshotLedger(new FileLedger(root, { readOnly: true }));
+export async function admittedValues(root: string): Promise<AdmittedValues | undefined> {
+  const ledger = await readRecord(root);
+  return ledger === undefined ? undefined : admittedIn(ledger);
 }
 
 export type ValueResolution =
@@ -148,12 +148,12 @@ export type ValueResolution =
  * entity must be admitted, its live bytes must be its admitted revision, the field (a dotted path) must exist and be a
  * scalar. A value is never guessed, and never read from drifted bytes.
  */
-export function resolveValue(snapshot: LedgerSnapshot, id: string, field: string): ValueResolution {
+export function resolveValue(snapshot: AdmittedValues, id: string, field: string): ValueResolution {
   const e = snapshot.byId.get(id);
   if (!e) return { ok: false, code: "entity_unknown", detail: `no admitted entity ${id}` };
   const raw = readJson(snapshot.root, e.path);
   const live = raw ? sha256Hex(readFileSync(join(snapshot.root, e.path), "utf8")) : undefined;
-  if (snapshot.drifted.has(e.path) || live !== e.byteHash)
+  if (live !== e.byteHash)
     return {
       ok: false,
       code: "entity_drifted",

@@ -84,6 +84,7 @@ import {
   type ResolutionDecision,
   type ResolvePolicy,
   resolveEntry,
+  SourceIndex,
 } from "./resolve.js";
 
 /** What admission did per entry. Only `admitted-new` and `reused` touch canonical state. */
@@ -455,20 +456,27 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
 
 /** Admit one ingested import as a single recoverable transaction. */
 export async function admitImport(input: AdmitImportInput): Promise<AdmissionOutcome> {
-  const sources: SourceRecord[] = input.state.sources.map((existing) => existing.source);
   const versions: SourceVersionRecord[] = input.state.sources.flatMap(
     (existing) => existing.versions ?? [],
-  );
-  const authorNames = new Map<string, readonly string[]>(
-    input.state.sources
-      .filter((existing) => existing.authorNames !== undefined)
-      .map((existing) => [existing.source.id, existing.authorNames ?? []]),
   );
   const authors: AuthorRecord[] = [...(input.state.authors ?? [])];
   const authorships: AuthorshipRecord[] = [
     ...(input.state.authorships ?? loadCatalogState(input.root).state.authorships),
   ];
-  const labels: KeywordLabelRecord[] = [...(input.state.keywordLabels ?? [])];
+  /** The first label of each key, and the first author of each ORCID: the ones that are used again. */
+  const labels = new Map<string, KeywordLabelRecord>();
+  for (const label of input.state.keywordLabels ?? []) {
+    const key = titleKey(label.label);
+    if (!labels.has(key)) labels.set(key, label);
+  }
+  const authorOf = new Map<string, AuthorRecord>();
+  const keepOrcids = (author: AuthorRecord) => {
+    for (const { scheme, value } of author.orcids) {
+      const orcid = normalizeIdentifier(scheme, value)?.value;
+      if (orcid !== undefined && !authorOf.has(orcid)) authorOf.set(orcid, author);
+    }
+  };
+  for (const author of authors) keepOrcids(author);
   const pending: PendingRecord[] = [...(input.state.pending ?? [])];
 
   // Id counters come from what is on disk, not from what the caller loaded:
@@ -514,24 +522,19 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
 
   // Strong new-work evidence precedes uncertain siblings across the whole batch.
   // Historical pending decisions still block promotion; titles never merge works.
+  const library = new SourceIndex(input.state.sources);
   const ranked = input.entries
     .map((entry, index) => ({
       entry,
       index,
-      strong: resolveEntry({ entry, existing: input.state.sources }).kind === "admit-new",
+      strong: resolveEntry({ entry, existing: library }).kind === "admit-new",
     }))
     .sort((a, b) => Number(b.strong) - Number(a.strong) || a.index - b.index);
   for (const { entry } of ranked) {
     const origin = `${input.importId}@${entry.position}`;
     let decision: ResolutionDecision = resolveEntry({
       entry,
-      existing: sources.map((source) => ({
-        source,
-        versions: versions.filter((version) => version.sourceId === source.id),
-        ...(authorNames.get(source.id) === undefined
-          ? {}
-          : { authorNames: authorNames.get(source.id) as readonly string[] }),
-      })),
+      existing: library,
       ...(input.policy === undefined ? {} : { policy: input.policy }),
     });
 
@@ -634,7 +637,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     for (const label of entry.fields.keywords ?? []) {
       const key = titleKey(label);
       if (key.length === 0) continue;
-      const existing = labels.find((candidate) => titleKey(candidate.label) === key);
+      const existing = labels.get(key);
       if (existing !== undefined) {
         if (!keywordIds.includes(existing.id)) keywordIds.push(existing.id);
         continue;
@@ -647,7 +650,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
         vocabulary: "declared",
         provenance: { importId: input.importId, origin },
       };
-      labels.push(record);
+      labels.set(key, record);
       planned.push({ kind: "keyword", path: `${KEYWORD_DIRECTORY}/${keywordId}.json`, record });
       keywordIds.push(keywordId);
     }
@@ -716,14 +719,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
         ...(a.ror === undefined ? {} : { ror: a.ror }),
         ...(a.country === undefined ? {} : { country: a.country }),
       }));
-      const reusable =
-        wantedOrcid === undefined
-          ? undefined
-          : authors.find((author) =>
-              author.orcids.some(
-                (orcid) => normalizeIdentifier(orcid.scheme, orcid.value)?.value === wantedOrcid,
-              ),
-            );
+      const reusable = wantedOrcid === undefined ? undefined : authorOf.get(wantedOrcid);
       const author: AuthorRecord = reusable ?? {
         recordVersion: LIBRARY_RECORD_VERSION,
         id: counters.next("P"),
@@ -739,6 +735,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       };
       if (reusable === undefined) {
         authors.push(author);
+        keepOrcids(author);
         planned.push({
           kind: "author",
           path: `${AUTHOR_DIRECTORY}/${author.id}.json`,
@@ -765,8 +762,8 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       });
     });
 
-    sources.push(source);
     versions.push(version);
+    library.add({ source, versions: [version] });
     planned.push({ kind: "source", path: `${SOURCE_DIRECTORY}/${sourceId}.json`, record: source });
     planned.push({
       kind: "version",
@@ -974,7 +971,6 @@ export async function finalize(request: FinalizeRequest): Promise<AdmissionOutco
  * Import records retain the input hash, so even existing mentions need no rewrite.
  */
 export async function admitReferences(input: AdmitReferencesInput): Promise<AdmissionOutcome> {
-  const sources: SourceRecord[] = input.state.sources.map((existing) => existing.source);
   const stored = loadCatalogState(input.root).state;
   const edges: CitationEdgeRecord[] = [...stored.edges];
   const pending: PendingRecord[] = [...(input.state.pending ?? [])];
@@ -1004,6 +1000,7 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
 
   const planned: PlannedRecord[] = [];
   const entries: AdmissionEntryOutcome[] = [];
+  const library = new SourceIndex(input.state.sources.map(({ source }) => ({ source })));
 
   for (const entry of input.entries) {
     const origin = `${input.importId}@${entry.position}`;
@@ -1025,7 +1022,7 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
     }
     const decision = resolveEntry({
       entry,
-      existing: sources.map((source) => ({ source })),
+      existing: library,
       ...(input.policy === undefined ? {} : { policy: input.policy }),
     });
 

@@ -273,6 +273,8 @@ export class FileLedger {
       closeSync(handle);
     }
     this.fsyncDirOf(path);
+    // What a reader keeps of this record ends here, and not when the system says that a file changed.
+    touchTree(this.root);
   }
 
   private fsyncDirOf(path: string): void {
@@ -474,6 +476,7 @@ export class FileLedger {
       closeSync(handle);
     }
     this.fsyncDirOf(path);
+    touchTree(this.root);
   }
 
   // ------------------------------------------------------- write protocol

@@ -25,6 +25,7 @@ export type {
   ValueResolution,
 } from "./writing.js";
 export {
+  type AdmittedValues,
   admittedValues,
   proposeUpdates,
   renderManuscript,

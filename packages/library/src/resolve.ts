@@ -225,6 +225,66 @@ function titleRung(
   };
 }
 
+/**
+ * The sources of a library by all that an entry can share with them: an identifier, a title, an author of the same year.
+ * Every rung of the ladder asks for one of the three, so an entry resolved against `near(entry)` gets the answer that the
+ * whole library gives, and an import does not compare each entry with every source.
+ */
+export class SourceIndex {
+  readonly #sources: ExistingSource[] = [];
+  readonly #places = new Map<string, number[]>();
+
+  constructor(existing: Iterable<ExistingSource> = []) {
+    for (const source of existing) this.add(source);
+  }
+
+  add(existing: ExistingSource): void {
+    const place = this.#sources.push(existing) - 1;
+    const keys = signs(
+      assertionKeys(existing.source.externalIds),
+      existing.source.title,
+      yearOf(existing.versions),
+      existing.authorNames,
+    );
+    for (const key of keys) {
+      const places = this.#places.get(key);
+      if (places === undefined) this.#places.set(key, [place]);
+      else places.push(place);
+    }
+  }
+
+  /** The sources that share something with the entry, in the order they were added. */
+  near(entry: IngestedEntry): readonly ExistingSource[] {
+    const serial = entrySerial(entry);
+    const keys = signs(
+      serial === undefined ? entryKeys(entry) : [...entryKeys(entry), serial],
+      entry.fields.title,
+      entryYear(entry),
+      entry.fields.authors,
+    );
+    const places = new Set([...keys].flatMap((key) => this.#places.get(key) ?? []));
+    return [...places].sort((a, b) => a - b).map((place) => this.#sources[place] as ExistingSource);
+  }
+}
+
+/** What two works can share, each as one text. */
+function signs(
+  identifiers: readonly IdentifierKey[],
+  title: string | undefined,
+  year: number | undefined,
+  authors: readonly string[] | undefined,
+): Set<string> {
+  const keys = new Set(
+    identifiers.map(({ scheme, value, raw }) => JSON.stringify([scheme, value, raw])),
+  );
+  const named = emptyTitleKey(title);
+  if (named.length > 0) keys.add(JSON.stringify(["title", named]));
+  if (year !== undefined)
+    for (const author of authors ?? [])
+      keys.add(JSON.stringify(["author", year, personNameKey(author)]));
+  return keys;
+}
+
 /** Candidate signals for one existing source. Empty means "no candidate". */
 function candidateEvidence(
   entry: IngestedEntry,
@@ -261,15 +321,14 @@ function sortedCandidates(candidates: CandidateMatch[]): CandidateMatch[] {
  */
 export function resolveEntry(input: {
   readonly entry: IngestedEntry;
-  readonly existing: readonly ExistingSource[];
+  readonly existing: readonly ExistingSource[] | SourceIndex;
   readonly policy?: ResolvePolicy;
 }): ResolutionDecision {
   const { entry } = input;
+  const all = input.existing instanceof SourceIndex ? input.existing.near(entry) : input.existing;
   const apart = input.policy?.distinctFrom ?? [];
   const existing =
-    apart.length === 0
-      ? input.existing
-      : input.existing.filter(({ source }) => !apart.includes(source.id));
+    apart.length === 0 ? all : all.filter(({ source }) => !apart.includes(source.id));
   const entryIdentifiers = entryKeys(entry);
   const missingTitleDetail =
     entry.fields.title === undefined || entry.fields.title.trim().length === 0

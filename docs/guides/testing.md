@@ -7,6 +7,7 @@ There are three kinds of automatic test. None of them calls a model or reaches t
 | Unit tests of a package | `packages/<name>/src/*.test.ts` (`workbench-app`: `test/*.test.ts`; `harness` also `extensions/*.test.mjs`) | `node:test` | `pnpm test`, or `pnpm --filter @kinquiria/<name> test` |
 | The application in a browser | `tests/ui/src/*.spec.ts` | Playwright, Chromium | `pnpm test:ui`, or one spec (below) |
 | The mockups themselves | `tests/ui/src/mockups.spec.ts` | Playwright | `pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts` |
+| How fast it is over a large project | `tests/performance/measure.ts` | the desktop application | `node tests/performance/measure.ts`, after `pnpm build`, with nothing else running. It prints numbers to compare with an earlier run on the same computer, and nothing fails |
 
 CI (`.github/workflows/`) runs type check, unit tests and lint on Node 22 and 24, and the mockup checks, on
 every pull request. The whole application suite takes hours and is started by hand from the Actions page. A

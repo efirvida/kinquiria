@@ -125,6 +125,7 @@ export {
   withdrawProblem,
   writeProblem,
 } from "./problems.js";
+export { readRecord } from "./read-record.js";
 export type {
   ExternalIdAssertion,
   ExternalIdScheme,

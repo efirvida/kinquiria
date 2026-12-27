@@ -18,7 +18,7 @@ import {
   LIBRARY_RECORD_VERSION,
   type SourceRecord,
 } from "./records.js";
-import { type ExistingSource, resolveEntry } from "./resolve.js";
+import { type ExistingSource, resolveEntry, SourceIndex } from "./resolve.js";
 
 const ORIGIN = "import:I-0001@1";
 
@@ -564,5 +564,82 @@ describe("the identity ladder's boundaries", () => {
       decision.candidates.map((candidate) => candidate.sourceId),
       ["S-0001", "S-0002"],
     );
+  });
+});
+
+describe("the index of a library", () => {
+  it("gives the decision that comparing with every source gives", () => {
+    // A small generator with a seed: few titles, authors, years and identifiers, so that they meet in every way.
+    let seed = 20261227;
+    const below = (limit: number) => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+      return (seed >>> 8) % limit;
+    };
+    const some = <T>(values: readonly T[]): T | undefined =>
+      below(3) === 0 ? undefined : values[below(values.length)];
+    const titles = [
+      "Fatigue of joints",
+      "Fatigue of Joints!",
+      "Adhesive wear",
+      "Blade loads",
+      "Ice",
+    ];
+    const people = ["Ada Rossi", "Rossi, Ada", "Ben Okoro", "Okoro, Ben", "Chen Wei"];
+    const dois = ["10.1000/a", "https://doi.org/10.1000/A", "10.1000/b", "no doi"];
+    const isbns = ["9780306406157", "0-306-40615-2", "wrong"];
+    const issns = ["0028-0836", "1476-4687", "x"];
+    const years = ["2019", "2020", "2020-05-01"];
+    const kinds = new Set<string>();
+    for (let round = 0; round < 4_000; round++) {
+      const library = Array.from({ length: below(7) }, (_, at) => {
+        const [doi, isbn, issn, year] = [some(dois), some(isbns), some(issns), some(years)];
+        const authorNames = below(3) === 0 ? undefined : [people[below(5)], people[below(5)]];
+        return existing(`S-${String(9 - at).padStart(4, "0")}`, {
+          title: titles[below(titles.length)] as string,
+          ...(doi === undefined ? {} : doi === "no doi" ? { rawDoi: doi } : { doi }),
+          ...(isbn === undefined ? {} : { isbn }),
+          ...(issn === undefined ? {} : { issn }),
+          ...(year === undefined ? {} : { year }),
+          ...(authorNames === undefined ? {} : { authorNames: authorNames as string[] }),
+        });
+      });
+      const fields = Object.fromEntries(
+        Object.entries({
+          title: some(titles),
+          doi: some(dois),
+          isbn: some(isbns),
+          issn: some(issns),
+          year: some(years),
+          authors: some([[people[0], people[2]], [people[1], people[3], people[4]], [people[4]]]),
+          entryType: some(["article", "incollection"]),
+        }).filter(([, value]) => value !== undefined),
+      ) as IngestedEntry["fields"];
+      const entry: IngestedEntry = {
+        position: 1,
+        raw: String(round),
+        rawHash: hashText(String(round)),
+        fields,
+        problems: [],
+      };
+      const policy = {
+        admitWithoutIdentifier: below(2) === 0,
+        distinctFrom: below(4) === 0 ? ["S-0009"] : [],
+      };
+      const whole = resolveEntry({ entry, existing: library, policy });
+      kinds.add(whole.kind === "pending" ? whole.reason : whole.kind);
+      assert.deepEqual(
+        resolveEntry({ entry, existing: new SourceIndex(library), policy }),
+        whole,
+        JSON.stringify({ fields, library }),
+      );
+    }
+    for (const kind of [
+      "reuse",
+      "admit-new",
+      "ambiguous-identifier",
+      "metadata-conflict",
+      "no-identifier-match",
+    ])
+      assert.ok(kinds.has(kind), `no case of ${kind}`);
   });
 });

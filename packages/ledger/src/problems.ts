@@ -12,6 +12,7 @@ import type { CheckOutcome, CheckRecord, EntityRef, Locator } from "@kinquiria/c
 import { type CheckableLink, openLedger, recordedBytes } from "./claim-writes.js";
 import { bytesOf, type ClaimActor, commitRecords, type RecordChange } from "./commit-records.js";
 import { FileLedger, sha256Hex } from "./engine.js";
+import { readRecord } from "./read-record.js";
 import { ClaimRefusal } from "./refusal.js";
 
 /** What a source does about a problem. A problem that a solution opens (`opens`) is not recorded yet. */
@@ -162,18 +163,10 @@ const inForce = ({ record }: Kept): boolean => record.withdrawn === undefined;
 
 const readingOf = ({ outcome, reason }: CheckRecord): LinkReading => ({ outcome, reason });
 
-/** The ledger opened only to be read; none when the library keeps nothing yet. */
-async function toRead(root: string): Promise<FileLedger | undefined> {
-  if (!existsSync(join(root, "ledger", "journal"))) return undefined;
-  const ledger = new FileLedger(root, { readOnly: true });
-  await ledger.reindex({ diagnose: false });
-  return ledger;
-}
-
 /** The problems of a library, by number. Reading creates and writes nothing. */
 export async function readProblems(root: string): Promise<readonly Problem[]> {
   const waiting = proposals(root);
-  const ledger = await toRead(root);
+  const ledger = await readRecord(root);
   // A reference that was withdrawn: what it said stays, and says so.
   const retracted = new Set(
     (ledger?.indexedEvents() ?? []).flatMap((event) =>
@@ -245,7 +238,7 @@ export async function readProblems(root: string): Promise<readonly Problem[]> {
 
 /** Every id a library has used, so that no problem takes the number of one that was removed. */
 export async function problemIds(root: string): Promise<readonly string[]> {
-  const ledger = await toRead(root);
+  const ledger = await readRecord(root);
   const kept = ledger === undefined ? [] : recordsOf(ledger, "problem");
   return [...kept.map(({ record }) => record.id), ...proposals(root).map(({ id }) => id)];
 }
